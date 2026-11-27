@@ -59,9 +59,9 @@ integration with other Fundus products and SLAs.
 
 Uses the shared building blocks from `fundusstack`:
 
-- `@fundus/core`: errors, config, logging, IDs, `FundusEvent`
-- `@fundus/auth`: sessions, SSO, platform roles as RBAC policy (`policy:publish`, ...)
-- `@fundus/ui`: shared login screen
+- `@fundusstack/core`: errors, config, logging, IDs, `FundusEvent`
+- `@fundusstack/auth`: sessions, SSO, platform roles as RBAC policy (`policy:publish`, ...)
+- `@fundusstack/ui`: shared login screen
 
 Anything the gateway needs that is useful beyond MCP (identity server,
 policies, approvals, secrets, connectors) is built as a shared package in
@@ -76,11 +76,17 @@ policies, approvals, secrets, connectors) is built as a shared package in
 
 ## Architecture (proposed)
 
-| Path                             | What                                                             |
-| -------------------------------- | ---------------------------------------------------------------- |
-| `apps/mcp-gateway-control-plane` | Admin console, REST API, registry, policy administration         |
-| `apps/mcp-gateway-proxy`         | Data plane: gateway, local policy decision point, audit pipeline |
-| `packages/mcp-gateway-sdk`       | `@fundus/mcp-gateway-sdk`, API client                            |
+The gateway runs inside the Fundus platform, which provides login, users,
+tenants, roles and navigation (ADR G-0008).
+
+| Path                             | What                                                                       |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `apps/module-mcp-gateway`        | Admin console: registry, approvals, policy administration (MF remote)      |
+| `apps/service-mcp-gateway`       | Control plane: REST API, registry, policy administration                   |
+| `apps/service-mcp-gateway-proxy` | Data plane: gateway, local policy decision point, audit pipeline           |
+| `packages/mcp-gateway-contracts` | `@fundusstack/mcp-gateway-contracts`: manifest, events, permissions, slots |
+| `packages/mcp-gateway-sdk`       | `@fundusstack/mcp-gateway-sdk`, API client                                 |
+| `deploy/`                        | Open-source bundle: platform images plus the gateway images                |
 
 Storage: PostgreSQL (configuration), S3-compatible object storage (audit
 archives). The data plane targets < 5 ms p95 overhead at 5,000 calls/s per
@@ -94,7 +100,7 @@ Requires Node.js 22.18+ (see `.nvmrc`) and pnpm 10.
 
 ```bash
 pnpm install
-pnpm check        # format check, lint, typecheck, test, build
+pnpm check        # format, lint, sherif, knip, typecheck, test, build, publint
 ```
 
 ## License

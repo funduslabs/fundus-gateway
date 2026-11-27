@@ -10,18 +10,24 @@ organisation approves, governs and proves every access of AI agents to
 internal systems via MCP. This repository is the **open-source edition**:
 self-hosted, standalone, Apache-2.0.
 
-It is one product of the Fundus Stack. Shared building blocks (`@fundus/core`,
-`@fundus/auth`, `@fundus/ui`, ...) and stack-wide conventions live in the
-`fundusstack` repository. Read first: `README.md`, then
-`fundusstack/docs/architecture.md` and `fundusstack/docs/conventions.md`.
+It is one product of the Fundus Stack. Shared building blocks (`@fundusstack/core`,
+`@fundusstack/auth`, `@fundusstack/ui`, ...) and stack-wide conventions live in the
+`fundusstack` repository. Work from the `workspace` checkout (ADR G-0009): its
+`AGENTS.md` holds the rules for every repository and its `docs/decisions/` the
+global ADRs. Read first: `README.md`, then `fundusstack/docs/architecture.md`
+and `fundusstack/docs/conventions.md`.
 
 ## Layout
 
-| Path                     | Contents                                                      |
-| ------------------------ | ------------------------------------------------------------- |
-| `apps/<slug>-<part>`     | Deployables, e.g. `apps/mcp-gateway-proxy` (private packages) |
-| `packages/<slug>-<part>` | Published libraries and SDKs, e.g. `@fundus/mcp-gateway-sdk`  |
-| `docs/decisions/`        | Product ADRs                                                  |
+Layout and naming follow ADR G-0008 and `fundusstack/docs/conventions.md`.
+
+| Path                                | Contents                                                      |
+| ----------------------------------- | ------------------------------------------------------------- |
+| `apps/module-mcp-gateway`           | Frontend: Module Federation remote loaded by the platform     |
+| `apps/service-mcp-gateway[-<part>]` | Backends, e.g. `service-mcp-gateway-proxy` (private packages) |
+| `packages/mcp-gateway-<part>`       | `contracts` and `sdk` (published), `domain` (internal)        |
+| `deploy/`                           | Open-source bundle: platform images plus the gateway images   |
+| `docs/decisions/`                   | Product ADRs                                                  |
 
 ## Reusable code becomes a module
 
@@ -41,11 +47,11 @@ navigation, tables, forms).
    it instead of writing a second one.
 2. **Otherwise create a new module** where it belongs:
 
-   | The module is                              | Where                                                                     |
-   | ------------------------------------------ | ------------------------------------------------------------------------- |
-   | Reusable and open source (the default)     | `fundusstack/packages/<name>` → `@fundus/<name>` (skill `shared-package`) |
-   | Reusable but confidential or Cloud-only    | a private module of the organisation, never a public repository           |
-   | Specific to one product (its domain logic) | that product's repository                                                 |
+   | The module is                              | Where                                                                          |
+   | ------------------------------------------ | ------------------------------------------------------------------------------ |
+   | Reusable and open source (the default)     | `fundusstack/packages/<name>` → `@fundusstack/<name>` (skill `shared-package`) |
+   | Reusable but confidential or Cloud-only    | a private module of the organisation, never a public repository                |
+   | Specific to one product (its domain logic) | that product's repository                                                      |
 
 3. **Products use modules only through their public API** (`src/index.ts`).
    Never copy code between products, never import another product's app.
@@ -65,16 +71,17 @@ navigation, tables, forms).
    Never reimplement them.
 3. **Reusable things are modules, not gateway code** (see above). Build them
    in `fundusstack` (skill `shared-package` there) and consume the published
-   version here (ADR 0005 in `fundusstack`). For local development,
+   version here (ADR G-0005). For local development,
    `pnpm link ../fundusstack/packages/<name>`. Only MCP-specific logic lives here.
 4. **Every state change emits a `FundusEvent`** with `source: "fundus-mcp-gateway"`
    and a `tenantId` on every record and event.
 5. **Open-source edition only.** Cloud-only features (central audit trail,
    compliance reports, additional login methods) are not built here; provide
-   extension points (`AuthProvider`, `FundusEvent`) instead (ADR 0004 in `fundusstack`).
+   extension points (`AuthProvider`, `FundusEvent`) instead (ADR G-0004).
 6. **Self-hosting first:** runs from a container image with PostgreSQL and
    environment config, without any Fundus Cloud service or other Fundus product.
-7. **Product decisions get an ADR** in `docs/decisions/`; stack-wide ones in `fundusstack`.
+7. **Product decisions get an ADR** in `docs/decisions/`; decisions for more than
+   one repository are global ADRs in the `workspace` repository.
 
 ## Rules
 
@@ -89,7 +96,7 @@ navigation, tables, forms).
 
 ```bash
 pnpm install
-pnpm check                         # format check, lint, typecheck, test, build
+pnpm check                         # format, lint, sherif, knip, typecheck, test, build, publint
 pnpm format                        # oxfmt
 pnpm lint                          # oxlint
 pnpm changeset                     # record a change to a published package
@@ -97,7 +104,7 @@ pnpm changeset                     # record a change to a published package
 
 Dependency versions live in the `catalog:` of `pnpm-workspace.yaml`, aligned
 with `fundusstack`. Packages extend `../../tsconfig.base.json` (a copy of
-`@fundus/tsconfig/base.json`; switch to the published package once it is released).
+`@fundusstack/tsconfig/base.json`; switch to the published package once it is released).
 
 ## Definition of done
 

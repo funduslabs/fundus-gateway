@@ -4,6 +4,12 @@
    [Fundus Stack conventions](https://github.com/funduslabs/fundusstack/blob/main/docs/conventions.md).
 2. Shared functionality (useful beyond MCP) goes into
    [fundusstack](https://github.com/funduslabs/fundusstack), not here.
-3. Run `pnpm check` before opening a pull request.
-4. Add a changeset (`pnpm changeset`) for every change to a published package.
-5. Architecture decisions get an ADR in `docs/decisions/`.
+3. Write commit messages and the pull request title as
+   [Conventional Commits](https://www.conventionalcommits.org/)
+   (`feat(proxy): …`). Git hooks lint staged files on commit, check the
+   message, and run `pnpm check` on push.
+4. Run `pnpm check` before opening a pull request. Dependency updates come from
+   Renovate and merge automatically when CI is green.
+5. Add a changeset (`pnpm changeset`) for every change to a published package.
+6. Architecture decisions get an ADR in `docs/decisions/`; decisions that span
+   repositories get a global ADR in the `workspace` repository.

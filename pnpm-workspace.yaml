@@ -3,13 +3,17 @@ packages:
   - packages/*
 
 # One version per dependency across this repository, aligned with fundusstack.
-# Packages reference these with "catalog:".
+# Packages reference these with "catalog:". Add an entry together with its first user.
 catalog:
   "@changesets/cli": ^3.0.3
+  "@commitlint/cli": ^21.2.4
+  "@commitlint/config-conventional": ^21.2.4
   "@types/node": ^26.6.11
+  husky: ^9.1.7
+  knip: ^6.48.0
+  lint-staged: ^17.6.2
   oxfmt: ^0.80.0
   oxlint: ^1.95.0
-  tsdown: ^0.23.7
+  sherif: ^1.13.0
   turbo: ^2.11.13
   typescript: ^7.0.2
-  vitest: ^5.1.2
