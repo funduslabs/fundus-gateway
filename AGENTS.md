@@ -19,15 +19,15 @@ and `fundusstack/docs/conventions.md`.
 
 ## Layout
 
-Layout and naming follow ADR G-0008 and `fundusstack/docs/conventions.md`.
+Layout and naming follow ADR G-0008, ADR G-0011 and `fundusstack/docs/conventions.md`.
 
-| Path                                | Contents                                                      |
-| ----------------------------------- | ------------------------------------------------------------- |
-| `apps/module-mcp-gateway`           | Frontend: Module Federation remote loaded by the platform     |
-| `apps/service-mcp-gateway[-<part>]` | Backends, e.g. `service-mcp-gateway-proxy` (private packages) |
-| `packages/mcp-gateway-<part>`       | `contracts` and `sdk` (published), `domain` (internal)        |
-| `deploy/`                           | Open-source bundle: platform images plus the gateway images   |
-| `docs/decisions/`                   | Product ADRs                                                  |
+| Path                          | Contents                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| `apps/module-mcp-gateway`     | Frontend: Module Federation remote loaded by the platform                         |
+| `apps/service-mcp-gateway`    | Backend: API and MCP proxy; built into the one image with the module (ADR G-0011) |
+| `packages/mcp-gateway-<part>` | `contracts` and `sdk` (published), `domain` (internal)                            |
+| `deploy/`                     | Open-source bundle: platform images plus the gateway image                        |
+| `docs/decisions/`             | Product ADRs                                                                      |
 
 ## Reusable code becomes a module
 
