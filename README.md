@@ -42,7 +42,7 @@ NIS2 Art. 21 (supply chain, access control), ISO/IEC 27001:2022 Annex A
 - Nothing changes silently: a changed tool definition blocks the server until it is re-approved.
 - Integrate instead of replace (vaults, SIEMs, vendor MCP servers).
 - Simple UI and an API for the same objects; observe before enforcing.
-- Open standards: MCP, OAuth 2.1, RFC 8693, OpenTelemetry, OCSF.
+- Open standards: MCP, OAuth 2.1, OpenTelemetry, OCSF.
 - No model lock-in: any MCP client and any model.
 
 ## Scope of the open-source edition
@@ -54,9 +54,13 @@ First release:
 - Catalog with an approval process and templates for vendor MCP servers
   (Microsoft 365, Jira, Confluence, ServiceNow)
 - Tool permissions per user and team, observe mode, kill switch
+- Sign-in for MCP clients: "Connect" in Claude, Cursor or VS Code opens the
+  platform login in the browser (OAuth with PKCE); one platform account
+  signs in to the console and every MCP client, and the client receives a
+  personal access token limited to the gateway, revocable at any time
 - Credentials: OAuth per person to the target system with "My connections"
   and revocation, secret references to HashiCorp Vault and Azure Key Vault,
-  dynamic secrets from Vault, token exchange (RFC 8693) for internal APIs
+  dynamic secrets from Vault
 - Supply-chain controls: tool definitions pinned by hash, re-approval on change
 - Audit log of every call, pseudonymised by default, four-eyes
   re-identification, export as JSON and OCSF, forwarding to a SIEM through
@@ -66,7 +70,9 @@ First release:
 **Out of scope:** chat client, agent framework, general integration
 platform, hosting stdio servers, model access (LLM gateway).
 
-The open-source edition runs standalone. Fundus Cloud adds a tamper-evident
+The open-source edition runs standalone. Fundus Cloud adds sign-in with
+the organisation's identity provider (single sign-on) and what builds on it,
+such as token exchange (RFC 8693) for internal APIs, a tamper-evident
 audit trail with retention, compliance reports, additional login methods,
 integration with other Fundus products and SLAs.
 
@@ -89,7 +95,7 @@ needs that is useful beyond MCP is built as a shared package in
 - `mcp_gateway.tool_definition_changed`, `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
 - `mcp_gateway.kill_switch_triggered`, `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
 - `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`
-- `mcp_gateway.tool_called`, `mcp_gateway.tool_denied` (delivered in batches)
+- `mcp_gateway.tool_called`, `mcp_gateway.tool_denied` (one event per call, like every other event)
 
 ## Architecture (proposed)
 
@@ -101,10 +107,14 @@ needs that is useful beyond MCP is built as a shared package in
 | `packages/mcp-gateway-sdk`       | `@fundusstack/mcp-gateway-sdk`, API client                                      |
 | `deploy/`                        | Open-source bundle: platform images plus the gateway image                      |
 
-MCP traffic reaches the gateway through the platform proxy. Every
+MCP traffic reaches the gateway through the platform proxy: the client
+sends its personal access token to the tenant origin, the platform
+authenticates it and forwards the request with its short-lived JWT. Every
 `tools/call` is checked in SpiceDB; `tools/list` is filtered the same way.
+Each call writes its audit record and its `FundusEvent` in one transaction.
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
-500 calls/s per instance, scaling horizontally, checked by a benchmark in CI.
+500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
+that includes event delivery.
 Decisions: [docs/decisions/](./docs/decisions/README.md).
 
 ## Development

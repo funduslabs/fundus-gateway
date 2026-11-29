@@ -11,6 +11,7 @@ Context, Decision, Consequences, Alternatives considered.
 | #   | Decision | Status |
 | --- | -------- | ------ |
 
-Next up, each before its code: the platform as OAuth authorization server
-for MCP clients and batched `FundusEvent` delivery (both follow-up ADRs of
-G-0011 in `fundusstack`), and the SpiceDB schema fragment of this product.
+Next up, each before its code: the MCP sign-in flow at the platform (OAuth
+with PKCE, resulting in personal access tokens; part of the identity
+follow-up ADR of G-0011 in `fundusstack`) and the SpiceDB schema fragment of
+this product.
