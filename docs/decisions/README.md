@@ -11,5 +11,6 @@ Context, Decision, Consequences, Alternatives considered.
 | #   | Decision | Status |
 | --- | -------- | ------ |
 
-Next up: data plane implementation language (TypeScript vs. Rust/Go vs. an
-existing open-source data plane), required before data plane code.
+Next up, each before its code: the platform as OAuth authorization server
+for MCP clients and batched `FundusEvent` delivery (both follow-up ADRs of
+G-0011 in `fundusstack`), and the SpiceDB schema fragment of this product.

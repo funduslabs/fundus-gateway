@@ -66,8 +66,9 @@ navigation, tables, forms).
 1. **Scope is in `README.md`.** Build what is listed there for the
    open-source edition; propose anything beyond it before building it.
 2. **Reuse before build.** Config via `loadConfig`, logging via
-   `createLogger`, IDs via `createId`, permissions via `definePolicy`, sign-in
-   via `AuthProvider` and the shared `LoginScreen`, errors as `FundusError`.
+   `createLogger`, IDs via `createId`, permissions via SpiceDB through the
+   platform's authorisation API (`@fundusstack/authz`), sign-in through the
+   platform, errors as `FundusError` (ADR G-0011).
    Never reimplement them.
 3. **Reusable things are modules, not gateway code** (see above). Build them
    in `fundusstack` (skill `shared-package` there) and consume the published
@@ -77,7 +78,7 @@ navigation, tables, forms).
    and a `tenantId` on every record and event.
 5. **Open-source edition only.** Cloud-only features (central audit trail,
    compliance reports, additional login methods) are not built here; provide
-   extension points (`AuthProvider`, `FundusEvent`) instead (ADR G-0004).
+   extension points (`FundusEvent`, webhooks, plugin slots) instead (ADR G-0004, G-0011).
 6. **Self-hosting first:** runs from a container image with PostgreSQL and
    environment config, without any Fundus Cloud service or other Fundus product.
 7. **Product decisions get an ADR** in `docs/decisions/`; decisions for more than
