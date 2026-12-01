@@ -8,8 +8,9 @@ shared package contracts are local ADRs of
 Number ADRs sequentially: `NNNN-<kebab-title>.md` with Status, Date,
 Context, Decision, Consequences, Alternatives considered.
 
-| #   | Decision | Status |
-| --- | -------- | ------ |
+| #                                  | Decision         | Status   |
+| ---------------------------------- | ---------------- | -------- |
+| [0002](./0002-mcp-proxy-design.md) | MCP proxy design | accepted |
 
 Next up, each before its code: the MCP sign-in flow at the platform (OAuth
 with PKCE, resulting in personal access tokens; part of the identity

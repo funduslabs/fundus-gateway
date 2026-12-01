@@ -39,7 +39,7 @@ NIS2 Art. 21 (supply chain, access control), ISO/IEC 27001:2022 Annex A
 
 - Default-deny; every call has a person, a client and a permission.
 - Pseudonymous by default; re-identification needs a second person.
-- Nothing changes silently: a changed tool definition blocks the server until it is re-approved.
+- Nothing changes silently: a changed tool or prompt definition blocks its server until it is re-approved.
 - Integrate instead of replace (vaults, SIEMs, vendor MCP servers).
 - Simple UI and an API for the same objects; observe before enforcing.
 - Open standards: MCP, OAuth 2.1, OpenTelemetry, OCSF.
@@ -50,7 +50,8 @@ NIS2 Art. 21 (supply chain, access control), ISO/IEC 27001:2022 Annex A
 First release:
 
 - Gateway for MCP 2026-07-28 over Streamable HTTP (remote servers),
-  virtual servers that bundle tools from several servers, filtered tool discovery
+  virtual servers that bundle tools, prompts and resources from several servers,
+  filtered discovery
 - Catalog with an approval process and templates for vendor MCP servers
   (Microsoft 365, Jira, Confluence, ServiceNow)
 - Tool permissions per user and team, observe mode, kill switch
@@ -61,7 +62,7 @@ First release:
 - Credentials: OAuth per person to the target system with "My connections"
   and revocation, secret references to HashiCorp Vault and Azure Key Vault,
   dynamic secrets from Vault
-- Supply-chain controls: tool definitions pinned by hash, re-approval on change
+- Supply-chain controls: tool and prompt definitions pinned by hash, re-approval on change
 - Audit log of every call, pseudonymised by default, four-eyes
   re-identification, export as JSON and OCSF, forwarding to a SIEM through
   the platform's webhooks
@@ -92,10 +93,13 @@ needs that is useful beyond MCP is built as a shared package in
 **Emits events** (`FundusEvent` types, initial set):
 
 - `mcp_gateway.server_registered`, `mcp_gateway.server_approved`, `mcp_gateway.server_blocked`
-- `mcp_gateway.tool_definition_changed`, `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
+- `mcp_gateway.tool_definition_changed`, `mcp_gateway.prompt_definition_changed`, `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
 - `mcp_gateway.kill_switch_triggered`, `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
 - `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`
-- `mcp_gateway.tool_called`, `mcp_gateway.tool_denied` (one event per call, like every other event)
+- `mcp_gateway.server_updated`
+- `mcp_gateway.tool_called`, `mcp_gateway.tool_denied`, `mcp_gateway.prompt_retrieved`, `mcp_gateway.prompt_denied`,
+  `mcp_gateway.resource_read`, `mcp_gateway.resource_denied`, `mcp_gateway.completion_requested`,
+  `mcp_gateway.completion_denied` (one event per call, like every other event)
 
 ## Architecture (proposed)
 
@@ -112,6 +116,8 @@ sends its personal access token to the tenant origin, the platform
 authenticates it and forwards the request with its short-lived JWT. Every
 `tools/call` is checked in SpiceDB; `tools/list` is filtered the same way.
 Each call writes its audit record and its `FundusEvent` in one transaction.
+The MCP endpoint, names, pinning, upstream address checks, limits and error
+mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md).
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
 500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
 that includes event delivery.
