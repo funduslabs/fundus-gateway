@@ -8,19 +8,27 @@
 
 ## Context
 
-The gateway decides for every MCP request whether a person may use a tool,
-prompt or resource of a server, and it must be able to stop a server, a tool
+For every MCP request, the gateway decides whether a person may use a tool,
+prompt or resource of a server. It must also be able to stop a server, a tool
 or a person immediately. G-0011 §7 makes SpiceDB the authority, reached only
 through the platform's authorisation API, with a schema fragment per product
-in `<slug>-contracts`. G-0012 §6.6 adds tenant-wide permissions given through
-roles, and allows a product's per-object permissions to subtract an exclusion
-for an immediate stop, documented in the product's ADR. This is that ADR.
+in `<slug>-contracts`. G-0012 §6.6 adds tenant-wide permissions that are given
+through roles. It also allows a product's per-object permissions to subtract
+an exclusion for an immediate stop, as long as the product's ADR documents
+it. This is that ADR.
 
-Before it, the sources disagreed on naming (this repository's `AGENTS.md`
-said `<snake_resource>:<action>`, the conventions `<slug>/<definition>#<permission>`,
-G-0012 `<namespace>.<name>`), and it was open whether grants work on a tool
-or a server, which subjects receive them, where a person's kill switch
-lives, how observe mode behaves and which ZedTokens are kept.
+Before this ADR, the sources disagreed on naming. This repository's
+`AGENTS.md` said `<snake_resource>:<action>`, the conventions said
+`<slug>/<definition>#<permission>`, and G-0012 said `<namespace>.<name>`.
+Several questions were also open: whether grants work on a tool or on a
+server, which subjects receive them, where a person's kill switch lives, how
+observe mode behaves, and which ZedTokens are kept.
+
+The gateway speaks MCP `2026-07-28`, the stateless revision. It has no
+`initialize` handshake (`server/discover` replaces it). Change notifications
+arrive on a `subscriptions/listen` stream. A server that needs more input
+answers with an `input_required` result, and the client retries the request
+(multi round-trip requests).
 
 ## Decision
 
@@ -30,20 +38,23 @@ lives, how observe mode behaves and which ZedTokens are kept.
 in the platform (G-0012 §6.6) and named `mcp_gateway.<verb>_<noun>`. In the
 composed schema each becomes `tenant#mcp_gateway_<verb>_<noun>`.
 
-| Permission                     | Allows                                                                                                                      |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `mcp_gateway.use`              | Use the gateway at all (implicit for every product). Every per-object permission below requires it.                         |
-| `mcp_gateway.manage_servers`   | Register, change and remove servers and virtual servers, and grant and revoke access to their tools, prompts and resources. |
-| `mcp_gateway.approve_servers`  | Approve or reject servers and tool or prompt definitions (also after a change), and switch observe mode on or off.          |
-| `mcp_gateway.read_audit`       | Read and export the pseudonymised audit log.                                                                                |
-| `mcp_gateway.reidentify_audit` | Request or approve a re-identification (four eyes, ADR 0003).                                                               |
-| `mcp_gateway.use_kill_switch`  | Stop and release a server, tool, prompt or person.                                                                          |
+| Permission                     | Allows                                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp_gateway.use`              | Use the gateway at all. The platform adds it implicitly and its proxy checks it on every request; every MCP permission below also requires it. |
+| `mcp_gateway.manage_servers`   | Register, change and remove servers and virtual servers, and grant and revoke access to their tools, prompts, resources and sampling.          |
+| `mcp_gateway.approve_servers`  | Approve or reject servers and tool or prompt definitions (also after a change), and switch observe mode on or off.                             |
+| `mcp_gateway.read_audit`       | Read and export the pseudonymised audit log.                                                                                                   |
+| `mcp_gateway.reidentify_audit` | Request or approve a re-identification (four eyes, ADR 0003).                                                                                  |
+| `mcp_gateway.use_kill_switch`  | Stop and release a server, tool, prompt or person.                                                                                             |
 
-`manage_servers` and `approve_servers` are separate; one person may hold both.
-Console rights are tenant-wide in the first release. The server definition
-already carries `manage`, `approve` and `stop` as per-object permissions that
-today only point to the tenant permission, so per-server delegation later adds
-a relation without changing a check.
+`manage_servers` and `approve_servers` are separate, and one person may hold
+both. Console rights are tenant-wide in the first release. They are checked
+through the per-object permissions `server#manage`, `server#approve`,
+`server#stop` and `gateway#stop`, which today only point to the tenant
+permission. Per-server delegation can therefore be added later as a relation,
+without changing any check. The console permissions do not require
+`mcp_gateway.use`. Only the proxy checks `use`, because the console is part
+of the product.
 
 **Per-object permissions** exist only in the schema fragment, named
 `mcp_gateway/<definition>#<permission>`, for example `mcp_gateway/tool#call`.
@@ -53,26 +64,30 @@ Event types follow G-0014: `mcp_gateway.<snake_resource>_<past_tense>`.
 
 ### 2. The fragment
 
-Shipped in `@fundusstack/mcp-gateway-contracts` (FUN-105). Every definition
-has `relation tenant: tenant` and every permission ends with
-`& tenant->member` (G-0011 §7.4.6). Ids are `createId` prefixed ids, globally
-unique; the one `mcp_gateway/gateway` object of a tenant uses the tenant id.
+The fragment ships in `@fundusstack/mcp-gateway-contracts` (FUN-105). Every
+definition has `relation tenant: tenant`, and every permission ends with
+`& tenant->member` (G-0011 §7.4.6). Ids are `createId` prefixed ids and
+globally unique; the one `mcp_gateway/gateway` object of a tenant uses the
+tenant id.
 
 ```zed
-/** The gateway of one tenant; its id is the tenant id. blocked is the kill switch for a person: it stops all their calls through the gateway. */
+/** The gateway of one tenant; its id is the tenant id. blocked is the kill switch for a person: it stops all their requests through the gateway. */
 definition mcp_gateway/gateway {
   relation tenant: tenant
   relation blocked: user | service_account
 
-  /** Stop a person and release them again. */
+  /** May use the gateway and is not stopped: checked on every MCP request. */
+  permission admitted = (tenant->mcp_gateway_use - blocked) & tenant->member
+  /** Stop a person and release them again. Tenant-wide in the first release. */
   permission stop = tenant->mcp_gateway_use_kill_switch & tenant->member
 }
 
 /** An MCP server registered in the gateway, with the grants that cover all its tools, prompts and resources. */
 definition mcp_gateway/server {
   relation tenant: tenant
+  /** Exactly one: the gateway of the server's tenant. Without it the server is unavailable. */
   relation gateway: mcp_gateway/gateway
-  /** Set while the server is approved; removed when it is rejected or its definition changed. */
+  /** Set while the server is approved; removed when it is rejected or a definition of it changed. */
   relation approved: user:* | service_account:*
   /** Kill switch for the server. */
   relation blocked: user:* | service_account:*
@@ -84,14 +99,14 @@ definition mcp_gateway/server {
   relation prompt_grantee: user | service_account | team#member | team#all_members
   /** Grant on the resources of the server. */
   relation resource_grantee: user | service_account | team#member | team#all_members
-  /** Grant to answer sampling requests of the server; off by default. */
+  /** Grant to answer sampling requests of the server; nobody holds it until it is granted. */
   relation sampling_grantee: user | service_account | team#member | team#all_members
 
-  /** Approved, not stopped, and the person not stopped: the precondition of every MCP operation on the server. */
-  permission available = ((approved - blocked) - gateway->blocked) & tenant->mcp_gateway_use & tenant->member
-  /** List, read and subscribe to the server's resources and complete their templates. */
+  /** Approved, not stopped, and the person admitted: the precondition of every MCP operation on the server. */
+  permission available = (approved - blocked) & gateway.all(admitted) & tenant->member
+  /** List and read the server's resources, receive their change notifications and complete their templates. */
   permission read_resources = resource_grantee & available & tenant->member
-  /** Let the server send sampling requests to the person's client. */
+  /** Pass the server's sampling requests to the person's client. */
   permission sample = sampling_grantee & available & tenant->member
   /** Change the server, its tools, prompts and grants. Tenant-wide in the first release. */
   permission manage = tenant->mcp_gateway_manage_servers & tenant->member
@@ -104,6 +119,7 @@ definition mcp_gateway/server {
 /** A tool of a server. */
 definition mcp_gateway/tool {
   relation tenant: tenant
+  /** Exactly one: the server that serves the tool. */
   relation server: mcp_gateway/server
   /** Set while the tool's pinned definition is approved. */
   relation approved: user:* | service_account:*
@@ -113,16 +129,17 @@ definition mcp_gateway/tool {
   relation grantee: user | service_account | team#member | team#all_members
 
   /** Approved and not stopped, on an available server. */
-  permission available = (approved - blocked) & server->available & tenant->member
+  permission available = (approved - blocked) & server.all(available) & tenant->member
   /** Granted and available: the permission evaluated for every tools/call. */
-  permission call = (grantee + server->tool_grantee) & available & tenant->member
+  permission call = (grantee + server.all(tool_grantee)) & available & tenant->member
   /** What the gateway enforces: call, or available while the server is in observe mode. */
-  permission admit = (call + (available & server->observed)) & tenant->member
+  permission admit = (call + (available & server.all(observed))) & tenant->member
 }
 
 /** A prompt of a server. */
 definition mcp_gateway/prompt {
   relation tenant: tenant
+  /** Exactly one: the server that serves the prompt. */
   relation server: mcp_gateway/server
   /** Set while the prompt's pinned definition is approved. */
   relation approved: user:* | service_account:*
@@ -132,78 +149,131 @@ definition mcp_gateway/prompt {
   relation grantee: user | service_account | team#member | team#all_members
 
   /** Approved and not stopped, on an available server. */
-  permission available = (approved - blocked) & server->available & tenant->member
+  permission available = (approved - blocked) & server.all(available) & tenant->member
   /** Granted and available: list and get the prompt and complete its arguments. */
-  permission get = (grantee + server->prompt_grantee) & available & tenant->member
+  permission get = (grantee + server.all(prompt_grantee)) & available & tenant->member
 }
 ```
 
-States that hold for everyone (`approved`, `blocked` on an object, `observed`)
-are written with the wildcards `user:*` and `service_account:*`, as the
-platform does for `product#principal`. Grants never use wildcards: access for
-everyone is a grant to a team.
+**Fail closed.** Every positive condition is an intersection, so a missing
+relationship denies access:
 
-### 3. What each MCP operation checks
+- The person kill switch is subtracted inside `gateway#admitted`, and a
+  server is available only through its gateway. A server without a `gateway`
+  link is unavailable. A naive `- gateway->blocked` would subtract an empty
+  set and let a stopped person through.
+- Parent links use intersection arrows (`.all()`). An object with no parent
+  is unavailable. A tool linked to two servers needs both to agree, so it
+  cannot take its availability from one server and a grant or observe mode
+  from the other.
+- The gateway writes `tenant`, `gateway` and `server` exactly once, when the
+  object is created, from its tenant-filtered PostgreSQL record, and never
+  changes them. The parent in SpiceDB is the same server the proxy forwards
+  to.
+
+States that hold for everyone (`approved`, `blocked` on an object,
+`observed`) are written with the wildcards `user:*` and `service_account:*`,
+as the platform does for `product#principal`. Grants never use wildcards:
+access for everyone is a grant to a team.
+
+### 3. What each MCP request checks
 
 Default-deny: what a person may not use, they do not see.
 
-| MCP operation                                                  | Checked permission                                                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `tools/call`                                                   | `tool#admit` enforced; `tool#call` evaluated in the same request for the audit record                   |
-| `tools/list`                                                   | the tools of the virtual server for which `tool#admit` holds                                            |
-| `prompts/get`, `prompts/list`                                  | `prompt#get`                                                                                            |
-| `resources/list`, `resources/templates/list`, `resources/read` | `server#read_resources`                                                                                 |
-| `resources/subscribe`, `resources/unsubscribe`                 | `server#read_resources`                                                                                 |
-| `completion/complete`                                          | `prompt#get` for a `ref/prompt`, `server#read_resources` for a `ref/resource`; no permission of its own |
-| `sampling/createMessage` (server to client)                    | `server#sample` for the session's person; denied unless granted                                         |
-| `elicitation/create` (server to client)                        | none; it only occurs inside a request that was already admitted                                         |
-| `initialize`, `ping`, notifications                            | none beyond `mcp_gateway.use`, which the platform proxy checks                                          |
+Every request is resolved first. The tenant comes from the verified JWT. The
+virtual server comes from the route, and it is loaded with the tenant filter.
+Tools, prompts and resource servers are loaded through that virtual server
+from tenant-filtered PostgreSQL records. Only then are they evaluated
+(G-0011 §7.4.7). A name that does not resolve is treated like a denial.
 
-Checks run on every request with no cache in the gateway: one
-`POST /authz/evaluations` per `tools/call` (both `admit` and `call` in one
-batch), and `GET /authz/resources` or a page plus one evaluation batch for the
-lists (G-0011 §7.4.8). A denied `tools/call` is answered like an unknown tool.
+| MCP request                                                    | Checked permission                                                                                                                            |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| every request, including `server/discover` and `ping`          | `gateway#admitted` (has `mcp_gateway.use`, not stopped)                                                                                       |
+| `tools/call`                                                   | `tool#admit` enforced; `tool#call` evaluated in the same batch for the audit record                                                           |
+| `tools/list`                                                   | the virtual server's tools for which `tool#admit` holds                                                                                       |
+| `prompts/get`, `prompts/list`                                  | `prompt#get`                                                                                                                                  |
+| `resources/list`, `resources/templates/list`, `resources/read` | `server#read_resources` of the server that serves the resource                                                                                |
+| `subscriptions/listen`                                         | `gateway#admitted` to open; a resource change notification is forwarded only while `server#read_resources` holds, checked per notification    |
+| `completion/complete`                                          | `prompt#get` of the referenced prompt, or `server#read_resources` of the server that serves the referenced resource; no permission of its own |
+| `input_required` result asking for sampling                    | `server#sample`; without it the gateway answers the request with an error and does not forward the sampling request to the client             |
+| `input_required` result asking for elicitation                 | none of its own                                                                                                                               |
+| retry of a request with the answers to `input_required`        | the original request's permission again, as a new request                                                                                     |
 
-### 4. Grant granularity
+Checks run on every request, and the gateway keeps no cache. A `tools/call`
+costs one `POST /authz/evaluations` with a batch of three: `gateway#admitted`,
+`tool#admit` and `tool#call`. Lists use `GET /authz/resources`, intersected
+with the tenant-filtered SQL selection of the virtual server, or a SQL page
+plus one evaluation batch (G-0011 §7.4.8). A denied `tools/call` gets the
+same answer as an unknown tool.
 
-Tools and prompts are granted on a single item (`tool#grantee`,
+The proxy also compares the definition hash of every tool and prompt it
+forwards with the pinned hash in PostgreSQL. A mismatch fails the request
+closed before SpiceDB is asked (section 4).
+
+### 4. Grant granularity and approval
+
+Tools and prompts can be granted on a single item (`tool#grantee`,
 `prompt#grantee`) or on a whole server (`server#tool_grantee`,
-`server#prompt_grantee`). A server grant covers items added later, but each
-only once its definition is approved (`approved` on the item, hash pinning,
-FUN-72). Resources have one grant per server; finer access stays in the
-target system. Sampling has its own grant per server and nobody holds it
-until it is granted. Elicitation needs none.
+`server#prompt_grantee`). A server grant also covers items added later, but
+each one only after its definition is approved (`approved` on the item).
+Resources have one grant per server; finer access stays in the target system.
+Sampling has its own grant per server, and nobody holds it until a holder of
+`mcp_gateway.manage_servers` grants it. Elicitation needs no grant.
+
+Approval is pinned to a definition hash (FUN-72). The same transaction that
+records a changed definition does three things:
+
+1. It marks the server as pending re-approval in PostgreSQL. From then on the
+   proxy's hash check denies every request to that server.
+2. It enqueues the deletion of the `approved` relationships of the server
+   and of the changed item.
+3. It emits `mcp_gateway.tool_definition_changed`.
+
+So the window before the outbox applies the deletion is already closed in
+PostgreSQL. A new item stays unapproved until it is approved on its own. The
+details of re-approval belong to FUN-72.
 
 Virtual servers are **not** an access boundary and have no definition in the
-fragment. A virtual server is a PostgreSQL record that selects tools; every
+fragment. A virtual server is a PostgreSQL record that selects tools. Every
 holder of `mcp_gateway.use` may connect to it and sees only what they are
 admitted to.
 
-Example: the platform team's Jira server, granted to a team with its subteams.
+Example: the Jira server, granted to a team including its subteams. The tenant
+holds a license for the gateway, and every member has `mcp_gateway.use`
+through the built-in `member` role.
 
 ```text
+mcp_gateway/gateway:ten_a#tenant@tenant:ten_a
+mcp_gateway/server:srv_jira#tenant@tenant:ten_a
+mcp_gateway/server:srv_jira#gateway@mcp_gateway/gateway:ten_a
+mcp_gateway/server:srv_jira#approved@user:*                 (and service_account:*)
 mcp_gateway/server:srv_jira#tool_grantee@team:tea_platform#all_members
-mcp_gateway/tool:tol_jira_search#approved@user:*          (and service_account:*)
+mcp_gateway/tool:tol_jira_search#tenant@tenant:ten_a
 mcp_gateway/tool:tol_jira_search#server@mcp_gateway/server:srv_jira
+mcp_gateway/tool:tol_jira_search#approved@user:*            (and service_account:*)
 ```
 
 `tol_jira_search#call` holds for every member of `tea_platform` and its
-subteams. A tool `tol_jira_new` the server announces later is not callable
-until its definition is approved, then it is, without a new grant.
+subteam `tea_eng`, but not for a user in neither team. Later the server
+announces a tool `tol_jira_new`. It is not callable until its definition is
+approved; after that it is, without a new grant. A grant on
+`tol_jira_search` to a user of another tenant does not hold, because of
+`& tenant->member`.
 
 ### 5. Subjects
 
-Users, service accounts and teams. A team grant has `includeSubteams` like the
-platform's assignments: without it the subject is `team:<id>#member`, with it
-`team:<id>#all_members`. Service accounts receive grants like users; that is
-how an agent gets exactly the tools it needs.
+Users, service accounts and teams. Like the platform's assignments, a team
+grant has `includeSubteams`. Without it the subject is `team:<id>#member`;
+with it the subject is `team:<id>#all_members`. Service accounts receive
+grants like users, which is how an agent gets exactly the tools it needs.
 
 Example: `prompt:pmt_jira_triage#grantee@team:tea_platform#member` reaches
 the members of `tea_platform`, not those of its subteam `tea_eng`.
 
 ### 6. Kill switch
 
-Four scopes, each an exclusion that takes effect on the next request:
+There are four scopes. Each is an exclusion that takes effect on the next
+request:
 
 | Stops                      | Relationship                                                       |
 | -------------------------- | ------------------------------------------------------------------ |
@@ -211,97 +281,127 @@ Four scopes, each an exclusion that takes effect on the next request:
 | a tool or a prompt         | `tool:<id>#blocked@…`, `prompt:<id>#blocked@…` (wildcards)         |
 | a person (user or account) | `gateway:<tenant id>#blocked@user:<id>` or `@service_account:<id>` |
 
-A stopped person can make no call through the gateway, whatever they were
-granted and in observe mode too. There are no narrower per-person scopes; to
-take one tool away from a person, revoke the grant. Releasing removes the
-relationship. Each stop and release emits `mcp_gateway.kill_switch_triggered`
-or `mcp_gateway.kill_switch_released` with the scope.
+A stopped person can make no request through the gateway, not even
+`server/discover` or `ping`. This holds whatever they were granted, and in
+observe mode too. Example:
+`gateway:ten_a#blocked@service_account:sac_report_bot` stops that agent.
+`tool#call` and `tool#admit` both deny it on every tool, observed or not.
+There are no narrower per-person scopes; to take one tool away from a person,
+revoke the grant. Releasing removes the relationship. Each stop and release
+emits `mcp_gateway.kill_switch_triggered` or
+`mcp_gateway.kill_switch_released` with the scope.
 
-The kill-switch request returns only after its relationship write is applied
-in SpiceDB, so "stopped" in the console means stopped.
+The kill-switch request returns only after two things have happened: SpiceDB
+has applied the relationship write, and the returned ZedToken is stored in
+PostgreSQL, which every instance reads (section 8). After that, "stopped" in
+the console means stopped on every instance.
 
 ### 7. Observe mode
 
 Observe mode is set per server (`server#observed`) by a holder of
-`mcp_gateway.approve_servers`, and it does not enforce grants:
+`mcp_gateway.approve_servers`. It does not enforce grants:
 
-- `tool#admit` holds for every available tool of the server, so calls go
-  through and `tools/list` shows all approved tools of that server.
-- `tool#call` is still evaluated. When it does not hold, the call is logged as
-  `mcp_gateway.tool_called` with `data.wouldHaveBeenDenied: true`.
-  `mcp_gateway.tool_denied` is only emitted for calls that were denied.
+- `tool#admit` holds for every available tool of the server. Calls go
+  through, and `tools/list` shows all approved tools of that server.
+- `tool#call` is still evaluated. An admitted call for which `call` does not
+  hold is logged as `mcp_gateway.tool_called` with
+  `data.wouldHaveBeenDenied: true`. `mcp_gateway.tool_denied` is emitted only
+  for calls that were actually denied, for example by a kill switch.
 - Approval and every kill switch stay enforced, because `admit` is built on
   `available`.
 - Observe mode covers tools only. Prompts, resources and sampling of an
-  observed server are always enforced (decision that can be revisited).
+  observed server are always enforced. This decision can be revisited.
 
-The planned `call_planned` permission is dropped: observe mode is a property
+Example: `srv_db` is observed, and only `bob` holds a grant on
+`tol_db_query`. For `dave`, `admit` holds and `call` does not, so dave's call
+goes through and is flagged. For a stopped person both are false. An
+unapproved tool on `srv_db` is admitted to nobody.
+
+The planned `call_planned` permission is dropped. Observe mode is a property
 of a server, not a second permission set.
 
 ### 8. ZedTokens
 
-Following G-0011 §7.4.9 and G-0012 §6.6.5:
+These rules follow G-0011 §7.4.9 and G-0012 §6.5.
 
-- Every relationship write of the gateway in a tenant (grants, approvals,
-  observe mode, kill switches, new servers, tools and prompts) goes through
-  the outbox with the data change it belongs to (G-0011 §7.4.10). The outbox
-  applies a tenant's relationship writes in order and stores the returned
-  `Fundus-ZedToken` on the tenant's gateway record (`mcp_gateway/gateway`),
-  replacing the previous one.
-- Every evaluation and lookup of that tenant sends it as
-  `Fundus-Consistency: at-least-as-fresh=<token>`. A gateway write is
-  therefore visible on the next request on any instance, and the kill switch
-  needs no cache to be invalidated.
-- Changes owned by the platform (team members, roles, deactivation) are not
-  covered by that token; they reach the gateway within SpiceDB's
-  quantisation window. Deactivating a user also revokes their tokens at the
-  proxy at once (G-0012 §8).
+- Every relationship write of the gateway goes through the outbox together
+  with the data change it belongs to (G-0011 §7.4.10). This covers grants,
+  approvals, observe mode, kill switches, and new servers, tools and prompts.
+  The outbox applies a tenant's relationship writes in order. It stores the
+  returned `Fundus-ZedToken` with each affected resource (the server, tool or
+  prompt record, or the gateway record for a person). It also stores the
+  token on the tenant's gateway record as the tenant's latest gateway write.
+- Writes are applied in order, so that latest token is at least as fresh as
+  every per-resource token of the tenant. Every evaluation and lookup in the
+  call path sends it as `Fundus-Consistency: at-least-as-fresh=<token>`; only
+  one token fits in a request. A gateway write is therefore visible on the
+  next request on any instance. The console sends the token of the resource
+  it shows.
+- Changes to membership and to the tenant are written by the platform (team
+  members, roles, deactivation, licenses). G-0011 requires full consistency
+  for the reads that follow them, and the gateway cannot hold their tokens.
+  The platform's authorisation API therefore has to apply that consistency
+  itself for the tenant (follow-up in `fundusstack`). Until it does, such a
+  change reaches the gateway within SpiceDB's quantisation window, a few
+  seconds. Deactivating a user already revokes their tokens at the proxy
+  immediately (G-0012 §8), and stopping a person through the gateway is
+  immediate.
 
 ### 9. Events of these state changes
 
 Each write above is a state change with a `FundusEvent`
-(`source: "fundus-mcp-gateway"`, `tenantId`): `server_registered`,
-`server_approved`, `server_blocked`, `server_observe_mode_changed`,
-`tool_approved`, `prompt_approved`, `permission_granted`,
-`permission_revoked`, `kill_switch_triggered`, `kill_switch_released`, all
-with the prefix `mcp_gateway.`. FUN-105 fixes the catalogue and the payloads.
+(`source: "fundus-mcp-gateway"`, with a `tenantId`). The events are
+`server_registered`, `server_approved`, `server_blocked`,
+`server_observe_mode_changed`, `tool_definition_changed`, `tool_approved`,
+`prompt_approved`, `permission_granted`, `permission_revoked`,
+`kill_switch_triggered` and `kill_switch_released`, all with the prefix
+`mcp_gateway.`. FUN-105 fixes the catalogue and the payloads.
 
 ## Consequences
 
-- One `POST /authz/evaluations` answers a `tools/call` completely: grant,
-  approval, observe mode and all kill switches.
-- Approval state lives in SpiceDB as well as in PostgreSQL. The approval
-  workflow writes both through the outbox; the relationship is what the call
-  path trusts.
+- One `POST /authz/evaluations` answers a `tools/call` completely: the
+  person, the grant, approval, observe mode and every kill switch.
+- Approval state lives in SpiceDB as well as in PostgreSQL. The call path
+  checks both: the pinned hash in PostgreSQL closes the window before the
+  outbox applies a withdrawal, and SpiceDB makes default-deny hold for lists.
 - Every server, tool and prompt writes three to four relationships when it is
-  created and approved (`tenant`, `server` or `gateway`, `approved` for users
-  and service accounts).
+  created and approved: `tenant`, `server` or `gateway`, and `approved` for
+  users and service accounts.
 - `mcp_gateway.manage_servers` includes granting access, so its holders can
-  give themselves tools. Tenants give it to the platform team only; a
+  give themselves tools. Tenants should give it to the platform team only; a
   separate permission can be split off later.
+- The fragment uses intersection arrows (`.all()`), which need a SpiceDB
+  version that supports them; the bundle pins one that does.
 - The fragment is validated with `zed validate` against the platform's
-  composed schema; `@fundusstack/mcp-gateway-contracts` keeps that as a
-  test (FUN-105).
+  composed schema, with assertions for every example in this ADR and for the
+  fail-closed cases (missing gateway, missing or duplicate server links).
+  `@fundusstack/mcp-gateway-contracts` keeps this as a test (FUN-105).
+- The platform's authorisation API needs a consistency rule for its own
+  membership writes (section 8); this is a `fundusstack` follow-up.
 - This repository's `AGENTS.md` and `README.md` use the names above.
 
 ## Alternatives considered
 
-- **`call_planned` as a second permission set for observe mode:** would let a
-  tenant compare a planned set with the enforced one, but doubles every grant
-  and leaves open what is enforced. Observe mode per server is simpler and
-  covers the rollout case.
+- **`call_planned` as a second permission set for observe mode:** it would
+  let a tenant compare a planned set with the enforced one. But it doubles
+  every grant and leaves open what is actually enforced. Observe mode per
+  server is simpler and covers the rollout case.
 - **Observe mode as a column in PostgreSQL only:** the call path would need
   the server record and two lookups to build `tools/list` across servers in
   different modes. In SpiceDB it is one permission (`admit`).
 - **Approval only in PostgreSQL:** the gateway would intersect a SpiceDB
   lookup with a SQL filter for every list and check, and a missed filter
-  would expose an unapproved tool. In SpiceDB, default-deny holds by
-  construction.
-- **Virtual servers as an access boundary:** a second place to grant access
-  that has to agree with the tool grants. Tools are what touch systems; the
-  virtual server only bundles them.
-- **Person kill switch per server or per tool:** more relationships to find
-  and release in an incident. Narrower restrictions are a revoked grant.
+  would expose an unapproved tool. With approval in SpiceDB, default-deny
+  holds by construction.
+- **Person kill switch as `- gateway->blocked` on the server:** it fails
+  open when the link is missing. Subtracting inside `gateway#admitted` and
+  intersecting with it fails closed.
+- **Virtual servers as an access boundary:** this would add a second place
+  to grant access, which has to agree with the tool grants. Tools are what
+  touch systems; the virtual server only bundles them.
+- **Person kill switch per server or per tool:** in an incident there would
+  be more relationships to find and release. A narrower restriction is a
+  revoked grant.
 - **Wildcard grants (`user:*`) for everyone in a tenant:** convenient, but
-  silently includes every future user and service account. A team makes the
-  audience explicit.
+  such a grant silently includes every future user and service account. A
+  team makes the audience explicit.

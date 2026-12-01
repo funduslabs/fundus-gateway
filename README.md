@@ -55,8 +55,9 @@ First release:
 - Catalog with an approval process and templates for vendor MCP servers
   (Microsoft 365, Jira, Confluence, ServiceNow)
 - Permissions per user, team and service account for tools, prompts,
-  resources, completion and sampling, each with its own permission; observe
-  mode per server; kill switch for a server, a tool or prompt, or a person
+  resources and sampling, each with its own permission; completion follows
+  the prompt or resource it completes; observe mode per server; kill switch
+  for a server, a tool or prompt, or a person
 - Sign-in for MCP clients: "Connect" in Claude, Cursor or VS Code opens the
   platform login in the browser (OAuth with PKCE); one platform account
   signs in to the console and every MCP client, and the client receives a
