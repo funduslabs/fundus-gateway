@@ -222,8 +222,9 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    target system that the person does not have, or the target system
    rejects the stored credential, the gateway asks the client with a
    URL-mode elicitation carrying a "Connect your account" link to the
-   console. Clients that do not announce URL-mode elicitation receive a
-   JSON-RPC error carrying the same link (section 8).
+   console, as the protocol defines it (including its URL-elicitation-required
+   error, `-32042`). Clients that do not announce URL-mode elicitation
+   receive a JSON-RPC error carrying the same link (`-32004`, section 8).
 
 ### 6. Limits and validation
 
