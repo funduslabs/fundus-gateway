@@ -52,9 +52,10 @@ both. Console rights are tenant-wide in the first release. They are checked
 through the per-object permissions `server#manage`, `server#approve`,
 `server#stop` and `gateway#stop`, which today only point to the tenant
 permission. Per-server delegation can therefore be added later as a relation,
-without changing any check. The console permissions do not require
-`mcp_gateway.use`. Only the proxy checks `use`, because the console is part
-of the product.
+without changing any check. The console permissions do not include
+`mcp_gateway.use` in SpiceDB. Console API requests still need it, because
+they pass the platform proxy, which checks `use` for every request to the
+product.
 
 **Per-object permissions** exist only in the schema fragment, named
 `mcp_gateway/<definition>#<permission>`, for example `mcp_gateway/tool#call`.
@@ -163,13 +164,20 @@ relationship denies access:
   link is unavailable. A naive `- gateway->blocked` would subtract an empty
   set and let a stopped person through.
 - Parent links use intersection arrows (`.all()`). An object with no parent
-  is unavailable. A tool linked to two servers needs both to agree, so it
-  cannot take its availability from one server and a grant or observe mode
-  from the other.
-- The gateway writes `tenant`, `gateway` and `server` exactly once, when the
-  object is created, from its tenant-filtered PostgreSQL record, and never
-  changes them. The parent in SpiceDB is the same server the proxy forwards
-  to.
+  is unavailable. If a tool were linked to two servers, both would have to
+  agree, so it could not take its availability from one server and a grant
+  or observe mode from the other. `.all()` does not enforce exactly one
+  parent, though. That is a write rule:
+- The parent links (`tenant`, `gateway`, `server`) are written only by the
+  gateway's repository layer. They are written once, in the outbox batch that
+  creates the object, from its tenant-filtered PostgreSQL record, using
+  `create` rather than `touch`. The object's id is fresh (`createId`), so no
+  earlier link can exist, and no code path writes a parent link later. The
+  parent in SpiceDB is therefore the same server the proxy forwards to.
+- The contract tests read the relationships back and assert that every
+  server, tool and prompt has exactly one `tenant` link and one parent, both
+  in the same tenant. A malformed graph is a bug that fails the build; it is
+  never served.
 
 States that hold for everyone (`approved`, `blocked` on an object,
 `observed`) are written with the wildcards `user:*` and `service_account:*`,
@@ -186,18 +194,19 @@ Tools, prompts and resource servers are loaded through that virtual server
 from tenant-filtered PostgreSQL records. Only then are they evaluated
 (G-0011 §7.4.7). A name that does not resolve is treated like a denial.
 
-| MCP request                                                    | Checked permission                                                                                                                            |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| every request, including `server/discover` and `ping`          | `gateway#admitted` (has `mcp_gateway.use`, not stopped)                                                                                       |
-| `tools/call`                                                   | `tool#admit` enforced; `tool#call` evaluated in the same batch for the audit record                                                           |
-| `tools/list`                                                   | the virtual server's tools for which `tool#admit` holds                                                                                       |
-| `prompts/get`, `prompts/list`                                  | `prompt#get`                                                                                                                                  |
-| `resources/list`, `resources/templates/list`, `resources/read` | `server#read_resources` of the server that serves the resource                                                                                |
-| `subscriptions/listen`                                         | `gateway#admitted` to open; a resource change notification is forwarded only while `server#read_resources` holds, checked per notification    |
-| `completion/complete`                                          | `prompt#get` of the referenced prompt, or `server#read_resources` of the server that serves the referenced resource; no permission of its own |
-| `input_required` result asking for sampling                    | `server#sample`; without it the gateway answers the request with an error and does not forward the sampling request to the client             |
-| `input_required` result asking for elicitation                 | none of its own                                                                                                                               |
-| retry of a request with the answers to `input_required`        | the original request's permission again, as a new request                                                                                     |
+| MCP request                                                     | Checked permission                                                                                                                            |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| every request, including `server/discover` and `ping`           | `gateway#admitted` (has `mcp_gateway.use`, not stopped)                                                                                       |
+| `tools/call`                                                    | `tool#admit` enforced; `tool#call` evaluated in the same batch for the audit record                                                           |
+| `tools/list`                                                    | the virtual server's tools for which `tool#admit` holds                                                                                       |
+| `prompts/get`, `prompts/list`                                   | `prompt#get`                                                                                                                                  |
+| `resources/list`, `resources/templates/list`, `resources/read`  | `server#read_resources` of the server that serves the resource                                                                                |
+| `subscriptions/listen`                                          | `gateway#admitted` to open and again before every notification; see below                                                                     |
+| `completion/complete`                                           | `prompt#get` of the referenced prompt, or `server#read_resources` of the server that serves the referenced resource; no permission of its own |
+| `input_required` result asking for sampling                     | `server#sample`; without it the gateway answers the request with an error and does not forward the sampling request to the client             |
+| `input_required` result asking for elicitation                  | none of its own                                                                                                                               |
+| `input_required` result asking for anything else (`roots/list`) | not supported in the first release; answered with an error                                                                                    |
+| retry of a request with the answers to `input_required`         | bound to its original request and checked again; see below                                                                                    |
 
 Checks run on every request, and the gateway keeps no cache. A `tools/call`
 costs one `POST /authz/evaluations` with a batch of three: `gateway#admitted`,
@@ -206,9 +215,36 @@ with the tenant-filtered SQL selection of the virtual server, or a SQL page
 plus one evaluation batch (G-0011 §7.4.8). A denied `tools/call` gets the
 same answer as an unknown tool.
 
-The proxy also compares the definition hash of every tool and prompt it
-forwards with the pinned hash in PostgreSQL. A mismatch fails the request
-closed before SpiceDB is asked (section 4).
+**Subscriptions.** A subscription to a resource URI is authorised with
+`server#read_resources` of the server that serves it, before it is
+acknowledged; an unauthorised URI is rejected, not silently dropped. Before
+every notification the gateway checks `gateway#admitted` and the permission
+behind it again:
+
+- a resource change needs `server#read_resources`;
+- a tool list change needs `tool#admit` on at least one tool of that server
+  in the virtual server;
+- a prompt list change needs `prompt#get` on at least one prompt of it.
+
+Notification types not listed here are not forwarded.
+
+**Multi round-trip requests.** When the gateway forwards an
+`input_required` result, it records a continuation with the following
+fields: the principal of the JWT, the tenant, the virtual server, the
+upstream server and item, the original operation, and the input types
+requested. A retry is accepted only from the same principal, and only with
+answers to those input types. It goes to the recorded upstream, not to a
+route resolved again. The retry is checked like a new request with the
+original operation's permission. Answers to a sampling request also need
+`server#sample` again before they are forwarded upstream.
+
+**Approval in PostgreSQL first.** The proxy loads the upstream server's
+PostgreSQL record for every forwarded request and for every discovery result.
+Unless that record is approved and not pending re-approval, the request fails
+closed and nothing of that server is listed. This happens before SpiceDB's
+answer is used. The proxy also compares the definition hash of every tool and
+prompt it forwards with the pinned hash. A mismatch fails the request closed
+(section 4).
 
 ### 4. Grant granularity and approval
 
@@ -224,7 +260,9 @@ Approval is pinned to a definition hash (FUN-72). The same transaction that
 records a changed definition does three things:
 
 1. It marks the server as pending re-approval in PostgreSQL. From then on the
-   proxy's hash check denies every request to that server.
+   proxy's approval check (section 3) denies every request to that server
+   and lists nothing of it: the changed item, its unchanged siblings and its
+   resources.
 2. It enqueues the deletion of the `approved` relationships of the server
    and of the changed item.
 3. It emits `mcp_gateway.tool_definition_changed`.
@@ -332,20 +370,24 @@ These rules follow G-0011 §7.4.9 and G-0012 §6.5.
   prompt record, or the gateway record for a person). It also stores the
   token on the tenant's gateway record as the tenant's latest gateway write.
 - Writes are applied in order, so that latest token is at least as fresh as
-  every per-resource token of the tenant. Every evaluation and lookup in the
-  call path sends it as `Fundus-Consistency: at-least-as-fresh=<token>`; only
-  one token fits in a request. A gateway write is therefore visible on the
+  every per-resource token of the tenant. Once the platform guarantee below
+  exists, every evaluation and lookup in the call path sends it as
+  `Fundus-Consistency: at-least-as-fresh=<token>`; only one token fits in a
+  request. A gateway write is therefore visible on the
   next request on any instance. The console sends the token of the resource
   it shows.
 - Changes to membership and to the tenant are written by the platform (team
   members, roles, deactivation, licenses). G-0011 requires full consistency
   for the reads that follow them, and the gateway cannot hold their tokens.
   The platform's authorisation API therefore has to apply that consistency
-  itself for the tenant (follow-up in `fundusstack`). Until it does, such a
-  change reaches the gateway within SpiceDB's quantisation window, a few
-  seconds. Deactivating a user already revokes their tokens at the proxy
-  immediately (G-0012 §8), and stopping a person through the gateway is
-  immediate.
+  itself for the tenant, for example by raising the requested consistency to
+  its own latest membership write (follow-up in `fundusstack`).
+- **Until the platform guarantees this, the call path sends
+  `Fundus-Consistency: full`.** That is slower, but a person removed from a
+  team or role loses access on the next request. The gateway switches to the
+  tenant token once the platform release that applies it is the minimum
+  platform version (`requiredPlatformVersion`). The latency target of the
+  README is measured after that switch.
 
 ### 9. Events of these state changes
 
@@ -362,8 +404,11 @@ Each write above is a state change with a `FundusEvent`
 - One `POST /authz/evaluations` answers a `tools/call` completely: the
   person, the grant, approval, observe mode and every kill switch.
 - Approval state lives in SpiceDB as well as in PostgreSQL. The call path
-  checks both: the pinned hash in PostgreSQL closes the window before the
-  outbox applies a withdrawal, and SpiceDB makes default-deny hold for lists.
+  checks both. The server's approval and the pinned hashes in PostgreSQL
+  close the window before the outbox applies a withdrawal, and SpiceDB makes
+  default-deny hold for lists.
+- Until the platform applies consistency for its own membership writes, every
+  check uses full consistency, which costs latency (section 8).
 - Every server, tool and prompt writes three to four relationships when it is
   created and approved: `tenant`, `server` or `gateway`, and `approved` for
   users and service accounts.
@@ -377,7 +422,8 @@ Each write above is a state change with a `FundusEvent`
   fail-closed cases (missing gateway, missing or duplicate server links).
   `@fundusstack/mcp-gateway-contracts` keeps this as a test (FUN-105).
 - The platform's authorisation API needs a consistency rule for its own
-  membership writes (section 8); this is a `fundusstack` follow-up.
+  membership writes (section 8). This is a `fundusstack` follow-up, and it
+  gates switching the gateway from full consistency to the tenant token.
 - This repository's `AGENTS.md` and `README.md` use the names above.
 
 ## Alternatives considered
