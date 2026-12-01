@@ -95,7 +95,10 @@ needs that is useful beyond MCP is built as a shared package in
 - `mcp_gateway.tool_definition_changed`, `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
 - `mcp_gateway.kill_switch_triggered`, `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
 - `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`
-- `mcp_gateway.tool_called`, `mcp_gateway.tool_denied` (one event per call, like every other event)
+- `mcp_gateway.server_updated`
+- `mcp_gateway.tool_called`, `mcp_gateway.tool_denied`, `mcp_gateway.prompt_retrieved`, `mcp_gateway.prompt_denied`,
+  `mcp_gateway.resource_read`, `mcp_gateway.resource_denied`, `mcp_gateway.completion_requested`,
+  `mcp_gateway.completion_denied` (one event per call, like every other event)
 
 ## Architecture (proposed)
 
@@ -112,6 +115,8 @@ sends its personal access token to the tenant origin, the platform
 authenticates it and forwards the request with its short-lived JWT. Every
 `tools/call` is checked in SpiceDB; `tools/list` is filtered the same way.
 Each call writes its audit record and its `FundusEvent` in one transaction.
+The MCP endpoint, names, pinning, upstream address checks, limits and error
+mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md).
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
 500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
 that includes event delivery.
