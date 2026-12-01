@@ -5,6 +5,7 @@
 - Builds on: [G-0011](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0011-reference-architecture.md) §7,
   [G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) §6,
   [G-0014](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0014-event-type-names.md)
+- Amended by: [ADR 0002](./0002-mcp-proxy-design.md) (§3: a refused `tools/call` names what is missing; `subscriptions/listen` for clients is deferred)
 
 ## Context
 
@@ -213,7 +214,8 @@ costs one `POST /authz/evaluations` with a batch of three: `gateway#admitted`,
 `tool#admit` and `tool#call`. Lists use `GET /authz/resources`, intersected
 with the tenant-filtered SQL selection of the virtual server, or a SQL page
 plus one evaluation batch (G-0011 §7.4.8). A denied `tools/call` gets the
-same answer as an unknown tool.
+same answer as an unknown tool (amended by ADR 0002 §9: the refusal names
+what is missing).
 
 **Subscriptions.** A subscription to a resource URI is authorised with
 `server#read_resources` of the server that serves it, before it is
@@ -272,7 +274,8 @@ PostgreSQL. A new item stays unapproved until it is approved on its own. The
 details of re-approval belong to FUN-72.
 
 Virtual servers are **not** an access boundary and have no definition in the
-fragment. A virtual server is a PostgreSQL record that selects tools. Every
+fragment. A virtual server is a PostgreSQL record that selects tools, prompts and
+resources. Every
 holder of `mcp_gateway.use` may connect to it and sees only what they are
 admitted to.
 
