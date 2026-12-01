@@ -127,6 +127,7 @@ mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md).
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
 500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
 that includes event delivery.
+API resources, paths and permissions per operation: [docs/api.md](./docs/api.md).
 Decisions: [docs/decisions/](./docs/decisions/README.md).
 
 ## Development
