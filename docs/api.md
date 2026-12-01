@@ -226,11 +226,14 @@ Rules that hold across the table:
    attribute of the server, changed only with `approve_servers`
    (ADR 0001 §7).
 8. **Four eyes for re-identification.** A re-identification is approved
-   only by a different human user of the same tenant who holds
-   `reidentify_audit`, compared by user ID; service accounts can neither
-   request nor approve one, so the requester cannot approve their own
-   request through an account they control.
-   The rest of the workflow is ADR 0003's.
+   only by a different user of the same tenant who holds
+   `reidentify_audit` and `read_audit`, compared by user ID; service
+   accounts and requests with an `act` claim can neither request, approve
+   nor reveal one, so the requester cannot approve their own request
+   through an account they control. Four eyes means two accountable user
+   accounts: a personal access token acts as its user, since the product
+   JWT does not say which credential was used. The rest of the workflow is
+   [ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md) §3.
 9. **Deferred decisions.** Operation-level details (filters, attributes,
    commands, the exact events of updates and removals) belong to the
    feature that builds them and to the event catalogue of FUN-105. Whether

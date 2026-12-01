@@ -59,8 +59,8 @@ empty.
 | `finishedAt`         | when the row reached its final state                                                                                                            | yes         |
 | `principalType`      | `user` or `service_account` (the JWT's `principalType`)                                                                                         | yes         |
 | `principal`          | for `user`: the pseudonym `psn_…`, never the user id; for `service_account`: its `sac_…` id                                                     | yes         |
-| `clientId`           | the OAuth application from `act.sub`, or empty when the request has no `act`                                                                    | no (2.6)    |
-| `clientName`         | the application's registered name, as the platform reports it when the record is written                                                        | yes         |
+| `clientId`           | the OAuth application from `act.sub`, or empty when the request has no `act`                                                                    | no (2.7)    |
+| `clientName`         | the application's registered name, as the platform reports it when the record is written                                                        | no (2.7)    |
 | `virtualServerId`    | the virtual server of the route                                                                                                                 | yes         |
 | `serverId`           | the upstream server of the item                                                                                                                 | yes         |
 | `method`             | `tools/call`, `prompts/get`, `resources/read` or `completion/complete`                                                                          | yes         |
@@ -82,7 +82,7 @@ empty.
 | `upstreamDurationMs` | time spent waiting for the upstream server, summed over rounds; the gateway's own latency is the difference                                     | yes         |
 | `requestBytes`       | size of the client's request bodies                                                                                                             | yes         |
 | `responseBytes`      | size of the upstream responses                                                                                                                  | yes         |
-| `traceId`            | the W3C trace id of the request, for operators correlating with the gateway's own logs                                                          | no (2.5)    |
+| `traceId`            | the W3C trace id of the request, for operators correlating with the gateway's own logs                                                          | no (2.6)    |
 
 **Decision, reason and outcome** describe the call's final state:
 
@@ -133,8 +133,10 @@ state and is never exported.
 
 1. **Assignment.** The pseudonym is assigned with
    `@funduslabs/pseudonymization` (`assign`) in the transaction that writes
-   the call's first audit row: the `in_flight` row of ADR 0002 step 9, or
-   the final row of a refusal before any upstream request. There is no
+   the call's first audit row: the `in_flight` row of ADR 0002 step 9, the
+   `awaiting_input` row written before the gateway's own "Connect your
+   account" elicitation is returned (ADR 0002 §6.5, before any upstream
+   request), or the final row of a refusal before any upstream request. There is no
    cache of user id to pseudonym in the first release; any cache needs an
    amendment of this ADR, because it must respect the erasure fence. When
    `assign` refuses because the user was erased (fundusstack 0013 §5.2), the
@@ -145,7 +147,19 @@ state and is never exported.
 3. **Administrative actions keep the real actor** (0013 §3): server
    registration and approval, grants, kill switches (including the stopped
    person), observe mode, re-identification, exports and retention runs.
-4. **Call events.** The eight call events of ADR 0002 §8.3 are the
+   Where such an event targets a person (a person kill switch and its
+   release), the actor is named and the target is not in `data`: the event
+   carries the kill switch's id and scope `person`, and the person is read
+   through the kill-switch API with `mcp_gateway.use_kill_switch`. Tenant
+   webhooks forward every event type to whoever subscribes (G-0012 §9.4),
+   so a named target would pair with that person's `stopped` denials. This
+   fixes the payload FUN-105 defines for ADR 0001 §6.
+4. **Connection events.** `mcp_gateway.connection_created` and
+   `mcp_gateway.connection_revoked` are usage: a person connects or
+   disconnects their own account (api.md: own connections only). They are
+   pseudonymised like the call events, and `data` carries the server id
+   only, never the connection's id (0013 §3).
+5. **Call events.** The eight call events of ADR 0002 §8.3 are the
    gateway's pseudonymised event types. For a user they carry
    `actor: { type: "user", id: "psn_…", pseudonymous: true }`, no
    `displayName` and no `act`. For a service account the actor is
@@ -177,33 +191,36 @@ state and is never exported.
    mode first. Not in the event: `clientId` and `clientName` (0013 §4),
    `traceId` and request ids (0013 §3), `credentialKind`, sizes, input
    requests and anything in "Not stored" above. FUN-105 writes these
-   schemas into `mcp-gateway-contracts` and marks the eight types as
-   pseudonymised in the event catalogue.
+   schemas into `mcp-gateway-contracts` and marks these eight types and the
+   two connection events as pseudonymised in the event catalogue.
 
-5. **Logs and traces.** While a call is handled, the request logger names
+6. **Logs and traces.** While a call is handled, the request logger names
    the pseudonym, never the user id; before assignment it names no
    principal (0013 §3). `traceId` stays in the record so that operators can
    find the gateway's own logs of a call; it is not returned by the audit
    API or in exports, because the platform proxy logs the principal of
    every request with the same trace id. Reading those logs is operator
    access outside the gateway; the documentation (FUN-98) says so.
-6. **The client.** `clientId` stays in the record, because blocking a
-   misbehaving client in the platform needs it. A dynamically registered
-   application may have a single user, and the platform's consent data can
-   link the two. So the audit API and exports show only `clientName`, which
-   many people share ("Claude Desktop"); `clientId` is disclosed only to
-   the requester of an approved re-identification, for the records it
-   cites (section 3.3).
-7. **Linkability that remains.** Some links between a pseudonym and a
+7. **The client.** `clientId` and `clientName` stay in the record, because
+   the log must name the client and blocking a misbehaving client in the
+   platform needs it. Both can identify a person: a dynamically registered
+   application may have a single user, whom the platform's consent data
+   names, and its name is chosen by whoever registers it ("Jane's agent").
+   So, like the person, the client is not shown by the audit API or in
+   exports, and the API offers no filter by client. It is disclosed only to
+   the requester of an approved re-identification, for the records it cites
+   (section 3.3). Showing a client category the platform controls (a
+   verified, widely used client) is a revision once the platform offers
+   one.
+8. **Linkability that remains.** Some links between a pseudonym and a
    person are possible without a re-identification. They are accepted and
    documented for works councils and data protection officers (FUN-98):
-   - **Timing with administrative events.** A person kill switch emits
-     `mcp_gateway.kill_switch_triggered` naming the person, because it is an
-     administrative action (0013 §3, ADR 0001 §6); `stopped` denials of one
-     pseudonym from then on point to that person. Both reach the same
-     tenant webhooks. The same holds for a grant to a single user followed
-     by the first calls of one pseudonym. Hiding the person in
-     administrative events would remove the accountability 0013 requires.
+   - **Timing with administrative records.** Whoever reads the kill-switch
+     list (`mcp_gateway.use_kill_switch`) knows whom they stopped, and
+     `stopped` denials of one pseudonym from then on point to that person.
+     A grant event names its grantee (an administrative action), so a grant
+     to a single user followed by the first calls of one pseudonym does the
+     same. Hiding grantees would remove the accountability 0013 requires.
    - **Timing with platform logs and events** (sign-ins, the proxy's access
      log), for whoever can read them.
    - **Context the reader already knows** (the only user of a tool).
@@ -225,27 +242,33 @@ state and is never exported.
    pseudonym, records of different pseudonyms or records of service
    accounts is refused (`400`); a request for a pseudonym whose mapping no
    longer exists is refused with `409` `subject_erased`.
-2. **Who.** Requesting needs `mcp_gateway.reidentify_audit` and
-   `mcp_gateway.read_audit` (the requester cites records they can read).
-   Approving or rejecting needs `mcp_gateway.reidentify_audit`; the request
-   shows the approver the cited records. One permission serves both steps,
-   as ADR 0001 §1 decided. Four eyes are enforced on accounts:
+2. **Who.** Requesting, approving, rejecting and revealing each need
+   both `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`: the
+   requester cites records, the approver judges them, and the reveal
+   discloses fields of them. One re-identification permission serves both
+   roles, as ADR 0001 §1 decided. Four eyes are enforced on accounts, for
+   every step including the reveal:
    - requester and approver are different users of the tenant, compared by
      user id;
-   - service accounts can do neither, and neither can a request whose JWT
-     carries `act`, so no OAuth application or agent acts for a person in
-     this workflow ([api.md](../api.md) rule 8);
-   - a personal access token acts as its user, so the user is accountable
-     for it as for their session. Whether the platform can prove a
-     browser session (a credential claim in the product JWT) is a
-     `fundusstack` question; this ADR does not depend on it.
+   - service accounts can do none of the steps, and neither can a request
+     whose JWT carries `act`, so no OAuth application or agent acts for a
+     person in this workflow;
+   - a personal access token acts as its user. The gateway cannot tell it
+     from a browser session (the product JWT carries no credential type,
+     G-0012 §4), so a person could automate their own step; they remain
+     accountable for it as for their session. "Four eyes" in this
+     repository therefore means two accountable user accounts
+     ([api.md](../api.md) rule 8 says so). Requiring an interactive session
+     needs a credential claim from the platform; that is a `fundusstack`
+     follow-up and would tighten, not change, this workflow.
 
    Approval runs through `@funduslabs/approvals`. The approver approves or
    rejects with a comment.
 
 3. **Who sees the identity.** Only the requester, through
    `POST /v1/reidentifications/{id}/reveal`. The response holds the user
-   id, the display name and the `clientId` of each cited record. The
+   id, the display name, and the client (`clientId`, `clientName`) of each
+   cited record. The
    gateway reads the display name from the platform's directory with the
    requester's forwarded product JWT, so the platform's own `user#view`
    check applies; when it is not visible, the response holds the user id
@@ -257,11 +280,11 @@ state and is never exported.
    in one transaction, tenant-scoped:
    1. a conditional update from `approved` to `revealed` for this requester,
       before the window ends;
-   2. the requester's `mcp_gateway.reidentify_audit` checked again, and the
+   2. the requester's permissions (section 3.2) checked again, and the
       approval unchanged;
-   3. `reidentify` of `@funduslabs/pseudonymization` under the subject lock,
-      so it cannot interleave with `forget`; a missing mapping closes the
-      request as `subject_erased` instead;
+   3. `reidentify` of `@funduslabs/pseudonymization` under the subject lock
+      (section 3.8), after checking the erasure journal; a missing mapping
+      or a journal entry closes the request as `subject_erased` instead;
    4. the event `mcp_gateway.pseudonym_reidentified` enqueued in the outbox.
 
    The identity is returned only after this transaction committed, with
@@ -269,9 +292,10 @@ state and is never exported.
    requester asks again. A second call answers `409` `already_revealed`.
    An approval not revealed within the window is closed; a request neither
    approved nor rejected within 7 days is closed. After a database restore,
-   every re-identification in the state `approved` is closed (`restored`)
-   before the gateway serves requests, so an approval that was revealed
-   after the backup cannot be revealed again.
+   every open re-identification (`requested` or `approved`) and its
+   approval are closed (`restored`) before the gateway serves requests, so
+   a request that was approved and revealed after the backup cannot be
+   approved or revealed again.
 
 5. **Each view is recorded.** A reveal happens at most once and always
    emits `mcp_gateway.pseudonym_reidentified`.
@@ -288,8 +312,16 @@ state and is never exported.
    `mcp_gateway_reidentify_audit` on the tenant.
 7. **Who reads requests.** The re-identification resources (reason,
    pseudonym, cited records, decision, comment) are readable only with
-   `mcp_gateway.reidentify_audit`. Holders of only `mcp_gateway.read_audit`
-   see neither the requests nor whether a pseudonym was re-identified.
+   both permissions of section 3.2. Holders of only
+   `mcp_gateway.read_audit` see neither the requests nor whether a
+   pseudonym was re-identified.
+8. **One lock order.** Creating a request, approving it, revealing it and
+   erasing the user (section 5.1) each take the subject lock of
+   `@funduslabs/pseudonymization` for the pseudonym first, in their own
+   transaction, and only then check eligibility (mapping present, no
+   erasure-journal entry, request state). So a request created while the
+   user is being erased either sees the erasure and is refused, or exists
+   before it and is closed by it.
 
 ### 4. Self-view: not in the first release
 
@@ -299,7 +331,7 @@ time: every refusal names what happened and the next step (ADR 0002 §9). A
 self-view would be a new way to reach the mapping in the direction
 `user → pseudonym`, which 0013 does not offer, and a new audit read path
 with its own disclosure rules (records of a service account the person
-owns, linking through `clientId`). Leaving it out is the restrictive choice
+owns, linking through the client). Leaving it out is the restrictive choice
 and can be revisited: a later self-view would show only the caller's own
 records, found through `lookup` inside the service, and would not return
 the pseudonym.
@@ -315,29 +347,43 @@ Both signals arrive as platform events, verified as 0013 §5.1 describes
 the platform delivers its events to products (0013 §5.1); until then the
 documentation (FUN-98) describes the manual procedure.
 
-1. **`user.deleted`.** In one transaction, tenant-scoped: the gateway finds
-   the user's pseudonym through `lookup`, closes every open
-   re-identification of it (requested, or approved and not revealed) with
-   `subject_erased` and their events, and calls `forget` of
-   `@funduslabs/pseudonymization` in the same transaction (the module
-   accepts the caller's transaction), which deletes the mapping row and
-   adds the erasure-journal entry under the subject lock (0013 §5.2). A
-   redelivered event finds no mapping row and has nothing left to close.
+1. **`user.deleted`.** The erasure journal lives in its own store
+   (0013 §5.3), so erasure runs in two idempotent steps:
+   1. `forget` of `@funduslabs/pseudonymization` writes the journal entry
+      first. From then on `assign`, a new request and a reveal are refused
+      for that user, whatever happens next (they all check the journal,
+      section 3.8).
+   2. One database transaction, tenant-scoped and under the subject lock:
+      find the pseudonym through `lookup`, close every open
+      re-identification of it (requested, or approved and not revealed)
+      with `subject_erased` and their events, and delete the mapping row.
+
+   If the second step fails, the platform's redelivery runs both steps
+   again: the journal entry exists already, and the mapping row is still
+   there to find the pseudonym. A redelivery after both steps finds no
+   mapping row and has nothing left to do.
    The audit records and past events keep the pseudonym and are not
    rewritten; without the mapping row it no longer leads to a person.
    The user's grants, kill-switch relationships and personal connections
    are removed as FUN-89 decides.
+
 2. **`license.expired`** deletes nothing (G-0012 §12.6). The records stay
    and retention keeps running. While the license has no access, the
    platform proxy refuses requests to the gateway (G-0012 §12.5), so the
    audit API is not reachable until the license is renewed.
 3. **`license.data_purge_due`** with `data.productId` of the gateway: the
-   gateway first asks the platform for the tenant's license and purges only
-   if it still has no access and its `dataRetainedUntil` has passed; a
-   late or redelivered event after a renewal is ignored. It then deletes
-   all audit records, re-identifications and waiting calls of the tenant,
-   the mapping and the erasure journal, and destroys the tenant key
-   (0013 §5.5). Outbox rows of the tenant not yet delivered are delivered
+   gateway asks the platform for the tenant's license and purges only if
+   it still has no access and its `dataRetainedUntil` equals the event's,
+   so an event from an earlier expiry, or one redelivered after a renewal,
+   is ignored. G-0012 §12.6 promises the data only to a renewal before
+   `dataRetainedUntil`; from then on the purge is due, so a renewal racing
+   with it has no claim to the data. The gateway records the purge as
+   started for the tenant and refuses the tenant's requests from then on,
+   so nothing writes new tenant data. It deletes all audit records,
+   re-identifications and waiting calls of the tenant in batches, then the
+   mapping and the erasure journal, and destroys the tenant key last
+   (0013 §5.5). Each step is idempotent, so a crash resumes where it
+   stopped; the purge record is removed when the key is destroyed. Outbox rows of the tenant not yet delivered are delivered
    or dead-lettered as usual; they carry only pseudonyms. The purge emits
    one event, defined with FUN-89, and none per record.
 4. **Copies outside the gateway** follow their own retention: events
@@ -347,7 +393,7 @@ documentation (FUN-98) describes the manual procedure.
 5. **Backups** keep deleted rows until they expire; the operator's backup
    retention bounds this, and the documentation (FUN-98) states it, as 0013
    §5.4 requires. After a restore, the journal is replayed (0013 §5.4) and
-   open approvals are closed (section 3.4) before the gateway serves
+   open re-identifications are closed (section 3.4) before the gateway serves
    requests.
 
 ### 6. Retention
@@ -400,9 +446,9 @@ The open-source edition deletes audit records after a configurable period:
   virtual server, server and item, with which decision and why, how long it
   took and how it ended, without any content of the call.
 - Webhooks and SIEMs receive pseudonyms and no client, trace or request id
-  for usage; audit readers see client names, not application ids.
+  for usage; audit readers see no client either.
   Identifying a person needs a re-identification with its approval trail,
-  apart from the remaining links that section 2.7 lists.
+  apart from the remaining links that section 2.8 lists.
 - New event types, added to the README and to `mcp-gateway-contracts`
   (FUN-105): `reidentification_rejected`, `reidentification_closed`,
   `pseudonym_reidentified`, `audit_records_expired`,
@@ -418,15 +464,17 @@ The open-source edition deletes audit records after a configurable period:
 - Assigning a pseudonym adds one indexed lookup (and, on a person's first
   call, an insert) to the transaction of the first audit write. The
   benchmark of FUN-78 measures it; a cache needs an amendment.
-- Writing `clientName` needs the application's name from the platform; the
-  gateway may cache names per application, since a name is not personal
-  data of the caller.
+- Writing `clientName` needs the application's name from the platform;
+  the gateway may cache names per application for a short time.
 - Decisions taken as the more restrictive option and open to revision:
   - no self-view of one's own records (section 4);
   - resource URIs, input field names and URL hosts not recorded
     (section 1);
   - the kill-switch scope not recorded on `stopped` rows (section 1);
-  - `clientId` and `traceId` not in the audit API or exports (section 2);
+  - the client and `traceId` not in the audit API or exports, no client
+    filter (section 2);
+  - the target of a person kill switch not in its event (section 2.3);
+  - connection events pseudonymised (section 2.4);
   - re-identification cites records, reveals once, within 24 hours;
   - exports are events;
   - a default retention of 180 days instead of none.
