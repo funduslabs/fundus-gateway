@@ -56,9 +56,13 @@ The service therefore serves paths without that prefix:
   call them.
 - **Two boundaries.** The platform proxy answers some requests itself,
   before the gateway sees them: `401` (with the OAuth challenge on the MCP
-  path), `403` without `mcp_gateway.use` or a product license, `404` for an
-  unknown or inactive tenant host, `429` for rate limits. Those responses
-  are the platform's and documented there. Everything in this document is
+  path, as the platform's error document), `403` without `mcp_gateway.use`
+  or a product license, `404` for an unknown or inactive tenant host, `429`
+  for rate limits, and `502`, `503` or `504` when the gateway cannot be
+  reached or does not answer in time. Those responses are the platform's
+  and documented there. The `401` of the MCP endpoint in this document is
+  the service's own, as a JSON-RPC error, for a missing or invalid product
+  JWT. Everything in this document is
   what the gateway service answers. Inside the service the tenant is the
   `tenantId` of the verified product JWT (ADR 0001 §3), not the host, so the
   service has no "host does not serve the operation" `404`.
@@ -103,10 +107,13 @@ platform's scheme names:
 - `bearerToken` (`http`, `bearer`): a personal access token, a service
   account token or an OAuth access token issued by the platform for the
   gateway (the MCP sign-in of the README);
+- `sessionCookie` (`apiKey` in the cookie `fundus_session`): the session
+  of a person signed in to the console on the tenant origin;
 - `oauth` (`oauth2`, authorization code with PKCE): the platform's
   authorization server, through which MCP clients obtain that token.
 
-Every operation under `/v1` states `security: [{ bearerToken: [] }]`, the
+Every operation under `/v1` states
+`security: [{ bearerToken: [] }, { sessionCookie: [] }]`, the
 MCP endpoint `[{ bearerToken: [] }, { oauth: [] }]`, and each documents
 `401`. Health and version state `security: []`.
 
@@ -201,8 +208,12 @@ Rules that hold across the table:
    refused MCP call links to, so it shows the approved, not stopped tools
    and prompts of the tenant's virtual servers to every holder of
    `mcp_gateway.use`, with names and descriptions, and per item whether the
-   caller can use it (`tool#admit`, `prompt#get`) and, if not, which
-   permission is missing. It never shows grants of other people, credential
+   caller can use it now and, if not, why (missing permission, awaiting
+   approval, server unavailable). "Usable" applies the same checks as the
+   proxy (ADR 0002): the server's PostgreSQL approval state and serving
+   state first, then `tool#admit` or `prompt#get`. Resources are shown per
+   server with `server#read_resources`, so a refused resource read or
+   completion links to its server's catalog entry. It never shows grants of other people, credential
    configuration or the audit. FUN-114's "only the tools the caller may
    call" is replaced by this; `tools/list` on the MCP endpoint stays
    filtered (ADR 0001 §3).
@@ -215,8 +226,10 @@ Rules that hold across the table:
    attribute of the server, changed only with `approve_servers`
    (ADR 0001 §7).
 8. **Four eyes for re-identification.** A re-identification is approved
-   only by a different principal of the same tenant who holds
-   `reidentify_audit`; the requester can never approve their own request.
+   only by a different human user of the same tenant who holds
+   `reidentify_audit`, compared by user ID; service accounts can neither
+   request nor approve one, so the requester cannot approve their own
+   request through an account they control.
    The rest of the workflow is ADR 0003's.
 9. **Deferred decisions.** Operation-level details (filters, attributes,
    commands, the exact events of updates and removals) belong to the
