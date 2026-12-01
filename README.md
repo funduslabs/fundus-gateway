@@ -39,7 +39,7 @@ NIS2 Art. 21 (supply chain, access control), ISO/IEC 27001:2022 Annex A
 
 - Default-deny; every call has a person, a client and a permission.
 - Pseudonymous by default; re-identification needs a second person.
-- Nothing changes silently: a changed tool definition blocks the server until it is re-approved.
+- Nothing changes silently: a changed tool or prompt definition is blocked until it is re-approved.
 - Integrate instead of replace (vaults, SIEMs, vendor MCP servers).
 - Simple UI and an API for the same objects; observe before enforcing.
 - Open standards: MCP, OAuth 2.1, OpenTelemetry, OCSF.
@@ -50,7 +50,8 @@ NIS2 Art. 21 (supply chain, access control), ISO/IEC 27001:2022 Annex A
 First release:
 
 - Gateway for MCP 2026-07-28 over Streamable HTTP (remote servers),
-  virtual servers that bundle tools from several servers, filtered tool discovery
+  virtual servers that bundle tools, prompts and resources from several servers,
+  filtered discovery
 - Catalog with an approval process and templates for vendor MCP servers
   (Microsoft 365, Jira, Confluence, ServiceNow)
 - Tool permissions per user and team, observe mode, kill switch
@@ -92,7 +93,7 @@ needs that is useful beyond MCP is built as a shared package in
 **Emits events** (`FundusEvent` types, initial set):
 
 - `mcp_gateway.server_registered`, `mcp_gateway.server_approved`, `mcp_gateway.server_blocked`
-- `mcp_gateway.tool_definition_changed`, `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
+- `mcp_gateway.tool_definition_changed`, `mcp_gateway.prompt_definition_changed`, `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
 - `mcp_gateway.kill_switch_triggered`, `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
 - `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`
 - `mcp_gateway.server_updated`
