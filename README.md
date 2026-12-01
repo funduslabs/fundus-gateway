@@ -99,7 +99,9 @@ needs that is useful beyond MCP is built as a shared package in
 - `mcp_gateway.tool_definition_changed`, `mcp_gateway.prompt_definition_changed`, `mcp_gateway.tool_approved`, `mcp_gateway.prompt_approved`
 - `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
 - `mcp_gateway.kill_switch_triggered`, `mcp_gateway.kill_switch_released`, `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
-- `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`
+- `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`, `mcp_gateway.reidentification_rejected`,
+  `mcp_gateway.reidentification_closed`, `mcp_gateway.pseudonym_reidentified`
+- `mcp_gateway.audit_records_exported`, `mcp_gateway.audit_records_expired`
 - `mcp_gateway.server_updated`
 - `mcp_gateway.tool_called`, `mcp_gateway.tool_denied`, `mcp_gateway.prompt_retrieved`, `mcp_gateway.prompt_denied`,
   `mcp_gateway.resource_read`, `mcp_gateway.resource_denied`, `mcp_gateway.completion_requested`,
@@ -121,7 +123,9 @@ authenticates it and forwards the request with its short-lived JWT. Every
 `tools/call`, prompt, resource and sampling request is checked in SpiceDB,
 without a cache, and every list is filtered the same way (access model:
 [ADR 0001](./docs/decisions/0001-access-model-and-spicedb-schema.md)).
-Each call writes its audit record and its `FundusEvent` in one transaction.
+Each audited call's final state and its `FundusEvent` are committed in one transaction;
+what the record holds, how it is pseudonymised, re-identified and deleted is
+[ADR 0003](./docs/decisions/0003-audit-record-pseudonymisation-and-reidentification.md).
 The MCP endpoint, names, pinning, upstream address checks, limits and error
 mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md).
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
