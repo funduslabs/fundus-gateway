@@ -28,6 +28,7 @@ Layout and naming follow ADR G-0008, ADR G-0011 and `fundusstack/docs/convention
 | `packages/mcp-gateway-<part>` | `contracts` and `sdk` (published), `domain` (internal)                            |
 | `deploy/`                     | Open-source bundle: platform images plus the gateway image                        |
 | `docs/decisions/`             | Product ADRs                                                                      |
+| `docs/api.md`                 | Gateway API: resource model, tags, permissions per resource (ADR G-0013)          |
 
 ## Reusable code becomes a module
 

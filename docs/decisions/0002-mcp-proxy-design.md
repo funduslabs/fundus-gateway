@@ -51,8 +51,11 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    per-route middleware like every other route. There is no own dispatcher.
 2. Its metadata documents it as the MCP exception to JSON:API
    (G-0012 §1.6): `operationId: callMcp`, tag `mcp`, `requestBody` and `200`
-   response as `application/json` (a JSON-RPC message) or
-   `text/event-stream`, the security scheme of the product JWT,
+   response (the request body is one JSON-RPC message as
+   `application/json`; the `200` response is that or a
+   `text/event-stream`), the public security schemes of the platform
+   (`bearerToken`, `oauth`; the service itself accepts only the product
+   JWT, see [docs/api.md](../api.md) §2),
    `x-fundus-permission: mcp_gateway.use` and `x-fundus-events` listing the
    call events of section 8. The description states that per-item
    permissions are checked inside the request (ADR 0001) and that errors are
