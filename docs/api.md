@@ -4,13 +4,21 @@ The resource model and API conventions of `service-mcp-gateway`. It applies
 the stack-wide rules to the gateway, so that the feature work that adds
 operations in parallel names and protects them the same way.
 
-The stack-wide rules are not repeated here:
+The stack-wide rules, in short (the sources are linked):
 
-- JSON:API, paths, paging, filters, `ETag`, `Idempotency-Key`, errors:
-  `fundusstack/docs/conventions.md`, section "HTTP APIs" (ADR G-0012 §1).
-- How a service declares its contract: code first on Nitro file routing,
-  zod in code, OpenAPI from `defineRouteMeta`, snapshot `openapi/v1.json`
-  checked in CI, Cucumber per operation and the coverage gate
+- Resources follow JSON:API 1.1 (`application/vnd.api+json`): plural
+  kebab-case types, camelCase members, `createId` IDs with a prefix, cursor
+  paging (`page[size]`, `page[after]`, `page[before]`), `filter[<field>]`,
+  `sort`, `include`, `fields[<type>]`, a strong `ETag` on every resource and
+  `If-Match` on `PATCH` and `DELETE` of configuration, `Idempotency-Key` on
+  every creating `POST`, errors as JSON:API `errors` with the `FundusError`
+  code, and a missing or denied resource as `404`
+  ([conventions, "HTTP APIs"](https://github.com/funduslabs/fundusstack/blob/main/docs/conventions.md#http-apis),
+  [ADR G-0012 §1](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md)).
+- A service declares its contract code first: Nitro file routing, zod in
+  code, OpenAPI from `defineRouteMeta`, the snapshot `openapi/v1.json`
+  checked in CI, one Cucumber feature per operation and a coverage gate
+  over every documented status
   ([ADR G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md)).
 - Permissions, the SpiceDB fragment and what each MCP request checks:
   [ADR 0001](./decisions/0001-access-model-and-spicedb-schema.md).
@@ -20,11 +28,12 @@ The OpenAPI document of the running service is the contract. This page is
 the plan it is built to; a feature that adds operations updates the
 resource table below in the same pull request.
 
-## 1. Paths and hosts
+## 1. Paths, hosts and the platform proxy
 
-Clients call the tenant origin. The platform proxy authenticates the
-request, strips `/api/mcp-gateway` and forwards it with its product JWT
-(G-0012 §4, §7). The service therefore serves paths without that prefix:
+Clients call the tenant origin with a platform credential. The platform
+proxy authenticates it, checks `mcp_gateway.use`, strips `/api/mcp-gateway`
+and forwards the request with a short-lived product JWT (G-0012 §4, §7).
+The service therefore serves paths without that prefix:
 
 | Service path            | Public path                             | What                                     |
 | ----------------------- | --------------------------------------- | ---------------------------------------- |
@@ -42,10 +51,17 @@ request, strips `/api/mcp-gateway` and forwards it with its product JWT
   host only, because the platform's route paths contain the prefix. The
   gateway's do not, so every operation under `/v1` and `/mcp` states
   `https://{tenantHost}/api/mcp-gateway` (variable `tenantHost`, example
-  `acme.example.com`). Health and version state none.
-- The gateway has no host-based tenant resolution: the tenant is the
-  `tenantId` of the verified product JWT (ADR 0001 §3). The `404` "host does
-  not serve the operation" of G-0013 §3.4 therefore does not occur.
+  `acme.example.com`). Health and version state the internal service
+  address, `http://{serviceHost}` (example `mcp-gateway:3000`), where probes
+  call them.
+- **Two boundaries.** The platform proxy answers some requests itself,
+  before the gateway sees them: `401` (with the OAuth challenge on the MCP
+  path), `403` without `mcp_gateway.use` or a product license, `404` for an
+  unknown or inactive tenant host, `429` for rate limits. Those responses
+  are the platform's and documented there. Everything in this document is
+  what the gateway service answers. Inside the service the tenant is the
+  `tenantId` of the verified product JWT (ADR 0001 §3), not the host, so the
+  service has no "host does not serve the operation" `404`.
 - The ticket text that predates G-0013 planned a served copy at
   `/v1/openapi.json`. Nitro serves the document at `/_openapi.json`, which
   replaces it; the committed snapshot is `apps/service-mcp-gateway/openapi/v1.json`.
@@ -56,84 +72,101 @@ These go into `nitro.config.ts` and `$global` once, with the service
 skeleton (FUN-60).
 
 **`openAPI.meta`.** Title `Fundus MCP Gateway API`, version `1.0.0`, and
-this description, which also documents the statuses every operation can
-answer (G-0013 §3.4):
+this description:
 
 > The API of the Fundus MCP Gateway: servers, their tools and prompts,
 > virtual servers, approvals, permissions, kill switches, connections and
 > the audit log. JSON:API 1.1 (ADR G-0012) except the MCP endpoint
-> `/mcp/{virtualServer}`, which speaks MCP 2026-07-28 over Streamable HTTP
-> and answers JSON-RPC errors. Every request comes through the platform with
-> its product JWT; the tenant is the one in that token. SpiceDB decides
-> access through the platform's authorisation API, and a missing or denied
-> resource is a `404`. Statuses every operation can answer are not repeated
-> per operation: `400` `invalid_request` for query parameters, headers or a
-> request body that do not match this document (one error object per
-> problem, with `source.parameter`, `source.header` or `source.pointer`),
-> `405` for another method of a known path, `406` when `Accept` rules out
-> the response media type, `415` for a request body of another media type,
-> and, for requests with `Idempotency-Key`, `409` `idempotency_key_in_use`
-> while the first request runs and `422` `idempotency_key_reused` for a key
-> used with another request.
+> `/mcp/{virtualServer}`, which speaks MCP 2026-07-28 over Streamable HTTP;
+> its errors after the request reached the gateway are JSON-RPC errors.
+> Every request reaches the gateway through the platform proxy, which
+> authenticates the caller's platform credential, may answer `401`, `403`,
+> `404` and `429` itself, and forwards a product JWT; the tenant is the one
+> in that token. SpiceDB decides access through the platform's
+> authorisation API, and a missing or denied resource is a `404`. A `400`
+> `invalid_request` lists one error object per problem, with
+> `source.parameter`, `source.header` or `source.pointer`. Statuses every
+> operation can answer are not repeated per operation: `405` for another
+> method of a known path, `406` when `Accept` rules out the response media
+> type, `415` for a request body of another media type, and, for requests
+> with `Idempotency-Key`, `409` `idempotency_key_in_use` while the first
+> request runs and `422` `idempotency_key_reused` for a key used with
+> another request.
 
-**Security scheme.** One scheme, `productJwt` (`http`, `bearer`, format
-`JWT`): the request JWT the platform forwards, `aud` = `mcp-gateway`. It is
-the same name as in the platform's document. Every operation except health
-and version states `security: [{ productJwt: [] }]` and documents `401`.
-There is no second scheme: API clients, the console and MCP clients all
-reach the gateway through the platform.
+`400` is not in that shared list: every operation that takes input
+documents its `400` and proves it, as G-0013 §3.4 and ADR 0002 §1.3 expect.
 
-**Shared components.** The JSON:API building blocks (`Error`,
-`ErrorDocument`, paging links, `page[*]`, `ETag`, `If-Match`,
-`Idempotency-Key`) come from `@fundusstack/server`, as in the platform.
-Gateway schemas follow the platform's names per resource type:
-`<Type>Attributes`, `<Type>`, `<Type>Document`, `<Type>ListDocument`,
-`<Type>CreateDocument`, `<Type>UpdateDocument` (`Servers`,
-`VirtualServersDocument`, …). A schema used by more than one module is
-declared once under `$global.components.schemas`.
+**Security schemes.** The document describes the public API, so operations
+name the credentials callers present at the tenant origin, with the
+platform's scheme names:
+
+- `bearerToken` (`http`, `bearer`): a personal access token, a service
+  account token or an OAuth access token issued by the platform for the
+  gateway (the MCP sign-in of the README);
+- `oauth` (`oauth2`, authorization code with PKCE): the platform's
+  authorization server, through which MCP clients obtain that token.
+
+Every operation under `/v1` states `security: [{ bearerToken: [] }]`, the
+MCP endpoint `[{ bearerToken: [] }, { oauth: [] }]`, and each documents
+`401`. Health and version state `security: []`.
+
+Behind the proxy, the service accepts only the platform's product JWT
+(`aud: mcp-gateway`), verified against the platform's JWKS by the
+authentication route middleware. A platform credential sent to the service
+directly, or a product JWT replayed at the tenant origin, is a `401`. The
+service's `401` is what the features prove, since they call the service
+directly with the fake platform.
+
+**Shared components.** Follow the platform: the JSON:API runtime (documents,
+paging, `ETag`, `Idempotency-Key`, errors and the `errorHandler`) comes from
+the stack's server package; the OpenAPI literals for them (`Error`,
+`ErrorDocument`, paging parameters, `ETag`, `IfMatch`, `IdempotencyKey`) are
+declared once under `$global.components` in a component carrier route,
+`src/routes/_openapi/components.get.ts`, as `service-platform` does. Gateway
+schemas follow the platform's names per resource type: `<Type>Attributes`,
+`<Type>`, `<Type>Document`, `<Type>ListDocument`, `<Type>CreateDocument`,
+`<Type>UpdateDocument` (`Servers`, `VirtualServersDocument`, …). A schema
+used by more than one module is declared once there too. The published
+name of the server package is confirmed in FUN-60.
 
 **Extensions** on every operation:
 
 - `x-fundus-permission`: the tenant-wide permission of ADR 0001 §1 that
   the operation checks (`mcp_gateway.manage_servers`), or a short text when
   it is not one permission (`mcp_gateway.use; only the caller's own
-  connections`). Never the per-object name alone; where a per-object check
-  decides, name both (`mcp_gateway.manage_servers (server#manage)`).
+  connections`). Where a per-object check decides, name both
+  (`mcp_gateway.approve_servers (server#approve)`).
 - `x-fundus-events`: the full event types the operation can emit
   (`mcp_gateway.server_registered`), G-0014.
 
 ## 3. Resources
 
 Tags are the first OpenAPI tag of an operation and the folder of its
-features (`features/<tag>/<operationId>.feature`). Resource types are
-plural kebab-case; members camelCase; IDs `createId` with the prefixes of
-`mcp-gateway-contracts` (FUN-57). Permissions are those of ADR 0001;
-older ticket names such as `server_manage` mean the names below.
+features (`features/<tag>/<operationId>.feature`). IDs use the `createId`
+prefixes of `mcp-gateway-contracts` (FUN-57). Permissions are those of
+ADR 0001, without the `mcp_gateway.` prefix in the table; older ticket
+names such as `server_manage` mean the names below.
 
-| Tag                 | Resource type(s)                   | Base path                                                                                  | Permission (tenant-wide)                        | Events (prefix `mcp_gateway.`)                               | Work            |
-| ------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------ | --------------- |
-| `servers`           | `servers`                          | `/v1/servers`                                                                              | read: console; write: `manage_servers`          | `server_registered`, `server_updated`, …                     | FUN-68          |
-| `tools`             | `tools`, `prompts`                 | `/v1/servers/{id}/tools`, `/v1/servers/{id}/prompts`, `/v1/tools/{id}`, `/v1/prompts/{id}` | read: console; write: `manage_servers`          | `tool_definition_changed`, `prompt_definition_changed`       | FUN-68, FUN-72  |
-| `approvals`         | `approvals`                        | `/v1/approvals`                                                                            | read: console; decide: `approve_servers`        | `server_approved`, `tool_approved`, `prompt_approved`        | FUN-69, FUN-72  |
-| `virtual-servers`   | `virtual-servers`                  | `/v1/virtual-servers`                                                                      | read: console; write: `manage_servers`          | defined by FUN-105                                           | FUN-70          |
-| `permissions`       | `permissions`                      | `/v1/permissions`                                                                          | `manage_servers`                                | `permission_granted`, `permission_revoked`                   | FUN-71          |
-| `kill-switches`     | `kill-switches`                    | `/v1/kill-switches`                                                                        | `use_kill_switch`                               | `kill_switch_triggered`, `kill_switch_released`              | FUN-80          |
-| `connections`       | `connections`                      | `/v1/connections`                                                                          | `use`, own connections only                     | `connection_created`, `connection_revoked`                   | FUN-82, FUN-109 |
-| `audit`             | `audit-records`                    | `/v1/audit-records`                                                                        | `read_audit`                                    | none (reads)                                                 | FUN-83          |
-| `reidentifications` | `reidentifications`                | `/v1/reidentifications`                                                                    | `reidentify_audit`                              | `reidentification_requested`, `reidentification_approved`, … | FUN-84          |
-| `templates`         | `templates`                        | `/v1/templates`                                                                            | `manage_servers`                                | none (read-only data shipped with the product)               | FUN-85          |
-| `catalog`           | `virtual-servers`, `tools` (views) | `/v1/catalog/…`                                                                            | `use`; filtered by `tool#call`                  | none                                                         | FUN-114         |
-| `overview`          | aggregates                         | `/v1/overview/…`                                                                           | per card, the permission of the underlying data | none                                                         | FUN-115         |
-| `mcp`               | none (protocol)                    | `/mcp/{virtualServer}`                                                                     | `use`; per item ADR 0001 §3                     | the call events of ADR 0002 §8                               | FUN-73          |
-| `system`            | none                               | `/health/live`, `/health/ready`, `/version`                                                | public                                          | none                                                         | FUN-60          |
+| Tag                 | Resource type(s)    | Base path                                                                                  | Read                                                   | Write                                                                                  | Events (prefix `mcp_gateway.`)                                          | Work            |
+| ------------------- | ------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------- |
+| `servers`           | `servers`           | `/v1/servers`                                                                              | `manage_servers`, `approve_servers`, `use_kill_switch` | `manage_servers` (`server#manage`); observe mode: `approve_servers` (`server#approve`) | `server_registered`, `server_updated`, `server_observe_mode_changed`, … | FUN-68, FUN-79  |
+| `tools`             | `tools`, `prompts`  | `/v1/servers/{id}/tools`, `/v1/servers/{id}/prompts`, `/v1/tools/{id}`, `/v1/prompts/{id}` | `manage_servers`, `approve_servers`, `use_kill_switch` | `manage_servers` (`server#manage`)                                                     | `tool_definition_changed`, `prompt_definition_changed`                  | FUN-68, FUN-72  |
+| `approvals`         | `approvals`         | `/v1/approvals`                                                                            | `manage_servers`, `approve_servers`                    | `approve_servers` (`server#approve`)                                                   | `server_approved`, `tool_approved`, `prompt_approved`                   | FUN-69, FUN-72  |
+| `virtual-servers`   | `virtual-servers`   | `/v1/virtual-servers`                                                                      | `manage_servers`                                       | `manage_servers`                                                                       | defined by FUN-105                                                      | FUN-70          |
+| `permissions`       | `permissions`       | `/v1/permissions`                                                                          | `manage_servers`                                       | `manage_servers` (`server#manage`)                                                     | `permission_granted`, `permission_revoked`                              | FUN-71          |
+| `kill-switches`     | `kill-switches`     | `/v1/kill-switches`                                                                        | `use_kill_switch`                                      | `use_kill_switch` (`server#stop`, `gateway#stop`)                                      | `kill_switch_triggered`, `kill_switch_released`                         | FUN-80          |
+| `connections`       | `connections`       | `/v1/connections`                                                                          | `use`, own connections only                            | `use`, own connections only                                                            | `connection_created`, `connection_revoked`                              | FUN-82, FUN-109 |
+| `audit`             | `audit-records`     | `/v1/audit-records`                                                                        | `read_audit`                                           | none                                                                                   | none                                                                    | FUN-83          |
+| `reidentifications` | `reidentifications` | `/v1/reidentifications`                                                                    | `reidentify_audit`                                     | `reidentify_audit`, four eyes                                                          | `reidentification_requested`, `reidentification_approved`, …            | FUN-84          |
+| `templates`         | `templates`         | `/v1/templates`                                                                            | `manage_servers`                                       | none (data shipped with the product)                                                   | none                                                                    | FUN-85          |
+| `catalog`           | views               | `/v1/catalog/…`                                                                            | `use`; see rule 6                                      | none                                                                                   | none                                                                    | FUN-114         |
+| `overview`          | aggregates          | `/v1/overview/…`                                                                           | per card, the read permission of the underlying data   | none                                                                                   | none                                                                    | FUN-115         |
+| `mcp`               | none (protocol)     | `/mcp/{virtualServer}`                                                                     | `use`; per item ADR 0001 §3                            | per item ADR 0001 §3                                                                   | the call events of ADR 0002 §8                                          | FUN-73          |
+| `system`            | none                | `/health/live`, `/health/ready`, `/version`                                                | public                                                 | none                                                                                   | none                                                                    | FUN-60          |
 
-"`use`" is `mcp_gateway.use`, which the platform proxy checks on every
-request. "console" means any of `mcp_gateway.manage_servers`,
-`mcp_gateway.approve_servers` or `mcp_gateway.use_kill_switch`: reading the
-administrative configuration needs one of them, so `mcp_gateway.use` alone
-does not reveal servers, tools or virtual servers a person may not use.
-Business users see what they may use through `catalog` instead. This is the
-more restrictive choice and can be revisited when the console needs it.
+A list of several permissions in "Read" means any one of them. `use` is
+`mcp_gateway.use`, which every request needs; the console permissions do
+not include it (ADR 0001 §1).
 
 Rules that hold across the table:
 
@@ -147,20 +180,45 @@ Rules that hold across the table:
    that makes it, together with its SpiceDB writes in the outbox
    (ADR 0001 §8).
 3. **Access is not decided in the API layer.** Route middleware
-   authenticates; services check the per-object permission of ADR 0001
-   through `@fundusstack/authz`. Lists are filtered the same way, never
-   returned unfiltered.
-4. **Secrets never leave the gateway.** Credential configuration holds
+   authenticates; services check the permission through
+   `@fundusstack/authz`: the per-object permission of ADR 0001 where the
+   fragment has one, the tenant-wide permission where it has none (reads,
+   virtual servers, which are no SpiceDB object). Lists are filtered the
+   same way, never returned unfiltered.
+4. **Administrative reads by duty.** `mcp_gateway.use` alone reveals no
+   administrative configuration. Servers, tools and prompts are readable
+   with any console permission, because approving and stopping need the
+   target; approvals with `manage_servers` or `approve_servers`; virtual
+   servers, permissions and templates with `manage_servers` only. These
+   reads never contain secret values (rule 5). This is the restrictive
+   choice and can be revisited, by amending this page, when the console
+   needs more.
+5. **Secrets never leave the gateway.** Credential configuration holds
    secret references only; resolved values, tokens and refresh tokens are
    never in responses, events, logs or exports. A value that must be shown
    once goes into `meta.secret` of the `201` response (conventions).
-5. **Mapping to the access model.** Permissions (FUN-71) are relationships
+6. **Catalog visibility follows ADR 0002 §9.** The catalog is where a
+   refused MCP call links to, so it shows the approved, not stopped tools
+   and prompts of the tenant's virtual servers to every holder of
+   `mcp_gateway.use`, with names and descriptions, and per item whether the
+   caller can use it (`tool#admit`, `prompt#get`) and, if not, which
+   permission is missing. It never shows grants of other people, credential
+   configuration or the audit. FUN-114's "only the tools the caller may
+   call" is replaced by this; `tools/list` on the MCP endpoint stays
+   filtered (ADR 0001 §3).
+7. **Mapping to the access model.** Permissions (FUN-71) are relationships
    in SpiceDB shown as resources: creating one grants, deleting one revokes.
    Kill switches (FUN-80) are resources with a scope (`server`, `tool`,
-   `prompt`, `person`, ADR 0001 §6); releasing deletes the resource. The
-   kill-switch `POST` returns only after the write is applied and its
-   ZedToken stored (ADR 0001 §6).
-6. **Deferred decisions.** Operation-level details (filters, attributes,
+   `prompt`, `person`, ADR 0001 §6); releasing deletes the resource. Both
+   the `POST` and the `DELETE` return only after the SpiceDB write is
+   applied and its ZedToken stored (ADR 0001 §6). Observe mode is an
+   attribute of the server, changed only with `approve_servers`
+   (ADR 0001 §7).
+8. **Four eyes for re-identification.** A re-identification is approved
+   only by a different principal of the same tenant who holds
+   `reidentify_audit`; the requester can never approve their own request.
+   The rest of the workflow is ADR 0003's.
+9. **Deferred decisions.** Operation-level details (filters, attributes,
    commands, the exact events of updates and removals) belong to the
    feature that builds them and to the event catalogue of FUN-105. Whether
    a person reads their own audit records without `read_audit` is decided
@@ -174,8 +232,8 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead
 1. Write the zod schemas in the owning module (`modules/<module>/schemas/`)
    and the route file with its `defineRouteMeta`: `operationId`, the tag
    from section 3, `servers`, `security`, `parameters`, `requestBody`,
-   every status the operation answers, `x-fundus-permission`,
-   `x-fundus-events`.
+   every status the operation answers (including `400` where it takes
+   input and `401`), `x-fundus-permission`, `x-fundus-events`.
 2. Run the service's `openapi:export` and commit the changed
    `openapi/v1.json`; CI's `openapi:check` fails on any drift.
 3. One feature per operation in `features/<tag>/<operationId>.feature`
@@ -188,9 +246,17 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead
 
 `POST /mcp/{virtualServer}` is the one protocol exception (G-0012 §1.6),
 specified by [ADR 0002 §1](./decisions/0002-mcp-proxy-design.md):
-`operationId: callMcp`, tag `mcp`, JSON-RPC bodies (`application/json` or
-`text/event-stream`), statuses `200`, `202`, `400`, `401`, `403`, `404`,
-`413`, errors as JSON-RPC error objects, `x-fundus-permission:
-mcp_gateway.use` with the per-item checks of ADR 0001 §3 inside the
-request, and `x-fundus-events` listing the call events of ADR 0002 §8.
-`GET` and `DELETE` on the path answer Nitro's `405`.
+`operationId: callMcp`, tag `mcp`. Following Streamable HTTP:
+
+- the request body is exactly one JSON-RPC message, `application/json`;
+- the request's `Accept` lists both `application/json` and
+  `text/event-stream`;
+- a `200` response is either one JSON-RPC message as `application/json`
+  or a `text/event-stream`; a `202` (a notification from the client) has
+  no body.
+
+Statuses `200`, `202`, `400`, `401`, `403`, `404`, `413`; errors as JSON-RPC
+error objects; `x-fundus-permission: mcp_gateway.use` with the per-item
+checks of ADR 0001 §3 inside the request; `x-fundus-events` listing the
+call events of ADR 0002 §8. `GET` and `DELETE` on the path answer Nitro's
+`405`.
