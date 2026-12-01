@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-01
 - Builds on: [G-0011](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0011-reference-architecture.md) (§2, §7, §8), [G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) (§1.6, §4, §7), [G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md), [G-0014](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0014-event-type-names.md), [ADR 0001](./0001-access-model-and-spicedb-schema.md) (permissions, observe mode, kill switch, ZedTokens)
-- Amends: [ADR 0001](./0001-access-model-and-spicedb-schema.md) §3 (a refused `tools/call` names what is missing instead of looking like an unknown tool, section 9)
+- Amends: [ADR 0001](./0001-access-model-and-spicedb-schema.md) §3 (a refused `tools/call` names what is missing instead of looking like an unknown tool, section 9; `subscriptions/listen` for clients is not offered in the first release, section 2.5)
 
 ## Context
 
@@ -31,8 +31,8 @@ Fixed inputs:
 
 MCP 2026-07-28 removed the `initialize` handshake, protocol sessions and the
 `GET` stream. Every request carries its protocol version and the client's
-capabilities in `_meta`, and repeats its method and item name in the
-`Mcp-Method` and `Mcp-Name` headers. A server that needs input from the
+capabilities in `_meta`, and repeats its method in the `Mcp-Method`
+header and, for calls, its item name in `Mcp-Name`. A server that needs input from the
 person (elicitation, sampling) returns an `input_required` result, and the
 client retries the original request with the answers (multi-round-trip
 requests, MRTR). List changes are delivered on a `subscriptions/listen`
@@ -85,8 +85,9 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 1. **Protocol version.** Only `2026-07-28` is accepted. The
    `MCP-Protocol-Version` header and
    `_meta["io.modelcontextprotocol/protocolVersion"]` MUST both be present
-   and equal; otherwise the gateway answers `400` with the protocol's
-   unsupported-version error listing `2026-07-28`.
+   and equal; a missing or differing value answers `400` with `-32020`
+   (header mismatch). A version other than `2026-07-28` answers `400` with
+   the protocol's `UnsupportedProtocolVersionError`, listing `2026-07-28`.
 2. **Headers reject early; the body decides.** The route reads
    `MCP-Protocol-Version` and `Mcp-Method` before the body and answers an
    unsupported version or method at once. It then always parses the body
@@ -117,14 +118,16 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    | `completion/complete`                        | `prompt#get` for a `ref/prompt`, `server#read_resources` for a `ref/resource` |
    | `sampling/createMessage` input requests      | `server#sample` of the server asking, checked when it asks (section 5)        |
    | `elicitation/create` input requests          | none; they occur only inside an admitted request (section 5)                  |
-   | `server/discover`, `ping`                    | none beyond `mcp_gateway.use`; answered by the gateway itself                 |
+   | every request, `server/discover` and `ping`  | `gateway#admitted`; `server/discover` and `ping` answered by the gateway      |
 
    Observe mode applies to tools only (ADR 0001 §7); prompts, resources,
    completion and sampling are always enforced. `server/discover` returns
-   the capabilities of the virtual server: only the item types it contains.
-   Every other method, including `subscriptions/listen` and `logging/*`,
-   answers `404` with `-32601`. Clients learn of list changes through the
-   cache hints of section 4.5 in the first release.
+   the capabilities of the virtual server: only the item types it contains,
+   and `completions` when it contains prompts or resources. Every other
+   method, including `subscriptions/listen` and `logging/*`, answers `404`
+   with `-32601`. Clients learn of list changes through the cache hints of
+   section 4.5 in the first release; `subscriptions/listen` for clients,
+   which ADR 0001 §3 allows, is deferred (an amendment of ADR 0001).
 
 6. **Order of steps** for a request, each step able to stop it:
    1. product JWT verified (tenant, principal, client from `act`), `Origin`
@@ -136,10 +139,13 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
       URI that is not part of this virtual server answers `-32602`, as the
       protocol defines for unknown items;
    5. on a retry of a multi-round-trip request: the sealed state verified
-      and consumed (section 5);
-   6. authorisation through `@fundusstack/authz` against the platform's
-      authorisation API, uncached, with the consistency of ADR 0001 §8, so
-      approval, hash pinning and every kill switch are part of the
+      and the waiting call taken over (sections 5.3 and 8.1);
+   6. the item's server checked in PostgreSQL: not pending re-approval
+      after a definition change, and its last successful check recent
+      enough (section 4); then authorisation through `@fundusstack/authz`
+      against the platform's authorisation API, uncached, with the
+      consistency of ADR 0001 §8: `gateway#admitted` and the item's
+      permission, so approval and every kill switch are part of the
       decision;
    7. `Mcp-Param-*` headers and, where on, arguments validated against the
       pinned input schema (section 7.4);
@@ -150,7 +156,11 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    12. response returned.
 
    List methods run steps 1 to 6 for the items of the virtual server and
-   return only those that pass. Steps 6 to 8 run again on every retry of a
+   return only those that pass. `resources/list` and
+   `resources/templates/list` then resolve the connection (step 8) of each
+   permitted server and fetch its list on a cache miss (section 4.6); a
+   server that cannot be reached is left out and named in the result's
+   `_meta`. Steps 6 to 8 run again on every retry of a
    multi-round-trip request, so a kill switch or a revoked grant stops a
    call between two rounds.
 
@@ -204,8 +214,9 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    definitions. Pinning is per tool and per prompt (FUN-72): the hash is
    SHA-256 over the canonical JSON (RFC 8785) of every field of the
    definition except the cache hints, so a change to the description,
-   either schema or the annotations counts. A changed definition blocks that
-   item until it is approved again.
+   either schema or the annotations counts. A changed definition puts its
+   whole server into pending re-approval, as ADR 0001 §4 defines: every
+   request to that server answers `-32002` until it is approved again.
 3. **Change detection** runs for every approved server
    - on upstream list change notifications: the gateway keeps one
      `subscriptions/listen` stream per approved server, asking for
@@ -225,25 +236,30 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    emits the same event with `change: removed`, and the item is no longer
    served. A new item waits for approval.
 
-4. **A failing check does not leave definitions unverified.** After 3
-   consecutive failed checks of a server (configurable), its tools and
-   prompts are no longer served until a check succeeds. The detection bound
-   of one check interval therefore holds for everything served. Between two
-   checks a definition can change unnoticed; calls in that window go out
-   under the pinned name and are validated against the pinned schema. This
-   is accepted.
+4. **A failing check does not leave definitions unverified.** A server's
+   tools and prompts are listed and called only while its last successful
+   check is at most two check intervals old (10 minutes by default); after
+   that, requests to it answer `-32005` and its items leave the lists until
+   a check succeeds. A definition can therefore change unnoticed for at
+   most two check intervals; calls in that window go out under the pinned
+   name and are validated against the pinned schema. This is accepted.
 5. **Cache hints to clients.** Every result that carries cache hints
    carries `ttlMs` and `cacheScope`. Filtered lists (`tools/list`,
    `prompts/list`, `resources/list`, `resources/templates/list`) and
    `server/discover` are `private`, with a `ttlMs` of at most the check
    interval. `resources/read` is `private` with `ttlMs: 0`.
 6. **Resource lists** are dynamic and not pinned. The gateway caches an
-   upstream resource list for the `ttlMs` the upstream server announces,
-   capped at the check interval, keyed by tenant, server and the credential
-   used (and with it the principal). An upstream
-   `notifications/resources/list_changed` and every change of the person's
-   connection invalidate it. Pagination cursors are bound to the same key.
-   Resource contents are never cached.
+   upstream `resources/list` or `resources/templates/list` page for the
+   `ttlMs` the upstream server announces, capped at the check interval; a
+   page without `ttlMs` is not cached. The key is tenant, server, method
+   and the parameters that affect the result, the cursor included. A page
+   the upstream server marks `public` is shared by the tenant's principals
+   with access to that server; a `private` page, or one without
+   `cacheScope`, is also keyed by the credential used (and with it the
+   principal). Nothing is shared across tenants. An upstream
+   `notifications/resources/list_changed` clears the server's entries, and a
+   change of a person's connection clears theirs. Cursors handed to clients
+   are bound to the same key. Resource contents are never cached.
 
 ### 5. Multi-round-trip requests
 
@@ -266,12 +282,24 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    instance keeps it in memory.
 3. **A retry** MUST use a new JSON-RPC id (protocol rule). The gateway
    verifies the seal and the expiry, compares every bound value with the
-   retry's JWT and body, checks that `inputResponses` answers exactly the
-   relayed keys, and consumes the one-time id in PostgreSQL (a second use
-   is rejected), because the protocol does not guarantee single use and a
-   replayed round could repeat a side effect. A state that fails any check
-   answers `-32602` and is recorded on the call. Then steps 6 to 8 of
-   section 2.6 run again before the upstream retry.
+   retry's JWT and body, and takes the call over from `awaiting_input` with
+   the one-time id (section 8.1); a second use is rejected, because the
+   protocol does not guarantee single use and a replayed round could repeat
+   a side effect. It then checks every answer in `inputResponses`:
+   - exactly the relayed keys, each answer of the type that was asked;
+   - an elicitation answer has `action` `accept`, `decline` or `cancel`, and
+     an accepted form answer is validated against the requested schema
+     relayed in that round (kept with the waiting call);
+   - before a sampling answer is forwarded, `server#sample` is checked
+     again;
+   - the answer to the gateway's own "Connect your account" elicitation
+     (section 6.5) is consumed by the gateway and never forwarded; on
+     `decline` or `cancel` the call ends with `-32004` and its link.
+
+   A state or answer that fails any check answers `-32602` and ends the
+   call as `denied`. Then steps 6 to 8 of section 2.6 run again before the
+   upstream retry.
+
 4. **Bounds.** At most 5 rounds per call and an expiry of 10 minutes per
    round; the whole call ends after 30 minutes. All three are operator
    settings in `fundus.config.yaml`.
@@ -378,17 +406,29 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 ### 8. Audit and events
 
-1. **The unit is the logical call**, across all its rounds. Before the
-   first upstream request the gateway writes an audit attempt (`pending`).
-   When the call ends it finalises the record and writes its one
-   `FundusEvent` (`source: "fundus-mcp-gateway"`, `tenantId`) in one
-   transaction. The final response is sent to the client only after that
-   transaction committed; on a stream, the last message is held until then.
-2. **Refusals** after the item is resolved (approval, kill switch,
-   permission, arguments, missing connection, refused input request) write
-   the final record and event in one transaction, without an attempt.
-   Protocol errors before the item is known (headers, unknown items) are not
-   audited as calls; they appear in the access log.
+1. **The unit is the logical call**, across all its rounds, kept as one
+   audit row with a state:
+
+   | State            | Meaning                                                                   |
+   | ---------------- | ------------------------------------------------------------------------- |
+   | `in_flight`      | an upstream request is running; written before the first one goes out     |
+   | `awaiting_input` | `input_required` returned to the client; holds round, one-time id, expiry |
+   | final            | one of the outcomes of 8.4, with the call's one `FundusEvent`             |
+
+   Every transition is a conditional update on the expected state (and, for
+   a retry, the one-time id), so exactly one of retry, expiry, disconnect,
+   refusal and completion wins, and only the winner writes the final state.
+   The final state and the event (`source: "fundus-mcp-gateway"`,
+   `tenantId`) are written in one transaction. The final response is sent
+   to the client only after that transaction committed; on a stream, the
+   last message is held until then.
+
+2. **Refusals.** A refusal before any upstream request (approval, kill
+   switch, permission, arguments, missing connection) writes a final row
+   and its event in one transaction. A refusal after one (on a retry, or a
+   refused input request) finalises the existing row as `denied`. Protocol
+   errors before the item is known (headers, unknown items) are not audited
+   as calls; they appear in the access log.
 3. Events:
 
    | Method                | Allowed                            | Refused                         |
@@ -408,12 +448,14 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    `unknown`), the error code, duration and sizes. It does **not** hold
    arguments, results or answers in the first release.
 5. **Calls that do not end cleanly.** A client disconnect finalises the call
-   as `cancelled`. A call whose sealed state expired without a retry is
-   finalised as `abandoned`. If finalising fails after the upstream server
-   answered, the client receives `-32603` saying that the call may have been
-   executed and must not be repeated blindly; a sweeper finalises attempts
-   still `pending` after the maximum call duration as `unknown`, with their
-   event. So every call that reached a target system has a record.
+   as `cancelled`. A sweeper finalises rows still `awaiting_input` after
+   their expiry as `abandoned` (the upstream round had ended), and rows
+   still `in_flight` after the maximum call duration as `unknown` (the
+   upstream request may have run). If finalising fails after the upstream
+   server answered, the client receives `-32603` saying that the call may
+   have been executed and must not be repeated blindly, and the sweeper
+   finalises the row later. So every call that reached a target system has
+   a record.
 6. List methods are discovery, not access to a target system; they are not
    audited as calls.
 
@@ -460,7 +502,7 @@ through unchanged. The codes are part of `@fundusstack/mcp-gateway-contracts`.
   prove its HTTP statuses. The JSON-RPC codes, multi-round-trip requests and
   the address checks are proven by scenarios against a stub upstream server.
 - No per-client state in memory: any instance can serve any request. The
-  consumed one-time ids, the audit attempts and the listener leases live in
+  audit rows with their states and one-time ids and the listener leases live in
   PostgreSQL; the rest of a call's state travels sealed with the client.
 - Serving tools and prompts from the pinned catalog makes discovery fast and
   makes "nothing changes silently" hold for what clients see. The price is a
@@ -476,7 +518,8 @@ through unchanged. The codes are part of `@fundusstack/mcp-gateway-contracts`.
   server-to-client requests on the upstream side only) is a follow-up; it
   would not change the client side.
 - No `subscriptions/listen` for clients in the first release: cache hints
-  are their only change signal. Adding it is an amendment of this ADR.
+  are their only change signal. Adding it, as ADR 0001 §3 already allows,
+  is an amendment of this ADR.
 - New event types: `prompt_definition_changed`, `prompt_retrieved`,
   `prompt_denied`, `resource_read`, `resource_denied`,
   `completion_requested`, `completion_denied` and `server_updated`, added to
@@ -490,6 +533,7 @@ through unchanged. The codes are part of `@fundusstack/mcp-gateway-contracts`.
   - `roots/list` never relayed, upstream log messages dropped;
   - every sealed state usable once, at most 5 rounds;
   - servers with failing checks stop serving tools and prompts;
+  - a changed definition blocks its whole server (ADR 0001 §4);
   - arguments, results and answers not stored in the audit;
   - the server prefix is immutable;
   - only protocol version 2026-07-28 is accepted.

@@ -39,7 +39,7 @@ NIS2 Art. 21 (supply chain, access control), ISO/IEC 27001:2022 Annex A
 
 - Default-deny; every call has a person, a client and a permission.
 - Pseudonymous by default; re-identification needs a second person.
-- Nothing changes silently: a changed tool or prompt definition is blocked until it is re-approved.
+- Nothing changes silently: a changed tool or prompt definition blocks its server until it is re-approved.
 - Integrate instead of replace (vaults, SIEMs, vendor MCP servers).
 - Simple UI and an API for the same objects; observe before enforcing.
 - Open standards: MCP, OAuth 2.1, OpenTelemetry, OCSF.
@@ -62,7 +62,7 @@ First release:
 - Credentials: OAuth per person to the target system with "My connections"
   and revocation, secret references to HashiCorp Vault and Azure Key Vault,
   dynamic secrets from Vault
-- Supply-chain controls: tool definitions pinned by hash, re-approval on change
+- Supply-chain controls: tool and prompt definitions pinned by hash, re-approval on change
 - Audit log of every call, pseudonymised by default, four-eyes
   re-identification, export as JSON and OCSF, forwarding to a SIEM through
   the platform's webhooks
