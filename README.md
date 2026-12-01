@@ -54,7 +54,10 @@ First release:
   filtered discovery
 - Catalog with an approval process and templates for vendor MCP servers
   (Microsoft 365, Jira, Confluence, ServiceNow)
-- Tool permissions per user and team, observe mode, kill switch
+- Permissions per user, team and service account for tools, prompts,
+  resources and sampling, each with its own permission; completion follows
+  the prompt or resource it completes; observe mode per server; kill switch
+  for a server, a tool or prompt, or a person
 - Sign-in for MCP clients: "Connect" in Claude, Cursor or VS Code opens the
   platform login in the browser (OAuth with PKCE); one platform account
   signs in to the console and every MCP client, and the client receives a
@@ -92,9 +95,10 @@ needs that is useful beyond MCP is built as a shared package in
 
 **Emits events** (`FundusEvent` types, initial set):
 
-- `mcp_gateway.server_registered`, `mcp_gateway.server_approved`, `mcp_gateway.server_blocked`
-- `mcp_gateway.tool_definition_changed`, `mcp_gateway.prompt_definition_changed`, `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
-- `mcp_gateway.kill_switch_triggered`, `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
+- `mcp_gateway.server_registered`, `mcp_gateway.server_approved`, `mcp_gateway.server_blocked`, `mcp_gateway.server_observe_mode_changed`
+- `mcp_gateway.tool_definition_changed`, `mcp_gateway.prompt_definition_changed`, `mcp_gateway.tool_approved`, `mcp_gateway.prompt_approved`
+- `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
+- `mcp_gateway.kill_switch_triggered`, `mcp_gateway.kill_switch_released`, `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
 - `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`
 - `mcp_gateway.server_updated`
 - `mcp_gateway.tool_called`, `mcp_gateway.tool_denied`, `mcp_gateway.prompt_retrieved`, `mcp_gateway.prompt_denied`,
@@ -114,7 +118,9 @@ needs that is useful beyond MCP is built as a shared package in
 MCP traffic reaches the gateway through the platform proxy: the client
 sends its personal access token to the tenant origin, the platform
 authenticates it and forwards the request with its short-lived JWT. Every
-`tools/call` is checked in SpiceDB; `tools/list` is filtered the same way.
+`tools/call`, prompt, resource and sampling request is checked in SpiceDB,
+without a cache, and every list is filtered the same way (access model:
+[ADR 0001](./docs/decisions/0001-access-model-and-spicedb-schema.md)).
 Each call writes its audit record and its `FundusEvent` in one transaction.
 The MCP endpoint, names, pinning, upstream address checks, limits and error
 mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md).

@@ -87,7 +87,12 @@ navigation, tables, forms).
 ## Rules
 
 - Naming, permissions, events and package rules: `fundusstack/docs/conventions.md`.
-  Event types `mcp_gateway.<past_tense>`, permissions `<snake_resource>:<action>`.
+  Event types `mcp_gateway.<snake_resource>_<past_tense>` (ADR G-0014), for
+  example `mcp_gateway.tool_called`. Tenant-wide permissions
+  `mcp_gateway.<verb>_<noun>`, declared in the manifest and given through roles
+  (ADR G-0012 §6.6), for example `mcp_gateway.approve_servers`. Per-object
+  permissions only in the SpiceDB fragment as `mcp_gateway/<definition>#<permission>`,
+  for example `mcp_gateway/tool#call` (ADR 0001).
 - UI is deliberately minimal for now. No design system work unless asked.
 - Code, comments, docs and commit messages in English.
 - **This repository will be public.** No customer names, interview notes,

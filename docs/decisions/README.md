@@ -8,11 +8,12 @@ shared package contracts are local ADRs of
 Number ADRs sequentially: `NNNN-<kebab-title>.md` with Status, Date,
 Context, Decision, Consequences, Alternatives considered.
 
-| #                                  | Decision         | Status   |
-| ---------------------------------- | ---------------- | -------- |
-| [0002](./0002-mcp-proxy-design.md) | MCP proxy design | accepted |
+| #                                                 | Decision                                 | Status   |
+| ------------------------------------------------- | ---------------------------------------- | -------- |
+| [0001](./0001-access-model-and-spicedb-schema.md) | Access model and SpiceDB schema fragment | accepted |
+| [0002](./0002-mcp-proxy-design.md)                | MCP proxy design                         | accepted |
 
 Next up, each before its code: the MCP sign-in flow at the platform (OAuth
 with PKCE, resulting in personal access tokens; part of the identity
-follow-up ADR of G-0011 in `fundusstack`) and the SpiceDB schema fragment of
-this product.
+follow-up ADR of G-0011 in `fundusstack`) and the audit record with
+pseudonymisation and re-identification (0003).
