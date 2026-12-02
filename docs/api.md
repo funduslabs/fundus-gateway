@@ -249,7 +249,8 @@ Rules that hold across the table:
    approvals and the server status: [ADR 0009](./decisions/0009-server-approval-and-status.md);
    catalog templates and recommended permissions:
    [ADR 0010](./decisions/0010-catalog-templates.md);
-   grants and the effective check: [ADR 0011](./decisions/0011-tool-permissions-as-grant-records.md). Whether
+   grants and the effective check: [ADR 0011](./decisions/0011-tool-permissions-as-grant-records.md);
+   virtual servers: [ADR 0012](./decisions/0012-virtual-servers.md). Whether
    a person reads their own audit records without `read_audit` is decided
    by [ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md) §4:
    they do not, `read_audit` is required for every audit read.

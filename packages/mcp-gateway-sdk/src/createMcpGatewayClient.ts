@@ -11,6 +11,7 @@ import { createMeResource } from "./me/createMeResource.ts";
 import { createPermissionsResource } from "./permissions/createPermissionsResource.ts";
 import { createServersResource } from "./servers/createServersResource.ts";
 import { createTemplatesResource } from "./templates/createTemplatesResource.ts";
+import { createVirtualServersResource } from "./virtualServers/createVirtualServersResource.ts";
 
 /**
  * Creates a client of the gateway API with the transport chosen here
@@ -34,5 +35,6 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     approvals: createApprovalsResource(api),
     templates: createTemplatesResource(api),
     permissions: createPermissionsResource(api),
+    virtualServers: createVirtualServersResource(api),
   };
 }

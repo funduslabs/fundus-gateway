@@ -4,6 +4,7 @@ import type { MeResource } from "./MeResource.ts";
 import type { PermissionsResource } from "./PermissionsResource.ts";
 import type { ServersResource } from "./ServersResource.ts";
 import type { TemplatesResource } from "./TemplatesResource.ts";
+import type { VirtualServersResource } from "./VirtualServersResource.ts";
 
 /**
  * The client of the gateway API. Feature work adds one resource per
@@ -22,4 +23,6 @@ export interface McpGatewayClient {
   readonly templates: TemplatesResource;
   /** The grants of the caller's tenant and the check of a person's access to a tool. */
   readonly permissions: PermissionsResource;
+  /** The virtual servers of the caller's tenant: tools of several servers under one MCP URL. */
+  readonly virtualServers: VirtualServersResource;
 }

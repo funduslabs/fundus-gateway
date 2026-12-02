@@ -1428,3 +1428,167 @@ describe("permissions", () => {
     expect(gateway.requests).toEqual([]);
   });
 });
+
+describe("virtualServers", () => {
+  /** The paths of the virtual servers resource. */
+  const VIRTUAL_SERVERS = "/api/mcp-gateway/v1/virtual-servers";
+  const VIRTUAL_SERVER_ID = "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const VIRTUAL_SERVER = `${VIRTUAL_SERVERS}/${VIRTUAL_SERVER_ID}`;
+  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zv";
+
+  /** A `virtual-servers` resource object as the gateway answers it. */
+  const VIRTUAL_SERVER_RESOURCE = {
+    type: "virtual-servers",
+    id: VIRTUAL_SERVER_ID,
+    attributes: {
+      name: "Support",
+      slug: "support",
+      description: "",
+      tools: [
+        {
+          toolId: TOOL_ID,
+          serverId: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+          name: "search",
+          exposedName: "jira__search",
+          available: true,
+        },
+      ],
+      createdAt: "2026-12-02T08:00:00.000Z",
+      updatedAt: "2026-12-02T08:00:00.000Z",
+    },
+  };
+
+  it("creates a virtual server with an Idempotency-Key and returns it with its ETag", async () => {
+    gateway.answer(VIRTUAL_SERVERS, () => ({
+      status: 201,
+      body: { data: VIRTUAL_SERVER_RESOURCE },
+      headers: { etag: '"v1"' },
+    }));
+
+    const virtualServer = await serversClient().virtualServers.create(
+      { name: "Support", slug: "support", tools: [{ toolId: TOOL_ID }] },
+      { idempotencyKey: "create-support" },
+    );
+
+    expect(virtualServer).toMatchObject({ id: VIRTUAL_SERVER_ID, slug: "support", etag: '"v1"' });
+    expect(virtualServer.tools[0]?.exposedName).toBe("jira__search");
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("POST");
+    expect(request?.headers["idempotency-key"]).toBe("create-support");
+    expect(JSON.parse(request?.body ?? "")).toEqual({
+      data: {
+        type: "virtual-servers",
+        attributes: { name: "Support", slug: "support", tools: [{ toolId: TOOL_ID }] },
+      },
+    });
+  });
+
+  it("reads a page with the search, sort and size", async () => {
+    gateway.answer(VIRTUAL_SERVERS, () => ({
+      status: 200,
+      body: { data: [VIRTUAL_SERVER_RESOURCE], links: { next: null, prev: null } },
+    }));
+
+    const page = await serversClient().virtualServers.page({
+      filter: { search: "supp" },
+      sort: "name",
+      pageSize: 5,
+    });
+
+    expect(page.items.map((virtualServer) => virtualServer.id)).toEqual([VIRTUAL_SERVER_ID]);
+    const query = gateway.requests[0]?.url.searchParams;
+    expect(query?.get("filter[search]")).toBe("supp");
+    expect(query?.get("sort")).toBe("name");
+    expect(query?.get("page[size]")).toBe("5");
+  });
+
+  it("reads one virtual server with its ETag", async () => {
+    gateway.answer(VIRTUAL_SERVER, () => ({
+      status: 200,
+      body: { data: VIRTUAL_SERVER_RESOURCE },
+      headers: { etag: '"v1"' },
+    }));
+
+    const virtualServer = await serversClient().virtualServers.get(VIRTUAL_SERVER_ID);
+
+    expect(virtualServer.etag).toBe('"v1"');
+    expect(virtualServer.tools[0]?.available).toBe(true);
+  });
+
+  it("updates the tools with If-Match", async () => {
+    gateway.answer(VIRTUAL_SERVER, () => ({
+      status: 200,
+      body: { data: VIRTUAL_SERVER_RESOURCE },
+      headers: { etag: '"v2"' },
+    }));
+
+    const virtualServer = await serversClient().virtualServers.update(
+      VIRTUAL_SERVER_ID,
+      { tools: [{ toolId: TOOL_ID }] },
+      { ifMatch: '"v1"' },
+    );
+
+    expect(virtualServer.etag).toBe('"v2"');
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("PATCH");
+    expect(request?.headers["if-match"]).toBe('"v1"');
+    expect(JSON.parse(request?.body ?? "")).toEqual({
+      data: { type: "virtual-servers", id: VIRTUAL_SERVER_ID, attributes: { tools: [{ toolId: TOOL_ID }] } },
+    });
+  });
+
+  it("deletes a virtual server with If-Match", async () => {
+    gateway.answer(VIRTUAL_SERVER, () => ({ status: 204 }));
+
+    await serversClient().virtualServers.delete(VIRTUAL_SERVER_ID, { ifMatch: '"v1"' });
+
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("DELETE");
+    expect(request?.headers["if-match"]).toBe('"v1"');
+  });
+
+  it("fails with the gateway's error when the slug is taken", async () => {
+    gateway.answer(VIRTUAL_SERVERS, () => ({
+      status: 409,
+      body: { errors: [{ status: "409", code: "virtual_server_slug_taken", title: "Conflict" }] },
+    }));
+
+    const error = await rejectionOf(
+      serversClient().virtualServers.create({ name: "Support", slug: "support" }),
+    );
+
+    expect([error.code, error.status]).toEqual(["virtual_server_slug_taken", 409]);
+  });
+
+  it("refuses a virtual server whose tools are malformed", async () => {
+    gateway.answer(VIRTUAL_SERVER, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...VIRTUAL_SERVER_RESOURCE,
+          attributes: { ...VIRTUAL_SERVER_RESOURCE.attributes, tools: [{ toolId: TOOL_ID }] },
+        },
+      },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().virtualServers.get(VIRTUAL_SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses an answer without an ETag", async () => {
+    gateway.answer(VIRTUAL_SERVER, () => ({ status: 200, body: { data: VIRTUAL_SERVER_RESOURCE } }));
+
+    const error = await rejectionOf(serversClient().virtualServers.get(VIRTUAL_SERVER_ID));
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+
+  it("refuses an id that is not a virtual server's before anything is sent", async () => {
+    const error = await rejectionOf(serversClient().virtualServers.delete("srv_1", { ifMatch: '"v1"' }));
+
+    expect(error.code).toBe("bad_request");
+    expect(gateway.requests).toEqual([]);
+  });
+});

@@ -20,6 +20,8 @@ import {
   usePermission,
   usePermissions,
   useToolPermissionCheck,
+  useVirtualServer,
+  useVirtualServers,
 } from "./index.ts";
 
 /** Renders the hooks under a fresh query client and a client whose `fetch` is an in-memory gateway. */
@@ -440,5 +442,70 @@ describe("permission hooks", () => {
 
     expect(result.current.data).toMatchObject({ toolId: TOOL_ID, allowed: true });
     expect(requests[0]?.searchParams.get("subjectId")).toBe(USER_ID);
+  });
+});
+
+describe("virtual server hooks", () => {
+  /** A `virtual-servers` resource object as the gateway answers it. */
+  const VIRTUAL_SERVER = {
+    type: "virtual-servers",
+    id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    attributes: {
+      name: "Support",
+      slug: "support",
+      description: "",
+      tools: [],
+      createdAt: "2026-12-02T08:00:00.000Z",
+      updatedAt: "2026-12-02T08:00:00.000Z",
+    },
+  };
+
+  /** Renders the hooks under a client whose `fetch` answers the virtual servers resource. */
+  function virtualServersSetup(): {
+    wrapper: (props: { children: ReactNode }) => ReactNode;
+    requests: URL[];
+  } {
+    const requests: URL[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) => {
+        const url = new URL(request.url);
+        requests.push(url);
+        return url.pathname === "/api/mcp-gateway/v1/virtual-servers"
+          ? Response.json({ data: [VIRTUAL_SERVER], links: { next: null, prev: null } })
+          : Response.json({ data: VIRTUAL_SERVER }, { headers: { etag: '"v1"' } });
+      }),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    return { wrapper, requests };
+  }
+
+  it("reads a page of the virtual servers with its search", async () => {
+    const { wrapper, requests } = virtualServersSetup();
+    const { result } = renderHook(() => useVirtualServers({ filter: { search: "supp" } }), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.items.map((virtualServer) => virtualServer.slug)).toEqual(["support"]);
+    expect(requests[0]?.searchParams.get("filter[search]")).toBe("supp");
+  });
+
+  it("reads one virtual server with its ETag", async () => {
+    const { wrapper } = virtualServersSetup();
+    const { result } = renderHook(() => useVirtualServer("vsr_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toMatchObject({ slug: "support", etag: '"v1"' });
   });
 });

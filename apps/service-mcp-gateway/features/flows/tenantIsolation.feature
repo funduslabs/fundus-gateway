@@ -153,3 +153,52 @@ Feature: Tenants stay apart in the gateway's data
     And SpiceDB has no relationship "mcp_gateway/server:{globexServer}#tool_grantee@user:{alice}"
     And the outbox holds 1 event "mcp_gateway.permission_granted" of "globex"
     And the outbox holds 0 events "mcp_gateway.permission_revoked" of "globex"
+
+  Scenario: One tenant's virtual servers and tools are neither found nor selected by another
+    Given an MCP server "jira" with the tools "search"
+    And "erin" holds the permission "mcp_gateway.approve_servers"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" registered the MCP server "jira" as "globexServer"
+    And "erin" calls GET "/v1/servers/{globexServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "globexTool"
+    And "erin" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Support", "slug": "support",
+        "tools": [ { "toolId": "{globexTool}" } ] } } }
+      """
+    And I remember the response value "/data/id" as "globexVirtualServer"
+    And I remember the response header "etag" as "globexVirtualServerEtag"
+    When "alice" calls GET "/v1/virtual-servers/{globexVirtualServer}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls PATCH "/v1/virtual-servers/{globexVirtualServer}" on "mcp-gateway" with the header "If-Match" "{globexVirtualServerEtag}" and:
+      """
+      { "data": { "type": "virtual-servers", "id": "{globexVirtualServer}", "attributes": { "name": "Taken over" } } }
+      """
+    Then the resource of the other organization is not found
+    When "alice" calls DELETE "/v1/virtual-servers/{globexVirtualServer}" on "mcp-gateway" with the header "If-Match" "{globexVirtualServerEtag}"
+    Then the resource of the other organization is not found
+    When "alice" calls GET "/v1/virtual-servers" on "mcp-gateway"
+    Then the response lists nothing of the other organization
+    When "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Support", "slug": "support",
+        "tools": [ { "toolId": "{globexTool}" } ] } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "tool_not_selectable"
+    When "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Support", "slug": "support" } } }
+      """
+    Then the response status is 201
+    And I remember the response value "/data/id" as "acmeVirtualServer"
+    And I remember the response header "etag" as "acmeVirtualServerEtag"
+    When "alice" calls PATCH "/v1/virtual-servers/{acmeVirtualServer}" on "mcp-gateway" with the header "If-Match" "{acmeVirtualServerEtag}" and:
+      """
+      { "data": { "type": "virtual-servers", "id": "{acmeVirtualServer}", "attributes": { "tools": [ { "toolId": "{globexTool}" } ] } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "tool_not_selectable"
+    And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "acme"
+    And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "globex"
+    And the outbox holds 0 events "mcp_gateway.virtual_server_deleted" of "globex"

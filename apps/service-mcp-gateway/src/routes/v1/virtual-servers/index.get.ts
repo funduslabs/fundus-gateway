@@ -1,0 +1,69 @@
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  listVirtualServers,
+  listVirtualServersQuerySchema,
+  virtualServersListDocumentSchema,
+} from "../../../modules/virtual_servers/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "listVirtualServers",
+    tags: ["virtual-servers"],
+    summary: "List the virtual servers",
+    description:
+      "The tenant's virtual servers with their tools. Readable with `mcp_gateway.manage_servers`; without it the list is empty. Default order: oldest first.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      { $ref: "#/components/parameters/PageSize" },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
+      {
+        name: "filter[search]",
+        in: "query",
+        schema: { type: "string", maxLength: 100 },
+        description: "Text found, ignoring case, in the name, slug or description; no NUL.",
+      },
+      {
+        name: "sort",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated, `-` for descending. Fields: `createdAt`, `name`.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/VirtualServersListDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/virtual-servers`: List the virtual servers. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("listVirtualServers"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: virtualServersListDocumentSchema },
+    }),
+  ],
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: listVirtualServersQuerySchema });
+    return listVirtualServers(readRequestContext(event), query);
+  },
+});
