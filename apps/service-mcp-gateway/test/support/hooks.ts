@@ -4,7 +4,8 @@
  * exchanges and the gateway log of a failed scenario printed to stderr
  * (the progress formatter does not show attachments), and the extra
  * gateway processes, stub MCP servers and stub authorization servers of a
- * scenario stopped after it.
+ * scenario stopped after it, and the definition checks of its servers
+ * dropped.
  */
 import {
   After,
@@ -15,7 +16,7 @@ import {
   setWorldConstructor,
   Status,
 } from "@cucumber/cucumber";
-import { formatExchange } from "@funduslabs/testing";
+import { formatExchange, useDatabase } from "@funduslabs/testing";
 import { readFileSync } from "node:fs";
 import { GatewayWorld } from "./GatewayWorld.ts";
 import { withoutCredentials } from "./http/withoutCredentials.ts";
@@ -54,6 +55,12 @@ After(function (this: GatewayWorld, { result }) {
 });
 
 After({ timeout: 30_000 }, async function (this: GatewayWorld) {
+  // The scenario's stub servers close now: their servers are no longer checked, so the definition checker
+  // works only for the servers of the scenarios still to come (no scenario uses another's servers).
+  await useDatabase(
+    this.environment.postgres.url,
+    (sql) => sql`delete from mcp_gateway.servers_definition_check`,
+  );
   await Promise.all([
     ...this.replicas.map((replica) => replica.stop()),
     ...[...this.mcpServers.values()].map((server) => server.close()),
