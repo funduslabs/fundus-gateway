@@ -1,6 +1,7 @@
 /**
  * @file Cucumber hooks: one environment per Cucumber process (containers,
- * fake platform, gateway), a fresh fake platform per scenario, the last
+ * fake platform, gateway), a fresh fake platform and empty gateway tables
+ * per scenario, the last
  * exchanges and the gateway log of a failed scenario printed to stderr
  * (the progress formatter does not show attachments), and the extra
  * gateway processes and stub MCP servers of a scenario stopped after it.
@@ -18,6 +19,7 @@ import { formatExchange } from "@funduslabs/testing";
 import { readFileSync } from "node:fs";
 import { GatewayWorld } from "./GatewayWorld.ts";
 import { withoutCredentials } from "./http/withoutCredentials.ts";
+import { resetGatewayData } from "./resetGatewayData.ts";
 import { startEnvironment } from "./startEnvironment.ts";
 import { stopEnvironment } from "./stopEnvironment.ts";
 import { testEnvironment } from "./testEnvironment.ts";
@@ -39,7 +41,7 @@ BeforeAll({ timeout: START_TIMEOUT_MS }, async () => {
 });
 
 Before(async function (this: GatewayWorld) {
-  await this.fakePlatform.reset();
+  await Promise.all([this.fakePlatform.reset(), resetGatewayData(this.environment)]);
 });
 
 After(function (this: GatewayWorld, { result }) {
