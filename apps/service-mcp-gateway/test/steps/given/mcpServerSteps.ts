@@ -130,3 +130,13 @@ Given(
     this.values.set(`${valueName}Etag`, response.headers["etag"] ?? "");
   },
 );
+
+Given(
+  "the MCP server {string} has not answered for two check intervals",
+  { timeout: 15_000 },
+  async function (this: GatewayWorld, name: string) {
+    await requireMcpServer(this, name).close();
+    // Definition checks run every second in the tests (writeTestConfig); past two intervals the server's tools are stale.
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+  },
+);

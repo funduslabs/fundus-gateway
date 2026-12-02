@@ -43,6 +43,7 @@ export async function listCatalogVirtualServers(
     const tools = await findCatalogTools(transaction, {
       virtualServerIds: listed.rows.map((row) => row.id),
       search,
+      staleAfterMs: 2 * context.config.definitionChecks.interval,
     });
     return {
       page: listed,

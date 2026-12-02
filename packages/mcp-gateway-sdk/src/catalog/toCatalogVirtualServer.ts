@@ -5,6 +5,7 @@ import type { CatalogVirtualServer } from "../interfaces/CatalogVirtualServer.ts
 const REASONS: readonly unknown[] = [
   "stopped",
   "awaiting_approval",
+  "server_unavailable",
   "unavailable",
   "permission_missing",
   null,
@@ -58,8 +59,8 @@ export function toCatalogVirtualServer(
     typeof virtualServer.name !== "string" ||
     typeof virtualServer.slug !== "string" ||
     typeof virtualServer.description !== "string" ||
-    typeof virtualServer.mcpPath !== "string" ||
-    !virtualServer.mcpPath.startsWith("/") ||
+    // The documented path only: an answer must not send clients to another origin.
+    virtualServer.mcpPath !== `/api/mcp-gateway/mcp/${virtualServer.slug}` ||
     !Array.isArray(virtualServer.tools) ||
     !virtualServer.tools.every(isCatalogTool)
   ) {

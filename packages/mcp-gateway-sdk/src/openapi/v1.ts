@@ -651,10 +651,16 @@ export interface components {
       /** @description Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call` (ADR 0001 §3). */
       usable: boolean;
       /**
-       * @description Why the caller cannot use it, `null` when usable, in this precedence: `stopped` (an administrator stopped the caller), `awaiting_approval` (the tool's changed definition awaits approval; the catalog shows the approved one), `unavailable` (the tool is stopped), `permission_missing` (no grant to the caller or their teams).
+       * @description Why the caller cannot use it, `null` when usable, in this precedence: `stopped` (an administrator stopped the caller), `awaiting_approval` (the tool's changed definition awaits approval; the catalog shows the approved one), `server_unavailable` (the server's definitions could not be checked for two check intervals, ADR 0002 §4.4), `unavailable` (the tool is stopped), `permission_missing` (no grant to the caller or their teams).
        * @enum {string|null}
        */
-      reason: "stopped" | "awaiting_approval" | "unavailable" | "permission_missing" | null;
+      reason:
+        | "stopped"
+        | "awaiting_approval"
+        | "server_unavailable"
+        | "unavailable"
+        | "permission_missing"
+        | null;
       /**
        * @description Whether the tool needs a personal connection to the target system (`oauth_per_person`) and whether the caller has one.
        * @enum {string}

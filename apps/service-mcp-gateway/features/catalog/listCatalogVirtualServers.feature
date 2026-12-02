@@ -157,6 +157,23 @@ Feature: List the virtual servers of the catalog
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=mails" on "mcp-gateway"
     Then the response lists 0 resources
 
+  Scenario: The tools of a server whose definitions cannot be checked are not usable
+    Given "alice" granted the permission "serverGrant" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{wikiServer}" } } } } }
+      """
+    And the MCP server "wiki" has not answered for two check intervals
+    When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/data/0/attributes/tools/0/exposedName" is "wiki__read"
+    And the response value "/data/0/attributes/tools/0/usable" is "false"
+    And the response value "/data/0/attributes/tools/0/reason" is "server_unavailable"
+    When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
+    Then the response lists 0 resources
+
   Scenario: In observe mode an ungranted tool is usable
     Given the relationship "mcp_gateway/server:{wikiServer}#observed@user:*" exists
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"

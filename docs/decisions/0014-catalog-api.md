@@ -63,13 +63,16 @@ connections are stored (FUN-82).
    `reason`, with the checks of a `tools/call` (ADR 0001 §3) and the
    precedence of ADR 0002 §9: `stopped` (the caller is stopped:
    `gateway#admitted` fails), `awaiting_approval` (PostgreSQL first: the
-   tool is `changed`), `unavailable` (`tool#available` fails: the tool is
+   tool is `changed`), `server_unavailable` (the server's last successful
+   definition check is older than two check intervals, so the proxy does
+   not serve its tools, ADR 0002 §4.4), `unavailable` (`tool#available` fails: the tool is
    stopped), `permission_missing` (`tool#admit` fails: no grant to the
    caller or their teams). Observe mode counts as usable, like on the call
    path. The checks run through the platform's authorisation API with the
    caller's own token (they ask about the caller, so no
    `platform.view_access` is needed), one bulk evaluation of at most 500
-   checks per 249 tools, at most four at a time, fully consistent and
+   checks per 249 tools, at most four at a time; the query reads only the
+   title and description of each definition, not its schemas, fully consistent and
    never cached (G-0011 §7.4.8). The evaluation runs after the tenant transaction, so no
    database connection waits on the platform. Responses are
    `Cache-Control: no-store`.

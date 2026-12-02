@@ -21,7 +21,11 @@ export async function getCatalogVirtualServer(
     if (row === undefined) return undefined;
     return {
       row,
-      tools: await findCatalogTools(transaction, { virtualServerIds: [row.id], search: undefined }),
+      tools: await findCatalogTools(transaction, {
+        virtualServerIds: [row.id],
+        search: undefined,
+        staleAfterMs: 2 * context.config.definitionChecks.interval,
+      }),
     };
   });
   const [resource] = entry === undefined ? [] : await catalogResourcesOf(context, [entry]);

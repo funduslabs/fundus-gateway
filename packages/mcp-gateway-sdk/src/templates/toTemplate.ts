@@ -59,10 +59,11 @@ export function toTemplate(value: unknown, operation: string): Template {
     throw jsonApi.malformedAnswer(operation);
   }
   // A gateway before `toolDescriptions` (ADR 0014 §4) answers without them: none.
-  const toolDescriptions = template.toolDescriptions ?? {};
+  const toolDescriptions = template.toolDescriptions === undefined ? {} : template.toolDescriptions;
   if (
     typeof toolDescriptions !== "object" ||
     toolDescriptions === null ||
+    Array.isArray(toolDescriptions) ||
     !Object.values(toolDescriptions).every(isLocalized)
   ) {
     throw jsonApi.malformedAnswer(operation);

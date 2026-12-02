@@ -978,6 +978,17 @@ describe("templates", () => {
     expect(template.toolDescriptions).toEqual({});
   });
 
+  it("refuses a template whose tool descriptions are null", async () => {
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
+      status: 200,
+      body: { data: { ...TEMPLATE, attributes: { ...TEMPLATE.attributes, toolDescriptions: null } } },
+    }));
+
+    const error = await rejectionOf(serversClient().templates.get("jira-cloud"));
+
+    expect(error.code).toBe("internal");
+  });
+
   it("refuses a template whose tool description has one language only", async () => {
     gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
       status: 200,
@@ -1800,6 +1811,22 @@ describe("catalog", () => {
         data: {
           ...CATALOG_RESOURCE,
           attributes: { ...CATALOG_RESOURCE.attributes, tools: [{ ...CATALOG_TOOL, usable: false }] },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().catalog.get(VIRTUAL_SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses an MCP path that leads to another origin", async () => {
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CATALOG_RESOURCE,
+          attributes: { ...CATALOG_RESOURCE.attributes, mcpPath: "//other.example.com/mcp" },
         },
       },
     }));

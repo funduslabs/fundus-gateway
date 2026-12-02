@@ -11,7 +11,7 @@ export interface CatalogToolRow {
   readonly name: string;
   /** The name clients of the virtual server see. */
   readonly exposedName: string;
-  /** The approved definition, which a change awaiting approval does not replace. */
+  /** The title, description and annotation title of the approved definition, which a change awaiting approval does not replace. */
   readonly definition: Record<string, unknown>;
   /** `approved`, or `changed` while a changed definition awaits approval (ADR 0013 §2). */
   readonly status: string;
@@ -23,6 +23,8 @@ export interface CatalogToolRow {
   readonly credentialMode: string;
   /** The catalog template the server was registered from; `null` without one. */
   readonly templateId: string | null;
+  /** Whether the server's last successful definition check is recent enough to serve its tools (ADR 0002 §4.4). */
+  readonly serving: boolean;
   /** Whether the tool matches the search; `true` without one. */
   readonly matches: boolean;
 }
