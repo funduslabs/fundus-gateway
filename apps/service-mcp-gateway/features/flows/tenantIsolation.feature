@@ -1,8 +1,9 @@
 Feature: Tenants stay apart in the gateway's data
   Every row carries its tenant, keys start with it and row-level security
   admits only the tenant of the transaction, which comes from the product
-  JWT alone (ADR G-0011 §7.4). One tenant's gateway, servers and tools
-  neither block nor reveal another's: they are not found across tenants.
+  JWT alone (ADR G-0011 §7.4). One tenant's gateway, servers, tools and
+  grants neither block nor reveal another's: they are not found across
+  tenants, and nobody grants on another tenant's objects.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
@@ -104,3 +105,51 @@ Feature: Tenants stay apart in the gateway's data
     Then the resource of the other organization is not found
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "globex"
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+
+  Scenario: One tenant's grants are not found, revoked or added to by another
+    Given an MCP server "jira" with the tools "search"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" registered the MCP server "jira" as "globexServer"
+    And "erin" calls GET "/v1/servers/{globexServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "globexTool"
+    And "erin" granted the permission "globexGrant" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{erin}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{globexTool}" } } } } }
+      """
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And "alice" registered the MCP server "jira" as "acmeServer"
+    And "alice" calls GET "/v1/servers/{acmeServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "acmeTool"
+    When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={erin}" on "mcp-gateway"
+    Then the response status is 200
+    And the response body contains:
+      """
+      { "data": { "attributes": { "allowed": false, "call": false, "granted": false, "admitted": false } } }
+      """
+    When "alice" calls GET "/v1/permissions/{globexGrant}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls DELETE "/v1/permissions/{globexGrant}" on "mcp-gateway" with the header "If-Match" "{globexGrantEtag}"
+    Then the resource of the other organization is not found
+    When "alice" calls GET "/v1/tools/{globexTool}/permission-check?subjectType=user&subjectId={erin}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{alice}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{globexServer}" } } } } }
+      """
+    Then the resource of the other organization is not found
+    When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{alice}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{globexTool}" } } } } }
+      """
+    Then the resource of the other organization is not found
+    When "alice" calls GET "/v1/permissions" on "mcp-gateway"
+    Then the response lists nothing of the other organization
+    And SpiceDB has no relationship "mcp_gateway/server:{globexServer}#tool_grantee@user:{alice}"
+    And the outbox holds 1 event "mcp_gateway.permission_granted" of "globex"
+    And the outbox holds 0 events "mcp_gateway.permission_revoked" of "globex"

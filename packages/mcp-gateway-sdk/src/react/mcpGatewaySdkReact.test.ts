@@ -17,6 +17,9 @@ import {
   useServerTools,
   useTemplate,
   useTemplates,
+  usePermission,
+  usePermissions,
+  useToolPermissionCheck,
 } from "./index.ts";
 
 /** Renders the hooks under a fresh query client and a client whose `fetch` is an in-memory gateway. */
@@ -339,5 +342,103 @@ describe("approval hooks", () => {
 
     expect(result.current.data).toMatchObject({ status: "pending", reason: "The server was registered." });
     expect(requests[0]?.pathname).toBe("/api/mcp-gateway/v1/approvals/apv_01kbx2b7a0q9m4ngr5y8h3c6zt");
+  });
+});
+
+describe("permission hooks", () => {
+  const PERMISSION_ID = "pgr_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const USER_ID = "usr_01kbx2b7a0q9m4ngr5y8h3c6zu";
+
+  /** A `permissions` resource object as the gateway answers it: a server grant to a team. */
+  const PERMISSION = {
+    type: "permissions",
+    id: PERMISSION_ID,
+    attributes: {
+      access: "tools",
+      subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", includeSubteams: true },
+      status: "active",
+      createdAt: "2026-12-02T08:00:00.000Z",
+    },
+    relationships: {
+      server: { data: { type: "servers", id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" } },
+      tool: { data: null },
+    },
+  };
+
+  /** Renders the hooks under a client whose `fetch` answers the permissions resource and the check. */
+  function permissionsSetup(): { wrapper: (props: { children: ReactNode }) => ReactNode; requests: URL[] } {
+    const requests: URL[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) => {
+        const url = new URL(request.url);
+        requests.push(url);
+        if (url.pathname === "/api/mcp-gateway/v1/permissions") {
+          return Response.json({ data: [PERMISSION], links: { next: null, prev: null } });
+        }
+        if (url.pathname.endsWith("/permission-check")) {
+          return Response.json({
+            data: {
+              type: "tool-permission-checks",
+              id: `${TOOL_ID}:${USER_ID}`,
+              attributes: {
+                subject: { type: "user", id: USER_ID },
+                allowed: true,
+                call: true,
+                granted: true,
+                available: true,
+                admitted: true,
+              },
+              relationships: { tool: { data: { type: "tools", id: TOOL_ID } } },
+            },
+          });
+        }
+        return Response.json({ data: PERMISSION }, { headers: { etag: '"v1"' } });
+      }),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    return { wrapper, requests };
+  }
+
+  it("reads a page of the grants with its filter", async () => {
+    const { wrapper, requests } = permissionsSetup();
+    const { result } = renderHook(() => usePermissions({ filter: { tool: [TOOL_ID] } }), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.items.map((permission) => permission.toolId)).toEqual([null]);
+    expect(requests[0]?.searchParams.get("filter[tool]")).toBe(TOOL_ID);
+  });
+
+  it("reads one grant with its ETag", async () => {
+    const { wrapper } = permissionsSetup();
+    const { result } = renderHook(() => usePermission(PERMISSION_ID), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toMatchObject({ access: "tools", etag: '"v1"' });
+  });
+
+  it("checks whether a person may call a tool", async () => {
+    const { wrapper, requests } = permissionsSetup();
+    const { result } = renderHook(() => useToolPermissionCheck(TOOL_ID, { type: "user", id: USER_ID }), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toMatchObject({ toolId: TOOL_ID, allowed: true });
+    expect(requests[0]?.searchParams.get("subjectId")).toBe(USER_ID);
   });
 });

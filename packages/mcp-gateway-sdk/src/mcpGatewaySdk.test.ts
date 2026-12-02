@@ -1163,3 +1163,268 @@ describe("approvals", () => {
     expect(gateway.requests).toEqual([]);
   });
 });
+
+describe("permissions", () => {
+  /** The paths of the permissions resource. */
+  const PERMISSIONS = "/api/mcp-gateway/v1/permissions";
+  const PERMISSION_ID = "pgr_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const PERMISSION = `${PERMISSIONS}/${PERMISSION_ID}`;
+  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const USER_ID = "usr_01kbx2b7a0q9m4ngr5y8h3c6zu";
+  const CHECK = `/api/mcp-gateway/v1/tools/${TOOL_ID}/permission-check`;
+
+  /** A `permissions` resource object as the gateway answers it: a tool grant to a user. */
+  const PERMISSION_RESOURCE = {
+    type: "permissions",
+    id: PERMISSION_ID,
+    attributes: {
+      access: "tools",
+      subject: { type: "user", id: USER_ID, includeSubteams: false },
+      status: "active",
+      createdAt: "2026-12-02T08:00:00.000Z",
+    },
+    relationships: {
+      server: { data: { type: "servers", id: SERVER_ID } },
+      tool: { data: { type: "tools", id: TOOL_ID } },
+    },
+  };
+
+  it("grants a tool with an Idempotency-Key and returns the grant with its ETag", async () => {
+    let body: unknown;
+    gateway.answer(PERMISSIONS, () => ({
+      status: 201,
+      body: { data: PERMISSION_RESOURCE },
+      headers: { etag: '"v1"' },
+    }));
+    const client = createMcpGatewayClient({
+      tenantUrl: gateway.url,
+      transport: bearerToken("fpat_secret"),
+      fetch: async (request: Request) => {
+        body = await request.clone().json();
+        return fetch(request);
+      },
+    });
+
+    const permission = await client.permissions.grant(
+      { access: "tools", subject: { type: "user", id: USER_ID }, toolId: TOOL_ID },
+      { idempotencyKey: "grant-search" },
+    );
+
+    expect(permission).toMatchObject({
+      id: PERMISSION_ID,
+      serverId: SERVER_ID,
+      toolId: TOOL_ID,
+      etag: '"v1"',
+    });
+    expect(body).toEqual({
+      data: {
+        type: "permissions",
+        attributes: { access: "tools", subject: { type: "user", id: USER_ID, includeSubteams: false } },
+        relationships: { tool: { data: { type: "tools", id: TOOL_ID } } },
+      },
+    });
+    expect(gateway.requests[0]?.headers["idempotency-key"]).toBe("grant-search");
+  });
+
+  it("grants a server to a team with its subteams", async () => {
+    gateway.answer(PERMISSIONS, () => ({
+      status: 201,
+      body: {
+        data: {
+          ...PERMISSION_RESOURCE,
+          attributes: {
+            ...PERMISSION_RESOURCE.attributes,
+            subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", includeSubteams: true },
+          },
+          relationships: { ...PERMISSION_RESOURCE.relationships, tool: { data: null } },
+        },
+      },
+      headers: { etag: '"v1"' },
+    }));
+
+    const permission = await serversClient().permissions.grant({
+      access: "tools",
+      subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", includeSubteams: true },
+      serverId: SERVER_ID,
+    });
+
+    expect(permission).toMatchObject({ serverId: SERVER_ID, toolId: null });
+    expect(permission.subject.includeSubteams).toBe(true);
+  });
+
+  it("fails with the gateway's error when the grant is stored but not applied", async () => {
+    gateway.answer(PERMISSIONS, () => ({
+      status: 503,
+      body: { errors: [{ status: "503", code: "relationships_not_applied", title: "Service Unavailable" }] },
+    }));
+
+    const error = await rejectionOf(
+      serversClient().permissions.grant({
+        access: "sampling",
+        subject: { type: "user", id: USER_ID },
+        serverId: SERVER_ID,
+      }),
+    );
+
+    expect([error.code, error.status]).toEqual(["relationships_not_applied", 503]);
+  });
+
+  it("reads a page with the filter and the cursor of the next one", async () => {
+    gateway.answer(PERMISSIONS, () => ({
+      status: 200,
+      body: {
+        data: [PERMISSION_RESOURCE],
+        links: { next: `${PERMISSIONS}?page%5Bafter%5D=cursor-2`, prev: null },
+      },
+    }));
+
+    const page = await serversClient().permissions.page({
+      filter: { server: [SERVER_ID], subject: [USER_ID], access: ["tools", "prompts"] },
+      sort: "-createdAt",
+    });
+
+    expect(page.items.map((permission) => permission.toolId)).toEqual([TOOL_ID]);
+    expect(page.after).toBe("cursor-2");
+    const query = gateway.requests[0]?.url.searchParams;
+    expect(query?.get("filter[server]")).toBe(SERVER_ID);
+    expect(query?.get("filter[subject]")).toBe(USER_ID);
+    expect(query?.get("filter[access]")).toBe("tools,prompts");
+  });
+
+  it("reads one grant with its ETag and revokes it with If-Match", async () => {
+    gateway.answer(PERMISSION, (request) =>
+      request.method === "DELETE"
+        ? { status: 204 }
+        : { status: 200, body: { data: PERMISSION_RESOURCE }, headers: { etag: '"v1"' } },
+    );
+    const client = serversClient();
+
+    const permission = await client.permissions.get(PERMISSION_ID);
+    await client.permissions.revoke(PERMISSION_ID, { ifMatch: permission.etag });
+
+    expect(gateway.requests.map((request) => request.method)).toEqual(["GET", "DELETE"]);
+    expect(gateway.requests[1]?.headers["if-match"]).toBe('"v1"');
+  });
+
+  it("fails with the gateway's error when a revocation is refused", async () => {
+    gateway.answer(PERMISSION, () => ({
+      status: 404,
+      body: { errors: [{ status: "404", code: "not_found", title: "Not Found" }] },
+    }));
+
+    const error = await rejectionOf(serversClient().permissions.revoke(PERMISSION_ID, { ifMatch: '"v1"' }));
+
+    expect([error.code, error.status]).toEqual(["not_found", 404]);
+  });
+
+  it("fails with the gateway's error when a revocation is stored but not applied", async () => {
+    gateway.answer(PERMISSION, () => ({
+      status: 503,
+      body: { errors: [{ status: "503", code: "relationships_not_applied", title: "Service Unavailable" }] },
+    }));
+
+    const error = await rejectionOf(serversClient().permissions.revoke(PERMISSION_ID, { ifMatch: '"v1"' }));
+
+    expect([error.code, error.status]).toEqual(["relationships_not_applied", 503]);
+  });
+
+  it("refuses a grant whose status it does not know", async () => {
+    gateway.answer(PERMISSION, () => ({
+      status: 200,
+      body: {
+        data: { ...PERMISSION_RESOURCE, attributes: { ...PERMISSION_RESOURCE.attributes, status: "gone" } },
+      },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().permissions.get(PERMISSION_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a grant without its server", async () => {
+    gateway.answer(PERMISSION, () => ({
+      status: 200,
+      body: { data: { ...PERMISSION_RESOURCE, relationships: { tool: { data: null } } } },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().permissions.get(PERMISSION_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("checks whether a person may call a tool", async () => {
+    gateway.answer(CHECK, () => ({
+      status: 200,
+      body: {
+        data: {
+          type: "tool-permission-checks",
+          id: `${TOOL_ID}:${USER_ID}`,
+          attributes: {
+            subject: { type: "user", id: USER_ID },
+            allowed: false,
+            call: false,
+            granted: true,
+            available: false,
+            admitted: true,
+          },
+          relationships: { tool: { data: { type: "tools", id: TOOL_ID } } },
+        },
+      },
+    }));
+
+    const check = await serversClient().permissions.checkTool(TOOL_ID, { type: "user", id: USER_ID });
+
+    expect(check).toEqual({
+      toolId: TOOL_ID,
+      subject: { type: "user", id: USER_ID },
+      allowed: false,
+      call: false,
+      granted: true,
+      available: false,
+      admitted: true,
+    });
+    const query = gateway.requests[0]?.url.searchParams;
+    expect([query?.get("subjectType"), query?.get("subjectId")]).toEqual(["user", USER_ID]);
+  });
+
+  it("refuses a check without every answer", async () => {
+    gateway.answer(CHECK, () => ({
+      status: 200,
+      body: {
+        data: {
+          type: "tool-permission-checks",
+          id: "x",
+          attributes: { subject: { type: "user", id: USER_ID }, allowed: true },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(
+      serversClient().permissions.checkTool(TOOL_ID, { type: "user", id: USER_ID }),
+    );
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses ids that are not a grant's or tool's before anything is sent", async () => {
+    const client = serversClient();
+
+    const errors = [
+      await rejectionOf(client.permissions.get("../servers")),
+      await rejectionOf(client.permissions.checkTool(SERVER_ID, { type: "user", id: USER_ID })),
+      await rejectionOf(
+        client.permissions.grant({
+          access: "tools",
+          subject: { type: "user", id: USER_ID },
+          toolId: SERVER_ID,
+        }),
+      ),
+    ];
+
+    expect(errors.map((error) => error.code)).toEqual(["bad_request", "bad_request", "bad_request"]);
+    expect(gateway.requests).toEqual([]);
+  });
+});
