@@ -1,3 +1,4 @@
+import { slug } from "@funduslabs/mcp-gateway-contracts";
 import { protocolVersion } from "@funduslabs/mcp-gateway-upstream";
 
 /** The protocol versions the endpoint accepts: only MCP 2026-07-28 (ADR 0002 §2.1). */
@@ -41,7 +42,18 @@ export const serverName = "fundus-mcp-gateway";
 export const maxChecksPerEvaluation = 500;
 
 /**
+ * The methods that ask `gateway#admitted` in the same evaluation as the
+ * permissions on their items (`evaluateForCaller`), so the call path costs
+ * one request to the authorisation API (ADR 0001 §3); every other method
+ * is admitted before its handler runs.
+ */
+export const methodsAdmittingInTheirEvaluation: readonly string[] = ["tools/list", "tools/call"];
+
+/**
  * Bytes of pinned definitions one `tools/list` page holds at most; a page
  * always holds at least one tool, however large (ADR 0016).
  */
 export const toolsPageBytes = 1_048_576;
+
+/** The console's catalog at the tenant origin, which shows every tool a person may find and why they cannot use it (ADR 0014). */
+export const catalogPath = `/${slug}/catalog`;

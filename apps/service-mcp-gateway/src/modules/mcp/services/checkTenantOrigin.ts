@@ -1,5 +1,6 @@
 import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
 import { mcpError } from "../mcpError.ts";
+import { tenantOriginOf } from "./tenantOriginOf.ts";
 
 /**
  * MCP requires the server to validate `Origin` (`403` when it is present
@@ -12,9 +13,7 @@ import { mcpError } from "../mcpError.ts";
 export function checkTenantOrigin(headers: Headers): void {
   const origin = headers.get("origin");
   if (origin === null) return;
-  const proto = headers.get("x-forwarded-proto");
-  const host = headers.get("x-forwarded-host");
-  const tenantOrigin = proto === null || host === null ? undefined : originOf(`${proto}://${host}`);
+  const tenantOrigin = tenantOriginOf(headers);
   // The whole header must be the serialised tenant origin: no path, no second value.
   if (tenantOrigin !== undefined && origin.toLowerCase() === tenantOrigin) return;
   throw mcpError({
@@ -23,11 +22,4 @@ export function checkTenantOrigin(headers: Headers): void {
     reason: "origin_forbidden",
     message: "Origin is not the origin of the tenant.",
   });
-}
-
-/** The serialised origin of a URL, or `undefined` when it is none (`null`, malformed). */
-function originOf(value: string): string | undefined {
-  if (!URL.canParse(value)) return undefined;
-  const { origin } = new URL(value);
-  return origin === "null" ? undefined : origin;
 }

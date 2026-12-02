@@ -7,12 +7,15 @@ import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpForward } from "../interfaces/McpForward.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
+import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
 import { toolRefusalOf, toolUnavailable } from "../mappers/toolRefusalOf.ts";
+import { refusalReasonOf } from "../mappers/refusalReasonOf.ts";
 import { inputRefused, upstreamOutcomeOf } from "../mappers/upstreamOutcomeOf.ts";
 import { upstreamFailureOf } from "../mappers/upstreamFailureOf.ts";
 import { findSelectedTool } from "../repositories/findSelectedTool.ts";
 import { toolCallParamsSchema } from "../schemas/toolCallParamsSchema.ts";
+import { admitCaller } from "./admitCaller.ts";
 import { argumentErrorsOf } from "./argumentErrorsOf.ts";
 import { authorizeToolCall } from "./authorizeToolCall.ts";
 import { credentialHeadersOf } from "./credentialHeadersOf.ts";
@@ -25,7 +28,9 @@ import { echoesOf, repeatsCredential, withoutEchoedCredential } from "./withoutE
  * among the virtual server's selected tools in PostgreSQL, never split
  * (`-32602` when it is not one), together with the tool and its server,
  * which must be available (`toolRefusalOf`); then the call path runs in its fixed order:
- * authorisation, `Mcp-Param-*` headers and arguments against the pinned
+ * authorisation (one evaluation of `gateway#admitted`, `tool#admit` and
+ * `tool#call`, which decides before the tool's availability is told),
+ * `Mcp-Param-*` headers and arguments against the pinned
  * input schema, credential, forward, audit. The forward runs while the
  * answer streams: the upstream request carries the client's progress
  * token and a child of its trace, relays progress, is timed per server
@@ -34,32 +39,28 @@ import { echoesOf, repeatsCredential, withoutEchoedCredential } from "./withoutE
  * tool no longer selected, approved under the same pin, or reached at the
  * same URL loses its outcome (ADR 0013 §2.5). The upstream answer becomes the client's by
  * `upstreamOutcomeOf`; a request for input, which the gateway does not
- * relay yet, ends the call with `-31007`.
+ * relay yet, ends the call with `-31007`. A request refused before its
+ * tool is known is refused as the caller's admission would refuse it, so
+ * a stopped person learns nothing of the virtual server's tools.
  */
 export async function callTool(
   context: McpRequestContext,
 ): Promise<McpOutcome | { readonly forward: McpForward }> {
   const params = toolCallParamsSchema.safeParse(context.message.params);
   if (!params.success) {
-    return {
-      error: {
-        code: mcpErrorCodes.invalidParams,
-        message: "tools/call needs params.name as a string and params.arguments, when sent, as an object.",
-        data: { reason: "invalid_params" },
-      },
-    };
+    return admittedOr(context, {
+      code: mcpErrorCodes.invalidParams,
+      message: "tools/call needs params.name as a string and params.arguments, when sent, as an object.",
+      data: { reason: "invalid_params" },
+    });
   }
   const { name: exposedName, arguments: args = {}, _meta: meta } = params.data;
   const found = await withTenantTransaction(context, (transaction) =>
     findSelectedTool(transaction, { virtualServerId: context.virtualServer.id, exposedName }),
   );
-  if (found === undefined) return { error: unknownTool(exposedName) };
+  if (found === undefined) return admittedOr(context, unknownTool(exposedName));
   const { selected, tool } = found;
-  if (tool === undefined) return { error: toolUnavailable(exposedName) };
-  // A server's tools are served while its last full listing is at most two check intervals old (ADR 0002 §4.4).
-  const checkedBefore = new Date(Date.now() - 2 * context.config.definitionChecks.interval);
-  const refusal = toolRefusalOf(exposedName, selected, tool, checkedBefore);
-  if (refusal !== undefined) return { error: refusal };
+  if (tool === undefined) return admittedOr(context, toolUnavailable(exposedName));
   const call: ToolCallRequest = {
     exposedName,
     tool,
@@ -67,24 +68,26 @@ export async function callTool(
     ...(meta.progressToken === undefined ? {} : { progressToken: meta.progressToken }),
   };
 
-  // 1. Authorisation (FUN-76).
-  const denied = await authorizeToolCall(context, call);
-  if (denied !== undefined) {
-    await recordToolCall(context, call, { error: denied });
-    return { error: denied };
-  }
+  // 1. Authorisation. A server's tools are served while its last full listing is at most two check intervals old (ADR 0002 §4.4).
+  const checkedBefore = new Date(Date.now() - 2 * context.config.definitionChecks.interval);
+  const { decision, error: denied } = await authorizeToolCall(
+    context,
+    call,
+    toolRefusalOf(exposedName, selected, tool, checkedBefore),
+  );
+  if (denied !== undefined) return refuse(context, call, decision, denied);
   const inputSchema = tool.approvedDefinition?.["inputSchema"];
   let paramHeaders: Record<string, string>;
   try {
     paramHeaders = paramHeadersOf(inputSchema, args, context.paramHeaders);
   } catch (error) {
     if (!isFundusError(error) || error.code !== "tool_header_annotation_invalid") throw error;
-    return { error: schemaUnusable(exposedName) };
+    return refuse(context, call, refused(decision, "invalid_request"), schemaUnusable(exposedName));
   }
   const checked = await argumentErrorsOf({ hash: tool.approvedDefinitionHash ?? "", inputSchema }, args);
   if ("unusable" in checked) {
     context.logger.warn("pinned input schema unusable", { toolId: tool.toolId, reason: checked.unusable });
-    return { error: schemaUnusable(exposedName) };
+    return refuse(context, call, refused(decision, "invalid_request"), schemaUnusable(exposedName));
   }
   const invalid = "timedOut" in checked ? undefined : checked.paths;
   if (invalid === undefined || invalid.length > 0) {
@@ -100,14 +103,12 @@ export async function callTool(
             message: `The arguments of ${exposedName} do not match its input schema at ${invalid.map((path) => (path === "" ? "/" : path)).join(", ")}.`,
             data: { reason: "invalid_arguments", paths: invalid },
           };
-    await recordToolCall(context, call, { error });
-    return { error };
+    return refuse(context, call, refused(decision, "invalid_request"), error);
   }
   // 2. Credential injection (FUN-77).
   const credential = await credentialHeadersOf(context, call);
   if ("error" in credential) {
-    await recordToolCall(context, call, credential);
-    return credential;
+    return refuse(context, call, refused(decision, "connection_missing"), credential.error);
   }
 
   // 3. Forward, while the answer streams; nothing of the answer that repeats the credential reaches the client.
@@ -146,7 +147,7 @@ export async function callTool(
       } catch (error) {
         if (stream.signal.aborted) {
           context.logger.info("tool call cancelled by the client", { toolId: tool.toolId });
-          await recordToolCall(context, call, undefined);
+          await recordToolCall(context, call, decision, undefined);
           return { error: upstreamFailureOf(error, exposedName) };
         }
         outcome = { error: upstreamFailureOf(error, exposedName) };
@@ -159,8 +160,15 @@ export async function callTool(
       if ("error" in outcome && outcome.error.data?.["reason"] === "credential_echoed") {
         context.logger.warn("tool call answer repeated its credential", { toolId: tool.toolId });
       }
-      // 4. Audit record and event (FUN-78).
-      await recordToolCall(context, call, outcome);
+      // 4. Audit record and event (FUN-78): an outcome the gateway refused (input request, a tool
+      // changed or stopped meanwhile) is a denied call (ADR 0003 §2).
+      const reason = "error" in outcome ? refusalReasonOf(outcome.error) : undefined;
+      await recordToolCall(
+        context,
+        call,
+        reason === undefined ? decision : refused(decision, reason),
+        outcome,
+      );
       return outcome;
     },
   };
@@ -208,6 +216,31 @@ function samePin(then: CallableTool, now: CallableTool): boolean {
     now.approvedAt?.getTime() === then.approvedAt?.getTime() &&
     now.serverUrl === then.serverUrl
   );
+}
+
+/**
+ * The audit decision of a call the authorisation let through and a later
+ * step refused: `denied` with that step's reason, whatever the
+ * authorisation decided (ADR 0003 §2).
+ */
+function refused(decision: ToolCallDecision, reason: ToolCallDecision["reason"]): ToolCallDecision {
+  return { ...decision, decision: "denied", reason };
+}
+
+/** Records a refused call (`recordToolCall`) and answers with its error. */
+async function refuse(
+  context: McpRequestContext,
+  call: ToolCallRequest,
+  decision: ToolCallDecision,
+  error: JsonRpcErrorObject,
+): Promise<McpOutcome> {
+  await recordToolCall(context, call, decision, { error });
+  return { error };
+}
+
+/** `error`, unless the caller is not admitted to the gateway at all: then that refusal (`admitCaller`). */
+async function admittedOr(context: McpRequestContext, error: JsonRpcErrorObject): Promise<McpOutcome> {
+  return { error: (await admitCaller(context, context.message.method)) ?? error };
 }
 
 /**

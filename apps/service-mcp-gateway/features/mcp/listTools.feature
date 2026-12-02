@@ -45,6 +45,7 @@ Feature: List the tools of a virtual server
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
         "relationships": { "server": { "data": { "type": "servers", "id": "{wikiServer}" } } } } }
       """
+    And the outbox of "acme" delivered everything
 
   Scenario: The tools of both servers are listed under their namespaced names
     When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
@@ -163,6 +164,7 @@ Feature: List the tools of a virtual server
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
         "relationships": { "server": { "data": { "type": "servers", "id": "{docsServer}" } } } } }
       """
+    And the outbox of "acme" delivered everything
     When "bob" sends the MCP request "tools/list" to "/mcp/docs" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
@@ -222,6 +224,7 @@ Feature: List the tools of a virtual server
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{carol}" } },
         "relationships": { "server": { "data": { "type": "servers", "id": "{crmServer}" } } } } }
       """
+    And the outbox of "globex" delivered everything
     When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the MCP result lists the tools "crm__lookup"

@@ -1,26 +1,81 @@
-import { mcpErrorCodes, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
-import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
+import { mcpErrorCodes, objectPermissions, schemaTypes } from "@funduslabs/mcp-gateway-contracts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
+import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
+import { catalogPath } from "../mcpConstants.ts";
+import { refusalReasonOf } from "../mappers/refusalReasonOf.ts";
+import { admissionRefusalOf } from "./admissionRefusalOf.ts";
+import { admitCaller } from "./admitCaller.ts";
+import { evaluateForCaller } from "./evaluateForCaller.ts";
+import { tenantOriginOf } from "./tenantOriginOf.ts";
 
 /**
- * Step 1 of the call path (ADR 0017 §2): the authorisation of the call,
- * uncached and fully consistent, so a revoked grant or a kill switch
- * stops the next call (ADR 0001 §3, ADR 0002 §2.6 step 6). `tool#admit`
- * is enforced: without it the call is `-31001`, naming the permission.
- * `undefined` admits the call. Evaluating `tool#call` for the audit in
- * observe mode and the link to the catalog follow with the authorisation
- * work (FUN-76).
+ * Step 1 of the call path (ADR 0017 §2): the authorisation of the call.
+ * The precedence is the caller's admission, then the refusal
+ * PostgreSQL's state of the tool and its server gives (`refusal`, from
+ * `toolRefusalOf`: moved, kill switch, approval, freshness), then
+ * `tool#admit`: without it the call is `-31001`, naming
+ * `mcp_gateway/tool#call` and linking the catalog (ADR 0002 §9). A tool
+ * the state refuses costs the admission check on its own, as an unknown
+ * name does, so a stopped person cannot tell such a tool from an unknown
+ * one by the time the answer takes; only a callable tool, which the
+ * catalog shows anyway, is evaluated in one request of `gateway#admitted`,
+ * `tool#admit` and `tool#call` (ADR 0001 §3). Uncached and fully
+ * consistent, so a revoked grant or a kill switch stops the next call
+ * (ADR 0001 §8). The decision is what the audit step records; `error` is
+ * set when the call is refused.
  */
 export async function authorizeToolCall(
   context: McpRequestContext,
   call: ToolCallRequest,
-): Promise<JsonRpcErrorObject | undefined> {
-  if (await holdsObjectPermission(context, objectPermissions.toolAdmit, call.tool.toolId)) return undefined;
+  refusal: JsonRpcErrorObject | undefined,
+): Promise<{ readonly decision: ToolCallDecision; readonly error?: JsonRpcErrorObject }> {
+  const { method } = context.message;
+  const permission = objectPermissions.toolCall;
+  if (refusal !== undefined) {
+    const admission = await admitCaller(context, method);
+    if (admission !== undefined) return admissionDenied(admission);
+    const reason = refusalReasonOf(refusal) ?? "invalid_request";
+    return { decision: { decision: "denied", reason, permission }, error: refusal };
+  }
+  const tool = `${schemaTypes.tool}:${call.tool.toolId}`;
+  const { admitted, results } = await evaluateForCaller(context, [
+    { resource: tool, permission: "admit" },
+    { resource: tool, permission: "call" },
+  ]);
+  if (!admitted) return admissionDenied(await admissionRefusalOf(context, method));
+  // `tool#admit` is what is enforced; `tool#call` only tells allowed from observed, so an answer
+  // where `call` held but `admit` did not is a refusal, failing closed.
+  const [admit, granted] = results;
+  if (admit === true) {
+    return granted === true
+      ? { decision: { decision: "allowed", reason: "granted", permission } }
+      : { decision: { decision: "observed", reason: "permission_missing", permission } };
+  }
+  const origin = tenantOriginOf(context.request.headers);
+  const url = origin === undefined ? undefined : `${origin}${catalogPath}`;
   return {
-    code: mcpErrorCodes.permissionMissing,
-    message: `Calling the tool ${call.exposedName} needs the permission ${objectPermissions.toolCall}; the owner of its server or an administrator can grant it to you.`,
-    data: { reason: "permission_missing", permission: objectPermissions.toolCall },
+    decision: { decision: "denied", reason: "permission_missing", permission },
+    error: {
+      code: mcpErrorCodes.permissionMissing,
+      message: `Calling the tool ${call.exposedName} needs the permission ${permission}; ask an administrator of the MCP gateway to grant it to you${url === undefined ? "" : `. The catalog shows the tools you can use: ${url}`}.`,
+      data: { reason: "permission_missing", permission, ...(url === undefined ? {} : { url }) },
+    },
+  };
+}
+
+/** The decision on a caller `gateway#admitted` refused, with that refusal (`admissionRefusalOf`). */
+function admissionDenied(error: JsonRpcErrorObject): {
+  readonly decision: ToolCallDecision;
+  readonly error: JsonRpcErrorObject;
+} {
+  return {
+    decision: {
+      decision: "denied",
+      reason: error.code === mcpErrorCodes.stopped ? "stopped" : "permission_missing",
+      permission: objectPermissions.gatewayAdmitted,
+    },
+    error,
   };
 }

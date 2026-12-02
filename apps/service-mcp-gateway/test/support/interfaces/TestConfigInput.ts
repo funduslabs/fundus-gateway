@@ -23,6 +23,8 @@ export interface TestConfigInput {
   readonly secrets?: { readonly tenancy?: string; readonly static: readonly unknown[] };
   /** The catalog templates to write as files; the test templates when absent. */
   readonly templates?: readonly unknown[];
+  /** Port of the Prometheus endpoint on loopback; none when absent. */
+  readonly prometheusPort?: number;
   /** A dependency the process is pointed away from, for a replica that shows its outage. */
   readonly unreachable?: UnreachableDependency;
 }

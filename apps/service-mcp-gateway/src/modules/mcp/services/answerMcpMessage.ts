@@ -5,7 +5,12 @@ import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpReply, McpResponse } from "../interfaces/McpReply.ts";
-import { acceptedNotifications, metaKeys, serverName } from "../mcpConstants.ts";
+import {
+  acceptedNotifications,
+  metaKeys,
+  methodsAdmittingInTheirEvaluation,
+  serverName,
+} from "../mcpConstants.ts";
 import { methodNotFound } from "../methodNotFound.ts";
 import { notificationRefused } from "../notificationRefused.ts";
 import { admitCaller } from "./admitCaller.ts";
@@ -19,7 +24,9 @@ import { readRequestMeta } from "./readRequestMeta.ts";
  * compared with the body, `_meta` read, the method looked up (`404`
  * `-32601`), the virtual server resolved in the caller's tenant (`404`,
  * the same for one of another tenant), `gateway#admitted` checked, then
- * the method's handler. A request the handler forwards upstream is
+ * the method's handler; `tools/list` and `tools/call` check
+ * `gateway#admitted` themselves, in their one evaluation
+ * (`methodsAdmittingInTheirEvaluation`). A request the handler forwards upstream is
  * answered on an event stream whose last message is its response. A notification is accepted (`202`) once the
  * virtual server is known and the caller admitted; a refused one has no
  * id to answer, so it is `403` with the refusal. The principal and the client (`act`) come from
@@ -35,7 +42,7 @@ export async function answerMcpMessage(
     if (!acceptedNotifications.includes(message.method)) throw methodNotFound();
     if ((await resolveVirtualServer(context, input.slug)) === undefined)
       throw notFoundError("The virtual server");
-    const refusal = await admitCaller(context);
+    const refusal = await admitCaller(context, message.method);
     if (refusal !== undefined) throw notificationRefused(refusal);
     return { kind: "accepted" };
   }
@@ -45,8 +52,10 @@ export async function answerMcpMessage(
   const virtualServer = await resolveVirtualServer(context, input.slug);
   if (virtualServer === undefined) throw notFoundError("The virtual server");
   const { id } = message;
-  const refusal = await admitCaller(context);
-  if (refusal !== undefined) return { kind: "response", response: { jsonrpc: "2.0", id, error: refusal } };
+  if (!methodsAdmittingInTheirEvaluation.includes(message.method)) {
+    const refusal = await admitCaller(context, message.method);
+    if (refusal !== undefined) return { kind: "response", response: { jsonrpc: "2.0", id, error: refusal } };
+  }
   const clientInfo = meta[metaKeys.clientInfo];
   const answer = await handler({
     ...context,

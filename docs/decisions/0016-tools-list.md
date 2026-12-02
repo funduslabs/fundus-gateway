@@ -7,6 +7,7 @@
   [ADR 0012](./0012-virtual-servers.md) §4, §5,
   [ADR 0013](./0013-tool-definition-pinning.md) §2, §4,
   [ADR 0015](./0015-mcp-endpoint.md) §3.8, §3.9
+- Amended by: [ADR 0020](./0020-call-path-authorisation.md) (§5: `gateway#admitted` is asked in the list's one evaluation)
 
 ## Context
 

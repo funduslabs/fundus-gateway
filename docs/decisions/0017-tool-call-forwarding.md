@@ -11,6 +11,7 @@
 - Amends: [ADR 0015](./0015-mcp-endpoint.md) §2.4 (a forwarded call is
   always an event stream), [ADR 0002](./0002-mcp-proxy-design.md) §9 (how an
   upstream JSON-RPC error is passed through)
+- Amended by: [ADR 0020](./0020-call-path-authorisation.md) (§1–§4: one evaluation of `gateway#admitted`, `tool#admit` and `tool#call` before the tool's state is told; the decision handed to the audit; the catalog link)
 
 ## Context
 
