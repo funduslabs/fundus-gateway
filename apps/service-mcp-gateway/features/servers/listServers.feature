@@ -87,7 +87,7 @@ Feature: List the servers
 
     Examples:
       | query                   |
-      | filter[status]=approved |
+      | filter[status]=active   |
       | sort=url                |
       | filter[name]=jira       |
       | page[size]=0            |

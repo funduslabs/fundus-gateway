@@ -30,7 +30,7 @@ defineRouteMeta({
         in: "query",
         schema: { type: "string" },
         description:
-          "Comma-separated statuses (`discovery_pending`, `pending_approval`); any of them matches.",
+          "Comma-separated statuses (`discovery_pending`, `pending_approval`, `approved`, `rejected`, `blocked`); any of them matches.",
       },
       {
         name: "filter[owner]",

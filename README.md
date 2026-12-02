@@ -39,7 +39,7 @@ NIS2 Art. 21 (supply chain, access control), ISO/IEC 27001:2022 Annex A
 
 - Default-deny; every call has a person, a client and a permission.
 - Pseudonymous by default; re-identification needs a second person.
-- Nothing changes silently: a changed tool or prompt definition blocks its server until it is re-approved.
+- Nothing changes silently: a changed tool or prompt definition is withheld until it is re-approved.
 - Integrate instead of replace (vaults, SIEMs, vendor MCP servers).
 - Simple UI and an API for the same objects; observe before enforcing.
 - Open standards: MCP, OAuth 2.1, OpenTelemetry, OCSF.

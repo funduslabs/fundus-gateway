@@ -2,7 +2,13 @@ import { jsonApi } from "../http/jsonApi.ts";
 import type { Server } from "../interfaces/Server.ts";
 
 /** Statuses of a server the client knows. */
-const STATUSES: readonly unknown[] = ["discovery_pending", "pending_approval"];
+const STATUSES: readonly unknown[] = [
+  "discovery_pending",
+  "pending_approval",
+  "approved",
+  "rejected",
+  "blocked",
+];
 
 /** Credential modes of a server the client knows. */
 const CREDENTIAL_MODES: readonly unknown[] = [

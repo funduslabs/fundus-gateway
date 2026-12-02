@@ -7,6 +7,8 @@ import { createMcpGatewayClient, moduleFetch } from "../index.ts";
 import {
   McpGatewayClientProvider,
   mcpGatewayQueryKey,
+  useApproval,
+  useApprovals,
   useMcpGatewayClient,
   useMe,
   useServer,
@@ -206,5 +208,78 @@ describe("server hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toMatchObject({ prefix: "jira", etag: '"v1"' });
+  });
+});
+
+describe("approval hooks", () => {
+  /** An `approvals` resource object as the gateway answers it. */
+  const APPROVAL = {
+    type: "approvals",
+    id: "apv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    attributes: {
+      subjectType: "servers",
+      status: "pending",
+      requester: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      reason: "The server was registered.",
+      policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
+      snapshot: { url: "https://jira.example.com/mcp", credentialMode: "none", tools: [] },
+      warnings: [],
+      decisions: [],
+      createdAt: "2026-12-02T08:00:00.000Z",
+      closedAt: null,
+      closedBy: null,
+      withdrawalReason: null,
+    },
+    relationships: { subject: { data: { type: "servers", id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" } } },
+  };
+
+  /** Renders the hooks under a client whose `fetch` answers the approvals resource. */
+  function approvalsSetup(): { wrapper: (props: { children: ReactNode }) => ReactNode; requests: URL[] } {
+    const requests: URL[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) => {
+        const url = new URL(request.url);
+        requests.push(url);
+        if (url.pathname === "/api/mcp-gateway/v1/approvals") {
+          return Response.json({ data: [APPROVAL], links: { next: null, prev: null } });
+        }
+        return Response.json({ data: APPROVAL });
+      }),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    return { wrapper, requests };
+  }
+
+  it("reads a page of the open approvals", async () => {
+    const { wrapper, requests } = approvalsSetup();
+    const { result } = renderHook(() => useApprovals({ filter: { status: ["pending"] } }), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.items.map((approval) => approval.subject.id)).toEqual([
+      "srv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    ]);
+    expect(requests[0]?.searchParams.get("filter[status]")).toBe("pending");
+  });
+
+  it("reads one approval", async () => {
+    const { wrapper, requests } = approvalsSetup();
+    const { result } = renderHook(() => useApproval("apv_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toMatchObject({ status: "pending", reason: "The server was registered." });
+    expect(requests[0]?.pathname).toBe("/api/mcp-gateway/v1/approvals/apv_01kbx2b7a0q9m4ngr5y8h3c6zt");
   });
 });

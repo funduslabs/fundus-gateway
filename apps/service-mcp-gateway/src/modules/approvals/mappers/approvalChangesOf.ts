@@ -1,0 +1,24 @@
+import type { ApprovalRequest } from "@funduslabs/approvals";
+import type { ApprovalChanges } from "../interfaces/ApprovalChanges.ts";
+
+/**
+ * What a change of `@funduslabs/approvals` writes to a stored request: its
+ * status, decisions and how it was closed. Actors are stored by type and
+ * id only, so a display name never reaches the table.
+ */
+export function approvalChangesOf(request: ApprovalRequest): ApprovalChanges {
+  return {
+    status: request.status,
+    decisions: request.decisions.map((decision) => ({
+      approver: { type: decision.approver.type, id: decision.approver.id },
+      outcome: decision.outcome,
+      ...(decision.reason === undefined ? {} : { reason: decision.reason }),
+      decidedAt: decision.decidedAt,
+      byRequester: decision.byRequester,
+    })),
+    closedAt: request.closedAt === undefined ? null : new Date(request.closedAt),
+    closedByType: request.closedBy?.type ?? null,
+    closedById: request.closedBy?.id ?? null,
+    withdrawalReason: request.withdrawalReason ?? null,
+  };
+}

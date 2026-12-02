@@ -200,6 +200,133 @@ Feature: Update a server
       | alice  | srv_00000000000000000000000000 |
       | bob    | {server}                       |
 
+  Scenario: A new URL withdraws the open approval request and opens one for the new tools
+    Given "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "firstApproval"
+    And an MCP server "jira2" with the tools "search, archive"
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "{jira2}" } } }
+      """
+    Then the response status is 200
+    When "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
+    Then the response lists 2 resources
+    And the response value "/data/0/attributes/status" is "pending"
+    And the response value "/data/0/attributes/reason" is "The server's URL changed."
+    And the response value "/data/0/attributes/snapshot/url" is "{jira2}"
+    And the response value "/data/0/attributes/snapshot/tools/0/name" is "archive"
+    And the response value "/data/1/id" is "{firstApproval}"
+    And the response value "/data/1/attributes/status" is "withdrawn"
+    And the response value "/data/1/attributes/withdrawalReason" is "The server's URL changed."
+
+  Scenario: A new URL of an approved server withdraws the approval of the server and its tools
+    Given "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "approval"
+    And "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    And "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
+    And I remember the response value "/data/1/id" as "search"
+    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@user:*"
+    And "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    And I remember the response header "etag" as "approvedEtag"
+    And an MCP server "jira2" with the tools "search"
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{approvedEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "{jira2}" } } }
+      """
+    Then the response status is 200
+    And the response value "/data/attributes/status" is "pending_approval"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/tool:{search}#approved@user:*"
+    When "alice" calls GET "/v1/approvals/{approval}" on "mcp-gateway"
+    Then the response value "/data/attributes/status" is "approved"
+
+  Scenario: An approver blocks an approved server and unblocks it again
+    Given "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "approval"
+    And "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    And "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    And I remember the response header "etag" as "approvedEtag"
+    When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{approvedEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "blocked" } } }
+      """
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/data/attributes/status" is "blocked"
+    And I remember the response header "etag" as "blockedEtag"
+    And the platform received the event "mcp_gateway.server_blocked" with:
+      """
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}" } }
+      """
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@service_account:*"
+    When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{blockedEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "blocked" } } }
+      """
+    Then the response status is 200
+    And the response header "etag" is "{blockedEtag}"
+    And the outbox holds 1 event "mcp_gateway.server_blocked" of "acme"
+    When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{blockedEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "approved" } } }
+      """
+    Then the response status is 200
+    And the response value "/data/attributes/status" is "approved"
+    And the platform received the event "mcp_gateway.server_unblocked" with:
+      """
+      { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}" } }
+      """
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@user:*"
+
+  Scenario Outline: A status the server cannot reach from its status is refused
+    Given "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp_gateway.approve_servers"
+    When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "<status>" } } }
+      """
+    Then the response status is 409
+    And the response value "/errors/0/code" is "server_status_transition_forbidden"
+    And the response matches the documented schema
+    And the outbox holds 0 events "mcp_gateway.server_blocked" of "acme"
+    And the outbox holds 0 events "mcp_gateway.server_unblocked" of "acme"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+
+    Examples:
+      | status   |
+      | blocked  |
+      | approved |
+
+  Scenario Outline: A status that is not settable or not alone is refused
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": <attributes> } }
+      """
+    Then the response status is 400
+    And the response value "/errors/0/source/pointer" is "/data/attributes/status"
+
+    Examples:
+      | attributes                                  |
+      | { "status": "rejected" }                    |
+      | { "status": "pending_approval" }            |
+      | { "status": "blocked", "name": "Blocked" }  |
+
+  Scenario: An administrator who may not approve cannot block a server
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "blocked" } } }
+      """
+    Then the response status is 404
+    And the response value "/errors/0/code" is "not_found"
+
   Scenario: Without a product JWT the gateway answers 401
     When I call PATCH "/v1/servers/{server}" on the gateway
     Then the response status is 401

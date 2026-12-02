@@ -2,20 +2,25 @@ import { createId } from "@funduslabs/core";
 import { eventPrefix, idPrefixes, permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
+import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { decideApproval, openApproval } from "../../approvals/index.ts";
 import { requireProvisionedGateway } from "../../gateway/index.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 import { insertServer } from "../repositories/insertServer.ts";
 import { insertTools } from "../repositories/insertTools.ts";
 import { prefixInUse } from "../repositories/prefixInUse.ts";
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
+import { serverApprovalPolicy } from "../serverApprovalPolicy.ts";
 import { serverPrefixTaken } from "../serverPrefixTaken.ts";
 import { applyRelationships } from "./applyRelationships.ts";
+import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
+import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { discoverTools } from "./discoverTools.ts";
 import { newToolsOf } from "./newToolsOf.ts";
@@ -31,9 +36,13 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * registered (`422`), one that wants a credential it does not have yet is
  * registered as `discovery_pending`. In one tenant transaction the server,
  * its tools, `mcp_gateway.server_registered` and the creation of their
- * SpiceDB objects (ADR 0001 §2) are written; the new server is
- * `pending_approval` and nothing of it is available until it is approved
- * (FUN-69). After the commit the relationships are applied right away.
+ * SpiceDB objects (ADR 0001 §2) are written. A discovered server gets an
+ * approval request (ADR 0009 §1) and is `pending_approval`, so nothing of
+ * it is available until it is approved; when the registering principal
+ * holds `mcp_gateway.approve_servers`, the request is approved on
+ * registration, the server is `approved` and `mcp_gateway.server_approved`
+ * says it was approved by its requester (ADR 0009 §2). After the commit
+ * the relationships are applied right away.
  */
 export async function registerServer(
   context: RequestContext,
@@ -50,7 +59,11 @@ export async function registerServer(
   const discovery = await discoverTools(context, attributes);
   // The discovery may take long; a permission revoked meanwhile must not let the registration through.
   await requireTenantPermission(context, permissions.manageServers);
+  const selfApproved =
+    discovery.kind === "discovered" &&
+    (await holdsAnyTenantPermission(context, [permissions.approveServers]));
   const serverId = createId(idPrefixes.server);
+  const actor = { type: caller.principal.type, id: caller.principal.id };
   const registered = await withTenantTransaction(context, async (transaction) => {
     const row = await insertServer(transaction, {
       id: serverId,
@@ -61,7 +74,8 @@ export async function registerServer(
       ownerType: attributes.owner.type,
       ownerId: attributes.owner.id,
       credentialMode: attributes.credentialMode,
-      status: discovery.kind === "discovered" ? "pending_approval" : "discovery_pending",
+      status:
+        discovery.kind === "pending" ? "discovery_pending" : selfApproved ? "approved" : "pending_approval",
       discoveryNextStep: discovery.kind === "pending" ? discovery.nextStep : null,
       discoveredAt: discovery.kind === "discovered" ? new Date() : null,
       registeredByType: caller.principal.type,
@@ -72,18 +86,44 @@ export async function registerServer(
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.server_registered`,
-      actor: { type: caller.principal.type, id: caller.principal.id },
+      actor,
       data: { serverId },
     });
+    if (discovery.kind === "discovered") {
+      const approval = await openApproval(transaction, {
+        subjectType: "servers",
+        subjectId: serverId,
+        requester: actor,
+        reason: "The server was registered.",
+        policy: serverApprovalPolicy,
+        ...approvalSnapshotOf(row, tools),
+      });
+      if (selfApproved) {
+        const decided = await decideApproval(transaction, {
+          row: approval,
+          approver: actor,
+          outcome: "approved",
+          reason: undefined,
+        });
+        await gatewayOutbox.emitEvent(outbox, {
+          type: `${eventPrefix}.server_approved`,
+          actor,
+          data: {
+            serverId,
+            approvalId: approval.id,
+            selfApproved: decided.change.decision?.byRequester ?? true,
+          },
+        });
+      }
+    }
+    const toolIds = tools.map((tool) => tool.id);
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: creationUpdatesOf({
-        tenantId: caller.tenantId,
-        serverId,
-        withServer: true,
-        toolIds: tools.map((tool) => tool.id),
-      }),
+      writes: [
+        ...creationUpdatesOf({ tenantId: caller.tenantId, serverId, withServer: true, toolIds }),
+        ...(selfApproved ? approvalUpdatesOf({ serverId, toolIds }) : []),
+      ],
       removedToolIds: [],
       serverRemoved: false,
       approvalWithdrawn: false,

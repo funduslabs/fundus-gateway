@@ -1,0 +1,107 @@
+Feature: Approve an approval
+  Registering a server opens an approval request for the server and the
+  tools its discovery listed (ADR 0009 §1). One approver with
+  `mcp_gateway/server#approve` is enough, and it may be the requester: the
+  server becomes `approved`, `approved` is written on it and on the tools
+  of the request in SpiceDB, and `mcp_gateway.server_approved` says
+  whether requester and approver are the same principal (ADR 0009 §2).
+
+  Background:
+    Given the organization "acme" holds a license of "mcp-gateway"
+    And "alice" is a user of "acme"
+    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And an MCP server "jira" with the tools "search, create_issue"
+    And "alice" registered the MCP server "jira" as "server"
+    And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "approval"
+
+  Scenario: An approver approves a server, and it and its tools become available
+    When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    Then the response status is 200
+    And the response content type is "application/vnd.api+json"
+    And the response has the header "etag"
+    And the response matches the documented schema
+    And the response value "/data/attributes/status" is "approved"
+    And the response value "/data/attributes/decisions/0/approver/id" is "{bob}"
+    And the response value "/data/attributes/decisions/0/outcome" is "approved"
+    And the response value "/data/attributes/decisions/0/byRequester" is "false"
+    And the response value "/data/attributes/closedBy/id" is "{bob}"
+    And the platform received the event "mcp_gateway.server_approved" with:
+      """
+      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" },
+        "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": false } }
+      """
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@service_account:*"
+    When "bob" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
+    Then I remember the response value "/data/0/id" as "createIssue"
+    And I remember the response value "/data/1/id" as "search"
+    And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#approved@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@service_account:*"
+    When "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    Then the response value "/data/attributes/status" is "approved"
+
+  Scenario: An approver gives a reason with the approval
+    When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "Reviewed with the platform team." } }
+      """
+    Then the response status is 200
+    And the response value "/data/attributes/decisions/0/reason" is "Reviewed with the platform team."
+
+  Scenario: A principal who registered and may approve approves their own registration later
+    Given "alice" holds the permission "mcp_gateway.approve_servers"
+    When "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/data/attributes/decisions/0/byRequester" is "true"
+    And the platform received the event "mcp_gateway.server_approved" with:
+      """
+      { "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": true } }
+      """
+
+  Scenario: A decided approval cannot be decided again
+    Given "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    Then the response status is 409
+    And the response value "/errors/0/code" is "approval_closed"
+    And the response matches the documented schema
+    And the outbox holds 1 event "mcp_gateway.server_approved" of "acme"
+
+  Scenario Outline: An invalid body is refused
+    When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway" with:
+      """
+      <body>
+      """
+    Then the response status is 400
+    And the response value "/errors/0/code" is "invalid_request"
+    And the response matches the documented schema
+    And the outbox holds 0 events "mcp_gateway.server_approved" of "acme"
+
+    Examples:
+      | body                              |
+      | { "meta": { "reason": " " } }     |
+      | { "meta": { "comment": "Fine" } } |
+
+  Scenario Outline: An approval that does not exist or may not be decided is not found
+    When "<caller>" calls POST "/v1/approvals/<id>/approve" on "mcp-gateway"
+    Then the response status is 404
+    And the response value "/errors/0/code" is "not_found"
+    And the response matches the documented schema
+    And the outbox holds 0 events "mcp_gateway.server_approved" of "acme"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+
+    Examples:
+      | caller | id                             |
+      | bob    | apv_00000000000000000000000000 |
+      | bob    | not-an-id                      |
+      | alice  | {approval}                     |
+
+  Scenario: Without a product JWT the gateway answers 401
+    When I call POST "/v1/approvals/{approval}/approve" on the gateway
+    Then the response status is 401
+    And the response matches the documented schema

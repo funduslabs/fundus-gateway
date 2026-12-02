@@ -28,7 +28,7 @@ export const serversServer = mcpGatewaySchema.table(
     ownerId: text("owner_id").notNull(),
     /** How the target system is reached; configured by the credentials work. */
     credentialMode: text("credential_mode").notNull(),
-    /** `discovery_pending` until its tools are discovered, then `pending_approval`. */
+    /** `discovery_pending` until its tools are discovered, then `pending_approval`, `approved`, `rejected` or `blocked`. */
     status: text("status").notNull(),
     /** What lets a pending discovery run, while the status is `discovery_pending`. */
     discoveryNextStep: text("discovery_next_step"),
@@ -53,7 +53,10 @@ export const serversServer = mcpGatewaySchema.table(
       "servers_server_credential_mode",
       sql`credential_mode in ('none', 'secret_reference', 'dynamic_secret', 'oauth_per_person')`,
     ),
-    check("servers_server_status", sql`status in ('discovery_pending', 'pending_approval')`),
+    check(
+      "servers_server_status",
+      sql`status in ('discovery_pending', 'pending_approval', 'approved', 'rejected', 'blocked')`,
+    ),
     check(
       "servers_server_discovery_next_step",
       sql`(status = 'discovery_pending') = (discovery_next_step is not null)`,

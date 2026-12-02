@@ -10,6 +10,8 @@ interface StubRequest {
   readonly method: string;
   readonly url: URL;
   readonly headers: IncomingMessage["headers"];
+  /** The request body as text; empty without one. */
+  readonly body: string;
 }
 
 /** What the stub gateway answers. */
@@ -45,11 +47,14 @@ const CALLER_DOCUMENT = {
 async function startStub(): Promise<{ stub: StubGateway; server: Server }> {
   const handlers = new Map<string, (request: StubRequest) => StubAnswer>();
   const requests: StubRequest[] = [];
-  const server = createServer((incoming: IncomingMessage, outgoing: ServerResponse) => {
+  const server = createServer(async (incoming: IncomingMessage, outgoing: ServerResponse) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of incoming) chunks.push(chunk as Buffer);
     const request: StubRequest = {
       method: incoming.method ?? "GET",
       url: new URL(incoming.url ?? "/", "http://stub"),
       headers: incoming.headers,
+      body: Buffer.concat(chunks).toString("utf8"),
     };
     requests.push(request);
     const answer = handlers.get(request.url.pathname)?.(request) ?? { status: 404 };
@@ -475,6 +480,27 @@ describe("servers", () => {
     expect([error.code, error.status]).toEqual(["internal", 502]);
   });
 
+  it("blocks a server with the status alone", async () => {
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: {
+        data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, status: "blocked" } },
+      },
+      headers: { etag: '"v2"' },
+    }));
+
+    const server = await serversClient().servers.update(
+      SERVER_ID,
+      { status: "blocked" },
+      { ifMatch: '"v1"' },
+    );
+
+    expect(server.status).toBe("blocked");
+    expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
+      data: { type: "servers", id: SERVER_ID, attributes: { status: "blocked" } },
+    });
+  });
+
   it("refuses a server whose status it does not know", async () => {
     gateway.answer(SERVER, () => ({
       status: 200,
@@ -614,6 +640,155 @@ describe("servers", () => {
 
   it("refuses an id that is not a server's before anything is sent", async () => {
     const error = await rejectionOf(serversClient().servers.get("../me"));
+
+    expect(error.code).toBe("bad_request");
+    expect(gateway.requests).toEqual([]);
+  });
+});
+
+describe("approvals", () => {
+  /** The paths of the approvals resource. */
+  const APPROVALS = "/api/mcp-gateway/v1/approvals";
+  const APPROVAL_ID = "apv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const APPROVAL = `${APPROVALS}/${APPROVAL_ID}`;
+  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+
+  /** An `approvals` resource object as the gateway answers it. */
+  const APPROVAL_RESOURCE = {
+    type: "approvals",
+    id: APPROVAL_ID,
+    attributes: {
+      subjectType: "servers",
+      status: "approved",
+      requester: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      reason: "The server was registered.",
+      policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
+      snapshot: {
+        url: "https://jira.example.com/mcp",
+        credentialMode: "secret_reference",
+        tools: [{ id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" }],
+      },
+      warnings: ["shared_credential"],
+      decisions: [
+        {
+          approver: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zw" },
+          outcome: "approved",
+          reason: null,
+          decidedAt: "2026-12-02T09:00:00.000Z",
+          byRequester: false,
+        },
+      ],
+      createdAt: "2026-12-02T08:00:00.000Z",
+      closedAt: "2026-12-02T09:00:00.000Z",
+      closedBy: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zw" },
+      withdrawalReason: null,
+    },
+    relationships: { subject: { data: { type: "servers", id: SERVER_ID } } },
+  };
+
+  it("reads a page with the filter, and every approval with its subject", async () => {
+    gateway.answer(APPROVALS, () => ({
+      status: 200,
+      body: { data: [APPROVAL_RESOURCE], links: { next: null, prev: null } },
+    }));
+
+    const page = await serversClient().approvals.page({
+      filter: { status: ["pending", "approved"], subjectType: ["servers"], subject: [SERVER_ID] },
+    });
+
+    expect(page.items[0]).toMatchObject({
+      id: APPROVAL_ID,
+      status: "approved",
+      subject: { type: "servers", id: SERVER_ID },
+      warnings: ["shared_credential"],
+    });
+    expect(page.items[0]).not.toHaveProperty("relationships");
+    const query = gateway.requests[0]?.url.searchParams;
+    expect(query?.get("filter[status]")).toBe("pending,approved");
+    expect(query?.get("filter[subjectType]")).toBe("servers");
+    expect(query?.get("filter[subject]")).toBe(SERVER_ID);
+  });
+
+  it("reads one approval", async () => {
+    gateway.answer(APPROVAL, () => ({ status: 200, body: { data: APPROVAL_RESOURCE } }));
+
+    const approval = await serversClient().approvals.get(APPROVAL_ID);
+
+    expect(approval.decisions[0]?.outcome).toBe("approved");
+  });
+
+  it("approves with an optional reason in meta", async () => {
+    gateway.answer(`${APPROVAL}/approve`, () => ({ status: 200, body: { data: APPROVAL_RESOURCE } }));
+
+    await serversClient().approvals.approve(APPROVAL_ID);
+    await serversClient().approvals.approve(APPROVAL_ID, { reason: "Reviewed." });
+
+    const [first, second] = gateway.requests;
+    expect(first?.method).toBe("POST");
+    expect(first?.headers["content-type"]).toBe("application/vnd.api+json");
+    expect(JSON.parse(first?.body ?? "")).toEqual({ meta: {} });
+    expect(JSON.parse(second?.body ?? "")).toEqual({ meta: { reason: "Reviewed." } });
+  });
+
+  it("rejects with a reason", async () => {
+    gateway.answer(`${APPROVAL}/reject`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...APPROVAL_RESOURCE,
+          attributes: { ...APPROVAL_RESOURCE.attributes, status: "rejected" },
+        },
+      },
+    }));
+
+    const approval = await serversClient().approvals.reject(APPROVAL_ID, { reason: "Wrong endpoint." });
+
+    expect(approval.status).toBe("rejected");
+    expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({ meta: { reason: "Wrong endpoint." } });
+  });
+
+  it("fails with the gateway's error when the approval is closed", async () => {
+    gateway.answer(`${APPROVAL}/approve`, () => ({
+      status: 409,
+      body: { errors: [{ status: "409", code: "approval_closed", title: "Conflict" }] },
+    }));
+
+    const error = await rejectionOf(serversClient().approvals.approve(APPROVAL_ID));
+
+    expect([error.code, error.status]).toEqual(["approval_closed", 409]);
+  });
+
+  it("refuses an approval whose subject does not match its subject type", async () => {
+    gateway.answer(APPROVAL, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...APPROVAL_RESOURCE,
+          relationships: { subject: { data: { type: "tools", id: SERVER_ID } } },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().approvals.get(APPROVAL_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses an approval whose status it does not know", async () => {
+    gateway.answer(APPROVAL, () => ({
+      status: 200,
+      body: {
+        data: { ...APPROVAL_RESOURCE, attributes: { ...APPROVAL_RESOURCE.attributes, status: "open" } },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().approvals.get(APPROVAL_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses an id that is not an approval's before anything is sent", async () => {
+    const error = await rejectionOf(serversClient().approvals.approve(SERVER_ID));
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toEqual([]);

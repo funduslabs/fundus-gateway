@@ -5,7 +5,8 @@
 - Builds on: [G-0011](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0011-reference-architecture.md) §7,
   [G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) §6,
   [G-0014](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0014-event-type-names.md)
-- Amended by: [ADR 0002](./0002-mcp-proxy-design.md) (§3: a refused `tools/call` names what is missing; `subscriptions/listen` for clients is deferred)
+- Amended by: [ADR 0002](./0002-mcp-proxy-design.md) (§3: a refused `tools/call` names what is missing; `subscriptions/listen` for clients is deferred),
+  [ADR 0009](./0009-server-approval-and-status.md) (§4: a changed definition no longer blocks the whole server; changes are approved per tool and prompt, FUN-72)
 
 ## Context
 

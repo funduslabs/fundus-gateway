@@ -15,6 +15,7 @@
     "test:features": "node test/coverage/resetCoverage.ts && cucumber-js && c8 report && node test/coverage/checkApiCoverage.ts && node test/coverage/checkContractCoverage.ts"
   },
   "dependencies": {
+    "@funduslabs/approvals": "catalog:",
     "@funduslabs/config": "catalog:",
     "@funduslabs/core": "catalog:",
     "@funduslabs/events-server": "catalog:",

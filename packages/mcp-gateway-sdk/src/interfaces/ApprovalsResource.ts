@@ -1,0 +1,20 @@
+import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { Approval } from "./Approval.ts";
+import type { ApprovalDecisionOptions } from "./ApprovalDecisionOptions.ts";
+import type { ApprovalFilter } from "./ApprovalFilter.ts";
+import type { ApprovalRejectionOptions } from "./ApprovalRejectionOptions.ts";
+
+/**
+ * The tenant's approval requests, `/v1/approvals`: read with
+ * `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`, decided
+ * with `mcp_gateway.approve_servers`. `list` and `page` take
+ * `{ filter?, sort?, pageSize? }`; sort field `createdAt`, newest first by default.
+ */
+export interface ApprovalsResource extends ListOperations<SortedListInput<ApprovalFilter>, Approval> {
+  /** `GET /v1/approvals/{id}`: one request with its snapshot and decisions; `404` when it is missing or not readable. */
+  readonly get: (id: string, options?: RequestOptions) => Promise<Approval>;
+  /** `POST /v1/approvals/{id}/approve`: approves it, which approves its server; `409` once it is closed. */
+  readonly approve: (id: string, options?: ApprovalDecisionOptions) => Promise<Approval>;
+  /** `POST /v1/approvals/{id}/reject`: rejects it with a reason, which rejects its server; `409` once it is closed. */
+  readonly reject: (id: string, options: ApprovalRejectionOptions) => Promise<Approval>;
+}

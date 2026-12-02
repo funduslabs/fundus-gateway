@@ -1,3 +1,4 @@
+import type { ApprovalsResource } from "./ApprovalsResource.ts";
 import type { GatewayResource } from "./GatewayResource.ts";
 import type { MeResource } from "./MeResource.ts";
 import type { ServersResource } from "./ServersResource.ts";
@@ -13,4 +14,6 @@ export interface McpGatewayClient {
   readonly gateway: GatewayResource;
   /** The registered MCP servers of the caller's tenant and their tools. */
   readonly servers: ServersResource;
+  /** The approval requests of the caller's tenant. */
+  readonly approvals: ApprovalsResource;
 }

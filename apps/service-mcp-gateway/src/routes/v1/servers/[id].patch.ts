@@ -21,7 +21,7 @@ defineRouteMeta({
     tags: ["servers"],
     summary: "Update a server",
     description:
-      "Changes the name, description, owner or URL of a server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) and needs approval again, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed.",
+      "Changes the name, description, owner or URL of a server, or blocks and unblocks it. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -46,6 +46,13 @@ defineRouteMeta({
       "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
       "404": { $ref: "#/components/responses/NotFound" },
+      "409": {
+        description:
+          "The server's status does not allow the requested status (`code`: `server_status_transition_forbidden`).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
       "412": { $ref: "#/components/responses/PreconditionFailed" },
       "422": {
         description:
@@ -57,8 +64,13 @@ defineRouteMeta({
       "428": { $ref: "#/components/responses/PreconditionRequired" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
-    "x-fundus-events": ["mcp_gateway.server_updated"],
+    "x-fundus-permission":
+      "mcp_gateway.manage_servers (server#manage); status: mcp_gateway.approve_servers (server#approve)",
+    "x-fundus-events": [
+      "mcp_gateway.server_updated",
+      "mcp_gateway.server_blocked",
+      "mcp_gateway.server_unblocked",
+    ],
   },
 });
 

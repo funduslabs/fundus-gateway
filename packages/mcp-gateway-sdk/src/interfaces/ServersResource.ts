@@ -26,7 +26,12 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
   ) => Promise<VersionedServer>;
   /** `GET /v1/servers/{id}`: one server with its `ETag`; `404` when it is missing or not readable. */
   readonly get: (id: string, options?: RequestOptions) => Promise<VersionedServer>;
-  /** `PATCH /v1/servers/{id}`: changes it with `If-Match`; a new URL discovers the tools again. */
+  /**
+   * `PATCH /v1/servers/{id}`: changes it with `If-Match`; a new URL discovers
+   * the tools again. `{ status: "blocked" }` blocks an approved server and
+   * `{ status: "approved" }` unblocks it (`mcp_gateway.approve_servers`);
+   * any other transition is `409` `server_status_transition_forbidden`.
+   */
   readonly update: (
     id: string,
     changes: ServerChanges,
