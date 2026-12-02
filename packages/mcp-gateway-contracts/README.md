@@ -22,6 +22,7 @@ contracts and the running gateway never differ.
 | `eventAudienceOf`       | The `audience` of an event type in a tenant                                                                         |
 | `McpGatewayEventType`   | Type of one of `eventTypes`                                                                                         |
 | `McpGatewayEventData`   | Type of the `data` of an event type                                                                                 |
+| `McpGatewayActor`       | Type of the actor of a gateway event, by id only                                                                    |
 | `McpGatewayEvent`       | Type of a gateway `FundusEvent`                                                                                     |
 | `EventDefinition`       | Type of an entry of `eventCatalogue`                                                                                |
 | `idPrefixes`            | Prefixes for `createId` of `@funduslabs/core`, one per kind of record (table below)                                 |
@@ -83,9 +84,9 @@ user, `{ type: "user", id: "psn_…", pseudonymous: true }` (ADR 0003 §2.4,
 §2.5); _gateway_ is `{ type: "system", id: "fundus-mcp-gateway" }`: a
 definition check, the erasure of a user (FUN-89), closing, retention and
 purge. Re-identifications are requested, decided and revealed only by
-users (api.md rule 8). The `act` claim of a service account's token (ADR
-0003 §2.5) is not carried until `Actor` of `@funduslabs/core` has a field
-for it.
+users (api.md rule 8). On usage events a service account carries `act`,
+the OAuth application of its token, when the token has one (ADR 0003
+§2.5); a pseudonym never does.
 
 **Audience** (ADR G-0012 §9.2): `permission` entries on `tenant:<tenantId>`,
 never a `user` entry, required on every event. _Server readers_ are the
@@ -142,8 +143,11 @@ rule 4).
 (one that decides the method), `wouldHaveBeenDenied`, `outcome`, `errorCode`
 and `durationMs`. A refusal carries `errorCode`, the code of its `reason`;
 its `serverId`, item and `permission` are absent when it came before they
-resolved or before SpiceDB was asked, and `permission` may be
-`gateway#admitted` or `server#sample` (a later round). Never the client, trace or request ids, the credential kind,
+resolved or before SpiceDB was asked, and is required for
+`permission_missing`. `permission` may be `gateway#admitted`, or
+`server#sample` for a refused later round of a tool call, prompt or resource
+read; a completion names the permission of its item type. `exposedName`
+follows ADR 0002 §3.3 (`[A-Za-z0-9_-]`, at most 64 characters). Never the client, trace or request ids, the credential kind,
 sizes, arguments, results or resource URIs.
 
 Adding an event type or an optional field is a minor change of this package;

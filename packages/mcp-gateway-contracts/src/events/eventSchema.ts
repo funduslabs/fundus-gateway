@@ -14,25 +14,51 @@ const ACTORS = {
   system: z.strictObject({ type: z.literal("system"), id: z.literal(eventSource) }),
 };
 
+/**
+ * A service account using the gateway: with `act`, the OAuth application of
+ * its token, when the token has one (ADR 0003 §2.5). A pseudonym never has
+ * `act`.
+ */
+const SERVICE_ACCOUNT_IN_USE = z.strictObject({
+  type: z.literal("service_account"),
+  id: idSchema("sac"),
+  act: z
+    .string()
+    .regex(/^[A-Za-z0-9_.:-]{1,128}$/u, "must be a client id.")
+    .optional(),
+});
+
+/** Schema of the actor kinds an event type allows. */
+function actorOf(kinds: readonly (keyof typeof ACTORS)[]) {
+  const usage = kinds.includes("pseudonym");
+  return z.union(
+    kinds.map((kind) => (usage && kind === "service_account" ? SERVICE_ACCOUNT_IN_USE : ACTORS[kind])),
+  );
+}
+
 /** One entry of `audience`. */
 const audienceEntry = z.union([
-  z.strictObject({ kind: z.enum(["user", "team"]), id: z.string() }),
+  z.strictObject({ kind: z.enum(["user", "team"]), id: z.string().min(1) }),
   z.strictObject({ kind: z.literal("tenant") }),
-  z.strictObject({ kind: z.literal("permission"), resource: z.string(), permission: z.string() }),
+  z.strictObject({
+    kind: z.literal("permission"),
+    resource: z.string().regex(/^[a-z_/]+:[A-Za-z0-9_]+$/u),
+    permission: z.string().regex(/^[a-z][a-z0-9_]*$/u),
+  }),
 ]);
 
-/** An audience as one comparable text, independent of the order of entries and of their members. */
+/** An audience as a sorted list of entries, each a tuple of its members, independent of order. */
 function audienceKeysOf(audience: readonly z.output<typeof audienceEntry>[]): string {
-  return audience
-    .map((entry) =>
+  const entries = audience.map((entry) =>
+    JSON.stringify(
       entry.kind === "permission"
-        ? `permission ${entry.resource} ${entry.permission}`
+        ? [entry.kind, entry.resource, entry.permission]
         : entry.kind === "tenant"
-          ? "tenant"
-          : `${entry.kind} ${entry.id}`,
-    )
-    .toSorted()
-    .join("\n");
+          ? [entry.kind]
+          : [entry.kind, entry.id],
+    ),
+  );
+  return JSON.stringify(entries.toSorted());
 }
 
 /** The schema of a whole event of one type. */
@@ -43,7 +69,7 @@ function eventOf(type: McpGatewayEventType) {
     type: z.literal(type),
     source: z.literal(eventSource),
     tenantId: idSchema("ten"),
-    actor: z.union(definition.actors.map((kind) => ACTORS[kind])),
+    actor: actorOf(definition.actors),
     occurredAt: z.iso.datetime({ offset: true }),
     data: definition.data,
     audience: z.array(audienceEntry),

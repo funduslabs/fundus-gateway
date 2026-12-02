@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { type Actor, createEvent, createId } from "@funduslabs/core";
+import { type Actor, createEvent, createId, type EventAudience } from "@funduslabs/core";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   eventAudienceOf,
@@ -10,6 +10,7 @@ import {
   eventTypes,
   idPrefixes,
   manifest,
+  type McpGatewayEvent,
   type McpGatewayEventData,
   type McpGatewayEventType,
 } from "./index.ts";
@@ -274,6 +275,15 @@ function acceptsData(type: McpGatewayEventType, data: Record<string, unknown>): 
   return accepts(eventWith(type, data));
 }
 
+/** Whether `eventSchema` accepts an event of `type` with `data` and `actor`. */
+function acceptsWith(
+  type: McpGatewayEventType,
+  data: Record<string, unknown>,
+  actor: Record<string, unknown>,
+): boolean {
+  return accepts(eventWith(type, data, actor as unknown as Actor));
+}
+
 /** The permissions of the audience of `type`. */
 function audiencePermissionsOf(type: McpGatewayEventType): string[] {
   return eventAudienceOf(type, tenantId).map((entry) =>
@@ -342,6 +352,14 @@ describe("event types", () => {
     for (const type of eventTypes) {
       expect(readme).toContain(`\`${type}\``);
     }
+  });
+
+  it("type the envelope as the schema accepts it", () => {
+    expectTypeOf<McpGatewayEvent["source"]>().toEqualTypeOf<"fundus-mcp-gateway">();
+    expectTypeOf<McpGatewayEvent["audience"]>().toEqualTypeOf<EventAudience[]>();
+    expectTypeOf<
+      McpGatewayEvent<"mcp_gateway.tool_called">["data"]["outcome"]
+    >().not.toEqualTypeOf<"denied">();
   });
 
   it("type the data of each event type narrowly", () => {
@@ -558,6 +576,78 @@ describe("eventSchema", () => {
         limits: { url: { from: 1, to: 2 } },
       }),
     ).toBe(false);
+  });
+
+  it("compares the audience entry by entry", () => {
+    const type = "mcp_gateway.server_registered";
+    const event = eventWith(type, { serverId });
+    const [first, second, third] = event.audience;
+
+    expect(accepts({ ...event, audience: [first, second] })).toBe(false);
+    expect(accepts({ ...event, audience: [first, second, third, third] })).toBe(false);
+    expect(
+      accepts({
+        ...event,
+        audience: [first, { kind: "permission", resource: `tenant:${tenantId}`, permission: "a\nb" }, third],
+      }),
+    ).toBe(false);
+  });
+
+  it("carries act for a service account using the gateway, never for a pseudonym or an administrator", () => {
+    const type = "mcp_gateway.tool_called";
+    const data = sampleOf(type);
+
+    expect(acceptsWith(type, data, { ...agent, act: "app_01jh5xclient" })).toBe(true);
+    expect(acceptsWith(type, data, { ...pseudonym, act: "app_01jh5xclient" })).toBe(false);
+    expect(acceptsWith(type, data, { ...agent, act: "Jane's agent" })).toBe(false);
+    expect(
+      acceptsWith("mcp_gateway.server_registered", { serverId }, { ...agent, act: "app_01jh5xclient" }),
+    ).toBe(false);
+  });
+
+  it("requires old and new values exactly when a limit changed", () => {
+    const type = "mcp_gateway.server_updated";
+
+    expect(acceptsData(type, { serverId, changedFields: ["callTimeoutMs"] })).toBe(false);
+    expect(
+      acceptsData(type, {
+        serverId,
+        changedFields: ["url"],
+        limits: { responseSizeBytes: { from: 1, to: 2 } },
+      }),
+    ).toBe(false);
+  });
+
+  it("ties the permission of a completion to its item type, and sampling to calls with rounds", () => {
+    const [prompt, resource] = samples["mcp_gateway.completion_requested"] as Record<string, unknown>[];
+    const denied = sampleOf("mcp_gateway.completion_denied");
+
+    expect(
+      acceptsData("mcp_gateway.completion_requested", {
+        ...prompt,
+        permission: "mcp_gateway/server#read_resources",
+      }),
+    ).toBe(false);
+    expect(
+      acceptsData("mcp_gateway.completion_requested", { ...resource, permission: "mcp_gateway/prompt#get" }),
+    ).toBe(false);
+    expect(
+      acceptsData("mcp_gateway.completion_denied", {
+        ...denied,
+        reason: "permission_missing",
+        permission: "mcp_gateway/server#sample",
+        errorCode: -32001,
+      }),
+    ).toBe(false);
+    const { permission: _permission, ...withoutPermission } = sampleOf("mcp_gateway.resource_denied");
+    expect(acceptsData("mcp_gateway.resource_denied", withoutPermission)).toBe(false);
+  });
+
+  it("accepts only exposed names of ADR 0002 §3.3", () => {
+    const tool = sampleOf("mcp_gateway.tool_called");
+
+    expect(acceptsData("mcp_gateway.tool_called", { ...tool, exposedName: "jira.create_issue" })).toBe(false);
+    expect(acceptsData("mcp_gateway.tool_called", { ...tool, exposedName: "a".repeat(65) })).toBe(false);
   });
 
   it("allows observe mode on tool calls only", () => {

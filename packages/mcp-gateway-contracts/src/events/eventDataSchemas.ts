@@ -44,17 +44,29 @@ function changeOf<TValue extends z.ZodType>(value: TValue) {
  * new values of the settings whose change ADR 0002 §7.5 makes visible
  * (call timeout, response size limit, argument validation).
  */
-const serverUpdatedData = z.strictObject({
-  serverId,
-  changedFields,
-  limits: z
-    .strictObject({
-      callTimeoutMs: changeOf(z.int().positive()).optional(),
-      responseSizeBytes: changeOf(z.int().positive()).optional(),
-      argumentValidation: changeOf(z.boolean()).optional(),
-    })
-    .optional(),
-});
+const serverUpdatedData = z
+  .strictObject({
+    serverId,
+    changedFields,
+    limits: z
+      .strictObject({
+        callTimeoutMs: changeOf(z.int().positive()).optional(),
+        responseSizeBytes: changeOf(z.int().positive()).optional(),
+        argumentValidation: changeOf(z.boolean()).optional(),
+      })
+      .optional(),
+  })
+  .superRefine((data, context) => {
+    for (const limit of ["callTimeoutMs", "responseSizeBytes", "argumentValidation"] as const) {
+      if (data.changedFields.includes(limit) !== (data.limits?.[limit] !== undefined)) {
+        context.addIssue({
+          code: "custom",
+          path: ["limits", limit],
+          message: "is required exactly when the limit is a changed field.",
+        });
+      }
+    }
+  });
 
 const serverApprovedData = z.strictObject({
   serverId,
@@ -279,7 +291,7 @@ const REFUSAL_CODES: Record<(typeof REFUSAL_REASONS)[number], number> = {
 };
 
 /** The exposed name of a tool or prompt (`jira__create_issue`). */
-const exposedName = z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/u, "must be an exposed name.");
+const exposedName = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/u, "must be an exposed name (ADR 0002 §3.3).");
 
 type ItemType = "tool" | "prompt" | "resource";
 
@@ -333,6 +345,33 @@ function checkItem(
       code: "custom",
       path: ["exposedName"],
       message: `is required for a ${data.itemType}.`,
+    });
+  }
+}
+
+/** The permission that decides a completion of each item type (ADR 0001 §3). */
+const COMPLETION_PERMISSIONS: Record<ItemType, string> = {
+  tool: objectPermissions.toolCall,
+  prompt: objectPermissions.promptGet,
+  resource: objectPermissions.serverReadResources,
+};
+
+/** A completion names the permission of its item type, never one of the other. */
+function checkCompletionPermission(
+  data: { method: string; itemType: ItemType; permission?: string | undefined },
+  context: z.core.$RefinementCtx,
+): void {
+  const decides = [objectPermissions.promptGet, objectPermissions.serverReadResources] as string[];
+  if (
+    data.method === "completion/complete" &&
+    data.permission !== undefined &&
+    decides.includes(data.permission) &&
+    data.permission !== COMPLETION_PERMISSIONS[data.itemType]
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["permission"],
+      message: `does not decide a ${data.itemType}.`,
     });
   }
 }
@@ -406,7 +445,10 @@ function callAllowedData<TMethod extends string, TItem extends ItemType, TPermis
       reason: z.literal("granted"),
       outcome: z.enum(COMPLETED_OUTCOMES),
     })
-    .superRefine((data, context) => checkItem(data, context, true));
+    .superRefine((data, context) => {
+      checkItem(data, context, true);
+      checkCompletionPermission(data, context);
+    });
 }
 
 /**
@@ -414,7 +456,9 @@ function callAllowedData<TMethod extends string, TItem extends ItemType, TPermis
  * refusal and `errorCode` its code. The server, the item and the evaluated
  * permission are absent when the call was refused before they resolved or
  * before SpiceDB was asked (approval or check state in PostgreSQL); a
- * refusal in a later round may name `server#sample` (ADR 0001 §3).
+ * refusal for a missing permission names it. A refusal in a later round of
+ * a tool call, prompt or resource read may name `server#sample`; a
+ * completion has no rounds (ADR 0002 §5).
  */
 function callDeniedData<TMethod extends string, TItem extends ItemType, TPermission extends string>(call: {
   method: TMethod;
@@ -424,7 +468,7 @@ function callDeniedData<TMethod extends string, TItem extends ItemType, TPermiss
   const permissions = [
     ...call.permissions,
     objectPermissions.gatewayAdmitted,
-    objectPermissions.serverSample,
+    ...(call.method === "completion/complete" ? [] : [objectPermissions.serverSample]),
   ] as const;
   return z
     .strictObject({
@@ -438,6 +482,14 @@ function callDeniedData<TMethod extends string, TItem extends ItemType, TPermiss
     })
     .superRefine((data, context) => {
       checkItem(data, context, false);
+      checkCompletionPermission(data, context);
+      if (data.reason === "permission_missing" && data.permission === undefined) {
+        context.addIssue({
+          code: "custom",
+          path: ["permission"],
+          message: "is required for permission_missing.",
+        });
+      }
       if (data.errorCode !== REFUSAL_CODES[data.reason]) {
         context.addIssue({
           code: "custom",

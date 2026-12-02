@@ -7,6 +7,7 @@ export { eventSource } from "./eventSource.ts";
 export { idPrefixes } from "./idPrefixes.ts";
 export type { EventDefinition } from "./interfaces/EventDefinition.ts";
 export type { IdPrefix } from "./interfaces/IdPrefix.ts";
+export type { McpGatewayActor } from "./interfaces/McpGatewayActor.ts";
 export type { McpGatewayEvent } from "./interfaces/McpGatewayEvent.ts";
 export type { McpGatewayEventData } from "./interfaces/McpGatewayEventData.ts";
 export type { McpGatewayEventType } from "./interfaces/McpGatewayEventType.ts";
