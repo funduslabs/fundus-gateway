@@ -188,7 +188,7 @@ Rules that hold across the table:
    (ADR 0001 §8).
 3. **Access is not decided in the API layer.** Route middleware
    authenticates; services check the permission through
-   `@fundusstack/authz`: the per-object permission of ADR 0001 where the
+   `@funduslabs/authz`: the per-object permission of ADR 0001 where the
    fragment has one, the tenant-wide permission where it has none (reads,
    virtual servers, which are no SpiceDB object). Lists are filtered the
    same way, never returned unfiltered.

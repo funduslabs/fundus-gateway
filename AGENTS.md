@@ -10,8 +10,9 @@ organisation approves, governs and proves every access of AI agents to
 internal systems via MCP. This repository is the **open-source edition**:
 self-hosted, standalone, Apache-2.0.
 
-It is one product of the Fundus Stack. Shared building blocks (`@fundusstack/core`,
-`@fundusstack/auth`, `@fundusstack/ui`, ...) and stack-wide conventions live in the
+It is one product of the Fundus Stack. Shared building blocks (`@funduslabs/core`,
+`@funduslabs/auth`, `@funduslabs/ui`, ...; the scope is `@fundusstack` after
+the move to public npm, ADR G-0015) and stack-wide conventions live in the
 `fundusstack` repository. Work from the `workspace` checkout (ADR G-0009): its
 `AGENTS.md` holds the rules for every repository and its `docs/decisions/` the
 global ADRs. Read first: `README.md`, then `fundusstack/docs/architecture.md`
@@ -48,11 +49,11 @@ navigation, tables, forms).
    it instead of writing a second one.
 2. **Otherwise create a new module** where it belongs:
 
-   | The module is                              | Where                                                                          |
-   | ------------------------------------------ | ------------------------------------------------------------------------------ |
-   | Reusable and open source (the default)     | `fundusstack/packages/<name>` → `@fundusstack/<name>` (skill `shared-package`) |
-   | Reusable but confidential or Cloud-only    | a private module of the organisation, never a public repository                |
-   | Specific to one product (its domain logic) | that product's repository                                                      |
+   | The module is                              | Where                                                                         |
+   | ------------------------------------------ | ----------------------------------------------------------------------------- |
+   | Reusable and open source (the default)     | `fundusstack/packages/<name>` → `@funduslabs/<name>` (skill `shared-package`) |
+   | Reusable but confidential or Cloud-only    | a private module of the organisation, never a public repository               |
+   | Specific to one product (its domain logic) | that product's repository                                                     |
 
 3. **Products use modules only through their public API** (`src/index.ts`).
    Never copy code between products, never import another product's app.
@@ -68,7 +69,7 @@ navigation, tables, forms).
    open-source edition; propose anything beyond it before building it.
 2. **Reuse before build.** Config via `loadConfig`, logging via
    `createLogger`, IDs via `createId`, permissions via SpiceDB through the
-   platform's authorisation API (`@fundusstack/authz`), sign-in through the
+   platform's authorisation API (`@funduslabs/authz`), sign-in through the
    platform, errors as `FundusError` (ADR G-0011).
    Never reimplement them.
 3. **Reusable things are modules, not gateway code** (see above). Build them
@@ -110,8 +111,11 @@ pnpm changeset                     # record a change to a published package
 ```
 
 Dependency versions live in the `catalog:` of `pnpm-workspace.yaml`, aligned
-with `fundusstack`. Packages extend `../../tsconfig.base.json` (a copy of
-`@fundusstack/tsconfig/base.json`; switch to the published package once it is released).
+with `fundusstack`; `@funduslabs/*` are published versions from GitHub Packages
+(ADR G-0015; `pnpm install` needs a `read:packages` token in `~/.npmrc`, see
+`README.md`). Packages extend `@funduslabs/tsconfig/library.json`. Published
+packages set `repository` and `publishConfig.registry`/`access` like
+`packages/mcp-gateway-contracts`; `.github/workflows/release.yml` publishes them.
 
 ## Definition of done
 

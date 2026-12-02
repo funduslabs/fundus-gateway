@@ -87,11 +87,21 @@ provides login, users, teams, tokens, authorisation (SpiceDB) and
 navigation, and it is the single entry point for every request, MCP clients
 included.
 
-Uses the shared building blocks from `fundusstack`: `@fundusstack/core`,
-`config`, `server`, `authz`, `events-server`, `ui`, `module-sdk`, and the
-planned `secrets`, `approvals` and `pseudonymization`. Anything the gateway
+Uses the shared building blocks from `fundusstack` as published packages
+(ADR G-0005): `@funduslabs/core`, `manifest`, `config`, `server`, `authz`,
+`events-server`, `ui`, `module-sdk`, `secrets`, `approvals` and
+`pseudonymization`. Until the move to the public npm registry, packages use
+the scope `@funduslabs` and come from GitHub Packages (ADR G-0015). Anything the gateway
 needs that is useful beyond MCP is built as a shared package in
 `fundusstack` and consumed here.
+
+**Contracts** (`@funduslabs/mcp-gateway-contracts`, which extensions depend on
+instead of the apps): the manifest served at `/fundus-manifest.json`
+(id `mcp-gateway`, OAuth resources `/mcp/{virtualServer}`), the event prefix
+`mcp_gateway` and source `fundus-mcp-gateway`, the `createId` prefixes of
+every record, and the plugin slots the console offers
+(`mcp-gateway.server_detail.tabs`). See its
+[README](./packages/mcp-gateway-contracts/README.md).
 
 **Emits events** (`FundusEvent` types, initial set):
 
@@ -109,13 +119,13 @@ needs that is useful beyond MCP is built as a shared package in
 
 ## Architecture (proposed)
 
-| Path                             | What                                                                            |
-| -------------------------------- | ------------------------------------------------------------------------------- |
-| `apps/module-mcp-gateway`        | Console: catalog, approvals, permissions, audit (Module Federation remote)      |
-| `apps/service-mcp-gateway`       | API and MCP proxy in one service, shipped together with the module as one image |
-| `packages/mcp-gateway-contracts` | `@fundusstack/mcp-gateway-contracts`: manifest, events, SpiceDB fragment, slots |
-| `packages/mcp-gateway-sdk`       | `@fundusstack/mcp-gateway-sdk`, API client                                      |
-| `deploy/`                        | Open-source bundle: platform images plus the gateway image                      |
+| Path                             | What                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `apps/module-mcp-gateway`        | Console: catalog, approvals, permissions, audit (Module Federation remote)                  |
+| `apps/service-mcp-gateway`       | API and MCP proxy in one service, shipped together with the module as one image             |
+| `packages/mcp-gateway-contracts` | `@funduslabs/mcp-gateway-contracts`: manifest, events, ID prefixes, SpiceDB fragment, slots |
+| `packages/mcp-gateway-sdk`       | `@funduslabs/mcp-gateway-sdk`, API client                                                   |
+| `deploy/`                        | Open-source bundle: platform images plus the gateway image                                  |
 
 MCP traffic reaches the gateway through the platform proxy: the client
 sends its personal access token to the tenant origin, the platform
@@ -138,10 +148,33 @@ Decisions: [docs/decisions/](./docs/decisions/README.md).
 
 Requires Node.js 22.18+ (see `.nvmrc`) and pnpm 10.
 
+The `@funduslabs/*` packages come from the private GitHub Packages registry
+(`.npmrc` maps the scope, ADR G-0015). Add a classic personal access token
+with `read:packages` once to your user-level `~/.npmrc`, never to the
+repository:
+
+```ini
+//npm.pkg.github.com/:_authToken=<token>
+```
+
 ```bash
 pnpm install
 pnpm check        # format, lint, sherif, knip, typecheck, test, build, publint
 ```
+
+For a change across repositories, `pnpm link ../fundusstack/packages/<name>`
+uses a local build of a stack package; commit only published versions.
+
+### Releases
+
+Published packages (`@funduslabs/mcp-gateway-contracts`) are released like
+the ones of `fundusstack`: every change adds a changeset (`pnpm changeset`).
+On every push to `main`, `.github/workflows/release.yml` runs the CI checks,
+publishes every package whose version is not in the registry yet
+(`pnpm release`) and opens or updates the "Version packages" pull request.
+Merging it publishes the new versions. CI reads the `fundusstack` packages
+with the repository secret `PACKAGES_READ_TOKEN`; publishing uses
+`GITHUB_TOKEN`.
 
 ## License
 

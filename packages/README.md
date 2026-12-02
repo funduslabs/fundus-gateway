@@ -1,13 +1,17 @@
 # Packages
 
 Libraries of the MCP Gateway: `packages/mcp-gateway-<part>` →
-`@fundusstack/mcp-gateway-<part>`:
+`@funduslabs/mcp-gateway-<part>` (`@fundusstack` after the move to public
+npm, ADR G-0015):
 
-- `mcp-gateway-contracts` (published): manifest, events, permissions, plugin
-  slots, service hooks, API schema. Extensions depend on this, never on the apps.
+- `mcp-gateway-contracts` (published): manifest, event prefix and source, ID
+  prefixes, plugin slots; permissions, SpiceDB fragment and event types follow.
+  Extensions depend on this, never on the apps.
 - `mcp-gateway-sdk` (published): API client.
 - `mcp-gateway-domain` (internal, not published): domain logic.
 
 Same package layout as in `fundusstack` (`exports` → `src`,
 `publishConfig.exports` → `dist`, tsdown, Vitest); `tsconfig.json` extends
-`../../tsconfig.base.json`.
+`@funduslabs/tsconfig/library.json`. A published package sets `repository`
+(with `directory`) and `publishConfig` `registry: https://npm.pkg.github.com`
+and `access: restricted` (ADR G-0015).

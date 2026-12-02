@@ -2,7 +2,7 @@
 
 Deployables of the MCP Gateway (ADR G-0008, naming in the
 [conventions](https://github.com/funduslabs/fundusstack/blob/main/docs/conventions.md)).
-Private packages (`"private": true`) named `@fundusstack/<folder>`, built
+Private packages (`"private": true`) named `@funduslabs/<folder>`, built
 together into one container image `fundus-mcp-gateway` (ADR G-0011):
 
 - `module-mcp-gateway`: frontend, a Module Federation remote (`fundus_mcp_gateway`)
