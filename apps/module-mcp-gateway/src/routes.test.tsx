@@ -19,6 +19,8 @@ describe("./routes", () => {
     ["/catalog", "Catalog", []],
     ["/connections", "My connections", []],
     ["/servers", "Servers", ["mcp_gateway.manage_servers"]],
+    ["/servers/new", "Register a server", ["mcp_gateway.manage_servers"]],
+    ["/approvals", "Approvals", ["mcp_gateway.approve_servers"]],
     ["/virtual-servers", "Virtual servers", ["mcp_gateway.manage_servers"]],
     ["/virtual-servers/new", "New virtual server", ["mcp_gateway.manage_servers"]],
     ["/access", "Access", ["mcp_gateway.manage_servers"]],
@@ -30,15 +32,20 @@ describe("./routes", () => {
     expect(screen.queryByText("You cannot open this area")).toBeNull();
   });
 
-  it.each(["/servers", "/virtual-servers", "/virtual-servers/new", "/access", "/audit"])(
-    "explains %s to a user without its permission",
-    async (path) => {
-      const { test } = openConsole(path);
+  it.each([
+    "/servers",
+    "/servers/new",
+    "/approvals",
+    "/virtual-servers",
+    "/virtual-servers/new",
+    "/access",
+    "/audit",
+  ])("explains %s to a user without its permission", async (path) => {
+    const { test } = openConsole(path);
 
-      expect(await screen.findByText("You cannot open this area")).toBeDefined();
-      expect(test.requests).toEqual([]);
-    },
-  );
+    expect(await screen.findByText("You cannot open this area")).toBeDefined();
+    expect(test.requests).toEqual([]);
+  });
 
   it("shows German texts in German", async () => {
     openConsole("/connections", { language: "de" });

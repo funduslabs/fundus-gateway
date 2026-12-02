@@ -34,6 +34,22 @@ export default defineRoutes(
         lazyRouteComponent(() => import("./pages/servers/ServersPage.tsx")),
       ),
       page(
+        `${consoleAreas.servers.path}/new`,
+        lazyRouteComponent(() => import("./pages/servers/RegisterServerPage.tsx")),
+      ),
+      page(
+        `${consoleAreas.servers.path}/$serverId`,
+        lazyRouteComponent(() => import("./pages/servers/ServerPage.tsx")),
+      ),
+      page(
+        consoleAreas.approvals.path,
+        lazyRouteComponent(() => import("./pages/approvals/ApprovalsPage.tsx")),
+      ),
+      page(
+        `${consoleAreas.approvals.path}/$approvalId`,
+        lazyRouteComponent(() => import("./pages/approvals/ApprovalPage.tsx")),
+      ),
+      page(
         consoleAreas.virtualServers.path,
         lazyRouteComponent(() => import("./pages/virtualServers/VirtualServersPage.tsx")),
       ),

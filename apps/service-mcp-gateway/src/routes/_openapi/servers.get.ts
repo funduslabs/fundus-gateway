@@ -35,6 +35,7 @@ defineRouteMeta({
               "status",
               "discoveryNextStep",
               "discoveredAt",
+              "statusReason",
               "template",
               "createdAt",
               "updatedAt",
@@ -79,6 +80,13 @@ defineRouteMeta({
                 anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }],
                 readOnly: true,
                 description: "When the tools were last discovered.",
+              },
+              statusReason: {
+                type: ["string", "null"],
+                maxLength: 500,
+                readOnly: true,
+                description:
+                  "Why the server was blocked or unblocked, as the approver gave it with the status change; `null` without a reason, and again once the status changes otherwise.",
               },
               template: {
                 type: ["object", "null"],
@@ -228,6 +236,13 @@ defineRouteMeta({
                             enum: ["approved", "blocked"],
                             description:
                               "`blocked` blocks an approved server, `approved` unblocks a blocked one. Needs `mcp_gateway/server#approve`.",
+                          },
+                          reason: {
+                            type: "string",
+                            minLength: 1,
+                            maxLength: 500,
+                            description:
+                              "Why; kept as the server's `statusReason`. Never part of the event, which carries no free text.",
                           },
                         },
                       },

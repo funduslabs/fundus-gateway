@@ -1,10 +1,22 @@
-import type { VirtualServer } from "@funduslabs/mcp-gateway-sdk";
+import type { Approval, Server, ServerCredentials, VirtualServer } from "@funduslabs/mcp-gateway-sdk";
 import type { CreateTestPlatformOptions } from "@funduslabs/module-sdk/testing";
-import { fixtureId, gatewayFixtures, type GatewayFixtures } from "./gatewayFixtures.ts";
+import {
+  definitionOf,
+  type FixtureTool,
+  fixtureId,
+  gatewayFixtures,
+  type GatewayFixtures,
+  testPrincipalId,
+} from "./gatewayFixtures.ts";
 import { gatewayFetch } from "./gatewayFetch.ts";
 
 /** The path of the gateway's API behind the platform proxy. */
 const API = "/api/mcp-gateway/v1";
+
+/** The current time as the gateway writes it. */
+function now(): string {
+  return new Date().toISOString();
+}
 
 /** A JSON:API answer. */
 function document(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -24,6 +36,11 @@ function resource(type: string, { id, ...attributes }: { readonly id: string }):
   return { type, id, attributes };
 }
 
+/** The resource object of an approval: its subject is a relationship. */
+function approvalResource({ subject, ...approval }: Approval): unknown {
+  return { ...(resource("approvals", approval) as object), relationships: { subject: { data: subject } } };
+}
+
 /** A list document of one page, without a next page. */
 function list(type: string, items: readonly { readonly id: string }[]): Response {
   return document({ data: items.map((item) => resource(type, item)), links: { next: null, prev: null } });
@@ -35,29 +52,87 @@ function toolIdsOf(attributes: Record<string, unknown>): string[] | undefined {
   return tools?.map((selection) => selection.toolId);
 }
 
+/** The attributes of a JSON:API request document. */
+async function attributesOf(request: Request): Promise<Record<string, unknown>> {
+  return ((await request.json()) as { data: { attributes: Record<string, unknown> } }).data.attributes;
+}
+
+/** A fake gateway: the `fetch` handler of the test platform and what a test changes behind the console's back. */
+export type FakeGateway = NonNullable<CreateTestPlatformOptions["fetch"]> & {
+  /**
+   * The server with `prefix` lists the tool `name` with a new description,
+   * as the gateway's definition check would find it (ADR 0013 §3): the tool
+   * is `changed` and an approval request with the diff is opened.
+   */
+  readonly changeDefinition: (prefix: string, name: string, description: string) => void;
+};
+
 /**
  * A `fetch` handler of the test platform that answers like a gateway with
- * `fixtures`: `/v1/me`, the servers and their tools, and the virtual
- * servers, which it creates, changes and deletes in memory with the rules
- * of the service (unique slug, only tools of approved servers, unique
- * exposed names, `If-Match`, `Idempotency-Key` replays). Anything else is
+ * `fixtures`: `/v1/me`, the servers with their tools and credentials, the
+ * catalog templates, the approval requests and the virtual servers, which
+ * it changes in memory with the rules of the service (unique prefix and
+ * slug, a registration opens an approval request, approving a server
+ * approves its tools, only tools of approved servers, unique exposed
+ * names, blocking only approved servers, `If-Match`, `Idempotency-Key`
+ * replays). Registered servers list the tool `search`. Anything else is
  * answered by `gatewayFetch`.
  */
 export function fakeGateway(
   fixtures: GatewayFixtures = gatewayFixtures,
-): NonNullable<CreateTestPlatformOptions["fetch"]> {
+  options: {
+    /**
+     * Whether the registering session holds `approve_servers`: then the
+     * service approves a registration at once, by its requester (ADR 0009 §2).
+     */
+    readonly registrantMayApprove?: boolean;
+  } = {},
+): FakeGateway {
+  const servers = new Map(fixtures.servers.map((server) => [server.id, server]));
+  const tools = new Map<string, FixtureTool>(fixtures.tools.map((tool) => [tool.id, tool]));
   const virtualServers = new Map(
     fixtures.virtualServers.map((virtualServer) => [virtualServer.id, virtualServer]),
+  );
+  const approvals = new Map(fixtures.approvals.map((approval) => [approval.id, approval]));
+  const credentials = new Map<string, ServerCredentials>();
+  // The definition each tool's pin is the hash of, once approved.
+  const pinned = new Map(
+    fixtures.tools.flatMap((tool) =>
+      tool.approvedDefinitionHash === null
+        ? []
+        : [
+            [
+              tool.id,
+              { definition: definitionOf(tool), definitionHash: tool.approvedDefinitionHash },
+            ] as const,
+          ],
+    ),
   );
   const versions = new Map<string, number>();
   let created = 100;
   // Answers of creates by `Idempotency-Key`, with the body they answered.
   const replays = new Map<string, { readonly body: string; readonly answer: Response }>();
   const etagOf = (id: string) => `"${id}-${versions.get(id) ?? 1}"`;
-  const versioned = (virtualServer: VirtualServer, status = 200) =>
-    document({ data: resource("virtual-servers", virtualServer) }, status, {
-      etag: etagOf(virtualServer.id),
-    });
+  const bump = (id: string) => versions.set(id, (versions.get(id) ?? 1) + 1);
+  const versioned = (type: string, item: { readonly id: string }, status = 200) =>
+    document({ data: resource(type, item) }, status, { etag: etagOf(item.id) });
+  const nextId = (prefix: string) => fixtureId(prefix, (created += 1));
+  const me = { type: "user" as const, id: testPrincipalId };
+
+  const credentialsOf = (server: Server): ServerCredentials =>
+    credentials.get(server.id) ?? {
+      id: server.id,
+      mode: server.credentialMode,
+      reference: null,
+      injection: null,
+      headerName: null,
+      updatedAt: null,
+    };
+
+  const setServer = (server: Server) => {
+    servers.set(server.id, { ...server, updatedAt: now() });
+    bump(server.id);
+  };
 
   /** The selection of `toolIds`, or the error answer when one cannot be selected. */
   const select = (
@@ -67,8 +142,8 @@ export function fakeGateway(
     const selection: VirtualServer["tools"][number][] = [];
     for (const [index, toolId] of toolIds.entries()) {
       const kept = current.find((entry) => entry.toolId === toolId);
-      const tool = fixtures.tools.find((candidate) => candidate.id === toolId);
-      const server = fixtures.servers.find((candidate) => candidate.id === tool?.serverId);
+      const tool = tools.get(toolId);
+      const server = servers.get(tool?.serverId ?? "");
       if (kept === undefined && (tool === undefined || server?.status !== "approved"))
         return failure(422, "tool_not_selectable", `/data/attributes/tools/${index}/toolId`);
       const entry = kept ?? {
@@ -85,49 +160,374 @@ export function fakeGateway(
     return selection;
   };
 
+  /** Answers a create once per `Idempotency-Key` and body, like the service. */
+  const idempotent = async (request: Request, create: (body: string) => Response): Promise<Response> => {
+    const body = await request.text();
+    const key = request.headers.get("idempotency-key");
+    const replay = key === null ? undefined : replays.get(key);
+    if (replay !== undefined)
+      return replay.body === body ? replay.answer.clone() : failure(422, "idempotency_key_reused");
+    const answer = create(body);
+    if (key !== null) replays.set(key, { body, answer: answer.clone() });
+    return answer;
+  };
+
   /** `POST /v1/virtual-servers` with the service's rules. */
-  const createVirtualServer = (document_: { data: { attributes: Record<string, unknown> } }): Response => {
-    const attributes = document_.data.attributes;
+  const createVirtualServer = (body: string): Response => {
+    const attributes = (JSON.parse(body) as { data: { attributes: Record<string, unknown> } }).data
+      .attributes;
     const slug = attributes["slug"] as string;
     if ([...virtualServers.values()].some((virtualServer) => virtualServer.slug === slug))
       return failure(409, "virtual_server_slug_taken", "/data/attributes/slug");
-    const tools = select(toolIdsOf(attributes) ?? [], []);
-    if (tools instanceof Response) return tools;
-    created += 1;
-    const now = new Date().toISOString();
+    const selection = select(toolIdsOf(attributes) ?? [], []);
+    if (selection instanceof Response) return selection;
     const virtualServer: VirtualServer = {
-      id: fixtureId("vsr", created),
+      id: nextId("vsr"),
       name: (attributes["name"] as string).trim(),
       slug,
       description: (attributes["description"] as string | undefined) ?? "",
-      tools,
-      createdAt: now,
-      updatedAt: now,
+      tools: selection,
+      createdAt: now(),
+      updatedAt: now(),
     };
     virtualServers.set(virtualServer.id, virtualServer);
-    return versioned(virtualServer, 201);
+    return versioned("virtual-servers", virtualServer, 201);
   };
 
-  const fallback = gatewayFetch();
-  return async (request) => {
-    const { pathname, searchParams } = new URL(request.url);
+  /** `POST /v1/servers`: a server given directly or from a template; it lists the tool `search`. */
+  const registerServer = (body: string): Response => {
+    const attributes = (JSON.parse(body) as { data: { attributes: Record<string, unknown> } }).data
+      .attributes;
+    const reference = attributes["template"] as
+      | { id: string; variables?: Record<string, string> }
+      | undefined;
+    const template = fixtures.templates.find((candidate) => candidate.id === reference?.id);
+    if (reference !== undefined && template === undefined)
+      return failure(400, "invalid_request", "/data/attributes/template/id");
+    let url = (attributes["url"] as string | undefined) ?? "";
+    for (const variable of template?.url.variables ?? []) {
+      const value = reference?.variables?.[variable.name] ?? "";
+      if (!new RegExp(variable.pattern, "u").test(value))
+        return failure(400, "invalid_request", `/data/attributes/template/variables/${variable.name}`);
+    }
+    if (template !== undefined)
+      url = template.url.pattern.replaceAll(
+        /\{(\w+)\}/gu,
+        (_, name: string) => reference?.variables?.[name] ?? "",
+      );
+    if (url.includes("refused")) return failure(422, "server_url_refused", "/data/attributes/url");
+    const prefix = (attributes["prefix"] as string | undefined) ?? template?.suggestedPrefix ?? "";
+    if ([...servers.values()].some((server) => server.prefix === prefix))
+      return failure(409, "server_prefix_taken", "/data/attributes/prefix");
+    const credentialMode = (template?.credentialMode ??
+      attributes["credentialMode"]) as Server["credentialMode"];
+    const waitsForCredential = credentialMode === "secret_reference" || credentialMode === "dynamic_secret";
+    const waitsForAccount = credentialMode === "oauth_per_person";
+    const server: Server = {
+      id: nextId("srv"),
+      name: (attributes["name"] as string | undefined) ?? template?.name ?? "",
+      description: (attributes["description"] as string | undefined) ?? template?.description.en ?? "",
+      url,
+      prefix,
+      owner: attributes["owner"] as Server["owner"],
+      credentialMode,
+      status: waitsForCredential || waitsForAccount ? "discovery_pending" : "pending_approval",
+      discoveryNextStep: waitsForCredential
+        ? "configure_credentials"
+        : waitsForAccount
+          ? "connect_account"
+          : null,
+      discoveredAt: waitsForCredential || waitsForAccount ? null : now(),
+      statusReason: null,
+      template: template === undefined ? null : { id: template.id, version: template.version },
+      createdAt: now(),
+      updatedAt: now(),
+    };
+    servers.set(server.id, server);
+    if (server.status === "pending_approval") discover(server);
+    return versioned("servers", server, 201);
+  };
+
+  /** Lists the tool `search` of a server and opens its approval request. */
+  const discover = (server: Server) => {
+    const id = nextId("tol");
+    const tool: FixtureTool = {
+      id,
+      serverId: server.id,
+      name: "search",
+      exposedName: `${server.prefix}__search`,
+      title: null,
+      description: "Finds issues.",
+      inputSchema: { type: "object" },
+      outputSchema: null,
+      annotations: null,
+      status: "pending_approval",
+      definitionHash: "a".repeat(64),
+      approvedDefinitionHash: null,
+      approvedAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    };
+    tools.set(id, tool);
+    const approval: Approval = {
+      id: nextId("apv"),
+      subject: { type: "servers", id: server.id },
+      subjectType: "servers",
+      status: "pending",
+      requester: me,
+      reason: "The server was registered.",
+      policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
+      snapshot: {
+        url: server.url,
+        credentialMode: server.credentialMode,
+        tools: [
+          {
+            id,
+            name: tool.name,
+            exposedName: tool.exposedName,
+            definition: definitionOf(tool),
+            definitionHash: tool.definitionHash,
+          },
+        ],
+      },
+      warnings: [],
+      decisions: [],
+      createdAt: now(),
+      closedAt: null,
+      closedBy: null,
+      withdrawalReason: null,
+    };
+    approvals.set(approval.id, approval);
+    if (options.registrantMayApprove === true) decide(approval, "approved", undefined);
+  };
+
+  /** `POST /v1/approvals/{id}/approve|reject`: decides it and what it is about. */
+  const decide = (
+    approval: Approval,
+    outcome: "approved" | "rejected",
+    reason: string | undefined,
+  ): Response => {
+    if (approval.status !== "pending") return failure(409, "approval_closed");
+    if (outcome === "rejected" && (reason ?? "").trim() === "")
+      return failure(400, "invalid_request", "/meta/reason");
+    const decided: Approval = {
+      ...approval,
+      status: outcome,
+      decisions: [
+        ...approval.decisions,
+        {
+          approver: me,
+          outcome,
+          reason: reason ?? null,
+          decidedAt: now(),
+          byRequester: approval.requester.id === me.id,
+        },
+      ],
+      closedAt: now(),
+      closedBy: me,
+    };
+    approvals.set(approval.id, decided);
+    if (approval.subjectType === "servers") {
+      const server = servers.get(approval.subject.id);
+      if (server !== undefined) setServer({ ...server, status: outcome });
+      for (const tool of tools.values())
+        if (tool.serverId === approval.subject.id && outcome === "approved") {
+          tools.set(tool.id, {
+            ...tool,
+            status: "approved",
+            approvedDefinitionHash: tool.definitionHash,
+            approvedAt: now(),
+          });
+          pinned.set(tool.id, { definition: definitionOf(tool), definitionHash: tool.definitionHash });
+        }
+    } else {
+      const tool = tools.get(approval.subject.id);
+      if (tool !== undefined) {
+        tools.set(tool.id, {
+          ...tool,
+          status: outcome,
+          ...(outcome === "approved"
+            ? { approvedDefinitionHash: tool.definitionHash, approvedAt: now() }
+            : {}),
+        });
+        if (outcome === "approved")
+          pinned.set(tool.id, { definition: definitionOf(tool), definitionHash: tool.definitionHash });
+      }
+    }
+    return document({ data: approvalResource(decided) });
+  };
+
+  const changeDefinition = (prefix: string, name: string, description: string) => {
+    const server = [...servers.values()].find((candidate) => candidate.prefix === prefix);
+    const tool = [...tools.values()].find(
+      (candidate) => candidate.serverId === server?.id && candidate.name === name,
+    );
+    if (server === undefined || tool === undefined) throw new Error(`No tool ${name} of ${prefix}.`);
+    const changed: FixtureTool = {
+      ...tool,
+      description,
+      status: "changed",
+      definitionHash: [...description]
+        .reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) % 1e15, 7)
+        .toString(16)
+        .padStart(64, "b"),
+      updatedAt: now(),
+    };
+    tools.set(tool.id, changed);
+    // A newer definition withdraws the request of the one before (ADR 0013 §3).
+    for (const open of approvals.values())
+      if (open.subject.id === tool.id && open.status === "pending")
+        approvals.set(open.id, {
+          ...open,
+          status: "withdrawn",
+          closedAt: now(),
+          closedBy: { type: "system", id: "fundus-mcp-gateway" },
+          withdrawalReason: "A newer definition of the tool replaces it.",
+        });
+    const pin = pinned.get(tool.id) ?? null;
+    const approval: Approval = {
+      id: nextId("apv"),
+      subject: { type: "tools", id: tool.id },
+      subjectType: "tools",
+      status: "pending",
+      requester: { type: "system", id: "fundus-mcp-gateway" },
+      reason: "The definition of the tool changed.",
+      policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
+      snapshot: {
+        serverId: server.id,
+        tool: { id: tool.id, name: tool.name, exposedName: tool.exposedName },
+        change: pin === null ? "added" : "changed",
+        previous: pin,
+        current: { definition: definitionOf(changed), definitionHash: changed.definitionHash },
+        changedFields: pin === null ? [] : ["description"],
+      },
+      warnings: [],
+      decisions: [],
+      createdAt: now(),
+      closedAt: null,
+      closedBy: null,
+      withdrawalReason: null,
+    };
+    approvals.set(approval.id, approval);
+  };
+
+  /** The answers below `/v1/servers`. */
+  const answerServers = async (request: Request, path: string, query: URLSearchParams) => {
     const method = request.method;
-    if (method === "GET" && pathname === `${API}/servers`) {
-      const statuses = searchParams.get("filter[status]")?.split(",");
+    if (path === "") {
+      if (method === "POST") return idempotent(request, registerServer);
+      const statuses = query.get("filter[status]")?.split(",");
+      const owners = query.get("filter[owner]")?.split(",");
+      const search = query.get("filter[search]")?.toLowerCase();
       return list(
         "servers",
-        fixtures.servers.filter((server) => statuses === undefined || statuses.includes(server.status)),
+        [...servers.values()]
+          .filter((server) => statuses === undefined || statuses.includes(server.status))
+          .filter((server) => owners === undefined || owners.includes(server.owner.id))
+          .filter(
+            (server) =>
+              search === undefined ||
+              [server.name, server.description, server.prefix].some((text) =>
+                text.toLowerCase().includes(search),
+              ),
+          )
+          .toSorted((left, right) => left.name.localeCompare(right.name)),
       );
     }
-    const serverTools = new RegExp(`^${API}/servers/([^/]+)/tools$`, "u").exec(pathname);
-    if (method === "GET" && serverTools) {
+    const [, id = "", child] = /^\/([^/]+)(?:\/(.+))?$/u.exec(path) ?? [];
+    const server = servers.get(id);
+    if (server === undefined) return failure(404, "not_found");
+    if (child === "tools" && method === "GET")
       return list(
         "tools",
-        fixtures.tools.filter((tool) => tool.serverId === serverTools[1]),
+        [...tools.values()]
+          .filter((tool) => tool.serverId === id)
+          .map(({ serverId: _serverId, ...tool }) => tool)
+          .toSorted((left, right) => left.name.localeCompare(right.name)),
       );
+    if (child === "credentials") {
+      const current = credentialsOf(server);
+      const credentialsKey = `credentials:${id}`;
+      const answerCredentials = (item: ServerCredentials) =>
+        document({ data: resource("server-credentials", item) }, 200, { etag: etagOf(credentialsKey) });
+      if (method === "GET") return answerCredentials(current);
+      if (request.headers.get("if-match") !== etagOf(credentialsKey))
+        return failure(412, "precondition_failed");
+      if (current.mode !== "secret_reference" && current.mode !== "dynamic_secret")
+        return failure(409, "credentials_not_configurable");
+      const attributes = await attributesOf(request);
+      const reference = attributes["reference"] as string | null;
+      if (reference !== null && !/^(vault|azkv):\/\//u.test(reference))
+        return failure(400, "invalid_request", "/data/attributes/reference");
+      const changed: ServerCredentials = {
+        ...current,
+        reference,
+        injection: reference === null ? null : (attributes["injection"] as ServerCredentials["injection"]),
+        headerName: reference === null ? null : ((attributes["headerName"] as string | undefined) ?? null),
+        updatedAt: now(),
+      };
+      credentials.set(id, changed);
+      bump(credentialsKey);
+      if (reference !== null && server.status === "discovery_pending") {
+        const discovered: Server = {
+          ...server,
+          status: "pending_approval",
+          discoveryNextStep: null,
+          discoveredAt: now(),
+        };
+        servers.set(id, discovered);
+        bump(id);
+        discover(discovered);
+      }
+      return answerCredentials(changed);
     }
-    if (method === "GET" && pathname === `${API}/virtual-servers`) {
-      const search = searchParams.get("filter[search]")?.toLowerCase();
+    if (child !== undefined) return failure(404, "not_found");
+    if (method === "GET") return versioned("servers", server);
+    if (request.headers.get("if-match") !== etagOf(id)) return failure(412, "precondition_failed");
+    if (method === "PATCH") {
+      const attributes = await attributesOf(request);
+      const status = attributes["status"] as "approved" | "blocked" | undefined;
+      if (status === undefined) return failure(400, "invalid_request", "/data/attributes");
+      if (server.status !== status && server.status !== (status === "blocked" ? "approved" : "blocked"))
+        return failure(409, "server_status_transition_forbidden", "/data/attributes/status");
+      setServer({ ...server, status, statusReason: (attributes["reason"] as string | undefined) ?? null });
+      return versioned("servers", servers.get(id)!);
+    }
+    return failure(405, "method_not_allowed");
+  };
+
+  /** The answers below `/v1/approvals`. */
+  const answerApprovals = async (request: Request, path: string, query: URLSearchParams) => {
+    if (path === "" && request.method === "GET") {
+      const statuses = query.get("filter[status]")?.split(",");
+      const subjects = query.get("filter[subject]")?.split(",");
+      const subjectTypes = query.get("filter[subjectType]")?.split(",");
+      const items = [...approvals.values()]
+        .filter((approval) => statuses === undefined || statuses.includes(approval.status))
+        .filter((approval) => subjects === undefined || subjects.includes(approval.subject.id))
+        .filter((approval) => subjectTypes === undefined || subjectTypes.includes(approval.subjectType))
+        .toSorted((left, right) => right.createdAt.localeCompare(left.createdAt));
+      return document({ data: items.map(approvalResource), links: { next: null, prev: null } });
+    }
+    const [, id = "", action] = /^\/([^/]+)(?:\/(approve|reject))?$/u.exec(path) ?? [];
+    const approval = approvals.get(id);
+    if (approval === undefined) return failure(404, "not_found");
+    if (action === undefined && request.method === "GET")
+      return document({ data: approvalResource(approval) });
+    if (action !== undefined && request.method === "POST") {
+      const text = await request.text();
+      const reason =
+        text === "" ? undefined : (JSON.parse(text) as { meta?: { reason?: string } }).meta?.reason;
+      return decide(approval, action === "approve" ? "approved" : "rejected", reason);
+    }
+    return failure(405, "method_not_allowed");
+  };
+
+  /** The answers below `/v1/virtual-servers`. */
+  const answerVirtualServers = async (request: Request, path: string, query: URLSearchParams) => {
+    const method = request.method;
+    if (path === "" && method === "GET") {
+      const search = query.get("filter[search]")?.toLowerCase();
       return list(
         "virtual-servers",
         [...virtualServers.values()]
@@ -141,47 +541,47 @@ export function fakeGateway(
           .toSorted((left, right) => left.name.localeCompare(right.name)),
       );
     }
-    if (method === "POST" && pathname === `${API}/virtual-servers`) {
-      const body = await request.text();
-      const key = request.headers.get("idempotency-key");
-      const replay = key === null ? undefined : replays.get(key);
-      if (replay !== undefined)
-        return replay.body === body ? replay.answer.clone() : failure(422, "idempotency_key_reused");
-      const answer = await createVirtualServer(
-        JSON.parse(body) as { data: { attributes: Record<string, unknown> } },
-      );
-      if (key !== null) replays.set(key, { body, answer: answer.clone() });
-      return answer;
+    if (path === "" && method === "POST") return idempotent(request, createVirtualServer);
+    const virtualServer = virtualServers.get(path.slice(1));
+    if (virtualServer === undefined) return failure(404, "not_found");
+    if (method === "GET") return versioned("virtual-servers", virtualServer);
+    if (request.headers.get("if-match") !== etagOf(virtualServer.id))
+      return failure(412, "precondition_failed");
+    if (method === "DELETE") {
+      virtualServers.delete(virtualServer.id);
+      return new Response(null, { status: 204 });
     }
-    const one = new RegExp(`^${API}/virtual-servers/([^/]+)$`, "u").exec(pathname);
-    const virtualServer = one ? virtualServers.get(one[1]!) : undefined;
-    if (one && virtualServer === undefined) return failure(404, "not_found");
-    if (virtualServer !== undefined) {
-      if (method === "GET") return versioned(virtualServer);
-      if (request.headers.get("if-match") !== etagOf(virtualServer.id))
-        return failure(412, "precondition_failed");
-      if (method === "DELETE") {
-        virtualServers.delete(virtualServer.id);
-        return new Response(null, { status: 204 });
-      }
-      if (method === "PATCH") {
-        const attributes = ((await request.json()) as { data: { attributes: Record<string, unknown> } }).data
-          .attributes;
-        const toolIds = toolIdsOf(attributes);
-        const tools = toolIds === undefined ? virtualServer.tools : select(toolIds, virtualServer.tools);
-        if (tools instanceof Response) return tools;
-        const changed: VirtualServer = {
-          ...virtualServer,
-          name: ((attributes["name"] as string | undefined) ?? virtualServer.name).trim(),
-          description: (attributes["description"] as string | undefined) ?? virtualServer.description,
-          tools,
-          updatedAt: new Date().toISOString(),
-        };
-        virtualServers.set(changed.id, changed);
-        versions.set(changed.id, (versions.get(changed.id) ?? 1) + 1);
-        return versioned(changed);
-      }
+    const attributes = await attributesOf(request);
+    const toolIds = toolIdsOf(attributes);
+    const selection = toolIds === undefined ? virtualServer.tools : select(toolIds, virtualServer.tools);
+    if (selection instanceof Response) return selection;
+    const changed: VirtualServer = {
+      ...virtualServer,
+      name: ((attributes["name"] as string | undefined) ?? virtualServer.name).trim(),
+      description: (attributes["description"] as string | undefined) ?? virtualServer.description,
+      tools: selection,
+      updatedAt: now(),
+    };
+    virtualServers.set(changed.id, changed);
+    bump(changed.id);
+    return versioned("virtual-servers", changed);
+  };
+
+  const fallback = gatewayFetch();
+  const answer = async (request: Request): Promise<Response> => {
+    const { pathname, searchParams } = new URL(request.url);
+    const [, collection, rest = ""] = new RegExp(`^${API}/([a-z-]+)(/.*)?$`, "u").exec(pathname) ?? [];
+    if (collection === "servers") return answerServers(request, rest, searchParams);
+    if (collection === "approvals") return answerApprovals(request, rest, searchParams);
+    if (collection === "virtual-servers") return answerVirtualServers(request, rest, searchParams);
+    if (collection === "templates" && request.method === "GET") {
+      if (rest === "") return list("templates", fixtures.templates);
+      const template = fixtures.templates.find((candidate) => `/${candidate.id}` === rest);
+      return template === undefined
+        ? failure(404, "not_found")
+        : document({ data: resource("templates", template) });
     }
     return fallback(request);
   };
+  return Object.assign(answer, { changeDefinition });
 }

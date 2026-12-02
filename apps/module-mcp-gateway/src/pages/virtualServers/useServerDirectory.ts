@@ -1,16 +1,7 @@
 import type { Server, Tool } from "@funduslabs/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient } from "@funduslabs/mcp-gateway-sdk/react";
 import { type UseQueryResult, useQueries, useQuery } from "@tanstack/react-query";
-
-/** The largest page the gateway answers; lists here are read whole. */
-const PAGE_SIZE = 200;
-
-/** Every item of an async list, in order. */
-async function collect<Item>(items: AsyncIterable<Item>): Promise<Item[]> {
-  const all: Item[] = [];
-  for await (const item of items) all.push(item);
-  return all;
-}
+import { collect, PAGE_SIZE } from "../../console/readAll.ts";
 
 /**
  * Every server of the tenant, whatever its status, by name: the names and
@@ -21,6 +12,15 @@ export function useAllServers(): UseQueryResult<readonly Server[]> {
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "servers", "all"),
     queryFn: () => collect(client.servers.list({ sort: "name", pageSize: PAGE_SIZE })),
+  });
+}
+
+/** Every tool of one server, by name, as its last discovery or check listed them. */
+export function useAllServerTools(serverId: string): UseQueryResult<readonly Tool[]> {
+  const { client, ...scope } = useMcpGatewayClient();
+  return useQuery({
+    queryKey: mcpGatewayQueryKey(scope, "servers", "tools", serverId, "all"),
+    queryFn: () => collect(client.servers.tools(serverId).list({ sort: "name", pageSize: PAGE_SIZE })),
   });
 }
 
@@ -50,7 +50,7 @@ export function useSelectableTools(servers: readonly Server[]): SelectableTools 
   const results = useQueries({
     queries: approved.map((server) => ({
       queryKey: mcpGatewayQueryKey(scope, "servers", "tools", server.id, "all"),
-      queryFn: () => collect(client.servers.tools(server.id).list({ pageSize: PAGE_SIZE })),
+      queryFn: () => collect(client.servers.tools(server.id).list({ sort: "name", pageSize: PAGE_SIZE })),
     })),
   });
   return {

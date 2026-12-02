@@ -13,6 +13,7 @@ export const serversAttributesSchema = z.strictObject({
   status: z.enum(serverStatuses),
   discoveryNextStep: z.enum(discoveryNextSteps).nullable(),
   discoveredAt: z.iso.datetime({ offset: true }).nullable(),
+  statusReason: z.string().max(500).nullable(),
   template: z.strictObject({ id: z.string(), version: z.int().positive() }).nullable(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),

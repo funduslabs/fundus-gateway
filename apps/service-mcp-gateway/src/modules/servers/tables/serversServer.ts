@@ -42,6 +42,8 @@ export const serversServer = mcpGatewaySchema.table(
     credentialUpdatedAt: timestamp("credential_updated_at", { withTimezone: true }),
     /** `discovery_pending` until its tools are discovered, then `pending_approval`, `approved`, `rejected` or `blocked`. */
     status: text("status").notNull(),
+    /** Why the server was last blocked or unblocked; `null` without a reason or once the status changed otherwise. */
+    statusReason: text("status_reason"),
     /** What lets a pending discovery run, while the status is `discovery_pending`. */
     discoveryNextStep: text("discovery_next_step"),
     /** When the tools were last discovered. */

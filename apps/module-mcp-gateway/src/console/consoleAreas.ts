@@ -21,6 +21,7 @@ export const consoleAreas = {
   catalog: { id: "catalog", path: "/catalog" },
   connections: { id: "connections", path: "/connections" },
   servers: { id: "servers", path: "/servers", permission: permissions.manageServers },
+  approvals: { id: "approvals", path: "/approvals", permission: permissions.approveServers },
   virtualServers: { id: "virtual-servers", path: "/virtual-servers", permission: permissions.manageServers },
   access: { id: "access", path: "/access", permission: permissions.manageServers },
   audit: { id: "audit", path: "/audit", permission: permissions.readAudit },

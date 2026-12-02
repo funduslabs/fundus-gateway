@@ -33,6 +33,10 @@ export class E2eWorld extends World {
   /** The consent the browser was sent to. */
   authorizationId?: string;
   lastResponse?: HttpResponse;
+  /** The server registered in the scenario, its prefix and its tool's re-approval. */
+  serverId?: string;
+  serverPrefix?: string;
+  approvalId?: string;
 
   /** The Protected Resource Metadata URL of the MCP URL (RFC 9728 §3.1). */
   resourceMetadataUrlOf(): string {

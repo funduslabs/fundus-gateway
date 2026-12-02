@@ -19,6 +19,11 @@ export interface ConsolePageProps {
   readonly breadcrumb?: ReactNode;
   /** The page's content. */
   readonly children?: ReactNode;
+  /**
+   * Opens the page to anyone holding one of these permissions instead of
+   * the area's, e.g. a server's page also to approvers, who block it.
+   */
+  readonly anyPermission?: readonly string[];
 }
 
 /**
@@ -36,9 +41,11 @@ export function ConsolePage({
   actions,
   breadcrumb,
   children,
+  anyPermission,
 }: ConsolePageProps) {
   const { i18n, permissions } = usePlatform();
-  const allowed = area.permission === undefined || permissions.has(area.permission);
+  const required = anyPermission ?? (area.permission === undefined ? [] : [area.permission]);
+  const allowed = required.length === 0 || required.some((permission) => permissions.has(permission));
   const ownTitle = i18n.t(`pages.${textKey}.title`);
   const ownDescription = i18n.t(`pages.${textKey}.description`);
   if (!allowed) {

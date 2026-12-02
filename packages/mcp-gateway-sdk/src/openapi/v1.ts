@@ -1312,6 +1312,8 @@ export interface components {
       readonly discoveryNextStep: "connect_account" | "configure_credentials" | null;
       /** @description When the tools were last discovered. */
       readonly discoveredAt: components["schemas"]["Timestamp"] | null;
+      /** @description Why the server was blocked or unblocked, as the approver gave it with the status change; `null` without a reason, and again once the status changes otherwise. */
+      readonly statusReason: string | null;
       /** @description The catalog template and its version the server was registered from; `null` without one. */
       readonly template: {
         id: string;
@@ -1357,6 +1359,8 @@ export interface components {
                * @enum {string}
                */
               status: "approved" | "blocked";
+              /** @description Why; kept as the server's `statusReason`. Never part of the event, which carries no free text. */
+              reason?: string;
             };
       };
     };

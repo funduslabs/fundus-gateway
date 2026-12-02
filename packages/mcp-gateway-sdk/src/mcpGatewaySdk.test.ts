@@ -415,6 +415,7 @@ describe("servers", () => {
       credentialMode: "none",
       status: "pending_approval",
       discoveryNextStep: null,
+      statusReason: null,
       discoveredAt: "2026-12-02T08:00:00.000Z",
       template: null,
       createdAt: "2026-12-02T08:00:00.000Z",
@@ -492,24 +493,27 @@ describe("servers", () => {
     expect([error.code, error.status]).toEqual(["internal", 502]);
   });
 
-  it("blocks a server with the status alone", async () => {
+  it("blocks a server with the status alone and a reason", async () => {
     gateway.answer(SERVER, () => ({
       status: 200,
       body: {
-        data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, status: "blocked" } },
+        data: {
+          ...SERVER_RESOURCE,
+          attributes: { ...SERVER_RESOURCE.attributes, status: "blocked", statusReason: "Leaked token." },
+        },
       },
       headers: { etag: '"v2"' },
     }));
 
     const server = await serversClient().servers.update(
       SERVER_ID,
-      { status: "blocked" },
+      { status: "blocked", reason: "Leaked token." },
       { ifMatch: '"v1"' },
     );
 
-    expect(server.status).toBe("blocked");
+    expect([server.status, server.statusReason]).toEqual(["blocked", "Leaked token."]);
     expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
-      data: { type: "servers", id: SERVER_ID, attributes: { status: "blocked" } },
+      data: { type: "servers", id: SERVER_ID, attributes: { status: "blocked", reason: "Leaked token." } },
     });
   });
 
@@ -517,7 +521,9 @@ describe("servers", () => {
     // @ts-expect-error The status is changed on its own.
     const mixed: ServerChanges = { status: "blocked", name: "Jira" };
     const alone: ServerChanges = { status: "blocked" };
-    expect([mixed, alone]).toHaveLength(2);
+    // @ts-expect-error A reason belongs to a status change.
+    const reasonOnly: ServerChanges = { name: "Jira", reason: "Renamed." };
+    expect([mixed, alone, reasonOnly]).toHaveLength(3);
   });
 
   it("refuses a server whose status it does not know", async () => {

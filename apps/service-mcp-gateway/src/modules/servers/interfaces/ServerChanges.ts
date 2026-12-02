@@ -7,6 +7,8 @@ export interface ServerChanges {
   readonly url?: string;
   readonly owner?: ServerOwner;
   readonly status?: string;
+  /** Why the status was set; `null` (the default with a status) clears it. */
+  readonly statusReason?: string | null;
   readonly discoveryNextStep?: string | null;
   readonly discoveredAt?: Date | null;
 }
