@@ -135,12 +135,12 @@ export const atlassianRovoTemplate = {
       de: "Findet weitere Jira- und Confluence-Tools, die die Dispatcher ausführen.",
     },
     executeRead: {
-      en: "Dispatcher: runs any further reading tool the connected account's scopes allow.",
-      de: "Dispatcher: führt jedes weitere lesende Tool aus, das die Scopes des verbundenen Kontos erlauben.",
+      en: "Dispatcher: runs further tools of the read risk tier.",
+      de: "Dispatcher: führt weitere Tools der lesenden Risikostufe aus.",
     },
     executeWrite: {
-      en: "Dispatcher: runs any further changing tool the connected account's scopes allow.",
-      de: "Dispatcher: führt jedes weitere ändernde Tool aus, das die Scopes des verbundenen Kontos erlauben.",
+      en: "Dispatcher: runs further tools of the write risk tier.",
+      de: "Dispatcher: führt weitere Tools der schreibenden Risikostufe aus.",
     },
     executeDestructive: {
       en: "Dispatcher: runs further tools of the destructive risk tier, such as deleting.",

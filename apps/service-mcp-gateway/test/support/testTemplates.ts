@@ -1,5 +1,3 @@
-import { atlassianRovoTemplate } from "../../src/modules/templates/data/atlassianRovoTemplate.ts";
-
 /** The port variable of every test template, which points it at a stub MCP server on loopback. */
 const stubUrl = {
   pattern: "http://127.0.0.1:{port}/mcp",
@@ -16,10 +14,11 @@ const stubUrl = {
 /**
  * The catalog templates of the test runs, written as files into the
  * configuration's `templates.files` (ADR 0010 §3): templates for the stub
- * MCP server on loopback, whose port is their URL variable. `stub-rovo` is
- * the shipped `atlassian-rovo` with only its id, vendor, name and URL
- * changed, so the features check its credential mode (the `401` that
- * leads to `connect_account`) and that its tool names resolve.
+ * MCP server on loopback, whose port is their URL variable. `stub-rovo`
+ * repeats the credential mode, OAuth setup and recommendations of the
+ * shipped `atlassian-rovo` (features/flows/atlassianRovoTemplate.feature
+ * asserts both), so the features check the `401` that leads to
+ * `connect_account` and that the vendor's tool names resolve.
  */
 export const testTemplates: readonly Record<string, unknown>[] = [
   {
@@ -76,5 +75,53 @@ export const testTemplates: readonly Record<string, unknown>[] = [
     suggestedPrefix: "sso",
     recommendedPermissions: [],
   },
-  { ...atlassianRovoTemplate, id: "stub-rovo", vendor: "Stub Labs", name: "Stub Rovo", url: stubUrl },
+  {
+    id: "stub-rovo",
+    version: 1,
+    vendor: "Stub Labs",
+    name: "Stub Rovo",
+    description: {
+      en: "A stub of the Atlassian Rovo MCP Server.",
+      de: "Ein Stub des Atlassian Rovo MCP Servers.",
+    },
+    checkedAt: "2026-12-02",
+    transport: "streamable_http",
+    url: stubUrl,
+    credentialMode: "oauth_per_person",
+    oauth: {
+      authorizationServer: { discovery: "protected_resource_metadata" },
+      clientRegistration: "dynamic",
+      scopes: ["offline_access", "read:jira:agent-interface"],
+    },
+    suggestedPrefix: "atlassian",
+    recommendedPermissions: [
+      {
+        id: "read",
+        audience: "everyone",
+        tools: [
+          "atlassianUserInfo",
+          "getAccessibleAtlassianResources",
+          "getJiraIssue",
+          "listJiraIssueComments",
+          "searchJiraIssuesUsingJql",
+          "getConfluenceContent",
+          "searchConfluence",
+        ],
+        description: { en: "Read.", de: "Lesen." },
+      },
+      {
+        id: "write",
+        audience: "selected_teams",
+        tools: [
+          "createJiraIssue",
+          "editJiraIssue",
+          "transitionJiraIssue",
+          "addOrEditJiraIssueComment",
+          "createConfluenceContent",
+          "updateConfluenceContent",
+        ],
+        description: { en: "Write.", de: "Schreiben." },
+      },
+    ],
+  },
 ];
