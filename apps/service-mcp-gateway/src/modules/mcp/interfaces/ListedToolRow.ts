@@ -1,14 +1,15 @@
 /**
  * A selected tool of a virtual server that `tools/list` may list: still
  * stored with the server it was selected from, the tool `approved` and
- * its server `approved` (ADR 0012 §4, ADR 0013 §2). Its definition is
- * read only for the page that lists it.
+ * its server `approved` (ADR 0012 §4, ADR 0013 §2).
  */
 export interface ListedToolRow {
   /** `tol_…`. */
   readonly toolId: string;
   /** The name clients of the virtual server see. */
   readonly exposedName: string;
+  /** The pinned definition, read only for the tools of a page; `null` otherwise. */
+  readonly definition: Record<string, unknown> | null;
   /** Bytes of the pinned definition as JSON, to fill a page. */
   readonly definitionBytes: number;
   /** The tool's server. */

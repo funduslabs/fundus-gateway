@@ -67,13 +67,6 @@ Given(
 );
 
 Given(
-  "the MCP server {string} now lists the tools {string} described as {string}",
-  function (this: GatewayWorld, name: string, tools: string, description: string) {
-    requireMcpServer(this, name).setTools(stubToolsOf(tools, description));
-  },
-);
-
-Given(
   "the MCP server {string} now lists the tools {string} and the tool:",
   function (this: GatewayWorld, name: string, tools: string, definition: string) {
     requireMcpServer(this, name).setTools([

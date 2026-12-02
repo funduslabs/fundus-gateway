@@ -143,7 +143,7 @@ Feature: List the tools of a virtual server
     Then the response status is 200
     And the MCP result lists the tools "jira__search, wiki__read"
 
-  Scenario: A long list comes in pages of at most 1 MiB
+  Scenario: A long list comes in pages of at most 1 MiB, each ending with a tool it lists
     Given an MCP server "docs" with the tools "t1, t2, t3, t4, t5" each described in 300000 bytes
     And "alice" registered the MCP server "docs" as "docsServer"
     And "alice" calls GET "/v1/servers/{docsServer}/tools?sort=name" on "mcp-gateway"
@@ -157,7 +157,12 @@ Feature: List the tools of a virtual server
       { "data": { "type": "virtual-servers", "attributes": { "name": "Docs", "slug": "docs",
         "tools": [ { "toolId": "{t1}" }, { "toolId": "{t2}" }, { "toolId": "{t3}" }, { "toolId": "{t4}" }, { "toolId": "{t5}" } ] } } }
       """
-    And the relationship "mcp_gateway/server:{docsServer}#observed@user:*" exists
+    And "alice" granted the permission "docsGrant" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{docsServer}" } } } } }
+      """
     When "bob" sends the MCP request "tools/list" to "/mcp/docs" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
@@ -166,6 +171,19 @@ Feature: List the tools of a virtual server
     When "bob" sends the MCP request "tools/list" with the cursor "{page2}" to "/mcp/docs" on "mcp-gateway"
     Then the response status is 200
     And the MCP result lists the tools "docs__t4, docs__t5"
+    And the response has no value "/result/nextCursor"
+    Given "carol" is a user of "acme"
+    And "carol" holds the permission "mcp_gateway.use"
+    And the relationship "mcp_gateway/tool:{t1}#grantee@user:{carol}" exists
+    And the relationship "mcp_gateway/tool:{t2}#grantee@user:{carol}" exists
+    And the relationship "mcp_gateway/tool:{t4}#grantee@user:{carol}" exists
+    And the relationship "mcp_gateway/tool:{t5}#grantee@user:{carol}" exists
+    When "carol" sends the MCP request "tools/list" to "/mcp/docs" on "mcp-gateway"
+    Then the MCP result lists the tools "docs__t1, docs__t2, docs__t4"
+    And the response value "/result/nextCursor" is "eyJhZnRlciI6ImRvY3NfX3Q0In0"
+    And I remember the response value "/result/nextCursor" as "carolPage2"
+    When "carol" sends the MCP request "tools/list" with the cursor "{carolPage2}" to "/mcp/docs" on "mcp-gateway"
+    Then the MCP result lists the tools "docs__t5"
     And the response has no value "/result/nextCursor"
 
   Scenario Outline: A cursor the gateway never issued is refused

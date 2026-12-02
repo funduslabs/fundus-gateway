@@ -67,17 +67,21 @@ permission to the authorisation work (FUN-76), but ADR 0001 §3 and ADR
    catalog already shows to every person of the tenant.
 5. **Pages by size.** Tools are ordered by exposed name (code unit
    order). A page holds pinned definitions of at most 1 MiB
-   (`toolsPageBytes`), and at least one tool however large; the
-   definitions are read only for the page. When more tools follow,
-   `nextCursor` is an opaque Base64url token naming the last tool looked
-   at. It carries no secret: a made-up one only skips tools the caller
+   (`toolsPageBytes`, counted on the stored definitions, without the
+   envelope), and at least one tool however large, so the bound is soft
+   for a single definition above 1 MiB. The definitions are read only for
+   the page, in a second read that again requires the selection, both
+   approvals and a recent check, so nothing that stopped qualifying since
+   the first read is sent. When more tools follow, `nextCursor` is an
+   opaque Base64url token naming the page's last tool, one the caller is
+   admitted to, never a withheld one. It carries no secret: a made-up one only skips tools the caller
    may see. A cursor the gateway could not have written is a `200`
    JSON-RPC error `-32602` with `reason` `invalid_cursor`, as the
    protocol advises.
 6. **Cache hints.** The result is `cacheScope: "private"` (filtered per
    caller, ADR 0002 §4.5). Its `ttlMs` is at most 60 seconds, at most the
    check interval and at most the time the last successful check of each
-   listed tool's server still vouches for it, so a client never keeps a
+   listed tool's server still vouches for it, measured in the second read, so a client never keeps a
    tool past the moment the gateway would withhold it.
 7. **Latency per upstream.** Every list a definition check fetches is
    timed into the histogram `mcp_gateway.upstream.duration` (seconds) of

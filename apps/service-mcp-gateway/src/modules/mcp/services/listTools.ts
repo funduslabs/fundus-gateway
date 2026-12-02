@@ -5,7 +5,6 @@ import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { discoveryTtlMs, metaKeys, toolsPageBytes } from "../mcpConstants.ts";
 import { findListedTools } from "../repositories/findListedTools.ts";
-import { findPinnedDefinitions } from "../repositories/findPinnedDefinitions.ts";
 import { admittedToolsOf } from "./admittedToolsOf.ts";
 import { toolsCursorOf, toolsCursorPosition } from "./toolsCursor.ts";
 
@@ -33,8 +32,9 @@ const INVALID_CURSOR: { readonly error: JsonRpcErrorObject } = {
  * left out and the server is named in
  * `_meta["io.github.funduslabs/unavailableServers"]`, so one server that
  * does not answer never fails the list. Pages hold at most
- * `toolsPageBytes` of definitions, by exposed name; the cursor names the
- * last tool looked at. The list is `private`, and its `ttlMs` ends no
+ * `toolsPageBytes` of definitions, and at least one tool, by exposed
+ * name; the cursor names the page's last tool. The page is read again
+ * before it is sent, so nothing that stopped qualifying meanwhile is. The list is `private`, and its `ttlMs` ends no
  * later than the check interval or the time its servers still vouch for
  * the listed tools (§4.5).
  */
@@ -63,34 +63,39 @@ export async function listTools(
   );
   const page: ListedToolRow[] = [];
   let bytes = 0;
-  let nextCursor: string | undefined;
-  for (const [index, row] of remaining.entries()) {
+  let more = false;
+  for (const row of remaining) {
     if (!admitted.has(row.toolId)) continue;
     if (page.length > 0 && bytes + row.definitionBytes > toolsPageBytes) {
-      nextCursor = toolsCursorOf(remaining[index - 1]?.exposedName ?? row.exposedName);
+      more = true;
       break;
     }
     page.push(row);
     bytes += row.definitionBytes;
   }
-  const definitions = await withTenantTransaction(context, (transaction) =>
-    findPinnedDefinitions(
-      transaction,
-      page.map((row) => row.toolId),
-    ),
+  // Read again for the page: a tool deselected, changed, of a server blocked or no longer
+  // checked in time since the first read is withheld, and its time left counts from now.
+  const listed = await withTenantTransaction(context, (transaction) =>
+    findListedTools(transaction, {
+      virtualServerId: context.virtualServer.id,
+      staleAfterMs: 2 * intervalMs,
+      toolIds: page.map((row) => row.toolId),
+      definitions: true,
+    }),
   );
   const tools: Record<string, unknown>[] = [];
   let ttlMs = Math.min(discoveryTtlMs, intervalMs);
-  for (const row of page) {
-    // A tool changed between the two reads is withheld like any changed tool.
-    const definition = definitions.get(row.toolId);
-    if (definition === undefined) continue;
+  for (const row of listed.toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1))) {
+    if (row.definition === null || row.servingForMs === 0) continue;
     const tool = Object.fromEntries(
-      Object.entries(definition).filter(([member]) => !CACHE_HINTS.includes(member)),
+      Object.entries(row.definition).filter(([member]) => !CACHE_HINTS.includes(member)),
     );
     tools.push({ ...tool, name: row.exposedName });
     ttlMs = Math.min(ttlMs, row.servingForMs);
   }
+  // The last tool of the planned page, which the caller is admitted to, never a withheld one.
+  const last = page.at(-1);
+  const nextCursor = more && last !== undefined ? toolsCursorOf(last.exposedName) : undefined;
   return {
     result: {
       resultType: "complete",
