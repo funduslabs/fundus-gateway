@@ -1,0 +1,220 @@
+# The open-source bundle (ADR G-0011 §2.3, ADR 0007): the image
+# fundus-platform of fundusstack and two replicas of fundus-mcp-gateway,
+# with PostgreSQL, SpiceDB, Valkey and Mailpit. Built on the platform's
+# compose setup (fundusstack deploy/compose). See README.md; secrets come
+# from `.env` (`./generate-env.sh`).
+name: fundus-mcp-gateway
+
+services:
+  # One database `fundus` for the bundle: the platform and the gateway each
+  # get their own schema and two roles in it (ADR G-0011 §2.5). SpiceDB has
+  # its own database `spicedb`. postgres/init/ creates the databases and
+  # roles on the first start (an empty volume).
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./generate-env.sh first}
+      POSTGRES_DB: fundus
+      PLATFORM_DATABASE_OWNER_PASSWORD: ${PLATFORM_DATABASE_OWNER_PASSWORD:?run ./generate-env.sh first}
+      PLATFORM_DATABASE_APP_PASSWORD: ${PLATFORM_DATABASE_APP_PASSWORD:?run ./generate-env.sh first}
+      SPICEDB_DATABASE_PASSWORD: ${SPICEDB_DATABASE_PASSWORD:?run ./generate-env.sh first}
+      MCP_GATEWAY_DATABASE_OWNER_PASSWORD: ${MCP_GATEWAY_DATABASE_OWNER_PASSWORD:?run ./generate-env.sh first}
+      MCP_GATEWAY_DATABASE_APP_PASSWORD: ${MCP_GATEWAY_DATABASE_APP_PASSWORD:?run ./generate-env.sh first}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: during postgres/init/ the image runs a temporary server on
+      # its socket only, which must not count as ready.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres", "--dbname=fundus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [platform, database]
+
+  spicedb-migrate:
+    image: authzed/spicedb:v1.57.1
+    command: ["datastore", "migrate", "head", "--skip-release-check"]
+    environment:
+      SPICEDB_DATASTORE_ENGINE: postgres
+      SPICEDB_DATASTORE_CONN_URI: postgres://spicedb:${SPICEDB_DATABASE_PASSWORD}@postgres:5432/spicedb?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
+    networks: [platform]
+
+  # Relationships are stored in PostgreSQL. The platform writes its schema,
+  # with the gateway's fragment from its manifest, itself.
+  spicedb:
+    image: authzed/spicedb:v1.57.1
+    command: ["serve", "--http-enabled", "--skip-release-check", "--telemetry-endpoint="]
+    environment:
+      SPICEDB_GRPC_PRESHARED_KEY: ${SPICEDB_PRESHARED_KEY:?run ./generate-env.sh first}
+      SPICEDB_DATASTORE_ENGINE: postgres
+      SPICEDB_DATASTORE_CONN_URI: postgres://spicedb:${SPICEDB_DATABASE_PASSWORD}@postgres:5432/spicedb?sslmode=disable
+    depends_on:
+      spicedb-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: [platform]
+
+  # The platform's realtime fan-out between its replicas (pub/sub only).
+  valkey:
+    image: valkey/valkey:9.2.1-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [platform]
+
+  # Catches every mail (sign-in codes, invitations): http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+    networks: [platform]
+
+  # The published platform image (ADR 0017 of fundusstack); private on
+  # ghcr.io until the move to public registries (ADR G-0015): `docker login
+  # ghcr.io` first. The replicas share PostgreSQL, SpiceDB and Valkey and
+  # migrate once under an advisory lock.
+  platform:
+    image: ghcr.io/funduslabs/fundus-platform:0.2.1
+    deploy:
+      replicas: ${PLATFORM_REPLICAS:-2}
+    environment:
+      FUNDUS_BASE_URL: http://fundus.localhost:${FUNDUS_PORT:-3000}
+      PLATFORM_DATABASE_URL: postgres://platform_app:${PLATFORM_DATABASE_APP_PASSWORD}@postgres:5432/fundus
+      PLATFORM_DATABASE_OWNER_URL: postgres://platform_owner:${PLATFORM_DATABASE_OWNER_PASSWORD}@postgres:5432/fundus
+      SPICEDB_PRESHARED_KEY: ${SPICEDB_PRESHARED_KEY}
+      PLATFORM_MFA_ENCRYPTION_KEY: ${PLATFORM_MFA_ENCRYPTION_KEY:?run ./generate-env.sh first}
+      PLATFORM_WEBHOOK_ENCRYPTION_KEY: ${PLATFORM_WEBHOOK_ENCRYPTION_KEY:?run ./generate-env.sh first}
+      PLATFORM_SIGNING_KEY_ENCRYPTION_KEY: ${PLATFORM_SIGNING_KEY_ENCRYPTION_KEY:?run ./generate-env.sh first}
+      # The gateway's client credentials (platform.products in fundus.config.yaml).
+      MCP_GATEWAY_PLATFORM_SECRET: ${MCP_GATEWAY_PLATFORM_SECRET:?run ./generate-env.sh first}
+    volumes:
+      - ./fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      spicedb:
+        condition: service_started
+      valkey:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+    networks: [platform, fundus]
+
+  # The one entry point, http://fundus.localhost:3000: spreads requests over
+  # the platform replicas. Inside the bundle it answers to the same name
+  # (network alias), so the gateway reaches the platform's JWKS and API on
+  # its base host (the platform serves them there only). Its fixed address
+  # is the trusted proxy in fundus.config.yaml.
+  proxy:
+    image: caddy:2.11.9-alpine
+    ports:
+      - "127.0.0.1:${FUNDUS_PORT:-3000}:3000"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - platform
+    restart: unless-stopped
+    networks:
+      fundus:
+        ipv4_address: 10.89.251.10
+        aliases: [fundus.localhost]
+
+  # The gateway's own Valkey: `Idempotency-Key` records shared by its
+  # replicas. Password-protected and in the network `gateway` only, never
+  # the platform's (which has no password).
+  mcp-gateway-valkey:
+    image: valkey/valkey:9.2.1-alpine
+    environment:
+      REDISCLI_AUTH: ${MCP_GATEWAY_VALKEY_PASSWORD:?run ./generate-env.sh first}
+    command:
+      [
+        "sh",
+        "-c",
+        'exec valkey-server --requirepass "$$REDISCLI_AUTH" --save "" --appendonly yes --appendfsync everysec',
+      ]
+    volumes:
+      - mcp-gateway-valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [gateway]
+
+  # The gateway: its API, the MCP proxy and the console module in one image
+  # (ADR G-0011 §2.1). Stateless: the replicas share PostgreSQL and Valkey,
+  # and migrate once under an advisory lock when they start together.
+  # `docker compose up --build` builds the image from this checkout (needs
+  # NODE_AUTH_TOKEN, README: Start). To run a published one, set
+  # FUNDUS_MCP_GATEWAY_IMAGE, then `docker compose pull mcp-gateway` and
+  # `docker compose up -d --no-build`.
+  mcp-gateway:
+    image: ${FUNDUS_MCP_GATEWAY_IMAGE:-fundus-mcp-gateway:dev}
+    build:
+      context: ..
+      dockerfile: apps/service-mcp-gateway/Dockerfile
+      secrets: [npm_token]
+    deploy:
+      replicas: ${MCP_GATEWAY_REPLICAS:-2}
+    environment:
+      FUNDUS_BASE_URL: http://fundus.localhost:${FUNDUS_PORT:-3000}
+      MCP_GATEWAY_PLATFORM_SECRET: ${MCP_GATEWAY_PLATFORM_SECRET}
+      MCP_GATEWAY_DATABASE_URL: postgres://mcp_gateway_app:${MCP_GATEWAY_DATABASE_APP_PASSWORD}@postgres:5432/fundus
+      MCP_GATEWAY_DATABASE_OWNER_URL: postgres://mcp_gateway_owner:${MCP_GATEWAY_DATABASE_OWNER_PASSWORD}@postgres:5432/fundus
+      MCP_GATEWAY_VALKEY_URL: redis://:${MCP_GATEWAY_VALKEY_PASSWORD}@mcp-gateway-valkey:6379
+    volumes:
+      - ./fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+    # Nothing in the container writes to disk.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mcp-gateway-valkey:
+        condition: service_healthy
+      proxy:
+        condition: service_started
+    restart: unless-stopped
+    networks: [fundus, database, gateway]
+
+# Four networks, so that each container sees only what it needs: `fundus`
+# (the proxy, the platform and the gateway), `database` (PostgreSQL and the
+# gateway), `gateway` (the gateway and its Valkey) and `platform`
+# (everything the platform uses; the gateway never joins it: Mailpit holds
+# sign-in codes, the platform's Valkey has no password).
+networks:
+  fundus:
+    ipam:
+      config:
+        - subnet: 10.89.251.0/24
+          # Containers get addresses from the upper half only, so the
+          # proxy's fixed address stays free.
+          ip_range: 10.89.251.128/25
+  database:
+  gateway:
+  platform:
+
+# The token that installs the @funduslabs packages while building the
+# gateway image (ADR G-0015 §3); never part of the image.
+secrets:
+  npm_token:
+    environment: NODE_AUTH_TOKEN
+
+volumes:
+  postgres-data:
+  mcp-gateway-valkey-data:

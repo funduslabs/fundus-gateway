@@ -128,15 +128,15 @@ audiences in the contracts package):
 
 ## Architecture (proposed)
 
-| Path                             | What                                                                                          |
-| -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `apps/module-mcp-gateway`        | Console: overview, catalog, servers, access, audit, my connections (Module Federation remote) |
-| `apps/service-mcp-gateway`       | API and MCP proxy in one service, shipped together with the module as one image               |
-| `packages/mcp-gateway-contracts` | `@funduslabs/mcp-gateway-contracts`: manifest, events, ID prefixes, SpiceDB fragment, slots   |
-| `packages/mcp-gateway-sdk`       | `@funduslabs/mcp-gateway-sdk`, API client                                                     |
-| `packages/mcp-gateway-upstream`  | Internal: client for upstream MCP servers and the stub MCP server for tests (ADR 0005)        |
-| `deploy/`                        | Open-source bundle: platform images plus the gateway image                                    |
-| `bench/proxy-latency`            | Throwaway latency benchmark of the call path (spike FUN-47), outside the workspace packages   |
+| Path                             | What                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `apps/module-mcp-gateway`        | Console: overview, catalog, servers, access, audit, my connections (Module Federation remote)  |
+| `apps/service-mcp-gateway`       | API and MCP proxy in one service, shipped together with the module as one image                |
+| `packages/mcp-gateway-contracts` | `@funduslabs/mcp-gateway-contracts`: manifest, events, ID prefixes, SpiceDB fragment, slots    |
+| `packages/mcp-gateway-sdk`       | `@funduslabs/mcp-gateway-sdk`, API client                                                      |
+| `packages/mcp-gateway-upstream`  | Internal: client for upstream MCP servers and the stub MCP server for tests (ADR 0005)         |
+| `deploy/`                        | Open-source bundle: the platform image and two gateway replicas ([README](./deploy/README.md)) |
+| `bench/proxy-latency`            | Throwaway latency benchmark of the call path (spike FUN-47), outside the workspace packages    |
 
 The console is a remote of the platform host: the platform loads it below
 `/mcp-gateway` for users with `mcp_gateway.use` and draws its navigation
@@ -169,6 +169,12 @@ only the platform's product JWT; its layout, configuration and tests:
 API resources, paths and permissions per operation: [docs/api.md](./docs/api.md).
 Decisions: [docs/decisions/](./docs/decisions/README.md).
 
+The service and the console ship as one image,
+`ghcr.io/funduslabs/fundus-mcp-gateway` (`apps/service-mcp-gateway/Dockerfile`);
+[`deploy/`](./deploy/README.md) runs it with the platform, PostgreSQL,
+SpiceDB, Valkey and Mailpit
+([ADR 0007](./docs/decisions/0007-gateway-image-and-open-source-bundle.md)).
+
 ## Development
 
 Requires Node.js 22.18+ (see `.nvmrc`) and pnpm 10.
@@ -199,7 +205,9 @@ the ones of `fundusstack`: every change adds a changeset (`pnpm changeset`).
 On every push to `main`, `.github/workflows/release.yml` runs the CI checks,
 publishes every package whose version is not in the registry yet
 (`pnpm release`) and opens or updates the "Version packages" pull request.
-Merging it publishes the new versions. CI reads the `fundusstack` packages
+Merging it publishes the new versions, and a new version of
+`@funduslabs/service-mcp-gateway` (private, versioned by Changesets too)
+publishes the image `ghcr.io/funduslabs/fundus-mcp-gateway`. CI reads the `fundusstack` packages
 with the repository secret `PACKAGES_READ_TOKEN`; publishing uses
 `GITHUB_TOKEN`.
 
