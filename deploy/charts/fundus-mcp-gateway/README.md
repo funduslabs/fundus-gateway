@@ -351,7 +351,9 @@ call instead of creating the tenant itself (FUN-107; the script's header
 lists what it gets). CI runs the same (`.github/workflows/ci.yml`, job
 `chart`) with `deploy/first-run.sh`, a stub MCP server and a webhook
 receiver (`ci/first-run-fixtures.yaml`, image `deploy/e2e/stub/Dockerfile`,
-allowed plain HTTP by `ci/evaluation-values.yaml`):
+allowed plain HTTP by `ci/evaluation-values.yaml`). The first run needs a
+fresh install, so run it instead of the plain smoke test above, not after
+it:
 
 ```bash
 docker build -f deploy/e2e/stub/Dockerfile -t fundus-first-run-fixtures:ci .

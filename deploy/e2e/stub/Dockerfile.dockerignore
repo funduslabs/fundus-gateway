@@ -1,0 +1,7 @@
+# The build context of deploy/e2e/stub/Dockerfile (BuildKit reads this file
+# instead of the root .dockerignore, which leaves out deploy/): the stub,
+# the receiver and the upstream package's sources only.
+*
+!packages/mcp-gateway-upstream/src
+!deploy/e2e/stub
+**/*.test.ts

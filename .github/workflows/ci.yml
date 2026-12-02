@@ -226,13 +226,19 @@ jobs:
       - name: Smoke test
         run: |
           kubectl rollout status deployment/first-run-mcp-stub deployment/first-run-webhook-receiver --timeout 2m
-          kubectl port-forward service/first-run-webhook-receiver 4100:4100 > /dev/null 2>&1 &
+          kubectl port-forward service/first-run-webhook-receiver 4100:4100 > "$RUNNER_TEMP/receiver-forward.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/receiver-forward.pid"
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:4100/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:4100/health || { cat "$RUNNER_TEMP/receiver-forward.log"; exit 1; }
           export FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh"
           export MCP_SERVER_URL=http://first-run-mcp-stub:4000/mcp
           export WEBHOOK_URL=http://first-run-webhook-receiver:4100/webhook
           export WEBHOOK_INBOX_URL=http://127.0.0.1:4100/deliveries
           export FUNDUS_PSQL="kubectl exec -i fundus-fundus-platform-postgresql-0 -- psql -U postgres -d fundus"
           "$CHART/ci/smoke-test.sh" fundus
+          kill "$(cat "$RUNNER_TEMP/receiver-forward.pid")" || true
+      # The second smoke test, after the upgrade, finds the tenant of the
+      # first run and checks the challenge and every replica again.
       # The generated secrets are kept, so new replicas still reach
       # PostgreSQL with the passwords of its roles.
       - name: Upgrade to three replicas
