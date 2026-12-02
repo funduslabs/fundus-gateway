@@ -44,7 +44,8 @@ export function ToolPicker({ servers, unavailable, selected, onToggle }: ToolPic
       : tools.filter((tool) => matches(query, [tool.name, tool.title, tool.description, tool.exposedName]));
     return shown.length === 0 ? [] : [{ server, tools: shown }];
   });
-  const shownUnavailable = unavailable.filter((tool) => matches(query, [tool.name, tool.exposedName]));
+  // Always shown, whatever the search: they may have to be removed before saving.
+  const shownUnavailable = unavailable;
   return (
     <>
       <Field label={i18n.t("pages.virtualServers.form.toolSearch")}>

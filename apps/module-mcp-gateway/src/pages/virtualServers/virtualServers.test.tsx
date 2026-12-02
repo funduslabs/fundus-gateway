@@ -81,6 +81,9 @@ describe("virtual servers in the console", () => {
       },
     });
     fireEvent.change(await screen.findByLabelText(/^Name/u), { target: { value: "Support" } });
+    await screen.findByRole("group", { name: "Jira" });
+    // Found through its description; the search stays while its server is blocked.
+    fireEvent.change(screen.getByLabelText("Search tools"), { target: { value: "comments" } });
     fireEvent.click(
       within(await screen.findByRole("group", { name: "Jira" })).getByRole("checkbox", { name: "get_issue" }),
     );
@@ -98,6 +101,55 @@ describe("virtual servers in the console", () => {
 
     fireEvent.click(within(gone).getByRole("checkbox", { name: "get_issue" }));
     await waitFor(() => expect(screen.queryByRole("group", { name: "No longer available" })).toBeNull());
+  });
+
+  it("recovers a create whose answer was lost, also after other values were tried", async () => {
+    const gateway = fakeGateway();
+    let posts = 0;
+    const { test } = openConsole("/virtual-servers/new", {
+      permissions: [permissions.manageServers],
+      fetch: async (request) => {
+        const answer = await gateway(request);
+        // The first create is stored, but its answer never arrives.
+        if (request.method === "POST" && (posts += 1) === 1) return new Response(null, { status: 503 });
+        return answer;
+      },
+    });
+    const submit = (name: string) => {
+      fireEvent.change(screen.getByLabelText(/^Name/u), { target: { value: name } });
+      fireEvent.click(screen.getByRole("button", { name: "Create virtual server" }));
+    };
+    fireEvent.change(await screen.findByLabelText(/^URL name/u), { target: { value: "sales" } });
+
+    submit("Sales");
+    expect(await screen.findByText(/^Try again in a moment/u)).toBeDefined();
+    submit("Sales team");
+    expect(await screen.findByText("Another virtual server already uses this URL name.")).toBeDefined();
+    submit("Sales");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sales" })).toBeDefined();
+    const keys = test.requests
+      .filter((request) => request.method === "POST")
+      .map((request) => request.headers.get("idempotency-key"));
+    expect(keys[2]).toBe(keys[0]);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it("shows a tool's status as unknown when the definitions cannot be read", async () => {
+    const gateway = fakeGateway();
+    openConsole(`/virtual-servers/${fixtureId("vsr", 2)}`, {
+      permissions: [permissions.manageServers],
+      fetch: (request) =>
+        new URL(request.url).pathname.endsWith("/tools")
+          ? new Response(null, { status: 503 })
+          : gateway(request),
+    });
+
+    expect(await screen.findByText("The status of the tools cannot be checked")).toBeDefined();
+    const tools = screen.getByRole("table", { name: "Tools of the virtual server" });
+    expect(await within(tools).findByText("Status unknown")).toBeDefined();
+    expect(within(tools).queryByText("Available")).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
 
   it("says when the URL name is taken", async () => {

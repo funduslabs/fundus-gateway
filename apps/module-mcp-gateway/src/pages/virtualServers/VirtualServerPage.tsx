@@ -97,8 +97,11 @@ function VirtualServerActions({ virtualServerId }: { readonly virtualServerId: s
 function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: string }) {
   const { i18n } = usePlatform();
   const virtualServer = useVirtualServer(virtualServerId);
-  if (virtualServer.isPending) return <Spinner label={i18n.t(`${DETAIL}.loading`)} />;
-  if (virtualServer.isError) return <VirtualServerMissing error={virtualServer.error} />;
+  // A failed refetch keeps showing what was read; only a first read that fails replaces it.
+  if (virtualServer.data === undefined) {
+    if (virtualServer.isError) return <VirtualServerMissing error={virtualServer.error} />;
+    return <Spinner label={i18n.t(`${DETAIL}.loading`)} />;
+  }
   return (
     <>
       <ConnectSection virtualServer={virtualServer.data} />
@@ -143,6 +146,8 @@ interface ToolRow {
   readonly serverName: string;
   /** Why clients do not see it; `undefined` when it is available. */
   readonly unavailable: string | undefined;
+  /** Whether it could not be checked that the tool is served. */
+  readonly unknown: boolean;
 }
 
 function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
@@ -157,14 +162,37 @@ function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer
     tool,
     serverName: servers.data?.find((server) => server.id === tool.serverId)?.name ?? "",
     unavailable: unavailabilityOf(tool, servers.data ?? [], i18n, toolStatus.get(tool.toolId)),
+    // "Available" only once the definition's approval is confirmed too.
+    unknown: tool.available && !toolStatus.has(tool.toolId),
   }));
   const unavailableCount = rows.filter((row) => row.unavailable !== undefined).length;
+  const failed = servers.isError || selectable.isError;
   const columns = toolColumns(i18n);
   return (
     <PageSection
       title={i18n.t(`${DETAIL}.toolsTitle`)}
       description={i18n.t("pages.virtualServers.toolCount", { count: virtualServer.tools.length })}
     >
+      {failed ? (
+        <Alert
+          tone="warning"
+          role="alert"
+          title={i18n.t(`${DETAIL}.statusUnknownTitle`)}
+          actions={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void servers.refetch();
+                selectable.refetch();
+              }}
+            >
+              {i18n.t("pages.virtualServers.retry")}
+            </Button>
+          }
+        >
+          {i18n.t(`${DETAIL}.statusUnknownDescription`)}
+        </Alert>
+      ) : null}
       {unavailableCount === 0 ? null : (
         <Alert tone="warning" title={i18n.t(`${DETAIL}.unavailableTitle`, { count: unavailableCount })}>
           {i18n.t(`${DETAIL}.unavailableDescription`)}
@@ -317,10 +345,12 @@ function toolColumns(i18n: PlatformI18n): DataTableColumn<ToolRow>[] {
       id: "status",
       header: i18n.t(`${DETAIL}.columnStatus`),
       cell: (row) =>
-        row.unavailable === undefined ? (
-          <StatusIndicator tone="success">{i18n.t("pages.virtualServers.status.available")}</StatusIndicator>
-        ) : (
+        row.unavailable !== undefined ? (
           <StatusIndicator tone="danger">{row.unavailable}</StatusIndicator>
+        ) : row.unknown ? (
+          <StatusIndicator tone="warning">{i18n.t("pages.virtualServers.status.unknown")}</StatusIndicator>
+        ) : (
+          <StatusIndicator tone="success">{i18n.t("pages.virtualServers.status.available")}</StatusIndicator>
         ),
     },
   ];

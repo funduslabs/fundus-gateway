@@ -34,6 +34,8 @@ export interface ServerTools {
 export interface SelectableTools {
   readonly isPending: boolean;
   readonly isError: boolean;
+  /** Reads the tools again. */
+  readonly refetch: () => void;
   /** The approved servers that have tools, each with its tools; complete only when nothing is pending. */
   readonly servers: readonly ServerTools[];
 }
@@ -54,6 +56,9 @@ export function useSelectableTools(servers: readonly Server[]): SelectableTools 
   return {
     isPending: results.some((result) => result.isPending),
     isError: results.some((result) => result.isError),
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
     servers: approved.flatMap((server, index) => {
       const tools = results[index]?.data ?? [];
       return tools.length === 0 ? [] : [{ server, tools }];

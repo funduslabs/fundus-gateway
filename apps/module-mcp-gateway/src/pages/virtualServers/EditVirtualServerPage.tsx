@@ -37,8 +37,11 @@ export function EditVirtualServerPage({ virtualServerId }: { readonly virtualSer
 function EditVirtualServer({ virtualServerId }: { readonly virtualServerId: string }) {
   const { i18n } = usePlatform();
   const virtualServer = useVirtualServer(virtualServerId);
-  if (virtualServer.isPending) return <Spinner label={i18n.t("pages.virtualServers.detail.loading")} />;
-  if (virtualServer.isError) return <VirtualServerMissing error={virtualServer.error} />;
+  // A failed refetch keeps the form and what was typed; only a first read that fails replaces it.
+  if (virtualServer.data === undefined) {
+    if (virtualServer.isError) return <VirtualServerMissing error={virtualServer.error} />;
+    return <Spinner label={i18n.t("pages.virtualServers.detail.loading")} />;
+  }
   return <ChangeVirtualServer key={virtualServer.data.id} virtualServer={virtualServer.data} />;
 }
 

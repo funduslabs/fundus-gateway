@@ -36,9 +36,10 @@ function CreateVirtualServer() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const path = useConsolePath();
-  // The last attempt: the same values are sent again with the same key, so a create whose answer
-  // was lost answers like the first time instead of `virtual_server_slug_taken`; other values get a new key.
-  const lastAttempt = useRef<{ readonly payload: string; readonly key: string } | undefined>(undefined);
+  // One key per set of values for the life of the form: values sent before are sent with the same
+  // key, so a create whose answer was lost answers like the first time instead of
+  // `virtual_server_slug_taken`, also after other values were tried in between.
+  const keys = useRef(new Map<string, string>());
   const create = useMutation({
     mutationFn: (values: VirtualServerFormValues) => {
       const creation = {
@@ -48,9 +49,9 @@ function CreateVirtualServer() {
         tools: values.toolIds.map((toolId) => ({ toolId })),
       };
       const payload = JSON.stringify(creation);
-      if (lastAttempt.current?.payload !== payload)
-        lastAttempt.current = { payload, key: crypto.randomUUID() };
-      return client.virtualServers.create(creation, { idempotencyKey: lastAttempt.current.key });
+      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
+      keys.current.set(payload, idempotencyKey);
+      return client.virtualServers.create(creation, { idempotencyKey });
     },
     onSuccess: async (virtualServer) => {
       queryClient.setQueryData(

@@ -66,7 +66,8 @@
         "server_blocked": "Server blocked",
         "tool_pending_approval": "Definition awaits approval",
         "tool_changed": "Changed definition awaits re-approval",
-        "tool_rejected": "Definition rejected"
+        "tool_rejected": "Definition rejected",
+        "unknown": "Status unknown"
       },
       "new": {
         "title": "New virtual server",
@@ -118,7 +119,9 @@
         "deleteConfirm": "Delete virtual server",
         "deleted": "{{name}} deleted",
         "copied": "MCP URL copied",
-        "copyFailed": "The MCP URL could not be copied. Select it and copy it yourself."
+        "copyFailed": "The MCP URL could not be copied. Select it and copy it yourself.",
+        "statusUnknownTitle": "The status of the tools cannot be checked",
+        "statusUnknownDescription": "Whether their definitions are approved could not be read, so the tools are not shown as available. Try again in a moment."
       },
       "form": {
         "detailsTitle": "Name and URL",

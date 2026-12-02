@@ -40,7 +40,8 @@ function toolIdsOf(attributes: Record<string, unknown>): string[] | undefined {
  * `fixtures`: `/v1/me`, the servers and their tools, and the virtual
  * servers, which it creates, changes and deletes in memory with the rules
  * of the service (unique slug, only tools of approved servers, unique
- * exposed names, `If-Match`). Anything else is answered by `gatewayFetch`.
+ * exposed names, `If-Match`, `Idempotency-Key` replays). Anything else is
+ * answered by `gatewayFetch`.
  */
 export function fakeGateway(
   fixtures: GatewayFixtures = gatewayFixtures,
@@ -50,6 +51,8 @@ export function fakeGateway(
   );
   const versions = new Map<string, number>();
   let created = 100;
+  // Answers of creates by `Idempotency-Key`, with the body they answered.
+  const replays = new Map<string, { readonly body: string; readonly answer: Response }>();
   const etagOf = (id: string) => `"${id}-${versions.get(id) ?? 1}"`;
   const versioned = (virtualServer: VirtualServer, status = 200) =>
     document({ data: resource("virtual-servers", virtualServer) }, status, {
@@ -80,6 +83,29 @@ export function fakeGateway(
       selection.push(entry);
     }
     return selection;
+  };
+
+  /** `POST /v1/virtual-servers` with the service's rules. */
+  const createVirtualServer = (document_: { data: { attributes: Record<string, unknown> } }): Response => {
+    const attributes = document_.data.attributes;
+    const slug = attributes["slug"] as string;
+    if ([...virtualServers.values()].some((virtualServer) => virtualServer.slug === slug))
+      return failure(409, "virtual_server_slug_taken", "/data/attributes/slug");
+    const tools = select(toolIdsOf(attributes) ?? [], []);
+    if (tools instanceof Response) return tools;
+    created += 1;
+    const now = new Date().toISOString();
+    const virtualServer: VirtualServer = {
+      id: fixtureId("vsr", created),
+      name: (attributes["name"] as string).trim(),
+      slug,
+      description: (attributes["description"] as string | undefined) ?? "",
+      tools,
+      createdAt: now,
+      updatedAt: now,
+    };
+    virtualServers.set(virtualServer.id, virtualServer);
+    return versioned(virtualServer, 201);
   };
 
   const fallback = gatewayFetch();
@@ -116,26 +142,16 @@ export function fakeGateway(
       );
     }
     if (method === "POST" && pathname === `${API}/virtual-servers`) {
-      const attributes = ((await request.json()) as { data: { attributes: Record<string, unknown> } }).data
-        .attributes;
-      const slug = attributes["slug"] as string;
-      if ([...virtualServers.values()].some((virtualServer) => virtualServer.slug === slug))
-        return failure(409, "virtual_server_slug_taken", "/data/attributes/slug");
-      const tools = select(toolIdsOf(attributes) ?? [], []);
-      if (tools instanceof Response) return tools;
-      created += 1;
-      const now = new Date().toISOString();
-      const virtualServer: VirtualServer = {
-        id: fixtureId("vsr", created),
-        name: (attributes["name"] as string).trim(),
-        slug,
-        description: (attributes["description"] as string | undefined) ?? "",
-        tools,
-        createdAt: now,
-        updatedAt: now,
-      };
-      virtualServers.set(virtualServer.id, virtualServer);
-      return versioned(virtualServer, 201);
+      const body = await request.text();
+      const key = request.headers.get("idempotency-key");
+      const replay = key === null ? undefined : replays.get(key);
+      if (replay !== undefined)
+        return replay.body === body ? replay.answer.clone() : failure(422, "idempotency_key_reused");
+      const answer = await createVirtualServer(
+        JSON.parse(body) as { data: { attributes: Record<string, unknown> } },
+      );
+      if (key !== null) replays.set(key, { body, answer: answer.clone() });
+      return answer;
     }
     const one = new RegExp(`^${API}/virtual-servers/([^/]+)$`, "u").exec(pathname);
     const virtualServer = one ? virtualServers.get(one[1]!) : undefined;
