@@ -146,7 +146,10 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
         if (!result.success) {
           throw upstreamError("upstream_protocol_error", "The upstream server's tool list is malformed.");
         }
-        for (const tool of result.data.tools) {
+        // The decoded tools as sent, not zod's copies: parsing drops an own `__proto__` member, and the
+        // pinned hash covers every member (ADR 0013 §1).
+        const listed = (outcome.result as { readonly tools: readonly UpstreamTool[] }).tools;
+        for (const tool of listed) {
           if (names.has(tool.name)) {
             throw upstreamError("upstream_protocol_error", "The upstream server lists a tool twice.");
           }

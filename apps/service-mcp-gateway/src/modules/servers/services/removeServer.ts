@@ -18,7 +18,7 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * `removeServer`: removes a server and its tools with `If-Match`. Needs
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
  * or not manageable by the caller is `404`. In one tenant transaction the
- * rows go, an open approval request is withdrawn (decided requests stay as
+ * rows go, the open approval requests of it and its tools are withdrawn (decided requests stay as
  * the record of who decided), `mcp_gateway.server_removed` is emitted and every relationship
  * of its tools and of the server is queued for deletion, grants and
  * states included, so nothing of it stays in SpiceDB.
@@ -44,6 +44,14 @@ export async function removeServer(
       actor: { type: caller.principal.type, id: caller.principal.id },
       reason: "The server was removed.",
     });
+    for (const tool of tools) {
+      await withdrawOpenApproval(transaction, {
+        subjectType: "tools",
+        subjectId: tool.id,
+        actor: { type: caller.principal.type, id: caller.principal.id },
+        reason: "The server was removed.",
+      });
+    }
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.server_removed`,

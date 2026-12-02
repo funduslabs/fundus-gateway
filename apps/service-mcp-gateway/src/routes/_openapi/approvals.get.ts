@@ -12,11 +12,39 @@ defineRouteMeta({
         schemas: {
           ApprovalActor: {
             type: "object",
-            description: "A principal of the platform that asked for an approval or decided it.",
+            description:
+              "A principal of the platform that asked for an approval, decided or withdrew it, or the gateway itself (`system`), which asks for the approval of a definition its check found.",
             required: ["type", "id"],
             properties: {
-              type: { type: "string", enum: ["user", "service_account"] },
-              id: { type: "string", description: "A user id (`usr_…`) or a service account id (`sac_…`)." },
+              type: { type: "string", enum: ["user", "service_account", "system"] },
+              id: {
+                type: "string",
+                description:
+                  "A user id (`usr_…`), a service account id (`sac_…`) or `fundus-mcp-gateway` for the gateway.",
+              },
+            },
+          },
+          ApprovalTool: {
+            type: "object",
+            description: "A tool an approval covers.",
+            required: ["id", "name", "exposedName"],
+            properties: {
+              id: { $ref: "#/components/schemas/Id" },
+              name: { type: "string" },
+              exposedName: { type: "string" },
+            },
+          },
+          ApprovalDefinition: {
+            type: "object",
+            description: "A tool definition as the server listed it, with its pinned hash (ADR 0013 §1).",
+            required: ["definition", "definitionHash"],
+            properties: {
+              definition: { type: "object", description: "Every member as the server listed it." },
+              definitionHash: {
+                type: "string",
+                pattern: "^[0-9a-f]{64}$",
+                description: "SHA-256 of the canonical JSON (RFC 8785) of the definition.",
+              },
             },
           },
           ApprovalsAttributes: {
@@ -38,14 +66,15 @@ defineRouteMeta({
             properties: {
               subjectType: {
                 type: "string",
-                enum: ["servers"],
-                description: "The type of the resource to approve; `relationships.subject` names it.",
+                enum: ["servers", "tools"],
+                description:
+                  "The type of the resource to approve; `relationships.subject` names it. `servers`: a server with the tools its discovery listed. `tools`: one tool whose definition was added or changed after its server was approved (ADR 0013 §3).",
               },
               status: {
                 type: "string",
                 enum: ["pending", "approved", "rejected", "withdrawn", "expired"],
                 description:
-                  "`pending` until an approver decides; `withdrawn` when what it asked to approve changed (a new URL) or was removed. Only a `pending` request can be decided.",
+                  "`pending` until an approver decides; `withdrawn` when what it asked to approve changed (a new URL, a newer tool definition) or was removed. Only a `pending` request can be decided.",
               },
               requester: { $ref: "#/components/schemas/ApprovalActor" },
               reason: { type: "string", description: "Why the approval was asked for." },
@@ -61,26 +90,57 @@ defineRouteMeta({
                 },
               },
               snapshot: {
-                type: "object",
-                description:
-                  "What is approved, as it was when the request was opened: the server's URL and credential mode and the tools its discovery listed. Approving covers exactly these tools.",
-                required: ["url", "credentialMode", "tools"],
-                properties: {
-                  url: { type: "string" },
-                  credentialMode: { type: "string" },
-                  tools: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      required: ["id", "name", "exposedName"],
-                      properties: {
-                        id: { $ref: "#/components/schemas/Id" },
-                        name: { type: "string" },
-                        exposedName: { type: "string" },
+                description: "What is approved, as it was when the request was opened.",
+                anyOf: [
+                  {
+                    type: "object",
+                    description:
+                      "A server's request: its URL and credential mode and the tools its discovery listed, each with its full definition and hash. Approving pins exactly these definitions; a tool whose listed definition differs by then stays unapproved.",
+                    required: ["url", "credentialMode", "tools"],
+                    properties: {
+                      url: { type: "string" },
+                      credentialMode: { type: "string" },
+                      tools: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          required: ["id", "name", "exposedName", "definition", "definitionHash"],
+                          properties: {
+                            id: { $ref: "#/components/schemas/Id" },
+                            name: { type: "string" },
+                            exposedName: { type: "string" },
+                            definition: {
+                              type: ["object", "null"],
+                              description:
+                                "Every member as the server listed it; `null` in requests opened before pinning (ADR 0013 §6), which pin nothing.",
+                            },
+                            definitionHash: { type: "string", pattern: "^[0-9a-f]{64}$" },
+                          },
+                        },
                       },
                     },
                   },
-                },
+                  {
+                    type: "object",
+                    description:
+                      "A tool's request (ADR 0013 §3), the diff of its definition: the pinned definition it replaces (`null` for a new tool), the new one, and the top-level members that differ. Approving pins `current`.",
+                    required: ["serverId", "tool", "change", "previous", "current", "changedFields"],
+                    properties: {
+                      serverId: { $ref: "#/components/schemas/Id" },
+                      tool: { $ref: "#/components/schemas/ApprovalTool" },
+                      change: { type: "string", enum: ["added", "changed"] },
+                      previous: {
+                        anyOf: [{ $ref: "#/components/schemas/ApprovalDefinition" }, { type: "null" }],
+                      },
+                      current: { $ref: "#/components/schemas/ApprovalDefinition" },
+                      changedFields: {
+                        type: "array",
+                        items: { type: "string" },
+                        description: "Names of the top-level members of the definition whose value differs.",
+                      },
+                    },
+                  },
+                ],
               },
               warnings: {
                 type: "array",
@@ -131,7 +191,7 @@ defineRouteMeta({
                         type: "object",
                         required: ["type", "id"],
                         properties: {
-                          type: { type: "string", enum: ["servers"] },
+                          type: { type: "string", enum: ["servers", "tools"] },
                           id: { $ref: "#/components/schemas/Id" },
                         },
                       },

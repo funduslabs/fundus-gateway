@@ -17,13 +17,13 @@ export const approvalsRequest = mcpGatewaySchema.table(
     tenantId: text("tenant_id").notNull(),
     /** `apv_…`. */
     id: text("id").notNull(),
-    /** The type of the resource to approve: `servers`. */
+    /** The type of the resource to approve: `servers` or `tools`. */
     subjectType: text("subject_type").notNull(),
     /** The id of the resource to approve. */
     subjectId: text("subject_id").notNull(),
     /** `pending` until it is decided or withdrawn. */
     status: text("status").notNull(),
-    /** `user` or `service_account` that asked. */
+    /** `user` or `service_account` that asked, or `system` for a definition the gateway's check found. */
     requesterType: text("requester_type").notNull(),
     /** The requesting principal's id. */
     requesterId: text("requester_id").notNull(),
@@ -57,12 +57,12 @@ export const approvalsRequest = mcpGatewaySchema.table(
       .on(table.tenantId, table.subjectType, table.subjectId)
       .where(sql`status = 'pending'`),
     index("approvals_request_created").on(table.tenantId, table.createdAt, table.id),
-    check("approvals_request_subject_type", sql`subject_type in ('servers')`),
+    check("approvals_request_subject_type", sql`subject_type in ('servers', 'tools')`),
     check(
       "approvals_request_status",
       sql`status in ('pending', 'approved', 'rejected', 'withdrawn', 'expired')`,
     ),
-    check("approvals_request_requester_type", sql`requester_type in ('user', 'service_account')`),
+    check("approvals_request_requester_type", sql`requester_type in ('user', 'service_account', 'system')`),
     check("approvals_request_closed", sql`(status = 'pending') = (closed_at is null)`),
     tenantIsolationPolicy(),
   ],

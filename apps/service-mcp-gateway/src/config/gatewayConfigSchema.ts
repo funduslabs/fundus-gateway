@@ -165,6 +165,22 @@ export const gatewayConfigSchema = z.object({
       path: ["responseSizeLimit"],
       message: "Must not exceed maxResponseSizeLimit.",
     }),
+  /**
+   * The periodic check of the tool definitions of every approved or blocked
+   * server against their pinned hashes (ADR 0013 §4, ADR 0002 §4.3).
+   */
+  definitionChecks: z
+    .object({
+      /** Time between two checks of a server. */
+      interval: timerDurationSchema.prefault("5m"),
+      /** Pause of a replica's checker when no check was due. */
+      poll: timerDurationSchema.prefault("10s"),
+      /** How long a claimed check stays with its replica; above `upstream.discoveryTimeout`. */
+      lease: timerDurationSchema.prefault("2m"),
+      /** Checks one replica claims and runs side by side. */
+      batchSize: z.int().positive().default(10),
+    })
+    .prefault({}),
   /** The catalog templates (ADR 0010 §3). */
   templates: z
     .object({

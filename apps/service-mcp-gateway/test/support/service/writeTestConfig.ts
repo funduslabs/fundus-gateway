@@ -12,7 +12,8 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
  * Writes the `fundus.config.yaml` of a gateway process: the fake platform
  * as its platform (mode `single`), the application and migration roles of
  * the test PostgreSQL, the test Valkey, response validation on, a short
- * readiness timeout, an outbox dispatcher that polls every 100 ms, and upstream MCP servers on loopback over `http`
+ * readiness timeout, an outbox dispatcher that polls every 100 ms, a
+ * definition check of every approved server each second, and upstream MCP servers on loopback over `http`
  * (the stub MCP server). The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. The catalog
@@ -40,6 +41,7 @@ export function writeTestConfig(input: TestConfigInput): string {
         http: { validateResponses: true },
         durations: { readinessTimeout: "1s" },
         outbox: { poll: "100ms", retry: "200ms" },
+        definitionChecks: { interval: "1s", poll: "100ms", lease: "30s" },
         upstream: { allowHttp: true, allowLoopback: true, ...input.upstream },
         templates: { files: templateFiles },
       },

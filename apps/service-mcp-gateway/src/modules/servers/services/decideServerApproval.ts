@@ -14,10 +14,13 @@ import {
 } from "../../approvals/index.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
+import { pinTools } from "../repositories/pinTools.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
 import { serverStatusTransitionForbidden } from "../serverStatusTransitionForbidden.ts";
+import { toolSchemaTooLarge } from "../toolSchemaTooLarge.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
+import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 
 /**
@@ -27,8 +30,10 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * may not approve is `404`. The server and then the request are locked, the
  * decision is recorded with `@funduslabs/approvals` (`409` once the request
  * is closed) and, in the same transaction, an approval makes the server
- * `approved`, writes `approved` on it and on the tools of its snapshot and
- * emits `mcp_gateway.server_approved`; a rejection makes it `rejected` and
+ * `approved`, pins the definitions of the tools of its snapshot whose
+ * listed hash is still the request's (ADR 0013 §2; a schema above the
+ * limits of ADR 0002 §7.4 is `422` `tool_schema_too_large`), writes `approved` on it and on those tools and emits
+ * `mcp_gateway.server_approved`; a rejection makes it `rejected` and
  * emits `mcp_gateway.server_rejected`. Returns the decided request.
  */
 export async function decideServerApproval(
@@ -63,9 +68,23 @@ export async function decideServerApproval(
       throw serverStatusTransitionForbidden(server.status, change.kind);
     // With more than one required approval, a recorded approval changes nothing of the server yet.
     if (change.kind !== "approved" && change.kind !== "rejected") return { approval, messageIds: [] };
+    const approved = change.kind === "approved";
+    // Only what the approver saw is pinned: a tool whose definition differs from the request's stays unapproved.
+    const seen = new Map(
+      "tools" in approval.snapshot
+        ? approval.snapshot.tools.map((tool) => [tool.id, tool.definitionHash] as const)
+        : [],
+    );
+    const covered = approved
+      ? (await findServerTools(transaction, serverId)).filter(
+          (tool) => seen.get(tool.id) === tool.definitionHash,
+        )
+      : [];
+    const unpinnable = covered.find((tool) => !isPinnableDefinition(tool.definition));
+    if (unpinnable !== undefined) throw toolSchemaTooLarge(unpinnable.name);
+    const toolIds = covered.map((tool) => tool.id);
     await updateServerRow(transaction, { serverId, changes: { status: change.kind } });
     const outbox = outboxTransactionOf(transaction);
-    const approved = change.kind === "approved";
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.${approved ? "server_approved" : "server_rejected"}`,
       actor,
@@ -73,11 +92,8 @@ export async function decideServerApproval(
         ? { serverId, approvalId, selfApproved: change.decision?.byRequester === true }
         : { serverId, approvalId },
     });
-    // Only the tools the approver saw are approved; a tool added since needs its own approval (FUN-72).
-    const covered = new Set(approval.snapshot.tools.map((tool) => tool.id));
-    const toolIds = (await findServerTools(transaction, serverId))
-      .map((tool) => tool.id)
-      .filter((id) => covered.has(id));
+    // A tool added since needs its own approval (ADR 0013 §3).
+    await pinTools(transaction, toolIds);
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,

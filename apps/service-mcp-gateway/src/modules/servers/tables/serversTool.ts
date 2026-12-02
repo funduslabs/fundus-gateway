@@ -1,13 +1,15 @@
-import { foreignKey, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { check, foreignKey, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 import { serversServer } from "./serversServer.ts";
 
 /**
- * A tool of a registered server as its last discovery found it, like its
- * SpiceDB object `mcp_gateway/tool:<id>` (ADR 0001 §2): the definition as
- * the server listed it and the stored mapping of its exposed name (ADR 0002
- * §3.4), which is never derived again.
+ * A tool of a registered server as its last discovery or check found it,
+ * like its SpiceDB object `mcp_gateway/tool:<id>` (ADR 0001 §2): the
+ * definition as the server listed it, the stored mapping of its exposed
+ * name (ADR 0002 §3.4), which is never derived again, and the definition
+ * an approver approved, pinned by its hash (ADR 0013).
  */
 export const serversTool = mcpGatewaySchema.table(
   "servers_tool",
@@ -22,8 +24,18 @@ export const serversTool = mcpGatewaySchema.table(
     name: text("name").notNull(),
     /** The name clients see: `<prefix>__<name>`, or a derived one that fits (ADR 0002 §3.3). */
     exposedName: text("exposed_name").notNull(),
-    /** The definition as `tools/list` returned it, every field kept. */
+    /** The definition as `tools/list` last returned it, every field kept. */
     definition: jsonb("definition").$type<Record<string, unknown>>().notNull(),
+    /** SHA-256 of the canonical form of `definition` (ADR 0013 §1). */
+    definitionHash: text("definition_hash").notNull(),
+    /** `pending_approval`, `approved`, `changed` or `rejected` (ADR 0013 §2). */
+    status: text("status").notNull(),
+    /** The definition last approved, kept while a change waits, for the diff; `null` until one is approved. */
+    approvedDefinition: jsonb("approved_definition").$type<Record<string, unknown>>(),
+    /** The pinned hash: SHA-256 of the canonical form of `approvedDefinition`. */
+    approvedDefinitionHash: text("approved_definition_hash"),
+    /** When the pinned definition was approved. */
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
     /** When the tool was first discovered. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /** When the row last changed. */
@@ -38,6 +50,16 @@ export const serversTool = mcpGatewaySchema.table(
       columns: [table.tenantId, table.serverId],
       foreignColumns: [serversServer.tenantId, serversServer.id],
     }).onDelete("cascade"),
+    check("servers_tool_status", sql`status in ('pending_approval', 'approved', 'changed', 'rejected')`),
+    check(
+      "servers_tool_approved_definition",
+      sql`(approved_definition is null) = (approved_definition_hash is null) and (approved_definition is null) = (approved_at is null)`,
+    ),
+    // A served tool is exactly its pinned definition.
+    check(
+      "servers_tool_approved_pinned",
+      sql`status <> 'approved' or (approved_definition_hash is not null and approved_definition_hash = definition_hash)`,
+    ),
     tenantIsolationPolicy(),
   ],
 );

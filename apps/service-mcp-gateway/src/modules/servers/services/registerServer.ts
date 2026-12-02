@@ -14,8 +14,10 @@ import { requireProvisionedGateway } from "../../gateway/index.ts";
 import type { TemplateRegistration } from "../../templates/index.ts";
 import { resolveTemplateRegistration } from "../../templates/index.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";
+import { insertDefinitionCheck } from "../repositories/insertDefinitionCheck.ts";
 import { insertServer } from "../repositories/insertServer.ts";
 import { insertTools } from "../repositories/insertTools.ts";
+import { pinTools } from "../repositories/pinTools.ts";
 import { prefixInUse } from "../repositories/prefixInUse.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
@@ -27,6 +29,7 @@ import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { discoverTools } from "./discoverTools.ts";
+import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { newToolsOf } from "./newToolsOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 
@@ -75,10 +78,12 @@ function registrationOf(
  * it is available until it is approved; when the registering principal
  * holds `mcp_gateway.approve_servers`, the request is approved on
  * registration, the server is `approved` and `mcp_gateway.server_approved`
- * says it was approved by its requester (ADR 0009 §2). After the commit
- * the relationships are applied right away. With a catalog template, the
- * template gives the URL and the credential mode and the defaults of name,
- * description and prefix (ADR 0010 §5); the rest is the same.
+ * says it was approved by its requester (ADR 0009 §2), with its tools'
+ * definitions pinned (ADR 0013 §2). The server's definition checks are
+ * scheduled (ADR 0013 §4). After the commit the relationships are applied
+ * right away. With a catalog template, the template gives the URL and the
+ * credential mode and the defaults of name, description and prefix (ADR
+ * 0010 §5); the rest is the same.
  */
 export async function registerServer(
   context: RequestContext,
@@ -95,8 +100,10 @@ export async function registerServer(
   const discovery = await discoverTools(context, attributes);
   // The discovery may take long; a permission revoked meanwhile must not let the registration through.
   await requireTenantPermission(context, permissions.manageServers);
+  // A schema the gateway cannot pin (ADR 0002 §7.4) leaves the server waiting for an approver, who rejects it.
   const mayApprove =
     discovery.kind === "discovered" &&
+    discovery.tools.every(isPinnableDefinition) &&
     (await holdsAnyTenantPermission(context, [permissions.approveServers]));
   const serverId = createId(idPrefixes.server);
   const actor = { type: caller.principal.type, id: caller.principal.id };
@@ -120,6 +127,11 @@ export async function registerServer(
     });
     const tools = discovery.kind === "discovered" ? newToolsOf(row, discovery.tools, new Set()) : [];
     await insertTools(transaction, tools);
+    await insertDefinitionCheck(transaction, {
+      serverId,
+      intervalMs: context.config.definitionChecks.interval,
+      checked: discovery.kind === "discovered",
+    });
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.server_registered`,
@@ -147,6 +159,10 @@ export async function registerServer(
       // With more than one required approval, the registrant's approval is recorded and the server still waits.
       if (decided?.change.kind === "approved") {
         approved = true;
+        await pinTools(
+          transaction,
+          tools.map((tool) => tool.id),
+        );
         row = await updateServerRow(transaction, { serverId, changes: { status: "approved" } });
         await gatewayOutbox.emitEvent(outbox, {
           type: `${eventPrefix}.server_approved`,

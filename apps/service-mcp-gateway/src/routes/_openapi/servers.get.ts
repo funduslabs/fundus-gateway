@@ -247,6 +247,10 @@ defineRouteMeta({
               "inputSchema",
               "outputSchema",
               "annotations",
+              "status",
+              "definitionHash",
+              "approvedDefinitionHash",
+              "approvedAt",
               "createdAt",
               "updatedAt",
             ],
@@ -264,6 +268,26 @@ defineRouteMeta({
               inputSchema: { type: "object", description: "The JSON Schema of the arguments, as listed." },
               outputSchema: { type: ["object", "null"] },
               annotations: { type: ["object", "null"] },
+              status: {
+                type: "string",
+                enum: ["pending_approval", "approved", "changed", "rejected"],
+                description:
+                  "Where the tool's definition stands (ADR 0013 §2): `pending_approval` until a definition of it is approved, `approved` while the listed definition is the pinned one, `changed` while a new definition waits for re-approval, `rejected` when the listed definition was refused. Only an `approved` tool is served.",
+              },
+              definitionHash: {
+                type: "string",
+                pattern: "^[0-9a-f]{64}$",
+                description: "SHA-256 of the canonical JSON (RFC 8785) of the listed definition.",
+              },
+              approvedDefinitionHash: {
+                type: ["string", "null"],
+                pattern: "^[0-9a-f]{64}$",
+                description: "The pinned hash: of the definition last approved; `null` until one is.",
+              },
+              approvedAt: {
+                anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }],
+                description: "When the pinned definition was approved.",
+              },
               createdAt: { $ref: "#/components/schemas/Timestamp" },
               updatedAt: { $ref: "#/components/schemas/Timestamp" },
             },

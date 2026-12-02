@@ -1,8 +1,16 @@
 /** Where an approval request stands, as `@funduslabs/approvals` defines it. */
 export const approvalStatuses = ["pending", "approved", "rejected", "withdrawn", "expired"] as const;
 
-/** The resource types an approval request can be about: servers (FUN-69); tools and prompts follow with pinning (FUN-72). */
-export const approvalSubjectTypes = ["servers"] as const;
+/**
+ * The resource types an approval request can be about: a server with the
+ * tools its discovery listed (ADR 0009), or one tool whose definition was
+ * added or changed after its server was approved (ADR 0013 §3). Prompts
+ * follow with their discovery.
+ */
+export const approvalSubjectTypes = ["servers", "tools"] as const;
+
+/** What happened to a tool definition an approval request is about (ADR 0013 §3). */
+export const approvalDefinitionChanges = ["added", "changed"] as const;
 
 /**
  * Why an approver should look twice: `shared_credential` when the server

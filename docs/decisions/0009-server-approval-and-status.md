@@ -7,6 +7,9 @@
   [G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) §1.4
 - Amends: [ADR 0001](./0001-access-model-and-spicedb-schema.md) §4 (no
   automatic block of the whole server on a changed definition)
+- Amended by: [ADR 0013](./0013-tool-definition-pinning.md) (§1, §5, §8:
+  tool requests, `subjectType: tools`, with the gateway as requester;
+  approving a server pins its tools' definitions)
 
 ## Context
 

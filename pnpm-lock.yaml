@@ -93,6 +93,9 @@ catalogs:
     c8:
       specifier: ^12.0.0
       version: 12.0.0
+    canonicalize:
+      specifier: ^5.1.0
+      version: 5.1.0
     drizzle-kit:
       specifier: ^0.31.11
       version: 0.31.11
@@ -311,6 +314,9 @@ importers:
       '@funduslabs/server':
         specifier: 'catalog:'
         version: 0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+      canonicalize:
+        specifier: 'catalog:'
+        version: 5.1.0
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@opentelemetry/api@1.10.0)(postgres@4.2.0)
@@ -3872,6 +3878,11 @@ packages:
 
   caniuse-lite@1.0.30001829:
     resolution: {integrity: sha512-FeVvlaVr3r+cdHIYXyZhtVkqroSYjYaoNxItxQNjusurUE+IqODawDsbzk02HJgi2RdKiaGGFm+EKbXku+yITg==}
+
+  canonicalize@5.1.0:
+    resolution: {integrity: sha512-bab9+WefZljqQ8jT0qRwVmTyzAUU63K97QIQD3agynIBrb6sa5M2eAy8Hv8K3p4V9+ONVYZKtGYl4Dg+/5Gumw==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   chai@5.3.3:
     resolution: {integrity: sha512-4zNhdJD/iOjSH0A05ea+Ke6MU5mmpQcbQsSOkgdaUMJ9zTlDTD/GYlwohmIE2u0gaxHYiVHEn1Fw9mZ/ktJWgw==}
@@ -9126,6 +9137,8 @@ snapshots:
   callsites@3.1.0: {}
 
   caniuse-lite@1.0.30001829: {}
+
+  canonicalize@5.1.0: {}
 
   chai@5.3.3:
     dependencies:

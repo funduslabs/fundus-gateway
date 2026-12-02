@@ -15,20 +15,27 @@ const MAX_RETRY_MS = 30_000;
  * Starts what runs beside the HTTP server: migrates the database and checks
  * the application role, tried again with growing pauses until it succeeds
  * (PostgreSQL may come up after the service), then starts this replica's
- * outbox dispatcher. The server answers meanwhile; `/health/ready` fails
+ * outbox dispatcher and the modules' background workers (`workers`, such
+ * as the definition checker of ADR 0013 §4). The server answers meanwhile; `/health/ready` fails
  * until the database is migrated.
  */
-export function startApplication(context: ApplicationContext): RunningApplication {
+export function startApplication(
+  context: ApplicationContext,
+  workers: readonly ((context: ApplicationContext) => PollingWorker)[] = [],
+): RunningApplication {
   const controller = new AbortController();
   let dispatcher: PollingWorker | undefined;
+  let started: PollingWorker[] = [];
   const database = migrateUntilDone(context, controller.signal).then(() => {
     if (controller.signal.aborted) return;
     dispatcher = context.outboxDispatcher.start();
+    started = workers.map((start) => start(context));
   });
   return {
     stop: async () => {
       controller.abort();
       await database;
+      await Promise.all(started.map((worker) => worker.stop()));
       await dispatcher?.stop();
     },
   };

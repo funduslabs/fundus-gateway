@@ -6,7 +6,8 @@
   [G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) §6,
   [G-0014](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0014-event-type-names.md)
 - Amended by: [ADR 0002](./0002-mcp-proxy-design.md) (§3: a refused `tools/call` names what is missing; `subscriptions/listen` for clients is deferred),
-  [ADR 0009](./0009-server-approval-and-status.md) (§4: a changed definition no longer blocks the whole server; changes are approved per tool and prompt, FUN-72)
+  [ADR 0009](./0009-server-approval-and-status.md) (§4: a changed definition no longer blocks the whole server; changes are approved per tool and prompt, FUN-72),
+  [ADR 0013](./0013-tool-definition-pinning.md) (§3: the proxy reads the pin of each tool, not a server-wide re-approval state)
 
 ## Context
 
@@ -90,7 +91,7 @@ definition mcp_gateway/server {
   relation tenant: tenant
   /** Exactly one: the gateway of the server's tenant. Without it the server is unavailable. */
   relation gateway: mcp_gateway/gateway
-  /** Set while the server is approved; removed when it is rejected or a definition of it changed. */
+  /** Set while the server is approved; removed when it is blocked or its URL changes. */
   relation approved: user:* | service_account:*
   /** Kill switch for the server. */
   relation blocked: user:* | service_account:*
@@ -247,7 +248,8 @@ Unless that record is approved and not pending re-approval, the request fails
 closed and nothing of that server is listed. This happens before SpiceDB's
 answer is used. The proxy also compares the definition hash of every tool and
 prompt it forwards with the pinned hash. A mismatch fails the request closed
-(section 4).
+(section 4). (Amended by ADR 0013: "pending re-approval" is a state of the
+changed tool or prompt, not of its server; its siblings stay available.)
 
 ### 4. Grant granularity and approval
 

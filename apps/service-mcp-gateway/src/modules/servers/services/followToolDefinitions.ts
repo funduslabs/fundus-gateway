@@ -1,0 +1,127 @@
+import type { OutboxTransaction } from "@funduslabs/events-server";
+import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
+import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
+import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
+import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
+import { openApproval, withdrawOpenApproval } from "../../approvals/index.ts";
+import { gatewayActor } from "../gatewayActor.ts";
+import type { ServerRow } from "../interfaces/ServerRow.ts";
+import { deleteTools } from "../repositories/deleteTools.ts";
+import { findServerTools } from "../repositories/findServerTools.ts";
+import { insertTools } from "../repositories/insertTools.ts";
+import { updateToolDefinition } from "../repositories/updateToolDefinition.ts";
+import { serverApprovalPolicy } from "../serverApprovalPolicy.ts";
+import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
+import { creationUpdatesOf } from "./creationUpdatesOf.ts";
+import { toolApprovalSnapshotOf } from "./toolApprovalSnapshotOf.ts";
+import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
+
+/**
+ * Follows a fresh list of a checked server's tools in the caller's tenant
+ * transaction, which holds the server's lock (ADR 0013 §3). Pinning is per
+ * tool; the server stays as it is:
+ *
+ * - a tool listed with another hash than before gets the new definition and
+ *   waits for re-approval (`changed`, or `pending_approval` when none was
+ *   ever approved); its open request is withdrawn and a new one opened with
+ *   the pinned and the new definition, and the tool loses `approved` in
+ *   SpiceDB, so it is withheld until the change is approved;
+ * - a new tool is stored `pending_approval` with its SpiceDB object and
+ *   gets its own request;
+ * - a tool no longer listed is removed with its open request and, after
+ *   the commit, every relationship of it, grants included.
+ *
+ * Each emits `mcp_gateway.tool_definition_changed` with the gateway as its
+ * actor. A tool listed with its stored hash changes nothing, also when it
+ * is `rejected`. Returns the relationship changes to queue.
+ */
+export async function followToolDefinitions(
+  transaction: TenantTransaction,
+  input: {
+    readonly outbox: OutboxTransaction;
+    readonly server: ServerRow;
+    readonly tools: readonly UpstreamTool[];
+  },
+): Promise<{ readonly writes: RelationshipUpdate[]; readonly removedToolIds: string[] }> {
+  const { outbox, server } = input;
+  const serverId = server.id;
+  const stored = await findServerTools(transaction, serverId);
+  const byId = new Map(stored.map((tool) => [tool.id, tool]));
+  const changes = toolSnapshotChangesOf(server, stored, input.tools);
+  const emitChange = (toolId: string, change: string, definitionHash?: string): Promise<unknown> =>
+    gatewayOutbox.emitEvent(outbox, {
+      type: `${eventPrefix}.tool_definition_changed`,
+      actor: gatewayActor,
+      data: { serverId, toolId, change, ...(definitionHash === undefined ? {} : { definitionHash }) },
+    });
+  for (const tool of changes.removed) {
+    await withdrawOpenApproval(transaction, {
+      subjectType: "tools",
+      subjectId: tool.id,
+      actor: gatewayActor,
+      reason: "The server no longer lists the tool.",
+    });
+    await emitChange(tool.id, "removed");
+  }
+  await deleteTools(
+    transaction,
+    changes.removed.map((tool) => tool.id),
+  );
+  await insertTools(transaction, changes.added);
+  for (const tool of changes.added) {
+    await openApproval(transaction, {
+      subjectType: "tools",
+      subjectId: tool.id,
+      requester: gatewayActor,
+      reason: "The server lists a new tool.",
+      policy: serverApprovalPolicy,
+      snapshot: toolApprovalSnapshotOf(tool, null),
+      warnings: [],
+    });
+    await emitChange(tool.id, "added", tool.definitionHash);
+  }
+  const withdrawn: string[] = [];
+  for (const kept of changes.kept) {
+    const row = byId.get(kept.id);
+    if (row === undefined || row.definitionHash === kept.definitionHash) continue;
+    const pinned =
+      row.approvedDefinition === null || row.approvedDefinitionHash === null
+        ? null
+        : { definition: row.approvedDefinition, definitionHash: row.approvedDefinitionHash };
+    await updateToolDefinition(transaction, {
+      ...kept,
+      status: pinned === null ? "pending_approval" : "changed",
+    });
+    await withdrawOpenApproval(transaction, {
+      subjectType: "tools",
+      subjectId: kept.id,
+      actor: gatewayActor,
+      reason: "The tool's definition changed again.",
+    });
+    await openApproval(transaction, {
+      subjectType: "tools",
+      subjectId: kept.id,
+      requester: gatewayActor,
+      reason: "The tool's definition changed.",
+      policy: serverApprovalPolicy,
+      snapshot: toolApprovalSnapshotOf({ ...row, ...kept }, pinned),
+      warnings: [],
+    });
+    await emitChange(kept.id, "changed", kept.definitionHash);
+    // Also for a tool not approved in PostgreSQL: deleting a missing relationship changes nothing.
+    withdrawn.push(kept.id);
+  }
+  return {
+    writes: [
+      ...creationUpdatesOf({
+        tenantId: transaction.tenantId,
+        serverId,
+        withServer: false,
+        toolIds: changes.added.map((tool) => tool.id),
+      }),
+      ...approvalUpdatesOf({ toolIds: withdrawn, withdraw: true }),
+    ],
+    removedToolIds: changes.removed.map((tool) => tool.id),
+  };
+}

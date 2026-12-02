@@ -14,7 +14,9 @@ import { canReadPermissions } from "./canReadPermissions.ts";
  * `checkToolPermission`: whether a person or agent may call a tool now, and
  * if not, why: the same checks as a `tools/call` (ADR 0001 §3) and the grant
  * on their own, in one fully consistent evaluation, so a grant or
- * revocation shows on the next check. Needs `mcp_gateway.manage_servers`;
+ * revocation shows on the next check. A tool whose listed definition is not
+ * its approved, pinned one is not available, whatever SpiceDB holds yet
+ * (ADR 0013 §2). Needs `mcp_gateway.manage_servers`;
  * a tool that is missing, of another tenant or without it is `404`. The
  * gateway asks with its own credential, since the caller asks about
  * someone else of the tenant.
@@ -42,6 +44,8 @@ export async function checkToolPermission(
     ],
     consistency: { kind: "full" },
   });
+  // PostgreSQL first, as on the call path (ADR 0001 §3): a tool whose pinned definition is not the listed one is withheld (ADR 0013 §2).
+  const pinned = tool.status === "approved";
   return {
     status: 200,
     document: {
@@ -50,10 +54,10 @@ export async function checkToolPermission(
         id: `${tool.id}:${subjectId}`,
         attributes: {
           subject: { type: subjectType, id: subjectId },
-          allowed: admit === true,
-          call: call === true,
+          allowed: pinned && admit === true,
+          call: pinned && call === true,
           granted: toolGrant === true || serverGrant === true,
-          available: available === true,
+          available: pinned && available === true,
           admitted: admitted === true,
         },
         relationships: { tool: { data: { type: "tools", id: tool.id } } },

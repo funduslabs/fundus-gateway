@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-01
 - Builds on: [G-0011](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0011-reference-architecture.md) (§2, §7, §8), [G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) (§1.6, §4, §7), [G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md), [G-0014](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0014-event-type-names.md), [ADR 0001](./0001-access-model-and-spicedb-schema.md) (permissions, observe mode, kill switch, ZedTokens)
-- Amended by: [ADR 0003](./0003-audit-record-pseudonymisation-and-reidentification.md) (§5.5: input requests are recorded by type, mode and disposition only), [ADR 0005](./0005-upstream-client-package-and-address-guard.md) (§6.4: the address guard is `createAddressGuard` of `@funduslabs/server`)
+- Amended by: [ADR 0003](./0003-audit-record-pseudonymisation-and-reidentification.md) (§5.5: input requests are recorded by type, mode and disposition only), [ADR 0005](./0005-upstream-client-package-and-address-guard.md) (§6.4: the address guard is `createAddressGuard` of `@funduslabs/server`), [ADR 0013](./0013-tool-definition-pinning.md) (§2.6, §4.2: a changed definition withholds that tool, not its server; no normalisation before hashing; a call in flight loses its result)
 - Amends: [ADR 0001](./0001-access-model-and-spicedb-schema.md) §3 (a refused `tools/call` names what is missing instead of looking like an unknown tool, section 9; `subscriptions/listen` for clients is not offered in the first release, section 2.5)
 
 ## Context
@@ -144,8 +144,10 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
       protocol defines for unknown items;
    5. on a retry of a multi-round-trip request: the sealed state verified
       and the waiting call taken over (sections 5.3 and 8.1);
-   6. the item's server checked in PostgreSQL: not pending re-approval
-      after a definition change, and its last successful check recent
+   6. the item and its server checked in PostgreSQL: the server approved,
+      the item's pinned definition approved (amended by ADR 0013: a
+      changed definition withholds that item, not its server), and the
+      server's last successful check recent
       enough (section 4); then authorisation through `@fundusstack/authz`
       against the platform's authorisation API, uncached, with the
       consistency of ADR 0001 §8: `gateway#admitted` and the item's
@@ -218,9 +220,15 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    definitions. Pinning is per tool and per prompt (FUN-72): the hash is
    SHA-256 over the canonical JSON (RFC 8785) of every field of the
    definition except the cache hints, so a change to the description,
-   either schema or the annotations counts. A changed definition puts its
+   either schema or the annotations counts. ~~A changed definition puts its
    whole server into pending re-approval, as ADR 0001 §4 defines: every
-   request to that server answers `-32002` until it is approved again.
+   request to that server answers `-32002` until it is approved again.~~
+   **Amended by [ADR 0013](./0013-tool-definition-pinning.md)** (product
+   owner decision of 2026-12-01): a changed or added definition withholds
+   that tool or prompt only, which answers `-32002` until its own approval
+   request is approved; the rest of the server keeps working. Nothing is
+   normalised before hashing, and a call whose tool changes while it runs
+   does not return its result.
 3. **Change detection** runs for every approved server
    - on upstream list change notifications: the gateway keeps one
      `subscriptions/listen` stream per approved server, asking for
@@ -537,7 +545,8 @@ through unchanged. The codes are part of `@fundusstack/mcp-gateway-contracts`.
   - `roots/list` never relayed, upstream log messages dropped;
   - every sealed state usable once, at most 5 rounds;
   - servers with failing checks stop serving tools and prompts;
-  - a changed definition blocks its whole server (ADR 0001 §4);
+  - ~~a changed definition blocks its whole server (ADR 0001 §4);~~
+    replaced by ADR 0013: a changed definition withholds that item only;
   - arguments, results and answers not stored in the audit;
   - the server prefix is immutable;
   - only protocol version 2026-07-28 is accepted.

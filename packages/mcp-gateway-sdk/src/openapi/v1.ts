@@ -93,7 +93,7 @@ export interface paths {
     };
     /**
      * Get an approval
-     * @description One approval request with what it approves (`snapshot`), its warnings and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; an approval that is missing, of another tenant or not readable is `404`.
+     * @description One approval request with what it approves (`snapshot`), its warnings and every decision. A tool's request shows the diff of its definition: the pinned definition it replaces (`previous`, `null` for a new tool), the new one (`current`), each with its hash, and the names of the members that differ (`changedFields`). Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; an approval that is missing, of another tenant or not readable is `404`.
      */
     get: operations["getApproval"];
     put?: never;
@@ -115,7 +115,7 @@ export interface paths {
     put?: never;
     /**
      * Approve an approval
-     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough: the server becomes `approved`, it and the tools of the request's snapshot become available, and `mcp_gateway.server_approved` is emitted. The body and its reason are optional.
+     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp_gateway.server_approved` is emitted. For a tool's request (ADR 0013 §3) the tool's new definition is pinned, the tool becomes available again and `mcp_gateway.tool_approved` is emitted; the server is unchanged. The body and its reason are optional.
      */
     post: operations["approveApproval"];
     delete?: never;
@@ -135,7 +135,7 @@ export interface paths {
     put?: never;
     /**
      * Reject an approval
-     * @description Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again.
+     * @description Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again. For a tool's request (ADR 0013 §3) the tool becomes `rejected` and stays withheld, `mcp_gateway.tool_rejected` is emitted and the server is unchanged; a new definition of the tool asks again.
      */
     post: operations["rejectApproval"];
     delete?: never;
@@ -333,7 +333,7 @@ export interface paths {
     };
     /**
      * List the tools of a server
-     * @description The tools of a server as its last discovery found them: each definition as the server listed it (name, title, description, input and output schema, annotations) and the name clients see. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`. Default order: by name.
+     * @description The tools of a server as its last discovery or definition check found them: each definition as the server listed it (name, title, description, input and output schema, annotations), the name clients see and its pin (ADR 0013): `status` (`pending_approval`, `approved`, `changed` while a new definition waits for re-approval, `rejected`), the hash of the listed definition and of the approved one. Only an `approved` tool is served. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`. Default order: by name.
      */
     get: operations["listServerTools"];
     put?: never;
@@ -393,7 +393,7 @@ export interface paths {
     };
     /**
      * Check whether a person may call a tool
-     * @description Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#admit`, which observe mode widens), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; a tool that is missing, of another tenant or not readable is `404`. A subject outside the organization is allowed nothing.
+     * @description Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#admit`, which observe mode widens), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (ADR 0013 §2; PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; a tool that is missing, of another tenant or not readable is `404`. A subject outside the organization is allowed nothing.
      */
     get: operations["checkToolPermission"];
     put?: never;
@@ -480,12 +480,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    /** @description A principal of the platform that asked for an approval or decided it. */
+    /** @description A principal of the platform that asked for an approval, decided or withdrew it, or the gateway itself (`system`), which asks for the approval of a definition its check found. */
     ApprovalActor: {
       /** @enum {string} */
-      type: "user" | "service_account";
-      /** @description A user id (`usr_…`) or a service account id (`sac_…`). */
+      type: "user" | "service_account" | "system";
+      /** @description A user id (`usr_…`), a service account id (`sac_…`) or `fundus-mcp-gateway` for the gateway. */
       id: string;
+    };
+    /** @description A tool definition as the server listed it, with its pinned hash (ADR 0013 §1). */
+    ApprovalDefinition: {
+      /** @description Every member as the server listed it. */
+      definition: Record<string, unknown>;
+      /** @description SHA-256 of the canonical JSON (RFC 8785) of the definition. */
+      definitionHash: string;
+    };
+    /** @description A tool an approval covers. */
+    ApprovalTool: {
+      id: components["schemas"]["Id"];
+      name: string;
+      exposedName: string;
     };
     Approvals: {
       /** @constant */
@@ -496,7 +509,7 @@ export interface components {
         subject: {
           data: {
             /** @enum {string} */
-            type: "servers";
+            type: "servers" | "tools";
             id: components["schemas"]["Id"];
           };
         };
@@ -504,12 +517,12 @@ export interface components {
     };
     ApprovalsAttributes: {
       /**
-       * @description The type of the resource to approve; `relationships.subject` names it.
+       * @description The type of the resource to approve; `relationships.subject` names it. `servers`: a server with the tools its discovery listed. `tools`: one tool whose definition was added or changed after its server was approved (ADR 0013 §3).
        * @enum {string}
        */
-      subjectType: "servers";
+      subjectType: "servers" | "tools";
       /**
-       * @description `pending` until an approver decides; `withdrawn` when what it asked to approve changed (a new URL) or was removed. Only a `pending` request can be decided.
+       * @description `pending` until an approver decides; `withdrawn` when what it asked to approve changed (a new URL, a newer tool definition) or was removed. Only a `pending` request can be decided.
        * @enum {string}
        */
       status: "pending" | "approved" | "rejected" | "withdrawn" | "expired";
@@ -524,16 +537,30 @@ export interface components {
         /** @enum {string} */
         decisionReason: "always" | "rejection" | "optional";
       };
-      /** @description What is approved, as it was when the request was opened: the server's URL and credential mode and the tools its discovery listed. Approving covers exactly these tools. */
-      snapshot: {
-        url: string;
-        credentialMode: string;
-        tools: {
-          id: components["schemas"]["Id"];
-          name: string;
-          exposedName: string;
-        }[];
-      };
+      /** @description What is approved, as it was when the request was opened. */
+      snapshot:
+        | {
+            url: string;
+            credentialMode: string;
+            tools: {
+              id: components["schemas"]["Id"];
+              name: string;
+              exposedName: string;
+              /** @description Every member as the server listed it; `null` in requests opened before pinning (ADR 0013 §6), which pin nothing. */
+              definition: Record<string, unknown> | null;
+              definitionHash: string;
+            }[];
+          }
+        | {
+            serverId: components["schemas"]["Id"];
+            tool: components["schemas"]["ApprovalTool"];
+            /** @enum {string} */
+            change: "added" | "changed";
+            previous: components["schemas"]["ApprovalDefinition"] | null;
+            current: components["schemas"]["ApprovalDefinition"];
+            /** @description Names of the top-level members of the definition whose value differs. */
+            changedFields: string[];
+          };
       /** @description What the approver should look at twice. `shared_credential`: the server reaches its target system with one credential for every user, so all users see what that account sees. */
       warnings: "shared_credential"[];
       /** @description Every decision, oldest first. */
@@ -989,6 +1016,17 @@ export interface components {
       inputSchema: Record<string, unknown>;
       outputSchema: Record<string, unknown> | null;
       annotations: Record<string, unknown> | null;
+      /**
+       * @description Where the tool's definition stands (ADR 0013 §2): `pending_approval` until a definition of it is approved, `approved` while the listed definition is the pinned one, `changed` while a new definition waits for re-approval, `rejected` when the listed definition was refused. Only an `approved` tool is served.
+       * @enum {string}
+       */
+      status: "pending_approval" | "approved" | "changed" | "rejected";
+      /** @description SHA-256 of the canonical JSON (RFC 8785) of the listed definition. */
+      definitionHash: string;
+      /** @description The pinned hash: of the definition last approved; `null` until one is. */
+      approvedDefinitionHash: string | null;
+      /** @description When the pinned definition was approved. */
+      approvedAt: components["schemas"]["Timestamp"] | null;
       createdAt: components["schemas"]["Timestamp"];
       updatedAt: components["schemas"]["Timestamp"];
     };
@@ -1310,9 +1348,9 @@ export interface operations {
         "page[before]"?: components["parameters"]["PageBefore"];
         /** @description Comma-separated statuses (`pending`, `approved`, `rejected`, `withdrawn`, `expired`); any of them matches. */
         "filter[status]"?: string;
-        /** @description Comma-separated subject types (`servers`); any of them matches. */
+        /** @description Comma-separated subject types (`servers`, `tools`); any of them matches. */
         "filter[subjectType]"?: string;
-        /** @description Comma-separated subject ids (`srv_…`); any of them matches. */
+        /** @description Comma-separated subject ids (`srv_…`, `tol_…`); any of them matches. */
         "filter[subject]"?: string;
         /** @description Comma-separated, `-` for descending. Field: `createdAt`. */
         sort?: string;
@@ -1390,6 +1428,15 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["ApprovalConflict"];
+      /** @description A tool definition to pin has an input or output schema above 256 KB or 32 levels of nesting (`code`: `tool_schema_too_large`, ADR 0002 §7.4); reject the approval instead. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
     };
   };
   rejectApproval: {
