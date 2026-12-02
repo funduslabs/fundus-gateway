@@ -92,7 +92,8 @@ error and the HTTP status; `details.errors` holds every error in the shape
 `Retry-After`. An error answer without a document gets its code from the
 status (`401` `unauthenticated`, `404` `not_found`, …). In the browser the
 platform's `fetch` throws error answers as `FundusError` itself; they pass
-through unchanged, `details.retryAfter` included. A gateway that cannot be reached or answers with a
+through unchanged, with `details.retryAfter` when the host supplies it
+(`usePlatform().fetch` does from `@funduslabs/module-sdk` 0.2.1). A gateway that cannot be reached or answers with a
 redirect is `unavailable` (`503`); a success answer that is not the
 documented body is `internal` (`502`).
 

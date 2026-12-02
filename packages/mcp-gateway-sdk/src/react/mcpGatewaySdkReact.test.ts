@@ -10,6 +10,7 @@ import { McpGatewayClientProvider, mcpGatewayQueryKey, useMcpGatewayClient, useM
 function setup(
   principalId = "usr_1",
   answeredPrincipalId = principalId,
+  answeredTenantId = "ten_A1",
 ): {
   wrapper: (props: { children: ReactNode }) => ReactNode;
   requests: URL[];
@@ -27,7 +28,7 @@ function setup(
             data: {
               type: "callers",
               id: answeredPrincipalId,
-              attributes: { tenantId: "ten_A1", principalType: "user", actingClientId: null },
+              attributes: { tenantId: answeredTenantId, principalType: "user", actingClientId: null },
             },
           })
         : new Response(null, { status: 404 });
@@ -74,6 +75,18 @@ describe("@funduslabs/mcp-gateway-sdk/react", () => {
 
   it("refuses an answer for another principal instead of caching it under the provider's key", async () => {
     const { wrapper, queryClient } = setup("usr_1", "usr_2");
+    const { result } = renderHook(() => useMe(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(result.current.error).toMatchObject({ code: "unauthenticated" });
+    expect(
+      queryClient.getQueryData(mcpGatewayQueryKey({ tenantId: "ten_A1", principalId: "usr_1" }, "me", "get")),
+    ).toBeUndefined();
+  });
+
+  it("refuses an answer for another tenant instead of caching it under the provider's key", async () => {
+    const { wrapper, queryClient } = setup("usr_1", "usr_1", "ten_B2");
     const { result } = renderHook(() => useMe(), { wrapper });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
