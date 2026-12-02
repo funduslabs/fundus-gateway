@@ -27,8 +27,19 @@ export const serversServer = mcpGatewaySchema.table(
     ownerType: text("owner_type").notNull(),
     /** The owning user (`usr_…`) or team (`tea_…`) of the platform. */
     ownerId: text("owner_id").notNull(),
-    /** How the target system is reached; configured by the credentials work. */
+    /** How the target system is reached; set at registration (ADR 0019 §1). */
     credentialMode: text("credential_mode").notNull(),
+    /**
+     * The secret reference (`vault://…`, `azkv://…`) of a `secret_reference`
+     * or `dynamic_secret` server, never a value; `null` until configured.
+     */
+    credentialReference: text("credential_reference"),
+    /** How the resolved credential is sent: `authorization_bearer` or `header`; set with the reference. */
+    credentialInjection: text("credential_injection"),
+    /** The header of `header` injection. */
+    credentialHeaderName: text("credential_header_name"),
+    /** When the credential configuration last changed; `null` until it is first configured. */
+    credentialUpdatedAt: timestamp("credential_updated_at", { withTimezone: true }),
     /** `discovery_pending` until its tools are discovered, then `pending_approval`, `approved`, `rejected` or `blocked`. */
     status: text("status").notNull(),
     /** What lets a pending discovery run, while the status is `discovery_pending`. */
@@ -57,6 +68,14 @@ export const serversServer = mcpGatewaySchema.table(
     check(
       "servers_server_credential_mode",
       sql`credential_mode in ('none', 'secret_reference', 'dynamic_secret', 'oauth_per_person')`,
+    ),
+    check(
+      "servers_server_credential_reference",
+      sql`credential_reference is null or credential_mode in ('secret_reference', 'dynamic_secret')`,
+    ),
+    check(
+      "servers_server_credential_injection",
+      sql`(credential_reference is null) = (credential_injection is null) and (credential_injection is null or credential_injection in ('authorization_bearer', 'header')) and (coalesce(credential_injection, '') = 'header') = (credential_header_name is not null)`,
     ),
     check(
       "servers_server_status",

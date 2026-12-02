@@ -95,3 +95,34 @@ When("the MCP server {string} has received a call", async function (this: Gatewa
     description: `a call to the MCP server ${name}`,
   });
 });
+
+Then(
+  "the last request of the MCP server {string} carried the header {string} with {string}",
+  function (this: GatewayWorld, name: string, header: string, value: string) {
+    const { requests } = requireMcpServer(this, name);
+    const received = requests.at(-1)?.headers[header.toLowerCase()];
+    strictEqual(received, value, `The last request to ${name} carried ${header}: ${String(received)}.`);
+  },
+);
+
+Then(
+  "no request of the MCP server {string} carried the header {string}",
+  function (this: GatewayWorld, name: string, header: string) {
+    const carrying = requireMcpServer(this, name).requests.filter(
+      (request) => request.headers[header.toLowerCase()] !== undefined,
+    );
+    strictEqual(carrying.length, 0, `${carrying.length} requests to ${name} carried ${header}.`);
+  },
+);
+
+Then(
+  "the MCP server {string} receives a request with the header {string} {string}",
+  async function (this: GatewayWorld, name: string, header: string, value: string) {
+    const server = requireMcpServer(this, name);
+    await waitUntil(
+      () =>
+        server.requests.some((request) => request.headers[header.toLowerCase()] === value) ? true : undefined,
+      { timeoutMs: 10_000, description: `a request to the MCP server ${name} with ${header}` },
+    );
+  },
+);

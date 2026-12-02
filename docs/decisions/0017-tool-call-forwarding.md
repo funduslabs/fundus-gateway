@@ -61,8 +61,10 @@ Each step can end the call; the order is fixed:
    schema (section 3).
 3. **Credential** (`credentialHeadersOf`): the target system's credential
    as upstream headers. A server with credential mode `none` gets none;
-   any other mode is refused with `-31004` `connection_missing` until
-   FUN-77, since no credential can be resolved for it.
+   `secret_reference` and `dynamic_secret` get their resolved secret
+   reference (ADR 0019 §8, `-31004` `credential_unavailable` when it is
+   missing or does not resolve); `oauth_per_person` is refused with
+   `-31004` `connection_missing` until FUN-82.
 4. **Forward** through `application.upstream.callTool`: the upstream name,
    the arguments, the `Mcp-Param-*` headers, the client's progress token,
    a child of the request's trace (`traceparent`), the server's limits and

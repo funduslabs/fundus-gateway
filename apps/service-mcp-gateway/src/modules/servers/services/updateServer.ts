@@ -17,12 +17,14 @@ import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.
 import { openApproval, withdrawOpenApproval } from "../../approvals/index.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { ServerChanges } from "../interfaces/ServerChanges.ts";
+import { serverCredentialOf } from "../mappers/serverCredentialOf.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import { insertTools } from "../repositories/insertTools.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
+import { updateServerCredentialRow } from "../repositories/updateServerCredentialRow.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
 import { updateToolDefinition } from "../repositories/updateToolDefinition.ts";
 import type { serversUpdateDocumentSchema } from "../schemas/serversUpdateDocumentSchema.ts";
@@ -54,7 +56,9 @@ const URL_CHANGED = "The server's URL changed.";
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
  * or not manageable by the caller is `404`. A new URL is a new definition
  * (ADR 0001 §4): the tools are discovered again at it first (`422` as at
- * registration), the server goes back to `pending_approval` (or
+ * registration, without a credential), its credential configuration is
+ * removed, since it was meant for the old URL's target system
+ * (`mcp_gateway.server_credentials_changed`, ADR 0019 §5), the server goes back to `pending_approval` (or
  * `discovery_pending`) whatever its status was, its approval and that of
  * its tools are withdrawn in SpiceDB (the tools' in batches), an open approval request is
  * withdrawn and a new one opened for the new snapshot (ADR 0009 §4), the
@@ -89,6 +93,7 @@ export async function updateServer(
     return createResourceResult({ status: 200, resource: serverResourceOf(current) });
   }
   // The upstream server is asked before the transaction, which then only writes.
+  // Never with the configured credential: it was configured for the old URL's target system (ADR 0019 §5).
   const discovery =
     requested.changes.url === undefined
       ? undefined
@@ -154,6 +159,17 @@ export async function updateServer(
         serverId,
         intervalMs: context.config.definitionChecks.interval,
         checked: discovery.kind === "discovered",
+      });
+    }
+    if (discovery !== undefined) {
+      // Also without a credential: the configuration's `ETag` changes, so one read for the old URL cannot set a credential for the new one.
+      await updateServerCredentialRow(transaction, { serverId, credential: null });
+    }
+    if (discovery !== undefined && serverCredentialOf(locked) !== undefined) {
+      await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+        type: `${eventPrefix}.server_credentials_changed`,
+        actor: { type: caller.principal.type, id: caller.principal.id },
+        data: { serverId, credentialKind: "none" },
       });
     }
     const row = await updateServerRow(transaction, {

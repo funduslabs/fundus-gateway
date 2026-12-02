@@ -24,6 +24,7 @@ catalog:
   "@funduslabs/manifest": ^0.2.0
   "@funduslabs/module-sdk": 0.2.0
   "@funduslabs/platform-sdk": ^0.2.0
+  "@funduslabs/secrets": ^0.3.1
   "@funduslabs/server": ^0.4.0
   "@funduslabs/testing": ^0.3.0
   "@funduslabs/tsconfig": ^0.1.0

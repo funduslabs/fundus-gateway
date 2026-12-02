@@ -4,6 +4,7 @@ import type { RecommendedPermissions } from "./RecommendedPermissions.ts";
 import type { RecommendedPermissionGrant } from "./RecommendedPermissionGrant.ts";
 import type { RegisterServerOptions } from "./RegisterServerOptions.ts";
 import type { ServerChanges } from "./ServerChanges.ts";
+import type { ServerCredentialsChanges } from "./ServerCredentialsChanges.ts";
 import type { ServerFilter } from "./ServerFilter.ts";
 import type { Server } from "./Server.ts";
 import type { ServerRegistration } from "./ServerRegistration.ts";
@@ -11,6 +12,7 @@ import type { ServerWriteOptions } from "./ServerWriteOptions.ts";
 import type { Tool } from "./Tool.ts";
 import type { ToolListInput } from "./ToolListInput.ts";
 import type { VersionedServer } from "./VersionedServer.ts";
+import type { VersionedServerCredentials } from "./VersionedServerCredentials.ts";
 
 /**
  * The tenant's registered MCP servers, `/v1/servers`: read with any console
@@ -42,6 +44,24 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
   ) => Promise<VersionedServer>;
   /** `DELETE /v1/servers/{id}`: removes it with its tools, with `If-Match`. */
   readonly remove: (id: string, options: ServerWriteOptions) => Promise<void>;
+  /**
+   * `GET /v1/servers/{id}/credentials`: its credential configuration with its
+   * `ETag` (`mcp_gateway/server#manage`): the mode and, where it has one, the
+   * secret reference and how the credential is sent. Never a value.
+   */
+  readonly credentials: (id: string, options?: RequestOptions) => Promise<VersionedServerCredentials>;
+  /**
+   * `PATCH /v1/servers/{id}/credentials`: sets or removes the secret
+   * reference of a `secret_reference` or `dynamic_secret` server with
+   * `If-Match`; a server waiting for it is discovered again. `409`
+   * `credentials_not_configurable`, `422` `secret_provider_missing`,
+   * `credential_unavailable` or `discovery_failed`.
+   */
+  readonly updateCredentials: (
+    id: string,
+    changes: ServerCredentialsChanges,
+    options: ServerWriteOptions,
+  ) => Promise<VersionedServerCredentials>;
   /** `GET /v1/servers/{id}/tools`: its tools as the last discovery found them, by name; sort field `name`. */
   readonly tools: (id: string) => ListOperations<ToolListInput, Tool>;
   /**

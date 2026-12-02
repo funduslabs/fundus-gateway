@@ -13,6 +13,7 @@ import { createOutboxDispatcher } from "./outbox/createOutboxDispatcher.ts";
 import { createMigrationReadinessCheck } from "./startup/createMigrationReadinessCheck.ts";
 import { createDatabaseReadinessCheck } from "./startup/createDatabaseReadinessCheck.ts";
 import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck.ts";
+import { createGatewaySecrets } from "./secrets/createGatewaySecrets.ts";
 import { createUpstream } from "./upstream/createUpstream.ts";
 
 /** Name of the deployable in `/version`, logs, traces and metrics. */
@@ -27,7 +28,8 @@ const SERVICE_NAME = "service-mcp-gateway";
  * `Idempotency-Key` store, the outbox dispatcher with the modules' ZedToken
  * stores, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey, and the client for upstream MCP servers with its address
- * guard, and the catalog templates (failing when one is invalid). Nothing connects yet: the pool on its first query, Valkey in the
+ * guard, the secret resolver of server credentials, and the catalog
+ * templates (failing when one is invalid). Nothing connects yet: the pool on its first query, Valkey in the
  * background; the guard starts resolving the gateway's own hosts.
  */
 export function createApplicationContext(zedTokenStores: ZedTokenStores): ApplicationContext {
@@ -64,6 +66,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     valkey,
     idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
     ...createUpstream({ config, logger, build, database, valkey }),
+    ...createGatewaySecrets(config),
     templates: loadTemplateCatalog(config.templates.files),
     zedTokenStores,
     start,

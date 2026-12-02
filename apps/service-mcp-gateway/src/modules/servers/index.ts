@@ -1,3 +1,5 @@
+export type { ServerCredential } from "./interfaces/ServerCredential.ts";
+export { serverCredentialOf } from "./mappers/serverCredentialOf.ts";
 export { findServer } from "./repositories/findServer.ts";
 export { findTool } from "./repositories/findTool.ts";
 export { findToolReferences } from "./repositories/findToolReferences.ts";
@@ -6,6 +8,8 @@ export { listServerToolsQuerySchema } from "./schemas/listServerToolsQuerySchema
 export { listServersQuerySchema } from "./schemas/listServersQuerySchema.ts";
 export { recommendedPermissionApplicationsDocumentSchema } from "./schemas/recommendedPermissionApplicationsDocumentSchema.ts";
 export { recommendedPermissionsListDocumentSchema } from "./schemas/recommendedPermissionsListDocumentSchema.ts";
+export { serverCredentialsDocumentSchema } from "./schemas/serverCredentialsDocumentSchema.ts";
+export { serverCredentialsUpdateDocumentSchema } from "./schemas/serverCredentialsUpdateDocumentSchema.ts";
 export { serverPathSchema } from "./schemas/serverPathSchema.ts";
 export { serversCreateDocumentSchema } from "./schemas/serversCreateDocumentSchema.ts";
 export { serversDocumentSchema } from "./schemas/serversDocumentSchema.ts";
@@ -14,7 +18,9 @@ export { serversUpdateDocumentSchema } from "./schemas/serversUpdateDocumentSche
 export { toolsListDocumentSchema } from "./schemas/toolsListDocumentSchema.ts";
 export { applyRecommendedPermissions } from "./services/applyRecommendedPermissions.ts";
 export { decideApprovalRequest } from "./services/decideApprovalRequest.ts";
+export { credentialHeadersOf as serverCredentialHeadersOf } from "./services/credentialHeadersOf.ts";
 export { getServer } from "./services/getServer.ts";
+export { getServerCredentials } from "./services/getServerCredentials.ts";
 export { listRecommendedPermissions } from "./services/listRecommendedPermissions.ts";
 export { listServers } from "./services/listServers.ts";
 export { listServerTools } from "./services/listServerTools.ts";
@@ -24,6 +30,7 @@ export { removeServer } from "./services/removeServer.ts";
 export { startDefinitionChecks } from "./services/startDefinitionChecks.ts";
 export { storeServerZedToken } from "./services/storeServerZedToken.ts";
 export { updateServer } from "./services/updateServer.ts";
+export { updateServerCredentials } from "./services/updateServerCredentials.ts";
 export { serversDefinitionCheck } from "./tables/serversDefinitionCheck.ts";
 export { serversServer } from "./tables/serversServer.ts";
 export { serversTool } from "./tables/serversTool.ts";

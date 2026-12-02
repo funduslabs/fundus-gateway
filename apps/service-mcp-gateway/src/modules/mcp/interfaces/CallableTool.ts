@@ -1,3 +1,5 @@
+import type { ServerCredential } from "../../servers/index.ts";
+
 /** A stored tool with what a `tools/call` needs of it and of its server (ADR 0002 §2.6 step 6). */
 export interface CallableTool {
   /** `tol_…`. */
@@ -20,6 +22,8 @@ export interface CallableTool {
   readonly serverUrl: string;
   /** How the target system is reached (`credentialModes`). */
   readonly credentialMode: string;
+  /** The server's configured credential of a `secret_reference` or `dynamic_secret` server; `undefined` while none is (ADR 0019). */
+  readonly credential: ServerCredential | undefined;
   /** When the server's tools were last listed in full; `null` before the first listing (ADR 0002 §4.4). */
   readonly checkedAt: Date | null;
 }

@@ -4,10 +4,12 @@ import type { ApplicationContext } from "../../../shared/interfaces/ApplicationC
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
+import { serverCredentialOf } from "../mappers/serverCredentialOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { holdsDefinitionCheck } from "../repositories/holdsDefinitionCheck.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
 import { assertStorableTools } from "./assertStorableTools.ts";
+import { credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { followToolDefinitions } from "./followToolDefinitions.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 
@@ -18,7 +20,8 @@ const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
  * One definition check of a server this replica claimed (ADR 0013 §4): a
  * fresh `tools/list` of every page, nothing cached, timed per server
  * (`measureUpstream`), within
- * `upstream.discoveryTimeout` and over a connection of the server's tenant,
+ * `upstream.discoveryTimeout`, over a connection of the server's tenant and
+ * with its configured credential, resolved for this check (ADR 0019 §5),
  * then, in one transaction of that tenant with the server locked, the
  * changes `followToolDefinitions` makes, the time of the check and the
  * next one. Nothing is applied or rescheduled once another claim or a new
@@ -50,10 +53,16 @@ export async function checkServerDefinitions(
   if (!CHECKED_STATUSES.includes(server.status)) return reschedule();
   let tools;
   try {
+    const signal = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
+    const credential = serverCredentialOf(server);
+    const headers =
+      credential === undefined
+        ? undefined
+        : await credentialHeadersOf(context, { tenantId, credential, signal });
     tools = await measureUpstream(context.telemetry, { serverId, method: "tools/list" }, () =>
       context.upstream.listTools(
         { url: server.url, connectionScope: tenantId },
-        { signal: AbortSignal.timeout(context.config.upstream.discoveryTimeout) },
+        { signal, ...(headers === undefined ? {} : { headers }) },
       ),
     );
     assertStorableTools(tools);

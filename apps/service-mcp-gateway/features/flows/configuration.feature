@@ -61,3 +61,16 @@ Feature: The gateway refuses an invalid configuration
     Then that gateway does not start
     And its log names the problem "only in the host and port"
 
+
+  Scenario Outline: An invalid static secret stops the start without showing its value
+    When a gateway starts in <tenancy> tenancy with the static secrets '<entries>'
+    Then that gateway does not start
+    And its log names the problem "products.mcp-gateway.secrets.static"
+    And its log names the problem "<problem>"
+    And its log does not contain "not-to-be-logged"
+
+    Examples:
+      | tenancy | entries                                                                                                                                 | problem                       |
+      | single  | [{"reference": "env:TOKEN", "value": "not-to-be-logged"}]                                                                               | Must be a secret reference    |
+      | single  | [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}, {"reference": "vault://secret/a#token", "value": "not-to-be-logged"}] | Must name each reference once |
+      | multi   | [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}]                                                                  | tenantIds                     |

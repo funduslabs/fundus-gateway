@@ -1,0 +1,217 @@
+import { FundusError } from "@funduslabs/core";
+import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { parseSecretReference } from "@funduslabs/secrets";
+import {
+  assertDocumentId,
+  assertIfMatch,
+  computeEtag,
+  createResourceResult,
+  type OperationResult,
+} from "@funduslabs/server";
+import type { z } from "zod";
+import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
+import { notFoundError } from "../../../shared/access/notFoundError.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { openApproval } from "../../approvals/index.ts";
+import { credentialsNotConfigurable } from "../credentialsNotConfigurable.ts";
+import type { Discovery } from "../interfaces/Discovery.ts";
+import type { ServerCredential } from "../interfaces/ServerCredential.ts";
+import type { ServerRow } from "../interfaces/ServerRow.ts";
+import { serverCredentialOf } from "../mappers/serverCredentialOf.ts";
+import { serverCredentialsResourceOf } from "../mappers/serverCredentialsResourceOf.ts";
+import { findServer } from "../repositories/findServer.ts";
+import { findServerTools } from "../repositories/findServerTools.ts";
+import { insertTools } from "../repositories/insertTools.ts";
+import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
+import { updateServerCredentialRow } from "../repositories/updateServerCredentialRow.ts";
+import { updateServerRow } from "../repositories/updateServerRow.ts";
+import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
+import { secretProviderMissing } from "../secretProviderMissing.ts";
+import { serverApprovalPolicy } from "../serverApprovalPolicy.ts";
+import { type credentialModes, referencedCredentialModes } from "../serverConstants.ts";
+import { applyRelationships } from "./applyRelationships.ts";
+import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
+import { creationUpdatesOf } from "./creationUpdatesOf.ts";
+import { credentialHeadersOf } from "./credentialHeadersOf.ts";
+import { discoverTools } from "./discoverTools.ts";
+import { newToolsOf } from "./newToolsOf.ts";
+import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+
+/** Why a server waiting for its credential gets an approval request once it is configured. */
+const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
+
+/** Whether two configurations are the same, so nothing is written. */
+function sameCredential(left: ServerCredential | undefined, right: ServerCredential | null): boolean {
+  if (left === undefined || right === null) return left === undefined && right === null;
+  return (
+    left.reference === right.reference &&
+    left.injection === right.injection &&
+    left.headerName === right.headerName
+  );
+}
+
+/** Whether a server waits for its credential before its tools can be discovered. */
+function waitsForCredential(row: ServerRow): boolean {
+  return row.status === "discovery_pending" && row.discoveryNextStep === "configure_credentials";
+}
+
+/**
+ * Checks that a provider resolves the reference's scheme and that a
+ * dynamic secret is one of Vault (ADR 0019 §2); `422`
+ * `secret_provider_missing` otherwise.
+ */
+function assertResolvable(context: RequestContext, mode: string, reference: string): void {
+  // The document schema accepts only references that parse.
+  const scheme = parseSecretReference(reference)?.scheme;
+  if (mode === "dynamic_secret" && scheme !== "vault") {
+    throw secretProviderMissing("A dynamic secret is a secret of HashiCorp Vault: use a vault:// reference.");
+  }
+  if (scheme === undefined || !context.secretSchemes.includes(scheme)) {
+    throw secretProviderMissing(
+      `No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`,
+    );
+  }
+}
+
+/**
+ * `updateServerCredentials`: sets or removes the credential configuration
+ * of a `secret_reference` or `dynamic_secret` server with `If-Match` (ADR
+ * 0019): the secret reference, never a value, and how the resolved value
+ * is sent. Needs `mcp_gateway/server#manage`; missing, of another tenant or
+ * not manageable it is `404`, another mode `409`
+ * `credentials_not_configurable`. A new reference must resolve now for the
+ * server's tenant (`422`); the value is used for that check and dropped.
+ * A server waiting for its credential (`discovery_pending`,
+ * `configure_credentials`) is discovered again with it before anything is
+ * written (`422` as at registration, also when the server refuses the
+ * credential): its tools are stored, it becomes `pending_approval` with an
+ * approval request and its definition checks start, as at registration.
+ * Otherwise a definition check in flight, which listed with the old
+ * credential, is taken over and the server is checked again right away.
+ * Changing the configuration needs no new approval: the approver approved
+ * the mode, which stays (ADR 0019 §7). Emits
+ * `mcp_gateway.server_credentials_changed` with how the target system is
+ * reached from now on (`shared`, or `none` once the reference is removed);
+ * nothing when nothing changed.
+ */
+export async function updateServerCredentials(
+  context: RequestContext,
+  input: {
+    readonly serverId: string;
+    readonly ifMatch: string;
+    readonly document: z.output<typeof serverCredentialsUpdateDocumentSchema>;
+  },
+): Promise<OperationResult> {
+  const { serverId } = input;
+  assertDocumentId({ documentId: input.document.data.id, resourceId: serverId });
+  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw notFoundError("The server");
+  }
+  const current = await withTenantTransaction(context, (transaction) =>
+    findServer(transaction, { serverId }),
+  );
+  if (current === undefined) throw notFoundError("The server");
+  assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverCredentialsResourceOf(current)) });
+  if (!referencedCredentialModes.includes(current.credentialMode)) {
+    throw credentialsNotConfigurable(current.credentialMode);
+  }
+  const { attributes } = input.document.data;
+  // The document schema requires the injection with a reference, and the header name exactly with `header`.
+  const requested: ServerCredential | null =
+    attributes.reference === null
+      ? null
+      : {
+          reference: attributes.reference,
+          injection: attributes.injection ?? "authorization_bearer",
+          headerName: attributes.injection === "header" ? (attributes.headerName ?? null) : null,
+        };
+  if (sameCredential(serverCredentialOf(current), requested)) {
+    return createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current) });
+  }
+  const { caller } = context;
+  let discovery: Discovery | undefined;
+  if (requested !== null) {
+    assertResolvable(context, current.credentialMode, requested.reference);
+    const credentialHeaders = await credentialHeadersOf(context, {
+      tenantId: caller.tenantId,
+      credential: requested,
+      signal: context.request.signal,
+    });
+    if (waitsForCredential(current)) {
+      discovery = await discoverTools(context, {
+        url: current.url,
+        credentialMode: current.credentialMode as (typeof credentialModes)[number],
+        credentialHeaders,
+      });
+    }
+  }
+  // Resolving and discovering may take long; a permission revoked meanwhile must not let the change through.
+  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw notFoundError("The server");
+  }
+  const actor = { type: caller.principal.type, id: caller.principal.id };
+  const updated = await withTenantTransaction(context, async (transaction) => {
+    const locked = await findServer(transaction, { serverId, lock: true });
+    if (locked === undefined) return undefined;
+    // Another change committed meanwhile: this one is based on an old version.
+    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverCredentialsResourceOf(locked)) });
+    // `If-Match: *` matches any version, so what was decided outside the lock is decided again.
+    if (sameCredential(serverCredentialOf(locked), requested)) return { row: locked, messageIds: [] };
+    if (locked.url !== current.url || waitsForCredential(locked) !== waitsForCredential(current)) {
+      // Whether and where the server is discovered no longer fits this request.
+      throw new FundusError("precondition_failed", "The server changed while its credential was checked.", {
+        status: 412,
+      });
+    }
+    let row = await updateServerCredentialRow(transaction, { serverId, credential: requested });
+    const outbox = outboxTransactionOf(transaction);
+    let toolIds: string[] = [];
+    if (discovery?.kind === "discovered") {
+      const stored = await findServerTools(transaction, serverId);
+      const tools = newToolsOf(row, discovery.tools, new Set(stored.map((tool) => tool.exposedName)));
+      await insertTools(transaction, tools);
+      toolIds = tools.map((tool) => tool.id);
+      await scheduleDefinitionCheck(transaction, {
+        serverId,
+        intervalMs: context.config.definitionChecks.interval,
+        checked: true,
+      });
+      row = await updateServerRow(transaction, {
+        serverId,
+        changes: { status: "pending_approval", discoveryNextStep: null, discoveredAt: new Date() },
+      });
+      await openApproval(transaction, {
+        subjectType: "servers",
+        subjectId: serverId,
+        requester: actor,
+        reason: CREDENTIAL_CONFIGURED,
+        policy: serverApprovalPolicy,
+        ...approvalSnapshotOf(row, tools),
+      });
+    }
+    if (discovery?.kind !== "discovered") {
+      // A check in flight listed with the old credential: this takes its claim over and checks again now.
+      await scheduleDefinitionCheck(transaction, { serverId, intervalMs: 0 });
+    }
+    await gatewayOutbox.emitEvent(outbox, {
+      type: `${eventPrefix}.server_credentials_changed`,
+      actor,
+      data: { serverId, credentialKind: requested === null ? "none" : "shared" },
+    });
+    const messageIds = await queueRelationshipChanges(outbox, {
+      tenantId: caller.tenantId,
+      serverId,
+      writes: creationUpdatesOf({ tenantId: caller.tenantId, serverId, withServer: false, toolIds }),
+      removedToolIds: [],
+      serverRemoved: false,
+      approvalWithdrawn: false,
+    });
+    return { row, messageIds };
+  });
+  if (updated === undefined) throw notFoundError("The server");
+  await applyRelationships(context, updated.messageIds);
+  return createResourceResult({ status: 200, resource: serverCredentialsResourceOf(updated.row) });
+}

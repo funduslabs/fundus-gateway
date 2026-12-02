@@ -14,6 +14,7 @@ import {
   useMcpGatewayClient,
   useMe,
   useServer,
+  useServerCredentials,
   useServers,
   useRecommendedPermissions,
   useServerTools,
@@ -152,6 +153,19 @@ describe("server hooks", () => {
     },
   };
 
+  /** A `server-credentials` resource object as the gateway answers it. */
+  const CREDENTIALS = {
+    type: "server-credentials",
+    id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    attributes: {
+      mode: "secret_reference",
+      reference: "vault://secret/mcp/jira#token",
+      injection: "authorization_bearer",
+      headerName: null,
+      updatedAt: null,
+    },
+  };
+
   /** A `templates` resource object as the gateway answers it. */
   const TEMPLATE = {
     type: "templates",
@@ -181,6 +195,9 @@ describe("server hooks", () => {
         requests.push(url);
         if (url.pathname === "/api/mcp-gateway/v1/servers") {
           return Response.json({ data: [SERVER], links: { next: null, prev: null } });
+        }
+        if (url.pathname.endsWith("/credentials")) {
+          return Response.json({ data: CREDENTIALS }, { headers: { etag: '"c1"' } });
         }
         if (url.pathname.endsWith("/recommended-permissions")) {
           return Response.json({ data: [], links: {} }, { headers: { etag: '"r1"' } });
@@ -247,6 +264,22 @@ describe("server hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toMatchObject({ prefix: "jira", etag: '"v1"' });
+  });
+
+  it("reads the credential configuration of a server with its ETag", async () => {
+    const { wrapper, requests } = serversSetup();
+    const { result } = renderHook(() => useServerCredentials("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toMatchObject({
+      mode: "secret_reference",
+      injection: "authorization_bearer",
+      etag: '"c1"',
+    });
+    expect(requests[0]?.pathname).toBe(
+      "/api/mcp-gateway/v1/servers/srv_01kbx2b7a0q9m4ngr5y8h3c6zt/credentials",
+    );
   });
 
   it("reads the catalog templates and one of them", async () => {

@@ -1,7 +1,9 @@
 import { isIP } from "node:net";
 import { durationSchema } from "@funduslabs/config";
+import { parseSecretReference } from "@funduslabs/secrets";
 import { telemetryConfigSchema } from "@funduslabs/server";
 import { z } from "zod";
+import { normalizedReferenceOf } from "../shared/secrets/normalizedReferenceOf.ts";
 
 /** A duration a Node.js timer can hold: at least 1 ms and at most about 24.8 days. */
 const timerDurationSchema = durationSchema.pipe(
@@ -21,7 +23,7 @@ const timerDurationSchema = durationSchema.pipe(
  * their driver parses them, so a malformed one fails with a message that
  * never repeats the URL and its password.
  */
-export const gatewayConfigSchema = z.object({
+const gatewayConfigFieldsSchema = z.object({
   /** Minimum level of the JSON log lines. */
   logLevel: z.enum(["debug", "info", "warn", "error"]).default("info"),
   /** The platform the gateway is a product of (ADR G-0011 §6.7, G-0012 §4). */
@@ -204,6 +206,60 @@ export const gatewayConfigSchema = z.object({
       files: z.array(z.string().min(1)).default([]),
     })
     .prefault({}),
+  /**
+   * The providers that resolve the secret references of server credentials
+   * (ADR 0019). Vault and Azure Key Vault join with FUN-81; until then the
+   * only provider is `static`.
+   */
+  secrets: z
+    .object({
+      /**
+       * Secret references answered from this file, for development, tests
+       * and installations without a vault: each maps a reference
+       * (`vault://…`, `azkv://…`) to its value, itself a reference such as
+       * `${env:NAME}`. `tenantIds` limits an entry to those tenants and is
+       * required with `platform.tenancy: multi`; another tenant's
+       * reference resolves to nothing.
+       */
+      static: z
+        .array(
+          z.strictObject({
+            reference: z
+              .string()
+              .refine(
+                (reference) => parseSecretReference(reference) !== undefined,
+                "Must be a secret reference: vault://<mount>/<path>#<field> or azkv://<vault>/<secret>.",
+              ),
+            value: z.string().min(1),
+            tenantIds: z.array(z.string().min(1)).min(1).optional(),
+          }),
+        )
+        .default([])
+        .refine(
+          (entries) =>
+            new Set(entries.map((entry) => normalizedReferenceOf(entry.reference))).size === entries.length,
+          "Must name each reference once.",
+        ),
+    })
+    .prefault({}),
   /** Traces and metrics (ADR G-0011 §10): OTLP export and the Prometheus endpoint, each off until configured. */
   telemetry: telemetryConfigSchema,
+});
+
+/**
+ * zod schema of the gateway's own section with the rules across its parts:
+ * with several tenants, every static secret names its tenants, so one
+ * tenant's secret is never handed to another.
+ */
+export const gatewayConfigSchema = gatewayConfigFieldsSchema.superRefine((config, context) => {
+  if (config.platform.tenancy !== "multi") return;
+  config.secrets.static.forEach((entry, index) => {
+    if (entry.tenantIds === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["secrets", "static", index, "tenantIds"],
+        message: "Is required with platform.tenancy multi.",
+      });
+    }
+  });
 });
