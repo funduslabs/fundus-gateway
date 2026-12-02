@@ -43,6 +43,9 @@ export const testTemplates: readonly Record<string, unknown>[] = [
         description: { en: "Change issues.", de: "Vorgänge ändern." },
       },
     ],
+    toolDescriptions: {
+      search: { en: "Finds issues by text.", de: "Findet Vorgänge nach Text." },
+    },
   },
   {
     id: "stub-sso",

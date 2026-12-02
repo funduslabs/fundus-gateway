@@ -9,3 +9,7 @@ export { deleteVirtualServer } from "./services/deleteVirtualServer.ts";
 export { getVirtualServer } from "./services/getVirtualServer.ts";
 export { listVirtualServers } from "./services/listVirtualServers.ts";
 export { updateVirtualServer } from "./services/updateVirtualServer.ts";
+export type { VirtualServerRow } from "./interfaces/VirtualServerRow.ts";
+export { virtualServerIdSchema } from "./schemas/virtualServerIdSchema.ts";
+export { virtualServersServer } from "./tables/virtualServersServer.ts";
+export { virtualServersTool } from "./tables/virtualServersTool.ts";

@@ -9,6 +9,8 @@ import {
   mcpGatewayQueryKey,
   useApproval,
   useApprovals,
+  useCatalogVirtualServer,
+  useCatalogVirtualServers,
   useMcpGatewayClient,
   useMe,
   useServer,
@@ -507,5 +509,73 @@ describe("virtual server hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toMatchObject({ slug: "support", etag: '"v1"' });
+  });
+});
+
+describe("catalog hooks", () => {
+  /** A `catalog-virtual-servers` resource object as the gateway answers it. */
+  const CATALOG_VIRTUAL_SERVER = {
+    type: "catalog-virtual-servers",
+    id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    attributes: {
+      name: "Support",
+      slug: "support",
+      description: "",
+      mcpUrl: "https://acme.example.com/api/mcp-gateway/mcp/support",
+      tools: [],
+    },
+  };
+
+  /** Renders the hooks under a client whose `fetch` answers the catalog resource. */
+  function catalogSetup(): {
+    wrapper: (props: { children: ReactNode }) => ReactNode;
+    requests: URL[];
+  } {
+    const requests: URL[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) => {
+        const url = new URL(request.url);
+        requests.push(url);
+        return url.pathname === "/api/mcp-gateway/v1/catalog/virtual-servers"
+          ? Response.json({ data: [CATALOG_VIRTUAL_SERVER], links: { next: null, prev: null } })
+          : Response.json({ data: CATALOG_VIRTUAL_SERVER });
+      }),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    return { wrapper, requests };
+  }
+
+  it("reads a page of the catalog with what the caller can use", async () => {
+    const { wrapper, requests } = catalogSetup();
+    const { result } = renderHook(() => useCatalogVirtualServers({ filter: { usable: "true" } }), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.items.map((virtualServer) => virtualServer.slug)).toEqual(["support"]);
+    expect(requests[0]?.searchParams.get("filter[usable]")).toBe("true");
+  });
+
+  it("reads one virtual server of the catalog", async () => {
+    const { wrapper } = catalogSetup();
+    const { result } = renderHook(() => useCatalogVirtualServer("vsr_01kbx2b7a0q9m4ngr5y8h3c6zt"), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toMatchObject({ slug: "support" });
   });
 });

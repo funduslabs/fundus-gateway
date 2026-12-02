@@ -33,6 +33,7 @@ defineRouteMeta({
               "oauth",
               "suggestedPrefix",
               "recommendedPermissions",
+              "toolDescriptions",
             ],
             properties: {
               version: {
@@ -127,6 +128,13 @@ defineRouteMeta({
                     description: { $ref: "#/components/schemas/LocalizedText" },
                   },
                 },
+              },
+              toolDescriptions: {
+                type: "object",
+                maxProperties: 500,
+                additionalProperties: { $ref: "#/components/schemas/LocalizedText" },
+                description:
+                  "The catalog descriptions of the server's tools in English and German, by upstream tool name; the catalog shows them to business users. Empty when the template has none.",
               },
             },
           },

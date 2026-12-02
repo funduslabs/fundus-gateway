@@ -1,4 +1,5 @@
 import type { ApprovalsResource } from "./ApprovalsResource.ts";
+import type { CatalogResource } from "./CatalogResource.ts";
 import type { GatewayResource } from "./GatewayResource.ts";
 import type { MeResource } from "./MeResource.ts";
 import type { PermissionsResource } from "./PermissionsResource.ts";
@@ -25,4 +26,6 @@ export interface McpGatewayClient {
   readonly permissions: PermissionsResource;
   /** The virtual servers of the caller's tenant: tools of several servers under one MCP URL. */
   readonly virtualServers: VirtualServersResource;
+  /** What the caller can use: the virtual servers with their tools and the caller's access to each. */
+  readonly catalog: CatalogResource;
 }

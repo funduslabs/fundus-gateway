@@ -1,0 +1,24 @@
+import { z } from "zod";
+import { catalogConnectionStates, catalogToolReasons } from "../catalogConstants.ts";
+
+/** zod twin of `CatalogVirtualServersAttributes`: a virtual server as the catalog shows it to the caller. */
+export const catalogVirtualServersAttributesSchema = z.strictObject({
+  name: z.string(),
+  slug: z.string(),
+  description: z.string(),
+  mcpUrl: z.url(),
+  tools: z.array(
+    z.strictObject({
+      toolId: z.string(),
+      exposedName: z.string(),
+      name: z.string(),
+      title: z.string().nullable(),
+      description: z.strictObject({ en: z.string(), de: z.string() }),
+      descriptionSource: z.enum(["template", "server"]),
+      serverName: z.string(),
+      usable: z.boolean(),
+      reason: z.enum(catalogToolReasons).nullable(),
+      connection: z.enum(catalogConnectionStates),
+    }),
+  ),
+});

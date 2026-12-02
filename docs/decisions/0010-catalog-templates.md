@@ -4,6 +4,8 @@
 - Date: 2026-12-02
 - Builds on: [ADR 0001](./0001-access-model-and-spicedb-schema.md) §2, §3,
   [ADR 0008](./0008-server-registration-and-tool-discovery.md)
+- Amended by: [ADR 0014](./0014-catalog-api.md) §4 (`toolDescriptions`:
+  the catalog descriptions of the server's tools in English and German)
 
 ## Context
 

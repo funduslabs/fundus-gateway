@@ -97,6 +97,8 @@ the same pull request (`docs/api.md` §4).
 | `virtualServers.get(id)`                                                        | `GET /v1/virtual-servers/{id}`: one virtual server with its `etag`; each tool with its exposed name and `available`                                                                                                                                                                    |
 | `virtualServers.update(id, changes, { ifMatch })`                               | `PATCH /v1/virtual-servers/{id}`: name, description or `tools`, which replaces the selection; `409` `exposed_name_taken`; `422` `tool_not_selectable`                                                                                                                                  |
 | `virtualServers.delete(id, { ifMatch })`                                        | `DELETE /v1/virtual-servers/{id}`: deletes the virtual server; its servers and tools stay                                                                                                                                                                                              |
+| `catalog.list(input?)`, `catalog.page(input?)`                                  | `GET /v1/catalog/virtual-servers` (`mcp_gateway.use`): the virtual servers with the tools of approved servers, their descriptions in English and German, and per tool `usable`, `reason` and `connection`; `filter` `{ search?, usable? }`, `sort` `name`, `slug`                      |
+| `catalog.get(id)`                                                               | `GET /v1/catalog/virtual-servers/{id}`: one virtual server of the catalog with `mcpUrl`; `404` when it offers no tool                                                                                                                                                                  |
 
 Reads take `{ signal }` to abort the request. Every attribute a caller
 decides on is checked (the caller's principal and tenant, a server's owner,
@@ -173,6 +175,8 @@ function Whoami() {
 | `useToolPermissionCheck(toolId, subject)`                               | Whether the subject may call the tool now    |
 | `useVirtualServers(input?)`                                             | One page of the virtual servers              |
 | `useVirtualServer(id)`                                                  | One virtual server with its `etag`           |
+| `useCatalogVirtualServers(input?)`                                      | One page of the catalog                      |
+| `useCatalogVirtualServer(id)`                                           | One virtual server of the catalog            |
 | `McpGatewayClientProvider`, `useMcpGatewayClient`, `mcpGatewayQueryKey` | Client and tenant for the hooks, query keys  |
 
 Every query key starts with `["fundus-mcp-gateway", tenantId, principalId]`:
