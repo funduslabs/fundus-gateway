@@ -63,10 +63,9 @@ defineRouteMeta({
               },
               status: {
                 type: "string",
-                enum: ["discovery_pending", "pending_approval"],
-                readOnly: true,
+                enum: ["discovery_pending", "pending_approval", "approved", "rejected", "blocked"],
                 description:
-                  "`discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides. Nothing of a server is available before it is approved.",
+                  "`discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides its approval request; then `approved` or `rejected`. An approver blocks an approved server (`blocked`) and unblocks it again with `updateServer`. A new URL sets any server back to `pending_approval` (or `discovery_pending`). Only an `approved` server is available.",
               },
               discoveryNextStep: {
                 type: ["string", "null"],
@@ -146,16 +145,35 @@ defineRouteMeta({
                   type: { type: "string", const: "servers" },
                   id: { $ref: "#/components/schemas/Id" },
                   attributes: {
-                    type: "object",
                     description:
-                      "The attributes to change. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted.",
-                    additionalProperties: false,
-                    properties: {
-                      name: { type: "string", minLength: 1, maxLength: 100 },
-                      description: { type: "string", maxLength: 1000 },
-                      url: { type: "string", format: "uri", maxLength: 2048 },
-                      owner: { $ref: "#/components/schemas/ServerOwner" },
-                    },
+                      "The attributes to change: name, description, URL or owner, or the status on its own. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted.",
+                    oneOf: [
+                      {
+                        type: "object",
+                        title: "ServerAttributeChanges",
+                        additionalProperties: false,
+                        properties: {
+                          name: { type: "string", minLength: 1, maxLength: 100 },
+                          description: { type: "string", maxLength: 1000 },
+                          url: { type: "string", format: "uri", maxLength: 2048 },
+                          owner: { $ref: "#/components/schemas/ServerOwner" },
+                        },
+                      },
+                      {
+                        type: "object",
+                        title: "ServerStatusChange",
+                        required: ["status"],
+                        additionalProperties: false,
+                        properties: {
+                          status: {
+                            type: "string",
+                            enum: ["approved", "blocked"],
+                            description:
+                              "`blocked` blocks an approved server, `approved` unblocks a blocked one. Needs `mcp_gateway/server#approve`.",
+                          },
+                        },
+                      },
+                    ],
                   },
                 },
               },

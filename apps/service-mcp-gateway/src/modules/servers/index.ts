@@ -7,6 +7,7 @@ export { serversDocumentSchema } from "./schemas/serversDocumentSchema.ts";
 export { serversListDocumentSchema } from "./schemas/serversListDocumentSchema.ts";
 export { serversUpdateDocumentSchema } from "./schemas/serversUpdateDocumentSchema.ts";
 export { toolsListDocumentSchema } from "./schemas/toolsListDocumentSchema.ts";
+export { decideServerApproval } from "./services/decideServerApproval.ts";
 export { getServer } from "./services/getServer.ts";
 export { listServers } from "./services/listServers.ts";
 export { listServerTools } from "./services/listServerTools.ts";

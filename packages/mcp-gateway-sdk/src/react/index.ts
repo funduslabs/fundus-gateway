@@ -8,6 +8,8 @@ export type { McpGatewayClientScope } from "./interfaces/McpGatewayClientScope.t
 export type { McpGatewayQueryScope } from "./interfaces/McpGatewayQueryScope.ts";
 export { McpGatewayClientProvider } from "./McpGatewayClientProvider.ts";
 export { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
+export { useApproval } from "./useApproval.ts";
+export { useApprovals } from "./useApprovals.ts";
 export { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
 export { useMe } from "./useMe.ts";
 export { useServer } from "./useServer.ts";

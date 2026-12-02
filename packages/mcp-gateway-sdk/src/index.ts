@@ -16,6 +16,11 @@ export type {
   SortedListInput,
 } from "@funduslabs/api-client";
 export { createMcpGatewayClient } from "./createMcpGatewayClient.ts";
+export type { Approval } from "./interfaces/Approval.ts";
+export type { ApprovalDecisionOptions } from "./interfaces/ApprovalDecisionOptions.ts";
+export type { ApprovalFilter } from "./interfaces/ApprovalFilter.ts";
+export type { ApprovalRejectionOptions } from "./interfaces/ApprovalRejectionOptions.ts";
+export type { ApprovalsResource } from "./interfaces/ApprovalsResource.ts";
 export type { BearerTokenTransport } from "./interfaces/BearerTokenTransport.ts";
 export type { Caller } from "./interfaces/Caller.ts";
 export type { Gateway } from "./interfaces/Gateway.ts";

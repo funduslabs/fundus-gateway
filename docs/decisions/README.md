@@ -18,6 +18,7 @@ Context, Decision, Consequences, Alternatives considered.
 | [0006](./0006-data-layer-and-outbox.md)                              | Data layer, tenant isolation and outbox                 | accepted |
 | [0007](./0007-gateway-image-and-open-source-bundle.md)               | The image fundus-mcp-gateway and the open-source bundle | accepted |
 | [0008](./0008-server-registration-and-tool-discovery.md)             | Server registration and the first tool discovery        | accepted |
+| [0009](./0009-server-approval-and-status.md)                         | Server approval and server status                       | accepted |
 
 Next up, each before its code: the MCP sign-in flow at the platform (OAuth
 with PKCE, resulting in personal access tokens; part of the identity

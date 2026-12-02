@@ -1,0 +1,80 @@
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  approvalsListDocumentSchema,
+  listApprovals,
+  listApprovalsQuerySchema,
+} from "../../../modules/approvals/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "listApprovals",
+    tags: ["approvals"],
+    summary: "List the approvals",
+    description:
+      "The tenant's approval requests: what was asked to be approved, by whom and why, and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one the list is empty. Default order: newest first.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      { $ref: "#/components/parameters/PageSize" },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
+      {
+        name: "filter[status]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated statuses (`pending`, `approved`, `rejected`, `withdrawn`, `expired`); any of them matches.",
+      },
+      {
+        name: "filter[subjectType]",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated subject types (`servers`); any of them matches.",
+      },
+      {
+        name: "filter[subject]",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated subject ids (`srv_…`); any of them matches.",
+      },
+      {
+        name: "sort",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated, `-` for descending. Field: `createdAt`.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ApprovalsListDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.manage_servers or mcp_gateway.approve_servers",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/approvals`: List the approvals. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("listApprovals"),
+    operationResponses({ "200": { contentType: jsonApiMediaType, schema: approvalsListDocumentSchema } }),
+  ],
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: listApprovalsQuerySchema });
+    return listApprovals(readRequestContext(event), query);
+  },
+});

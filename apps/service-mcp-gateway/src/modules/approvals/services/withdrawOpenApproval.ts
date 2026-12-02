@@ -1,0 +1,33 @@
+import { withdrawApprovalRequest } from "@funduslabs/approvals";
+import type { Actor } from "@funduslabs/core";
+import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import { approvalRequestOf } from "../mappers/approvalRequestOf.ts";
+import { findOpenApproval } from "../repositories/findOpenApproval.ts";
+import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
+
+/**
+ * Withdraws the open request of a subject, if it has one, in the caller's
+ * transaction: what it asked to approve no longer exists, because the
+ * subject changed or was removed. Returns the withdrawn request.
+ */
+export async function withdrawOpenApproval(
+  transaction: TenantTransaction,
+  input: {
+    readonly subjectType: string;
+    readonly subjectId: string;
+    readonly actor: Actor;
+    readonly reason: string;
+  },
+): Promise<ApprovalRow | undefined> {
+  const open = await findOpenApproval(transaction, { type: input.subjectType, id: input.subjectId });
+  if (open === undefined) return undefined;
+  const withdrawn = withdrawApprovalRequest({
+    request: approvalRequestOf(open),
+    actor: { type: input.actor.type, id: input.actor.id },
+    tenantId: transaction.tenantId,
+    reason: input.reason,
+  });
+  if (!withdrawn.ok) throw new Error(`The approval ${open.id} was not withdrawn: ${withdrawn.error.message}`);
+  return updateApprovalRow(transaction, withdrawn.value.request);
+}

@@ -278,6 +278,295 @@
         "x-fundus-events": []
       }
     },
+    "/v1/approvals": {
+      "get": {
+        "tags": ["approvals"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          },
+          {
+            "name": "filter[status]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated statuses (`pending`, `approved`, `rejected`, `withdrawn`, `expired`); any of them matches."
+          },
+          {
+            "name": "filter[subjectType]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated subject types (`servers`); any of them matches."
+          },
+          {
+            "name": "filter[subject]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated subject ids (`srv_…`); any of them matches."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated, `-` for descending. Field: `createdAt`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalsListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "listApprovals",
+        "summary": "List the approvals",
+        "description": "The tenant's approval requests: what was asked to be approved, by whom and why, and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one the list is empty. Default order: newest first.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers or mcp_gateway.approve_servers",
+        "x-fundus-events": []
+      }
+    },
+    "/v1/approvals/{id}": {
+      "get": {
+        "tags": ["approvals"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalsDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getApproval",
+        "summary": "Get an approval",
+        "description": "One approval request with what it approves (`snapshot`), its warnings and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; an approval that is missing, of another tenant or not readable is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers or mcp_gateway.approve_servers",
+        "x-fundus-events": []
+      }
+    },
+    "/v1/approvals/{id}/approve": {
+      "post": {
+        "tags": ["approvals"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalsDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApprovalConflict"
+          }
+        },
+        "operationId": "approveApproval",
+        "summary": "Approve an approval",
+        "description": "Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough: the server becomes `approved`, it and the tools of the request's snapshot become available, and `mcp_gateway.server_approved` is emitted. The body and its reason are optional.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveApprovalDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.approve_servers (server#approve)",
+        "x-fundus-events": ["mcp_gateway.server_approved"]
+      }
+    },
+    "/v1/approvals/{id}/reject": {
+      "post": {
+        "tags": ["approvals"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalsDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApprovalConflict"
+          }
+        },
+        "operationId": "rejectApproval",
+        "summary": "Reject an approval",
+        "description": "Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectApprovalDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.approve_servers (server#approve)",
+        "x-fundus-events": ["mcp_gateway.server_rejected"]
+      }
+    },
     "/v1/gateway": {
       "post": {
         "tags": ["gateway"],
@@ -473,7 +762,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Comma-separated statuses (`discovery_pending`, `pending_approval`); any of them matches."
+            "description": "Comma-separated statuses (`discovery_pending`, `pending_approval`, `approved`, `rejected`, `blocked`); any of them matches."
           },
           {
             "name": "filter[owner]",
@@ -598,7 +887,7 @@
         },
         "operationId": "registerServer",
         "summary": "Register a remote MCP server",
-        "description": "Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of ADR 0002 §6.4, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). Nothing of a new server is available before an approver approves it.",
+        "description": "Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of ADR 0002 §6.4, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp_gateway.approve_servers` too, the request is approved on registration, the server is `approved` and `mcp_gateway.server_approved` says that requester and approver are the same principal.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -628,7 +917,7 @@
           }
         ],
         "x-fundus-permission": "mcp_gateway.manage_servers",
-        "x-fundus-events": ["mcp_gateway.server_registered"]
+        "x-fundus-events": ["mcp_gateway.server_registered", "mcp_gateway.server_approved"]
       }
     },
     "/v1/servers/{id}": {
@@ -772,6 +1061,16 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "description": "The server's status does not allow the requested status (`code`: `server_status_transition_forbidden`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
           "412": {
             "$ref": "#/components/responses/PreconditionFailed"
           },
@@ -791,7 +1090,7 @@
         },
         "operationId": "updateServer",
         "summary": "Update a server",
-        "description": "Changes the name, description, owner or URL of a server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) and needs approval again, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed.",
+        "description": "Changes the name, description, owner or URL of a server, or blocks and unblocks it. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -820,8 +1119,12 @@
             "sessionCookie": []
           }
         ],
-        "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
-        "x-fundus-events": ["mcp_gateway.server_updated"]
+        "x-fundus-permission": "mcp_gateway.manage_servers (server#manage); status: mcp_gateway.approve_servers (server#approve)",
+        "x-fundus-events": [
+          "mcp_gateway.server_updated",
+          "mcp_gateway.server_blocked",
+          "mcp_gateway.server_unblocked"
+        ]
       }
     },
     "/v1/servers/{id}/tools": {
@@ -1024,6 +1327,16 @@
       }
     },
     "responses": {
+      "ApprovalConflict": {
+        "description": "The request can no longer be decided (`code`: `approval_closed`, `approval_expired`, `approval_already_decided`), or its server is no longer waiting for it (`server_status_transition_forbidden`).",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument"
+            }
+          }
+        }
+      },
       "BadRequest": {
         "description": "Invalid query parameters, headers or document (`code`: `invalid_request`).",
         "content": {
@@ -1097,6 +1410,252 @@
       }
     },
     "schemas": {
+      "ApprovalActor": {
+        "type": "object",
+        "description": "A principal of the platform that asked for an approval or decided it.",
+        "required": ["type", "id"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["user", "service_account"]
+          },
+          "id": {
+            "type": "string",
+            "description": "A user id (`usr_…`) or a service account id (`sac_…`)."
+          }
+        }
+      },
+      "Approvals": {
+        "type": "object",
+        "required": ["type", "id", "attributes", "relationships"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "approvals"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/ApprovalsAttributes"
+          },
+          "relationships": {
+            "type": "object",
+            "required": ["subject"],
+            "properties": {
+              "subject": {
+                "type": "object",
+                "required": ["data"],
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "required": ["type", "id"],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": ["servers"]
+                      },
+                      "id": {
+                        "$ref": "#/components/schemas/Id"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ApprovalsAttributes": {
+        "type": "object",
+        "required": [
+          "subjectType",
+          "status",
+          "requester",
+          "reason",
+          "policy",
+          "snapshot",
+          "warnings",
+          "decisions",
+          "createdAt",
+          "closedAt",
+          "closedBy",
+          "withdrawalReason"
+        ],
+        "properties": {
+          "subjectType": {
+            "type": "string",
+            "enum": ["servers"],
+            "description": "The type of the resource to approve; `relationships.subject` names it."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "approved", "rejected", "withdrawn", "expired"],
+            "description": "`pending` until an approver decides; `withdrawn` when what it asked to approve changed (a new URL) or was removed. Only a `pending` request can be decided."
+          },
+          "requester": {
+            "$ref": "#/components/schemas/ApprovalActor"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the approval was asked for."
+          },
+          "policy": {
+            "type": "object",
+            "description": "The rules the request follows, fixed when it was opened. Servers: one approval, the requester may approve, a rejection needs a reason.",
+            "required": ["requiredApprovals", "separation", "decisionReason"],
+            "properties": {
+              "requiredApprovals": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "separation": {
+                "type": "string",
+                "enum": ["four_eyes", "none"]
+              },
+              "decisionReason": {
+                "type": "string",
+                "enum": ["always", "rejection", "optional"]
+              }
+            }
+          },
+          "snapshot": {
+            "type": "object",
+            "description": "What is approved, as it was when the request was opened: the server's URL and credential mode and the tools its discovery listed. Approving covers exactly these tools.",
+            "required": ["url", "credentialMode", "tools"],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "credentialMode": {
+                "type": "string"
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "name", "exposedName"],
+                  "properties": {
+                    "id": {
+                      "$ref": "#/components/schemas/Id"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "exposedName": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["shared_credential"]
+            },
+            "description": "What the approver should look at twice. `shared_credential`: the server reaches its target system with one credential for every user, so all users see what that account sees."
+          },
+          "decisions": {
+            "type": "array",
+            "description": "Every decision, oldest first.",
+            "items": {
+              "type": "object",
+              "required": ["approver", "outcome", "reason", "decidedAt", "byRequester"],
+              "properties": {
+                "approver": {
+                  "$ref": "#/components/schemas/ApprovalActor"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": ["approved", "rejected"]
+                },
+                "reason": {
+                  "type": ["string", "null"]
+                },
+                "decidedAt": {
+                  "$ref": "#/components/schemas/Timestamp"
+                },
+                "byRequester": {
+                  "type": "boolean",
+                  "description": "The approver is the requester, which the servers' policy allows."
+                }
+              }
+            }
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalActor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withdrawalReason": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ApprovalsDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Approvals"
+          }
+        }
+      },
+      "ApprovalsListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Approvals"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
+      "ApproveApprovalDocument": {
+        "type": "object",
+        "description": "Optional: the body may be left out.",
+        "required": ["meta"],
+        "additionalProperties": false,
+        "properties": {
+          "meta": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              }
+            }
+          }
+        }
+      },
       "Error": {
         "type": "object",
         "required": ["status", "code", "title"],
@@ -1171,6 +1730,25 @@
           },
           "next": {
             "type": ["string", "null"]
+          }
+        }
+      },
+      "RejectApprovalDocument": {
+        "type": "object",
+        "required": ["meta"],
+        "additionalProperties": false,
+        "properties": {
+          "meta": {
+            "type": "object",
+            "required": ["reason"],
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              }
+            }
           }
         }
       },
@@ -1264,9 +1842,8 @@
           },
           "status": {
             "type": "string",
-            "enum": ["discovery_pending", "pending_approval"],
-            "readOnly": true,
-            "description": "`discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides. Nothing of a server is available before it is approved."
+            "enum": ["discovery_pending", "pending_approval", "approved", "rejected", "blocked"],
+            "description": "`discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides its approval request; then `approved` or `rejected`. An approver blocks an approved server (`blocked`) and unblocks it again with `updateServer`. A new URL sets any server back to `pending_approval` (or `discovery_pending`). Only an `approved` server is available."
           },
           "discoveryNextStep": {
             "type": ["string", "null"],
@@ -1385,28 +1962,46 @@
                 "$ref": "#/components/schemas/Id"
               },
               "attributes": {
-                "type": "object",
-                "description": "The attributes to change. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted.",
-                "additionalProperties": false,
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
+                "description": "The attributes to change: name, description, URL or owner, or the status on its own. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted.",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "title": "ServerAttributeChanges",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 2048
+                      },
+                      "owner": {
+                        "$ref": "#/components/schemas/ServerOwner"
+                      }
+                    }
                   },
-                  "description": {
-                    "type": "string",
-                    "maxLength": 1000
-                  },
-                  "url": {
-                    "type": "string",
-                    "format": "uri",
-                    "maxLength": 2048
-                  },
-                  "owner": {
-                    "$ref": "#/components/schemas/ServerOwner"
+                  {
+                    "type": "object",
+                    "title": "ServerStatusChange",
+                    "required": ["status"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": ["approved", "blocked"],
+                        "description": "`blocked` blocks an approved server, `approved` unblocks a blocked one. Needs `mcp_gateway/server#approve`."
+                      }
+                    }
                   }
-                }
+                ]
               }
             }
           }

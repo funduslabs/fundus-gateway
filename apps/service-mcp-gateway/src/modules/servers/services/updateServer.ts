@@ -14,6 +14,7 @@ import { withTenantTransaction } from "../../../shared/database/withTenantTransa
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { openApproval, withdrawOpenApproval } from "../../approvals/index.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { ServerChanges } from "../interfaces/ServerChanges.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";
@@ -24,8 +25,12 @@ import { insertTools } from "../repositories/insertTools.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
 import { updateToolDefinition } from "../repositories/updateToolDefinition.ts";
 import type { serversUpdateDocumentSchema } from "../schemas/serversUpdateDocumentSchema.ts";
+import { serverApprovalPolicy } from "../serverApprovalPolicy.ts";
 import type { credentialModes } from "../serverConstants.ts";
 import { applyRelationships } from "./applyRelationships.ts";
+import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
+import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
+import { changeServerStatus } from "./changeServerStatus.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { discoverTools } from "./discoverTools.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
@@ -39,14 +44,20 @@ function discoveredStateOf(discovery: Discovery): ServerChanges {
     : { status: "discovery_pending", discoveryNextStep: discovery.nextStep, discoveredAt: null };
 }
 
+/** Why an open approval request of a server is withdrawn when its URL changes. */
+const URL_CHANGED = "The server's URL changed.";
+
 /**
  * `updateServer`: changes the name, description, owner or URL of a server
- * with `If-Match`. Needs `mcp_gateway/server#manage`; a server that is
- * missing, of another tenant or not manageable by the caller is `404`. A
- * new URL is a new definition (ADR 0001 §4): the tools are discovered again
- * at it first (`422` as at registration), the server goes back to
- * `pending_approval` (or `discovery_pending`) and its approval is withdrawn
- * in SpiceDB, and the stored tools follow the new list by name. Emits
+ * with `If-Match`, or its status alone (`changeServerStatus`). Needs
+ * `mcp_gateway/server#manage`; a server that is missing, of another tenant
+ * or not manageable by the caller is `404`. A new URL is a new definition
+ * (ADR 0001 §4): the tools are discovered again at it first (`422` as at
+ * registration), the server goes back to `pending_approval` (or
+ * `discovery_pending`) whatever its status was, its approval and that of
+ * its tools are withdrawn in SpiceDB (the tools' in batches), an open approval request is
+ * withdrawn and a new one opened for the new snapshot (ADR 0009 §4), and
+ * the stored tools follow the new list by name. Emits
  * `mcp_gateway.server_updated` with the changed attributes, nothing when
  * nothing changed.
  */
@@ -60,6 +71,8 @@ export async function updateServer(
 ): Promise<OperationResult> {
   const { serverId } = input;
   assertDocumentId({ documentId: input.document.data.id, resourceId: serverId });
+  const { status } = input.document.data.attributes;
+  if (status !== undefined) return changeServerStatus(context, { serverId, ifMatch: input.ifMatch, status });
   if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
     throw notFoundError("The server");
   }
@@ -125,21 +138,45 @@ export async function updateServer(
       serverId,
       changes: { ...locking.changes, ...(discovery === undefined ? {} : discoveredStateOf(discovery)) },
     });
+    const actor = { type: caller.principal.type, id: caller.principal.id };
+    if (discovery !== undefined) {
+      // What an open request asked to approve no longer exists; the new snapshot needs its own.
+      await withdrawOpenApproval(transaction, {
+        subjectType: "servers",
+        subjectId: serverId,
+        actor,
+        reason: URL_CHANGED,
+      });
+      if (discovery.kind === "discovered") {
+        await openApproval(transaction, {
+          subjectType: "servers",
+          subjectId: serverId,
+          requester: actor,
+          reason: URL_CHANGED,
+          policy: serverApprovalPolicy,
+          ...approvalSnapshotOf(row, await findServerTools(transaction, serverId)),
+        });
+      }
+    }
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.server_updated`,
-      actor: { type: caller.principal.type, id: caller.principal.id },
+      actor,
       data: { serverId, changedFields: locking.changedFields },
     });
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: creationUpdatesOf({
-        tenantId: caller.tenantId,
-        serverId,
-        withServer: false,
-        toolIds: snapshot?.added.map((tool) => tool.id) ?? [],
-      }),
+      writes: [
+        ...creationUpdatesOf({
+          tenantId: caller.tenantId,
+          serverId,
+          withServer: false,
+          toolIds: snapshot?.added.map((tool) => tool.id) ?? [],
+        }),
+        // A tool listed again has a new definition: its approval goes with the server's.
+        ...approvalUpdatesOf({ toolIds: snapshot?.kept.map((tool) => tool.id) ?? [], withdraw: true }),
+      ],
       removedToolIds: snapshot?.removed.map((tool) => tool.id) ?? [],
       serverRemoved: false,
       approvalWithdrawn: discovery !== undefined,

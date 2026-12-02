@@ -1,0 +1,77 @@
+import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { assertIfMatch, computeEtag, createResourceResult, type OperationResult } from "@funduslabs/server";
+import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
+import { notFoundError } from "../../../shared/access/notFoundError.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { serverResourceOf } from "../mappers/serverResourceOf.ts";
+import { findServer } from "../repositories/findServer.ts";
+import { updateServerRow } from "../repositories/updateServerRow.ts";
+import type { settableServerStatuses } from "../serverConstants.ts";
+import { serverStatusTransitionForbidden } from "../serverStatusTransitionForbidden.ts";
+import { applyRelationships } from "./applyRelationships.ts";
+import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
+import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+
+/** The status each settable status may be set from (ADR 0009 §3). */
+const ALLOWED_FROM: Readonly<Record<(typeof settableServerStatuses)[number], string>> = {
+  blocked: "approved",
+  approved: "blocked",
+};
+
+/**
+ * Blocks an approved server (`status: blocked`) or unblocks a blocked one
+ * (`status: approved`) with `If-Match`, the status change of
+ * `updateServer` (ADR G-0012 §1.4). Needs `mcp_gateway/server#approve`; a
+ * server that is missing, of another tenant or that the caller may not
+ * approve is `404`. Any other transition is `409`
+ * `server_status_transition_forbidden`; the current status changes
+ * nothing. Blocking withdraws `server#approved` in SpiceDB and emits
+ * `mcp_gateway.server_blocked`, unblocking writes it again and emits
+ * `mcp_gateway.server_unblocked`; the approval of the tools stays, so an
+ * unblocked server offers what it offered before.
+ */
+export async function changeServerStatus(
+  context: RequestContext,
+  input: {
+    readonly serverId: string;
+    readonly ifMatch: string;
+    readonly status: (typeof settableServerStatuses)[number];
+  },
+): Promise<OperationResult> {
+  const { serverId, status } = input;
+  if (!(await holdsObjectPermission(context, objectPermissions.serverApprove, serverId))) {
+    throw notFoundError("The server");
+  }
+  const { caller } = context;
+  const changed = await withTenantTransaction(context, async (transaction) => {
+    const current = await findServer(transaction, { serverId, lock: true });
+    if (current === undefined) return undefined;
+    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) });
+    if (current.status === status) return { row: current, messageIds: [] };
+    if (current.status !== ALLOWED_FROM[status])
+      throw serverStatusTransitionForbidden(current.status, status);
+    const row = await updateServerRow(transaction, { serverId, changes: { status } });
+    const outbox = outboxTransactionOf(transaction);
+    const blocked = status === "blocked";
+    await gatewayOutbox.emitEvent(outbox, {
+      type: `${eventPrefix}.${blocked ? "server_blocked" : "server_unblocked"}`,
+      actor: { type: caller.principal.type, id: caller.principal.id },
+      data: { serverId },
+    });
+    const messageIds = await queueRelationshipChanges(outbox, {
+      tenantId: caller.tenantId,
+      serverId,
+      writes: blocked ? [] : approvalUpdatesOf({ serverId, toolIds: [] }),
+      removedToolIds: [],
+      serverRemoved: false,
+      approvalWithdrawn: blocked,
+    });
+    return { row, messageIds };
+  });
+  if (changed === undefined) throw notFoundError("The server");
+  await applyRelationships(context, changed.messageIds);
+  return createResourceResult({ status: 200, resource: serverResourceOf(changed.row) });
+}

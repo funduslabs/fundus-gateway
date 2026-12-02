@@ -21,6 +21,9 @@ catalogs:
     '@funduslabs/api-client':
       specifier: ^0.1.0
       version: 0.1.0
+    '@funduslabs/approvals':
+      specifier: ^0.1.0
+      version: 0.1.0
     '@funduslabs/authz':
       specifier: ^0.1.0
       version: 0.1.0
@@ -281,6 +284,9 @@ importers:
 
   apps/service-mcp-gateway:
     dependencies:
+      '@funduslabs/approvals':
+        specifier: 'catalog:'
+        version: 0.1.0
       '@funduslabs/config':
         specifier: 'catalog:'
         version: 0.1.1
@@ -1283,6 +1289,9 @@ packages:
 
   '@funduslabs/api-client@0.1.0':
     resolution: {integrity: sha512-I9nseDtf2dxsu+gvbjf8+a/YyNCneOdh+IqpLqn+zWTsSTNRWX2hsiz9/OjQZtF9iIsUGqcWnP0yYR8vjfHyBQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/api-client/0.1.0/aac816ff296a1192f250e78e58a625d3e3424955}
+
+  '@funduslabs/approvals@0.1.0':
+    resolution: {integrity: sha512-TTHIj76Y0qThMb0kCtbqi7B4LK4phjqbnb65NCThxbKLmqul4wDfKzh7PggdwFK6WMA5+lbD9BzdWHAXCqOf1Q==, tarball: https://npm.pkg.github.com/download/@funduslabs/approvals/0.1.0/63368f13695a1d96724a6f5c6c92c19351c99b4f}
 
   '@funduslabs/auth@1.0.0':
     resolution: {integrity: sha512-JVyetQhOCdA+D7m8QlKcQjX5qPUDU1jXwqIJ3MfBOCO/37rpLXBDXfJB9iljoKfUk8n5YUe4fhGZiMM6Af3l1g==, tarball: https://npm.pkg.github.com/download/@funduslabs/auth/1.0.0/b5838560e855467b83a5d080bb2cf53acebab0a7}
@@ -6761,6 +6770,10 @@ snapshots:
   '@floating-ui/utils@0.2.12': {}
 
   '@funduslabs/api-client@0.1.0':
+    dependencies:
+      '@funduslabs/core': 0.1.1
+
+  '@funduslabs/approvals@0.1.0':
     dependencies:
       '@funduslabs/core': 0.1.1
 

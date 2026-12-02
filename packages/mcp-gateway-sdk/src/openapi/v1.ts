@@ -64,6 +64,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/approvals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the approvals
+     * @description The tenant's approval requests: what was asked to be approved, by whom and why, and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one the list is empty. Default order: newest first.
+     */
+    get: operations["listApprovals"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/approvals/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get an approval
+     * @description One approval request with what it approves (`snapshot`), its warnings and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; an approval that is missing, of another tenant or not readable is `404`.
+     */
+    get: operations["getApproval"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/approvals/{id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve an approval
+     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough: the server becomes `approved`, it and the tools of the request's snapshot become available, and `mcp_gateway.server_approved` is emitted. The body and its reason are optional.
+     */
+    post: operations["approveApproval"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/approvals/{id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject an approval
+     * @description Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again.
+     */
+    post: operations["rejectApproval"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/gateway": {
     parameters: {
       query?: never;
@@ -119,7 +199,7 @@ export interface paths {
     put?: never;
     /**
      * Register a remote MCP server
-     * @description Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of ADR 0002 §6.4, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). Nothing of a new server is available before an approver approves it.
+     * @description Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of ADR 0002 §6.4, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp_gateway.approve_servers` too, the request is approved on registration, the server is `approved` and `mcp_gateway.server_approved` says that requester and approver are the same principal.
      */
     post: operations["registerServer"];
     delete?: never;
@@ -151,7 +231,7 @@ export interface paths {
     head?: never;
     /**
      * Update a server
-     * @description Changes the name, description, owner or URL of a server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) and needs approval again, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed.
+     * @description Changes the name, description, owner or URL of a server, or blocks and unblocks it. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`.
      */
     patch: operations["updateServer"];
     trace?: never;
@@ -200,6 +280,90 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** @description A principal of the platform that asked for an approval or decided it. */
+    ApprovalActor: {
+      /** @enum {string} */
+      type: "user" | "service_account";
+      /** @description A user id (`usr_…`) or a service account id (`sac_…`). */
+      id: string;
+    };
+    Approvals: {
+      /** @constant */
+      type: "approvals";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["ApprovalsAttributes"];
+      relationships: {
+        subject: {
+          data: {
+            /** @enum {string} */
+            type: "servers";
+            id: components["schemas"]["Id"];
+          };
+        };
+      };
+    };
+    ApprovalsAttributes: {
+      /**
+       * @description The type of the resource to approve; `relationships.subject` names it.
+       * @enum {string}
+       */
+      subjectType: "servers";
+      /**
+       * @description `pending` until an approver decides; `withdrawn` when what it asked to approve changed (a new URL) or was removed. Only a `pending` request can be decided.
+       * @enum {string}
+       */
+      status: "pending" | "approved" | "rejected" | "withdrawn" | "expired";
+      requester: components["schemas"]["ApprovalActor"];
+      /** @description Why the approval was asked for. */
+      reason: string;
+      /** @description The rules the request follows, fixed when it was opened. Servers: one approval, the requester may approve, a rejection needs a reason. */
+      policy: {
+        requiredApprovals: number;
+        /** @enum {string} */
+        separation: "four_eyes" | "none";
+        /** @enum {string} */
+        decisionReason: "always" | "rejection" | "optional";
+      };
+      /** @description What is approved, as it was when the request was opened: the server's URL and credential mode and the tools its discovery listed. Approving covers exactly these tools. */
+      snapshot: {
+        url: string;
+        credentialMode: string;
+        tools: {
+          id: components["schemas"]["Id"];
+          name: string;
+          exposedName: string;
+        }[];
+      };
+      /** @description What the approver should look at twice. `shared_credential`: the server reaches its target system with one credential for every user, so all users see what that account sees. */
+      warnings: "shared_credential"[];
+      /** @description Every decision, oldest first. */
+      decisions: {
+        approver: components["schemas"]["ApprovalActor"];
+        /** @enum {string} */
+        outcome: "approved" | "rejected";
+        reason: string | null;
+        decidedAt: components["schemas"]["Timestamp"];
+        /** @description The approver is the requester, which the servers' policy allows. */
+        byRequester: boolean;
+      }[];
+      createdAt: components["schemas"]["Timestamp"];
+      closedAt: components["schemas"]["Timestamp"] | null;
+      closedBy: components["schemas"]["ApprovalActor"] | null;
+      withdrawalReason: string | null;
+    };
+    ApprovalsDocument: {
+      data: components["schemas"]["Approvals"];
+    };
+    ApprovalsListDocument: {
+      data: components["schemas"]["Approvals"][];
+      links: components["schemas"]["ListLinks"];
+    };
+    /** @description Optional: the body may be left out. */
+    ApproveApprovalDocument: {
+      meta: {
+        reason?: string;
+      };
+    };
     Error: {
       id?: string;
       /** @example 404 */
@@ -229,6 +393,11 @@ export interface components {
       self?: string;
       prev?: string | null;
       next?: string | null;
+    };
+    RejectApprovalDocument: {
+      meta: {
+        reason: string;
+      };
     };
     ResourceIdentifier: {
       type: string;
@@ -264,10 +433,10 @@ export interface components {
        */
       credentialMode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
       /**
-       * @description `discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides. Nothing of a server is available before it is approved.
+       * @description `discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides its approval request; then `approved` or `rejected`. An approver blocks an approved server (`blocked`) and unblocks it again with `updateServer`. A new URL sets any server back to `pending_approval` (or `discovery_pending`). Only an `approved` server is available.
        * @enum {string}
        */
-      readonly status: "discovery_pending" | "pending_approval";
+      status: "discovery_pending" | "pending_approval" | "approved" | "rejected" | "blocked";
       /**
        * @description What lets a pending discovery run: the registering person connects their account (`oauth_per_person`), or an administrator configures the server's credential. `null` unless the status is `discovery_pending`.
        * @enum {string|null}
@@ -307,14 +476,22 @@ export interface components {
         /** @constant */
         type: "servers";
         id: components["schemas"]["Id"];
-        /** @description The attributes to change. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted. */
-        attributes: {
-          name?: string;
-          description?: string;
-          /** Format: uri */
-          url?: string;
-          owner?: components["schemas"]["ServerOwner"];
-        };
+        /** @description The attributes to change: name, description, URL or owner, or the status on its own. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted. */
+        attributes:
+          | {
+              name?: string;
+              description?: string;
+              /** Format: uri */
+              url?: string;
+              owner?: components["schemas"]["ServerOwner"];
+            }
+          | {
+              /**
+               * @description `blocked` blocks an approved server, `approved` unblocks a blocked one. Needs `mcp_gateway/server#approve`.
+               * @enum {string}
+               */
+              status: "approved" | "blocked";
+            };
       };
     };
     /** Format: date-time */
@@ -354,6 +531,15 @@ export interface components {
     };
   };
   responses: {
+    /** @description The request can no longer be decided (`code`: `approval_closed`, `approval_expired`, `approval_already_decided`), or its server is no longer waiting for it (`server_status_transition_forbidden`). */
+    ApprovalConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+      };
+    };
     /** @description Invalid query parameters, headers or document (`code`: `invalid_request`). */
     BadRequest: {
       headers: {
@@ -571,6 +757,129 @@ export interface operations {
       };
     };
   };
+  listApprovals: {
+    parameters: {
+      query?: {
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Comma-separated statuses (`pending`, `approved`, `rejected`, `withdrawn`, `expired`); any of them matches. */
+        "filter[status]"?: string;
+        /** @description Comma-separated subject types (`servers`); any of them matches. */
+        "filter[subjectType]"?: string;
+        /** @description Comma-separated subject ids (`srv_…`); any of them matches. */
+        "filter[subject]"?: string;
+        /** @description Comma-separated, `-` for descending. Field: `createdAt`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ApprovalsListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  getApproval: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ApprovalsDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approveApproval: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ApproveApprovalDocument"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ApprovalsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ApprovalConflict"];
+    };
+  };
+  rejectApproval: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["RejectApprovalDocument"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ApprovalsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ApprovalConflict"];
+    };
+  };
   provisionGateway: {
     parameters: {
       query?: never;
@@ -658,7 +967,7 @@ export interface operations {
         "page[after]"?: components["parameters"]["PageAfter"];
         /** @description Cursor from `links.prev`. */
         "page[before]"?: components["parameters"]["PageBefore"];
-        /** @description Comma-separated statuses (`discovery_pending`, `pending_approval`); any of them matches. */
+        /** @description Comma-separated statuses (`discovery_pending`, `pending_approval`, `approved`, `rejected`, `blocked`); any of them matches. */
         "filter[status]"?: string;
         /** @description Comma-separated user or team ids; any of them matches. */
         "filter[owner]"?: string;
@@ -811,6 +1120,15 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+      /** @description The server's status does not allow the requested status (`code`: `server_status_transition_forbidden`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
       412: components["responses"]["PreconditionFailed"];
       /** @description The document names another server (`code`: `validation_failed`), the gateway may not call the new URL (`server_url_refused`), or the server at it did not list its tools (`discovery_failed`). */
       422: {

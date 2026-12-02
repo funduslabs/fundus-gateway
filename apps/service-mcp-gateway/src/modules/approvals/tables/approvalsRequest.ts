@@ -1,0 +1,69 @@
+import { sql } from "drizzle-orm";
+import { check, index, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import type { ApprovalDecision, ApprovalPolicy } from "@funduslabs/approvals";
+import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
+
+/**
+ * An approval request of `@funduslabs/approvals` (ADR 0009): a subject of
+ * the gateway, who asked and why, the policy it follows and every decision.
+ * It stays after its subject is removed, as the record of who decided what.
+ */
+export const approvalsRequest = mcpGatewaySchema.table(
+  "approvals_request",
+  {
+    /** The tenant the row belongs to. */
+    tenantId: text("tenant_id").notNull(),
+    /** `apv_…`. */
+    id: text("id").notNull(),
+    /** The type of the resource to approve: `servers`. */
+    subjectType: text("subject_type").notNull(),
+    /** The id of the resource to approve. */
+    subjectId: text("subject_id").notNull(),
+    /** `pending` until it is decided or withdrawn. */
+    status: text("status").notNull(),
+    /** `user` or `service_account` that asked. */
+    requesterType: text("requester_type").notNull(),
+    /** The requesting principal's id. */
+    requesterId: text("requester_id").notNull(),
+    /** Why the approval is asked for. */
+    reason: text("reason").notNull(),
+    /** The rules the request follows, fixed when it was created. */
+    policy: jsonb("policy").$type<ApprovalPolicy>().notNull(),
+    /** The decisions so far, oldest first. */
+    decisions: jsonb("decisions").$type<ApprovalDecision[]>().notNull(),
+    /** What is approved, as it was when the request was created. */
+    snapshot: jsonb("snapshot").$type<ApprovalSnapshot>().notNull(),
+    /** What the approver should look at twice. */
+    warnings: jsonb("warnings").$type<string[]>().notNull(),
+    /** When the request was created. */
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    /** When the request reached a final status. */
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    /** Who closed it: the approver, the rejecter or whoever withdrew it. */
+    closedByType: text("closed_by_type"),
+    /** Their id. */
+    closedById: text("closed_by_id"),
+    /** Why the request was withdrawn. */
+    withdrawalReason: text("withdrawal_reason"),
+    /** When the row last changed. */
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    // One open request per subject: a new definition withdraws the open one first.
+    uniqueIndex("approvals_request_open")
+      .on(table.tenantId, table.subjectType, table.subjectId)
+      .where(sql`status = 'pending'`),
+    index("approvals_request_created").on(table.tenantId, table.createdAt, table.id),
+    check("approvals_request_subject_type", sql`subject_type in ('servers')`),
+    check(
+      "approvals_request_status",
+      sql`status in ('pending', 'approved', 'rejected', 'withdrawn', 'expired')`,
+    ),
+    check("approvals_request_requester_type", sql`requester_type in ('user', 'service_account')`),
+    check("approvals_request_closed", sql`(status = 'pending') = (closed_at is null)`),
+    tenantIsolationPolicy(),
+  ],
+);

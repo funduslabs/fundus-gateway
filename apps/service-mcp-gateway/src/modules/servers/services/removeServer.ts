@@ -6,6 +6,7 @@ import { withTenantTransaction } from "../../../shared/database/withTenantTransa
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { withdrawOpenApproval } from "../../approvals/index.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 import { deleteServerRow } from "../repositories/deleteServerRow.ts";
 import { findServer } from "../repositories/findServer.ts";
@@ -17,7 +18,8 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * `removeServer`: removes a server and its tools with `If-Match`. Needs
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
  * or not manageable by the caller is `404`. In one tenant transaction the
- * rows go, `mcp_gateway.server_removed` is emitted and every relationship
+ * rows go, an open approval request is withdrawn (decided requests stay as
+ * the record of who decided), `mcp_gateway.server_removed` is emitted and every relationship
  * of its tools and of the server is queued for deletion, grants and
  * states included, so nothing of it stays in SpiceDB.
  */
@@ -36,6 +38,12 @@ export async function removeServer(
     assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) });
     const tools = await findServerTools(transaction, serverId);
     await deleteServerRow(transaction, serverId);
+    await withdrawOpenApproval(transaction, {
+      subjectType: "servers",
+      subjectId: serverId,
+      actor: { type: caller.principal.type, id: caller.principal.id },
+      reason: "The server was removed.",
+    });
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.server_removed`,

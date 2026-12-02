@@ -46,6 +46,48 @@ Feature: Register a remote MCP server
     And the response value "/data/0/attributes/exposedName" is "jira__create_issue"
     And the response value "/data/1/attributes/exposedName" is "jira__search"
 
+  Scenario: A new server waits for an approver in its approval request
+    When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Jira", "url": "{jira}", "prefix": "jira",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response value "/data/attributes/status" is "pending_approval"
+    And I remember the response value "/data/id" as "server"
+    And the platform received no event "mcp_gateway.server_approved"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+    When "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
+    Then the response lists 1 resource
+    And the response value "/data/0/attributes/status" is "pending"
+    And the response value "/data/0/attributes/requester/id" is "{alice}"
+
+  Scenario: A principal who may also approve gets the server approved on registration
+    Given "alice" holds the permission "mcp_gateway.approve_servers"
+    When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Jira", "url": "{jira}", "prefix": "jira",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response status is 201
+    And the response matches the documented schema
+    And the response value "/data/attributes/status" is "approved"
+    And I remember the response value "/data/id" as "server"
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@user:*"
+    When "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
+    Then the response value "/data/0/attributes/status" is "approved"
+    And the response value "/data/0/attributes/decisions/0/byRequester" is "true"
+    And I remember the response value "/data/0/id" as "approval"
+    And the platform received the event "mcp_gateway.server_approved" with:
+      """
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" },
+        "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": true } }
+      """
+    When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
+    Then I remember the response value "/data/0/id" as "tool"
+    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#approved@user:*"
+
   Scenario: A team owns a server
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """

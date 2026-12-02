@@ -60,3 +60,31 @@ Feature: Tenants stay apart in the gateway's data
     And I remember the response value "/data/0/id" as "globexTool"
     And SpiceDB has the relationship "mcp_gateway/tool:{globexTool}#tenant@tenant:{globex}"
     And SpiceDB has no relationship "mcp_gateway/tool:{acmeTool}#tenant@tenant:{globex}"
+
+  Scenario: One tenant's approvals are not found or decided by another
+    Given an MCP server "jira" with the tools "search"
+    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" registered the MCP server "jira" as "globexServer"
+    And "erin" calls GET "/v1/approvals" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "globexApproval"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    When "alice" calls GET "/v1/approvals/{globexApproval}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls POST "/v1/approvals/{globexApproval}/approve" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls POST "/v1/approvals/{globexApproval}/reject" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "Not ours." } }
+      """
+    Then the resource of the other organization is not found
+    When "alice" calls PATCH "/v1/servers/{globexServer}" on "mcp-gateway" with the header "If-Match" "{globexServerEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{globexServer}", "attributes": { "status": "blocked" } } }
+      """
+    Then the resource of the other organization is not found
+    When "alice" calls GET "/v1/approvals" on "mcp-gateway"
+    Then the response lists nothing of the other organization
+    And the outbox holds 0 events "mcp_gateway.server_approved" of "globex"
+    And the outbox holds 0 events "mcp_gateway.server_rejected" of "globex"
+    And SpiceDB has no relationship "mcp_gateway/server:{globexServer}#approved@user:*"

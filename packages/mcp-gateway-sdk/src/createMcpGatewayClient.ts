@@ -1,4 +1,5 @@
 import createClient from "openapi-fetch";
+import { createApprovalsResource } from "./approvals/createApprovalsResource.ts";
 import { createGatewayResource } from "./gateway/createGatewayResource.ts";
 import { apiBasePath } from "./http/apiBasePath.ts";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
@@ -28,5 +29,6 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     me: createMeResource(api),
     gateway: createGatewayResource(api),
     servers: createServersResource(api),
+    approvals: createApprovalsResource(api),
   };
 }

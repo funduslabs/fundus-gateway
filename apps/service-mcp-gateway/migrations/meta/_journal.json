@@ -15,6 +15,13 @@
       "when": 1796216682762,
       "tag": "0001_servers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796219661830,
+      "tag": "0002_approvals",
+      "breakpoints": true
     }
   ]
 }
