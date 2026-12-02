@@ -134,6 +134,7 @@ audiences in the contracts package):
 | `packages/mcp-gateway-contracts` | `@funduslabs/mcp-gateway-contracts`: manifest, events, ID prefixes, SpiceDB fragment, slots |
 | `packages/mcp-gateway-sdk`       | `@funduslabs/mcp-gateway-sdk`, API client                                                   |
 | `deploy/`                        | Open-source bundle: platform images plus the gateway image                                  |
+| `bench/proxy-latency`            | Throwaway latency benchmark of the call path (spike FUN-47), outside the workspace packages |
 
 MCP traffic reaches the gateway through the platform proxy: the client
 sends its personal access token to the tenant origin, the platform
@@ -148,7 +149,11 @@ The MCP endpoint, names, pinning, upstream address checks, limits and error
 mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md).
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
 500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
-that includes event delivery.
+that includes event delivery. The spike FUN-47
+([report](./bench/proxy-latency/REPORT.md)) found what the target needs:
+batched event delivery, SpiceDB on its own PostgreSQL and platform capacity
+of about 5 ms CPU per checked call
+([ADR 0004](./docs/decisions/0004-call-path-capacity-and-event-delivery.md)).
 The service is code first on Nitro file routing (ADR G-0013) and accepts
 only the platform's product JWT; its layout, configuration and tests:
 [apps/service-mcp-gateway](./apps/service-mcp-gateway/README.md).

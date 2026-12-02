@@ -1,0 +1,669 @@
+{
+  "startedAt": "2026-12-02T06-59-49",
+  "rates": [100],
+  "duration": "30s",
+  "connections": 64,
+  "machine": {
+    "cpu": "Apple M1 Max",
+    "logicalCpus": 10,
+    "memoryGb": 32,
+    "os": "darwin 25.6.0",
+    "node": "v25.3.0",
+    "docker": "5 CPUs, 9379762176 bytes, 24.0.2",
+    "processes": 1400,
+    "loadAverage": [25.3, 38.8, 48.3]
+  },
+  "machineAtEnd": {
+    "cpu": "Apple M1 Max",
+    "logicalCpus": 10,
+    "memoryGb": 32,
+    "os": "darwin 25.6.0",
+    "node": "v25.3.0",
+    "docker": "5 CPUs, 9379762176 bytes, 24.0.2",
+    "processes": 1408,
+    "loadAverage": [40.5, 39.1, 47]
+  },
+  "summary": [
+    {
+      "scenario": "direct",
+      "rate": 100,
+      "p50": 0.31,
+      "p95": 1.67,
+      "p99": 4.46,
+      "addedP50": 0,
+      "addedP95": 0,
+      "addedP99": 0,
+      "rps": 100,
+      "successRate": 1
+    },
+    {
+      "scenario": "proxy",
+      "rate": 100,
+      "p50": 40.55,
+      "p95": 1008.19,
+      "p99": 1162.11,
+      "addedP50": 40.24,
+      "addedP95": 1006.52,
+      "addedP99": 1157.65,
+      "rps": 100,
+      "successRate": 1
+    },
+    {
+      "scenario": "authz",
+      "rate": 100,
+      "p50": 41.06,
+      "p95": 208.07,
+      "p99": 283.58,
+      "addedP50": 40.75,
+      "addedP95": 206.4,
+      "addedP99": 279.12,
+      "rps": 100,
+      "successRate": 1
+    }
+  ],
+  "results": [
+    {
+      "scenario": "direct",
+      "rate": 100,
+      "description": "client → stub upstream (baseline)",
+      "loadBefore": [25.9, 38.5, 48.1],
+      "loadAfter": [22.8, 36.5, 47],
+      "requests": 3000,
+      "successRate": 1,
+      "rps": 100,
+      "latencyMs": {
+        "p10": 0.23,
+        "p25": 0.25,
+        "p50": 0.31,
+        "p75": 0.5,
+        "p90": 1,
+        "p95": 1.67,
+        "p99": 4.46,
+        "p99.9": 13.38,
+        "p99.99": 22.7
+      },
+      "statusCodes": {
+        "200": 3000
+      },
+      "errors": {
+        "aborted due to deadline": 1
+      },
+      "usage": {
+        "cpuPercent": {
+          "upstream": 2,
+          "receiver": 0,
+          "gateway": 0.9,
+          "platform": 3
+        },
+        "maxRssMb": {
+          "upstream": 69,
+          "receiver": 57,
+          "gateway": 84,
+          "platform": 95
+        },
+        "containers": {
+          "spicedb": {
+            "meanCpuPercent": 0.1,
+            "maxMemMb": 53
+          },
+          "postgres": {
+            "meanCpuPercent": 5,
+            "maxMemMb": 214
+          },
+          "valkey": {
+            "meanCpuPercent": 0.2,
+            "maxMemMb": 4
+          },
+          "mailpit": {
+            "meanCpuPercent": 0.2,
+            "maxMemMb": 12
+          }
+        }
+      },
+      "sqlPerRequest": {
+        "platform": 0.21,
+        "gateway": 0.39,
+        "spicedb": 0
+      },
+      "statements": [
+        {
+          "database": "gateway",
+          "calls": 290,
+          "total_ms": 7,
+          "mean_ms": 0.024,
+          "query": "with claimed as ( update mcp_gateway.outbox_message set attempts = attempts + $1, locked_until = now() + $2::double precision * interval $3 where (tenant_id, id",
+          "perRequest": 0.1
+        },
+        {
+          "database": "platform",
+          "calls": 32,
+          "total_ms": 5.8,
+          "mean_ms": 0.18,
+          "query": "with claimed as ( update platform.outbox_message set attempts = attempts + $1, locked_until = now() + $2::double precision * interval $3 where (tenant_id, id) i",
+          "perRequest": 0.01
+        },
+        {
+          "database": "gateway",
+          "calls": 290,
+          "total_ms": 2.2,
+          "mean_ms": 0.008,
+          "query": "select set_config('app.outbox_dispatcher', 'on', true)",
+          "perRequest": 0.1
+        },
+        {
+          "database": "spicedb",
+          "calls": 7,
+          "total_ms": 1.2,
+          "mean_ms": 0.175,
+          "query": "INSERT INTO relation_tuple_transaction (xid, snapshot) SELECT pg_current_xact_id(), pg_current_snapshot() WHERE NOT EXISTS ( SELECT $1 FROM relation_tuple_trans",
+          "perRequest": 0
+        },
+        {
+          "database": "platform",
+          "calls": 156,
+          "total_ms": 1.2,
+          "mean_ms": 0.008,
+          "query": "select set_config($1, $2, $3)",
+          "perRequest": 0.05
+        },
+        {
+          "database": "platform",
+          "calls": 31,
+          "total_ms": 1.1,
+          "mean_ms": 0.035,
+          "query": "update platform.webhooks_delivery set locked_until = now() + $1 * interval $3 where (tenant_id, id) in ( select tenant_id, id from platform.webhooks_delivery wh",
+          "perRequest": 0.01
+        },
+        {
+          "database": "platform",
+          "calls": 1,
+          "total_ms": 0.9,
+          "mean_ms": 0.887,
+          "query": "select pg_stat_statements_reset()",
+          "perRequest": 0
+        },
+        {
+          "database": "platform",
+          "calls": 31,
+          "total_ms": 0.5,
+          "mean_ms": 0.016,
+          "query": "delete from \"platform\".\"webhooks_delivery\" where \"platform\".\"webhooks_delivery\".\"created_at\" < $1",
+          "perRequest": 0.01
+        },
+        {
+          "database": "platform",
+          "calls": 31,
+          "total_ms": 0.5,
+          "mean_ms": 0.015,
+          "query": "update platform.webhooks_product_delivery set locked_until = now() + $1 * interval $4, claim_token = $2 where (tenant_id, id) in ( select tenant_id, id from pla",
+          "perRequest": 0.01
+        },
+        {
+          "database": "gateway",
+          "calls": 291,
+          "total_ms": 0.2,
+          "mean_ms": 0.001,
+          "query": "commit",
+          "perRequest": 0.1
+        },
+        {
+          "database": "gateway",
+          "calls": 290,
+          "total_ms": 0.2,
+          "mean_ms": 0.001,
+          "query": "begin",
+          "perRequest": 0.1
+        },
+        {
+          "database": "platform",
+          "calls": 31,
+          "total_ms": 0.1,
+          "mean_ms": 0.004,
+          "query": "delete from \"platform\".\"webhooks_product_delivery\" where (\"platform\".\"webhooks_product_delivery\".\"created_at\" < $1 and \"platform\".\"webhooks_product_delivery\".\"n",
+          "perRequest": 0.01
+        },
+        {
+          "database": "platform",
+          "calls": 156,
+          "total_ms": 0.1,
+          "mean_ms": 0.001,
+          "query": "begin",
+          "perRequest": 0.05
+        },
+        {
+          "database": "platform",
+          "calls": 156,
+          "total_ms": 0.1,
+          "mean_ms": 0.001,
+          "query": "commit",
+          "perRequest": 0.05
+        }
+      ],
+      "gatewaySteps": {},
+      "gatewayErrors": 0,
+      "gatewayLastError": ""
+    },
+    {
+      "scenario": "proxy",
+      "rate": 100,
+      "description": "platform proxy → gateway forwards (no checks)",
+      "loadBefore": [26.5, 36.8, 47],
+      "loadAfter": [36.2, 38.3, 47.1],
+      "requests": 2998,
+      "successRate": 1,
+      "rps": 100,
+      "latencyMs": {
+        "p10": 16.44,
+        "p25": 20.95,
+        "p50": 40.55,
+        "p75": 122.77,
+        "p90": 794.07,
+        "p95": 1008.19,
+        "p99": 1162.11,
+        "p99.9": 1245.75,
+        "p99.99": 1306.7
+      },
+      "statusCodes": {
+        "200": 2998
+      },
+      "errors": {
+        "aborted due to deadline": 3
+      },
+      "usage": {
+        "cpuPercent": {
+          "upstream": 1.5,
+          "receiver": 0,
+          "gateway": 7.8,
+          "platform": 41.7
+        },
+        "maxRssMb": {
+          "upstream": 63,
+          "receiver": 54,
+          "gateway": 197,
+          "platform": 287
+        },
+        "containers": {
+          "spicedb": {
+            "meanCpuPercent": 19.6,
+            "maxMemMb": 53
+          },
+          "postgres": {
+            "meanCpuPercent": 33.5,
+            "maxMemMb": 223
+          },
+          "valkey": {
+            "meanCpuPercent": 2.4,
+            "maxMemMb": 4
+          },
+          "mailpit": {
+            "meanCpuPercent": 0.1,
+            "maxMemMb": 12
+          }
+        }
+      },
+      "sqlPerRequest": {
+        "platform": 10.21,
+        "gateway": 0.36,
+        "spicedb": 0.98
+      },
+      "statements": [
+        {
+          "database": "platform",
+          "calls": 8,
+          "total_ms": 1013.3,
+          "mean_ms": 126.66,
+          "query": "update \"platform\".\"identity_token\" set \"last_used_at\" = $1 where (\"platform\".\"identity_token\".\"tenant_id\" = $2 and \"platform\".\"identity_token\".\"id\" = $3) return",
+          "perRequest": 0
+        },
+        {
+          "database": "platform",
+          "calls": 3000,
+          "total_ms": 95.8,
+          "mean_ms": 0.032,
+          "query": "select \"id\", \"slug\", \"name\", \"status\", \"default_locale\", \"settings\", \"created_at\", \"updated_at\" from \"platform\".\"tenancy_tenant\" order by \"platform\".\"tenancy_te",
+          "perRequest": 1
+        },
+        {
+          "database": "platform",
+          "calls": 3001,
+          "total_ms": 90,
+          "mean_ms": 0.03,
+          "query": "select \"tenant_id\", \"id\", \"token_hash\", \"principal_type\", \"subject_id\", \"name\", \"expires_at\", \"last_used_at\", \"revoked_at\", \"created_at\" from \"platform\".\"identi",
+          "perRequest": 1
+        },
+        {
+          "database": "platform",
+          "calls": 3011,
+          "total_ms": 85.9,
+          "mean_ms": 0.029,
+          "query": "select \"tenant_id\", \"id\", \"product\", \"plan\", \"status\", \"source\", \"trial_ends_at\", \"ends_at\", \"cancelled_at\", \"expired_at\", \"data_retained_until\", \"data_purge_du",
+          "perRequest": 1
+        },
+        {
+          "database": "platform",
+          "calls": 3001,
+          "total_ms": 83.9,
+          "mean_ms": 0.028,
+          "query": "select \"tenant_id\", \"id\", \"email\", \"display_name\", \"locale\", \"status\", \"break_glass\", \"external_id\", \"managed_by\", \"mfa_enabled\", \"last_sign_in_at\", \"deleted_at",
+          "perRequest": 1
+        },
+        {
+          "database": "platform",
+          "calls": 6010,
+          "total_ms": 64.8,
+          "mean_ms": 0.011,
+          "query": "select set_config($1, $2, true)",
+          "perRequest": 2
+        },
+        {
+          "database": "spicedb",
+          "calls": 2755,
+          "total_ms": 42.4,
+          "mean_ms": 0.015,
+          "query": "WITH selected AS ( SELECT pg_current_xact_id_if_assigned() as xid, pg_current_snapshot() as snapshot ) SELECT selected.snapshot, COALESCE( (SELECT hash FROM sch",
+          "perRequest": 0.92
+        },
+        {
+          "database": "spicedb",
+          "calls": 16,
+          "total_ms": 11.8,
+          "mean_ms": 0.735,
+          "query": "SELECT serialized_config, created_xid FROM namespace_config WHERE pg_visible_in_snapshot(created_xid, $1) = $2 AND pg_visible_in_snapshot(deleted_xid, $3) = $4 ",
+          "perRequest": 0.01
+        },
+        {
+          "database": "platform",
+          "calls": 6144,
+          "total_ms": 9.5,
+          "mean_ms": 0.002,
+          "query": "begin",
+          "perRequest": 2.05
+        },
+        {
+          "database": "gateway",
+          "calls": 269,
+          "total_ms": 7.2,
+          "mean_ms": 0.027,
+          "query": "with claimed as ( update mcp_gateway.outbox_message set attempts = attempts + $1, locked_until = now() + $2::double precision * interval $3 where (tenant_id, id",
+          "perRequest": 0.09
+        },
+        {
+          "database": "platform",
+          "calls": 6153,
+          "total_ms": 5.3,
+          "mean_ms": 0.001,
+          "query": "commit",
+          "perRequest": 2.05
+        },
+        {
+          "database": "platform",
+          "calls": 29,
+          "total_ms": 3.6,
+          "mean_ms": 0.126,
+          "query": "with claimed as ( update platform.outbox_message set attempts = attempts + $1, locked_until = now() + $2::double precision * interval $3 where (tenant_id, id) i",
+          "perRequest": 0.01
+        },
+        {
+          "database": "spicedb",
+          "calls": 24,
+          "total_ms": 3.5,
+          "mean_ms": 0.145,
+          "query": "SELECT serialized_config, created_xid FROM namespace_config WHERE pg_visible_in_snapshot(created_xid, $1) = $2 AND pg_visible_in_snapshot(deleted_xid, $3) = $4 ",
+          "perRequest": 0.01
+        },
+        {
+          "database": "gateway",
+          "calls": 269,
+          "total_ms": 2.9,
+          "mean_ms": 0.011,
+          "query": "select set_config('app.outbox_dispatcher', 'on', true)",
+          "perRequest": 0.09
+        },
+        {
+          "database": "spicedb",
+          "calls": 48,
+          "total_ms": 2,
+          "mean_ms": 0.042,
+          "query": "SELECT $11 FROM relation_tuple WHERE pg_visible_in_snapshot(created_xid, $1) = $2 AND pg_visible_in_snapshot(deleted_xid, $3) = $4 AND namespace = $5 AND relati",
+          "perRequest": 0.02
+        }
+      ],
+      "gatewaySteps": {
+        "passthrough.upstream": {
+          "count": 2998,
+          "p50": 0.66,
+          "p95": 3.11,
+          "p99": 5.77,
+          "max": 16.59
+        },
+        "passthrough.gatewayTotal": {
+          "count": 2998,
+          "p50": 0.74,
+          "p95": 3.33,
+          "p99": 6.24,
+          "max": 16.64
+        }
+      },
+      "gatewayErrors": 0,
+      "gatewayLastError": ""
+    },
+    {
+      "scenario": "authz",
+      "rate": 100,
+      "description": "+ JWT verify + evaluations batch of 3, full consistency",
+      "loadBefore": [37.3, 38.5, 47.1],
+      "loadAfter": [40.5, 39.1, 47],
+      "requests": 2998,
+      "successRate": 1,
+      "rps": 100,
+      "latencyMs": {
+        "p10": 26.32,
+        "p25": 29.93,
+        "p50": 41.06,
+        "p75": 68.79,
+        "p90": 150.53,
+        "p95": 208.07,
+        "p99": 283.58,
+        "p99.9": 326.55,
+        "p99.99": 340.12
+      },
+      "statusCodes": {
+        "200": 2998
+      },
+      "errors": {
+        "aborted due to deadline": 3
+      },
+      "usage": {
+        "cpuPercent": {
+          "upstream": 1.4,
+          "receiver": 0,
+          "gateway": 14.1,
+          "platform": 53.9
+        },
+        "maxRssMb": {
+          "upstream": 62,
+          "receiver": 53,
+          "gateway": 207,
+          "platform": 336
+        },
+        "containers": {
+          "spicedb": {
+            "meanCpuPercent": 44,
+            "maxMemMb": 55
+          },
+          "postgres": {
+            "meanCpuPercent": 42.2,
+            "maxMemMb": 226
+          },
+          "valkey": {
+            "meanCpuPercent": 2.8,
+            "maxMemMb": 4
+          },
+          "mailpit": {
+            "meanCpuPercent": 0.6,
+            "maxMemMb": 12
+          }
+        }
+      },
+      "sqlPerRequest": {
+        "platform": 15.22,
+        "gateway": 0.39,
+        "spicedb": 2.64
+      },
+      "statements": [
+        {
+          "database": "platform",
+          "calls": 5999,
+          "total_ms": 158,
+          "mean_ms": 0.026,
+          "query": "select \"tenant_id\", \"id\", \"email\", \"display_name\", \"locale\", \"status\", \"break_glass\", \"external_id\", \"managed_by\", \"mfa_enabled\", \"last_sign_in_at\", \"deleted_at",
+          "perRequest": 2
+        },
+        {
+          "database": "platform",
+          "calls": 5999,
+          "total_ms": 126.8,
+          "mean_ms": 0.021,
+          "query": "select \"id\", \"slug\", \"name\", \"status\", \"default_locale\", \"settings\", \"created_at\", \"updated_at\" from \"platform\".\"tenancy_tenant\" order by \"platform\".\"tenancy_te",
+          "perRequest": 2
+        },
+        {
+          "database": "platform",
+          "calls": 3000,
+          "total_ms": 84.5,
+          "mean_ms": 0.028,
+          "query": "select \"tenant_id\", \"id\", \"token_hash\", \"principal_type\", \"subject_id\", \"name\", \"expires_at\", \"last_used_at\", \"revoked_at\", \"created_at\" from \"platform\".\"identi",
+          "perRequest": 1
+        },
+        {
+          "database": "platform",
+          "calls": 3000,
+          "total_ms": 77.1,
+          "mean_ms": 0.026,
+          "query": "select \"tenant_id\", \"id\", \"product\", \"plan\", \"status\", \"source\", \"trial_ends_at\", \"ends_at\", \"cancelled_at\", \"expired_at\", \"data_retained_until\", \"data_purge_du",
+          "perRequest": 1
+        },
+        {
+          "database": "spicedb",
+          "calls": 7555,
+          "total_ms": 70.8,
+          "mean_ms": 0.009,
+          "query": "WITH selected AS ( SELECT pg_current_xact_id_if_assigned() as xid, pg_current_snapshot() as snapshot ) SELECT selected.snapshot, COALESCE( (SELECT hash FROM sch",
+          "perRequest": 2.52
+        },
+        {
+          "database": "platform",
+          "calls": 8999,
+          "total_ms": 61.3,
+          "mean_ms": 0.007,
+          "query": "select set_config($1, $2, $3)",
+          "perRequest": 3
+        },
+        {
+          "database": "gateway",
+          "calls": 290,
+          "total_ms": 8.4,
+          "mean_ms": 0.029,
+          "query": "with claimed as ( update mcp_gateway.outbox_message set attempts = attempts + $1, locked_until = now() + $2::double precision * interval $3 where (tenant_id, id",
+          "perRequest": 0.1
+        },
+        {
+          "database": "platform",
+          "calls": 9157,
+          "total_ms": 6.4,
+          "mean_ms": 0.001,
+          "query": "begin",
+          "perRequest": 3.05
+        },
+        {
+          "database": "platform",
+          "calls": 9157,
+          "total_ms": 6.2,
+          "mean_ms": 0.001,
+          "query": "commit",
+          "perRequest": 3.05
+        },
+        {
+          "database": "platform",
+          "calls": 31,
+          "total_ms": 4.5,
+          "mean_ms": 0.146,
+          "query": "with claimed as ( update platform.outbox_message set attempts = attempts + $1, locked_until = now() + $2::double precision * interval $3 where (tenant_id, id) i",
+          "perRequest": 0.01
+        },
+        {
+          "database": "gateway",
+          "calls": 291,
+          "total_ms": 2.8,
+          "mean_ms": 0.01,
+          "query": "select set_config('app.outbox_dispatcher', 'on', true)",
+          "perRequest": 0.1
+        },
+        {
+          "database": "spicedb",
+          "calls": 144,
+          "total_ms": 2.6,
+          "mean_ms": 0.018,
+          "query": "SELECT userset_namespace, userset_object_id, userset_relation FROM relation_tuple WHERE pg_visible_in_snapshot(created_xid, $1) = $2 AND pg_visible_in_snapshot(",
+          "perRequest": 0.05
+        },
+        {
+          "database": "spicedb",
+          "calls": 41,
+          "total_ms": 2.2,
+          "mean_ms": 0.055,
+          "query": "SELECT serialized_config, created_xid FROM namespace_config WHERE pg_visible_in_snapshot(created_xid, $1) = $2 AND pg_visible_in_snapshot(deleted_xid, $3) = $4 ",
+          "perRequest": 0.01
+        },
+        {
+          "database": "spicedb",
+          "calls": 16,
+          "total_ms": 1.7,
+          "mean_ms": 0.105,
+          "query": "SELECT serialized_config, created_xid FROM namespace_config WHERE pg_visible_in_snapshot(created_xid, $1) = $2 AND pg_visible_in_snapshot(deleted_xid, $3) = $4 ",
+          "perRequest": 0.01
+        },
+        {
+          "database": "spicedb",
+          "calls": 104,
+          "total_ms": 1.3,
+          "mean_ms": 0.012,
+          "query": "SELECT $11 FROM relation_tuple WHERE pg_visible_in_snapshot(created_xid, $1) = $2 AND pg_visible_in_snapshot(deleted_xid, $3) = $4 AND namespace = $5 AND relati",
+          "perRequest": 0.03
+        }
+      ],
+      "gatewaySteps": {
+        "authz.jwtVerify": {
+          "count": 2999,
+          "p50": 0.2,
+          "p95": 1.01,
+          "p99": 2.74,
+          "max": 13
+        },
+        "authz.authzEvaluate": {
+          "count": 2999,
+          "p50": 15.01,
+          "p95": 74.13,
+          "p99": 115.2,
+          "max": 163.58
+        },
+        "authz.upstream": {
+          "count": 2999,
+          "p50": 0.46,
+          "p95": 1.77,
+          "p99": 3.85,
+          "max": 15.61
+        },
+        "authz.gatewayTotal": {
+          "count": 2999,
+          "p50": 15.95,
+          "p95": 76.69,
+          "p99": 117.69,
+          "max": 165.23
+        }
+      },
+      "gatewayErrors": 0,
+      "gatewayLastError": ""
+    }
+  ]
+}

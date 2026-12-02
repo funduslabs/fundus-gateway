@@ -1,0 +1,69 @@
+# Containers of the proxy latency benchmark (FUN-47). Host ports are fixed
+# and bound to 127.0.0.1 only; images are pinned like @funduslabs/testing.
+# SpiceDB's datastore is the shared PostgreSQL by default;
+# BENCH_SPICEDB_HOST=spicedb-postgres gives it a PostgreSQL of its own.
+name: fundus-proxy-bench
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - max_connections=300
+    ports: ["127.0.0.1:47432:5432"]
+    volumes: ["./postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    tmpfs: ["/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      retries: 30
+  spicedb-migrate:
+    image: authzed/spicedb:v1.57.1
+    command:
+      [
+        "datastore",
+        "migrate",
+        "head",
+        "--datastore-engine=postgres",
+        "--datastore-conn-uri=postgres://spicedb:spicedb@${BENCH_SPICEDB_HOST:-postgres}:5432/spicedb?sslmode=disable",
+      ]
+    depends_on:
+      postgres: { condition: service_healthy }
+      spicedb-postgres: { condition: service_healthy }
+  spicedb-postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: spicedb
+      POSTGRES_PASSWORD: spicedb
+      POSTGRES_DB: spicedb
+    tmpfs: ["/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "spicedb"]
+      interval: 1s
+      retries: 30
+  spicedb:
+    image: authzed/spicedb:v1.57.1
+    command:
+      - serve
+      - --grpc-preshared-key=bench-key
+      - --datastore-engine=postgres
+      - --datastore-conn-uri=postgres://spicedb:spicedb@${BENCH_SPICEDB_HOST:-postgres}:5432/spicedb?sslmode=disable
+      - --http-enabled
+      - --skip-release-check
+      - --telemetry-endpoint=
+    ports: ["127.0.0.1:47443:8443"]
+    depends_on:
+      spicedb-migrate: { condition: service_completed_successfully }
+  valkey:
+    image: valkey/valkey:9.2.1-alpine
+    ports: ["127.0.0.1:47379:6379"]
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    ports: ["127.0.0.1:47025:1025", "127.0.0.1:47825:8025"]
