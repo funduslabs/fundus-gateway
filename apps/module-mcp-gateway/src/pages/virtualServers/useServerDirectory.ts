@@ -1,16 +1,7 @@
 import type { Server, Tool } from "@funduslabs/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient } from "@funduslabs/mcp-gateway-sdk/react";
 import { type UseQueryResult, useQueries, useQuery } from "@tanstack/react-query";
-
-/** The largest page the gateway answers; lists here are read whole. */
-const PAGE_SIZE = 200;
-
-/** Every item of an async list, in order. */
-async function collect<Item>(items: AsyncIterable<Item>): Promise<Item[]> {
-  const all: Item[] = [];
-  for await (const item of items) all.push(item);
-  return all;
-}
+import { collect, PAGE_SIZE } from "../../console/readAll.ts";
 
 /**
  * Every server of the tenant, whatever its status, by name: the names and
