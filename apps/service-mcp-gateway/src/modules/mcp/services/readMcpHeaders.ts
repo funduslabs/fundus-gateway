@@ -43,7 +43,8 @@ export function readMcpHeaders(headers: Headers, message: McpMessage): McpHeader
   }
   const method = headers.get("mcp-method");
   const name = headers.get("mcp-name");
-  const params: Record<string, string | null> = {};
+  // Without a prototype: `Mcp-Param-__proto__` is a header like any other.
+  const params: Record<string, string | null> = Object.create(null) as Record<string, string | null>;
   headers.forEach((value, header) => {
     if (header.startsWith(PARAM_PREFIX))
       params[header.slice(PARAM_PREFIX.length)] = decodeHeaderValue(value) ?? null;

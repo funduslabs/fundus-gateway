@@ -76,11 +76,14 @@ Each step can end the call; the order is fixed:
    the client gets, or without one when the client went away. Writes
    nothing until FUN-78; `callMcp` keeps `x-fundus-events: []` until then.
 
-Before a result is passed on, the tool is read again: a tool no longer
-`approved` with the same pinned hash and approval time, a server no longer
-`approved`, or one whose URL changed (a new URL withdraws the approval, ADR
-0009 §4, and approving it again must not release an answer of the old
-one) loses the result (`-31002` or `-31003`, ADR 0013 §2.5). An upstream
+The exposed name is resolved, with the tool and its server, in one query
+of the caller's tenant, at admission and again before the outcome is
+passed on: a tool no longer selected under its name, no longer `approved`
+with the same pinned hash and approval time, of a server no longer
+`approved`, or reached at another URL (a new URL withdraws the approval,
+ADR 0009 §4, and approving it again must not release an answer of the old
+one) loses the outcome, result or upstream error alike (`-32602`, `-31002`
+or `-31003`, ADR 0013 §2.5). An upstream
 `input_required` result ends the call with `-31007` `input_refused` until
 multi-round-trip requests are built (ADR 0002 §5).
 
@@ -88,16 +91,21 @@ multi-round-trip requests are built (ADR 0002 §5).
 
 1. Arguments are validated against the pinned `inputSchema` with Ajv
    (JSON Schema 2020-12 dialect, a runtime dependency of the service,
-   justified below). A failure is `-32602` `invalid_arguments` with the
+   justified below), in a pool of two worker threads, so no pinned schema
+   can hold the event loop: a validation (compilation included) that takes
+   longer than one second, a backtracking `pattern` or `uniqueItems` over a
+   large array for example, ends its worker, which is replaced, and the
+   call is `-32602` `arguments_unchecked`. A failure is `-32602` `invalid_arguments` with the
    failing paths as JSON pointers in `data.paths` (a missing or unexpected
    member is named itself), at most 20.
 2. Pinned schemas are untrusted: no `$ref` is ever loaded, so a reference
-   outside the schema fails to compile and admits no call; `pattern` and
-   `patternProperties` run on RE2 (`re2-wasm`), whose time is linear in the
-   input, so no pattern can hold the event loop, and a pattern RE2 does not
-   support (lookaround, backreferences) admits no call; unknown keywords
-   and formats are annotations. A schema is compiled once per pinned hash,
-   in a compiler of its own, and at most 1000 compiled schemas are kept.
+   outside the schema fails to compile; an asynchronous schema (`$async`)
+   is refused; only own properties count; patterns keep their ECMAScript
+   meaning; unknown keywords and formats are annotations. A schema that
+   cannot be compiled or is asynchronous admits no call: `-32603`
+   `input_schema_unusable`, asking for a review by an administrator. A
+   schema is compiled once per pinned hash and worker, in a compiler of
+   its own, and each worker keeps at most 1000.
 3. Validation is always on. The per-server switch ADR 0002 §7.4 allows
    holders of `mcp_gateway.manage_servers` is not built yet; it needs a
    server setting and `mcp_gateway.server_updated` (§7.5).
@@ -111,8 +119,11 @@ multi-round-trip requests are built (ADR 0002 §5).
    an absent argument, or one for no annotation is `400` `-32020` naming
    the header. The check always runs. A definition whose annotations break
    these rules (no header name, repeated in another case, outside a
-   `properties` chain, another type) admits no call (`-32603`); refusing
-   it at approval is pinning work.
+   `properties` chain, another type) admits no call (`-32603`
+   `input_schema_unusable`); refusing it at approval is pinning work. Only
+   schema-valued keywords are searched for annotations, never instance data
+   such as `examples` or `const`, and header names are kept in dictionaries
+   without a prototype.
 
 ### 4. Streaming and errors
 
@@ -142,8 +153,9 @@ multi-round-trip requests are built (ADR 0002 §5).
    an input request the gateway does not relay: `-31007`. Tool results,
    `isError: true` included, pass through unchanged, with
    `resultType: "complete"` added when the server left it out; a result
-   without `content`, or of an unknown `resultType`, is `-31005`
-   `upstream_protocol_error`.
+   whose `content` is missing or holds a block that is not one of the
+   protocol's types with its required members, or of an unknown
+   `resultType`, is `-31005` `upstream_protocol_error`.
 5. An unexpected failure while streaming, serialising the answer
    included, is logged and answered with `-32603` as the stream's last
    message.
@@ -158,14 +170,14 @@ multi-round-trip requests are built (ADR 0002 §5).
 - Until FUN-78, calls are not audited.
 - A JSON client that weights JSON higher gets an event stream for every
   forwarded call; MCP requires every client to accept both.
-- New setting `mcp.streamHeartbeat`; new runtime dependencies `ajv` and
-  `re2-wasm`.
+- New setting `mcp.streamHeartbeat`; new runtime dependency `ajv`, traced
+  into the build output for the validator's worker threads.
 - Decisions taken as the more restrictive option and open to revision:
   argument validation always on; servers that need a credential refused
   until credentials exist; `input_required` refused; invalid `x-mcp-header`
-  annotations admit no call; schemas with remote references or patterns
-  RE2 does not support admit no call; the upstream server's error `data`
-  is not passed on.
+  annotations admit no call; schemas with remote references or `$async`
+  admit no call; a validation is cut off after one second; the upstream
+  server's error `data` is not passed on.
 
 ## Alternatives considered
 
@@ -175,6 +187,10 @@ multi-round-trip requests are built (ADR 0002 §5).
 - **Writing upstream JSON-RPC errors truly unchanged:** they would lack
   `data.reason`, which ADR 0015 promises for every error, and an upstream
   `data` could pose as one of the gateway's reasons.
+- **A linear-time regular expression engine (RE2) instead of workers:**
+  it fixes backtracking patterns only, not other expensive keywords, its
+  WebAssembly binding leaks memory on Node 24, and its `\s` differs from
+  the ECMAScript patterns schemas are written for.
 - **A JSON Schema validator in `@funduslabs/*`:** no other product
   validates untrusted JSON Schemas yet; Ajv is the de facto standard, and
   the wrapper is a few lines. It moves to `fundusstack` when a second

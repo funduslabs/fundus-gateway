@@ -71,7 +71,8 @@ resolves the exposed name among the virtual server's selected tools,
 reads the tool and its server (`findCallableTool` of the servers module)
 and refuses unavailable ones (`toolRefusalOf`), then runs the call path in
 its fixed order, one function per step: `authorizeToolCall` (`tool#admit`),
-`paramHeadersOf` and `argumentErrorsOf` (the pinned input schema, Ajv),
+`paramHeadersOf` and `argumentErrorsOf` (the pinned input schema, Ajv in
+worker threads with a one-second deadline),
 `credentialHeadersOf`, the forward through `application.upstream`, and
 `recordToolCall` (the audit seam). A handler that forwards returns
 `{ forward }`; `writeMcpReply` then answers with an event stream that opens

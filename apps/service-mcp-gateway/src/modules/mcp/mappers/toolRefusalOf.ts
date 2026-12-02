@@ -1,5 +1,5 @@
 import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
-import type { CallableTool } from "../../servers/index.ts";
+import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 
 /** `-32602`: a selected tool its server no longer lists, or that moved to another server (ADR 0012 §4). */
@@ -32,7 +32,7 @@ export function toolRefusalOf(
   if (tool.serverStatus === "blocked") {
     return {
       code: mcpErrorCodes.stopped,
-      message: `An administrator has stopped the tool ${exposedName}.`,
+      message: "An administrator has stopped this tool.",
       data: { reason: "stopped" },
     };
   }

@@ -54,7 +54,6 @@ catalog:
   oxfmt: ^0.80.0
   oxlint: ^1.95.0
   postgres: ^4.1.1
-  re2-wasm: ^1.0.2
   publint: ^0.3.25
   react: ^19.3.1
   react-dom: ^19.3.1

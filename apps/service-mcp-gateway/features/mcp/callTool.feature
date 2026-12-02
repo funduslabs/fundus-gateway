@@ -120,6 +120,7 @@ Feature: Call a tool of a virtual server
       | { "result": { "resultType": "input_required", "inputRequests": {} } } | -31007 | input_refused |
       | { "error": { "code": -32021, "message": "Needs elicitation." } } | -31007 | input_refused |
       | { "result": { "structured": true } }                        | -31005 | upstream_protocol_error     |
+      | { "result": { "content": [ { "type": "text" } ] } }         | -31005 | upstream_protocol_error     |
 
   Scenario: A client that goes away cancels the upstream call
     Given the MCP server "jira" answers a call of "search" with:
@@ -227,7 +228,9 @@ Feature: Call a tool of a virtual server
         { "name": "get_account", "description": "Reads an account.",
           "inputSchema": { "type": "object", "required": ["id"], "additionalProperties": false,
             "properties": { "id": { "type": "string", "pattern": "^A-[0-9]+$" },
-              "region": { "type": "string", "x-mcp-header": "Region" },
+              "region": { "type": "string", "x-mcp-header": "Region", "examples": [ { "x-mcp-header": "NotAnAnnotation" } ] },
+              "code": { "type": "string", "pattern": "^(a+)+$" },
+              "proto": { "type": "string", "x-mcp-header": "__proto__" },
               "filter": { "type": "object", "properties": { "limit": { "type": "integer", "x-mcp-header": "Limit" } } } } } }
         """
       And "alice" registered the MCP server "crm" as "crmServer"
@@ -258,6 +261,21 @@ Feature: Call a tool of a virtual server
       Then the event stream's last message has the value "complete" at "/result/resultType"
       And the last call to the MCP server "crm" has the header "Mcp-Param-Limit" "5"
       And the last call to the MCP server "crm" has the header "Mcp-Param-Region" "eu"
+
+    Scenario: A validation that runs away is cut off, and the next call is checked again
+      When "bob" calls the MCP tool "crm__get_account" at "/mcp/sales" on "mcp-gateway" with the arguments '{"id": "A-1", "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"}'
+      Then the response status is 200
+      And the response matches the documented schema
+      And the response value "/error/code" is "-32602"
+      And the response value "/error/data/reason" is "arguments_unchecked"
+      And the MCP server "crm" received no call
+      When "bob" calls the MCP tool "crm__get_account" at "/mcp/sales" on "mcp-gateway" with the arguments '{"id": "A-1", "code": "aaa"}'
+      Then the event stream's last message has the value "complete" at "/result/resultType"
+
+    Scenario: A header named __proto__ is a header like any other
+      When "bob" calls the MCP tool "crm__get_account" at "/mcp/sales" on "mcp-gateway" with the arguments '{"id": "A-1", "proto": "x"}' and the header "Mcp-Param-__proto__" "x"
+      Then the event stream's last message has the value "complete" at "/result/resultType"
+      And the last call to the MCP server "crm" has the header "Mcp-Param-__proto__" "x"
 
     Scenario: An argument that does not match its pattern is refused
       When "bob" calls the MCP tool "crm__get_account" at "/mcp/sales" on "mcp-gateway" with the arguments '{"id": "B-1"}'
@@ -291,3 +309,38 @@ Feature: Call a tool of a virtual server
         | {"id": "A-1"}                   | Mcp-Param-Region | eu    | Mcp-Param-Region |
         | {"id": "A-1", "region": "eu"}   | Mcp-Param-Other  | x     | Mcp-Param-Region |
         | {"id": "A-1", "filter": {}}     | Mcp-Param-Limit  | 5     | Mcp-Param-Limit  |
+
+  Rule: A pinned input schema the gateway cannot check admits no call
+
+    Scenario Outline: A tool whose input schema cannot be checked is refused
+      Given an MCP server "odd" with the tool:
+        """
+        { "name": "run", "description": "Runs.", "inputSchema": <schema> }
+        """
+      And "alice" registered the MCP server "odd" as "oddServer"
+      And "alice" calls GET "/v1/servers/{oddServer}/tools" on "mcp-gateway"
+      And I remember the response value "/data/0/id" as "oddRun"
+      And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+        """
+        { "data": { "type": "virtual-servers", "attributes": {
+          "name": "Odd", "slug": "odd", "tools": [ { "toolId": "{oddRun}" } ] } } }
+        """
+      And "alice" granted the permission "bobRun" with:
+        """
+        { "data": { "type": "permissions",
+          "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+          "relationships": { "tool": { "data": { "type": "tools", "id": "{oddRun}" } } } } }
+        """
+      And the outbox of "acme" delivered everything
+      When "bob" calls the MCP tool "odd__run" at "/mcp/odd" on "mcp-gateway" with the arguments '{"x": 1}'
+      Then the response status is 200
+      And the response matches the documented schema
+      And the response value "/error/code" is "-32603"
+      And the response value "/error/data/reason" is "input_schema_unusable"
+      And the MCP server "odd" received no call
+
+      Examples:
+        | schema                                                                                   |
+        | { "$async": true, "type": "object", "properties": { "x": { "type": "string" } } }        |
+        | { "type": "object", "properties": { "x": { "$ref": "https://example.com/x.json" } } }   |
+        | { "type": "object", "properties": { "x": { "type": "number", "x-mcp-header": "X" } } }  |

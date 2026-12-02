@@ -1,5 +1,3 @@
-export type { CallableTool } from "./interfaces/CallableTool.ts";
-export { findCallableTool } from "./repositories/findCallableTool.ts";
 export { findServer } from "./repositories/findServer.ts";
 export { findTool } from "./repositories/findTool.ts";
 export { findToolReferences } from "./repositories/findToolReferences.ts";

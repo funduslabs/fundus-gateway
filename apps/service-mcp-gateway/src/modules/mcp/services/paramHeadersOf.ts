@@ -7,6 +7,32 @@ const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
 /** The types an annotated argument may have (MCP 2026-07-28: not `number`). */
 const HEADER_TYPES: readonly unknown[] = ["string", "integer", "boolean"];
 
+/** Keywords whose value maps names to subschemas. */
+const SCHEMA_MAPS = new Set(["properties", "patternProperties", "$defs", "definitions", "dependentSchemas"]);
+
+/**
+ * Keywords whose value is a subschema or a list of them; instance data
+ * (`const`, `enum`, `default`, `examples`) is never mistaken for a schema.
+ */
+const SCHEMA_KEYWORDS = new Set([
+  "additionalProperties",
+  "items",
+  "prefixItems",
+  "additionalItems",
+  "contains",
+  "not",
+  "if",
+  "then",
+  "else",
+  "allOf",
+  "anyOf",
+  "oneOf",
+  "propertyNames",
+  "unevaluatedItems",
+  "unevaluatedProperties",
+  "contentSchema",
+]);
+
 /** One `x-mcp-header` annotation: the header name and the chain of `properties` keys to its argument. */
 interface Annotation {
   readonly name: string;
@@ -27,8 +53,8 @@ interface Annotation {
  * `-32020`). The check runs whether or not argument validation is on. A
  * definition whose annotations break the rules (no header name, repeated
  * in another case, outside a `properties` chain, on a type other than
- * string, integer or boolean) admits no call (`500`): it should not have
- * been approved.
+ * string, integer or boolean) admits no call: it fails with
+ * `tool_header_annotation_invalid`, since it should not have been approved.
  */
 export function paramHeadersOf(
   inputSchema: unknown,
@@ -36,7 +62,8 @@ export function paramHeadersOf(
   sent: Readonly<Record<string, string | null>>,
 ): Record<string, string> {
   const annotations = annotationsOf(inputSchema);
-  const headers: Record<string, string> = {};
+  // Without a prototype: a header named `__proto__` is a header like any other.
+  const headers: Record<string, string> = Object.create(null) as Record<string, string>;
   const expected = new Set<string>();
   for (const annotation of annotations) {
     const key = annotation.name.toLowerCase();
@@ -91,12 +118,13 @@ function annotationsOf(inputSchema: unknown): Annotation[] {
       annotations.push({ name, path, type: type as Annotation["type"] });
     }
     for (const [keyword, child] of Object.entries(schema)) {
-      if (keyword === "properties" && path !== undefined && typeof child === "object" && child !== null) {
-        // Only a chain of `properties` keys keeps an annotation reachable.
+      if (typeof child !== "object" || child === null) continue;
+      if (SCHEMA_MAPS.has(keyword) && !Array.isArray(child)) {
         for (const [property, subschema] of Object.entries(child as Record<string, unknown>)) {
-          visit(subschema, [...path, property]);
+          // Only a chain of `properties` keys keeps an annotation reachable.
+          visit(subschema, keyword === "properties" && path !== undefined ? [...path, property] : undefined);
         }
-      } else {
+      } else if (SCHEMA_KEYWORDS.has(keyword)) {
         visit(child, undefined);
       }
     }

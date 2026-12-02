@@ -30,7 +30,6 @@
     "iovalkey": "catalog:",
     "nitro": "catalog:",
     "postgres": "catalog:",
-    "re2-wasm": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

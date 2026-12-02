@@ -1,4 +1,4 @@
-import type { CallableTool } from "../../servers/index.ts";
+import type { CallableTool } from "./CallableTool.ts";
 
 /** A `tools/call` once its tool is resolved: what each step of the call path reads (ADR 0017 §2). */
 export interface ToolCallRequest {
