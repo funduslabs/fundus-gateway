@@ -81,9 +81,9 @@ fail() {
 }
 fcurl() {
   if [ -n "${FUNDUS_CONNECT_TO:-}" ]; then
-    curl --max-time 30 --connect-to "$FUNDUS_CONNECT_TO" "$@"
+    curl -q --max-time 30 --connect-to "$FUNDUS_CONNECT_TO" "$@"
   else
-    curl --max-time 30 "$@"
+    curl -q --max-time 30 "$@"
   fi
 }
 # URL-encodes a value.
@@ -161,19 +161,27 @@ call_gateway() {
   done
 }
 
-# The ids of the mails to $1 whose subject contains $2, one per line.
+# The ids of the mails to $1 whose subject contains $2, one per line;
+# fails when Mailpit does not answer.
 mail_ids() {
-  curl -sf --max-time 10 -G "$mailpit/api/v1/search" --data-urlencode "query=to:$1 subject:\"$2\"" \
-    --data-urlencode limit=200 | jq -r '.messages[].ID'
+  curl -q -sf --max-time 10 -G "$mailpit/api/v1/search" --data-urlencode "query=to:$1 subject:\"$2\"" \
+    --data-urlencode limit=200 > "$tmp/mails" || return 1
+  jq -r '.messages[].ID' "$tmp/mails"
 }
 # seen_mails TO SUBJECT FILE: notes the mails there are before an action.
-seen_mails() { mail_ids "$1" "$2" > "$3"; }
+seen_mails() {
+  mail_ids "$1" "$2" > "$3" || fail "Mailpit does not answer at $mailpit."
+}
 # wait_for_mail TO SUBJECT FILE: the text of a mail to TO whose subject
 # contains SUBJECT and whose id FILE does not hold, once it arrives.
 wait_for_mail() {
-  new_mail() { mail_ids "$1" "$2" | grep -vxF -f "$3" | head -1 | grep .; }
+  new_mail() {
+    mail_ids "$1" "$2" > "$tmp/ids" || return 1
+    grep -vxF -f "$3" "$tmp/ids" | head -1 > "$tmp/new-mail"
+    [ -s "$tmp/new-mail" ]
+  }
   retry 30 new_mail "$@" || fail "No mail \"$2\" to $1 arrived in Mailpit."
-  curl -sf --max-time 10 "$mailpit/api/v1/message/$(new_mail "$@")" | jq -er .Text
+  curl -q -sf --max-time 10 "$mailpit/api/v1/message/$(cat "$tmp/new-mail")" | jq -er .Text
 }
 
 # The current code of the authenticator app with the secret of an otpauth:// URI (RFC 6238).
@@ -336,7 +344,8 @@ step "The MCP client finds the authorization server through the 401"
 mcp tools/list '{}'
 expect 401 "The MCP URL without a token"
 metadata_url=$(header www-authenticate | sed -n 's/^Bearer resource_metadata="\([^"]*\)"$/\1/p')
-[ -n "$metadata_url" ] || fail "The 401 names no resource metadata: $(header www-authenticate)"
+[ "$metadata_url" = "$base/.well-known/oauth-protected-resource/api/mcp-gateway/mcp/first-run" ] ||
+  fail "The 401 names the resource metadata $(without_query "$metadata_url"), not that of $mcp_url."
 call GET "$metadata_url" none
 expect 200 "The resource metadata"
 [ "$(jq -r .resource "$tmp/body")" = "$mcp_url" ] || fail "The resource metadata is not that of $mcp_url."
@@ -403,12 +412,12 @@ jq -e '.result.tools | type == "array"' "$tmp/rpc" > /dev/null || fail "tools/li
 if [ "$check_call" = true ]; then
   jq -e --arg name "$exposed_name" '.result.tools | any(.name == $name)' "$tmp/rpc" > /dev/null ||
     fail "tools/list does not list $exposed_name."
-  decision=allowed reason=granted event=mcp_gateway.tool_called
+  decision=allowed reason=granted permission=mcp_gateway/tool#call event=mcp_gateway.tool_called
 else
   jq -e --arg name "$exposed_name" '.result.tools | all(.name != $name)' "$tmp/rpc" > /dev/null ||
     fail "tools/list lists $exposed_name, which was not granted."
   echo "    $exposed_name is not listed (FIRST_RUN_CHECK_CALL): it was not granted, so the call is refused."
-  decision=denied reason=permission_missing event=mcp_gateway.tool_denied
+  decision=denied reason=permission_missing permission=mcp_gateway/tool#call event=mcp_gateway.tool_denied
 fi
 
 step "The MCP client calls $exposed_name through the platform proxy"
@@ -419,8 +428,9 @@ if [ "$decision" = allowed ]; then
   jq -e '.result and (.result.isError | not)' "$tmp/rpc" > /dev/null ||
     fail "tools/call failed: $(jq -c '.error.code // "isError"' "$tmp/rpc")"
 else
-  jq -e '.error.code == -31001 and .error.data.reason == "permission_missing" and (.result | not)' "$tmp/rpc" > /dev/null ||
-    fail "tools/call was not refused for the missing permission: $(jq -c '{code: .error.code, reason: .error.data.reason, result: (.result != null)}' "$tmp/rpc")"
+  jq -e '.error.code == -31001 and .error.data.reason == "permission_missing"
+    and .error.data.permission == "mcp_gateway/tool#call" and (.result | not)' "$tmp/rpc" > /dev/null ||
+    fail "tools/call was not refused for the missing tool grant: $(jq -c '{code: .error.code, reason: .error.data.reason, permission: .error.data.permission, result: (.result != null)}' "$tmp/rpc")"
   echo "    refused: -31001 permission_missing"
 fi
 
@@ -429,27 +439,30 @@ fi
 if [ -n "${FUNDUS_PSQL:-}" ]; then
   step "The call has its audit record, $decision"
   # shellcheck disable=SC2086
-  record=$($FUNDUS_PSQL -tA -v ON_ERROR_STOP=1 -c "select id || ' ' || state || ' ' || decision || ' ' || reason || ' ' || outcome
+  record=$($FUNDUS_PSQL -tA -v ON_ERROR_STOP=1 -c "select id || ' ' || state || ' ' || decision || ' ' || reason || ' ' || permission || ' ' || outcome
     from mcp_gateway.audit_record where tenant_id = '$tenant_id' and item_id = '$tool_id' and method = 'tools/call'")
   [ "$(printf '%s\n' "$record" | grep -c .)" = 1 ] || fail "Not one audit record of the call: '$record'"
   record_id=${record%% *}
   case "$decision" in
-    allowed) [ "${record#* }" = "final allowed granted succeeded" ] || fail "The audit record is '$record'." ;;
-    *) [ "${record#* }" = "final denied permission_missing denied" ] || fail "The audit record is '$record'." ;;
+    allowed) [ "${record#* }" = "final allowed granted $permission succeeded" ] || fail "The audit record is '$record'." ;;
+    *) [ "${record#* }" = "final denied permission_missing $permission denied" ] || fail "The audit record is '$record'." ;;
   esac
 fi
 
 # 5. The tenant's webhook got the gateway's events, signed with its secret.
 if [ -n "$webhook_url" ]; then
-  # delivered TYPE FILTER: the newest delivery of an event of type TYPE
-  # of the tenant for which the jq FILTER holds, whose `webhook-id` is the
-  # event's id, in $tmp/delivery. Bodies that are no JSON are skipped.
+  # delivered TYPE DATA: the newest delivery of an event of the tenant
+  # from the gateway, of type TYPE, whose `data` holds every field of the
+  # JSON object DATA and whose `webhook-id` is the event's id, in
+  # $tmp/delivery. Deliveries that are no such event are skipped.
   delivered() {
-    curl -sf --max-time 10 "$webhook_inbox" |
-      jq -ec --arg type "$1" --arg tenant "$tenant_id" \
-        "[.[] | select((.body | try fromjson catch null) as \$event | \$event != null
-          and \$event.type == \$type and \$event.tenantId == \$tenant and \$event.id == .id
-          and (\$event | $2))] | last // empty" > "$tmp/delivery"
+    curl -q -sf --max-time 10 "$webhook_inbox" |
+      jq -ec --arg type "$1" --arg tenant "$tenant_id" --argjson data "$2" '
+        [.[] | select((.body | try fromjson catch null) as $event
+          | ($event | type) == "object" and ($event.data | type) == "object"
+          and $event.type == $type and $event.tenantId == $tenant and $event.source == "fundus-mcp-gateway"
+          and $event.id == .id and ($data | to_entries | all(.value == $event.data[.key])))]
+        | last // empty' > "$tmp/delivery"
   }
   # The Standard Webhooks signature of the delivery in $tmp/delivery.
   signed() {
@@ -464,14 +477,15 @@ sys.exit(0 if expected in (delivery["signature"] or "").split(" ") else 1)
   }
   step "The webhook receiver got mcp_gateway.virtual_server_created"
   retry 120 delivered mcp_gateway.virtual_server_created \
-    ".source == \"fundus-mcp-gateway\" and .data.virtualServerId == \"$virtual_server_id\"" ||
+    "$(jq -cn --arg id "$virtual_server_id" '{virtualServerId: $id}')" ||
     fail "No mcp_gateway.virtual_server_created of $virtual_server_id reached the webhook receiver."
   signed || fail "The delivery's signature does not match the subscription's secret."
 
   step "The webhook receiver got $event"
-  retry 120 delivered "$event" ".source == \"fundus-mcp-gateway\" and .data.itemId == \"$tool_id\"
-    and .data.decision == \"$decision\" and .data.reason == \"$reason\"
-    and (\"${record_id:-}\" == \"\" or .data.auditRecordId == \"${record_id:-}\")" ||
+  retry 120 delivered "$event" "$(jq -cn --arg tool "$tool_id" --arg decision "$decision" --arg reason "$reason" \
+    --arg permission "$permission" --arg record "${record_id:-}" \
+    '{itemId: $tool, decision: $decision, reason: $reason, permission: $permission}
+      + (if $record == "" then {} else {auditRecordId: $record} end)')" ||
     fail "No $event of the call ($decision, $reason${record_id:+, audit record $record_id}) reached the webhook receiver."
   signed || fail "The delivery's signature does not match the subscription's secret."
 fi
