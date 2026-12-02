@@ -1,4 +1,5 @@
 export { listVirtualServersQuerySchema } from "./schemas/listVirtualServersQuerySchema.ts";
+export type { VirtualServerResource } from "./interfaces/VirtualServerResource.ts";
 export { virtualServerPathSchema } from "./schemas/virtualServerPathSchema.ts";
 export { virtualServersCreateDocumentSchema } from "./schemas/virtualServersCreateDocumentSchema.ts";
 export { virtualServersDocumentSchema } from "./schemas/virtualServersDocumentSchema.ts";
@@ -8,6 +9,7 @@ export { createVirtualServer } from "./services/createVirtualServer.ts";
 export { deleteVirtualServer } from "./services/deleteVirtualServer.ts";
 export { getVirtualServer } from "./services/getVirtualServer.ts";
 export { listVirtualServers } from "./services/listVirtualServers.ts";
+export { resolveVirtualServer } from "./services/resolveVirtualServer.ts";
 export { updateVirtualServer } from "./services/updateVirtualServer.ts";
 export type { VirtualServerRow } from "./interfaces/VirtualServerRow.ts";
 export { virtualServerIdSchema } from "./schemas/virtualServerIdSchema.ts";

@@ -147,7 +147,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
       permission: "mcp_gateway/tool#call",
       wouldHaveBeenDenied: true,
       outcome: "failed",
-      errorCode: -32005,
+      errorCode: -31005,
     },
   ],
   "mcp_gateway.tool_denied": [
@@ -162,7 +162,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
       reason: "stopped",
       permission: "mcp_gateway/tool#admit",
       outcome: "denied",
-      errorCode: -32003,
+      errorCode: -31003,
     },
   ],
   "mcp_gateway.prompt_retrieved": [
@@ -188,7 +188,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
       reason: "awaiting_approval",
       permission: "mcp_gateway/prompt#get",
       outcome: "denied",
-      errorCode: -32002,
+      errorCode: -31002,
     },
   ],
   "mcp_gateway.resource_read": [
@@ -213,7 +213,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
       reason: "permission_missing",
       permission: "mcp_gateway/server#read_resources",
       outcome: "denied",
-      errorCode: -32001,
+      errorCode: -31001,
     },
   ],
   "mcp_gateway.completion_requested": [
@@ -250,7 +250,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
       reason: "connection_missing",
       permission: "mcp_gateway/server#read_resources",
       outcome: "denied",
-      errorCode: -32004,
+      errorCode: -31004,
     },
   ],
 };
@@ -525,18 +525,18 @@ describe("eventSchema", () => {
     const { permission: _permission, ...unchecked } = denied;
 
     expect(
-      acceptsData("mcp_gateway.tool_denied", { ...unchecked, reason: "server_unchecked", errorCode: -32005 }),
+      acceptsData("mcp_gateway.tool_denied", { ...unchecked, reason: "server_unchecked", errorCode: -31005 }),
     ).toBe(true);
     expect(
       acceptsData("mcp_gateway.tool_denied", {
         ...denied,
         reason: "permission_missing",
         permission: "mcp_gateway/server#sample",
-        errorCode: -32001,
+        errorCode: -31001,
       }),
     ).toBe(true);
     expect(
-      acceptsData("mcp_gateway.tool_denied", { ...unchecked, reason: "server_unchecked", errorCode: -32004 }),
+      acceptsData("mcp_gateway.tool_denied", { ...unchecked, reason: "server_unchecked", errorCode: -31004 }),
     ).toBe(false);
     expect(acceptsData("mcp_gateway.tool_denied", { ...denied, errorCode: undefined })).toBe(false);
   });
@@ -637,7 +637,7 @@ describe("eventSchema", () => {
         ...denied,
         reason: "permission_missing",
         permission: "mcp_gateway/server#sample",
-        errorCode: -32001,
+        errorCode: -31001,
       }),
     ).toBe(false);
     const { permission: _permission, ...withoutPermission } = sampleOf("mcp_gateway.resource_denied");

@@ -181,6 +181,16 @@ export const gatewayConfigSchema = z.object({
       batchSize: z.int().positive().default(10),
     })
     .prefault({}),
+  /** The MCP endpoint `/mcp/{virtualServer}` (ADR 0002 §7.2). */
+  mcp: z
+    .object({
+      /** Most bytes of one request body; a larger one is answered with `413`. */
+      requestBodyLimit: z
+        .int()
+        .positive()
+        .default(1024 * 1024),
+    })
+    .prefault({}),
   /** The catalog templates (ADR 0010 §3). */
   templates: z
     .object({

@@ -11,6 +11,7 @@ import {
   idPrefixes,
   manifest,
   manifestPath,
+  mcpErrorCodes,
   objectPermissions,
   permissions,
   schemaFragment,
@@ -101,6 +102,59 @@ describe("events", () => {
   it("derive the prefix from the slug", () => {
     expect(eventPrefix).toBe(slug.replaceAll("-", "_"));
     expect(eventSource).toBe(`fundus-${slug}`);
+  });
+});
+
+describe("mcpErrorCodes", () => {
+  const gatewayCodes = [
+    mcpErrorCodes.permissionMissing,
+    mcpErrorCodes.awaitingApproval,
+    mcpErrorCodes.stopped,
+    mcpErrorCodes.connectionMissing,
+    mcpErrorCodes.upstreamUnavailable,
+    mcpErrorCodes.responseTooLarge,
+    mcpErrorCodes.inputRefused,
+  ];
+
+  it("uses the codes MCP 2026-07-28 defines with their meaning", () => {
+    expect([
+      mcpErrorCodes.headerMismatch,
+      mcpErrorCodes.missingRequiredClientCapability,
+      mcpErrorCodes.unsupportedProtocolVersion,
+    ]).toEqual([-32020, -32021, -32022]);
+  });
+
+  it("keeps the codes of ADR 0015", () => {
+    expect(mcpErrorCodes).toEqual({
+      parseError: -32700,
+      invalidRequest: -32600,
+      methodNotFound: -32601,
+      invalidParams: -32602,
+      internalError: -32603,
+      headerMismatch: -32020,
+      missingRequiredClientCapability: -32021,
+      unsupportedProtocolVersion: -32022,
+      permissionMissing: -31001,
+      awaitingApproval: -31002,
+      stopped: -31003,
+      connectionMissing: -31004,
+      upstreamUnavailable: -31005,
+      responseTooLarge: -31006,
+      inputRefused: -31007,
+    });
+  });
+
+  it("allocates the gateway's own codes outside the JSON-RPC reserved range", () => {
+    for (const code of gatewayCodes) expect(code < -32768 || code > -32000).toBe(true);
+  });
+
+  it("never emits a code MCP reserves from earlier versions", () => {
+    expect(Object.values(mcpErrorCodes)).not.toContain(-32002);
+    expect(Object.values(mcpErrorCodes)).not.toContain(-32042);
+  });
+
+  it("gives every situation its own code", () => {
+    expect(new Set(Object.values(mcpErrorCodes)).size).toBe(Object.values(mcpErrorCodes).length);
   });
 });
 

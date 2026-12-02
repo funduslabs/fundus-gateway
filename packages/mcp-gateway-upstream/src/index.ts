@@ -4,6 +4,8 @@
  * for tests is `@funduslabs/mcp-gateway-upstream/testing`.
  */
 export { createUpstreamClient } from "./createUpstreamClient.ts";
+export { decodeHeaderValue } from "./decodeHeaderValue.ts";
+export { encodeHeaderValue } from "./encodeHeaderValue.ts";
 export { protocolVersion } from "./protocolVersion.ts";
 export { resourceMetadataOf } from "./resourceMetadataOf.ts";
 export { upstreamErrorCodes } from "./upstreamErrorCodes.ts";

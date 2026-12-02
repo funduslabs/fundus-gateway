@@ -9,6 +9,7 @@ contracts and the running gateway never differ.
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `manifest`              | The gateway's `fundus-manifest.json` (manifest version 1), declared with `defineManifest` of `@funduslabs/manifest` |
 | `manifestPath`          | `/fundus-manifest.json`, where the service serves `manifest`                                                        |
+| `mcpErrorCodes`         | The JSON-RPC error codes of the MCP endpoint: the protocol's and the gateway's `-31001`…`-31007` (ADR 0015)         |
 | `slug`                  | `mcp-gateway`: manifest `id`, URLs and slot names                                                                   |
 | `permissions`           | The tenant-wide permissions of ADR 0001 §1, `mcp_gateway.<verb>_<noun>`                                             |
 | `schemaFragment`        | The SpiceDB schema fragment of ADR 0001 §2, the manifest's `schema`                                                 |

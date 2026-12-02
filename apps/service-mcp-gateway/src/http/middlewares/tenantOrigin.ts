@@ -1,0 +1,14 @@
+import type { Middleware } from "nitro/h3";
+import { checkTenantOrigin } from "../../modules/mcp/index.ts";
+
+/**
+ * Route middleware of the MCP endpoint right after the product
+ * authentication: an `Origin` other than the tenant origin is `403`
+ * before anything else about the request is looked at (ADR 0002 §1.5).
+ */
+export function tenantOrigin(): Middleware {
+  return (event, next) => {
+    checkTenantOrigin(event.req.headers);
+    return next();
+  };
+}

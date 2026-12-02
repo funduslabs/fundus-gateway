@@ -24,6 +24,7 @@ Context, Decision, Consequences, Alternatives considered.
 | [0012](./0012-virtual-servers.md)                                    | Virtual servers                                         | accepted |
 | [0013](./0013-tool-definition-pinning.md)                            | Tool definition pinning and re-approval per tool        | accepted |
 | [0014](./0014-catalog-api.md)                                        | Catalog API for business users                          | accepted |
+| [0015](./0015-mcp-endpoint.md)                                       | The MCP endpoint and its conformance to MCP 2026-07-28  | accepted |
 
 Next up, each before its code: the MCP sign-in flow at the platform (OAuth
 with PKCE, resulting in personal access tokens; part of the identity

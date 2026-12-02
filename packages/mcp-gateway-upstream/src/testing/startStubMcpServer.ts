@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
+import { decodeHeaderValue } from "../decodeHeaderValue.ts";
 import { protocolVersion } from "../protocolVersion.ts";
 import type { StubAnswer } from "./interfaces/StubAnswer.ts";
 import type { StubMcpServer } from "./interfaces/StubMcpServer.ts";
@@ -70,7 +71,10 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
       return json(
         response,
         400,
-        rpcError(id, -32602, `Unsupported protocol version; supported: ${protocolVersion}.`),
+        rpcError(id, -32022, `Unsupported protocol version; supported: ${protocolVersion}.`, {
+          supported: [protocolVersion],
+          requested: request.headers["mcp-protocol-version"],
+        }),
       );
     }
     if (
@@ -84,7 +88,8 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
       return listTools(response, id, params);
     }
     if (method === "tools/call") {
-      if (decodeHeaderValue(request.headers["mcp-name"]) !== params["name"]) {
+      const name = request.headers["mcp-name"];
+      if (typeof name !== "string" || decodeHeaderValue(name) !== params["name"]) {
         return json(response, 400, rpcError(id, -32020, "Header mismatch."));
       }
       const tool = tools.find((entry) => entry.definition.name === params["name"]);
@@ -211,13 +216,6 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
   } catch {
     return {};
   }
-}
-
-/** A header value as the transport encodes it: as it is, or Base64 of UTF-8 as `=?base64?…?=`. */
-function decodeHeaderValue(value: string | string[] | undefined): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const encoded = /^=\?base64\?([A-Za-z0-9+/=]*)\?=$/u.exec(value)?.[1];
-  return encoded === undefined ? value : Buffer.from(encoded, "base64").toString("utf8");
 }
 
 /** A JSON-RPC error response. */

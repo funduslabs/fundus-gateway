@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-01
 - Builds on: [G-0011](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0011-reference-architecture.md) (§2, §7, §8), [G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) (§1.6, §4, §7), [G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md), [G-0014](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0014-event-type-names.md), [ADR 0001](./0001-access-model-and-spicedb-schema.md) (permissions, observe mode, kill switch, ZedTokens)
-- Amended by: [ADR 0003](./0003-audit-record-pseudonymisation-and-reidentification.md) (§5.5: input requests are recorded by type, mode and disposition only), [ADR 0005](./0005-upstream-client-package-and-address-guard.md) (§6.4: the address guard is `createAddressGuard` of `@funduslabs/server`), [ADR 0013](./0013-tool-definition-pinning.md) (§2.6, §4.2: a changed definition withholds that tool, not its server; no normalisation before hashing; a call in flight loses its result)
+- Amended by: [ADR 0003](./0003-audit-record-pseudonymisation-and-reidentification.md) (§5.5: input requests are recorded by type, mode and disposition only), [ADR 0005](./0005-upstream-client-package-and-address-guard.md) (§6.4: the address guard is `createAddressGuard` of `@funduslabs/server`), [ADR 0013](./0013-tool-definition-pinning.md) (§2.6, §4.2: a changed definition withholds that tool, not its server; no normalisation before hashing; a call in flight loses its result), [ADR 0015](./0015-mcp-endpoint.md) (§1.3, §2.1, §2.2, §2.5, §9: the gateway's error codes move to `-31001`…`-31007` as MCP 2026-07-28 requires, `ping` is gone, a request without `_meta` is `-32602`, `406`)
 - Amends: [ADR 0001](./0001-access-model-and-spicedb-schema.md) §3 (a refused `tools/call` names what is missing instead of looking like an unknown tool, section 9; `subscriptions/listen` for clients is not offered in the first release, section 2.5)
 
 ## Context
@@ -72,6 +72,7 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    | `401`  | missing or invalid product JWT                                                                                                   |
    | `403`  | an `Origin` header that is not the tenant origin                                                                                 |
    | `404`  | unknown virtual server, or one of another tenant; a method the gateway does not support (`-32601`)                               |
+   | `406`  | `Accept` without `application/json` or `text/event-stream` (ADR 0015)                                                            |
    | `413`  | request body above the limit                                                                                                     |
 
    `GET` and `DELETE` on the path answer Nitro's `405`.
@@ -89,10 +90,14 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 1. **Protocol version.** Only `2026-07-28` is accepted. The
    `MCP-Protocol-Version` header and
    `_meta["io.modelcontextprotocol/protocolVersion"]` MUST both be present
-   and equal; a missing or differing value answers `400` with `-32020`
-   (header mismatch). A version other than `2026-07-28` answers `400` with
-   the protocol's `UnsupportedProtocolVersionError`, listing `2026-07-28`.
-2. **Headers reject early; the body decides.** The route reads
+   and equal; a missing header or a differing value answers `400` with
+   `-32020` (header mismatch), a request without the `_meta` value `400`
+   with `-32602`, as the protocol prescribes (ADR 0015). A version other
+   than `2026-07-28` answers `400` with the protocol's
+   `UnsupportedProtocolVersionError` (`-32022`), listing `2026-07-28`.
+2. **Headers reject early; the body decides.** (Amended by ADR 0015 §3.2:
+   the headers are checked after the body is parsed, so a refusal answers
+   the request's id.) The route reads
    `MCP-Protocol-Version` and `Mcp-Method` before the body and answers an
    unsupported version or method at once. It then always parses the body
    and compares, as the transport defines: `Mcp-Method` with `method`,
@@ -122,14 +127,14 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    | `completion/complete`                        | `prompt#get` for a `ref/prompt`, `server#read_resources` for a `ref/resource` |
    | `sampling/createMessage` input requests      | `server#sample` of the server asking, checked when it asks (section 5)        |
    | `elicitation/create` input requests          | none; they occur only inside an admitted request (section 5)                  |
-   | every request, `server/discover` and `ping`  | `gateway#admitted`; `server/discover` and `ping` answered by the gateway      |
+   | every request, and `server/discover`         | `gateway#admitted`; `server/discover` answered by the gateway                 |
 
    Observe mode applies to tools only (ADR 0001 §7); prompts, resources,
    completion and sampling are always enforced. `server/discover` returns
    the capabilities of the virtual server: only the item types it contains,
    and `completions` when it contains prompts or resources. Every other
-   method, including `subscriptions/listen` and `logging/*`, answers `404`
-   with `-32601`. Clients learn of list changes through the cache hints of
+   method, including `ping` (removed in 2026-07-28, ADR 0015),
+   `subscriptions/listen` and `logging/*`, answers `404` with `-32601`. Clients learn of list changes through the cache hints of
    section 4.5 in the first release; `subscriptions/listen` for clients,
    which ADR 0001 §3 allows, is deferred (an amendment of ADR 0001).
 
@@ -137,7 +142,8 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    1. product JWT verified (tenant, principal, client from `act`), `Origin`
       checked;
    2. version and method headers checked, body size limited and parsed,
-      headers compared with the body;
+      headers compared with the body (amended by ADR 0015 §3.2: the body
+      is parsed first, then the headers are checked and compared);
    3. virtual server resolved within the tenant (`404` otherwise);
    4. the item resolved through the stored mapping (section 3); a name or
       URI that is not part of this virtual server answers `-32602`, as the
@@ -222,10 +228,10 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    definition except the cache hints, so a change to the description,
    either schema or the annotations counts. ~~A changed definition puts its
    whole server into pending re-approval, as ADR 0001 §4 defines: every
-   request to that server answers `-32002` until it is approved again.~~
+   request to that server answers `-31002` until it is approved again.~~
    **Amended by [ADR 0013](./0013-tool-definition-pinning.md)** (product
    owner decision of 2026-12-01): a changed or added definition withholds
-   that tool or prompt only, which answers `-32002` until its own approval
+   that tool or prompt only, which answers `-31002` until its own approval
    request is approved; the rest of the server keeps working. Nothing is
    normalised before hashing, and a call whose tool changes while it runs
    does not return its result.
@@ -251,7 +257,7 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 4. **A failing check does not leave definitions unverified.** A server's
    tools and prompts are listed and called only while its last successful
    check is at most two check intervals old (10 minutes by default); after
-   that, requests to it answer `-32005` and its items leave the lists until
+   that, requests to it answer `-31005` and its items leave the lists until
    a check succeeds. A definition can therefore change unnoticed for at
    most two check intervals; calls in that window go out under the pinned
    name and are validated against the pinned schema. This is accepted.
@@ -282,7 +288,7 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    - `sampling/createMessage`: relayed only when the principal holds
      `server#sample` of that server and the client declared sampling;
    - `roots/list`, and any type the client did not declare or the principal
-     may not answer: not relayed. The call ends with `-32007` (section 9),
+     may not answer: not relayed. The call ends with `-31007` (section 9),
      naming what the server asked for.
 2. **Sealed state.** The client receives the gateway's own `requestState`,
    never the upstream one. It is sealed with AEAD (a key from
@@ -306,7 +312,7 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
      again;
    - the answer to the gateway's own "Connect your account" elicitation
      (section 6.5) is consumed by the gateway and never forwarded; on
-     `decline` or `cancel` the call ends with `-32004` and its link.
+     `decline` or `cancel` the call ends with `-31004` and its link.
 
    A state or answer that fails any check answers `-32602` and ends the
    call as `denied`. Then steps 6 to 8 of section 2.6 run again before the
@@ -382,7 +388,7 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
      consent; on the retry the gateway checks the connection again and asks
      again while it is missing, within the bounds of section 5.4;
    - otherwise (other methods, or clients without URL-mode elicitation) it
-     answers `-32004` carrying the same link.
+     answers `-31004` carrying the same link.
 
    The link opens the console with a single-use connect id bound to tenant
    and principal. The console creates the connection only for the signed-in
@@ -483,13 +489,13 @@ workflow in the first release.
 | Headers disagree with the body           | `-32020` | none (a client defect)                                            |
 | Unsupported method                       | `-32601` | none                                                              |
 | Unknown item, invalid arguments or state | `-32602` | the failing argument paths, where there are some                  |
-| Missing permission                       | `-32001` | which permission is missing and a link to the item in the catalog |
-| Item or server awaiting approval         | `-32002` | that it awaits approval by an administrator                       |
-| Stopped by the kill switch               | `-32003` | that an administrator stopped it; no reason, no name, no scope    |
-| Missing connection                       | `-32004` | the "Connect your account" link (section 6.5)                     |
-| Upstream unreachable or timed out        | `-32005` | that the target system did not answer, and to try again later     |
-| Upstream response too large              | `-32006` | that the answer exceeded the limit, and to narrow the request     |
-| Input request not allowed                | `-32007` | what the server asked for and why it was not passed on            |
+| Missing permission                       | `-31001` | which permission is missing and a link to the item in the catalog |
+| Item or server awaiting approval         | `-31002` | that it awaits approval by an administrator                       |
+| Stopped by the kill switch               | `-31003` | that an administrator stopped it; no reason, no name, no scope    |
+| Missing connection                       | `-31004` | the "Connect your account" link (section 6.5)                     |
+| Upstream unreachable or timed out        | `-31005` | that the target system did not answer, and to try again later     |
+| Upstream response too large              | `-31006` | that the answer exceeded the limit, and to narrow the request     |
+| Input request not allowed                | `-31007` | what the server asked for and why it was not passed on            |
 | Call could not be recorded               | `-32603` | that the call may have run, and to check the target system first  |
 
 **Disclosure.** SpiceDB decides (ADR 0001); when it refuses, the gateway

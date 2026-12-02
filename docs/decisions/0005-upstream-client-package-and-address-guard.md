@@ -4,6 +4,7 @@
 - Date: 2026-12-02
 - Builds on: [G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md) §3.1, §3.9,
   [ADR 0002](./0002-mcp-proxy-design.md) §4, §6, §7
+- Amended by: [ADR 0015](./0015-mcp-endpoint.md) (the endpoint's codes are `-31005` and `-31006`)
 - Amends: [ADR 0002](./0002-mcp-proxy-design.md) §6.4 (where the address check lives)
 
 ## Context
@@ -74,7 +75,7 @@ Three questions were left open:
    `allowLoopback` exists for development and tests, where every party runs
    on one host; it also allows the gateway's own infrastructure on loopback.
 8. **Failures are `FundusError`s with `upstream_*` codes**; the MCP endpoint
-   maps them to JSON-RPC codes (`-32005`, `-32006`, ADR 0002 §9). A `tools/list`
+   maps them to JSON-RPC codes (`-31005`, `-31006`, ADR 0002 §9). A `tools/list`
    of more than 100 pages, a repeated cursor or a tool listed twice is a
    protocol error. Details never hold upstream-controlled text (error
    messages, tool names, encodings), which may repeat a rejected credential;

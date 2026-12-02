@@ -292,8 +292,12 @@ specified by [ADR 0002 §1](./decisions/0002-mcp-proxy-design.md):
   or a `text/event-stream`; a `202` (a notification from the client) has
   no body.
 
-Statuses `200`, `202`, `400`, `401`, `403`, `404`, `413`; errors as JSON-RPC
-error objects; `x-fundus-permission: mcp_gateway.use` with the per-item
-checks of ADR 0001 §3 inside the request; `x-fundus-events` listing the
-call events of ADR 0002 §8. `GET` and `DELETE` on the path answer Nitro's
-`405`.
+Statuses `200`, `202`, `400`, `401`, `403`, `404`, `406`, `413`; errors as
+JSON-RPC error objects with the codes of `mcpErrorCodes`
+([ADR 0015](./decisions/0015-mcp-endpoint.md)) and `data.reason`;
+`x-fundus-permission: mcp_gateway.use` with the per-item checks of ADR 0001
+§3 inside the request; `x-fundus-events` listing the call events of ADR 0002
+§8 once they are emitted (FUN-75), empty until then. `GET` and `DELETE` on
+the path answer Nitro's `405`. Built: the protocol checks, the virtual
+server, `gateway#admitted` and `server/discover` (FUN-73); `tools/list`
+(FUN-74) and `tools/call` (FUN-75) join the method table.

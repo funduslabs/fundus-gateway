@@ -8,6 +8,7 @@
   [fundusstack 0013](https://github.com/funduslabs/fundusstack/blob/main/docs/decisions/0013-pseudonymization-and-the-pseudonymous-actor.md) (pseudonymisation and the pseudonymous actor),
   [ADR 0001](./0001-access-model-and-spicedb-schema.md) (permissions, observe mode, kill switch),
   [ADR 0002](./0002-mcp-proxy-design.md) §5, §8, §9 (audit rows, states, refusals)
+- Amended by: [ADR 0015](./0015-mcp-endpoint.md) (the refusal codes are `-31001`…`-31007`)
 - Amends: [ADR 0002](./0002-mcp-proxy-design.md) §5.5 (the record keeps the type, mode and disposition of an input request, not its field names or URL host; section 1)
 
 ## Context
@@ -95,14 +96,14 @@ empty.
   ADR 0001 §7), with `reason` `permission_missing`; and `allowed` with
   `reason` `granted` in every other case.
 - An allowed or observed call that failed upstream keeps its decision; the
-  failure is in `outcome`, `errorCode` and `upstreamError`. `-32005` is a
+  failure is in `outcome`, `errorCode` and `upstreamError`. `-31005` is a
   refusal with `server_unchecked` only when the server's last successful
   check was too old before forwarding (ADR 0002 §4.4); an unreachable or
   timed-out upstream is `outcome` `failed` or `timed_out` with `errorCode`
-  `-32005`.
-- `reason` maps to the codes of ADR 0002 §9: `-32001` → `permission_missing`,
-  `-32002` → `awaiting_approval`, `-32003` → `stopped`, `-32004` →
-  `connection_missing`, `-32602` → `invalid_request`, `-32007` →
+  `-31005`.
+- `reason` maps to the codes of ADR 0002 §9: `-31001` → `permission_missing`,
+  `-31002` → `awaiting_approval`, `-31003` → `stopped`, `-31004` →
+  `connection_missing`, `-32602` → `invalid_request`, `-31007` →
   `input_refused`.
 - A `stopped` row does not say which kill switch applied (server, tool,
   prompt or person); the audit API's explanation (FUN-83) says "stopped by
