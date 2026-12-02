@@ -1,0 +1,1 @@
+ALTER TABLE "mcp_gateway"."servers_server" ADD COLUMN "status_reason" text;

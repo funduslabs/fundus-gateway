@@ -71,7 +71,12 @@ definition changes. The product owner decided on 2026-12-01:
    Any other status change through `PATCH` is `409`
    `server_status_transition_forbidden`; setting the current status
    changes nothing. `status` is changed on its own, since it needs another
-   permission and has its own event (`400` otherwise). Only `approved` is
+   permission and has its own event (`400` otherwise), with an optional
+   `reason` (1 to 500 characters) that the server keeps as `statusReason`
+   until its status changes otherwise (FUN-93). The reason stays out of
+   `server_blocked` and `server_unblocked`, which carry no free text, like
+   the kill switch's events. It is optional in the API, so existing
+   clients keep working; the console always asks for one. Only `approved` is
    available: the proxy reads the PostgreSQL status first (ADR 0001 §3).
 
 4. **A new URL is a new request.** It withdraws the open request (reason

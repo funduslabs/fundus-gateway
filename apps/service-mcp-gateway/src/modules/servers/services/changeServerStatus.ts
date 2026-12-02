@@ -28,7 +28,8 @@ const ALLOWED_FROM: Readonly<Record<(typeof settableServerStatuses)[number], str
  * server that is missing, of another tenant or that the caller may not
  * approve is `404`. Any other transition is `409`
  * `server_status_transition_forbidden`; the current status changes
- * nothing. Blocking withdraws `server#approved` in SpiceDB and emits
+ * nothing. The `reason` is kept as the server's `statusReason`, never in
+ * the event. Blocking withdraws `server#approved` in SpiceDB and emits
  * `mcp_gateway.server_blocked`, unblocking writes it again and emits
  * `mcp_gateway.server_unblocked`; the approval of the tools stays, so an
  * unblocked server offers what it offered before.
@@ -39,6 +40,7 @@ export async function changeServerStatus(
     readonly serverId: string;
     readonly ifMatch: string;
     readonly status: (typeof settableServerStatuses)[number];
+    readonly reason: string | undefined;
   },
 ): Promise<OperationResult> {
   const { serverId, status } = input;
@@ -53,7 +55,10 @@ export async function changeServerStatus(
     if (current.status === status) return { row: current, messageIds: [] };
     if (current.status !== ALLOWED_FROM[status])
       throw serverStatusTransitionForbidden(current.status, status);
-    const row = await updateServerRow(transaction, { serverId, changes: { status } });
+    const row = await updateServerRow(transaction, {
+      serverId,
+      changes: { status, statusReason: input.reason ?? null },
+    });
     const outbox = outboxTransactionOf(transaction);
     const blocked = status === "blocked";
     await gatewayOutbox.emitEvent(outbox, {

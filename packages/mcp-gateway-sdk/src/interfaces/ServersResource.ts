@@ -34,7 +34,8 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
   /**
    * `PATCH /v1/servers/{id}`: changes it with `If-Match`; a new URL discovers
    * the tools again. `{ status: "blocked" }` blocks an approved server and
-   * `{ status: "approved" }` unblocks it (`mcp_gateway.approve_servers`);
+   * `{ status: "approved" }` unblocks it (`mcp_gateway.approve_servers`), each
+   * with an optional `reason` the server keeps as `statusReason`;
    * any other transition is `409` `server_status_transition_forbidden`.
    */
   readonly update: (

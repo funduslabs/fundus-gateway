@@ -12,7 +12,7 @@ type StatusChange = Extract<UpdateAttributes, { status: string }>;
 /**
  * What `servers.update` changes: name, description, owner or URL (a new
  * URL needs approval again), or the status on its own (`blocked`,
- * `approved`), never both.
+ * `approved`) with an optional `reason`, never both.
  */
 export type ServerChanges = Readonly<
   Exclusive<AttributeChanges, StatusChange> | Exclusive<StatusChange, AttributeChanges>

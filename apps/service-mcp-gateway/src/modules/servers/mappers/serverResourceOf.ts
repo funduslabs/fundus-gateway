@@ -19,6 +19,7 @@ export function serverResourceOf(row: ServerRow): ServerResource {
       status: row.status as ServerResource["attributes"]["status"],
       discoveryNextStep: row.discoveryNextStep as ServerResource["attributes"]["discoveryNextStep"],
       discoveredAt: row.discoveredAt?.toISOString() ?? null,
+      statusReason: row.statusReason,
       template:
         row.templateId === null || row.templateVersion === null
           ? null

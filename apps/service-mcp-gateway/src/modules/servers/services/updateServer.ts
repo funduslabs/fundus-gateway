@@ -78,8 +78,9 @@ export async function updateServer(
 ): Promise<OperationResult> {
   const { serverId } = input;
   assertDocumentId({ documentId: input.document.data.id, resourceId: serverId });
-  const { status } = input.document.data.attributes;
-  if (status !== undefined) return changeServerStatus(context, { serverId, ifMatch: input.ifMatch, status });
+  const { status, reason } = input.document.data.attributes;
+  if (status !== undefined)
+    return changeServerStatus(context, { serverId, ifMatch: input.ifMatch, status, reason });
   if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
     throw notFoundError("The server");
   }

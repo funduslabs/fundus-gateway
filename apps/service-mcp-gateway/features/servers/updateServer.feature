@@ -285,6 +285,46 @@ Feature: Update a server
       """
     And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@user:*"
 
+  Scenario: The reason of a block or an unblock stays with the server, not in the event
+    Given "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "approval"
+    And "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    And "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    And the response value "/data/attributes/statusReason" is "null"
+    And I remember the response header "etag" as "approvedEtag"
+    When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{approvedEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "blocked", "reason": "  The vendor reported a leak.  " } } }
+      """
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/data/attributes/statusReason" is "The vendor reported a leak."
+    And I remember the response header "etag" as "blockedEtag"
+    And the platform received the event "mcp_gateway.server_blocked" with:
+      """
+      { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}" } }
+      """
+    When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    Then the response value "/data/attributes/statusReason" is "The vendor reported a leak."
+    When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{blockedEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "approved", "reason": "The vendor fixed it." } } }
+      """
+    Then the response status is 200
+    And the response value "/data/attributes/statusReason" is "The vendor fixed it."
+    And I remember the response header "etag" as "unblockedEtag"
+    And an MCP server "jira2" with the tools "search"
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{unblockedEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "{jira2}" } } }
+      """
+    Then the response status is 200
+    And the response value "/data/attributes/status" is "pending_approval"
+    And the response value "/data/attributes/statusReason" is "null"
+
   Scenario Outline: A status the server cannot reach from its status is refused
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -318,6 +358,19 @@ Feature: Update a server
       | { "status": "rejected" }                    |
       | { "status": "pending_approval" }            |
       | { "status": "blocked", "name": "Blocked" }  |
+
+  Scenario Outline: A reason without a status or out of bounds is refused
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": <attributes> } }
+      """
+    Then the response status is 400
+    And the response value "/errors/0/source/pointer" is "/data/attributes/reason"
+
+    Examples:
+      | attributes                                   |
+      | { "name": "Jira", "reason": "Renamed." }     |
+      | { "status": "blocked", "reason": "   " }     |
 
   Scenario: An administrator who may not approve cannot block a server
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
