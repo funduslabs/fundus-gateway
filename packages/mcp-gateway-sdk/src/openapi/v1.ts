@@ -64,6 +64,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/gateway": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Provision the tenant's gateway
+     * @description Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on (ADR 0001 §2). Emits `mcp_gateway.gateway_provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing.
+     */
+    post: operations["provisionGateway"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/me": {
     parameters: {
       query?: never;
@@ -148,6 +168,15 @@ export interface components {
   responses: {
     /** @description Invalid query parameters, headers or document (`code`: `invalid_request`). */
     BadRequest: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+      };
+    };
+    /** @description The caller lacks the tenant-wide permission the operation needs (`code`: `permission_missing`); nothing is hidden by it, so it is not a 404. */
+    Forbidden: {
       headers: {
         [name: string]: unknown;
       };
@@ -350,6 +379,49 @@ export interface operations {
               }[];
             };
           };
+        };
+      };
+    };
+  };
+  provisionGateway: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Provisioned */
+      201: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": {
+            data: {
+              /** @constant */
+              type: "gateways";
+              id: components["schemas"]["Id"];
+              attributes: {
+                createdAt: components["schemas"]["Timestamp"];
+              };
+            };
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      /** @description The tenant's gateway is provisioned already (`code`: `gateway_exists`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
         };
       };
     };

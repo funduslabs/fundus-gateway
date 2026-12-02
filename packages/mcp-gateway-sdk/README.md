@@ -70,9 +70,10 @@ const gateway = createMcpGatewayClient({
 The baseline holds one resource. Each feature that adds operations to the
 service adds its resource here in the same pull request (`docs/api.md` §4).
 
-| Call       | Operation                                                                  |
-| ---------- | -------------------------------------------------------------------------- |
-| `me.get()` | `GET /v1/me`: the caller as the gateway sees it (`id`, tenant, acting app) |
+| Call                                     | Operation                                                                                                      |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `me.get()`                               | `GET /v1/me`: the caller as the gateway sees it (`id`, tenant, acting app)                                     |
+| `gateway.provision({ idempotencyKey? })` | `POST /v1/gateway`: provisions the tenant's gateway (`manage_servers`); `409` `gateway_exists` when it has one |
 
 Reads take `{ signal }` to abort the request. Every attribute of the
 caller is checked; an answer without them is a malformed answer.

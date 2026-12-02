@@ -327,3 +327,50 @@ describe("createMcpGatewayClient with moduleFetch", () => {
     });
   });
 });
+
+describe("gateway", () => {
+  /** The path of the gateway resource. */
+  const GATEWAY = "/api/mcp-gateway/v1/gateway";
+
+  it("provisions the tenant's gateway with an Idempotency-Key", async () => {
+    gateway.answer(GATEWAY, () => ({
+      status: 201,
+      body: {
+        data: { type: "gateways", id: "ten_A1", attributes: { createdAt: "2026-12-02T08:00:00.000Z" } },
+      },
+    }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const provisioned = await client.gateway.provision({ idempotencyKey: "key-1" });
+
+    expect(provisioned).toEqual({ id: "ten_A1", createdAt: "2026-12-02T08:00:00.000Z" });
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("POST");
+    expect(request?.url.pathname).toBe(GATEWAY);
+    expect(request?.headers["idempotency-key"]).toBe("key-1");
+  });
+
+  it("fails with the gateway's error when the gateway exists", async () => {
+    gateway.answer(GATEWAY, () => ({
+      status: 409,
+      body: { errors: [{ status: "409", code: "gateway_exists", title: "Conflict" }] },
+    }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const error = await rejectionOf(client.gateway.provision());
+
+    expect(error.status).toBe(409);
+  });
+
+  it("refuses an answer without a valid createdAt", async () => {
+    gateway.answer(GATEWAY, () => ({
+      status: 201,
+      body: { data: { type: "gateways", id: "ten_A1", attributes: { createdAt: "yesterday" } } },
+    }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const error = await rejectionOf(client.gateway.provision());
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+});
