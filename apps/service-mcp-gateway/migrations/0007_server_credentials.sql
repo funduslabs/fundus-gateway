@@ -1,0 +1,6 @@
+ALTER TABLE "mcp_gateway"."servers_server" ADD COLUMN "credential_reference" text;--> statement-breakpoint
+ALTER TABLE "mcp_gateway"."servers_server" ADD COLUMN "credential_injection" text;--> statement-breakpoint
+ALTER TABLE "mcp_gateway"."servers_server" ADD COLUMN "credential_header_name" text;--> statement-breakpoint
+ALTER TABLE "mcp_gateway"."servers_server" ADD COLUMN "credential_updated_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "mcp_gateway"."servers_server" ADD CONSTRAINT "servers_server_credential_reference" CHECK (credential_reference is null or credential_mode in ('secret_reference', 'dynamic_secret'));--> statement-breakpoint
+ALTER TABLE "mcp_gateway"."servers_server" ADD CONSTRAINT "servers_server_credential_injection" CHECK ((credential_reference is null) = (credential_injection is null) and (credential_injection is null or credential_injection in ('authorization_bearer', 'header')) and (coalesce(credential_injection, '') = 'header') = (credential_header_name is not null));

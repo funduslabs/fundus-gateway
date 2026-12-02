@@ -166,3 +166,39 @@ Given(
     await new Promise((resolve) => setTimeout(resolve, 2_500));
   },
 );
+
+Given(
+  "{string} registered the MCP server {string} with the credential mode {string} as {string}",
+  async function (this: GatewayWorld, principal: string, server: string, mode: string, valueName: string) {
+    const owner = requirePrincipal(this, principal);
+    await callThroughProxy(this, {
+      name: principal,
+      method: "POST",
+      path: "/v1/servers",
+      body: JSON.stringify({
+        data: {
+          type: "servers",
+          attributes: {
+            name: `The ${server} server`,
+            url: requireMcpServer(this, server).url,
+            prefix: server,
+            owner: { type: "user", id: owner.id },
+            credentialMode: mode,
+          },
+        },
+      }),
+    });
+    const { response } = requireLastExchange(this);
+    strictEqual(response.status, 201, `Registering ${server} answered ${response.status}: ${response.text}`);
+    const { data } = response.json as { data: { id: string } };
+    this.values.set(valueName, data.id);
+    this.values.set(`${valueName}Etag`, response.headers["etag"] ?? "");
+  },
+);
+
+Given(
+  "an MCP server {string} that wants the token {string} and has the tools {string}",
+  async function (this: GatewayWorld, name: string, token: string, tools: string) {
+    await startMcpServer(this, name, { tools: stubToolsOf(tools), requiredToken: token });
+  },
+);

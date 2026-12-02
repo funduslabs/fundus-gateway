@@ -39,10 +39,18 @@ When(
   },
 );
 
+When(
+  "a gateway starts in {word} tenancy with the static secrets {string}",
+  { timeout: 60_000 },
+  async function (this: GatewayWorld, tenancy: string, entries: string) {
+    await startWithConfig(this, { secrets: { tenancy, static: JSON.parse(entries) as unknown[] } });
+  },
+);
+
 /** Starts a gateway with a changed configuration; a failed start is kept for the `Then` steps. */
 async function startWithConfig(
   world: GatewayWorld,
-  changes: Pick<TestConfigInput, "valkeyUrl" | "databaseUrl" | "upstream" | "templates">,
+  changes: Pick<TestConfigInput, "valkeyUrl" | "databaseUrl" | "upstream" | "templates" | "secrets">,
 ): Promise<void> {
   const { environment } = world;
   const name = `invalid-config-${world.replicas.length + 1}`;

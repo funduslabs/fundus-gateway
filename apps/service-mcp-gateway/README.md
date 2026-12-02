@@ -170,7 +170,19 @@ products:
       streamHeartbeat: 15s # keep-alive comment on a forwarded call's stream; below the platform proxy's idle timeout
     templates: # catalog templates (ADR 0010)
       files: [] # JSON files with one template each, next to the shipped ones: the installation's own MCP servers
+    secrets: # providers of the secret references of server credentials (ADR 0018); vault and azkv: FUN-81
+      static: # development, tests and installations without a vault
+        - reference: vault://secret/mcp/jira#token # what a server's credential configuration names
+          value: "${env:JIRA_MCP_TOKEN}"
+          tenantIds: [ten_…] # required with platform.tenancy multi
 ```
+
+A server's credential is configured with `PATCH /v1/servers/{id}/credentials`
+as a secret reference, never a value (ADR 0018). The gateway resolves it
+for the server's tenant right before each upstream request (discovery,
+definition check, call) and sends it as `Authorization: Bearer` or in a
+named header; the value is never stored, logged, answered or put in an
+event.
 
 Catalog templates ship in `src/modules/templates/data/`; the files of
 `templates.files` add the installation's own. Every template is validated

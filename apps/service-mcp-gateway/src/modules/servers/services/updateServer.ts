@@ -17,6 +17,7 @@ import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.
 import { openApproval, withdrawOpenApproval } from "../../approvals/index.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { ServerChanges } from "../interfaces/ServerChanges.ts";
+import { serverCredentialOf } from "../mappers/serverCredentialOf.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServer } from "../repositories/findServer.ts";
@@ -33,6 +34,7 @@ import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { changeServerStatus } from "./changeServerStatus.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
+import { credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { discoverTools } from "./discoverTools.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { requestedChangesOf } from "./requestedChangesOf.ts";
@@ -54,7 +56,7 @@ const URL_CHANGED = "The server's URL changed.";
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
  * or not manageable by the caller is `404`. A new URL is a new definition
  * (ADR 0001 §4): the tools are discovered again at it first (`422` as at
- * registration), the server goes back to `pending_approval` (or
+ * registration, with the server's configured credential), the server goes back to `pending_approval` (or
  * `discovery_pending`) whatever its status was, its approval and that of
  * its tools are withdrawn in SpiceDB (the tools' in batches), an open approval request is
  * withdrawn and a new one opened for the new snapshot (ADR 0009 §4), the
@@ -89,12 +91,22 @@ export async function updateServer(
     return createResourceResult({ status: 200, resource: serverResourceOf(current) });
   }
   // The upstream server is asked before the transaction, which then only writes.
+  const credential = serverCredentialOf(current);
   const discovery =
     requested.changes.url === undefined
       ? undefined
       : await discoverTools(context, {
           url: requested.changes.url,
           credentialMode: current.credentialMode as (typeof credentialModes)[number],
+          ...(credential === undefined
+            ? {}
+            : {
+                credentialHeaders: await credentialHeadersOf(context, {
+                  tenantId: context.caller.tenantId,
+                  credential,
+                  signal: context.request.signal,
+                }),
+              }),
         });
   // The discovery may take long; a permission revoked meanwhile must not let the change through.
   if (

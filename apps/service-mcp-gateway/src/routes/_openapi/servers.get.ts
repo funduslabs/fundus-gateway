@@ -60,7 +60,7 @@ defineRouteMeta({
                 type: "string",
                 enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
                 description:
-                  "How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, or OAuth per person. Set at registration; configured by the credentials operations.",
+                  "How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and `dynamic_secret` is configured with `updateServerCredentials`.",
               },
               status: {
                 type: "string",
@@ -204,7 +204,7 @@ defineRouteMeta({
                   id: { $ref: "#/components/schemas/Id" },
                   attributes: {
                     description:
-                      "The attributes to change: name, description, URL or owner, or the status on its own. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted.",
+                      "The attributes to change: name, description, URL or owner, or the status on its own. `prefix` and `credentialMode` are immutable; the credential itself is configured with `updateServerCredentials`.",
                     oneOf: [
                       {
                         type: "object",
@@ -232,6 +232,82 @@ defineRouteMeta({
                         },
                       },
                     ],
+                  },
+                },
+              },
+            },
+          },
+          ServerCredentialsAttributes: {
+            type: "object",
+            required: ["mode", "reference", "injection", "headerName", "updatedAt"],
+            properties: {
+              mode: {
+                type: "string",
+                enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
+                readOnly: true,
+                description:
+                  "The server's credential mode, set at registration. Only `secret_reference` and `dynamic_secret` have a secret reference to configure.",
+              },
+              reference: {
+                type: ["string", "null"],
+                maxLength: 1024,
+                description:
+                  "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. A `dynamic_secret` is in Vault. Never a value; `null` while none is configured.",
+              },
+              injection: {
+                type: ["string", "null"],
+                enum: ["authorization_bearer", "header", null],
+                description:
+                  "How the resolved credential is sent upstream: `Authorization: Bearer <value>`, or the value as it is in the header `headerName`. `null` without a reference.",
+              },
+              headerName: {
+                type: ["string", "null"],
+                maxLength: 64,
+                description:
+                  "The header of `header` injection, e.g. `X-API-Key`; not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`. `null` otherwise.",
+              },
+              updatedAt: {
+                anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }],
+                readOnly: true,
+                description: "When the configuration last changed; `null` until it is first configured.",
+              },
+            },
+          },
+          ServerCredentials: {
+            type: "object",
+            required: ["type", "id", "attributes"],
+            properties: {
+              type: { type: "string", const: "server-credentials" },
+              id: { $ref: "#/components/schemas/Id", description: "The server's id." },
+              attributes: { $ref: "#/components/schemas/ServerCredentialsAttributes" },
+            },
+          },
+          ServerCredentialsDocument: {
+            type: "object",
+            required: ["data"],
+            properties: { data: { $ref: "#/components/schemas/ServerCredentials" } },
+          },
+          ServerCredentialsUpdateDocument: {
+            type: "object",
+            required: ["data"],
+            properties: {
+              data: {
+                type: "object",
+                required: ["type", "id", "attributes"],
+                properties: {
+                  type: { type: "string", const: "server-credentials" },
+                  id: { $ref: "#/components/schemas/Id", description: "The server's id." },
+                  attributes: {
+                    type: "object",
+                    description:
+                      "The whole configuration: a `reference` with its `injection` (and `headerName` exactly for `header`), or `reference: null` alone, which removes it.",
+                    required: ["reference"],
+                    additionalProperties: false,
+                    properties: {
+                      reference: { type: ["string", "null"], maxLength: 1024 },
+                      injection: { type: "string", enum: ["authorization_bearer", "header"] },
+                      headerName: { type: "string", maxLength: 64, pattern: "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$" },
+                    },
                   },
                 },
               },

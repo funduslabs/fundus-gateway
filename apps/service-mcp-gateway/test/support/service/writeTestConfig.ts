@@ -6,6 +6,7 @@ import { clientSecretVariable } from "./clientSecretVariable.ts";
 import { databaseUrlOf } from "./databaseUrlOf.ts";
 import { ownerUrlOf } from "./ownerUrlOf.ts";
 import { unreachableAddress } from "./unreachableAddress.ts";
+import { testSecrets } from "../testSecrets.ts";
 import { valkeyUrlOf } from "./valkeyUrlOf.ts";
 
 /**
@@ -18,7 +19,8 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
  * forwarded MCP streams every 200 ms. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. The catalog
- * templates (`templates`, else the test templates) are written as files next to it. Returns the file's path.
+ * templates (`templates`, else the test templates) are written as files next to it. The test secret
+ * provider answers `testSecrets`, or the entries of `secrets`. Returns the file's path.
  */
 export function writeTestConfig(input: TestConfigInput): string {
   const name = input.name ?? "fundus.config";
@@ -32,7 +34,7 @@ export function writeTestConfig(input: TestConfigInput): string {
       "mcp-gateway": {
         logLevel: "debug",
         platform: {
-          tenancy: "single",
+          tenancy: input.secrets?.tenancy ?? "single",
           baseUrl: input.fakePlatform.url,
           ...(input.unreachable === "platform" ? { url: `http://${unreachableAddress}` } : {}),
           clientSecret: `\${env:${clientSecretVariable}}`,
@@ -51,6 +53,7 @@ export function writeTestConfig(input: TestConfigInput): string {
         },
         mcp: { streamHeartbeat: "200ms" },
         templates: { files: templateFiles },
+        secrets: { static: input.secrets?.static ?? testSecrets },
       },
     },
   };

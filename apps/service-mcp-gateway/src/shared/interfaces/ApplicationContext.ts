@@ -1,5 +1,6 @@
 import type { UpstreamClient } from "@funduslabs/mcp-gateway-upstream";
 import type { ProductCredentials } from "@funduslabs/platform-sdk";
+import type { SecretResolver, SecretScheme } from "@funduslabs/secrets";
 import type {
   HttpApplication,
   PlatformJwtVerifier,
@@ -46,6 +47,10 @@ export interface ApplicationContext
   readonly upstream: UpstreamClient;
   /** The address guard of upstream connections, with the gateway's own infrastructure resolved. */
   readonly upstreamGuard: ProtectedAddressGuard;
+  /** Resolves the secret references of server credentials with the configured providers (ADR 0018). */
+  readonly secretResolver: SecretResolver;
+  /** The schemes of secret references a configured provider resolves. */
+  readonly secretSchemes: readonly SecretScheme[];
   /** The catalog templates, shipped and configured, validated at start (ADR 0010). */
   readonly templates: TemplateCatalog;
 }

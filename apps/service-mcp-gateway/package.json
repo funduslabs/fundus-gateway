@@ -24,6 +24,7 @@
     "@funduslabs/mcp-gateway-contracts": "workspace:*",
     "@funduslabs/mcp-gateway-upstream": "workspace:*",
     "@funduslabs/platform-sdk": "catalog:",
+    "@funduslabs/secrets": "catalog:",
     "@funduslabs/server": "catalog:",
     "ajv": "catalog:",
     "canonicalize": "catalog:",

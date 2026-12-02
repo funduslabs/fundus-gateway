@@ -8,6 +8,7 @@ import {
   createMcpGatewayClient,
   moduleFetch,
   type ServerChanges,
+  type ServerCredentialsChanges,
   type ServerRegistration,
 } from "./index.ts";
 
@@ -696,6 +697,96 @@ describe("servers", () => {
     const error = await rejectionOf(serversClient().servers.get(SERVER_ID));
 
     expect(error.code).toBe("internal");
+  });
+
+  /** A `server-credentials` resource object as the gateway answers it. */
+  const CREDENTIALS_RESOURCE = {
+    type: "server-credentials",
+    id: SERVER_ID,
+    attributes: {
+      mode: "secret_reference",
+      reference: "vault://secret/mcp/jira#token",
+      injection: "header",
+      headerName: "X-API-Key",
+      updatedAt: "2026-12-02T08:00:00.000Z",
+    },
+  };
+
+  it("reads the credential configuration of a server with its ETag", async () => {
+    gateway.answer(`${SERVER}/credentials`, () => ({
+      status: 200,
+      body: { data: CREDENTIALS_RESOURCE },
+      headers: { etag: '"c1"' },
+    }));
+
+    const credentials = await serversClient().servers.credentials(SERVER_ID);
+
+    expect(credentials).toEqual({ id: SERVER_ID, ...CREDENTIALS_RESOURCE.attributes, etag: '"c1"' });
+  });
+
+  it("configures the credential of a server with If-Match and the whole configuration", async () => {
+    gateway.answer(`${SERVER}/credentials`, () => ({
+      status: 200,
+      body: { data: CREDENTIALS_RESOURCE },
+      headers: { etag: '"c2"' },
+    }));
+
+    const credentials = await serversClient().servers.updateCredentials(
+      SERVER_ID,
+      { reference: "vault://secret/mcp/jira#token", injection: "header", headerName: "X-API-Key" },
+      { ifMatch: '"c1"' },
+    );
+
+    expect(credentials.etag).toBe('"c2"');
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("PATCH");
+    expect(request?.headers["if-match"]).toBe('"c1"');
+    expect(JSON.parse(request?.body ?? "")).toEqual({
+      data: {
+        type: "server-credentials",
+        id: SERVER_ID,
+        attributes: {
+          reference: "vault://secret/mcp/jira#token",
+          injection: "header",
+          headerName: "X-API-Key",
+        },
+      },
+    });
+  });
+
+  it("does not type a header injection without its header name", () => {
+    // @ts-expect-error A header injection names its header.
+    const missing: ServerCredentialsChanges = {
+      reference: "vault://secret/mcp/jira#token",
+      injection: "header",
+    };
+    const removed: ServerCredentialsChanges = { reference: null };
+    expect([missing, removed]).toHaveLength(2);
+  });
+
+  it("refuses a credential configuration whose injection it does not know", async () => {
+    gateway.answer(`${SERVER}/credentials`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CREDENTIALS_RESOURCE,
+          attributes: { ...CREDENTIALS_RESOURCE.attributes, injection: "query" },
+        },
+      },
+      headers: { etag: '"c1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.credentials(SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a credential configuration answered without an ETag", async () => {
+    gateway.answer(`${SERVER}/credentials`, () => ({ status: 200, body: { data: CREDENTIALS_RESOURCE } }));
+
+    const error = await rejectionOf(serversClient().servers.credentials(SERVER_ID));
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
   });
 
   it("refuses an id that is not a server's before anything is sent", async () => {

@@ -42,10 +42,18 @@ Feature: Tenants stay apart in the gateway's data
     Then the resource of the other organization is not found
     When "alice" calls DELETE "/v1/servers/{globexServer}" on "mcp-gateway" with the header "If-Match" "{globexServerEtag}"
     Then the resource of the other organization is not found
+    When "alice" calls GET "/v1/servers/{globexServer}/credentials" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls PATCH "/v1/servers/{globexServer}/credentials" on "mcp-gateway" with the header "If-Match" "{globexServerEtag}" and:
+      """
+      { "data": { "type": "server-credentials", "id": "{globexServer}", "attributes": { "reference": null } } }
+      """
+    Then the resource of the other organization is not found
     When "alice" calls GET "/v1/servers" on "mcp-gateway"
     Then the response lists nothing of the other organization
     And the outbox holds 0 events "mcp_gateway.server_updated" of "globex"
     And the outbox holds 0 events "mcp_gateway.server_removed" of "globex"
+    And the outbox holds 0 events "mcp_gateway.server_credentials_changed" of "globex"
 
   Scenario: Two tenants each register a server with the same prefix
     Given an MCP server "jira" with the tools "search"

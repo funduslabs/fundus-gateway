@@ -19,6 +19,8 @@ export interface TestConfigInput {
   readonly databaseUrl?: string;
   /** Settings of `upstream`, e.g. an invalid limit. */
   readonly upstream?: Readonly<Record<string, unknown>>;
+  /** Settings of `secrets` and `platform.tenancy`, replacing the test secrets, e.g. an invalid entry. */
+  readonly secrets?: { readonly tenancy?: string; readonly static: readonly unknown[] };
   /** The catalog templates to write as files; the test templates when absent. */
   readonly templates?: readonly unknown[];
   /** A dependency the process is pointed away from, for a replica that shows its outage. */

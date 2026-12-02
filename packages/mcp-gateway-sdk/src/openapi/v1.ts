@@ -364,6 +364,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/servers/{id}/credentials": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the credential configuration of a server
+     * @description How the gateway reaches the server's target system (ADR 0018): the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     */
+    get: operations["getServerCredentials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Configure the credential of a server
+     * @description Sets or removes the secret reference of a `secret_reference` or `dynamic_secret` server and how the resolved credential is sent upstream (ADR 0018): `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. A reference, never a value: the gateway resolves it with the secret providers of its configuration for every upstream request and never stores, logs or answers the value. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.server_credentials_changed`; nothing when nothing changed.
+     */
+    patch: operations["updateServerCredentials"];
+    trace?: never;
+  };
   "/v1/servers/{id}/recommended-permissions": {
     parameters: {
       query?: never;
@@ -933,6 +957,49 @@ export interface components {
       type: string;
       id: string;
     };
+    ServerCredentials: {
+      /** @constant */
+      type: "server-credentials";
+      /** @description The server's id. */
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["ServerCredentialsAttributes"];
+    };
+    ServerCredentialsAttributes: {
+      /**
+       * @description The server's credential mode, set at registration. Only `secret_reference` and `dynamic_secret` have a secret reference to configure.
+       * @enum {string}
+       */
+      readonly mode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
+      /** @description Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. A `dynamic_secret` is in Vault. Never a value; `null` while none is configured. */
+      reference: string | null;
+      /**
+       * @description How the resolved credential is sent upstream: `Authorization: Bearer <value>`, or the value as it is in the header `headerName`. `null` without a reference.
+       * @enum {string|null}
+       */
+      injection: "authorization_bearer" | "header" | null;
+      /** @description The header of `header` injection, e.g. `X-API-Key`; not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`. `null` otherwise. */
+      headerName: string | null;
+      /** @description When the configuration last changed; `null` until it is first configured. */
+      readonly updatedAt: components["schemas"]["Timestamp"] | null;
+    };
+    ServerCredentialsDocument: {
+      data: components["schemas"]["ServerCredentials"];
+    };
+    ServerCredentialsUpdateDocument: {
+      data: {
+        /** @constant */
+        type: "server-credentials";
+        /** @description The server's id. */
+        id: components["schemas"]["Id"];
+        /** @description The whole configuration: a `reference` with its `injection` (and `headerName` exactly for `header`), or `reference: null` alone, which removes it. */
+        attributes: {
+          reference: string | null;
+          /** @enum {string} */
+          injection?: "authorization_bearer" | "header";
+          headerName?: string;
+        };
+      };
+    };
     /** @description The user or team of the platform responsible for the server. */
     ServerOwner: {
       /** @enum {string} */
@@ -988,7 +1055,7 @@ export interface components {
       prefix: string;
       owner: components["schemas"]["ServerOwner"];
       /**
-       * @description How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, or OAuth per person. Set at registration; configured by the credentials operations.
+       * @description How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and `dynamic_secret` is configured with `updateServerCredentials`.
        * @enum {string}
        */
       credentialMode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
@@ -1034,7 +1101,7 @@ export interface components {
         /** @constant */
         type: "servers";
         id: components["schemas"]["Id"];
-        /** @description The attributes to change: name, description, URL or owner, or the status on its own. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted. */
+        /** @description The attributes to change: name, description, URL or owner, or the status on its own. `prefix` and `credentialMode` are immutable; the credential itself is configured with `updateServerCredentials`. */
         attributes:
           | {
               name?: string;
@@ -2230,6 +2297,84 @@ export interface operations {
       };
       412: components["responses"]["PreconditionFailed"];
       /** @description A grantee is not a user or team of the organisation (`code`: `grantee_unknown`); `source.pointer` names it. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getServerCredentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ServerCredentialsDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateServerCredentials: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ServerCredentialsUpdateDocument"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ServerCredentialsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      /** @description The server's credential mode has no secret reference to configure (`code`: `credentials_not_configurable`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      412: components["responses"]["PreconditionFailed"];
+      /** @description The document names another server (`code`: `validation_failed`), no secret provider resolves the reference's scheme or a dynamic secret is not in Vault (`secret_provider_missing`), the reference does not resolve (`credential_unavailable`, `details.reason` names the provider's code), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`). */
       422: {
         headers: {
           [name: string]: unknown;

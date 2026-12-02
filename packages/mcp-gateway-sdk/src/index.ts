@@ -48,6 +48,8 @@ export type { RegisterServerOptions } from "./interfaces/RegisterServerOptions.t
 export type { RevokePermissionOptions } from "./interfaces/RevokePermissionOptions.ts";
 export type { Server } from "./interfaces/Server.ts";
 export type { ServerChanges } from "./interfaces/ServerChanges.ts";
+export type { ServerCredentials } from "./interfaces/ServerCredentials.ts";
+export type { ServerCredentialsChanges } from "./interfaces/ServerCredentialsChanges.ts";
 export type { ServerFilter } from "./interfaces/ServerFilter.ts";
 export type { ServerRegistration } from "./interfaces/ServerRegistration.ts";
 export type { ServersResource } from "./interfaces/ServersResource.ts";
@@ -60,6 +62,7 @@ export type { ToolPermissionCheck } from "./interfaces/ToolPermissionCheck.ts";
 export type { ToolPermissionSubject } from "./interfaces/ToolPermissionSubject.ts";
 export type { VersionedPermission } from "./interfaces/VersionedPermission.ts";
 export type { VersionedServer } from "./interfaces/VersionedServer.ts";
+export type { VersionedServerCredentials } from "./interfaces/VersionedServerCredentials.ts";
 export type { VersionedVirtualServer } from "./interfaces/VersionedVirtualServer.ts";
 export type { VirtualServer } from "./interfaces/VirtualServer.ts";
 export type { VirtualServerChanges } from "./interfaces/VirtualServerChanges.ts";

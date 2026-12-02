@@ -3,6 +3,7 @@ import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { ServersResource } from "../interfaces/ServersResource.ts";
 import { readVersionedServer } from "./readVersionedServer.ts";
+import { readVersionedServerCredentials } from "./readVersionedServerCredentials.ts";
 import { requireServerId } from "./requireServerId.ts";
 import { toRecommendedPermission } from "./toRecommendedPermission.ts";
 import { toServer } from "./toServer.ts";
@@ -72,6 +73,27 @@ export function createServersResource(api: GatewayApi): ServersResource {
       );
       if (!response.ok) throw jsonApi.toError(response, error);
     },
+    credentials: (id, options) =>
+      readVersionedServerCredentials(
+        () =>
+          api.GET("/v1/servers/{id}/credentials", {
+            params: { path: { id: requireServerId(id) } },
+            headers: jsonApiAccept,
+            ...signalOption(options?.signal),
+          }),
+        "GET /v1/servers/{id}/credentials",
+      ),
+    updateCredentials: (id, changes, options) =>
+      readVersionedServerCredentials(
+        () =>
+          api.PATCH("/v1/servers/{id}/credentials", {
+            params: { path: { id: requireServerId(id) }, header: { "If-Match": options.ifMatch } },
+            headers: JSON_API_WRITE,
+            body: { data: { type: "server-credentials", id, attributes: { ...changes } } },
+            ...signalOption(options.signal),
+          }),
+        "PATCH /v1/servers/{id}/credentials",
+      ),
     tools: (id) => {
       const operation = "GET /v1/servers/{id}/tools";
       const serverId = requireServerId(id);

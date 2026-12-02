@@ -18,6 +18,7 @@ export { usePermission } from "./usePermission.ts";
 export { usePermissions } from "./usePermissions.ts";
 export { useRecommendedPermissions } from "./useRecommendedPermissions.ts";
 export { useServer } from "./useServer.ts";
+export { useServerCredentials } from "./useServerCredentials.ts";
 export { useServerTools } from "./useServerTools.ts";
 export { useServers } from "./useServers.ts";
 export { useTemplate } from "./useTemplate.ts";
