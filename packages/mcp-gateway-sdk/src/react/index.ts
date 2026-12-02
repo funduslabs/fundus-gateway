@@ -1,0 +1,12 @@
+/**
+ * @file `@funduslabs/mcp-gateway-sdk/react`: TanStack Query hooks for the
+ * resources of the gateway client (ADR G-0012 §11.3). Every query key
+ * starts with `["fundus-mcp-gateway", tenantId, principalId]`.
+ */
+export type { McpGatewayClientProviderProps } from "./interfaces/McpGatewayClientProviderProps.ts";
+export type { McpGatewayClientScope } from "./interfaces/McpGatewayClientScope.ts";
+export type { McpGatewayQueryScope } from "./interfaces/McpGatewayQueryScope.ts";
+export { McpGatewayClientProvider } from "./McpGatewayClientProvider.ts";
+export { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
+export { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+export { useMe } from "./useMe.ts";

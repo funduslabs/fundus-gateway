@@ -1,0 +1,26 @@
+import createClient from "openapi-fetch";
+import { apiBasePath } from "./http/apiBasePath.ts";
+import { createTransportFetch } from "./http/createTransportFetch.ts";
+import { gatewayOrigin } from "./http/gatewayOrigin.ts";
+import type { McpGatewayClient } from "./interfaces/McpGatewayClient.ts";
+import type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.ts";
+import type { paths } from "./openapi/v1.ts";
+import { createMeResource } from "./me/createMeResource.ts";
+
+/**
+ * Creates a client of the gateway API with the transport chosen here
+ * (ADR G-0012 §11.3): `moduleFetch(usePlatform().fetch)` in the browser or
+ * `bearerToken(token)` for automation. Requests go to
+ * `<tenantUrl>/api/mcp-gateway`, through the platform proxy; errors are
+ * `FundusError`s.
+ */
+export function createMcpGatewayClient(input: McpGatewayClientInput): McpGatewayClient {
+  const origin = gatewayOrigin(input.tenantUrl, input.transport);
+  const fetch = createTransportFetch({
+    origin,
+    transport: input.transport,
+    ...(input.fetch === undefined ? {} : { fetch: input.fetch }),
+  });
+  const api = createClient<paths>({ baseUrl: `${origin}${apiBasePath}`, fetch });
+  return { me: createMeResource(api) };
+}
