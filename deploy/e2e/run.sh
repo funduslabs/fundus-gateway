@@ -1,10 +1,14 @@
 #!/bin/sh
 # Runs the end-to-end sign-in suite (README.md) against the bundle with the
-# stub upstream server: writes the gateway's configuration with
-# `upstream.allowHttp`, starts the bundle from empty volumes unless
+# stub upstream server and the webhook receiver, or with
+# `E2E_SUITE=first-run` the scripted first run (first-run.sh): writes the
+# installation's configuration with `upstream.allowHttp` and
+# `webhooks.allowHttp`, starts the bundle from empty volumes unless
 # `E2E_KEEP_RUNNING` names a running one, waits until it is healthy and
 # runs the Cucumber features (`E2E_PROFILE=pending` for the pending
-# scenario). `--no-build` and other arguments go to `docker compose up`.
+# scenario) or the first run. Both create the one tenant, so each needs a
+# bundle of its own. `--no-build` and other arguments go to
+# `docker compose up`.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -13,14 +17,20 @@ export COMPOSE_FILE=compose.yaml:e2e/compose.yaml
 # volumes, which must never be those of the bundle you run.
 export COMPOSE_PROJECT_NAME=fundus-mcp-gateway-e2e
 
-# The bundle's configuration, with plain HTTP allowed for the stub only here.
+# The bundle's configuration, with plain HTTP allowed for the stub and the
+# webhook receiver (its fixed address in e2e/compose.yaml) only here.
 mkdir -p e2e/.generated
-grep -q '^    upstream:$' fundus.config.yaml || {
-  echo "fundus.config.yaml has no products.mcp-gateway.upstream section." >&2
-  exit 1
-}
-sed 's/^    upstream:$/    upstream:\
-      allowHttp: true/' fundus.config.yaml > e2e/.generated/fundus.config.yaml
+for section in '^    upstream:$' '^  webhooks:$'; do
+  grep -q "$section" fundus.config.yaml || {
+    echo "fundus.config.yaml has no section matching $section." >&2
+    exit 1
+  }
+done
+sed -e 's/^    upstream:$/    upstream:\
+      allowHttp: true/' -e 's/^  webhooks:$/  webhooks:\
+    allowHttp: true\
+    allowedPrivateAddresses:\
+      - 10.89.252.10/' fundus.config.yaml > e2e/.generated/fundus.config.yaml
 
 [ -e .env ] || ./generate-env.sh
 if [ -z "${E2E_KEEP_RUNNING:-}" ]; then
@@ -28,4 +38,21 @@ if [ -z "${E2E_KEEP_RUNNING:-}" ]; then
   docker compose up -d "$@"
 fi
 ./check-health.sh
-pnpm --filter @funduslabs/mcp-gateway-e2e test:e2e --profile "${E2E_PROFILE:-default}"
+case "${E2E_SUITE:-sign-in}" in
+  sign-in)
+    pnpm --filter @funduslabs/mcp-gateway-e2e test:e2e --profile "${E2E_PROFILE:-default}"
+    ;;
+  first-run)
+    MCP_SERVER_URL=http://mcp-stub:4000/mcp \
+      WEBHOOK_URL=http://webhook-receiver:4100/webhook \
+      WEBHOOK_INBOX_URL="http://127.0.0.1:${WEBHOOK_RECEIVER_PORT:-4100}/deliveries" \
+      MAILPIT_URL="http://127.0.0.1:${MAILPIT_PORT:-8025}" \
+      FUNDUS_CONNECT_TO=fundus.localhost:3000:127.0.0.1:3000 \
+      FUNDUS_PSQL="docker compose exec -T postgres psql -U postgres -d fundus" \
+      ./first-run.sh
+    ;;
+  *)
+    echo "E2E_SUITE is sign-in or first-run." >&2
+    exit 1
+    ;;
+esac

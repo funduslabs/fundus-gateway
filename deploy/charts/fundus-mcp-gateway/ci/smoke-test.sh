@@ -13,8 +13,9 @@
 # port-forwards open: the scripted first run up to a protected tool call
 # (FUN-107), the same as on the compose bundle. It gets FUNDUS_BASE_URL (the
 # tenant, http://fundus.localhost:3000), FUNDUS_CONNECT_TO (curl's
-# `--connect-to` for that host and port), MAILPIT_URL and OPERATOR_EMAIL, and
-# exits non-zero on failure. Without it, the operator creates the tenant
+# `--connect-to` for that host and port), MAILPIT_URL and OPERATOR_EMAIL,
+# and whatever else the caller's environment sets (deploy/first-run.sh reads
+# MCP_SERVER_URL, WEBHOOK_URL, FUNDUS_PSQL, …), and exits non-zero on failure. Without it, the operator creates the tenant
 # itself if it does not exist yet: sign-in code from Mailpit, an
 # authenticator app enrolled with the TOTP secret (RFC 6238).
 #

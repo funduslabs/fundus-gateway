@@ -1,9 +1,10 @@
-# Added to the bundle for the end-to-end sign-in suite (README.md):
-# `COMPOSE_FILE=compose.yaml:e2e/compose.yaml` from `deploy/`. It adds the
-# stub upstream MCP server in a network of its own with the gateway, and
-# mounts the bundle's configuration with `upstream.allowHttp`, which
-# `e2e/run.sh` writes, because the stub speaks plain HTTP. Paths are
-# relative to `deploy/`.
+# Added to the bundle for the end-to-end sign-in suite and the scripted
+# first run (README.md): `COMPOSE_FILE=compose.yaml:e2e/compose.yaml` from
+# `deploy/`. It adds the stub upstream MCP server in a network of its own
+# with the gateway and a webhook receiver in a network of its own with the
+# platform, and mounts the bundle's configuration with
+# `upstream.allowHttp` and `webhooks.allowHttp`, which `e2e/run.sh` writes,
+# because both speak plain HTTP. Paths are relative to `deploy/`.
 services:
   mcp-stub:
     image: node:24.11.1-alpine
@@ -31,6 +32,36 @@ services:
       retries: 30
     networks: [upstream]
 
+  # The tenant webhook's endpoint of the first run (first-run.sh), at a
+  # fixed address: the platform posts to private addresses only when
+  # `webhooks.allowedPrivateAddresses` lists them. Its deliveries are read
+  # at http://127.0.0.1:4100/deliveries.
+  webhook-receiver:
+    image: node:24.11.1-alpine
+    command: ["node", "/repo/deploy/e2e/stub/serveWebhookReceiver.ts"]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./e2e/stub:/repo/deploy/e2e/stub:ro
+    ports:
+      - "127.0.0.1:${WEBHOOK_RECEIVER_PORT:-4100}:4100"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4100/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    networks:
+      webhooks:
+        ipv4_address: 10.89.252.10
+
+  platform:
+    volumes:
+      - ./e2e/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+    networks:
+      webhooks: {}
+
   mcp-gateway:
     volumes:
       - ./e2e/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
@@ -42,3 +73,8 @@ services:
 
 networks:
   upstream:
+  webhooks:
+    ipam:
+      config:
+        - subnet: 10.89.252.0/24
+          ip_range: 10.89.252.128/25

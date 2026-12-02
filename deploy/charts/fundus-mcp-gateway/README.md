@@ -349,7 +349,20 @@ and, after creating the tenant, the MCP endpoint's `401`. With
 `FIRST_RUN_SCRIPT` it runs the scripted first run up to a protected tool
 call instead of creating the tenant itself (FUN-107; the script's header
 lists what it gets). CI runs the same (`.github/workflows/ci.yml`, job
-`chart`) and runs `deploy/first-run.sh` there once it exists.
+`chart`) with `deploy/first-run.sh`, a stub MCP server and a webhook
+receiver (`ci/first-run-fixtures.yaml`, image `deploy/e2e/stub/Dockerfile`,
+allowed plain HTTP by `ci/evaluation-values.yaml`):
+
+```bash
+docker build -f deploy/e2e/stub/Dockerfile -t fundus-first-run-fixtures:ci .
+kind load docker-image fundus-first-run-fixtures:ci --name fundus
+kubectl apply -f deploy/charts/fundus-mcp-gateway/ci/first-run-fixtures.yaml
+kubectl port-forward service/first-run-webhook-receiver 4100:4100 &
+FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh" MCP_SERVER_URL=http://first-run-mcp-stub:4000/mcp \
+  WEBHOOK_URL=http://first-run-webhook-receiver:4100/webhook WEBHOOK_INBOX_URL=http://127.0.0.1:4100/deliveries \
+  FUNDUS_PSQL="kubectl exec -i fundus-fundus-platform-postgresql-0 -- psql -U postgres -d fundus" \
+  deploy/charts/fundus-mcp-gateway/ci/smoke-test.sh fundus
+```
 
 The chart's `version` and `appVersion` follow
 `apps/service-mcp-gateway/package.json`; `pnpm changeset:version` sets them
