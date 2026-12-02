@@ -49,8 +49,8 @@ catalogs:
       specifier: ^0.4.0
       version: 0.4.0
     '@funduslabs/testing':
-      specifier: ^0.2.0
-      version: 0.2.0
+      specifier: ^0.3.0
+      version: 0.3.0
     '@funduslabs/tsconfig':
       specifier: ^0.1.0
       version: 0.1.0
@@ -329,7 +329,7 @@ importers:
         version: link:../module-mcp-gateway
       '@funduslabs/testing':
         specifier: 'catalog:'
-        version: 0.2.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.3.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0
@@ -366,7 +366,7 @@ importers:
         version: 0.1.0
       '@funduslabs/testing':
         specifier: 'catalog:'
-        version: 0.2.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.3.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0
@@ -1290,6 +1290,9 @@ packages:
   '@funduslabs/authz@0.1.0':
     resolution: {integrity: sha512-22RSKq4Vb6rDXIjTFLZwV0AcR5Cth9ffI+ESE308yMv6moeA7aoL8A73/xgnkuSzJQ6tseqhQB0uKInG7uDMUA==, tarball: https://npm.pkg.github.com/download/@funduslabs/authz/0.1.0/b2f894c8b23d45c39156d1a75e2a75a4827e5bcb}
 
+  '@funduslabs/authz@0.1.1':
+    resolution: {integrity: sha512-dDO31e2oHO99ja8wKqIy4Q7zK+hrm244v2Lez/nJBgLi3vSgDxf3iCCLpySuzQoMF9Z6T1Nac0cCu8XGzjhcHg==, tarball: https://npm.pkg.github.com/download/@funduslabs/authz/0.1.1/35a3a884dffef5d381fdc53333a9e7ccc8b36d7e}
+
   '@funduslabs/build@0.1.1':
     resolution: {integrity: sha512-8JKJ6KJ3xRDRIZNWSkJd0XZfuOiWb5QzFZC0Xg8qWxltxHqd27kj5x3Y1LPfArWDf7o84JM7YPCS5NySyJq0ZQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/build/0.1.1/6fc0b65f4ba9c2f3784e0d176e31489cb9fa03e6}
     peerDependencies:
@@ -1330,12 +1333,17 @@ packages:
     peerDependencies:
       '@tanstack/react-query': ^5.100.0
       react: ^19.0.0
+    peerDependenciesMeta:
+      '@tanstack/react-query':
+        optional: true
+      react:
+        optional: true
 
   '@funduslabs/server@0.4.0':
     resolution: {integrity: sha512-P+q/h49MEfbkUOXmifvdoyv++FAPPUiFAK500boXoQfftKC7MvlF8kk7uvX1nyW79CAJOH/Cq8tD9QSaG0qVOA==, tarball: https://npm.pkg.github.com/download/@funduslabs/server/0.4.0/5b51c9a0a8f6efbc0b40c9e37b42da99ca802718}
 
-  '@funduslabs/testing@0.2.0':
-    resolution: {integrity: sha512-CeRxJ5ERSLtJVvHGSMCt6hkxf+1dYZGRkg/qRtY7AMYRcqzXO2sVkDeCB0/SVdSThlegFtiiN9UqCEMGdSc1UQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/testing/0.2.0/dacfc94b1e008ac4ec176997e7d6bf410453a936}
+  '@funduslabs/testing@0.3.0':
+    resolution: {integrity: sha512-64fvdU5GLsatyFEplzEY7xMl0v6TQKfU67+oD5GlItl3sJJBkQwaTn9Eu+W7odHJ3UWRd5p8qTBkbzCclkvx9Q==, tarball: https://npm.pkg.github.com/download/@funduslabs/testing/0.3.0/e293476be2db1db29f35468455b71cd9a8d83f2c}
     peerDependencies:
       '@cucumber/cucumber': ^13.3.0
 
@@ -6762,6 +6770,8 @@ snapshots:
 
   '@funduslabs/authz@0.1.0': {}
 
+  '@funduslabs/authz@0.1.1': {}
+
   '@funduslabs/build@0.1.1(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(typescript@7.0.2)':
     dependencies:
       '@module-federation/rsbuild-plugin': 2.9.5(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(typescript@7.0.2)
@@ -6820,8 +6830,9 @@ snapshots:
     dependencies:
       '@funduslabs/api-client': 0.1.0
       '@funduslabs/core': 0.1.1
-      '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       openapi-fetch: 0.17.0
+    optionalDependencies:
+      '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
 
   '@funduslabs/server@0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
@@ -6842,10 +6853,10 @@ snapshots:
       - crossws
       - ocache
 
-  '@funduslabs/testing@0.2.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
+  '@funduslabs/testing@0.3.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
     dependencies:
       '@cucumber/cucumber': 13.3.0
-      '@funduslabs/authz': 0.1.0
+      '@funduslabs/authz': 0.1.1
       '@funduslabs/core': 0.1.1
       '@funduslabs/manifest': 0.2.0
       jose: 6.2.19

@@ -185,3 +185,13 @@ through the fake platform's proxy (`"alice" calls GET "/v1/me" on
 `src/`. After the run, the API coverage gate fails unless every documented
 status of every operation was answered, and `c8` reports the line coverage
 of the service processes in `coverage/lines/`.
+
+The contract suite of `@funduslabs/testing` (ADR G-0011 §12) runs with
+them: `authentication`, `dataIsolation`, `events`, `manifest`,
+`moduleBoundaries` and `system` from `node_modules/@funduslabs/testing/contract/`
+(`cucumber.json`), configured in `test/steps/contractSteps.ts`. After the
+run the contract gate fails unless every operation that addresses a
+tenant's resource by path was probed from another tenant and every
+operation that declares events wrote one to the outbox. `webhooks` and
+`localization` join once the service receives webhooks and has message
+catalogs.

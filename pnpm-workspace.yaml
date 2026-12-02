@@ -24,7 +24,7 @@ catalog:
   "@funduslabs/module-sdk": 0.2.0
   "@funduslabs/platform-sdk": ^0.2.0
   "@funduslabs/server": ^0.4.0
-  "@funduslabs/testing": ^0.2.0
+  "@funduslabs/testing": ^0.3.0
   "@funduslabs/tsconfig": ^0.1.0
   "@funduslabs/ui": ^1.1.0
   "@rsbuild/core": ^2.3.5
