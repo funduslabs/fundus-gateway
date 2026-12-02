@@ -1,0 +1,12 @@
+Feature: The gateway's manifest
+  The platform reads /fundus-manifest.json from the service address. It is
+  the manifest of @funduslabs/mcp-gateway-contracts.
+
+  Scenario: The gateway serves its manifest
+    When I call GET "/fundus-manifest.json" on the gateway
+    Then the response status is 200
+    And the response content type is "application/json"
+    And the response value "/id" is "mcp-gateway"
+    And the response value "/name" is "MCP Gateway"
+    And the response value "/oauthResources/0" matches "^/mcp/[{]virtualServer[}]$"
+    And the response matches the documented schema

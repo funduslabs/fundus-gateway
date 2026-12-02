@@ -1,0 +1,72 @@
+import { jsonApiMediaType } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../http/middlewares/index.ts";
+import { readRequestContext } from "../../http/readRequestContext.ts";
+import { callersDocumentSchema, getMe } from "../../modules/callers/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getMe",
+    tags: ["me"],
+    summary: "Get the caller",
+    description:
+      "The caller as the gateway sees it, from the product JWT the platform proxy forwarded: the principal (`id`, a user or a service account), its tenant and, when an application such as an MCP client acts for it, that application's id. It shows that a credential reaches the gateway through the platform, and which tenant and principal the gateway applies.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": {
+            schema: {
+              type: "object",
+              required: ["data"],
+              properties: {
+                data: {
+                  type: "object",
+                  required: ["type", "id", "attributes"],
+                  properties: {
+                    type: { type: "string", const: "callers" },
+                    id: { $ref: "#/components/schemas/Id" },
+                    attributes: {
+                      type: "object",
+                      required: ["tenantId", "principalType", "actingClientId"],
+                      properties: {
+                        tenantId: { $ref: "#/components/schemas/Id" },
+                        principalType: { type: "string", enum: ["user", "service_account"] },
+                        actingClientId: {
+                          type: ["string", "null"],
+                          description: "The OAuth application acting for the principal, if any.",
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.use (checked by the platform proxy)",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/me`: Get the caller. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getMe"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: callersDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: (event) => getMe(readRequestContext(event)),
+});

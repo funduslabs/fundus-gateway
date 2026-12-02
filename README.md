@@ -149,6 +149,9 @@ mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md).
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
 500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
 that includes event delivery.
+The service is code first on Nitro file routing (ADR G-0013) and accepts
+only the platform's product JWT; its layout, configuration and tests:
+[apps/service-mcp-gateway](./apps/service-mcp-gateway/README.md).
 API resources, paths and permissions per operation: [docs/api.md](./docs/api.md).
 Decisions: [docs/decisions/](./docs/decisions/README.md).
 
@@ -167,7 +170,8 @@ repository:
 
 ```bash
 pnpm install
-pnpm check        # format, lint, sherif, knip, typecheck, test, build, publint
+pnpm check:push   # OpenAPI snapshot, format, lint, sherif, knip, typecheck, test, build, publint
+pnpm check        # check:push, then the Cucumber features of the service (needs Docker)
 ```
 
 For a change across repositories, `pnpm link ../fundusstack/packages/<name>`

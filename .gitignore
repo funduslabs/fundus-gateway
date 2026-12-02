@@ -2,9 +2,12 @@ node_modules/
 dist/
 .turbo/
 coverage/
+!apps/*/test/coverage/
 *.tsbuildinfo
 .env
 .env.*
 !.env.example
 .DS_Store
 *.log
+storybook-static/
+.output/

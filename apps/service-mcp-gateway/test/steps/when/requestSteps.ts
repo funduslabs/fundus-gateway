@@ -1,0 +1,35 @@
+import { When } from "@cucumber/cucumber";
+import { interpolate } from "@funduslabs/testing";
+import type { GatewayWorld } from "../../support/GatewayWorld.ts";
+import { sendToGateway } from "../../support/http/sendToGateway.ts";
+import { requirePrincipal } from "../../support/requirePrincipal.ts";
+
+When(
+  "I call {word} {string} on the gateway",
+  async function (this: GatewayWorld, method: string, path: string) {
+    await sendToGateway(this, { method, path });
+  },
+);
+
+When(
+  "I call {word} {string} on the gateway with the bearer token {string}",
+  async function (this: GatewayWorld, method: string, path: string, token: string) {
+    await sendToGateway(this, { method, path, bearerToken: interpolate(token, this.values) });
+  },
+);
+
+When(
+  "{string} calls {word} {string} on the gateway directly",
+  async function (this: GatewayWorld, name: string, method: string, path: string) {
+    const principal = requirePrincipal(this, name);
+    const bearerToken = await this.fakePlatform.mintProductJwt({ principalId: principal.id });
+    await sendToGateway(this, { method, path, bearerToken });
+  },
+);
+
+When(
+  /^"([^"]*)" calls (\w+) "([^"]*)" on the gateway directly with (?:her|his|their) platform token$/,
+  async function (this: GatewayWorld, name: string, method: string, path: string) {
+    await sendToGateway(this, { method, path, bearerToken: requirePrincipal(this, name).token });
+  },
+);

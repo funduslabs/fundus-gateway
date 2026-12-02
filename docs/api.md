@@ -92,12 +92,17 @@ this description:
 > `source.parameter`, `source.header` or `source.pointer`. Statuses every
 > operation can answer are not repeated per operation: `405` for another
 > method of a known path, `406` when `Accept` rules out the response media
-> type, `415` for a request body of another media type, and, for requests
-> with `Idempotency-Key`, `409` `idempotency_key_in_use` while the first
-> request runs and `422` `idempotency_key_reused` for a key used with
-> another request.
+> type, `415` for a request body of another media type, `503`
+> `platform_unavailable` for an operation that needs a product JWT while
+> the platform's signing keys cannot be read, and, for requests with
+> `Idempotency-Key`, `409` `idempotency_key_in_use` while the first request
+> runs and `422` `idempotency_key_reused` for a key used with another
+> request.
 
-`400` is not in that shared list: every operation that takes input
+`503` is in the list because every authenticated operation answers it
+the same way, from the product authentication of `@funduslabs/server`;
+`flows/productAuthentication.feature` proves it once. `400` is not in that
+shared list: every operation that takes input
 documents its `400` and proves it, as G-0013 §3.4 and ADR 0002 §1.3 expect.
 
 **Security schemes.** The document describes the public API, so operations
@@ -133,8 +138,9 @@ declared once under `$global.components` in a component carrier route,
 schemas follow the platform's names per resource type: `<Type>Attributes`,
 `<Type>`, `<Type>Document`, `<Type>ListDocument`, `<Type>CreateDocument`,
 `<Type>UpdateDocument` (`Servers`, `VirtualServersDocument`, …). A schema
-used by more than one module is declared once there too. The published
-name of the server package is confirmed in FUN-60.
+used by more than one module is declared once there too. The server
+package is published as `@funduslabs/server` (`@fundusstack/server` after
+the move to public npm, ADR G-0015).
 
 **Extensions** on every operation:
 
@@ -169,7 +175,8 @@ names such as `server_manage` mean the names below.
 | `catalog`           | views               | `/v1/catalog/…`                                                                            | `use`; see rule 6                                      | none                                                                                   | none                                                                         | FUN-114         |
 | `overview`          | aggregates          | `/v1/overview/…`                                                                           | per card, the read permission of the underlying data   | none                                                                                   | none                                                                         | FUN-115         |
 | `mcp`               | none (protocol)     | `/mcp/{virtualServer}`                                                                     | `use`; per item ADR 0001 §3                            | per item ADR 0001 §3                                                                   | the call events of ADR 0002 §8                                               | FUN-73          |
-| `system`            | none                | `/health/live`, `/health/ready`, `/version`                                                | public                                                 | none                                                                                   | none                                                                         | FUN-60          |
+| `me`                | `callers`           | `/v1/me`                                                                                   | `use`, the caller's own identity only                  | none                                                                                   | none                                                                         | FUN-60          |
+| `system`            | none                | `/health/live`, `/health/ready`, `/version`, `/fundus-manifest.json`                       | public                                                 | none                                                                                   | none                                                                         | FUN-60          |
 
 A list of several permissions in "Read" means any one of them. `use` is
 `mcp_gateway.use`, which every request needs; the console permissions do

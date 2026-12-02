@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "apps/service-mcp-gateway": {
+      "entry": [
+        "src/plugin.ts",
+        "src/errorHandler.ts",
+        "src/middleware/*.ts",
+        "src/routes/**/*.ts",
+        "src/http/middlewares/index.ts",
+        "test/steps/**/*.ts",
+        "test/coverage/*.ts",
+        "scripts/*.ts"
+      ]
+    }
+  }
+}

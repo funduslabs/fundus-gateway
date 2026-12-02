@@ -1,0 +1,11 @@
+Feature: Name and version of the running build
+  Operators call /version at the service address without a credential.
+
+  Scenario: The gateway reports its name, version and API versions
+    When I call GET "/version" on the gateway
+    Then the response status is 200
+    And the response header "cache-control" is "no-store"
+    And the response value "/name" is "service-mcp-gateway"
+    And the response value "/version" matches "^\d+\.\d+\.\d+"
+    And the response value "/apiVersions/0" is "v1"
+    And the response matches the documented schema

@@ -1,0 +1,38 @@
+import { Given } from "@cucumber/cucumber";
+import { findFreePort } from "@funduslabs/testing";
+import type { GatewayWorld } from "../../support/GatewayWorld.ts";
+import type { UnreachableDependency } from "../../support/interfaces/UnreachableDependency.ts";
+import { startGateway } from "../../support/service/startGateway.ts";
+import { writeTestConfig } from "../../support/service/writeTestConfig.ts";
+
+/** The dependencies a second gateway can be cut off from. */
+const DEPENDENCIES: readonly UnreachableDependency[] = ["platform", "database", "valkey"];
+
+Given(
+  "a second gateway that cannot reach the {word}",
+  { timeout: 60_000 },
+  async function (this: GatewayWorld, dependency: string) {
+    const unreachable = DEPENDENCIES.find((candidate) => candidate === dependency);
+    if (unreachable === undefined)
+      throw new Error(`Unknown dependency "${dependency}"; use ${DEPENDENCIES.join(", ")}.`);
+    const { environment } = this;
+    const name = `without-${unreachable}-${this.replicas.length + 1}`;
+    const configFile = writeTestConfig({
+      postgres: environment.postgres,
+      valkey: environment.valkey,
+      fakePlatform: environment.fakePlatform,
+      directory: environment.runDirectory,
+      name,
+      unreachable,
+    });
+    const replica = await startGateway({
+      port: await findFreePort(),
+      configFile,
+      runDirectory: environment.runDirectory,
+      v8CoverageDirectory: environment.v8CoverageDirectory,
+      name,
+    });
+    this.replicas.push(replica);
+    this.target = replica;
+  },
+);

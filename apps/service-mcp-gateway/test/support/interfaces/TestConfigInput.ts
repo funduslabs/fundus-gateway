@@ -1,0 +1,18 @@
+import type { FakePlatform, PostgresEndpoint, ValkeyEndpoint } from "@funduslabs/testing";
+import type { UnreachableDependency } from "./UnreachableDependency.ts";
+
+/** What `writeTestConfig` needs to write a `fundus.config.yaml` for a gateway process. */
+export interface TestConfigInput {
+  /** PostgreSQL with the gateway's database and roles. */
+  readonly postgres: PostgresEndpoint;
+  /** Valkey of the run. */
+  readonly valkey: ValkeyEndpoint;
+  /** The fake platform the gateway verifies JWTs with. */
+  readonly fakePlatform: FakePlatform;
+  /** Folder the file is written to. */
+  readonly directory: string;
+  /** Name of the file without extension; `fundus.config` when absent. */
+  readonly name?: string;
+  /** A dependency the process is pointed away from, for a replica that shows its outage. */
+  readonly unreachable?: UnreachableDependency;
+}

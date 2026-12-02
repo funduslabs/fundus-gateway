@@ -9,17 +9,25 @@ catalog:
   "@changesets/cli": ^3.0.3
   "@commitlint/cli": ^21.2.4
   "@commitlint/config-conventional": ^21.2.4
+  "@cucumber/cucumber": ^13.3.0
   "@funduslabs/authz": ^0.1.0
+  "@funduslabs/config": ^0.1.0
   "@funduslabs/core": ^0.1.0
   "@funduslabs/manifest": ^0.2.0
+  "@funduslabs/platform-sdk": ^0.2.0
+  "@funduslabs/server": ^0.2.0
   "@funduslabs/testing": ^0.2.0
   "@funduslabs/tsconfig": ^0.1.0
   "@types/node": ^26.6.11
+  c8: ^12.0.0
   husky: ^9.1.7
+  iovalkey: ^0.4.0
   knip: ^6.48.0
   lint-staged: ^17.6.2
+  nitro: 3.0.261103-rc
   oxfmt: ^0.80.0
   oxlint: ^1.95.0
+  postgres: ^4.1.1
   publint: ^0.3.25
   sherif: ^1.13.0
   tsdown: ^0.23.7

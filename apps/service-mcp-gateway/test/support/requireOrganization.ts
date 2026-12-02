@@ -1,0 +1,9 @@
+import type { FakeOrganization } from "@funduslabs/testing";
+import type { GatewayWorld } from "./GatewayWorld.ts";
+
+/** The organisation a scenario created under that name; fails for an unknown name. */
+export function requireOrganization(world: GatewayWorld, name: string): FakeOrganization {
+  const organization = world.organizations.get(name);
+  if (organization === undefined) throw new Error(`No organization "${name}" in this scenario.`);
+  return organization;
+}

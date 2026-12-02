@@ -7,7 +7,7 @@
 3. Write commit messages and the pull request title as
    [Conventional Commits](https://www.conventionalcommits.org/)
    (`feat(proxy): …`). Git hooks lint staged files on commit, check the
-   message, and run `pnpm check` on push.
+   message, and run `pnpm check:push` on push.
 4. Run `pnpm check` before opening a pull request. Dependency updates come from
    Renovate and merge automatically when CI is green.
 5. Add a changeset (`pnpm changeset`) for every change to a published package.

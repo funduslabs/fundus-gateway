@@ -1,0 +1,29 @@
+Feature: Readiness of the service
+  Probes call /health/ready at the service address without a credential.
+  It checks PostgreSQL and Valkey.
+
+  Scenario: The gateway is ready when PostgreSQL and Valkey answer
+    When I call GET "/health/ready" on the gateway
+    Then the response status is 200
+    And the response content type is "application/health+json"
+    And the response header "cache-control" is "no-store"
+    And the response value "/status" is "pass"
+    And the response value "/checks/postgres:connection/0/status" is "pass"
+    And the response value "/checks/valkey:connection/0/status" is "pass"
+    And the response matches the documented schema
+
+  Scenario: The gateway is not ready without PostgreSQL
+    Given a second gateway that cannot reach the database
+    When I call GET "/health/ready" on the gateway
+    Then the response status is 503
+    And the response value "/status" is "fail"
+    And the response value "/checks/postgres:connection/0/status" is "fail"
+    And the response value "/checks/valkey:connection/0/status" is "pass"
+    And the response matches the documented schema
+
+  Scenario: The gateway is not ready without Valkey
+    Given a second gateway that cannot reach the valkey
+    When I call GET "/health/ready" on the gateway
+    Then the response status is 503
+    And the response value "/checks/valkey:connection/0/status" is "fail"
+    And the response value "/checks/postgres:connection/0/status" is "pass"

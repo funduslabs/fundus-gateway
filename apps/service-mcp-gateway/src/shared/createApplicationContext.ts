@@ -1,0 +1,63 @@
+import { createLogger } from "@funduslabs/core";
+import { slug } from "@funduslabs/mcp-gateway-contracts";
+import { createProductCredentials } from "@funduslabs/platform-sdk";
+import { createPlatformJwtVerifier, createTelemetry, createValkeyIdempotencyStore } from "@funduslabs/server";
+import packageJson from "../../package.json" with { type: "json" };
+import { loadGatewayConfig } from "../config/loadGatewayConfig.ts";
+import { createValkeyConnection } from "./clients/valkey/createValkeyConnection.ts";
+import { createDatabasePool } from "./database/createDatabasePool.ts";
+import type { ApplicationContext } from "./interfaces/ApplicationContext.ts";
+import { createDatabaseReadinessCheck } from "./startup/createDatabaseReadinessCheck.ts";
+import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck.ts";
+
+/** Name of the deployable in `/version`, logs, traces and metrics. */
+const SERVICE_NAME = "service-mcp-gateway";
+
+/**
+ * Creates the application context once at start: loads the configuration
+ * (failing fast when it is invalid), the logger, the telemetry, the
+ * verifier of the platform JWT (JWKS of the configured platform, audience
+ * `mcp-gateway`), the product credentials for background calls to the
+ * platform, the database pool, the Valkey connection with the shared
+ * `Idempotency-Key` store, and the readiness checks of PostgreSQL and
+ * Valkey. Nothing connects yet: the pool on its first query, Valkey in the
+ * background.
+ */
+export function createApplicationContext(): ApplicationContext {
+  const config = loadGatewayConfig();
+  const logger = createLogger({ level: config.logLevel, fields: { service: SERVICE_NAME } });
+  const build = { name: SERVICE_NAME, version: packageJson.version, apiVersions: ["v1"] };
+  const platformUrl = config.platform.url ?? config.platform.baseUrl;
+  const database = createDatabasePool(config);
+  const valkey = createValkeyConnection(config);
+  valkey.on("error", (error: Error) => {
+    logger.warn("valkey connection failed", { reason: error.message });
+  });
+  return {
+    config,
+    logger,
+    build,
+    telemetry: createTelemetry({ config: config.telemetry, build, logger }),
+    server: {
+      validateResponses: config.http.validateResponses,
+      trustedProxies: config.http.trustedProxies,
+    },
+    verifyPlatformJwt: createPlatformJwtVerifier({
+      issuers: { mode: config.platform.tenancy, baseUrl: config.platform.baseUrl },
+      audience: slug,
+      platformUrl,
+    }),
+    platformCredentials: createProductCredentials({
+      platformUrl,
+      productSlug: slug,
+      clientSecret: config.platform.clientSecret,
+    }),
+    database,
+    valkey,
+    idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
+    readinessChecks: [
+      createDatabaseReadinessCheck({ database, config }),
+      createValkeyReadinessCheck({ valkey, config }),
+    ],
+  };
+}
