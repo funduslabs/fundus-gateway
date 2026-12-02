@@ -263,8 +263,9 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead
 3. One feature per operation in `features/<tag>/<operationId>.feature`
    covering every documented status, and the two-tenant feature.
 4. Update the table in section 3 when the resource or its permission
-   differs from the plan, and add the resource to `mcp-gateway-sdk`
-   (FUN-58).
+   differs from the plan, and add the resource, its hooks and their tests
+   to [`mcp-gateway-sdk`](../packages/mcp-gateway-sdk/README.md); its
+   types follow the snapshot (`pnpm openapi:export` regenerates both).
 
 ## 5. The MCP endpoint
 
