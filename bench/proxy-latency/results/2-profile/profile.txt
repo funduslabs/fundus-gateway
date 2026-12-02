@@ -1,0 +1,55 @@
+busy 29.5 s (shares below are of the busy time)
+
+by area
+ 14.4 %  service:_libs/drizzle-orm+postgres.mjs
+ 13.3 %  service:_libs/drizzle-orm.mjs
+ 13.1 %  (native)
+ 11.5 %  node:internal/deps/undici
+  5.0 %  (program)
+  4.1 %  (garbage collector)
+  3.6 %  service:_chunks/classifyHost.mjs
+  3.3 %  node:internal/webstreams/readablestream
+  2.8 %  node:internal/process/task_queues
+  2.2 %  service:_libs/iovalkey+%5B...%5D.mjs
+  1.9 %  service:index.mjs
+  1.8 %  node:internal/stream_base_commons
+  1.6 %  node:internal/streams/readable
+  1.6 %  service:_libs/h3+rou3+srvx.mjs
+  1.4 %  service:_libs/jose.mjs
+  1.0 %  node:events
+  0.9 %  node:net
+  0.9 %  node:internal/streams/writable
+  0.8 %  node:buffer
+  0.8 %  node:internal/crypto/random
+
+by function
+  5.0 %  (program) (program):0
+  4.3 %  is service:_libs/drizzle-orm.mjs:3
+  4.1 %  (garbage collector) (garbage collector):0
+  4.0 %  writeBuffer (native):0
+  2.4 %  runMicrotasks (native):0
+  1.9 %  nextTick node:internal/process/task_queues:111
+  1.8 %  writev (native):0
+  1.2 %  buildQueryFromSourceParams service:_libs/drizzle-orm.mjs:737
+  1.1 %  (anonymous) service:_libs/drizzle-orm.mjs:743
+  1.1 %  onStreamRead node:internal/stream_base_commons:166
+  0.8 %  parse (native):0
+  0.7 %  randomFillSync node:internal/crypto/random:119
+  0.7 %  buildSelection service:_libs/drizzle-orm.mjs:3121
+  0.6 %  writeUtf8String (native):0
+  0.6 %  processTicksAndRejections node:internal/process/task_queues:71
+  0.5 %  known service:_libs/drizzle-orm+postgres.mjs:5067
+  0.5 %  (anonymous) service:_libs/drizzle-orm+postgres.mjs:6110
+  0.5 %  __name node:internal/deps/undici:4
+  0.5 %  dispatch service:_libs/drizzle-orm+postgres.mjs:3843
+  0.5 %  utf8Slice (native):0
+  0.5 %  PgSelectQueryBuilderBase service:_libs/drizzle-orm.mjs:3552
+  0.5 %  (anonymous) (native):0
+  0.5 %  _Request node:internal/deps/undici:10954
+  0.5 %  postSpiceDb service:_chunks/classifyHost.mjs:1018
+  0.4 %  getSQL service:_libs/drizzle-orm.mjs:4153
+  0.4 %  buildSelectQuery service:_libs/drizzle-orm.mjs:3184
+  0.4 %  writeOrBuffer node:internal/streams/writable:546
+  0.4 %  (anonymous) service:_libs/drizzle-orm.mjs:1156
+  0.4 %  query service:_libs/drizzle-orm+postgres.mjs:4450
+  0.4 %  (anonymous) node:internal/deps/undici:12607
