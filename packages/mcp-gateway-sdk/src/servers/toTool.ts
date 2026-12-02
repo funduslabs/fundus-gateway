@@ -4,6 +4,11 @@ import type { Tool } from "../interfaces/Tool.ts";
 /** The operation `toTool` reads, for errors. */
 const operation = "GET /v1/servers/{id}/tools";
 
+/** Whether a value is a timestamp. */
+function isTime(value: unknown): boolean {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value));
+}
+
 /** Whether a value is a JSON object (not an array). */
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -17,7 +22,11 @@ export function toTool(value: unknown): Tool {
     typeof tool.exposedName !== "string" ||
     !isObject(tool.inputSchema) ||
     (tool.outputSchema !== null && !isObject(tool.outputSchema)) ||
-    (tool.annotations !== null && !isObject(tool.annotations))
+    (tool.annotations !== null && !isObject(tool.annotations)) ||
+    (tool.title !== null && typeof tool.title !== "string") ||
+    (tool.description !== null && typeof tool.description !== "string") ||
+    !isTime(tool.createdAt) ||
+    !isTime(tool.updatedAt)
   ) {
     throw jsonApi.malformedAnswer(operation);
   }

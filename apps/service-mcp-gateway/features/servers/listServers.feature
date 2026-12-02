@@ -91,6 +91,7 @@ Feature: List the servers
       | sort=url                |
       | filter[name]=jira       |
       | page[size]=0            |
+      | page[after]=not-a-cursor |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/servers" on the gateway

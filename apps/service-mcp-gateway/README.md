@@ -116,6 +116,7 @@ products:
       allowLoopback: false # development and tests only
       timeout: 60s # per upstream request; a server may get up to maxTimeout
       maxTimeout: 60s
+      discoveryTimeout: 25s # a whole tool discovery at registration; below the platform proxy's timeout
       responseSizeLimit: 10485760 # bytes, received and decoded
       maxResponseSizeLimit: 10485760
       protectedHosts: [] # e.g. SpiceDB; database, Valkey and the platform are always protected

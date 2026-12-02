@@ -570,6 +570,48 @@ describe("servers", () => {
     ]);
   });
 
+  it("refuses a tool without its timestamps", async () => {
+    gateway.answer(`${SERVER}/tools`, () => ({
+      status: 200,
+      body: {
+        data: [
+          {
+            type: "tools",
+            id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            attributes: {
+              name: "search",
+              exposedName: "jira__search",
+              title: null,
+              description: null,
+              inputSchema: { type: "object" },
+              outputSchema: null,
+              annotations: null,
+            },
+          },
+        ],
+        links: { next: null, prev: null },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.tools(SERVER_ID).page());
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a server whose credential mode it does not know", async () => {
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: {
+        data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, credentialMode: "magic" } },
+      },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.get(SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
   it("refuses an id that is not a server's before anything is sent", async () => {
     const error = await rejectionOf(serversClient().servers.get("../me"));
 

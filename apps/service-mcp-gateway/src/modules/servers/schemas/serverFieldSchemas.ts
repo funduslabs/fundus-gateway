@@ -6,8 +6,18 @@ export const serverFieldSchemas = {
   name: z.string().trim().min(1).max(100),
   /** What the server offers. */
   description: z.string().max(1000),
-  /** The MCP endpoint; whether its scheme and address may be reached is checked when it is called (`422`). */
-  url: z.url().max(2048),
+  /**
+   * The MCP endpoint; whether its scheme and address may be reached is
+   * checked when it is called (`422`). No query: the URL is shown to every
+   * console reader, and credentials belong in the credential configuration.
+   */
+  url: z
+    .url()
+    .max(2048)
+    .refine(
+      (url) => new URL(url).search === "",
+      "Must not have a query; credentials are configured separately.",
+    ),
 };
 
 /** The server prefix (ADR 0002 §3.2): a lowercase letter, then lowercase letters, digits and `-`, 1 to 20 characters. */

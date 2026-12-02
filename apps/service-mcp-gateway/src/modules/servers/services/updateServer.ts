@@ -1,3 +1,4 @@
+import { FundusError } from "@funduslabs/core";
 import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
 import {
   assertDocumentId,
@@ -79,12 +80,28 @@ export async function updateServer(
           url: requested.changes.url,
           credentialMode: current.credentialMode as (typeof credentialModes)[number],
         });
+  // The discovery may take long; a permission revoked meanwhile must not let the change through.
+  if (
+    discovery !== undefined &&
+    !(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))
+  ) {
+    throw notFoundError("The server");
+  }
   const { caller } = context;
   const updated = await withTenantTransaction(context, async (transaction) => {
     const locked = await findServer(transaction, { serverId, lock: true });
     if (locked === undefined) return undefined;
     // Another change committed while the tools were discovered: this one is based on an old version.
     assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(locked)) });
+    // `If-Match: *` matches any version, so the changes are taken again from the locked row.
+    const locking = requestedChangesOf(locked, input.document.data.attributes);
+    if (locking.changes.url !== requested.changes.url) {
+      // The URL changed meanwhile: the discovery (or its absence) no longer fits this request.
+      throw new FundusError("precondition_failed", "The server changed while its tools were discovered.", {
+        status: 412,
+      });
+    }
+    if (locking.changedFields.length === 0) return { row: locked, messageIds: [] };
     const snapshot =
       discovery === undefined
         ? undefined
@@ -103,13 +120,13 @@ export async function updateServer(
     }
     const row = await updateServerRow(transaction, {
       serverId,
-      changes: { ...requested.changes, ...(discovery === undefined ? {} : discoveredStateOf(discovery)) },
+      changes: { ...locking.changes, ...(discovery === undefined ? {} : discoveredStateOf(discovery)) },
     });
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.server_updated`,
       actor: { type: caller.principal.type, id: caller.principal.id },
-      data: { serverId, changedFields: requested.changedFields },
+      data: { serverId, changedFields: locking.changedFields },
     });
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,

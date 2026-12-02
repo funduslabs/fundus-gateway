@@ -54,6 +54,15 @@ these questions open:
    its tools without a credential is discovered even with
    `oauth_per_person`; approval still decides about it.
 
+   The whole discovery has one deadline, `upstream.discoveryTimeout`
+   (25 s), below the platform proxy's timeout, so the caller gets the
+   gateway's answer. A definition PostgreSQL cannot store as listed (an
+   upstream name above 512 bytes, a NUL character) fails the discovery
+   before the transaction, and a failed query leaves the transaction
+   without its bound parameters, so upstream content never reaches a log.
+   The URL has no user info, query or fragment: it is shown to every
+   console reader, and credentials are configured separately.
+
 3. **The gateway must be provisioned first.** Registering checks the
    tenant's gateway through `requireProvisionedGateway` of the module
    `gateway` and answers `409` `gateway_not_provisioned` without it,
@@ -64,7 +73,9 @@ these questions open:
    `server_prefix_taken`, checked before the discovery and again by a
    unique index) and immutable: `updateServer` does not accept it. Every
    tool's exposed name is derived once at discovery (ADR 0002 §3.3) and
-   stored; it is never derived again.
+   stored; it is never derived again. Plain names (`<prefix>__<name>`) are
+   given first and derived ones after, in the order of the upstream names,
+   so the mapping does not depend on the order of the list.
 5. **SpiceDB.** The server's `tenant` and `gateway` links and each tool's
    `tenant` and `server` links are written with `create` through the
    outbox, in batches of at most 500 updates whose ZedToken is stored with
@@ -85,16 +96,24 @@ these questions open:
    relationship of the object, so grants, kill switches and states added
    by later features go too. Their ZedToken is stored with the tenant's
    gateway, since the objects are gone.
-8. **The owner is a reference.** `owner` is a user (`usr_…`) or team
-   (`tea_…`) of the platform, checked for its form only. It grants
-   nothing; the platform's directory stays the authority for names and
-   membership.
-9. **Access.** Registering needs `mcp_gateway.manage_servers` (`403`
-   without it: the operation hides nothing). Changing and removing check
-   `mcp_gateway/server#manage` on the server; reads need any console
-   permission (docs/api.md rule 4). A server that is missing, of another
-   tenant or not permitted is `404`; without a console permission the
-   list is empty.
+8. **Changes are decided on the locked row.** The permission is checked
+   again after a discovery, and `updateServer` takes its changes again
+   from the row it locks; a URL changed meanwhile answers `412`, so a
+   discovery never applies to another URL than the one it asked.
+9. **ZedTokens.** A server's writes and its withdrawn approval store their
+   ZedToken with the server and with the tenant's gateway, the tenant's
+   latest gateway write (ADR 0001 §8); tools have no token of their own,
+   the server's covers them.
+10. **The owner is a reference.** `owner` is a user (`usr_…`) or team
+    (`tea_…`) of the platform, checked for its form only. It grants
+    nothing; the platform's directory stays the authority for names and
+    membership.
+11. **Access.** Registering needs `mcp_gateway.manage_servers` (`403`
+    without it: the operation hides nothing). Changing and removing check
+    `mcp_gateway/server#manage` on the server; reads need any console
+    permission (docs/api.md rule 4). A server that is missing, of another
+    tenant or not permitted is `404`; without a console permission the
+    list is empty.
 
 ## Consequences
 

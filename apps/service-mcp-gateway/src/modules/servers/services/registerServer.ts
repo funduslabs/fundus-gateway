@@ -48,6 +48,8 @@ export async function registerServer(
     if (await prefixInUse(transaction, attributes.prefix)) throw serverPrefixTaken();
   });
   const discovery = await discoverTools(context, attributes);
+  // The discovery may take long; a permission revoked meanwhile must not let the registration through.
+  await requireTenantPermission(context, permissions.manageServers);
   const serverId = createId(idPrefixes.server);
   const registered = await withTenantTransaction(context, async (transaction) => {
     const row = await insertServer(transaction, {

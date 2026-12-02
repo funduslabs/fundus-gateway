@@ -12,6 +12,12 @@ const INVALID = /[^a-zA-Z0-9_-]/gu;
 /** Hex characters of the hash appended first, and the most ever appended. */
 const HASH_LENGTHS = { first: 8, last: 40 };
 
+/** `<prefix>__<name>` when it fits as an exposed name, otherwise `undefined`. */
+export function plainExposedNameOf(prefix: string, name: string): string | undefined {
+  const plain = `${prefix}__${name}`;
+  return plain.length <= MAX_LENGTH && VALID.test(plain) ? plain : undefined;
+}
+
 /**
  * The exposed name of a tool of a server (ADR 0002 §3.3):
  * `<prefix>__<name>`, or, when that does not fit or is taken within the
@@ -21,8 +27,8 @@ const HASH_LENGTHS = { first: 8, last: 40 };
  * `_`, so names of different servers of a tenant never collide.
  */
 export function exposedNameOf(prefix: string, name: string, taken: ReadonlySet<string>): string {
-  const plain = `${prefix}__${name}`;
-  if (plain.length <= MAX_LENGTH && VALID.test(plain) && !taken.has(plain)) return plain;
+  const plain = plainExposedNameOf(prefix, name);
+  if (plain !== undefined && !taken.has(plain)) return plain;
   const hash = createHash("sha256").update(name).digest("hex");
   const base = `${prefix}__${name.replaceAll(INVALID, "_")}`;
   for (let length = HASH_LENGTHS.first; length <= HASH_LENGTHS.last; length += 4) {

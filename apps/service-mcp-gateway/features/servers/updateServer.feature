@@ -38,7 +38,8 @@ Feature: Update a server
     Given "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "createIssue"
     And I remember the response value "/data/1/id" as "search"
-    And an MCP server "jira2" with the tools "search, archive"
+    And the relationship "mcp_gateway/server:{server}#approved@user:*" exists
+    And an MCP server "jira2" with the tools "search, archive" described as "Moved to the new URL."
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "{jira2}" } } }
@@ -55,6 +56,9 @@ Feature: Update a server
     Then the response lists 2 resources
     And the response value "/data/0/attributes/exposedName" is "jira__archive"
     And the response value "/data/1/id" is "{search}"
+    And the response value "/data/1/attributes/exposedName" is "jira__search"
+    And the response value "/data/1/attributes/description" is "Moved to the new URL."
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
     And I remember the response value "/data/0/id" as "archive"
     And SpiceDB has the relationship "mcp_gateway/tool:{archive}#server@mcp_gateway/server:{server}"
     And SpiceDB has the relationship "mcp_gateway/tool:{search}#server@mcp_gateway/server:{server}"

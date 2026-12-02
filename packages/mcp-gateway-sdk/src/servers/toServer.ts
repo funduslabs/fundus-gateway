@@ -4,6 +4,17 @@ import type { Server } from "../interfaces/Server.ts";
 /** Statuses of a server the client knows. */
 const STATUSES: readonly unknown[] = ["discovery_pending", "pending_approval"];
 
+/** Credential modes of a server the client knows. */
+const CREDENTIAL_MODES: readonly unknown[] = [
+  "none",
+  "secret_reference",
+  "dynamic_secret",
+  "oauth_per_person",
+];
+
+/** Next steps of a pending discovery the client knows, and `null`. */
+const NEXT_STEPS: readonly unknown[] = ["connect_account", "configure_credentials", null];
+
 /** Whether a value is a timestamp. */
 function isTime(value: unknown): value is string {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
@@ -26,9 +37,9 @@ export function toServer(value: unknown, operation: string): Server {
     owner === null ||
     (owner.type !== "user" && owner.type !== "team") ||
     typeof owner.id !== "string" ||
-    typeof server.credentialMode !== "string" ||
+    !CREDENTIAL_MODES.includes(server.credentialMode) ||
     !STATUSES.includes(server.status) ||
-    (server.discoveryNextStep !== null && typeof server.discoveryNextStep !== "string") ||
+    !NEXT_STEPS.includes(server.discoveryNextStep) ||
     (server.discoveredAt !== null && !isTime(server.discoveredAt)) ||
     !isTime(server.createdAt) ||
     !isTime(server.updatedAt)

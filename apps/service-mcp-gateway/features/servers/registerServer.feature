@@ -199,6 +199,17 @@ Feature: Register a remote MCP server
       | jira       | team       | none   |
       | jira       | user       | static |
 
+  Scenario: A URL with a query is refused, since credentials never go into the URL
+    When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Jira", "url": "{jira}?api_key=secret", "prefix": "jira",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response status is 400
+    And the response value "/errors/0/source/pointer" is "/data/attributes/url"
+    And the MCP server "jira" received 0 requests
+
   Scenario: Without manage_servers no server is registered
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"

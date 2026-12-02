@@ -11,6 +11,7 @@ import {
   useMe,
   useServer,
   useServers,
+  useServerTools,
 } from "./index.ts";
 
 /** Renders the hooks under a fresh query client and a client whose `fetch` is an in-memory gateway. */
@@ -149,6 +150,12 @@ describe("server hooks", () => {
         if (url.pathname === "/api/mcp-gateway/v1/servers") {
           return Response.json({ data: [SERVER], links: { next: null, prev: null } });
         }
+        if (url.pathname.endsWith("/tools")) {
+          return Response.json({
+            data: [],
+            links: { next: "/api/mcp-gateway/v1/servers/srv_1/tools?page%5Bafter%5D=next-page", prev: null },
+          });
+        }
         return Response.json({ data: SERVER }, { headers: { etag: '"v1"' } });
       }),
     });
@@ -176,6 +183,20 @@ describe("server hooks", () => {
 
     expect(result.current.data?.items.map((server) => server.discoveryNextStep)).toEqual(["connect_account"]);
     expect(requests[0]?.searchParams.get("filter[status]")).toBe("discovery_pending");
+  });
+
+  it("reads a page of the tools of a server with its cursor", async () => {
+    const { wrapper, requests } = serversSetup();
+    const { result } = renderHook(
+      () => useServerTools("srv_01kbx2b7a0q9m4ngr5y8h3c6zt", { after: "this-page", sort: "name" }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toEqual({ items: [], after: "next-page" });
+    expect(requests[0]?.pathname).toBe("/api/mcp-gateway/v1/servers/srv_01kbx2b7a0q9m4ngr5y8h3c6zt/tools");
+    expect(requests[0]?.searchParams.get("page[after]")).toBe("this-page");
   });
 
   it("reads one server with its ETag", async () => {

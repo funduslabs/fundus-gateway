@@ -1,7 +1,21 @@
+import { FundusError } from "@funduslabs/core";
 import type { ListRowsRequest } from "@funduslabs/server";
 import { asc, desc, sql, type SQL } from "drizzle-orm";
 import type { SortConditions } from "./interfaces/SortConditions.ts";
 import { keysetCondition } from "./keysetCondition.ts";
+
+/**
+ * A timestamp of a cursor, as `readListPage` encodes it (ISO 8601 in UTC
+ * with milliseconds), checked before PostgreSQL casts it: a value it cannot
+ * cast (year 0) is a `400` for the cursor, not a failed query.
+ */
+function timestampOf(value: string | undefined): string {
+  const time = value === undefined ? Number.NaN : Date.parse(value);
+  if (Number.isNaN(time) || new Date(time).toISOString() !== value || new Date(time).getUTCFullYear() < 1) {
+    throw new FundusError("invalid_request", "The page cursor is not one the gateway made.", { status: 400 });
+  }
+  return value;
+}
 
 /**
  * The keyset condition (rows after the cursor) and the `ORDER BY` of a list
@@ -26,7 +40,9 @@ export function sortConditionsOf(
           request.sort.map((field, index) => ({
             column: expressions[index] as SQL,
             direction: field.direction,
-            value: timestampFields.includes(field.field) ? sql`${cursor[index]}::timestamptz` : cursor[index],
+            value: timestampFields.includes(field.field)
+              ? sql`${timestampOf(cursor[index])}::timestamptz`
+              : cursor[index],
           })),
         );
   const orderBy = request.sort.map((field, index) =>

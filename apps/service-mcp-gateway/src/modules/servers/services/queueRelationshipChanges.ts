@@ -9,10 +9,11 @@ const BATCH_SIZE = 500;
 /**
  * Queues the relationship changes of a server's state change in its
  * transaction's outbox, in order (ADR 0001 §8), and returns the message
- * ids for `applyQueuedRelationships`: the writes (with the server, which
- * stores their ZedToken), then the deletion of every relationship of each
- * removed tool and, for a removed server, of the server; deletions store
- * their ZedToken with the tenant's gateway, since their objects are gone.
+ * ids for `applyQueuedRelationships`: the writes and a withdrawn approval
+ * (with the server, which stores their ZedToken and passes it to the
+ * tenant's gateway), then the deletion of every relationship of each
+ * removed tool and, for a removed server, of the server; those store their
+ * ZedToken with the tenant's gateway only, since their objects are gone.
  */
 export async function queueRelationshipChanges(
   outbox: OutboxTransaction,
@@ -27,18 +28,24 @@ export async function queueRelationshipChanges(
 ): Promise<string[]> {
   const ids: string[] = [];
   const gateway = `${schemaTypes.gateway}:${input.tenantId}`;
+  const server = `${schemaTypes.server}:${input.serverId}`;
   const remove = async (filter: Record<string, string>): Promise<void> => {
     ids.push(await gatewayOutbox.enqueueRelationshipDelete(outbox, { filter, resource: gateway }));
   };
   for (let start = 0; start < input.writes.length; start += BATCH_SIZE) {
     const id = await gatewayOutbox.enqueueRelationshipWrite(outbox, {
       updates: input.writes.slice(start, start + BATCH_SIZE),
-      resource: `${schemaTypes.server}:${input.serverId}`,
+      resource: server,
     });
     if (id !== undefined) ids.push(id);
   }
   if (input.approvalWithdrawn) {
-    await remove({ resourceType: schemaTypes.server, resourceId: input.serverId, relation: "approved" });
+    ids.push(
+      await gatewayOutbox.enqueueRelationshipDelete(outbox, {
+        filter: { resourceType: schemaTypes.server, resourceId: input.serverId, relation: "approved" },
+        resource: server,
+      }),
+    );
   }
   for (const toolId of input.removedToolIds) {
     await remove({ resourceType: schemaTypes.tool, resourceId: toolId });

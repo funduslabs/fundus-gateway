@@ -115,6 +115,12 @@ export const gatewayConfigSchema = z.object({
       timeout: timerDurationSchema.prefault("60s"),
       /** The longest timeout a server may be given. */
       maxTimeout: timerDurationSchema.prefault("60s"),
+      /**
+       * Deadline of a whole tool discovery at registration, every page
+       * included; below the platform proxy's timeout, so the caller gets the
+       * gateway's answer instead of the proxy's `504`.
+       */
+      discoveryTimeout: timerDurationSchema.prefault("25s"),
       /** Most bytes of one upstream answer, received and decoded. */
       responseSizeLimit: z
         .int()
