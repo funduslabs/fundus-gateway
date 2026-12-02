@@ -68,16 +68,16 @@ defineRouteMeta({
           },
           CatalogVirtualServersAttributes: {
             type: "object",
-            required: ["name", "slug", "description", "mcpUrl", "tools"],
+            required: ["name", "slug", "description", "mcpPath", "tools"],
             properties: {
               name: { type: "string" },
               slug: { type: "string", pattern: "^[a-z][a-z0-9-]{0,62}$" },
               description: { type: "string" },
-              mcpUrl: {
+              mcpPath: {
                 type: "string",
-                format: "uri",
+                pattern: "^/api/mcp-gateway/mcp/[a-z][a-z0-9-]{0,62}$",
                 description:
-                  "The URL MCP clients connect to, `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`.",
+                  "The path MCP clients connect to at the tenant origin, `/api/mcp-gateway/mcp/{slug}`; resolve it against the tenant URL the request went to (the SDK's `mcpUrl`).",
               },
               tools: {
                 type: "array",

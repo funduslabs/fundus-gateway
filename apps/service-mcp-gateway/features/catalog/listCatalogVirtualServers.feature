@@ -31,6 +31,7 @@ Feature: List the virtual servers of the catalog
         "tools": [ { "toolId": "{jiraSearch}" }, { "toolId": "{jiraCreateIssue}" }, { "toolId": "{wikiRead}" } ] } } }
       """
     And I remember the response value "/data/id" as "support"
+    And I remember the response header "etag" as "supportEtag"
     And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
       """
       { "data": { "type": "virtual-servers", "attributes": { "name": "Docs", "slug": "docs",
@@ -48,7 +49,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/type" is "catalog-virtual-servers"
     And the response value "/data/1/attributes/slug" is "support"
     And the response value "/data/1/attributes/description" is "Tickets and answers."
-    And the response value "/data/1/attributes/mcpUrl" matches "/api/mcp-gateway/mcp/support$"
+    And the response value "/data/1/attributes/mcpPath" is "/api/mcp-gateway/mcp/support"
     And the response value "/data/1/attributes/tools/0/exposedName" is "jira__create_issue"
     And the response value "/data/1/attributes/tools/1/exposedName" is "jira__search"
     And the response value "/data/1/attributes/tools/2/exposedName" is "wiki__read"
@@ -210,6 +211,61 @@ Feature: List the virtual servers of the catalog
     Then the response value "/data/0/attributes/tools/0/exposedName" is "tracker__get_issue"
     And the response value "/data/0/attributes/tools/0/description/de" is "The get_issue tool."
     And the response value "/data/0/attributes/tools/0/descriptionSource" is "server"
+
+  Scenario: A tool that was never approved is not shown, nor found
+    Given the MCP server "jira" now lists the tools "search, create_issue, archive"
+    And the platform received the event "mcp_gateway.tool_definition_changed"
+    And "alice" calls GET "/v1/servers/{jiraServer}/tools?sort=name" on "mcp-gateway"
+    And the response value "/data/0/attributes/name" is "archive"
+    And the response value "/data/0/attributes/status" is "pending_approval"
+    And I remember the response value "/data/0/id" as "jiraArchive"
+    And "alice" calls PATCH "/v1/virtual-servers/{support}" on "mcp-gateway" with the header "If-Match" "{supportEtag}" and:
+      """
+      { "data": { "type": "virtual-servers", "id": "{support}", "attributes": { "tools": [
+        { "toolId": "{jiraSearch}" }, { "toolId": "{jiraCreateIssue}" }, { "toolId": "{wikiRead}" }, { "toolId": "{jiraArchive}" } ] } } }
+      """
+    And the response status is 200
+    When "bob" calls GET "/v1/catalog/virtual-servers/{support}" on "mcp-gateway"
+    Then the response value "/data/attributes/tools/0/exposedName" is "jira__create_issue"
+    And the response has no value "/data/attributes/tools/3"
+    When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=archive" on "mcp-gateway"
+    Then the response lists 0 resources
+
+  Scenario: A tool is found by the title of its annotations
+    Given an MCP server "notes" with the tool:
+      """
+      { "name": "find", "description": "Looks things up.", "annotations": { "title": "Quick finder" },
+        "inputSchema": { "type": "object" } }
+      """
+    And "alice" registered the MCP server "notes" as "notesServer"
+    And "alice" calls GET "/v1/servers/{notesServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "notesFind"
+    And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Notes", "slug": "notes",
+        "tools": [ { "toolId": "{notesFind}" } ] } } }
+      """
+    And I remember the response value "/data/id" as "notes"
+    When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=quick%20finder" on "mcp-gateway"
+    Then the response lists the resources "{notes}" in this order
+    And the response value "/data/0/attributes/tools/0/title" is "Quick finder"
+
+  Scenario: A tool named like a property of every object takes its own description
+    Given an MCP server "tracker" with the tools "constructor"
+    And "alice" registered the MCP server "tracker" from the template "stub-tracker" as "trackerServer"
+    And "alice" calls GET "/v1/servers/{trackerServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "trackerConstructor"
+    And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Tracker", "slug": "tracker",
+        "tools": [ { "toolId": "{trackerConstructor}" } ] } } }
+      """
+    And I remember the response value "/data/id" as "tracker"
+    When "bob" calls GET "/v1/catalog/virtual-servers/{tracker}" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/data/attributes/tools/0/description/de" is "The constructor tool."
+    And the response value "/data/attributes/tools/0/descriptionSource" is "server"
 
   Scenario: The catalog is read page by page in the order asked for
     When "bob" calls GET "/v1/catalog/virtual-servers?page[size]=1&sort=-slug" on "mcp-gateway"

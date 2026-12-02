@@ -671,11 +671,8 @@ export interface components {
       name: string;
       slug: string;
       description: string;
-      /**
-       * Format: uri
-       * @description The URL MCP clients connect to, `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`.
-       */
-      mcpUrl: string;
+      /** @description The path MCP clients connect to at the tenant origin, `/api/mcp-gateway/mcp/{slug}`; resolve it against the tenant URL the request went to (the SDK's `mcpUrl`). */
+      mcpPath: string;
       /** @description The approved tools of approved servers it offers, and those whose changed definition awaits approval, by exposed name. */
       tools: components["schemas"]["CatalogTool"][];
     };

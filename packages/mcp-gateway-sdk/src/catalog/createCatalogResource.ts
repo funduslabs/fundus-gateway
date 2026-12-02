@@ -11,8 +11,8 @@ const LIST = "GET /v1/catalog/virtual-servers";
 /** The operation of one virtual server, for errors. */
 const GET = "GET /v1/catalog/virtual-servers/{id}";
 
-/** The catalog of the caller's tenant (`/v1/catalog`). */
-export function createCatalogResource(api: GatewayApi): CatalogResource {
+/** The catalog of the caller's tenant (`/v1/catalog`); `origin` is the tenant origin, for `mcpUrl`. */
+export function createCatalogResource(api: GatewayApi, origin: string): CatalogResource {
   return {
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
@@ -23,7 +23,7 @@ export function createCatalogResource(api: GatewayApi): CatalogResource {
             ...signalOption(signal),
           }),
         LIST,
-        (value) => toCatalogVirtualServer(value, LIST),
+        (value) => toCatalogVirtualServer(value, LIST, origin),
       ),
     ),
     get: (id, options) =>
@@ -35,7 +35,7 @@ export function createCatalogResource(api: GatewayApi): CatalogResource {
             ...signalOption(options?.signal),
           }),
         GET,
-        (value) => toCatalogVirtualServer(value, GET),
+        (value) => toCatalogVirtualServer(value, GET, origin),
       ),
   };
 }

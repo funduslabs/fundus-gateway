@@ -6,7 +6,7 @@ export const catalogVirtualServersAttributesSchema = z.strictObject({
   name: z.string(),
   slug: z.string(),
   description: z.string(),
-  mcpUrl: z.url(),
+  mcpPath: z.string().startsWith("/"),
   tools: z.array(
     z.strictObject({
       toolId: z.string(),

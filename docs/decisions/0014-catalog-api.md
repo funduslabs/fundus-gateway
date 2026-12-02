@@ -44,7 +44,11 @@ connections are stored (FUN-82).
    `GET /v1/catalog/virtual-servers/{id}` (`getCatalogVirtualServer`). The
    resource type is `catalog-virtual-servers`; its id is the virtual
    server's `vsr_` id, like every resource path (the slug is an attribute,
-   with `mcpUrl`, the URL clients connect to). The module reads the tables
+   with `mcpPath`, `/api/mcp-gateway/mcp/{slug}`). The path is relative:
+   the request reaches the service at its internal address through the
+   platform proxy, and the product JWT does not name the tenant host, so
+   the client resolves it against the tenant URL it called; the SDK
+   returns it as `mcpUrl`. The module reads the tables
    of `virtual_servers` and `servers` through their public exports and
    owns no table; it emits no events, since it changes nothing.
 2. **What the catalog shows.** A virtual server is listed while it offers
@@ -65,8 +69,8 @@ connections are stored (FUN-82).
    path. The checks run through the platform's authorisation API with the
    caller's own token (they ask about the caller, so no
    `platform.view_access` is needed), one bulk evaluation of at most 500
-   checks per 249 tools, fully consistent and never cached (G-0011
-   §7.4.8). The evaluation runs after the tenant transaction, so no
+   checks per 249 tools, at most four at a time, fully consistent and
+   never cached (G-0011 §7.4.8). The evaluation runs after the tenant transaction, so no
    database connection waits on the platform. Responses are
    `Cache-Control: no-store`.
 4. **Descriptions in English and German.** A template may now carry
@@ -84,7 +88,8 @@ connections are stored (FUN-82).
    and needs no change of the API when connections arrive.
 6. **Search and filters.** `filter[search]` matches, ignoring case, a
    virtual server's name, slug or description, or a catalog tool's exposed
-   name, upstream name, approved title or description, or its template
+   name, upstream name, approved title (its own or that of its
+   annotations) or description, or its template
    description in either language (templates are service data, so those
    are searched in memory first and passed to the query). A virtual server
    matched by its own fields shows all its tools; one matched only through
@@ -106,14 +111,18 @@ connections are stored (FUN-82).
 
 - FUN-95 builds the self-service catalog on `client.catalog` and the
   hooks `useCatalogVirtualServers` and `useCatalogVirtualServer` of the
-  SDK; the "connect" step uses `mcpUrl`.
+  SDK; the "connect" step uses the SDK's `mcpUrl`.
 - FUN-73 can link a refused call to
   `/v1/catalog/virtual-servers/{id}`, which shows the tool and why it is
   refused.
 - FUN-82 replaces the fixed `missing` with a lookup of the caller's
-  connection; FUN-80 adds stopped servers and tools to the
-  PostgreSQL-first checks, until then a stopped tool shows as
-  `unavailable` through SpiceDB.
+  connection. A tool stopped by its kill switch exists only in SpiceDB
+  until FUN-80 stores kill switches; until then it stays listed as
+  `unavailable`, and FUN-80 hides it as docs/api.md rule 6 asks.
+- The caller's platform client calls the configured platform URL, like
+  every caller-scoped check of the gateway; how that reaches a tenant host
+  in a multi-tenant installation is the shared client's concern, not the
+  catalog's.
 - Prompts and resources join the catalog when virtual servers select them
   (ADR 0012, Consequences).
 - Decisions taken as the more restrictive option and open to revision:

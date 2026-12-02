@@ -943,6 +943,7 @@ describe("templates", () => {
       },
       suggestedPrefix: "jira",
       recommendedPermissions: [],
+      toolDescriptions: { search: { en: "Finds issues.", de: "Findet Vorgänge." } },
     },
   };
 
@@ -963,6 +964,34 @@ describe("templates", () => {
     const template = await serversClient().templates.get("jira-cloud");
 
     expect(template.url.pattern).toBe("https://{site}.example.com/mcp");
+  });
+
+  it("reads a template of a gateway without tool descriptions as one without any", async () => {
+    const { toolDescriptions: _toolDescriptions, ...legacy } = TEMPLATE.attributes;
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
+      status: 200,
+      body: { data: { ...TEMPLATE, attributes: legacy } },
+    }));
+
+    const template = await serversClient().templates.get("jira-cloud");
+
+    expect(template.toolDescriptions).toEqual({});
+  });
+
+  it("refuses a template whose tool description has one language only", async () => {
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...TEMPLATE,
+          attributes: { ...TEMPLATE.attributes, toolDescriptions: { search: { en: "Finds." } } },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().templates.get("jira-cloud"));
+
+    expect(error.code).toBe("internal");
   });
 
   it("refuses a template without its URL", async () => {
@@ -1727,7 +1756,7 @@ describe("catalog", () => {
       name: "Support",
       slug: "support",
       description: "",
-      mcpUrl: "https://acme.example.com/api/mcp-gateway/mcp/support",
+      mcpPath: "/api/mcp-gateway/mcp/support",
       tools: [CATALOG_TOOL],
     },
   };
@@ -1760,7 +1789,7 @@ describe("catalog", () => {
 
     const virtualServer = await serversClient().catalog.get(VIRTUAL_SERVER_ID);
 
-    expect(virtualServer.mcpUrl).toBe("https://acme.example.com/api/mcp-gateway/mcp/support");
+    expect(virtualServer.mcpUrl).toBe(`${new URL(gateway.url).origin}/api/mcp-gateway/mcp/support`);
     expect(virtualServer.tools[0]?.usable).toBe(true);
   });
 
@@ -1771,6 +1800,23 @@ describe("catalog", () => {
         data: {
           ...CATALOG_RESOURCE,
           attributes: { ...CATALOG_RESOURCE.attributes, tools: [{ ...CATALOG_TOOL, usable: false }] },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().catalog.get(VIRTUAL_SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a tool without its server name", async () => {
+    const { serverName: _serverName, ...withoutServerName } = CATALOG_TOOL;
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CATALOG_RESOURCE,
+          attributes: { ...CATALOG_RESOURCE.attributes, tools: [withoutServerName] },
         },
       },
     }));

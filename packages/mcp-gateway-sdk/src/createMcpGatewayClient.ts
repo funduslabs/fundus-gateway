@@ -37,6 +37,6 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     templates: createTemplatesResource(api),
     permissions: createPermissionsResource(api),
     virtualServers: createVirtualServersResource(api),
-    catalog: createCatalogResource(api),
+    catalog: createCatalogResource(api, origin),
   };
 }

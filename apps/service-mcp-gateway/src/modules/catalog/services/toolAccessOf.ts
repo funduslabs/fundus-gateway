@@ -1,7 +1,7 @@
 import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
 import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { maxChecksPerEvaluation } from "../catalogConstants.ts";
+import { concurrentEvaluations, maxChecksPerEvaluation } from "../catalogConstants.ts";
 import type { ToolAccess } from "../interfaces/ToolAccess.ts";
 
 /** The access to one tool from its checks, refusals in the precedence of ADR 0002 §9. */
@@ -41,20 +41,22 @@ export async function toolAccessOf(
     chunks.push(toolIds.slice(start, start + perEvaluation));
   }
   const authz = callerPlatformClientOf(context).authz;
-  const results = await Promise.all(
-    chunks.map((chunk) =>
-      authz.evaluate({
-        checks: [
-          { resource: gateway, permission: "admitted" },
-          ...chunk.flatMap((toolId) => [
-            { resource: `${schemaTypes.tool}:${toolId}`, permission: "available" },
-            { resource: `${schemaTypes.tool}:${toolId}`, permission: "admit" },
-          ]),
-        ],
-        consistency: { kind: "full" },
-      }),
-    ),
-  );
+  const evaluate = (chunk: readonly string[]) =>
+    authz.evaluate({
+      checks: [
+        { resource: gateway, permission: "admitted" },
+        ...chunk.flatMap((toolId) => [
+          { resource: `${schemaTypes.tool}:${toolId}`, permission: "available" },
+          { resource: `${schemaTypes.tool}:${toolId}`, permission: "admit" },
+        ]),
+      ],
+      consistency: { kind: "full" },
+    });
+  // A few evaluations at a time, so one large page does not flood the platform.
+  const results: (readonly boolean[])[] = [];
+  for (let start = 0; start < chunks.length; start += concurrentEvaluations) {
+    results.push(...(await Promise.all(chunks.slice(start, start + concurrentEvaluations).map(evaluate))));
+  }
   for (const [index, chunk] of chunks.entries()) {
     const [admitted, ...checks] = results[index] ?? [];
     for (const [position, toolId] of chunk.entries()) {

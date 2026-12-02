@@ -521,7 +521,7 @@ describe("catalog hooks", () => {
       name: "Support",
       slug: "support",
       description: "",
-      mcpUrl: "https://acme.example.com/api/mcp-gateway/mcp/support",
+      mcpPath: "/api/mcp-gateway/mcp/support",
       tools: [],
     },
   };

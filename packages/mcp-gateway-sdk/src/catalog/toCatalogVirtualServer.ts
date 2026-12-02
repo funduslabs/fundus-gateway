@@ -30,6 +30,8 @@ function isCatalogTool(value: unknown): boolean {
     typeof tool.name === "string" &&
     (tool.title === null || typeof tool.title === "string") &&
     isLocalizedText(tool.description) &&
+    (tool.descriptionSource === "template" || tool.descriptionSource === "server") &&
+    typeof tool.serverName === "string" &&
     typeof tool.usable === "boolean" &&
     REASONS.includes(tool.reason) &&
     tool.usable === (tool.reason === null) &&
@@ -38,11 +40,16 @@ function isCatalogTool(value: unknown): boolean {
 }
 
 /**
- * The virtual server of a `catalog-virtual-servers` resource object. The
- * MCP URL and every tool's usability, reason and connection are checked;
+ * The virtual server of a `catalog-virtual-servers` resource object, with
+ * `mcpUrl`: its `mcpPath` at `origin`, the tenant origin the client calls.
+ * Every tool's descriptions, usability, reason and connection are checked;
  * anything else is a malformed answer of `operation`.
  */
-export function toCatalogVirtualServer(value: unknown, operation: string): CatalogVirtualServer {
+export function toCatalogVirtualServer(
+  value: unknown,
+  operation: string,
+  origin: string,
+): CatalogVirtualServer {
   const virtualServer = jsonApi.toResource<Record<string, unknown>>(value, {
     operation,
     type: "catalog-virtual-servers",
@@ -51,12 +58,15 @@ export function toCatalogVirtualServer(value: unknown, operation: string): Catal
     typeof virtualServer.name !== "string" ||
     typeof virtualServer.slug !== "string" ||
     typeof virtualServer.description !== "string" ||
-    typeof virtualServer.mcpUrl !== "string" ||
-    !URL.canParse(virtualServer.mcpUrl) ||
+    typeof virtualServer.mcpPath !== "string" ||
+    !virtualServer.mcpPath.startsWith("/") ||
     !Array.isArray(virtualServer.tools) ||
     !virtualServer.tools.every(isCatalogTool)
   ) {
     throw jsonApi.malformedAnswer(operation);
   }
-  return virtualServer as unknown as CatalogVirtualServer;
+  return {
+    ...(virtualServer as unknown as Omit<CatalogVirtualServer, "mcpUrl">),
+    mcpUrl: new URL(virtualServer.mcpPath, origin).href,
+  };
 }

@@ -45,6 +45,7 @@ export function catalogToolMatches(search: CatalogSearch): SQL {
     ilike(virtualServersTool.exposedName, pattern),
     ilike(serversTool.name, pattern),
     sql`coalesce(${shownDefinition}->>'title', '') ilike ${pattern}`,
+    sql`coalesce(${shownDefinition}->'annotations'->>'title', '') ilike ${pattern}`,
     sql`coalesce(${shownDefinition}->>'description', '') ilike ${pattern}`,
     sql`(${serversServer.templateId} || chr(10) || ${serversTool.name}) = any(${sql.param([...search.templateTools])}::text[])`,
   ) as SQL;

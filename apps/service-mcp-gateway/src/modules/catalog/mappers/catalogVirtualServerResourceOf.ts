@@ -29,7 +29,7 @@ export function catalogVirtualServerResourceOf(input: {
   readonly tools: readonly CatalogToolRow[];
   readonly access: ReadonlyMap<string, ToolAccess>;
   readonly templates: TemplateCatalog;
-  readonly mcpBaseUrl: string;
+  readonly mcpBasePath: string;
 }): CatalogVirtualServerResource {
   const { row } = input;
   return {
@@ -39,7 +39,7 @@ export function catalogVirtualServerResourceOf(input: {
       name: row.name,
       slug: row.slug,
       description: row.description,
-      mcpUrl: `${input.mcpBaseUrl}/${row.slug}`,
+      mcpPath: `${input.mcpBasePath}/${row.slug}`,
       tools: input.tools.map((tool) => {
         const access = input.access.get(tool.toolId) ?? { usable: false, reason: "unavailable" as const };
         return {

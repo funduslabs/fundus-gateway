@@ -26,3 +26,6 @@ export const catalogConnectionStates = ["not_required", "missing", "connected"] 
 
 /** Checks per evaluation of the platform's authorisation API. */
 export const maxChecksPerEvaluation = 500;
+
+/** Evaluations of one catalog request that run at the same time. */
+export const concurrentEvaluations = 4;

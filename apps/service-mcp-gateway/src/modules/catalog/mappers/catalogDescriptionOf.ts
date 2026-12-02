@@ -22,7 +22,11 @@ function textOf(definition: Record<string, unknown>, field: string): string | un
  */
 export function catalogDescriptionOf(tool: CatalogToolRow, templates: TemplateCatalog): CatalogDescription {
   const template = tool.templateId === null ? undefined : templates.get(tool.templateId);
-  const fromTemplate = template?.toolDescriptions[tool.name];
+  // An own entry only: a tool named `constructor` must not read the prototype.
+  const fromTemplate =
+    template !== undefined && Object.hasOwn(template.toolDescriptions, tool.name)
+      ? template.toolDescriptions[tool.name]
+      : undefined;
   if (fromTemplate !== undefined) {
     return { description: { en: fromTemplate.en, de: fromTemplate.de }, descriptionSource: "template" };
   }

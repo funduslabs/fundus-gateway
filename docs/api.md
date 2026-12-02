@@ -223,8 +223,10 @@ Rules that hold across the table:
    server with `server#read_resources`, so a refused resource read or
    completion links to its server's catalog entry. It never shows grants of other people, credential
    configuration or the audit. FUN-114's "only the tools the caller may
-   call" is replaced by this (it remains as `filter[usable]=true`);
-   `tools/list` on the MCP endpoint stays filtered (ADR 0001 §3). The
+   call" is replaced by this (it remains as `filter[usable]=true`).
+   Until kill switches are stored (FUN-80), a tool stopped only in SpiceDB
+   is listed as `unavailable` instead of being hidden. `tools/list` on the
+   MCP endpoint stays filtered (ADR 0001 §3). The
    operations, reasons and descriptions:
    [ADR 0014](./decisions/0014-catalog-api.md).
 7. **Mapping to the access model.** Permissions (FUN-71) are relationships
