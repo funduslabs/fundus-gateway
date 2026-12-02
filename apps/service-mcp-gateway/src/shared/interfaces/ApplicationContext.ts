@@ -8,8 +8,11 @@ import type {
   Telemetry,
 } from "@funduslabs/server";
 import type { Valkey } from "iovalkey";
-import type { Sql } from "postgres";
+import type { OutboxDispatcher } from "@funduslabs/events-server";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
+import type { GatewayDatabase } from "../database/interfaces/GatewayDatabase.ts";
+import type { ZedTokenStores } from "../outbox/interfaces/ZedTokenStores.ts";
+import type { StartState } from "../startup/interfaces/StartState.ts";
 
 /**
  * Everything the service creates once at start and shares between
@@ -28,8 +31,14 @@ export interface ApplicationContext
   readonly verifyPlatformJwt: PlatformJwtVerifier;
   /** The gateway's credentials at the platform, for work outside a request (events, relationships). */
   readonly platformCredentials: ProductCredentials;
-  /** The connection pool of the application role. */
-  readonly database: Sql;
+  /** The Drizzle database on the connection pool of the application role. */
+  readonly database: GatewayDatabase;
+  /** The dispatcher of the outbox; its loop starts once the database is migrated. */
+  readonly outboxDispatcher: OutboxDispatcher;
+  /** The modules' ZedToken stores by SpiceDB object type, for the dispatcher. */
+  readonly zedTokenStores: ZedTokenStores;
+  /** What the start in the background has done (migrations), for readiness. */
+  readonly start: StartState;
   /** The Valkey connection for state every replica shares (`Idempotency-Key` records). */
   readonly valkey: Valkey;
   /** The client for upstream MCP servers (ADR 0002 §6, §7). */

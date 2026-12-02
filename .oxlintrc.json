@@ -10,5 +10,30 @@
     "import/no-cycle": "error",
     "react/react-in-jsx-scope": "off"
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/.turbo/**"]
+  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/.turbo/**"],
+  "overrides": [
+    {
+      "files": ["apps/service-mcp-gateway/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/modules/*/tables/**",
+                  "**/modules/*/repositories/**",
+                  "../*/tables/**",
+                  "../*/repositories/**",
+                  "../../*/tables/**",
+                  "../../*/repositories/**"
+                ],
+                "message": "A module's tables and repositories are its own (ADR G-0011 \u00a72.4): use the other module's index.ts."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

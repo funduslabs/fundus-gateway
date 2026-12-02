@@ -40,10 +40,16 @@ export const gatewayConfigSchema = z.object({
     /** Secret of the gateway's client credentials grant, a reference such as `${env:NAME}`. */
     clientSecret: z.string().min(1),
   }),
-  /** PostgreSQL: the gateway's schema `mcp_gateway`. */
+  /** PostgreSQL: the gateway's schema `mcp_gateway` and its two roles (ADR G-0011 §2.5, §7.4.3). */
   database: z.object({
     /** Connection URL of the application role: no owner of the tables, no `BYPASSRLS`. */
     url: z.string().regex(/^postgres(?:ql)?:\/\/./u, "Must be a postgres:// URL."),
+    /**
+     * Connection URL of the migration role, which may create the schema in
+     * the database, owns its tables and migrates them at start; used for
+     * nothing else.
+     */
+    ownerUrl: z.string().regex(/^postgres(?:ql)?:\/\/./u, "Must be a postgres:// URL."),
     /** Maximum number of connections of the application role. */
     poolSize: z.number().int().positive().default(10),
   }),
@@ -52,6 +58,26 @@ export const gatewayConfigSchema = z.object({
     /** Connection URL, `redis://[user:password@]host:port[/db]`; a reference such as `${env:NAME}` when it holds a password. */
     url: z.string().regex(/^rediss?:\/\/[^/]/u, "Must be a redis:// or rediss:// URL with a host."),
   }),
+  /**
+   * The outbox dispatcher (ADR G-0011 §8.3): delivery of events to the
+   * platform and of relationship changes to its authorisation API.
+   */
+  outbox: z
+    .object({
+      /** Messages one replica claims at once. */
+      batchSize: z.int().positive().default(20),
+      /** Attempts before a message is set aside as `dead`. */
+      maxAttempts: z.int().positive().default(10),
+      /** Pause when nothing was due. */
+      poll: timerDurationSchema.prefault("1s"),
+      /** Delay before the first retry, doubled with every further attempt. */
+      retry: timerDurationSchema.prefault("5s"),
+      /** How long a claimed message stays with its replica; above the longest single delivery. */
+      lease: timerDurationSchema.prefault("1m"),
+      /** How long delivered messages are kept. */
+      retention: durationSchema.prefault("7d"),
+    })
+    .prefault({}),
   /** HTTP behaviour of the routes and the error handler. */
   http: z
     .object({

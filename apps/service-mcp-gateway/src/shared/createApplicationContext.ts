@@ -5,8 +5,11 @@ import { createPlatformJwtVerifier, createTelemetry, createValkeyIdempotencyStor
 import packageJson from "../../package.json" with { type: "json" };
 import { loadGatewayConfig } from "../config/loadGatewayConfig.ts";
 import { createValkeyConnection } from "./clients/valkey/createValkeyConnection.ts";
-import { createDatabasePool } from "./database/createDatabasePool.ts";
+import { createDatabase } from "./database/createDatabase.ts";
 import type { ApplicationContext } from "./interfaces/ApplicationContext.ts";
+import type { ZedTokenStores } from "./outbox/interfaces/ZedTokenStores.ts";
+import { createOutboxDispatcher } from "./outbox/createOutboxDispatcher.ts";
+import { createMigrationReadinessCheck } from "./startup/createMigrationReadinessCheck.ts";
 import { createDatabaseReadinessCheck } from "./startup/createDatabaseReadinessCheck.ts";
 import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck.ts";
 import { createUpstream } from "./upstream/createUpstream.ts";
@@ -20,22 +23,24 @@ const SERVICE_NAME = "service-mcp-gateway";
  * verifier of the platform JWT (JWKS of the configured platform, audience
  * `mcp-gateway`), the product credentials for background calls to the
  * platform, the database pool, the Valkey connection with the shared
- * `Idempotency-Key` store, the readiness checks of PostgreSQL and Valkey,
- * and the client for upstream MCP servers with its address guard. Nothing
- * connects yet: the pool on its first query, Valkey in the background; the
- * guard starts resolving the gateway's own hosts.
+ * `Idempotency-Key` store, the outbox dispatcher with the modules' ZedToken
+ * stores, the readiness checks of PostgreSQL (connection and migrations)
+ * and Valkey, and the client for upstream MCP servers with its address
+ * guard. Nothing connects yet: the pool on its first query, Valkey in the
+ * background; the guard starts resolving the gateway's own hosts.
  */
-export function createApplicationContext(): ApplicationContext {
+export function createApplicationContext(zedTokenStores: ZedTokenStores): ApplicationContext {
   const config = loadGatewayConfig();
   const logger = createLogger({ level: config.logLevel, fields: { service: SERVICE_NAME } });
   const build = { name: SERVICE_NAME, version: packageJson.version, apiVersions: ["v1"] };
   const platformUrl = config.platform.url ?? config.platform.baseUrl;
-  const database = createDatabasePool(config);
+  const database = createDatabase(config);
   const valkey = createValkeyConnection(config);
   valkey.on("error", (error: Error) => {
     logger.warn("valkey connection failed", { reason: error.message });
   });
-  return {
+  const start = { databaseReady: false };
+  const context = {
     config,
     logger,
     build,
@@ -58,9 +63,13 @@ export function createApplicationContext(): ApplicationContext {
     valkey,
     idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
     ...createUpstream({ config, logger, build, database, valkey }),
+    zedTokenStores,
+    start,
     readinessChecks: [
       createDatabaseReadinessCheck({ database, config }),
+      createMigrationReadinessCheck({ start }),
       createValkeyReadinessCheck({ valkey, config }),
     ],
   };
+  return { ...context, outboxDispatcher: createOutboxDispatcher(context) };
 }

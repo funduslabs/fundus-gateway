@@ -1,0 +1,27 @@
+import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
+import type { OwnerConnectionInput } from "./interfaces/OwnerConnectionInput.ts";
+import { migrationsTable } from "./migrationsTable.ts";
+
+/**
+ * Gives the application role what it needs and nothing more: use of the
+ * `mcp_gateway` schema and reading and writing rows of its tables, but no
+ * ownership (so row-level security applies) and no access to the migration
+ * records. Every table but the migration records is granted by name, in one
+ * transaction with the revoke, so no failure leaves the records writable.
+ * Runs after every migration, so new tables are covered.
+ */
+export async function grantApplicationRole(input: OwnerConnectionInput): Promise<void> {
+  const { owner, applicationRole } = input;
+  const schemaName = mcpGatewaySchema.schemaName;
+  const schema = owner(schemaName);
+  const role = owner(applicationRole);
+  await owner.begin(async (transaction) => {
+    const tables = await transaction<{ name: string }[]>`
+      select tablename as name from pg_tables where schemaname = ${schemaName} and tablename <> ${migrationsTable}`;
+    await transaction`grant usage on schema ${schema} to ${role}`;
+    await transaction`revoke all on ${schema}.${owner(migrationsTable)} from ${role}`;
+    for (const table of tables) {
+      await transaction`grant select, insert, update, delete on ${schema}.${owner(table.name)} to ${role}`;
+    }
+  });
+}

@@ -68,8 +68,10 @@ src/
   errorHandler.ts
   config/                       the products.mcp-gateway section
   http/                         route middleware, request context
-  modules/<module>/             services, mappers, schemas, interfaces, index.ts
-  shared/                       application context, database pool, Valkey, readiness, upstream client
+  modules/<module>/             services, repositories, tables, mappers, schemas, interfaces, index.ts
+  shared/                       application context, database, outbox, platform client, Valkey, start, upstream client
+  zedTokenStores.ts             which module stores the ZedToken of a SpiceDB type
+migrations/                     Drizzle migrations, applied at start
 test/
   support/ steps/{given,when,then}/ coverage/
 ```
@@ -89,7 +91,8 @@ products:
       url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
       clientSecret: "${env:MCP_GATEWAY_PLATFORM_SECRET}"
     database:
-      url: "${env:MCP_GATEWAY_DATABASE_URL}" # application role, no BYPASSRLS
+      url: "${env:MCP_GATEWAY_DATABASE_URL}" # application role: owns no table, no BYPASSRLS
+      ownerUrl: "${env:MCP_GATEWAY_DATABASE_OWNER_URL}" # migration role: creates mcp_gateway, owns its tables
       poolSize: 10
     valkey:
       url: "${env:MCP_GATEWAY_VALKEY_URL}" # shared by every replica
@@ -100,6 +103,13 @@ products:
     durations:
       readinessTimeout: 2s
       idempotencyRetention: 24h
+    outbox: # delivery of events and relationship changes to the platform
+      batchSize: 20
+      maxAttempts: 10 # then the message is dead and stays for inspection
+      poll: 1s
+      retry: 5s # doubled with every further attempt
+      lease: 1m
+      retention: 7d # delivered messages
     telemetry: {} # otlp and prometheus, see @funduslabs/server
     upstream: # requests to upstream MCP servers (ADR 0002 §6, §7; ADR 0005)
       allowHttp: false # http upstream URLs; https only otherwise
@@ -131,6 +141,30 @@ authenticated request answers `503`.
 products under `products` must therefore resolve in the gateway's
 environment as well.
 
+## Data and events
+
+The data layer follows ADR G-0011 §7.4 and [ADR 0006](../../docs/decisions/0006-data-layer-and-outbox.md):
+
+- Schema `mcp_gateway`, migrated at start by the migration role under an
+  advisory lock (forward only); `/health/ready` fails until then. The
+  application role owns no table and has no `BYPASSRLS`; the service
+  refuses to serve otherwise.
+- Every table has `tenant_id`, keys starting with it and forced row-level
+  security on `app.tenant_id`. Services open
+  `withTenantTransaction(context, work)`, which takes the tenant from the
+  product JWT only; repositories are the only code that touches tables and
+  filter by `tenant_id` themselves.
+- Tables live in `src/modules/<module>/tables/`, named `<module>_<entity>`.
+  oxlint refuses imports of another module's `tables/` or `repositories/`.
+  New table: add it there, run `pnpm db:generate`, add `FORCE ROW LEVEL
+  SECURITY` to the generated migration by hand.
+- A state change queues its `FundusEvent` and its relationship changes in
+  `mcp_gateway.outbox_message` in the same transaction
+  (`gatewayOutbox` of `src/shared/outbox/`). Each replica's dispatcher
+  delivers events to the platform (`POST /events`) and relationship changes
+  to `/authz/relationships`, with the product credential of the tenant; the
+  service also applies a change's relationships right after its commit.
+
 ## Running and testing
 
 ```bash
@@ -139,6 +173,7 @@ pnpm start             # node .output/server/index.mjs; PORT (default 3000), FUN
 pnpm openapi:export    # after pnpm build: writes openapi/v1.json
 pnpm openapi:check     # export, then fail on a diff
 pnpm test:features     # Cucumber against the built service (needs Docker)
+pnpm db:generate       # the next migration from the tables/ folders
 ```
 
 The features are black-box (ADR G-0013 §3): PostgreSQL and Valkey run in
@@ -150,3 +185,13 @@ through the fake platform's proxy (`"alice" calls GET "/v1/me" on
 `src/`. After the run, the API coverage gate fails unless every documented
 status of every operation was answered, and `c8` reports the line coverage
 of the service processes in `coverage/lines/`.
+
+The contract suite of `@funduslabs/testing` (ADR G-0011 §12) runs with
+them: `authentication`, `dataIsolation`, `events`, `manifest`,
+`moduleBoundaries` and `system` from `node_modules/@funduslabs/testing/contract/`
+(`cucumber.json`), configured in `test/steps/contractSteps.ts`. After the
+run the contract gate fails unless every operation that addresses a
+tenant's resource by path was probed from another tenant and every
+operation that declares events wrote one to the outbox. `webhooks` and
+`localization` join once the service receives webhooks and has message
+catalogs.

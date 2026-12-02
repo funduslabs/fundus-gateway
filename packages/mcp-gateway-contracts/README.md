@@ -96,6 +96,7 @@ rule 4).
 
 | Event type                                | `data`                                                                                                              | Actor                       | Audience           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------ |
+| `mcp_gateway.gateway_provisioned`         | none (the gateway's id is `tenantId`)                                                                               | user, account               | `manage_servers`   |
 | `mcp_gateway.server_registered`           | `serverId`                                                                                                          | user, account               | server readers     |
 | `mcp_gateway.server_updated`              | `serverId`, `changedFields` (attribute names), `limits?` (old and new timeout, size limit, argument validation)     | user, account               | server readers     |
 | `mcp_gateway.server_credentials_changed`  | `serverId`, `credentialKind` (`personal`, `shared`, `none`); never a secret or reference                            | user, account               | server readers     |

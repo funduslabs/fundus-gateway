@@ -109,6 +109,7 @@ record, and the plugin slots the console offers
 **Emits events** (`FundusEvent` types; one per state change, schemas and
 audiences in the contracts package):
 
+- Gateway: `mcp_gateway.gateway_provisioned`
 - Servers: `mcp_gateway.server_registered`, `mcp_gateway.server_updated`, `mcp_gateway.server_credentials_changed`,
   `mcp_gateway.server_removed`, `mcp_gateway.server_approved`, `mcp_gateway.server_rejected`, `mcp_gateway.server_blocked`,
   `mcp_gateway.server_unblocked`, `mcp_gateway.server_observe_mode_changed`

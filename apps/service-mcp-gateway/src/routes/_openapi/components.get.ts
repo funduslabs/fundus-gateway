@@ -110,6 +110,13 @@ defineRouteMeta({
               "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
             },
           },
+          Forbidden: {
+            description:
+              "The caller lacks the tenant-wide permission the operation needs (`code`: `permission_missing`); nothing is hidden by it, so it is not a 404.",
+            content: {
+              "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+            },
+          },
           NotFound: {
             description: "Missing or not permitted; both are 404 (`code`: `not_found`).",
             content: {

@@ -10,7 +10,7 @@ import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 export function protectedHostsOf(
   context: Pick<ApplicationContext, "config" | "database" | "valkey">,
 ): string[] {
-  const { options: database } = context.database;
+  const { options: database } = context.database.$client;
   const { options: valkey } = context.valkey;
   const platform = new URL(context.config.platform.url ?? context.config.platform.baseUrl).hostname;
   const hosts = [

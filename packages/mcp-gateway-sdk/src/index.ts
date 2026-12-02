@@ -11,9 +11,12 @@ export type { FetchFunction, ModuleFetchTransport, RequestOptions } from "@fundu
 export { createMcpGatewayClient } from "./createMcpGatewayClient.ts";
 export type { BearerTokenTransport } from "./interfaces/BearerTokenTransport.ts";
 export type { Caller } from "./interfaces/Caller.ts";
+export type { Gateway } from "./interfaces/Gateway.ts";
+export type { GatewayResource } from "./interfaces/GatewayResource.ts";
 export type { GatewayTransport } from "./interfaces/GatewayTransport.ts";
 export type { McpGatewayClient } from "./interfaces/McpGatewayClient.ts";
 export type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.ts";
 export type { MeResource } from "./interfaces/MeResource.ts";
+export type { ProvisionGatewayOptions } from "./interfaces/ProvisionGatewayOptions.ts";
 export type { components, operations, paths } from "./openapi/v1.ts";
 export { bearerToken } from "./transports/bearerToken.ts";

@@ -1,3 +1,4 @@
+import type { GatewayResource } from "./GatewayResource.ts";
 import type { MeResource } from "./MeResource.ts";
 
 /**
@@ -7,4 +8,6 @@ import type { MeResource } from "./MeResource.ts";
 export interface McpGatewayClient {
   /** The caller as the gateway sees it. */
   readonly me: MeResource;
+  /** The gateway of the caller's tenant. */
+  readonly gateway: GatewayResource;
 }

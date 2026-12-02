@@ -74,7 +74,7 @@ function writeConfig(directory: string): string {
       "mcp-gateway": {
         logLevel: "error",
         platform: { baseUrl: `http://${UNREACHABLE}`, clientSecret: "${env:EXPORT_CLIENT_SECRET}" },
-        database: { url: "${env:EXPORT_DATABASE_URL}" },
+        database: { url: "${env:EXPORT_DATABASE_URL}", ownerUrl: "${env:EXPORT_DATABASE_URL}" },
         valkey: { url: `redis://${UNREACHABLE}` },
       },
     },
