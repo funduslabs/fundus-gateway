@@ -1,0 +1,9 @@
+/** A request a scenario sends to a gateway process directly, without the platform proxy. */
+export interface GatewayRequestInput {
+  /** HTTP method. */
+  readonly method: string;
+  /** Path and query string, with `{name}` values not yet filled in. */
+  readonly path: string;
+  /** The bearer token of `Authorization`, if any. */
+  readonly bearerToken?: string;
+}

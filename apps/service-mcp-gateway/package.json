@@ -1,0 +1,37 @@
+{
+  "name": "@funduslabs/service-mcp-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The backend of the Fundus MCP Gateway: its API and the MCP proxy, behind the platform proxy.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "nitro build",
+    "start": "node .output/server/index.mjs",
+    "openapi:export": "node scripts/exportOpenApi.ts && oxfmt openapi/v1.json",
+    "openapi:check": "pnpm openapi:export && git diff --exit-code -- openapi/v1.json && test -z \"$(git ls-files --others --exclude-standard -- openapi/v1.json)\"",
+    "typecheck": "tsc --noEmit",
+    "test:features": "node test/coverage/resetCoverage.ts && cucumber-js && c8 report && node test/coverage/checkApiCoverage.ts"
+  },
+  "dependencies": {
+    "@funduslabs/config": "catalog:",
+    "@funduslabs/core": "catalog:",
+    "@funduslabs/manifest": "catalog:",
+    "@funduslabs/mcp-gateway-contracts": "workspace:*",
+    "@funduslabs/platform-sdk": "catalog:",
+    "@funduslabs/server": "catalog:",
+    "iovalkey": "catalog:",
+    "nitro": "catalog:",
+    "postgres": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "catalog:",
+    "@funduslabs/testing": "catalog:",
+    "@funduslabs/tsconfig": "catalog:",
+    "@types/node": "catalog:",
+    "c8": "catalog:",
+    "oxfmt": "catalog:",
+    "typescript": "catalog:"
+  }
+}

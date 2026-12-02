@@ -104,7 +104,9 @@ navigation, tables, forms).
 
 ```bash
 pnpm install
-pnpm check                         # format, lint, sherif, knip, typecheck, test, build, publint
+pnpm check:push                    # OpenAPI snapshot, format, lint, sherif, knip, typecheck, test, build, publint (pre-push hook)
+pnpm check                         # check:push, then the Cucumber features (needs Docker)
+pnpm openapi:export                # after a change to route metadata: rewrite apps/service-mcp-gateway/openapi/v1.json
 pnpm format                        # oxfmt
 pnpm lint                          # oxlint
 pnpm changeset                     # record a change to a published package

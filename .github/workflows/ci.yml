@@ -39,6 +39,8 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: echo "$TITLE" | pnpm commitlint --verbose
+      - name: Check the OpenAPI snapshot is up to date
+        run: pnpm openapi:check
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm sherif
@@ -47,5 +49,10 @@ jobs:
       - run: pnpm test
       # The SpiceDB schema fragment against a real SpiceDB (Testcontainers, Docker).
       - run: pnpm test:spicedb
+      # Version PRs only change versions, changelogs and changesets, and main
+      # runs the features before anything is published.
+      - name: Cucumber features
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'changeset-release/') }}
+        run: pnpm test:features
       - run: pnpm build
       - run: pnpm publint

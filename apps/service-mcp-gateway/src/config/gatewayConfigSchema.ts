@@ -1,0 +1,65 @@
+import { durationSchema } from "@funduslabs/config";
+import { telemetryConfigSchema } from "@funduslabs/server";
+import { z } from "zod";
+
+/**
+ * zod schema of the gateway's own section, `products.mcp-gateway` of
+ * `fundus.config.yaml` (ADR G-0011 §3). The connections to the platform,
+ * PostgreSQL and Valkey have no default. Secrets (the product credential,
+ * passwords in connection URLs) are references such as `${env:NAME}`,
+ * never literal values. Connection URLs are checked here and again where
+ * their driver parses them, so a malformed one fails with a message that
+ * never repeats the URL and its password.
+ */
+export const gatewayConfigSchema = z.object({
+  /** Minimum level of the JSON log lines. */
+  logLevel: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  /** The platform the gateway is a product of (ADR G-0011 §6.7, G-0012 §4). */
+  platform: z.object({
+    /** How the platform reaches tenants: one tenant on `baseUrl`, or one subdomain of it per tenant. */
+    tenancy: z.enum(["single", "multi"]).default("single"),
+    /** Public URL of the installation (`single`) or of its base host (`multi`); the issuer of every product JWT. */
+    baseUrl: z.url(),
+    /**
+     * Where the gateway reaches the platform's JWKS and API, when not at
+     * `baseUrl`. The platform serves its JWKS only on its base and tenant
+     * hosts, so this address must reach it under the name of `baseUrl`
+     * (e.g. split-horizon DNS inside the cluster).
+     */
+    url: z.url().optional(),
+    /** Secret of the gateway's client credentials grant, a reference such as `${env:NAME}`. */
+    clientSecret: z.string().min(1),
+  }),
+  /** PostgreSQL: the gateway's schema `mcp_gateway`. */
+  database: z.object({
+    /** Connection URL of the application role: no owner of the tables, no `BYPASSRLS`. */
+    url: z.string().regex(/^postgres(?:ql)?:\/\/./u, "Must be a postgres:// URL."),
+    /** Maximum number of connections of the application role. */
+    poolSize: z.number().int().positive().default(10),
+  }),
+  /** Valkey, shared by every replica: `Idempotency-Key` records. */
+  valkey: z.object({
+    /** Connection URL, `redis://[user:password@]host:port[/db]`; a reference such as `${env:NAME}` when it holds a password. */
+    url: z.string().regex(/^rediss?:\/\/[^/]/u, "Must be a redis:// or rediss:// URL with a host."),
+  }),
+  /** HTTP behaviour of the routes and the error handler. */
+  http: z
+    .object({
+      /** Validate every handler result against the documented response schema (on in tests, off in production). */
+      validateResponses: z.boolean().default(false),
+      /** Addresses of reverse proxies whose `X-Forwarded-For` is trusted for the client address. */
+      trustedProxies: z.array(z.string().min(1)).default([]),
+    })
+    .prefault({}),
+  /** Durations, written like `5s`. */
+  durations: z
+    .object({
+      /** How long one readiness check may take before it counts as failed. */
+      readinessTimeout: durationSchema.prefault("2s"),
+      /** How long the response to an `Idempotency-Key` is kept and replayed. */
+      idempotencyRetention: durationSchema.prefault("24h"),
+    })
+    .prefault({}),
+  /** Traces and metrics (ADR G-0011 §10): OTLP export and the Prometheus endpoint, each off until configured. */
+  telemetry: telemetryConfigSchema,
+});

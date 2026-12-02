@@ -1,0 +1,678 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Fundus MCP Gateway API",
+    "version": "1.0.0",
+    "description": "The API of the Fundus MCP Gateway: servers, their tools and prompts, virtual servers, approvals, permissions, kill switches, connections and the audit log. JSON:API 1.1 (ADR G-0012) except the MCP endpoint `/mcp/{virtualServer}`, which speaks MCP 2026-07-28 over Streamable HTTP; its errors after the request reached the gateway are JSON-RPC errors. Every request reaches the gateway through the platform proxy, which authenticates the caller's platform credential, may answer `401`, `403`, `404` and `429` itself, and forwards a product JWT; the tenant is the one in that token. SpiceDB decides access through the platform's authorisation API, and a missing or denied resource is a `404`. A `400` `invalid_request` lists one error object per problem, with `source.parameter`, `source.header` or `source.pointer`. Statuses every operation can answer are not repeated per operation: `405` for another method of a known path, `406` when `Accept` rules out the response media type, `415` for a request body of another media type, `503` `platform_unavailable` for an operation that needs a product JWT while the platform's signing keys cannot be read, and, for requests with `Idempotency-Key`, `409` `idempotency_key_in_use` while the first request runs and `422` `idempotency_key_reused` for a key used with another request."
+  },
+  "servers": [
+    {
+      "url": "https://{tenantHost}/api/mcp-gateway",
+      "variables": {
+        "tenantHost": {
+          "default": "acme.example.com"
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/fundus-manifest.json": {
+      "get": {
+        "tags": ["system"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The manifest, validated by the platform with `@funduslabs/manifest`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Manifest version 1 (ADR G-0016 §6); `@funduslabs/manifest` holds its full schema. Only the members every manifest has are listed here; optional ones (`permissions`, `schema`, `events`, `navigation`, `apiRoutes`, `oauthResources`, `slots`) follow the same ADR.",
+                  "required": [
+                    "manifestVersion",
+                    "id",
+                    "name",
+                    "version",
+                    "requiredPlatformVersion",
+                    "eventPrefix",
+                    "module"
+                  ],
+                  "properties": {
+                    "manifestVersion": {
+                      "type": "integer",
+                      "const": 1
+                    },
+                    "id": {
+                      "type": "string",
+                      "const": "mcp-gateway"
+                    },
+                    "name": {
+                      "type": "object",
+                      "description": "Localized text.",
+                      "required": ["en", "de"],
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "examples": [
+                        {
+                          "en": "MCP Gateway",
+                          "de": "MCP-Gateway"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "type": "object",
+                      "description": "Localized text.",
+                      "required": ["en", "de"],
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "version": {
+                      "type": "string",
+                      "examples": ["0.1.0"]
+                    },
+                    "requiredPlatformVersion": {
+                      "type": "string",
+                      "examples": ["^0.1"]
+                    },
+                    "eventPrefix": {
+                      "type": "string",
+                      "const": "mcp_gateway"
+                    },
+                    "module": {
+                      "type": "object",
+                      "required": ["entry"],
+                      "properties": {
+                        "entry": {
+                          "type": "string",
+                          "examples": ["/mf-manifest.json"]
+                        }
+                      }
+                    },
+                    "oauthResources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "examples": [["/mcp/{virtualServer}"]]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getManifest",
+        "summary": "The gateway's manifest",
+        "description": "The manifest of the gateway (ADR G-0016 §6), the object `manifest` of `@funduslabs/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
+        "servers": [
+          {
+            "url": "http://{serviceHost}",
+            "description": "The internal service address, where the platform reads it.",
+            "variables": {
+              "serviceHost": {
+                "default": "mcp-gateway:3000"
+              }
+            }
+          }
+        ],
+        "security": [],
+        "x-fundus-permission": "public",
+        "x-fundus-events": []
+      }
+    },
+    "/health/live": {
+      "get": {
+        "tags": ["system"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The process is live.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/health+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "pass"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getLiveness",
+        "summary": "Liveness of the process",
+        "description": "Health check (draft-inadarei-api-health-check) for liveness probes: `pass` while the process runs and answers requests. It checks no dependency, so a slow database never restarts the container. Called directly at the service address, without a credential.",
+        "servers": [
+          {
+            "url": "http://{serviceHost}",
+            "description": "The internal service address, where probes call it.",
+            "variables": {
+              "serviceHost": {
+                "default": "mcp-gateway:3000"
+              }
+            }
+          }
+        ],
+        "security": [],
+        "x-fundus-permission": "public",
+        "x-fundus-events": []
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": ["system"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Every readiness check passes.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/health+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "checks"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "pass"
+                    },
+                    "checks": {
+                      "type": "object",
+                      "description": "One entry per readiness check, by its name (`postgres:connection`).",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": ["status"],
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["pass", "fail"]
+                            },
+                            "output": {
+                              "type": "string",
+                              "description": "Why the check failed."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "At least one readiness check fails.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/health+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "checks"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "fail"
+                    },
+                    "checks": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": ["status"],
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["pass", "fail"]
+                            },
+                            "output": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getReadiness",
+        "summary": "Readiness of the service",
+        "description": "Health check (draft-inadarei-api-health-check) for readiness probes: runs every readiness check (PostgreSQL and Valkey) and reports each under `checks`. `pass` with 200 when all pass, `fail` with 503 and the failing checks' `output` otherwise. Called directly at the service address, without a credential.",
+        "servers": [
+          {
+            "url": "http://{serviceHost}",
+            "description": "The internal service address, where probes call it.",
+            "variables": {
+              "serviceHost": {
+                "default": "mcp-gateway:3000"
+              }
+            }
+          }
+        ],
+        "security": [],
+        "x-fundus-permission": "public",
+        "x-fundus-events": []
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "tags": ["me"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": ["type", "id", "attributes"],
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "callers"
+                        },
+                        "id": {
+                          "$ref": "#/components/schemas/Id"
+                        },
+                        "attributes": {
+                          "type": "object",
+                          "required": ["tenantId", "principalType", "actingClientId"],
+                          "properties": {
+                            "tenantId": {
+                              "$ref": "#/components/schemas/Id"
+                            },
+                            "principalType": {
+                              "type": "string",
+                              "enum": ["user", "service_account"]
+                            },
+                            "actingClientId": {
+                              "type": ["string", "null"],
+                              "description": "The OAuth application acting for the principal, if any."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "getMe",
+        "summary": "Get the caller",
+        "description": "The caller as the gateway sees it, from the product JWT the platform proxy forwarded: the principal (`id`, a user or a service account), its tenant and, when an application such as an MCP client acts for it, that application's id. It shows that a credential reaches the gateway through the platform, and which tenant and principal the gateway applies.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.use (checked by the platform proxy)",
+        "x-fundus-events": []
+      }
+    },
+    "/version": {
+      "get": {
+        "tags": ["system"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["name", "version", "apiVersions"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "examples": ["service-mcp-gateway"]
+                    },
+                    "version": {
+                      "type": "string",
+                      "examples": ["1.4.0"]
+                    },
+                    "apiVersions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "examples": [["v1"]]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getVersion",
+        "summary": "Name and version of the running build",
+        "description": "Name and version of the running build and the major versions of the API it serves. Called directly at the service address, without a credential.",
+        "servers": [
+          {
+            "url": "http://{serviceHost}",
+            "description": "The internal service address.",
+            "variables": {
+              "serviceHost": {
+                "default": "mcp-gateway:3000"
+              }
+            }
+          }
+        ],
+        "security": [],
+        "x-fundus-permission": "public",
+        "x-fundus-events": []
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "ETag": {
+        "schema": {
+          "type": "string"
+        },
+        "description": "Strong entity tag of the resource."
+      },
+      "NoStore": {
+        "description": "The answer is never cached.",
+        "schema": {
+          "type": "string",
+          "examples": ["no-store"]
+        }
+      }
+    },
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Strong `ETag` of the resource."
+      },
+      "PageAfter": {
+        "name": "page[after]",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Cursor from `links.next`."
+      },
+      "PageBefore": {
+        "name": "page[before]",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Cursor from `links.prev`."
+      },
+      "PageSize": {
+        "name": "page[size]",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid query parameters, headers or document (`code`: `invalid_request`).",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument"
+            }
+          }
+        }
+      },
+      "NoContent": {
+        "description": "Done."
+      },
+      "NotFound": {
+        "description": "Missing or not permitted; both are 404 (`code`: `not_found`).",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument"
+            }
+          }
+        }
+      },
+      "PreconditionFailed": {
+        "description": "`If-Match` does not match the current `ETag` (`code`: `precondition_failed`).",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument"
+            }
+          }
+        }
+      },
+      "PreconditionRequired": {
+        "description": "`If-Match` is missing (`code`: `precondition_required`).",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "No valid product JWT (`code`: `unauthenticated`): none, one that is not the platform's, expired, or for another audience. Callers at the tenant origin get the platform's 401 before the request reaches the gateway.",
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string",
+              "examples": ["Bearer"]
+            }
+          }
+        },
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["status", "code", "title"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "examples": ["404"]
+          },
+          "code": {
+            "type": "string",
+            "description": "FundusError code from @funduslabs/core.",
+            "examples": ["not_found"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "pointer": {
+                "type": "string"
+              },
+              "parameter": {
+                "type": "string"
+              },
+              "header": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "traceId": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ErrorDocument": {
+        "type": "object",
+        "required": ["errors"],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Id": {
+        "type": "string",
+        "description": "Prefixed, globally unique id (createId).",
+        "pattern": "^[a-z]{3}_[A-Za-z0-9]+$"
+      },
+      "ListLinks": {
+        "type": "object",
+        "properties": {
+          "self": {
+            "type": "string"
+          },
+          "prev": {
+            "type": ["string", "null"]
+          },
+          "next": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ResourceIdentifier": {
+        "type": "object",
+        "required": ["type", "id"],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "Timestamp": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "securitySchemes": {
+      "bearerToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "At the tenant origin: a personal access token, a service account token or an OAuth access token the platform issued for the gateway. The platform proxy authenticates it and forwards the request with a product JWT (`aud: mcp-gateway`), the only credential the service itself accepts."
+      },
+      "oauth": {
+        "type": "oauth2",
+        "description": "The platform's authorization server, through which MCP clients obtain an access token for the gateway (authorization code with PKCE).",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://acme.example.com/api/platform/v1/auth/oauth/authorize",
+            "tokenUrl": "https://acme.example.com/api/platform/v1/auth/oauth/token",
+            "refreshUrl": "https://acme.example.com/api/platform/v1/auth/oauth/token",
+            "scopes": {}
+          }
+        }
+      },
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "fundus_session",
+        "description": "At the tenant origin: the session of a person signed in to the console. The platform proxy authenticates it and forwards the request with a product JWT."
+      }
+    }
+  }
+}
