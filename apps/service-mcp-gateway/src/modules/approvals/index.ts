@@ -5,7 +5,7 @@ export { approveApprovalDocumentSchema } from "./schemas/approveApprovalDocument
 export { listApprovalsQuerySchema } from "./schemas/listApprovalsQuerySchema.ts";
 export { rejectApprovalDocumentSchema } from "./schemas/rejectApprovalDocumentSchema.ts";
 export type { ApprovalDecisionInput } from "./interfaces/ApprovalDecisionInput.ts";
-export type { ApprovalSnapshot } from "./interfaces/ApprovalSnapshot.ts";
+export type { ServerApprovalSnapshot, ToolApprovalSnapshot } from "./interfaces/ApprovalSnapshot.ts";
 export { approvalResourceOf } from "./mappers/approvalResourceOf.ts";
 export { findApproval } from "./repositories/findApproval.ts";
 export { decideApproval } from "./services/decideApproval.ts";

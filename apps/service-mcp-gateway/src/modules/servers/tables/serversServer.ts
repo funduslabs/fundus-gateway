@@ -5,7 +5,8 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 
 /**
  * A remote MCP server registered in the gateway, like its SpiceDB object
- * `mcp_gateway/server:<id>` (ADR 0001 §2). Its tools are `servers_tool`.
+ * `mcp_gateway/server:<id>` (ADR 0001 §2). Its tools are `servers_tool`, the
+ * schedule of its definition checks `servers_definition_check`.
  */
 export const serversServer = mcpGatewaySchema.table(
   "servers_server",

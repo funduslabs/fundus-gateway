@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["tools"],
     summary: "List the tools of a server",
     description:
-      "The tools of a server as its last discovery found them: each definition as the server listed it (name, title, description, input and output schema, annotations) and the name clients see. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`. Default order: by name.",
+      "The tools of a server as its last discovery or definition check found them: each definition as the server listed it (name, title, description, input and output schema, annotations), the name clients see and its pin (ADR 0013): `status` (`pending_approval`, `approved`, `changed` while a new definition waits for re-approval, `rejected`), the hash of the listed definition and of the approved one. Only an `approved` tool is served. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`. Default order: by name.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",

@@ -22,6 +22,7 @@ import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import { insertTools } from "../repositories/insertTools.ts";
+import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
 import { updateToolDefinition } from "../repositories/updateToolDefinition.ts";
 import type { serversUpdateDocumentSchema } from "../schemas/serversUpdateDocumentSchema.ts";
@@ -56,8 +57,10 @@ const URL_CHANGED = "The server's URL changed.";
  * registration), the server goes back to `pending_approval` (or
  * `discovery_pending`) whatever its status was, its approval and that of
  * its tools are withdrawn in SpiceDB (the tools' in batches), an open approval request is
- * withdrawn and a new one opened for the new snapshot (ADR 0009 §4), and
- * the stored tools follow the new list by name. Emits
+ * withdrawn and a new one opened for the new snapshot (ADR 0009 §4), the
+ * stored tools follow the new list by name and wait for the server's
+ * approval, which pins them again, and their own open requests are
+ * withdrawn (ADR 0013 §3). Emits
  * `mcp_gateway.server_updated` with the changed attributes, nothing when
  * nothing changed.
  */
@@ -127,12 +130,31 @@ export async function updateServer(
             discovery.kind === "discovered" ? discovery.tools : [],
           );
     if (snapshot !== undefined) {
+      // The new server request covers every tool; what was asked for a single tool no longer applies (ADR 0013 §3).
+      for (const tool of [...snapshot.removed, ...snapshot.kept]) {
+        await withdrawOpenApproval(transaction, {
+          subjectType: "tools",
+          subjectId: tool.id,
+          actor: { type: caller.principal.type, id: caller.principal.id },
+          reason: URL_CHANGED,
+        });
+      }
       await deleteTools(
         transaction,
         snapshot.removed.map((tool) => tool.id),
       );
-      for (const tool of snapshot.kept) await updateToolDefinition(transaction, tool);
+      for (const tool of snapshot.kept) {
+        await updateToolDefinition(transaction, { ...tool, status: "pending_approval" });
+      }
       await insertTools(transaction, snapshot.added);
+    }
+    if (discovery !== undefined) {
+      // A new URL takes the check over from any claim in flight, whose list is of the old URL (ADR 0013 §4).
+      await scheduleDefinitionCheck(transaction, {
+        serverId,
+        intervalMs: context.config.definitionChecks.interval,
+        checked: discovery.kind === "discovered",
+      });
     }
     const row = await updateServerRow(transaction, {
       serverId,

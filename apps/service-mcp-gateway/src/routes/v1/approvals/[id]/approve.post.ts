@@ -7,7 +7,7 @@ import {
   approvalsDocumentSchema,
   approveApprovalDocumentSchema,
 } from "../../../../modules/approvals/index.ts";
-import { decideServerApproval } from "../../../../modules/servers/index.ts";
+import { decideApprovalRequest } from "../../../../modules/servers/index.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["approvals"],
     summary: "Approve an approval",
     description:
-      "Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough: the server becomes `approved`, it and the tools of the request's snapshot become available, and `mcp_gateway.server_approved` is emitted. The body and its reason are optional.",
+      "Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp_gateway.server_approved` is emitted. For a tool's request (ADR 0013 §3) the tool's new definition is pinned, the tool becomes available again and `mcp_gateway.tool_approved` is emitted; the server is unchanged. The body and its reason are optional.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -41,10 +41,17 @@ defineRouteMeta({
       "401": { $ref: "#/components/responses/Unauthorized" },
       "404": { $ref: "#/components/responses/NotFound" },
       "409": { $ref: "#/components/responses/ApprovalConflict" },
+      "422": {
+        description:
+          "A tool definition to pin has an input or output schema above 256 KB or 32 levels of nesting (`code`: `tool_schema_too_large`, ADR 0002 §7.4); reject the approval instead.",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp_gateway.approve_servers (server#approve)",
-    "x-fundus-events": ["mcp_gateway.server_approved"],
+    "x-fundus-events": ["mcp_gateway.server_approved", "mcp_gateway.tool_approved"],
   },
 });
 
@@ -62,7 +69,7 @@ export default defineHandler({
       contentType: jsonApiMediaType,
       schema: approveApprovalDocumentSchema,
     });
-    return decideServerApproval(readRequestContext(event), {
+    return decideApprovalRequest(readRequestContext(event), {
       approvalId: path.id,
       outcome: "approved",
       reason: document?.meta.reason,

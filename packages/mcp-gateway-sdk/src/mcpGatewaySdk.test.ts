@@ -103,6 +103,10 @@ async function rejectionOf(promise: Promise<unknown>): Promise<FundusError> {
   throw new Error("The promise resolved.");
 }
 
+/** Pinned hashes of two tool definitions. */
+const HASH_A = "a".repeat(64);
+const HASH_B = "b".repeat(64);
+
 describe("createMcpGatewayClient with a bearer token", () => {
   it("reads the caller through the platform proxy's path with the token", async () => {
     gateway.answer(ME, () => ({ status: 200, body: CALLER_DOCUMENT }));
@@ -580,6 +584,10 @@ describe("servers", () => {
               inputSchema: { type: "object" },
               outputSchema: null,
               annotations: null,
+              status: "changed",
+              definitionHash: HASH_B,
+              approvedDefinitionHash: HASH_A,
+              approvedAt: "2026-12-02T08:30:00.000Z",
               createdAt: "2026-12-02T08:00:00.000Z",
               updatedAt: "2026-12-02T08:00:00.000Z",
             },
@@ -604,10 +612,48 @@ describe("servers", () => {
         inputSchema: { type: "object" },
         outputSchema: null,
         annotations: null,
+        status: "changed",
+        definitionHash: HASH_B,
+        approvedDefinitionHash: HASH_A,
+        approvedAt: "2026-12-02T08:30:00.000Z",
         createdAt: "2026-12-02T08:00:00.000Z",
         updatedAt: "2026-12-02T08:00:00.000Z",
       },
     ]);
+  });
+
+  it("refuses a tool whose status it does not know", async () => {
+    gateway.answer(`${SERVER}/tools`, () => ({
+      status: 200,
+      body: {
+        data: [
+          {
+            type: "tools",
+            id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            attributes: {
+              name: "search",
+              exposedName: "jira__search",
+              title: null,
+              description: null,
+              inputSchema: { type: "object" },
+              outputSchema: null,
+              annotations: null,
+              status: "paused",
+              definitionHash: HASH_A,
+              approvedDefinitionHash: null,
+              approvedAt: null,
+              createdAt: "2026-12-02T08:00:00.000Z",
+              updatedAt: "2026-12-02T08:00:00.000Z",
+            },
+          },
+        ],
+        links: { next: null, prev: null },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.tools(SERVER_ID).page());
+
+    expect(error.code).toBe("internal");
   });
 
   it("refuses a tool without its timestamps", async () => {
@@ -1015,7 +1061,15 @@ describe("approvals", () => {
       snapshot: {
         url: "https://jira.example.com/mcp",
         credentialMode: "secret_reference",
-        tools: [{ id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" }],
+        tools: [
+          {
+            id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            name: "search",
+            exposedName: "jira__search",
+            definition: { name: "search", inputSchema: { type: "object" } },
+            definitionHash: HASH_A,
+          },
+        ],
       },
       warnings: ["shared_credential"],
       decisions: [
@@ -1123,9 +1177,62 @@ describe("approvals", () => {
     expect(error.code).toBe("internal");
   });
 
+  it("reads a tool's approval with the diff of its definition", async () => {
+    const snapshot = {
+      serverId: SERVER_ID,
+      tool: { id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" },
+      change: "changed",
+      previous: { definition: { name: "search", description: "Searches." }, definitionHash: HASH_A },
+      current: { definition: { name: "search", description: "Searches more." }, definitionHash: HASH_B },
+      changedFields: ["description"],
+    };
+    gateway.answer(APPROVAL, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...APPROVAL_RESOURCE,
+          attributes: {
+            ...APPROVAL_RESOURCE.attributes,
+            subjectType: "tools",
+            requester: { type: "system", id: "fundus-mcp-gateway" },
+            snapshot,
+          },
+          relationships: { subject: { data: { type: "tools", id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv" } } },
+        },
+      },
+    }));
+
+    const approval = await serversClient().approvals.get(APPROVAL_ID);
+
+    expect(approval.subject).toEqual({ type: "tools", id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv" });
+    expect(approval.snapshot).toEqual(snapshot);
+  });
+
   it.each([
     ["a null decision", { decisions: [null] }],
+    [
+      "a tool snapshot without its new definition",
+      {
+        snapshot: {
+          serverId: SERVER_ID,
+          tool: { id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" },
+          change: "added",
+          previous: null,
+          changedFields: [],
+        },
+      },
+    ],
     ["no snapshot", { snapshot: undefined }],
+    [
+      "a server snapshot whose tool has no definition",
+      {
+        snapshot: {
+          url: "https://jira.example.com/mcp",
+          credentialMode: "none",
+          tools: [{ id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" }],
+        },
+      },
+    ],
     [
       "a snapshot without tools",
       { snapshot: { url: "https://jira.example.com/mcp", credentialMode: "none" } },

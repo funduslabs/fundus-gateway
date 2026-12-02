@@ -5,12 +5,28 @@ import { discoveryFailed } from "../discoveryFailed.ts";
 /** Most bytes of a tool's upstream name: it is a key of a unique index. */
 const MAX_NAME_BYTES = 512;
 
-/** Whether a decoded JSON value holds, in a key or a string, what `jsonb` refuses. */
-function holdsUnstorable(value: unknown): boolean {
-  if (typeof value === "string") return isUnstorableText(value);
-  if (Array.isArray(value)) return value.some(holdsUnstorable);
-  if (typeof value === "object" && value !== null) {
-    return Object.entries(value).some(([key, member]) => isUnstorableText(key) || holdsUnstorable(member));
+/** Most levels of nesting of a definition; its schemas may use 32 (ADR 0002 §7.4). */
+const MAX_DEPTH = 64;
+
+/**
+ * Whether a decoded JSON value holds what the gateway does not store or
+ * pin: in a key or a string what `jsonb` refuses, a key `__proto__` (which
+ * JavaScript readers, zod among them, drop or misread), a number without a
+ * canonical form (RFC 8785 refuses non-finite ones), or nesting deeper than
+ * `MAX_DEPTH`. Walked without recursion, so no depth overflows the stack.
+ */
+function holdsUnstorable(root: unknown): boolean {
+  const pending: { readonly value: unknown; readonly depth: number }[] = [{ value: root, depth: 0 }];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    const { value, depth } = next;
+    if (typeof value === "string" && isUnstorableText(value)) return true;
+    if (typeof value === "number" && !Number.isFinite(value)) return true;
+    if (typeof value !== "object" || value === null) continue;
+    if (depth >= MAX_DEPTH) return true;
+    for (const [key, member] of Object.entries(value)) {
+      if (key === "__proto__" || isUnstorableText(key)) return true;
+      pending.push({ value: member, depth: depth + 1 });
+    }
   }
   return false;
 }
@@ -18,9 +34,11 @@ function holdsUnstorable(value: unknown): boolean {
 /**
  * Fails with `422` `discovery_failed` (`upstream_tool_unstorable`) when a
  * discovered definition cannot be stored as it was listed: a name longer
- * than an index key may be, or a key or string with NUL or an unpaired
- * surrogate, which `jsonb` refuses. Checked before the write transaction,
- * so such a definition never reaches a failing statement.
+ * than an index key may be, a key `__proto__`, a key or string with NUL or
+ * an unpaired surrogate, which `jsonb` refuses, a number without a
+ * canonical form to hash, or nesting deeper than 64 levels (ADR 0013 §1).
+ * Checked before the write transaction, so such a definition never reaches
+ * a failing statement.
  */
 export function assertStorableTools(tools: readonly UpstreamTool[]): void {
   for (const tool of tools) {

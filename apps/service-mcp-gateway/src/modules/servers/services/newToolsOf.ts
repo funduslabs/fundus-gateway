@@ -2,6 +2,7 @@ import { createId } from "@funduslabs/core";
 import { idPrefixes } from "@funduslabs/mcp-gateway-contracts";
 import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
 import type { NewTool } from "../interfaces/NewTool.ts";
+import { definitionHashOf } from "./definitionHashOf.ts";
 import { exposedNameOf, plainExposedNameOf } from "./exposedNameOf.ts";
 
 /**
@@ -10,7 +11,7 @@ import { exposedNameOf, plainExposedNameOf } from "./exposedNameOf.ts";
  * whose plain name `<prefix>__<name>` fits and is free gets it first; the
  * others then get derived names in the order of their upstream names, so
  * the mapping does not depend on the order of the list. `taken` gains the
- * new names.
+ * new names. Each is `pending_approval` with the hash of its definition.
  */
 export function newToolsOf(
   server: { readonly id: string; readonly prefix: string },
@@ -40,5 +41,7 @@ export function newToolsOf(
     name: tool.name,
     exposedName: names.get(tool.name) as string,
     definition: tool,
+    definitionHash: definitionHashOf(tool),
+    status: "pending_approval",
   }));
 }

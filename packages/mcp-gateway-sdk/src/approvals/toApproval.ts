@@ -5,7 +5,7 @@ import type { Approval } from "../interfaces/Approval.ts";
 const STATUSES: readonly unknown[] = ["pending", "approved", "rejected", "withdrawn", "expired"];
 
 /** Subject types the client knows. */
-const SUBJECT_TYPES: readonly unknown[] = ["servers"];
+const SUBJECT_TYPES: readonly unknown[] = ["servers", "tools"];
 
 /** Whether a value is a timestamp. */
 function isTime(value: unknown): boolean {
@@ -29,20 +29,50 @@ function isDecision(value: unknown): boolean {
   );
 }
 
-/** Whether a value is the snapshot of what a request approves, with its tools. */
-function isSnapshot(value: unknown): boolean {
+/** Whether a value names a tool an approval covers. */
+function isTool(value: unknown): boolean {
   return (
     isObject(value) &&
-    typeof value.url === "string" &&
-    typeof value.credentialMode === "string" &&
-    Array.isArray(value.tools) &&
-    value.tools.every(
-      (tool) =>
-        isObject(tool) &&
-        typeof tool.id === "string" &&
-        typeof tool.name === "string" &&
-        typeof tool.exposedName === "string",
-    )
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    typeof value.exposedName === "string"
+  );
+}
+
+/** Whether a value is a tool definition with its hash. */
+function isDefinition(value: unknown): boolean {
+  return isObject(value) && isObject(value.definition) && typeof value.definitionHash === "string";
+}
+
+/**
+ * Whether a value is the snapshot of what a request approves: a server's
+ * with its tools and their definitions, or a tool's with the definitions
+ * of its diff.
+ */
+function isSnapshot(value: unknown): boolean {
+  if (!isObject(value)) return false;
+  if ("url" in value) {
+    return (
+      typeof value.url === "string" &&
+      typeof value.credentialMode === "string" &&
+      Array.isArray(value.tools) &&
+      value.tools.every(
+        (tool) =>
+          isTool(tool) &&
+          isObject(tool) &&
+          (tool.definition === null || isObject(tool.definition)) &&
+          typeof tool.definitionHash === "string",
+      )
+    );
+  }
+  return (
+    typeof value.serverId === "string" &&
+    isTool(value.tool) &&
+    (value.change === "added" || value.change === "changed") &&
+    (value.previous === null || isDefinition(value.previous)) &&
+    isDefinition(value.current) &&
+    Array.isArray(value.changedFields) &&
+    value.changedFields.every((field) => typeof field === "string")
   );
 }
 
@@ -52,7 +82,7 @@ function isActor(value: unknown): boolean {
   return (
     typeof actor === "object" &&
     actor !== null &&
-    (actor.type === "user" || actor.type === "service_account") &&
+    (actor.type === "user" || actor.type === "service_account" || actor.type === "system") &&
     typeof actor.id === "string"
   );
 }

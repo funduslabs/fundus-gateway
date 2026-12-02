@@ -60,6 +60,16 @@ Given(
 );
 
 Given(
+  "the MCP server {string} now lists the tools {string} and the tool:",
+  function (this: GatewayWorld, name: string, tools: string, definition: string) {
+    requireMcpServer(this, name).setTools([
+      ...stubToolsOf(tools),
+      { definition: JSON.parse(definition) as { name: string } },
+    ]);
+  },
+);
+
+Given(
   "{string} registered the MCP server {string} as {string}",
   async function (this: GatewayWorld, principal: string, server: string, valueName: string) {
     const owner = requirePrincipal(this, principal);

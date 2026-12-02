@@ -18,7 +18,7 @@ function objectOf(
     : null;
 }
 
-/** Turns a tool row into its `tools` resource: the listed definition's fields and the exposed name. */
+/** Turns a tool row into its `tools` resource: the listed definition's fields, the exposed name and its pin. */
 export function toolResourceOf(row: ToolRow): ToolResource {
   const { definition } = row;
   return {
@@ -32,6 +32,10 @@ export function toolResourceOf(row: ToolRow): ToolResource {
       inputSchema: objectOf(definition, "inputSchema") ?? {},
       outputSchema: objectOf(definition, "outputSchema"),
       annotations: objectOf(definition, "annotations"),
+      status: row.status as ToolResource["attributes"]["status"],
+      definitionHash: row.definitionHash,
+      approvedDefinitionHash: row.approvedDefinitionHash,
+      approvedAt: row.approvedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     },

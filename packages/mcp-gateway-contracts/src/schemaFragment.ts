@@ -23,7 +23,7 @@ definition mcp_gateway/server {
   relation tenant: tenant
   /** Exactly one: the gateway of the server's tenant. Without it the server is unavailable. */
   relation gateway: mcp_gateway/gateway
-  /** Set while the server is approved; removed when it is rejected or a definition of it changed. */
+  /** Set while the server is approved; removed when it is blocked or its URL changes. */
   relation approved: user:* | service_account:*
   /** Kill switch for the server. */
   relation blocked: user:* | service_account:*

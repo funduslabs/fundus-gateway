@@ -110,6 +110,11 @@ products:
       retry: 5s # doubled with every further attempt
       lease: 1m
       retention: 7d # delivered messages
+    definitionChecks: # tool definitions compared with their pinned hashes (ADR 0013 §4)
+      interval: 5m # between two checks of an approved or blocked server
+      poll: 10s # pause of a replica's checker when nothing was due
+      lease: 2m # a claimed check stays with its replica; above upstream.discoveryTimeout
+      batchSize: 10 # checks one replica runs side by side
     telemetry: {} # otlp and prometheus, see @funduslabs/server
     upstream: # requests to upstream MCP servers (ADR 0002 §6, §7; ADR 0005)
       allowHttp: false # http upstream URLs; https only otherwise

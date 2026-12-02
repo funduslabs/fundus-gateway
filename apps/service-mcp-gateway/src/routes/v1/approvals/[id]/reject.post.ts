@@ -7,7 +7,7 @@ import {
   approvalsDocumentSchema,
   rejectApprovalDocumentSchema,
 } from "../../../../modules/approvals/index.ts";
-import { decideServerApproval } from "../../../../modules/servers/index.ts";
+import { decideApprovalRequest } from "../../../../modules/servers/index.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["approvals"],
     summary: "Reject an approval",
     description:
-      "Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again.",
+      "Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again. For a tool's request (ADR 0013 §3) the tool becomes `rejected` and stays withheld, `mcp_gateway.tool_rejected` is emitted and the server is unchanged; a new definition of the tool asks again.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -44,7 +44,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp_gateway.approve_servers (server#approve)",
-    "x-fundus-events": ["mcp_gateway.server_rejected"],
+    "x-fundus-events": ["mcp_gateway.server_rejected", "mcp_gateway.tool_rejected"],
   },
 });
 
@@ -62,7 +62,7 @@ export default defineHandler({
       contentType: jsonApiMediaType,
       schema: rejectApprovalDocumentSchema,
     });
-    return decideServerApproval(readRequestContext(event), {
+    return decideApprovalRequest(readRequestContext(event), {
       approvalId: path.id,
       outcome: "rejected",
       reason: document?.meta.reason,

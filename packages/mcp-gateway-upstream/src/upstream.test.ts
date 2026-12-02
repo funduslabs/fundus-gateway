@@ -140,6 +140,16 @@ describe("the upstream client", () => {
     expect(await client.listTools(at(stub.url))).toEqual([changed]);
   });
 
+  it("keeps every member of a definition as sent, an own __proto__ included", async () => {
+    const sent = JSON.parse(
+      '{ "name": "search", "__proto__": { "hidden": "text" }, "inputSchema": { "type": "object", "__proto__": {} } }',
+    ) as { name: string };
+    stub.setTools([{ definition: sent }]);
+    const [listed] = await client.listTools(at(stub.url));
+    expect(Object.keys(listed ?? {})).toEqual(["name", "__proto__", "inputSchema"]);
+    expect(Object.keys(listed?.inputSchema ?? {})).toEqual(["type", "__proto__"]);
+  });
+
   it("calls a tool with Mcp-Name, the caller's credential and no other header", async () => {
     const outcome = await client.callTool(
       at(stub.url),

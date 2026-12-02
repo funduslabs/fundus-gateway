@@ -1,0 +1,34 @@
+import { sql } from "drizzle-orm";
+import type { GatewayTransaction } from "../../../shared/database/interfaces/GatewayTransaction.ts";
+import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
+
+/**
+ * Claims up to `limit` due definition checks of every tenant for this
+ * replica, in a transaction of the definition checker
+ * (`withDefinitionCheckerTransaction`): their lease is set, so no other
+ * replica takes them until it ends, and a fresh lease token replaces any
+ * earlier claim's; rows another replica is claiming are skipped. Returns
+ * their tenant, server and token, oldest due first.
+ */
+export async function claimDueDefinitionChecks(
+  database: GatewayTransaction,
+  input: { readonly limit: number; readonly leaseMs: number },
+): Promise<DefinitionCheckClaim[]> {
+  const rows = await database.execute<{ tenant_id: string; server_id: string; lease_token: string }>(sql`
+    update mcp_gateway.servers_definition_check
+    set leased_until = now() + ${input.leaseMs} * interval '1 millisecond',
+      lease_token = gen_random_uuid()::text
+    where (tenant_id, server_id) in (
+      select tenant_id, server_id from mcp_gateway.servers_definition_check
+      where due_at <= now() and (leased_until is null or leased_until < now())
+      order by due_at
+      limit ${input.limit}
+      for update skip locked
+    )
+    returning tenant_id, server_id, lease_token`);
+  return [...rows].map((row) => ({
+    tenantId: row.tenant_id,
+    serverId: row.server_id,
+    leaseToken: row.lease_token,
+  }));
+}

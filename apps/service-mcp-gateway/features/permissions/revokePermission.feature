@@ -10,6 +10,7 @@ Feature: Revoke a permission
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp_gateway.use"
     And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp_gateway.approve_servers"
     And "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
@@ -17,8 +18,7 @@ Feature: Revoke a permission
     And "alice" registered the MCP server "jira" as "server"
     And "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "tool"
-    And the relationship "mcp_gateway/server:{server}#approved@user:*" exists
-    And the relationship "mcp_gateway/tool:{tool}#approved@user:*" exists
+    And the outbox of "acme" delivered everything
     And "alice" granted the permission "permission" with:
       """
       { "data": { "type": "permissions",

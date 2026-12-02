@@ -14,7 +14,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The tool of a `tools` resource object; one without its names or input schema is a malformed answer. */
+/** Statuses of a tool's definition the client knows (ADR 0013 §2). */
+const STATUSES: readonly unknown[] = ["pending_approval", "approved", "changed", "rejected"];
+
+/** The tool of a `tools` resource object; one without its names, input schema or pin is a malformed answer. */
 export function toTool(value: unknown): Tool {
   const tool = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "tools" });
   if (
@@ -25,6 +28,10 @@ export function toTool(value: unknown): Tool {
     (tool.annotations !== null && !isObject(tool.annotations)) ||
     (tool.title !== null && typeof tool.title !== "string") ||
     (tool.description !== null && typeof tool.description !== "string") ||
+    !STATUSES.includes(tool.status) ||
+    typeof tool.definitionHash !== "string" ||
+    (tool.approvedDefinitionHash !== null && typeof tool.approvedDefinitionHash !== "string") ||
+    (tool.approvedAt !== null && !isTime(tool.approvedAt)) ||
     !isTime(tool.createdAt) ||
     !isTime(tool.updatedAt)
   ) {

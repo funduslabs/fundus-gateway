@@ -1,13 +1,14 @@
 import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
 import type { ToolRow } from "../interfaces/ToolRow.ts";
 import type { ToolSnapshotChanges } from "../interfaces/ToolSnapshotChanges.ts";
+import { definitionHashOf } from "./definitionHashOf.ts";
 import { newToolsOf } from "./newToolsOf.ts";
 
 /**
  * How the stored tools of a server follow a new discovery, matched by
  * upstream name: a tool listed again keeps its id and stored exposed name
- * (ADR 0002 §3.4) and takes the new definition, a new one is added, one no
- * longer listed is removed.
+ * (ADR 0002 §3.4) and takes the new definition with its hash, a new one is
+ * added, one no longer listed is removed.
  */
 export function toolSnapshotChangesOf(
   server: { readonly id: string; readonly prefix: string },
@@ -27,7 +28,11 @@ export function toolSnapshotChangesOf(
       discovered.filter((tool) => !byName.has(tool.name)),
       taken,
     ),
-    kept: kept.map(({ id, definition }) => ({ id, definition })),
+    kept: kept.map(({ id, definition }) => ({
+      id,
+      definition,
+      definitionHash: definitionHashOf(definition),
+    })),
     removed: stored.filter((tool) => !listed.has(tool.name)),
   };
 }

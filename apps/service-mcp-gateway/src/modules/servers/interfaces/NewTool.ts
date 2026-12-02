@@ -1,3 +1,5 @@
+import type { toolStatuses } from "../serverConstants.ts";
+
 /** A discovered tool `insertTools` writes; the tenant is the transaction's. */
 export interface NewTool {
   /** `tol_…`. */
@@ -10,4 +12,8 @@ export interface NewTool {
   readonly exposedName: string;
   /** The definition as the server listed it. */
   readonly definition: Readonly<Record<string, unknown>>;
+  /** SHA-256 of the definition's canonical form (ADR 0013 §1). */
+  readonly definitionHash: string;
+  /** `pending_approval`: a new tool is served only once a definition of it is approved. */
+  readonly status: (typeof toolStatuses)[number];
 }
