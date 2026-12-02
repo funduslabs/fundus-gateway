@@ -11,6 +11,7 @@ import {
   useApprovals,
   useCatalogVirtualServer,
   useCatalogVirtualServers,
+  useClientSetup,
   useMcpGatewayClient,
   useMe,
   useServer,
@@ -559,6 +560,23 @@ describe("catalog hooks", () => {
     },
   };
 
+  /** A `client-setups` resource object as the gateway answers it. */
+  const CLIENT_SETUP = {
+    type: "client-setups",
+    id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    attributes: {
+      name: "Support",
+      slug: "support",
+      mcpUrl: `${location.origin}/api/mcp-gateway/mcp/support`,
+      clients: Object.fromEntries(
+        ["claude", "cursor", "vscode", "generic"].map((client) => [
+          client,
+          { configPath: null, config: {}, command: null, installUrl: null },
+        ]),
+      ),
+    },
+  };
+
   /** Renders the hooks under a client whose `fetch` answers the catalog resource. */
   function catalogSetup(): {
     wrapper: (props: { children: ReactNode }) => ReactNode;
@@ -570,6 +588,7 @@ describe("catalog hooks", () => {
       transport: moduleFetch(async (request) => {
         const url = new URL(request.url);
         requests.push(url);
+        if (url.pathname.endsWith("/client-setup")) return Response.json({ data: CLIENT_SETUP });
         return url.pathname === "/api/mcp-gateway/v1/catalog/virtual-servers"
           ? Response.json({ data: [CATALOG_VIRTUAL_SERVER], links: { next: null, prev: null } })
           : Response.json({ data: CATALOG_VIRTUAL_SERVER });
@@ -610,5 +629,14 @@ describe("catalog hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toMatchObject({ slug: "support" });
+  });
+
+  it("reads the client setup of a virtual server", async () => {
+    const { wrapper } = catalogSetup();
+    const { result } = renderHook(() => useClientSetup("vsr_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.mcpUrl).toBe(`${location.origin}/api/mcp-gateway/mcp/support`);
   });
 });

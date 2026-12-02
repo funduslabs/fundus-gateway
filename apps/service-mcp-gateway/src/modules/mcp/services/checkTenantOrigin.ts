@@ -1,6 +1,6 @@
 import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
+import { forwardedOriginOf } from "../../../shared/http/forwardedOriginOf.ts";
 import { mcpError } from "../mcpError.ts";
-import { tenantOriginOf } from "./tenantOriginOf.ts";
 
 /**
  * MCP requires the server to validate `Origin` (`403` when it is present
@@ -13,7 +13,7 @@ import { tenantOriginOf } from "./tenantOriginOf.ts";
 export function checkTenantOrigin(headers: Headers): void {
   const origin = headers.get("origin");
   if (origin === null) return;
-  const tenantOrigin = tenantOriginOf(headers);
+  const tenantOrigin = forwardedOriginOf(headers);
   // The whole header must be the serialised tenant origin: no path, no second value.
   if (tenantOrigin !== undefined && origin.toLowerCase() === tenantOrigin) return;
   throw mcpError({

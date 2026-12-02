@@ -1925,6 +1925,71 @@ describe("catalog", () => {
     expect(virtualServer.tools[0]?.usable).toBe(true);
   });
 
+  /** A `client-setups` resource object as the gateway answers it at `origin`. */
+  function clientSetupResource(origin: string, clients: Record<string, unknown> = {}): unknown {
+    const mcpUrl = `${origin}/api/mcp-gateway/mcp/support`;
+    const plain = { configPath: null, config: { mcpServers: {} }, command: null, installUrl: null };
+    return {
+      type: "client-setups",
+      id: VIRTUAL_SERVER_ID,
+      attributes: {
+        name: "Support",
+        slug: "support",
+        mcpUrl,
+        clients: {
+          claude: { ...plain, command: `claude mcp add --transport http support ${mcpUrl}` },
+          cursor: {
+            ...plain,
+            installUrl: "cursor://anysphere.cursor-deeplink/mcp/install?name=support&config=e30%3D",
+          },
+          vscode: { ...plain, installUrl: "vscode:mcp/install?%7B%7D" },
+          generic: plain,
+          ...clients,
+        },
+      },
+    };
+  }
+
+  it("reads the client setup of a virtual server", async () => {
+    const origin = new URL(gateway.url).origin;
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}/client-setup`, () => ({
+      status: 200,
+      body: { data: clientSetupResource(origin) },
+    }));
+
+    const setup = await serversClient().catalog.clientSetup(VIRTUAL_SERVER_ID);
+
+    expect(setup.mcpUrl).toBe(`${origin}/api/mcp-gateway/mcp/support`);
+    expect(setup.clients.cursor.installUrl).toMatch(/^cursor:/u);
+    expect(setup.clients.claude.command).toContain("claude mcp add");
+  });
+
+  it("refuses a client setup whose MCP URL leads to another origin", async () => {
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}/client-setup`, () => ({
+      status: 200,
+      body: { data: clientSetupResource("https://other.example.com") },
+    }));
+
+    const error = await rejectionOf(serversClient().catalog.clientSetup(VIRTUAL_SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses an install link that opens another application", async () => {
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}/client-setup`, () => ({
+      status: 200,
+      body: {
+        data: clientSetupResource(new URL(gateway.url).origin, {
+          cursor: { configPath: null, config: {}, command: null, installUrl: "https://other.example.com/" },
+        }),
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().catalog.clientSetup(VIRTUAL_SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
   it("refuses a tool that is not usable without a reason", async () => {
     gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}`, () => ({
       status: 200,

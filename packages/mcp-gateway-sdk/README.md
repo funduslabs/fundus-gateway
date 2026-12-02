@@ -99,6 +99,7 @@ the same pull request (`docs/api.md` §4).
 | `virtualServers.delete(id, { ifMatch })`                                        | `DELETE /v1/virtual-servers/{id}`: deletes the virtual server; its servers and tools stay                                                                                                                                                                                              |
 | `catalog.list(input?)`, `catalog.page(input?)`                                  | `GET /v1/catalog/virtual-servers` (`mcp_gateway.use`): the virtual servers with the tools of approved servers, their descriptions in English and German, and per tool `usable`, `reason` and `connection`; `filter` `{ search?, usable? }`, `sort` `name`, `slug`                      |
 | `catalog.get(id)`                                                               | `GET /v1/catalog/virtual-servers/{id}`: one virtual server of the catalog with `mcpUrl` (its `mcpPath` at the tenant URL); `404` when it offers no tool                                                                                                                                |
+| `catalog.clientSetup(id)`                                                       | `GET /v1/catalog/virtual-servers/{id}/client-setup`: the MCP URL at the tenant origin and the configuration, command and install link of Claude, Cursor, VS Code and other clients; no secret                                                                                          |
 
 Reads take `{ signal }` to abort the request. Every attribute a caller
 decides on is checked (the caller's principal and tenant, a server's owner,
@@ -177,6 +178,7 @@ function Whoami() {
 | `useVirtualServer(id)`                                                  | One virtual server with its `etag`           |
 | `useCatalogVirtualServers(input?)`                                      | One page of the catalog                      |
 | `useCatalogVirtualServer(id)`                                           | One virtual server of the catalog            |
+| `useClientSetup(id)`                                                    | How clients connect to a virtual server      |
 | `McpGatewayClientProvider`, `useMcpGatewayClient`, `mcpGatewayQueryKey` | Client and tenant for the hooks, query keys  |
 
 Every query key starts with `["fundus-mcp-gateway", tenantId, principalId]`:

@@ -108,6 +108,81 @@ defineRouteMeta({
             required: ["data"],
             properties: { data: { $ref: "#/components/schemas/CatalogVirtualServers" } },
           },
+          ClientConfiguration: {
+            type: "object",
+            required: ["configPath", "config", "command", "installUrl"],
+            properties: {
+              configPath: {
+                type: ["string", "null"],
+                description: "Where the client reads `config` from, when it reads a file.",
+              },
+              config: {
+                type: "object",
+                additionalProperties: true,
+                description: "The client's configuration of the server, as it goes into `configPath`.",
+              },
+              command: {
+                type: ["string", "null"],
+                description: "A shell command that adds the server to the client, when the client has one.",
+              },
+              installUrl: {
+                type: ["string", "null"],
+                description:
+                  "A link that opens the client and adds the server, when the client supports one.",
+              },
+            },
+          },
+          ClientSetupsAttributes: {
+            type: "object",
+            required: ["name", "slug", "mcpUrl", "clients"],
+            properties: {
+              name: { type: "string" },
+              slug: { type: "string", pattern: "^[a-z][a-z0-9-]{0,62}$" },
+              mcpUrl: {
+                type: "string",
+                format: "uri",
+                description:
+                  "The URL MCP clients connect to: `/api/mcp-gateway/mcp/{slug}` at the tenant origin the request went to.",
+              },
+              clients: {
+                type: "object",
+                required: ["claude", "cursor", "vscode", "generic"],
+                properties: {
+                  claude: {
+                    $ref: "#/components/schemas/ClientConfiguration",
+                    description:
+                      "Claude Code (`.mcp.json`, `claude mcp add`). Claude Desktop and claude.ai add `mcpUrl` as a custom connector.",
+                  },
+                  cursor: {
+                    $ref: "#/components/schemas/ClientConfiguration",
+                    description: "Cursor (`~/.cursor/mcp.json`, install link).",
+                  },
+                  vscode: {
+                    $ref: "#/components/schemas/ClientConfiguration",
+                    description: "VS Code (`.vscode/mcp.json`, `code --add-mcp`, install link).",
+                  },
+                  generic: {
+                    $ref: "#/components/schemas/ClientConfiguration",
+                    description: "Any other MCP client that reads an `mcpServers` configuration.",
+                  },
+                },
+              },
+            },
+          },
+          ClientSetups: {
+            type: "object",
+            required: ["type", "id", "attributes"],
+            properties: {
+              type: { type: "string", const: "client-setups" },
+              id: { $ref: "#/components/schemas/Id" },
+              attributes: { $ref: "#/components/schemas/ClientSetupsAttributes" },
+            },
+          },
+          ClientSetupsDocument: {
+            type: "object",
+            required: ["data"],
+            properties: { data: { $ref: "#/components/schemas/ClientSetups" } },
+          },
           CatalogVirtualServersListDocument: {
             type: "object",
             required: ["data", "links"],

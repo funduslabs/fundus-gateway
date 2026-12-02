@@ -1,0 +1,56 @@
+import { jsonApiMediaType, readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../../../http/readRequestContext.ts";
+import {
+  catalogVirtualServerPathSchema,
+  clientSetupsDocumentSchema,
+  getClientSetup,
+} from "../../../../../modules/catalog/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getClientSetup",
+    tags: ["catalog"],
+    summary: "Get the client setup of a virtual server",
+    description:
+      "How MCP clients connect to a virtual server of the catalog: its MCP URL at the tenant origin and, for Claude, Cursor, VS Code and any other client, a configuration, a command and an install link where the client has one (ADR 0017). It holds no secret: a client finds the platform's authorization server through the `401` of the MCP URL, registers itself and signs the person in. Readable by every holder of `mcp_gateway.use` for every virtual server the catalog shows; any other is `404`.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [{ $ref: "#/components/parameters/Id" }],
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": {
+            schema: { $ref: "#/components/schemas/ClientSetupsDocument" },
+          },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "404": { $ref: "#/components/responses/NotFound" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.use (checked by the platform proxy)",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/catalog/virtual-servers/{id}/client-setup`: Get the client setup of a virtual server. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getClientSetup"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: clientSetupsDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, catalogVirtualServerPathSchema);
+    return getClientSetup(readRequestContext(event), event.req.headers, path.id);
+  },
+});

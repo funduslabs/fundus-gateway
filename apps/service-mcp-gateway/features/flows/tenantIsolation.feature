@@ -235,6 +235,8 @@ Feature: Tenants stay apart in the gateway's data
     Then the response lists 0 resources
     When "alice" calls GET "/v1/catalog/virtual-servers/{globexVirtualServer}" on "mcp-gateway"
     Then the resource of the other organization is not found
+    When "alice" calls GET "/v1/catalog/virtual-servers/{globexVirtualServer}/client-setup" on "mcp-gateway"
+    Then the resource of the other organization is not found
 
   Scenario: One tenant's virtual server is not reached through the MCP endpoint by another
     Given "erin" calls POST "/v1/gateway" on "mcp-gateway"

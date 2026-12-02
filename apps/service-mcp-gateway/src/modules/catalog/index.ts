@@ -4,3 +4,5 @@ export { catalogVirtualServersListDocumentSchema } from "./schemas/catalogVirtua
 export { listCatalogVirtualServersQuerySchema } from "./schemas/listCatalogVirtualServersQuerySchema.ts";
 export { getCatalogVirtualServer } from "./services/getCatalogVirtualServer.ts";
 export { listCatalogVirtualServers } from "./services/listCatalogVirtualServers.ts";
+export { clientSetupsDocumentSchema } from "./schemas/clientSetupsDocumentSchema.ts";
+export { getClientSetup } from "./services/getClientSetup.ts";

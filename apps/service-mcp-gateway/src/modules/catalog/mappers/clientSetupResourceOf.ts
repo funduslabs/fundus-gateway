@@ -1,0 +1,54 @@
+import type { VirtualServerRow } from "../../virtual_servers/index.ts";
+import type { ClientSetupResource } from "../interfaces/ClientSetupResource.ts";
+
+/**
+ * The `client-setups` resource of a virtual server at `mcpUrl`: the
+ * configuration Claude, Cursor, VS Code and any other MCP client need to
+ * connect, each with its config file, command and install link where the
+ * client has one (ADR 0017 §1). The virtual server's slug names the
+ * server in every client. Nothing in it is secret: clients find the
+ * platform's authorization server through the `401` of the MCP URL.
+ */
+export function clientSetupResourceOf(row: VirtualServerRow, mcpUrl: string): ClientSetupResource {
+  const name = row.slug;
+  const http = { type: "http", url: mcpUrl };
+  return {
+    type: "client-setups",
+    id: row.id,
+    attributes: {
+      name: row.name,
+      slug: row.slug,
+      mcpUrl,
+      clients: {
+        // Claude Code; Claude Desktop and claude.ai add the URL as a custom connector and have no install link.
+        claude: {
+          configPath: ".mcp.json",
+          config: { mcpServers: { [name]: http } },
+          command: `claude mcp add --transport http ${name} ${mcpUrl}`,
+          installUrl: null,
+        },
+        cursor: {
+          configPath: "~/.cursor/mcp.json",
+          config: { mcpServers: { [name]: { url: mcpUrl } } },
+          command: null,
+          installUrl: `cursor://anysphere.cursor-deeplink/mcp/install?${new URLSearchParams({
+            name,
+            config: Buffer.from(JSON.stringify({ url: mcpUrl })).toString("base64"),
+          })}`,
+        },
+        vscode: {
+          configPath: ".vscode/mcp.json",
+          config: { servers: { [name]: http } },
+          command: `code --add-mcp '${JSON.stringify({ name, ...http })}'`,
+          installUrl: `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name, ...http }))}`,
+        },
+        generic: {
+          configPath: null,
+          config: { mcpServers: { [name]: http } },
+          command: null,
+          installUrl: null,
+        },
+      },
+    },
+  };
+}

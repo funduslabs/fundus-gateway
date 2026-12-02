@@ -9,9 +9,11 @@ import { requirePrincipal } from "../requirePrincipal.ts";
  * `"alice" calls … on "mcp-gateway"` of `@funduslabs/testing`, with headers
  * of its own (the proxy forwards them), records it for the API coverage
  * gate unless the fake platform answered itself, and returns the exchange.
+ * `{tenantOrigin}` is the origin the request reaches the fake platform at.
  */
 export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInput): Promise<HttpExchange> {
   const { fakePlatform } = world;
+  world.values.set("tenantOrigin", new URL(fakePlatform.url).origin);
   const principal = requirePrincipal(world, input.name);
   const path = interpolate(input.path, world.values);
   const body = input.body === undefined ? undefined : interpolate(input.body, world.values);

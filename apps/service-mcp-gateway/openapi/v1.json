@@ -914,6 +914,62 @@
         "x-fundus-events": []
       }
     },
+    "/v1/catalog/virtual-servers/{id}/client-setup": {
+      "get": {
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSetupsDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getClientSetup",
+        "summary": "Get the client setup of a virtual server",
+        "description": "How MCP clients connect to a virtual server of the catalog: its MCP URL at the tenant origin and, for Claude, Cursor, VS Code and any other client, a configuration, a command and an install link where the client has one (ADR 0017). It holds no secret: a client finds the platform's authorization server through the `401` of the MCP URL, registers itself and signs the person in. Readable by every holder of `mcp_gateway.use` for every virtual server the catalog shows; any other is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.use (checked by the platform proxy)",
+        "x-fundus-events": []
+      }
+    },
     "/v1/gateway": {
       "post": {
         "tags": ["gateway"],
@@ -3376,6 +3432,94 @@
           },
           "links": {
             "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
+      "ClientConfiguration": {
+        "type": "object",
+        "required": ["configPath", "config", "command", "installUrl"],
+        "properties": {
+          "configPath": {
+            "type": ["string", "null"],
+            "description": "Where the client reads `config` from, when it reads a file."
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The client's configuration of the server, as it goes into `configPath`."
+          },
+          "command": {
+            "type": ["string", "null"],
+            "description": "A shell command that adds the server to the client, when the client has one."
+          },
+          "installUrl": {
+            "type": ["string", "null"],
+            "description": "A link that opens the client and adds the server, when the client supports one."
+          }
+        }
+      },
+      "ClientSetups": {
+        "type": "object",
+        "required": ["type", "id", "attributes"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "client-setups"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/ClientSetupsAttributes"
+          }
+        }
+      },
+      "ClientSetupsAttributes": {
+        "type": "object",
+        "required": ["name", "slug", "mcpUrl", "clients"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "mcpUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "The URL MCP clients connect to: `/api/mcp-gateway/mcp/{slug}` at the tenant origin the request went to."
+          },
+          "clients": {
+            "type": "object",
+            "required": ["claude", "cursor", "vscode", "generic"],
+            "properties": {
+              "claude": {
+                "$ref": "#/components/schemas/ClientConfiguration",
+                "description": "Claude Code (`.mcp.json`, `claude mcp add`). Claude Desktop and claude.ai add `mcpUrl` as a custom connector."
+              },
+              "cursor": {
+                "$ref": "#/components/schemas/ClientConfiguration",
+                "description": "Cursor (`~/.cursor/mcp.json`, install link)."
+              },
+              "vscode": {
+                "$ref": "#/components/schemas/ClientConfiguration",
+                "description": "VS Code (`.vscode/mcp.json`, `code --add-mcp`, install link)."
+              },
+              "generic": {
+                "$ref": "#/components/schemas/ClientConfiguration",
+                "description": "Any other MCP client that reads an `mcpServers` configuration."
+              }
+            }
+          }
+        }
+      },
+      "ClientSetupsDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ClientSetups"
           }
         }
       },
