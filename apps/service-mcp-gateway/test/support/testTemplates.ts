@@ -17,8 +17,9 @@ const stubUrl = {
  * The catalog templates of the test runs, written as files into the
  * configuration's `templates.files` (ADR 0010 §3): templates for the stub
  * MCP server on loopback, whose port is their URL variable. `stub-rovo` is
- * the shipped `atlassian-rovo` with only its id, vendor and URL changed, so
- * the features check the vendor template's OAuth setup and tool names.
+ * the shipped `atlassian-rovo` with only its id, vendor, name and URL
+ * changed, so the features check its credential mode (the `401` that
+ * leads to `connect_account`) and that its tool names resolve.
  */
 export const testTemplates: readonly Record<string, unknown>[] = [
   {

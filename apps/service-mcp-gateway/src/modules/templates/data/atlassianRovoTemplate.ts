@@ -16,11 +16,15 @@
  *   metadata has a `registration_endpoint` (dynamic client registration)
  *   and `client_id_metadata_document_supported: true`.
  *
- * The default tool list holds the primary tools plus `discover` and
- * `executeRead`/`executeWrite`/`executeDestructive`, which run any tool the
- * token's scopes allow. The scopes are therefore the outer bound: only the
- * Jira and Confluence read, search and write scopes, never `delete:` or
- * `manage:`, and `executeDestructive` is recommended to nobody.
+ * The default tool list holds the primary tools plus `discover` and the
+ * dispatchers `executeRead`/`executeWrite`/`executeDestructive`, which run
+ * further tools of their risk tier that the gateway sees, pins and audits
+ * as one tool. The recommendations therefore name only the primary tools;
+ * an administrator grants a dispatcher explicitly, if at all. The scopes
+ * are the outer bound of the token: only the Jira and Confluence read,
+ * search and write scopes, never `delete:` or `manage:`. They hold for the
+ * whole template, so a person granted only the read tools still consents
+ * to the write scopes; narrower consent per audience is for FUN-82.
  */
 export const atlassianRovoTemplate = {
   id: "atlassian-rovo",
@@ -62,8 +66,6 @@ export const atlassianRovoTemplate = {
         "searchJiraIssuesUsingJql",
         "getConfluenceContent",
         "searchConfluence",
-        "discover",
-        "executeRead",
       ],
       description: {
         en: "Find and read Jira work items and Confluence pages.",
@@ -80,7 +82,6 @@ export const atlassianRovoTemplate = {
         "addOrEditJiraIssueComment",
         "createConfluenceContent",
         "updateConfluenceContent",
-        "executeWrite",
       ],
       description: {
         en: "Create and change Jira work items and Confluence pages, and comment on them.",
@@ -111,14 +112,6 @@ export const atlassianRovoTemplate = {
       de: "Liest eine Confluence-Seite oder anderen Inhalt.",
     },
     searchConfluence: { en: "Finds Confluence content.", de: "Findet Confluence-Inhalte." },
-    discover: {
-      en: "Finds further Jira and Confluence tools that the other tools run.",
-      de: "Findet weitere Jira- und Confluence-Tools, die die anderen Tools ausführen.",
-    },
-    executeRead: {
-      en: "Runs a further reading Jira or Confluence tool.",
-      de: "Führt ein weiteres lesendes Jira- oder Confluence-Tool aus.",
-    },
     createJiraIssue: { en: "Creates a Jira work item.", de: "Legt einen Jira-Vorgang an." },
     editJiraIssue: { en: "Changes a Jira work item.", de: "Ändert einen Jira-Vorgang." },
     transitionJiraIssue: {
@@ -137,13 +130,21 @@ export const atlassianRovoTemplate = {
       en: "Changes a Confluence page or other content.",
       de: "Ändert eine Confluence-Seite oder anderen Inhalt.",
     },
+    discover: {
+      en: "Finds further Jira and Confluence tools that the dispatchers run.",
+      de: "Findet weitere Jira- und Confluence-Tools, die die Dispatcher ausführen.",
+    },
+    executeRead: {
+      en: "Dispatcher: runs any further reading tool the connected account's scopes allow.",
+      de: "Dispatcher: führt jedes weitere lesende Tool aus, das die Scopes des verbundenen Kontos erlauben.",
+    },
     executeWrite: {
-      en: "Runs a further changing Jira or Confluence tool.",
-      de: "Führt ein weiteres änderndes Jira- oder Confluence-Tool aus.",
+      en: "Dispatcher: runs any further changing tool the connected account's scopes allow.",
+      de: "Dispatcher: führt jedes weitere ändernde Tool aus, das die Scopes des verbundenen Kontos erlauben.",
     },
     executeDestructive: {
-      en: "Runs a further deleting tool; not usable with the template's scopes.",
-      de: "Führt ein weiteres löschendes Tool aus; mit den Scopes der Vorlage nicht nutzbar.",
+      en: "Dispatcher: runs further tools of the destructive risk tier, such as deleting.",
+      de: "Dispatcher: führt weitere Tools der destruktiven Risikostufe aus, etwa zum Löschen.",
     },
   },
 };

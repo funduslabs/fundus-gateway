@@ -27,7 +27,9 @@ Feature: The catalog template of Jira and Confluence (Atlassian Rovo MCP Server)
     And the response value "/data/attributes/oauth/scopes" is '["offline_access","read:me","read:jira:agent-interface","search:jira:agent-interface","write:jira:agent-interface","read:confluence:agent-interface","search:confluence:agent-interface","write:confluence:agent-interface"]'
     And the response value "/data/attributes/suggestedPrefix" is "atlassian"
     And the response value "/data/attributes/recommendedPermissions/0/audience" is "everyone"
+    And the response value "/data/attributes/recommendedPermissions/0/tools" is '["atlassianUserInfo","getAccessibleAtlassianResources","getJiraIssue","listJiraIssueComments","searchJiraIssuesUsingJql","getConfluenceContent","searchConfluence"]'
     And the response value "/data/attributes/recommendedPermissions/1/audience" is "selected_teams"
+    And the response value "/data/attributes/recommendedPermissions/1/tools" is '["createJiraIssue","editJiraIssue","transitionJiraIssue","addOrEditJiraIssueComment","createConfluenceContent","updateConfluenceContent"]'
     And the response value "/data/attributes/description/de" matches "^Jira-Vorgänge und Confluence-Seiten"
 
   Scenario: Registered before anyone connected, the server waits for the registering person's account
@@ -48,7 +50,7 @@ Feature: The catalog template of Jira and Confluence (Atlassian Rovo MCP Server)
     And the response value "/data/attributes/discoveryNextStep" is "connect_account"
     And the response value "/data/attributes/template/id" is "stub-rovo"
 
-  Scenario: The recommendations match the vendor's tool list and keep reading and writing apart
+  Scenario: The recommendations match the vendor's tool list and leave the dispatchers out
     Given "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "atlassian" with the tools "atlassianUserInfo, getAccessibleAtlassianResources, discover, executeRead, executeWrite, executeDestructive, getJiraIssue, listJiraIssueComments, createJiraIssue, editJiraIssue, transitionJiraIssue, addOrEditJiraIssueComment, searchJiraIssuesUsingJql, getConfluenceContent, createConfluenceContent, updateConfluenceContent, searchConfluence, search, getTeamworkGraphContext, getTeamworkGraphObject, addTeamworkGraphContext"
     And "alice" registered the MCP server "atlassian" from the template "stub-rovo" as "server"
@@ -58,8 +60,7 @@ Feature: The catalog template of Jira and Confluence (Atlassian Rovo MCP Server)
     And the response lists the resources "{server}.read, {server}.write" in this order
     And the response value "/data/0/attributes/missingTools" is '[]'
     And the response value "/data/0/attributes/tools/2/exposedName" is "atlassian__getJiraIssue"
-    And the response value "/data/0/attributes/tools/8/name" is "executeRead"
     And the response value "/data/1/attributes/missingTools" is '[]'
     And the response value "/data/1/attributes/tools/0/name" is "createJiraIssue"
-    And the response value "/data/1/attributes/tools/6/name" is "executeWrite"
+    And the response value "/data/1/attributes/tools/5/name" is "updateConfluenceContent"
     And the response value "/data/1/attributes/description/de" is "Jira-Vorgänge und Confluence-Seiten anlegen, ändern und kommentieren."
