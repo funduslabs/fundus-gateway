@@ -1,4 +1,5 @@
-import { createUpstreamClient, createUpstreamGuard } from "@funduslabs/mcp-gateway-upstream";
+import { createUpstreamClient } from "@funduslabs/mcp-gateway-upstream";
+import { createProtectedAddressGuard } from "@funduslabs/server";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { protectedHostsOf } from "./protectedHostsOf.ts";
 
@@ -12,9 +13,10 @@ export function createUpstream(
   input: Pick<ApplicationContext, "config" | "logger" | "build">,
 ): Pick<ApplicationContext, "upstream" | "upstreamGuard"> {
   const { upstream } = input.config;
-  const upstreamGuard = createUpstreamGuard({
+  const upstreamGuard = createProtectedAddressGuard({
     protectedHosts: protectedHostsOf(input.config),
     allowLoopback: upstream.allowLoopback,
+    nat64Prefixes: upstream.nat64Prefixes,
     refreshIntervalMs: upstream.addressRefresh,
     onResolveFailed: (host, error) => {
       input.logger.warn("protected host not resolved", {
@@ -29,7 +31,7 @@ export function createUpstream(
   return {
     upstreamGuard,
     upstream: createUpstreamClient({
-      guard: () => upstreamGuard.current(),
+      guard: (signal) => upstreamGuard.current(signal),
       allowHttp: upstream.allowHttp,
       clientInfo: { name: "fundus-mcp-gateway", version: input.build.version },
       defaults: { timeoutMs: upstream.timeout, maxResponseBytes: upstream.responseSizeLimit },

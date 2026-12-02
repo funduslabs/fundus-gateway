@@ -17,11 +17,13 @@ import { protocolVersion } from "./protocolVersion.ts";
 import { listToolsResultSchema } from "./schemas/listToolsResultSchema.ts";
 import { upstreamError } from "./upstreamError.ts";
 
-/** Checked agents of one guard. */
-interface Agents {
+/** The longest delay a Node.js timer holds. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
+/** Checked agents of one guard, per connection scope. */
+interface Pools {
   readonly guard: AddressGuard;
-  readonly http: Agent;
-  readonly https: Agent;
+  readonly byScope: Map<string, { readonly http: Agent; readonly https: Agent }>;
 }
 
 /**
@@ -29,21 +31,28 @@ interface Agents {
  * Streamable HTTP to remote servers (ADR 0002 §6, §7). Every request is
  * built from its input, never copied from a client's request; every
  * connection is checked by the current address guard on the exact address
- * dialled, and pooled connections are dropped when the guard changes.
+ * dialled. Pooled connections are kept per connection scope (a tenant never
+ * reuses another's connection) and dropped when the guard changes.
  */
 export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient {
   const maxPages = input.maxPages ?? 100;
-  let agents: Agents | undefined;
+  for (const limits of [input.defaults, input.maxima]) assertLimits(limits);
+  let pools: Pools | undefined;
 
-  const agentsOf = (guard: AddressGuard): Agents => {
-    if (agents?.guard === guard) return agents;
-    if (agents !== undefined) retire(agents);
-    agents = {
-      guard,
-      http: guard.createAgent({ protocol: "http:", keepAlive: true }),
-      https: guard.createAgent({ protocol: "https:", keepAlive: true }),
-    };
-    return agents;
+  const agentOf = (guard: AddressGuard, scope: string, protocol: string): Agent => {
+    if (pools?.guard !== guard) {
+      if (pools !== undefined) retire(pools);
+      pools = { guard, byScope: new Map() };
+    }
+    let agents = pools.byScope.get(scope);
+    if (agents === undefined) {
+      agents = {
+        http: guard.createAgent({ protocol: "http:", keepAlive: true }),
+        https: guard.createAgent({ protocol: "https:", keepAlive: true }),
+      };
+      pools.byScope.set(scope, agents);
+    }
+    return protocol === "https:" ? agents.https : agents.http;
   };
 
   const limitsOf = (server: UpstreamServer): UpstreamLimits => ({
@@ -67,6 +76,7 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
     params: Record<string, unknown>,
     options: UpstreamRequestOptions,
     call?: ToolCall,
+    budget?: { readonly remaining: number; readonly usage: { bytes: number } },
   ): Promise<UpstreamOutcome> => {
     const url = checkUpstreamUrl(server.url, input.allowHttp === true);
     const headers = buildUpstreamHeaders({
@@ -76,16 +86,18 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
       ...(options.headers === undefined ? {} : { credentialHeaders: options.headers }),
       ...(options.trace === undefined ? {} : { trace: options.trace }),
     });
-    const guard = await input.guard();
-    const current = agentsOf(guard);
     return await exchangeJsonRpc({
       url,
-      guard,
-      agentOf: (protocol) => (protocol === "https:" ? current.https : current.http),
+      connectionOf: async (protocol, signal) => {
+        const guard = await input.guard(signal);
+        return { guard, agent: agentOf(guard, server.connectionScope, protocol) };
+      },
       headers,
       message: { id: randomUUID(), method, params },
       limits: limitsOf(server),
+      ...(budget === undefined ? {} : { budgetBytes: budget.remaining, usage: budget.usage }),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
+      ...(call?.progressToken === undefined ? {} : { progressToken: call.progressToken }),
       ...(call?.onProgress === undefined ? {} : { onProgress: call.onProgress }),
     });
   };
@@ -96,17 +108,22 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
       const names = new Set<string>();
       const cursors = new Set<string>();
       let cursor: string | undefined;
+      // Every page counts against one response size limit, so a long list cannot exhaust memory page by page.
+      const usage = { bytes: 0 };
+      const limit = limitsOf(server).maxResponseBytes;
       for (let page = 0; page < maxPages; page += 1) {
         const outcome = await exchange(
           server,
           "tools/list",
           { ...(cursor === undefined ? {} : { cursor }), _meta: meta() },
           options,
+          undefined,
+          { remaining: limit - usage.bytes, usage },
         );
         if (outcome.error !== undefined) {
+          // The upstream message is not kept: it may repeat a rejected credential.
           throw upstreamError("upstream_rpc_error", "The upstream server refused to list its tools.", {
             code: outcome.error.code,
-            message: outcome.error.message,
           });
         }
         const result = listToolsResultSchema.safeParse(outcome.result);
@@ -147,20 +164,32 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
     },
 
     close() {
-      if (agents !== undefined) {
-        agents.http.destroy();
-        agents.https.destroy();
-        agents = undefined;
+      for (const { http, https } of pools?.byScope.values() ?? []) {
+        http.destroy();
+        https.destroy();
       }
+      pools = undefined;
     },
   };
 }
 
 /** Stops pooling on a guard's agents: idle sockets close now, busy ones when their request ends. */
-function retire(old: Agents): void {
-  for (const agent of [old.http, old.https]) {
-    agent.on("free", (socket: Socket) => socket.destroy());
-    for (const sockets of Object.values(agent.freeSockets))
-      for (const socket of sockets ?? []) socket.destroy();
+function retire(old: Pools): void {
+  for (const { http, https } of old.byScope.values()) {
+    for (const agent of [http, https]) {
+      agent.on("free", (socket: Socket) => socket.destroy());
+      for (const sockets of Object.values(agent.freeSockets))
+        for (const socket of sockets ?? []) socket.destroy();
+    }
+  }
+}
+
+/** Fails on limits that are not positive or that a timer cannot hold. */
+function assertLimits(limits: UpstreamLimits): void {
+  if (!(Number.isInteger(limits.timeoutMs) && limits.timeoutMs > 0 && limits.timeoutMs <= MAX_TIMER_MS)) {
+    throw new RangeError(`timeoutMs must be an integer between 1 and ${MAX_TIMER_MS}.`);
+  }
+  if (!(Number.isInteger(limits.maxResponseBytes) && limits.maxResponseBytes > 0)) {
+    throw new RangeError("maxResponseBytes must be a positive integer.");
   }
 }

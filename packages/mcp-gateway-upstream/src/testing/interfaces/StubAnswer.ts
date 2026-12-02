@@ -14,6 +14,13 @@ export interface StubAnswer {
   readonly padBytes?: number;
   /** Compress the answer with gzip. */
   readonly gzip?: boolean;
+  /**
+   * Raw chunks of the event stream, written as they are with a short pause
+   * between them, instead of the generated stream; `{id}` in a string
+   * stands for the request's JSON-RPC id. Bytes allow splitting a character.
+   * For tests of the stream's framing.
+   */
+  readonly frames?: readonly (string | Uint8Array)[];
   /** Answer with this HTTP status and a plain-text body instead. */
   readonly status?: number;
 }

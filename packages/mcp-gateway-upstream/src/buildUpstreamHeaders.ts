@@ -37,8 +37,12 @@ export function buildUpstreamHeaders(input: UpstreamHeadersInput): Record<string
     }
     headers[key] = value;
   }
+  const paramNames = new Set<string>();
   for (const name of Object.keys(input.paramHeaders ?? {})) {
     if (!TOKEN.test(name)) throw new TypeError(`Mcp-Param-${name} is no valid header name.`);
+    // Header names ignore case, so `Region` and `region` would silently overwrite each other.
+    if (paramNames.has(name.toLowerCase())) throw new TypeError(`Mcp-Param-${name} is given twice.`);
+    paramNames.add(name.toLowerCase());
   }
   Object.assign(headers, {
     "content-type": "application/json",

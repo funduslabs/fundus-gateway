@@ -42,7 +42,12 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     }
     if (request.method !== "POST" || path !== MCP_PATH) return json(response, 404, { error: "not_found" });
     const body = await readJson(request);
-    requests.push({ path, headers: { ...request.headers }, body });
+    requests.push({
+      path,
+      headers: { ...request.headers },
+      body,
+      remotePort: request.socket.remotePort ?? 0,
+    });
     if (redirect !== undefined && redirect.count > 0) {
       redirect.count -= 1;
       response.writeHead(redirect.status, { location: redirect.location }).end();
@@ -60,6 +65,7 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     const id = body["id"] ?? null;
     const method = body["method"];
     const params = (body["params"] ?? {}) as Record<string, unknown>;
+    const meta = (params["_meta"] ?? {}) as Record<string, unknown>;
     if (request.headers["mcp-protocol-version"] !== protocolVersion) {
       return json(
         response,
@@ -67,22 +73,28 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
         rpcError(id, -32602, `Unsupported protocol version; supported: ${protocolVersion}.`),
       );
     }
-    if (request.headers["mcp-method"] !== method)
+    if (
+      meta["io.modelcontextprotocol/protocolVersion"] !== protocolVersion ||
+      request.headers["mcp-method"] !== method
+    ) {
       return json(response, 400, rpcError(id, -32020, "Header mismatch."));
+    }
     if (method === "tools/list") return listTools(response, id, params);
     if (method === "tools/call") {
+      if (decodeHeaderValue(request.headers["mcp-name"]) !== params["name"]) {
+        return json(response, 400, rpcError(id, -32020, "Header mismatch."));
+      }
       const tool = tools.find((entry) => entry.definition.name === params["name"]);
       if (tool === undefined)
         return json(response, 200, rpcError(id, -32602, `Unknown tool: ${String(params["name"])}`));
-      if (request.headers["mcp-name"] !== tool.definition.name) {
-        return json(response, 400, rpcError(id, -32020, "Header mismatch."));
-      }
       return await answer(response, id, params, tool.answer ?? {});
     }
     return json(response, 404, rpcError(id, -32601, "Method not found."));
   };
 
   const listTools = (response: ServerResponse, id: unknown, params: Record<string, unknown>): void => {
+    if (input.listError !== undefined)
+      return json(response, 200, rpcError(id, input.listError.code, input.listError.message));
     const start = typeof params["cursor"] === "string" ? Number(params["cursor"]) : 0;
     const size = input.pageSize ?? Math.max(tools.length, 1);
     const page = tools.slice(start, start + size).map((tool) => tool.definition);
@@ -127,12 +139,20 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
                 ? result
                 : { ...result, _meta: { padding: "x".repeat(how.padBytes) } },
           };
-    if (how.stream !== true) {
+    if (how.stream !== true && how.frames === undefined) {
       if (how.delayMs !== undefined) await delay(how.delayMs);
       return send(response, 200, "application/json", JSON.stringify(message), how.gzip === true);
     }
     response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     response.flushHeaders();
+    if (how.frames !== undefined) {
+      for (const frame of how.frames) {
+        response.write(typeof frame === "string" ? frame.replaceAll("{id}", JSON.stringify(id)) : frame);
+        await delay(5);
+      }
+      response.end();
+      return;
+    }
     const meta = (params["_meta"] ?? {}) as Record<string, unknown>;
     for (let step = 1; step <= (how.progress ?? 0); step += 1) {
       const progress = { progressToken: meta["progressToken"] ?? null, progress: step, total: how.progress };
@@ -188,6 +208,13 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
   } catch {
     return {};
   }
+}
+
+/** A header value as the transport encodes it: as it is, or Base64 of UTF-8 as `=?base64?…?=`. */
+function decodeHeaderValue(value: string | string[] | undefined): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const encoded = /^=\?base64\?([A-Za-z0-9+/=]*)\?=$/u.exec(value)?.[1];
+  return encoded === undefined ? value : Buffer.from(encoded, "base64").toString("utf8");
 }
 
 /** A JSON-RPC error response. */

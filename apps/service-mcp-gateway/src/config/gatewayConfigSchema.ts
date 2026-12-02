@@ -2,6 +2,15 @@ import { durationSchema } from "@funduslabs/config";
 import { telemetryConfigSchema } from "@funduslabs/server";
 import { z } from "zod";
 
+/** A duration a Node.js timer can hold: at least 1 ms and at most about 24.8 days. */
+const timerDurationSchema = durationSchema.pipe(
+  z
+    .number()
+    .int()
+    .min(1, "Must be at least 1ms.")
+    .max(2 ** 31 - 1, "Must be at most 24d."),
+);
+
 /**
  * zod schema of the gateway's own section, `products.mcp-gateway` of
  * `fundus.config.yaml` (ADR G-0011 §3). The connections to the platform,
@@ -76,9 +85,9 @@ export const gatewayConfigSchema = z.object({
        */
       allowLoopback: z.boolean().default(false),
       /** Timeout of one upstream request, until its answer is complete. */
-      timeout: durationSchema.prefault("60s"),
+      timeout: timerDurationSchema.prefault("60s"),
       /** The longest timeout a server may be given. */
-      maxTimeout: durationSchema.prefault("60s"),
+      maxTimeout: timerDurationSchema.prefault("60s"),
       /** Most bytes of one upstream answer, received and decoded. */
       responseSizeLimit: z
         .int()
@@ -96,7 +105,15 @@ export const gatewayConfigSchema = z.object({
        */
       protectedHosts: z.array(z.string().min(1)).default([]),
       /** How often the protected hosts are resolved again. */
-      addressRefresh: durationSchema.prefault("1m"),
+      addressRefresh: timerDurationSchema.prefault("1m"),
+      /**
+       * Network-specific NAT64 prefixes of the installation as `/96`
+       * networks; an address in one is checked as the IPv4 address it
+       * carries, like the well-known prefix `64:ff9b::/96`.
+       */
+      nat64Prefixes: z
+        .array(z.string().regex(/^[0-9a-fA-F:]+\/96$/u, "Must be an IPv6 /96 prefix."))
+        .default([]),
     })
     .prefault({})
     .refine((upstream) => upstream.timeout <= upstream.maxTimeout, {

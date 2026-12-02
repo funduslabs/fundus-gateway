@@ -37,32 +37,44 @@ Three questions were left open:
    `@funduslabs/mcp-gateway-upstream/testing`, so the package's tests and the
    service's features (which never import `src/`) use the same stub instead
    of two copies.
-3. **The address check and the checked connection live in
-   `@funduslabs/server`** (`createAddressGuard`, `alwaysForbiddenNetworks`,
-   `resolveHostAddresses`), not in `events-server` and not in the gateway.
-   Always refused: link-local with the cloud metadata endpoints, loopback,
-   `0.0.0.0/8` and `::`; IPv4 written as IPv6 (mapped, NAT64,
-   IPv4-compatible) counts as IPv4. The gateway adds the addresses of its
-   database, Valkey, the platform where it reaches its API
-   (`platform.url`, else `platform.baseUrl`) and `upstream.protectedHosts`.
+3. **The address check, the checked connection and its refresh live in
+   `@funduslabs/server`** (`createAddressGuard`, `createProtectedAddressGuard`,
+   `alwaysForbiddenNetworks`, `resolveHostAddresses`), not in `events-server`
+   and not in the gateway. Always refused: link-local with the cloud
+   metadata endpoints, loopback, `0.0.0.0/8` and `::`; IPv4 written as IPv6
+   (mapped, IPv4-compatible, the NAT64 well-known prefix and the
+   installation's `upstream.nat64Prefixes`) counts as IPv4. The gateway
+   adds the addresses of its database (the hosts the driver connects to,
+   `host` parameters and `PGHOST` included), Valkey, the platform where it
+   reaches its API (`platform.url`, else `platform.baseUrl`) and
+   `upstream.protectedHosts`.
 4. **Protected hosts are resolved at start and every `addressRefresh`**
-   (1 minute). A host that fails to resolve keeps its last known addresses;
+   (1 minute), one resolution at a time; requests use the last complete
+   snapshot. A host that fails to resolve keeps its last known addresses;
    until every protected host has been resolved once, upstream requests fail
-   with `upstream_guard_unavailable` instead of going out unchecked. A
-   change creates a new guard, and the client drops its pooled connections.
-5. **No cache for `tools/list`.** ADR 0002 §4 wins over the ticket: the
-   client always fetches every page afresh. The page cache of
+   with `upstream_guard_unavailable` instead of going out unchecked, and the
+   wait counts against the request's timeout. The guard is asked again
+   before every redirect hop. A change creates a new guard, and the client
+   drops its pooled connections.
+5. **Connections are pooled per connection scope** (the tenant): a
+   connection is never reused for another tenant's request, so a
+   connection-affine proxy in front of an upstream server cannot carry one
+   tenant's state into another's.
+6. **No cache for `tools/list`.** ADR 0002 §4 wins over the ticket: the
+   client always fetches every page afresh, and all pages of one list
+   count against one response size limit. The page cache of
    `resources/list` (ADR 0002 §4.6) comes with the resources work.
-6. **Configuration**, `products.mcp-gateway.upstream`: `allowHttp` and
+7. **Configuration**, `products.mcp-gateway.upstream`: `allowHttp` and
    `allowLoopback` (both off), `timeout` 60 s and `responseSizeLimit` 10 MB,
    whose maxima `maxTimeout` and `maxResponseSizeLimit` default to the same
    values, so a server can only be given more when the operator allows it.
    `allowLoopback` exists for development and tests, where every party runs
    on one host; it also allows the gateway's own infrastructure on loopback.
-7. **Failures are `FundusError`s with `upstream_*` codes**; the MCP endpoint
+8. **Failures are `FundusError`s with `upstream_*` codes**; the MCP endpoint
    maps them to JSON-RPC codes (`-32005`, `-32006`, ADR 0002 §9). A `tools/list`
    of more than 100 pages, a repeated cursor or a tool listed twice is a
-   protocol error.
+   protocol error. Details never hold the upstream server's error message,
+   which may repeat a rejected credential.
 
 ## Consequences
 
@@ -71,6 +83,9 @@ Three questions were left open:
 - Other products and the webhook delivery can use the same guard; moving
   `postWebhook` and the OAuth checks of `@funduslabs/secrets` onto it is a
   follow-up in `fundusstack`.
+- `Mcp-Param-*` values are supplied by the caller; deriving them from the
+  pinned input schema (`x-mcp-header`) and refusing invalid annotations at
+  approval belong to the forwarding and pinning work (FUN-75, FUN-72).
 - Decisions taken as the more restrictive option and open to revision:
   maxima equal to the defaults, the platform's address protected even when
   it is the public `baseUrl`, all of `0.0.0.0/8` refused, calls refused while

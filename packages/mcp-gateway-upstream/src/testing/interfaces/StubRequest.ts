@@ -6,4 +6,6 @@ export interface StubRequest {
   readonly headers: Readonly<Record<string, string | string[] | undefined>>;
   /** The parsed JSON-RPC body. */
   readonly body: Readonly<Record<string, unknown>>;
+  /** The client's port, which tells connections apart. */
+  readonly remotePort: number;
 }

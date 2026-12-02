@@ -8,4 +8,6 @@ export interface StubMcpServerInput {
   readonly pageSize?: number;
   /** A bearer token every MCP request must carry; without it the stub answers `401` with Protected Resource Metadata. */
   readonly requiredToken?: string;
+  /** A JSON-RPC error `tools/list` answers with instead of the tools. */
+  readonly listError?: { readonly code: number; readonly message: string };
 }

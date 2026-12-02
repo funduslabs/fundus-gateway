@@ -4,8 +4,12 @@ import type { UpstreamLimits } from "./UpstreamLimits.ts";
 
 /** Input of `createUpstreamClient`. */
 export interface UpstreamClientInput {
-  /** The address guard every connection is checked with; a new guard drops the pooled connections (`UpstreamGuard.current`). */
-  readonly guard: () => Promise<AddressGuard>;
+  /**
+   * The current address guard, asked before every hop of a request (with
+   * the request's signal); a new guard drops the pooled connections
+   * (`ProtectedAddressGuard.current` of `@funduslabs/server`).
+   */
+  readonly guard: (signal: AbortSignal) => Promise<AddressGuard>;
   /** Allows `http` upstream URLs; only `https` otherwise (ADR 0002 §6.4). */
   readonly allowHttp?: boolean;
   /** The gateway as `clientInfo`. */

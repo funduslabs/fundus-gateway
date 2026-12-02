@@ -102,6 +102,7 @@ products:
       maxResponseSizeLimit: 10485760
       protectedHosts: [] # e.g. SpiceDB; database, Valkey and the platform are always protected
       addressRefresh: 1m # protected hosts are resolved again this often
+      nat64Prefixes: [] # network-specific NAT64 /96 prefixes, checked as the IPv4 they carry
 ```
 
 Upstream requests never reach link-local addresses with the cloud metadata

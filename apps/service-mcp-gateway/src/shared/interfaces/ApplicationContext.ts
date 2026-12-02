@@ -1,6 +1,12 @@
-import type { UpstreamClient, UpstreamGuard } from "@funduslabs/mcp-gateway-upstream";
+import type { UpstreamClient } from "@funduslabs/mcp-gateway-upstream";
 import type { ProductCredentials } from "@funduslabs/platform-sdk";
-import type { HttpApplication, PlatformJwtVerifier, ServerApplication, Telemetry } from "@funduslabs/server";
+import type {
+  HttpApplication,
+  PlatformJwtVerifier,
+  ProtectedAddressGuard,
+  ServerApplication,
+  Telemetry,
+} from "@funduslabs/server";
 import type { Valkey } from "iovalkey";
 import type { Sql } from "postgres";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
@@ -29,5 +35,5 @@ export interface ApplicationContext
   /** The client for upstream MCP servers (ADR 0002 §6, §7). */
   readonly upstream: UpstreamClient;
   /** The address guard of upstream connections, with the gateway's own infrastructure resolved. */
-  readonly upstreamGuard: UpstreamGuard;
+  readonly upstreamGuard: ProtectedAddressGuard;
 }
