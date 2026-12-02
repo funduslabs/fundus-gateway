@@ -46,6 +46,13 @@ export const manifest = defineManifest({
       permission: "manage_servers",
     },
     {
+      id: "virtual-servers",
+      label: { en: "Virtual servers", de: "Virtuelle Server" },
+      path: "/virtual-servers",
+      icon: "layers",
+      permission: "manage_servers",
+    },
+    {
       id: "access",
       label: { en: "Access", de: "Zugriff" },
       path: "/access",

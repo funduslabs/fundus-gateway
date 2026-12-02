@@ -8,8 +8,9 @@ import en from "./locales/en.json";
  * `./routes` of the remote `fundus_mcp_gateway` (ADR G-0016 §4): one lazy
  * page per console area below `/mcp-gateway`, the English texts inline and
  * the German ones loaded lazily. Importing it has no side effects; pages
- * and their data load when they are opened. A feature adds its page here,
- * its area to `consoleAreas` and its entry to the manifest's navigation.
+ * and their data load when they are opened. A feature adds its pages here
+ * (below its area's path), its area to `consoleAreas` and its entry to the
+ * manifest's navigation.
  */
 export default defineRoutes(
   (parentRoute) => {
@@ -31,6 +32,22 @@ export default defineRoutes(
       page(
         consoleAreas.servers.path,
         lazyRouteComponent(() => import("./pages/servers/ServersPage.tsx")),
+      ),
+      page(
+        consoleAreas.virtualServers.path,
+        lazyRouteComponent(() => import("./pages/virtualServers/VirtualServersPage.tsx")),
+      ),
+      page(
+        `${consoleAreas.virtualServers.path}/new`,
+        lazyRouteComponent(() => import("./pages/virtualServers/NewVirtualServerPage.tsx")),
+      ),
+      page(
+        `${consoleAreas.virtualServers.path}/$virtualServerId`,
+        lazyRouteComponent(() => import("./pages/virtualServers/VirtualServerPage.tsx")),
+      ),
+      page(
+        `${consoleAreas.virtualServers.path}/$virtualServerId/edit`,
+        lazyRouteComponent(() => import("./pages/virtualServers/EditVirtualServerPage.tsx")),
       ),
       page(
         consoleAreas.access.path,

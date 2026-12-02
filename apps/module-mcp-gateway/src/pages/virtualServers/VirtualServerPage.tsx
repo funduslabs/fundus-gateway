@@ -1,0 +1,357 @@
+import { isFundusError } from "@funduslabs/core";
+import type { VersionedVirtualServer, VirtualServer } from "@funduslabs/mcp-gateway-sdk";
+import { mcpGatewayQueryKey, useMcpGatewayClient, useVirtualServer } from "@funduslabs/mcp-gateway-sdk/react";
+import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import {
+  Alert,
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  Button,
+  Code,
+  CopyButton,
+  DataTable,
+  type DataTableColumn,
+  DescriptionList,
+  Field,
+  Input,
+  Link,
+  PageSection,
+  Spinner,
+  StatusIndicator,
+  Text,
+} from "@funduslabs/ui";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link as RouterLink, useNavigate, useParams } from "@tanstack/react-router";
+import { useState } from "react";
+import { consoleAreas } from "../../console/consoleAreas.ts";
+import { ConsolePage } from "../../console/ConsolePage.tsx";
+import { useConsolePath } from "../../console/useConsolePath.ts";
+import { unavailabilityOf } from "./toolAvailability.ts";
+import { useAllServers, useSelectableTools } from "./useServerDirectory.ts";
+import { VirtualServerMissing } from "./VirtualServerMissing.tsx";
+import { mcpUrlOf } from "./virtualServerRules.ts";
+import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
+
+/** Texts of `pages.virtualServers.detail`. */
+const DETAIL = "pages.virtualServers.detail";
+
+/** `/mcp-gateway/virtual-servers/$virtualServerId`. */
+export default function VirtualServerRoute() {
+  const { virtualServerId = "" } = useParams({ strict: false });
+  return <VirtualServerPage virtualServerId={virtualServerId} />;
+}
+
+/**
+ * One virtual server: the MCP URL clients connect to, its tools with the
+ * status of their servers (a tool of a blocked server is unavailable), where
+ * its permissions are managed, and edit and delete.
+ */
+export function VirtualServerPage({ virtualServerId }: { readonly virtualServerId: string }) {
+  const { i18n } = usePlatform();
+  return (
+    <ConsolePage
+      area={consoleAreas.virtualServers}
+      textKey="virtualServers"
+      title={<VirtualServerTitle virtualServerId={virtualServerId} />}
+      description={i18n.t(`${DETAIL}.description`)}
+      breadcrumb={
+        <VirtualServersBreadcrumb current={<VirtualServerTitle virtualServerId={virtualServerId} />} />
+      }
+      actions={<VirtualServerActions virtualServerId={virtualServerId} />}
+    >
+      <VirtualServerDetail virtualServerId={virtualServerId} />
+    </ConsolePage>
+  );
+}
+
+/** The name, once it is read. */
+function VirtualServerTitle({ virtualServerId }: { readonly virtualServerId: string }) {
+  const { i18n } = usePlatform();
+  const virtualServer = useVirtualServer(virtualServerId);
+  return <>{virtualServer.data?.name ?? i18n.t(`${DETAIL}.title`)}</>;
+}
+
+function VirtualServerActions({ virtualServerId }: { readonly virtualServerId: string }) {
+  const { i18n } = usePlatform();
+  const path = useConsolePath();
+  const virtualServer = useVirtualServer(virtualServerId);
+  if (virtualServer.data === undefined) return null;
+  return (
+    <>
+      <Button asChild variant="secondary">
+        <RouterLink to={path(consoleAreas.virtualServers, virtualServerId, "edit")}>
+          {i18n.t(`${DETAIL}.edit`)}
+        </RouterLink>
+      </Button>{" "}
+      <DeleteVirtualServer virtualServer={virtualServer.data} />
+    </>
+  );
+}
+
+function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: string }) {
+  const { i18n } = usePlatform();
+  const virtualServer = useVirtualServer(virtualServerId);
+  // A failed refetch keeps showing what was read; only a first read that fails replaces it.
+  if (virtualServer.data === undefined) {
+    if (virtualServer.isError) return <VirtualServerMissing error={virtualServer.error} />;
+    return <Spinner label={i18n.t(`${DETAIL}.loading`)} />;
+  }
+  return (
+    <>
+      <ConnectSection virtualServer={virtualServer.data} />
+      <ToolsSection virtualServer={virtualServer.data} />
+      <PermissionsSection />
+      <PropertiesSection virtualServer={virtualServer.data} />
+    </>
+  );
+}
+
+function ConnectSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
+  const { i18n } = usePlatform();
+  const url = mcpUrlOf(window.location.origin, virtualServer.slug);
+  return (
+    <PageSection
+      title={i18n.t(`${DETAIL}.connectTitle`)}
+      description={i18n.t(`${DETAIL}.connectDescription`)}
+    >
+      <Field label={i18n.t(`${DETAIL}.mcpUrl`)}>
+        <Input
+          readOnly
+          value={url}
+          spellCheck={false}
+          onFocus={(event) => event.target.select()}
+          trailing={
+            <CopyButton
+              value={url}
+              label={i18n.t(`${DETAIL}.copyUrl`)}
+              copiedLabel={i18n.t(`${DETAIL}.copied`)}
+              failedLabel={i18n.t(`${DETAIL}.copyFailed`)}
+            />
+          }
+        />
+      </Field>
+    </PageSection>
+  );
+}
+
+/** A tool of the virtual server as the table shows it. */
+interface ToolRow {
+  readonly tool: VirtualServer["tools"][number];
+  readonly serverName: string;
+  /** Why clients do not see it; `undefined` when it is available. */
+  readonly unavailable: string | undefined;
+  /** Whether it could not be checked that the tool is served. */
+  readonly unknown: boolean;
+}
+
+function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
+  const { i18n } = usePlatform();
+  const servers = useAllServers();
+  // The definitions' approval (ADR 0013): a tool whose definition is not approved is not served either.
+  const selectable = useSelectableTools(servers.data ?? []);
+  const toolStatus = new Map(
+    selectable.servers.flatMap(({ tools }) => tools.map((tool) => [tool.id, tool.status] as const)),
+  );
+  const rows: ToolRow[] = virtualServer.tools.map((tool) => ({
+    tool,
+    serverName: servers.data?.find((server) => server.id === tool.serverId)?.name ?? "",
+    unavailable: unavailabilityOf(tool, servers.data ?? [], i18n, toolStatus.get(tool.toolId)),
+    // "Available" only once the definition's approval is confirmed too.
+    unknown: tool.available && !toolStatus.has(tool.toolId),
+  }));
+  const unavailableCount = rows.filter((row) => row.unavailable !== undefined).length;
+  const failed = servers.isError || selectable.isError;
+  const columns = toolColumns(i18n);
+  return (
+    <PageSection
+      title={i18n.t(`${DETAIL}.toolsTitle`)}
+      description={i18n.t("pages.virtualServers.toolCount", { count: virtualServer.tools.length })}
+    >
+      {failed ? (
+        <Alert
+          tone="warning"
+          role="alert"
+          title={i18n.t(`${DETAIL}.statusUnknownTitle`)}
+          actions={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void servers.refetch();
+                selectable.refetch();
+              }}
+            >
+              {i18n.t("pages.virtualServers.retry")}
+            </Button>
+          }
+        >
+          {i18n.t(`${DETAIL}.statusUnknownDescription`)}
+        </Alert>
+      ) : null}
+      {unavailableCount === 0 ? null : (
+        <Alert tone="warning" title={i18n.t(`${DETAIL}.unavailableTitle`, { count: unavailableCount })}>
+          {i18n.t(`${DETAIL}.unavailableDescription`)}
+        </Alert>
+      )}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => row.tool.toolId}
+        caption={i18n.t(`${DETAIL}.toolsCaption`)}
+        loading={servers.isPending || selectable.isPending}
+        emptyState={<Text tone="muted">{i18n.t(`${DETAIL}.noTools`)}</Text>}
+      />
+    </PageSection>
+  );
+}
+
+function PermissionsSection() {
+  const { i18n } = usePlatform();
+  const path = useConsolePath();
+  return (
+    <PageSection
+      title={i18n.t(`${DETAIL}.permissionsTitle`)}
+      description={i18n.t(`${DETAIL}.permissionsDescription`)}
+    >
+      <Link asChild>
+        <RouterLink to={path(consoleAreas.access)}>{i18n.t(`${DETAIL}.permissionsLink`)}</RouterLink>
+      </Link>
+    </PageSection>
+  );
+}
+
+function PropertiesSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
+  const { i18n } = usePlatform();
+  const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
+  return (
+    <PageSection title={i18n.t(`${DETAIL}.propertiesTitle`)}>
+      <DescriptionList
+        items={[
+          { key: "slug", term: i18n.t(`${DETAIL}.slug`), details: <Code>{virtualServer.slug}</Code> },
+          {
+            key: "description",
+            term: i18n.t(`${DETAIL}.descriptionTerm`),
+            details:
+              virtualServer.description === ""
+                ? i18n.t(`${DETAIL}.noDescription`)
+                : virtualServer.description,
+          },
+          {
+            key: "createdAt",
+            term: i18n.t(`${DETAIL}.createdAt`),
+            details: i18n.formatDate(virtualServer.createdAt, dateTime),
+          },
+          {
+            key: "updatedAt",
+            term: i18n.t(`${DETAIL}.updatedAt`),
+            details: i18n.formatDate(virtualServer.updatedAt, dateTime),
+          },
+        ]}
+      />
+    </PageSection>
+  );
+}
+
+/**
+ * Deletes the virtual server after a confirmation that names it and its
+ * URL, with the `ETag` it was read with; the dialog stays open while the
+ * request runs and says when it failed.
+ */
+function DeleteVirtualServer({ virtualServer: current }: { readonly virtualServer: VersionedVirtualServer }) {
+  const { i18n, notifications } = usePlatform();
+  const { client, ...scope } = useMcpGatewayClient();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const path = useConsolePath();
+  // The version the dialog was opened for: a refetch while it is open must not change what is deleted.
+  const [confirming, setConfirming] = useState<VersionedVirtualServer | undefined>(undefined);
+  const virtualServer = confirming ?? current;
+  const remove = useMutation({
+    mutationFn: (target: VersionedVirtualServer) =>
+      client.virtualServers.delete(target.id, { ifMatch: target.etag }),
+    onSuccess: async (_, target) => {
+      setConfirming(undefined);
+      queryClient.removeQueries({
+        queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "get", target.id),
+      });
+      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "page") });
+      notifications.toast({
+        title: i18n.t(`${DETAIL}.deleted`, { name: target.name }),
+        tone: "success",
+      });
+      await navigate({ to: path(consoleAreas.virtualServers) });
+    },
+  });
+  return (
+    <AlertDialog
+      open={confirming !== undefined}
+      onOpenChange={(next) => {
+        // While the request runs the dialog stays as it is.
+        if (remove.isPending) return;
+        remove.reset();
+        setConfirming(next ? current : undefined);
+      }}
+    >
+      <AlertDialogTrigger asChild>
+        <Button variant="danger">{i18n.t(`${DETAIL}.delete`)}</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{i18n.t(`${DETAIL}.deleteTitle`, { name: virtualServer.name })}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {i18n.t(`${DETAIL}.deleteDescription`, {
+              url: mcpUrlOf(window.location.origin, virtualServer.slug),
+            })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {remove.isError ? (
+          <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.deleteFailedTitle`)}>
+            {i18n.t(
+              isFundusError(remove.error) && remove.error.status === 412
+                ? "pages.virtualServers.form.errorChanged"
+                : "pages.virtualServers.form.errorUnknown",
+            )}
+          </Alert>
+        ) : null}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={remove.isPending}>
+            {i18n.t(`${DETAIL}.deleteCancel`)}
+          </AlertDialogCancel>
+          <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate(virtualServer)}>
+            {i18n.t(`${DETAIL}.deleteConfirm`)}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** The columns of the tools table: names, server and whether clients see the tool. */
+function toolColumns(i18n: PlatformI18n): DataTableColumn<ToolRow>[] {
+  return [
+    {
+      id: "exposedName",
+      header: i18n.t(`${DETAIL}.columnExposedName`),
+      cell: (row) => <Code>{row.tool.exposedName}</Code>,
+    },
+    { id: "name", header: i18n.t(`${DETAIL}.columnTool`), cell: (row) => row.tool.name },
+    { id: "server", header: i18n.t(`${DETAIL}.columnServer`), cell: (row) => row.serverName },
+    {
+      id: "status",
+      header: i18n.t(`${DETAIL}.columnStatus`),
+      cell: (row) =>
+        row.unavailable !== undefined ? (
+          <StatusIndicator tone="danger">{row.unavailable}</StatusIndicator>
+        ) : row.unknown ? (
+          <StatusIndicator tone="warning">{i18n.t("pages.virtualServers.status.unknown")}</StatusIndicator>
+        ) : (
+          <StatusIndicator tone="success">{i18n.t("pages.virtualServers.status.available")}</StatusIndicator>
+        ),
+    },
+  ];
+}

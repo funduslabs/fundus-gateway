@@ -14,6 +14,7 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
+    "@funduslabs/core": "catalog:",
     "@funduslabs/mcp-gateway-contracts": "workspace:*",
     "@funduslabs/mcp-gateway-sdk": "workspace:*",
     "@funduslabs/module-sdk": "catalog:",

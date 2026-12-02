@@ -9,33 +9,61 @@ export interface ConsolePageProps {
   readonly area: ConsoleArea;
   /** Key of the page's texts: `pages.<key>.title` and `pages.<key>.description`. */
   readonly textKey: string;
+  /** Replaces the title of `textKey`, e.g. with the name of the object the page shows. */
+  readonly title?: ReactNode;
+  /** Replaces the description of `textKey`. */
+  readonly description?: ReactNode;
+  /** The page's actions, right of the title. */
+  readonly actions?: ReactNode;
+  /** Above the title, usually a `Breadcrumb`. */
+  readonly breadcrumb?: ReactNode;
   /** The page's content. */
   readonly children?: ReactNode;
 }
 
 /**
  * The frame of every console page: the page's heading and, inside the
- * gateway client scope, its content. Without the area's permission it shows
- * why instead; this only hides, the service enforces (ADR G-0016 §4.5).
+ * gateway client scope, its content, actions and breadcrumb, which may
+ * read the gateway. Without the area's permission it shows why instead,
+ * under the area's own title; this only hides, the service enforces (ADR
+ * G-0016 §4.5).
  */
-export function ConsolePage({ area, textKey, children }: ConsolePageProps) {
+export function ConsolePage({
+  area,
+  textKey,
+  title,
+  description,
+  actions,
+  breadcrumb,
+  children,
+}: ConsolePageProps) {
   const { i18n, permissions } = usePlatform();
   const allowed = area.permission === undefined || permissions.has(area.permission);
-  return (
-    <Page>
-      <PageHeader
-        title={i18n.t(`pages.${textKey}.title`)}
-        description={i18n.t(`pages.${textKey}.description`)}
-      />
-      {allowed ? (
-        <GatewayScope>{children}</GatewayScope>
-      ) : (
+  const ownTitle = i18n.t(`pages.${textKey}.title`);
+  const ownDescription = i18n.t(`pages.${textKey}.description`);
+  if (!allowed) {
+    return (
+      <Page>
+        <PageHeader title={ownTitle} description={ownDescription} />
         <EmptyState
           icon={<NavigationIcon name="lock" />}
           title={i18n.t("console.forbiddenTitle")}
           description={i18n.t("console.forbiddenDescription")}
         />
-      )}
-    </Page>
+      </Page>
+    );
+  }
+  return (
+    <GatewayScope>
+      <Page>
+        <PageHeader
+          title={title ?? ownTitle}
+          description={description ?? ownDescription}
+          actions={actions}
+          breadcrumb={breadcrumb}
+        />
+        {children}
+      </Page>
+    </GatewayScope>
   );
 }

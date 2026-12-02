@@ -53,6 +53,7 @@ describe("manifest", () => {
       ["catalog", "/catalog", undefined],
       ["connections", "/connections", undefined],
       ["servers", "/servers", "manage_servers"],
+      ["virtual-servers", "/virtual-servers", "manage_servers"],
       ["access", "/access", "manage_servers"],
       ["audit", "/audit", "read_audit"],
     ]);
