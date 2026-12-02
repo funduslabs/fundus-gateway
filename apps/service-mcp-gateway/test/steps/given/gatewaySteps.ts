@@ -8,6 +8,27 @@ import { writeTestConfig } from "../../support/service/writeTestConfig.ts";
 /** The dependencies a second gateway can be cut off from. */
 const DEPENDENCIES: readonly UnreachableDependency[] = ["platform", "database", "valkey"];
 
+Given("a second gateway", { timeout: 60_000 }, async function (this: GatewayWorld) {
+  const { environment } = this;
+  const name = `replica-${this.replicas.length + 1}`;
+  const configFile = writeTestConfig({
+    postgres: environment.postgres,
+    valkey: environment.valkey,
+    fakePlatform: environment.fakePlatform,
+    directory: environment.runDirectory,
+    name,
+  });
+  this.replicas.push(
+    await startGateway({
+      port: await findFreePort(),
+      configFile,
+      runDirectory: environment.runDirectory,
+      v8CoverageDirectory: environment.v8CoverageDirectory,
+      name,
+    }),
+  );
+});
+
 Given(
   "a second gateway that cannot reach the {word}",
   { timeout: 60_000 },

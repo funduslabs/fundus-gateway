@@ -1,0 +1,49 @@
+import { and, eq, inArray, isNotNull, isNull, or, type SQL } from "drizzle-orm";
+import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
+import type { KillSwitchListFilters } from "../interfaces/KillSwitchListFilters.ts";
+import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
+import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
+import { killSwitchSortColumns } from "./killSwitchSortColumns.ts";
+
+/** The condition of each status on the release columns. */
+const STATUS_CONDITIONS: Readonly<Record<string, SQL | undefined>> = {
+  active: isNull(killSwitchesSwitch.releasedAt),
+  releasing: and(isNotNull(killSwitchesSwitch.releasedAt), isNull(killSwitchesSwitch.releaseAppliedAt)),
+  released: isNotNull(killSwitchesSwitch.releaseAppliedAt),
+};
+
+/** A condition that the column is one of the values; none filters nothing. */
+function anyOf(column: Parameters<typeof inArray>[0], values: readonly string[]) {
+  return values.length > 0 ? inArray(column, [...values]) : undefined;
+}
+
+/**
+ * Reads the kill switches of the transaction's tenant that match the
+ * filters, in the sort order, starting after the cursor (keyset
+ * pagination).
+ */
+export async function listKillSwitchRows(
+  transaction: TenantTransaction,
+  input: KillSwitchListFilters,
+): Promise<KillSwitchRow[]> {
+  const { after, orderBy } = sortConditionsOf(input, killSwitchSortColumns, ["triggeredAt"]);
+  return transaction.database
+    .select()
+    .from(killSwitchesSwitch)
+    .where(
+      and(
+        eq(killSwitchesSwitch.tenantId, transaction.tenantId),
+        input.statuses.length > 0
+          ? or(...input.statuses.map((status) => STATUS_CONDITIONS[status]))
+          : undefined,
+        anyOf(killSwitchesSwitch.scope, input.scopes),
+        anyOf(killSwitchesSwitch.serverId, input.serverIds),
+        anyOf(killSwitchesSwitch.toolId, input.toolIds),
+        anyOf(killSwitchesSwitch.personId, input.personIds),
+        after,
+      ),
+    )
+    .orderBy(...orderBy)
+    .limit(input.limit);
+}

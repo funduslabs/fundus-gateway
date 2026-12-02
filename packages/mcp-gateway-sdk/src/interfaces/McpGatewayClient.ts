@@ -1,6 +1,7 @@
 import type { ApprovalsResource } from "./ApprovalsResource.ts";
 import type { CatalogResource } from "./CatalogResource.ts";
 import type { GatewayResource } from "./GatewayResource.ts";
+import type { KillSwitchesResource } from "./KillSwitchesResource.ts";
 import type { MeResource } from "./MeResource.ts";
 import type { PermissionsResource } from "./PermissionsResource.ts";
 import type { ServersResource } from "./ServersResource.ts";
@@ -26,6 +27,8 @@ export interface McpGatewayClient {
   readonly permissions: PermissionsResource;
   /** The virtual servers of the caller's tenant: tools of several servers under one MCP URL. */
   readonly virtualServers: VirtualServersResource;
+  /** The kill switches of the caller's tenant: stopping a server, a tool or a person at once. */
+  readonly killSwitches: KillSwitchesResource;
   /** What the caller can use: the virtual servers with their tools and the caller's access to each. */
   readonly catalog: CatalogResource;
 }

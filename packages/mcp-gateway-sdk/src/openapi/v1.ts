@@ -244,6 +244,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/kill-switches": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the kill switches
+     * @description The tenant's kill switches, active and past, with who triggered and released them, when and why. `filter[status]=active,releasing` lists what stops something now. Readable with `mcp_gateway.use_kill_switch`; without it the list is empty. A kill switch goes with its server or tool when that is removed. Default order: newest first.
+     */
+    get: operations["listKillSwitches"];
+    put?: never;
+    /**
+     * Trigger a kill switch
+     * @description Stops a server, a tool or a person (a user or a service account) at once, with a reason (ADR 0001 §6, ADR 0021): the `blocked` relationships in SpiceDB, shown as a resource. A stopped server or tool is refused to everyone, whatever they were granted and also in observe mode; a stopped person can make no request through the gateway. The scope names the target: `relationships.server` for `server`, `relationships.tool` for `tool`, `attributes.person` for `person`. Needs `mcp_gateway/server#stop` on the server or the tool's server, `mcp_gateway/gateway#stop` for a person (`mcp_gateway.use_kill_switch`); a target that is missing, of another tenant or not stoppable is `404`. A person must belong to the organization (`422` `subject_not_found`), and their tenant's gateway must be provisioned (`409` `gateway_not_provisioned`). One kill switch stops a target at a time (`409` `kill_switch_exists`). The answer comes once SpiceDB has applied the relationships and their ZedToken is stored, so the next request is refused on every instance of the gateway; when SpiceDB cannot apply them now, the kill switch is stored and applied later, the answer is `503` `relationships_not_applied`, and a stopped server or tool is already refused meanwhile. The reason is kept with the kill switch and is never part of an event, an MCP refusal or the audit log.
+     */
+    post: operations["triggerKillSwitch"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/kill-switches/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a kill switch
+     * @description One kill switch: what it stops, who triggered and released it, when and why. Readable with `mcp_gateway.use_kill_switch`; a kill switch that is missing, of another tenant or not readable is `404`.
+     */
+    get: operations["getKillSwitch"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/kill-switches/{id}/release": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Release a kill switch
+     * @description Lifts a kill switch with a reason: its `blocked` relationships are deleted from SpiceDB, also when the stopped person has left the organization meanwhile. Needs the permission that triggers it (`mcp_gateway/server#stop` or `mcp_gateway/gateway#stop`); a kill switch that is missing, of another tenant or on a target the caller may not stop is `404`. It is `releasing`, and still stops its target, until SpiceDB confirmed the deletion; then it is `released` and stays listed as a past kill switch. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the next request is no longer refused by it; access still needs a grant. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the kill switch stays `releasing` and the gateway keeps applying the deletion; releasing it again queues the deletion again and keeps the first reason. A released kill switch is `409` `kill_switch_released`. Emits `mcp_gateway.kill_switch_released` once.
+     */
+    post: operations["releaseKillSwitch"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/me": {
     parameters: {
       query?: never;
@@ -839,6 +903,105 @@ export interface components {
     };
     /** @description The id of a JSON-RPC request; never null or fractional. */
     JsonRpcId: string | number;
+    /** @description A person stopped by a kill switch: a user or a service account of the organization. */
+    KillSwitchPerson: {
+      /** @enum {string} */
+      type: "user" | "service_account";
+      /** @description A user id (`usr_…`) or service account id (`sac_…`). */
+      id: string;
+    };
+    /** @description The user or service account that triggered or released a kill switch. */
+    KillSwitchPrincipal: {
+      /** @enum {string} */
+      type: "user" | "service_account";
+      id: string;
+    };
+    /** @description Why: not blank after trimming, at most 1000 characters. Kept with the kill switch and shown only to holders of `mcp_gateway.use_kill_switch`; never part of an event, an MCP refusal or the audit log. */
+    KillSwitchReason: string;
+    /** @description A kill switch (ADR 0001 §6): `blocked` relationships in SpiceDB, shown as a resource with who triggered and released it, when and why. Triggering creates one, releasing ends it; it stays listed afterwards. */
+    KillSwitches: {
+      /** @constant */
+      type: "kill-switches";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["KillSwitchesAttributes"];
+      relationships: {
+        /** @description The stopped server, or the server of the stopped tool; `null` for a person. */
+        server: {
+          data: {
+            /** @constant */
+            type: "servers";
+            id: components["schemas"]["Id"];
+          } | null;
+        };
+        /** @description The stopped tool; `null` unless the scope is `tool`. */
+        tool: {
+          data: {
+            /** @constant */
+            type: "tools";
+            id: components["schemas"]["Id"];
+          } | null;
+        };
+      };
+    };
+    KillSwitchesAttributes: {
+      /**
+       * @description What it stops: a server (every tool of it), a tool, or a person (every request of theirs through the gateway).
+       * @enum {string}
+       */
+      scope: "server" | "tool" | "person";
+      /** @description The stopped person; `null` unless the scope is `person`. */
+      person: components["schemas"]["KillSwitchPerson"] | null;
+      reason: components["schemas"]["KillSwitchReason"];
+      /**
+       * @description `active` from the trigger; `releasing` from a release until SpiceDB confirmed the deletion of its relationships, and still stopping its target; then `released`. A kill switch that stays `releasing` is released again.
+       * @enum {string}
+       */
+      readonly status: "active" | "releasing" | "released";
+      triggeredAt: components["schemas"]["Timestamp"];
+      triggeredBy: components["schemas"]["KillSwitchPrincipal"];
+      /** @description Why it was released; `null` while it is active. */
+      releaseReason: components["schemas"]["KillSwitchReason"] | null;
+      /** @description When its release was asked for; `null` while it is active. */
+      releasedAt: components["schemas"]["Timestamp"] | null;
+      /** @description Who released it; `null` while it is active. */
+      releasedBy: components["schemas"]["KillSwitchPrincipal"] | null;
+    };
+    KillSwitchesCreateDocument: {
+      /** @description A `server` kill switch names `relationships.server`, a `tool` kill switch `relationships.tool`, a `person` kill switch `attributes.person`; nothing else. */
+      data: {
+        /** @constant */
+        type: "kill-switches";
+        attributes: {
+          /** @enum {string} */
+          scope: "server" | "tool" | "person";
+          reason: components["schemas"]["KillSwitchReason"];
+          person?: components["schemas"]["KillSwitchPerson"];
+        };
+        relationships?: {
+          server?: {
+            data: {
+              /** @constant */
+              type: "servers";
+              id: components["schemas"]["Id"];
+            };
+          };
+          tool?: {
+            data: {
+              /** @constant */
+              type: "tools";
+              id: components["schemas"]["Id"];
+            };
+          };
+        };
+      };
+    };
+    KillSwitchesDocument: {
+      data: components["schemas"]["KillSwitches"];
+    };
+    KillSwitchesListDocument: {
+      data: components["schemas"]["KillSwitches"][];
+      links: components["schemas"]["ListLinks"];
+    };
     ListLinks: {
       self?: string;
       prev?: string | null;
@@ -1011,6 +1174,11 @@ export interface components {
     RejectApprovalDocument: {
       meta: {
         reason: string;
+      };
+    };
+    ReleaseKillSwitchDocument: {
+      meta: {
+        reason: components["schemas"]["KillSwitchReason"];
       };
     };
     ResourceIdentifier: {
@@ -1472,7 +1640,7 @@ export interface components {
         "application/vnd.api+json": components["schemas"]["ErrorDocument"];
       };
     };
-    /** @description The change is stored and its event emitted, but SpiceDB has not applied it yet (`code`: `relationships_not_applied`); the gateway keeps applying it. Read the grant or check the access again before relying on it: a grant is listed although it may not hold yet (granting it again is a `409`), a revoked grant stays `revoking` until the deletion is applied (revoking it again queues the deletion again). */
+    /** @description The change is stored and its event emitted, but SpiceDB has not applied it yet (`code`: `relationships_not_applied`); the gateway keeps applying it. Read the resource or check the access again before relying on it: a grant is listed although it may not hold yet (granting it again is a `409`), a revoked grant stays `revoking` until the deletion is applied (revoking it again queues the deletion again); a triggered kill switch already refuses its server's or tool's calls but may not stop a person yet, and a released one stays `releasing`, still stopping its target, until the deletion is applied (releasing it again queues the deletion again). */
     RelationshipsNotApplied: {
       headers: {
         [name: string]: unknown;
@@ -2007,6 +2175,160 @@ export interface operations {
           "application/vnd.api+json": components["schemas"]["ErrorDocument"];
         };
       };
+    };
+  };
+  listKillSwitches: {
+    parameters: {
+      query?: {
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Comma-separated statuses (`active`, `releasing`, `released`). */
+        "filter[status]"?: string;
+        /** @description Comma-separated scopes (`server`, `tool`, `person`). */
+        "filter[scope]"?: string;
+        /** @description Comma-separated server ids: kill switches of the server and of its tools. */
+        "filter[server]"?: string;
+        /** @description Comma-separated tool ids. */
+        "filter[tool]"?: string;
+        /** @description Comma-separated user or service account ids of stopped persons. */
+        "filter[person]"?: string;
+        /** @description Comma-separated, `-` for descending. Fields: `triggeredAt`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["KillSwitchesListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  triggerKillSwitch: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["KillSwitchesCreateDocument"];
+      };
+    };
+    responses: {
+      /** @description Triggered and in effect */
+      201: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["KillSwitchesDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      /** @description A kill switch stops the target already, or its release is not confirmed yet (`code`: `kill_switch_exists`), or the tenant's gateway is not provisioned (`code`: `gateway_not_provisioned`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description The user or service account is no member of the organization (`code`: `subject_not_found`). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      503: components["responses"]["RelationshipsNotApplied"];
+    };
+  };
+  getKillSwitch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["KillSwitchesDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  releaseKillSwitch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ReleaseKillSwitchDocument"];
+      };
+    };
+    responses: {
+      /** @description Released and in effect */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["KillSwitchesDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      /** @description The kill switch is released already (`code`: `kill_switch_released`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      503: components["responses"]["RelationshipsNotApplied"];
     };
   };
   getMe: {

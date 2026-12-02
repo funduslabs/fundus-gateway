@@ -1,0 +1,11 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+
+/**
+ * Whether the caller may read kill switches: `mcp_gateway.use_kill_switch`
+ * only (docs/api.md rule 4), since they name the persons stopped and why.
+ */
+export function canReadKillSwitches(context: RequestContext): Promise<boolean> {
+  return holdsAnyTenantPermission(context, [permissions.useKillSwitch]);
+}

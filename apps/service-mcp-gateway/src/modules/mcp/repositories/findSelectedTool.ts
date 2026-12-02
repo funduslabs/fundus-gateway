@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { stoppedCondition } from "../../kill_switches/index.ts";
 import {
   serverCredentialOf,
   serversDefinitionCheck,
@@ -15,7 +16,7 @@ import type { CallableTool } from "../interfaces/CallableTool.ts";
  * (ADR 0002 §3.4): the selection (`toolId`, and the server it was selected
  * from) and, while its tool is still stored, the tool with its pin, its
  * server's status, URL, credential mode and configured credential and the time of the server's
- * last full listing. `undefined` when the virtual server selects no tool of
+ * last full listing, and whether a kill switch stops the tool or its server. `undefined` when the virtual server selects no tool of
  * that name.
  */
 export async function findSelectedTool(
@@ -39,6 +40,11 @@ export async function findSelectedTool(
       approvedDefinition: serversTool.approvedDefinition,
       approvedDefinitionHash: serversTool.approvedDefinitionHash,
       approvedAt: serversTool.approvedAt,
+      stopped: stoppedCondition({
+        tenantId: serversTool.tenantId,
+        serverId: serversTool.serverId,
+        toolId: serversTool.id,
+      }),
       serverStatus: serversServer.status,
       serverUrl: serversServer.url,
       credentialMode: serversServer.credentialMode,
@@ -105,6 +111,7 @@ export async function findSelectedTool(
           approvedDefinition: row.approvedDefinition,
           approvedDefinitionHash: row.approvedDefinitionHash,
           approvedAt: row.approvedAt,
+          stopped: row.stopped === true,
           serverStatus,
           serverUrl,
           credentialMode,

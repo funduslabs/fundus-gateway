@@ -16,8 +16,8 @@ import { permissionExists } from "../permissionExists.ts";
 import { insertGrant } from "../repositories/insertGrant.ts";
 import type { permissionsCreateDocumentSchema } from "../schemas/permissionsCreateDocumentSchema.ts";
 import { subjectNotFound } from "../subjectNotFound.ts";
-import { applyGrantRelationships } from "./applyGrantRelationships.ts";
-import { isSubjectInTenant } from "./isSubjectInTenant.ts";
+import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
+import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";
 import { queueGrantWrites } from "./queueGrantChange.ts";
 import { resolveGrantTarget } from "./resolveGrantTarget.ts";
 
@@ -74,6 +74,6 @@ export async function grantPermission(
     // The server or tool was removed meanwhile.
     throw isForeignKeyViolation(error) ? notFoundError(missing) : error;
   });
-  await applyGrantRelationships(context, granted.messageIds);
+  await applyRelationshipsInEffect(context, granted.messageIds);
   return createResourceResult({ status: 201, resource: permissionResourceOf(granted.row) });
 }

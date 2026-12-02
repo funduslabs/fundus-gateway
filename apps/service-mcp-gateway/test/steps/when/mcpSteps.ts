@@ -1,4 +1,5 @@
 import { When } from "@cucumber/cucumber";
+import type { ServiceProcess } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { sendMcpMessage } from "../../support/http/sendMcpMessage.ts";
 import { mcpRequestOf } from "../../support/mcpRequestOf.ts";
@@ -85,6 +86,32 @@ When(
   "{string} sends the MCP request {string} to {string} on the gateway directly",
   async function (this: GatewayWorld, name: string, method: string, path: string) {
     await sendMcpMessage(this, { name, path, body: mcpRequestOf(method), direct: true });
+  },
+);
+
+When(
+  "{string} sends the MCP request {string} to {string} on the second gateway",
+  async function (this: GatewayWorld, name: string, method: string, path: string) {
+    await sendMcpMessage(this, {
+      name,
+      path,
+      body: mcpRequestOf(method),
+      direct: true,
+      service: requireSecondGateway(this),
+    });
+  },
+);
+
+When(
+  "{string} calls the MCP tool {string} at {string} on the second gateway with the arguments {string}",
+  async function (this: GatewayWorld, name: string, tool: string, path: string, args: string) {
+    await sendMcpMessage(this, {
+      name,
+      path,
+      body: toolCallOf(tool, args),
+      direct: true,
+      service: requireSecondGateway(this),
+    });
   },
 );
 
@@ -241,4 +268,11 @@ When(
 /** A `tools/call` of the exposed name with the arguments as JSON, and further `_meta`. */
 function toolCallOf(tool: string, args: string, meta: Readonly<Record<string, unknown>> = {}): string {
   return mcpRequestOf("tools/call", { name: tool, arguments: JSON.parse(args) as unknown }, meta);
+}
+
+/** The gateway process `Given a second gateway` started. */
+function requireSecondGateway(world: GatewayWorld): ServiceProcess {
+  const [replica] = world.replicas;
+  if (replica === undefined) throw new Error('No second gateway: add "Given a second gateway".');
+  return replica;
 }

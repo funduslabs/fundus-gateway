@@ -12,15 +12,15 @@ core of [`@funduslabs/api-client`](https://github.com/funduslabs/fundusstack/tre
 `FundusError`s. This package holds only what is the gateway's: its origin,
 transports, resources and hooks.
 
-| Export                              | Purpose                                                                                                                    |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates, permissions }` |
-| `moduleFetch`                       | Transport of the console in the browser (from `@funduslabs/api-client`)                                                    |
-| `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform                                  |
-| `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`                                               |
-| `paths`, `components`, `operations` | The generated OpenAPI types                                                                                                |
-| `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                                           |
-| `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                                                 |
+| Export                              | Purpose                                                                                                                                                           |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates, permissions, killSwitches, virtualServers, catalog }` |
+| `moduleFetch`                       | Transport of the console in the browser (from `@funduslabs/api-client`)                                                                                           |
+| `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform                                                                         |
+| `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`                                                                                      |
+| `paths`, `components`, `operations` | The generated OpenAPI types                                                                                                                                       |
+| `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                                                                                  |
+| `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                                                                                        |
 
 The sub-path `@funduslabs/mcp-gateway-sdk/react` holds the TanStack Query
 hooks (see [React hooks](#react-hooks)).
@@ -92,6 +92,10 @@ the same pull request (`docs/api.md` §4).
 | `permissions.get(id)`                                                           | `GET /v1/permissions/{id}`: one grant with its `etag`                                                                                                                                                                                                                                  |
 | `permissions.revoke(id, { ifMatch })`                                           | `DELETE /v1/permissions/{id}`: revokes the grant (`revoking` until SpiceDB confirmed it); resolves once the revoked relationship no longer counts                                                                                                                                      |
 | `permissions.checkTool(toolId, { type, id })`                                   | `GET /v1/tools/{id}/permission-check`: whether a user or service account may call the tool now (`allowed`), and why not                                                                                                                                                                |
+| `killSwitches.list(input?)`, `killSwitches.page(input?)`                        | `GET /v1/kill-switches`: the tenant's kill switches, active and past, with who, when and why; `filter` `{ status?, scope?, server?, tool?, person? }`, `sort` `triggeredAt` (newest first by default)                                                                                              |
+| `killSwitches.trigger(trigger, { idempotencyKey? })`                            | `POST /v1/kill-switches` with `{ serverId, reason }`, `{ toolId, reason }` or `{ person: { type, id }, reason }`: stops the server, tool or person; resolves once the next request is refused everywhere; `409` `kill_switch_exists`, `422` `subject_not_found`, `503` `relationships_not_applied` |
+| `killSwitches.get(id)`                                                          | `GET /v1/kill-switches/{id}`: one kill switch with its `etag`                                                                                                                                                                                                                                      |
+| `killSwitches.release(id, reason)`                                              | `POST /v1/kill-switches/{id}/release`: lifts it (`releasing` until SpiceDB confirmed it, then `released`); `409` `kill_switch_released`                                                                                                                                                            |
 | `virtualServers.list(input?)`, `virtualServers.page(input?)`                    | `GET /v1/virtual-servers`: the tenant's virtual servers with their tools; `filter` `{ search? }`, `sort` `createdAt`, `name`                                                                                                                                                           |
 | `virtualServers.create(creation, { idempotencyKey? })`                          | `POST /v1/virtual-servers`: bundles tools of approved servers under one MCP URL; `409` `virtual_server_slug_taken`; `422` `tool_not_selectable`                                                                                                                                        |
 | `virtualServers.get(id)`                                                        | `GET /v1/virtual-servers/{id}`: one virtual server with its `etag`; each tool with its exposed name and `available`                                                                                                                                                                    |
@@ -174,6 +178,8 @@ function Whoami() {
 | `usePermissions(input?)`                                                | One page of the grants                       |
 | `usePermission(id)`                                                     | One grant with its `etag`                    |
 | `useToolPermissionCheck(toolId, subject)`                               | Whether the subject may call the tool now    |
+| `useKillSwitches(input?)`                                               | One page of the kill switches                |
+| `useKillSwitch(id)`                                                     | One kill switch with its `etag`              |
 | `useVirtualServers(input?)`                                             | One page of the virtual servers              |
 | `useVirtualServer(id)`                                                  | One virtual server with its `etag`           |
 | `useCatalogVirtualServers(input?)`                                      | One page of the catalog                      |

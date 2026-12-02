@@ -1,5 +1,6 @@
-import { and, eq, exists, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, exists, ilike, inArray, not, or, sql, type SQL } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { stoppedCondition } from "../../kill_switches/index.ts";
 import { serversServer, serversTool } from "../../servers/index.ts";
 import { virtualServersServer, virtualServersTool } from "../../virtual_servers/index.ts";
 import { catalogToolStatuses } from "../catalogConstants.ts";
@@ -21,11 +22,19 @@ export const catalogToolJoin = {
 /**
  * Which selected tools are in the catalog (ADR 0014 §2): only approved
  * tools, or tools whose changed definition awaits approval, of an
- * `approved` server; a blocked, rejected or removed server shows nothing.
+ * `approved` server; a blocked, rejected or removed server shows nothing,
+ * and neither does a tool or server stopped by a kill switch (ADR 0021).
  */
 export const catalogToolCondition: SQL = and(
   eq(serversServer.status, "approved"),
   inArray(serversTool.status, [...catalogToolStatuses]),
+  not(
+    stoppedCondition({
+      tenantId: serversTool.tenantId,
+      serverId: serversTool.serverId,
+      toolId: serversTool.id,
+    }),
+  ),
 ) as SQL;
 
 /**

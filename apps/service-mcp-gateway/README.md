@@ -72,7 +72,9 @@ requests are timed per server with `measureUpstream`
 `tools/call` (`callTool`, [ADR 0017](../../docs/decisions/0017-tool-call-forwarding.md))
 resolves the exposed name among the virtual server's selected tools,
 reads the tool and its server (`findCallableTool` of the servers module)
-and refuses unavailable ones (`toolRefusalOf`), then runs the call path in
+and refuses unavailable ones (`toolRefusalOf`; a tool stopped by a kill
+switch, on its own or with its server, is refused as stopped from
+PostgreSQL, [ADR 0021](../../docs/decisions/0021-kill-switch.md)), then runs the call path in
 its fixed order, one function per step: `authorizeToolCall` (one
 evaluation of `gateway#admitted`, `tool#admit` and `tool#call`; the
 decision `allowed`, `observed` or `denied` goes to the audit seam),

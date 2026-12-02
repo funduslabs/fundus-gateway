@@ -1064,6 +1064,339 @@
         "x-fundus-events": ["mcp_gateway.gateway_provisioned"]
       }
     },
+    "/v1/kill-switches": {
+      "get": {
+        "tags": ["kill-switches"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          },
+          {
+            "name": "filter[status]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated statuses (`active`, `releasing`, `released`)."
+          },
+          {
+            "name": "filter[scope]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated scopes (`server`, `tool`, `person`)."
+          },
+          {
+            "name": "filter[server]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated server ids: kill switches of the server and of its tools."
+          },
+          {
+            "name": "filter[tool]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated tool ids."
+          },
+          {
+            "name": "filter[person]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated user or service account ids of stopped persons."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated, `-` for descending. Fields: `triggeredAt`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillSwitchesListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "listKillSwitches",
+        "summary": "List the kill switches",
+        "description": "The tenant's kill switches, active and past, with who triggered and released them, when and why. `filter[status]=active,releasing` lists what stops something now. Readable with `mcp_gateway.use_kill_switch`; without it the list is empty. A kill switch goes with its server or tool when that is removed. Default order: newest first.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.use_kill_switch",
+        "x-fundus-events": []
+      },
+      "post": {
+        "tags": ["kill-switches"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Triggered and in effect",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillSwitchesDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "A kill switch stops the target already, or its release is not confirmed yet (`code`: `kill_switch_exists`), or the tenant's gateway is not provisioned (`code`: `gateway_not_provisioned`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The user or service account is no member of the organization (`code`: `subject_not_found`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/RelationshipsNotApplied"
+          }
+        },
+        "operationId": "triggerKillSwitch",
+        "summary": "Trigger a kill switch",
+        "description": "Stops a server, a tool or a person (a user or a service account) at once, with a reason (ADR 0001 §6, ADR 0021): the `blocked` relationships in SpiceDB, shown as a resource. A stopped server or tool is refused to everyone, whatever they were granted and also in observe mode; a stopped person can make no request through the gateway. The scope names the target: `relationships.server` for `server`, `relationships.tool` for `tool`, `attributes.person` for `person`. Needs `mcp_gateway/server#stop` on the server or the tool's server, `mcp_gateway/gateway#stop` for a person (`mcp_gateway.use_kill_switch`); a target that is missing, of another tenant or not stoppable is `404`. A person must belong to the organization (`422` `subject_not_found`), and their tenant's gateway must be provisioned (`409` `gateway_not_provisioned`). One kill switch stops a target at a time (`409` `kill_switch_exists`). The answer comes once SpiceDB has applied the relationships and their ZedToken is stored, so the next request is refused on every instance of the gateway; when SpiceDB cannot apply them now, the kill switch is stored and applied later, the answer is `503` `relationships_not_applied`, and a stopped server or tool is already refused meanwhile. The reason is kept with the kill switch and is never part of an event, an MCP refusal or the audit log.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KillSwitchesCreateDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.use_kill_switch (server#stop, gateway#stop)",
+        "x-fundus-events": ["mcp_gateway.kill_switch_triggered"]
+      }
+    },
+    "/v1/kill-switches/{id}": {
+      "get": {
+        "tags": ["kill-switches"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillSwitchesDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getKillSwitch",
+        "summary": "Get a kill switch",
+        "description": "One kill switch: what it stops, who triggered and released it, when and why. Readable with `mcp_gateway.use_kill_switch`; a kill switch that is missing, of another tenant or not readable is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.use_kill_switch",
+        "x-fundus-events": []
+      }
+    },
+    "/v1/kill-switches/{id}/release": {
+      "post": {
+        "tags": ["kill-switches"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Released and in effect",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillSwitchesDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The kill switch is released already (`code`: `kill_switch_released`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/RelationshipsNotApplied"
+          }
+        },
+        "operationId": "releaseKillSwitch",
+        "summary": "Release a kill switch",
+        "description": "Lifts a kill switch with a reason: its `blocked` relationships are deleted from SpiceDB, also when the stopped person has left the organization meanwhile. Needs the permission that triggers it (`mcp_gateway/server#stop` or `mcp_gateway/gateway#stop`); a kill switch that is missing, of another tenant or on a target the caller may not stop is `404`. It is `releasing`, and still stops its target, until SpiceDB confirmed the deletion; then it is `released` and stays listed as a past kill switch. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the next request is no longer refused by it; access still needs a grant. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the kill switch stays `releasing` and the gateway keeps applying the deletion; releasing it again queues the deletion again and keeps the first reason. A released kill switch is `409` `kill_switch_released`. Emits `mcp_gateway.kill_switch_released` once.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseKillSwitchDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.use_kill_switch (server#stop, gateway#stop)",
+        "x-fundus-events": ["mcp_gateway.kill_switch_released"]
+      }
+    },
     "/v1/me": {
       "get": {
         "tags": ["me"],
@@ -2947,7 +3280,7 @@
         }
       },
       "RelationshipsNotApplied": {
-        "description": "The change is stored and its event emitted, but SpiceDB has not applied it yet (`code`: `relationships_not_applied`); the gateway keeps applying it. Read the grant or check the access again before relying on it: a grant is listed although it may not hold yet (granting it again is a `409`), a revoked grant stays `revoking` until the deletion is applied (revoking it again queues the deletion again).",
+        "description": "The change is stored and its event emitted, but SpiceDB has not applied it yet (`code`: `relationships_not_applied`); the gateway keeps applying it. Read the resource or check the access again before relying on it: a grant is listed although it may not hold yet (granting it again is a `409`), a revoked grant stays `revoking` until the deletion is applied (revoking it again queues the deletion again); a triggered kill switch already refuses its server's or tool's calls but may not stop a person yet, and a released one stays `releasing`, still stopping its target, until the deletion is applied (releasing it again queues the deletion again).",
         "content": {
           "application/vnd.api+json": {
             "schema": {
@@ -3647,6 +3980,303 @@
         ],
         "description": "The id of a JSON-RPC request; never null or fractional."
       },
+      "KillSwitchPerson": {
+        "type": "object",
+        "description": "A person stopped by a kill switch: a user or a service account of the organization.",
+        "required": ["type", "id"],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["user", "service_account"]
+          },
+          "id": {
+            "type": "string",
+            "description": "A user id (`usr_…`) or service account id (`sac_…`).",
+            "pattern": "^(usr|sac)_[0-9a-hjkmnp-tv-z]{26}$"
+          }
+        }
+      },
+      "KillSwitchPrincipal": {
+        "type": "object",
+        "description": "The user or service account that triggered or released a kill switch.",
+        "required": ["type", "id"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["user", "service_account"]
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "KillSwitchReason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000,
+        "description": "Why: not blank after trimming, at most 1000 characters. Kept with the kill switch and shown only to holders of `mcp_gateway.use_kill_switch`; never part of an event, an MCP refusal or the audit log."
+      },
+      "KillSwitches": {
+        "type": "object",
+        "description": "A kill switch (ADR 0001 §6): `blocked` relationships in SpiceDB, shown as a resource with who triggered and released it, when and why. Triggering creates one, releasing ends it; it stays listed afterwards.",
+        "required": ["type", "id", "attributes", "relationships"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "kill-switches"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/KillSwitchesAttributes"
+          },
+          "relationships": {
+            "type": "object",
+            "required": ["server", "tool"],
+            "properties": {
+              "server": {
+                "type": "object",
+                "required": ["data"],
+                "description": "The stopped server, or the server of the stopped tool; `null` for a person.",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "servers"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "tool": {
+                "type": "object",
+                "required": ["data"],
+                "description": "The stopped tool; `null` unless the scope is `tool`.",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "tools"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "KillSwitchesAttributes": {
+        "type": "object",
+        "required": [
+          "scope",
+          "person",
+          "reason",
+          "status",
+          "triggeredAt",
+          "triggeredBy",
+          "releaseReason",
+          "releasedAt",
+          "releasedBy"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": ["server", "tool", "person"],
+            "description": "What it stops: a server (every tool of it), a tool, or a person (every request of theirs through the gateway)."
+          },
+          "person": {
+            "description": "The stopped person; `null` unless the scope is `person`.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KillSwitchPerson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "$ref": "#/components/schemas/KillSwitchReason"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "releasing", "released"],
+            "readOnly": true,
+            "description": "`active` from the trigger; `releasing` from a release until SpiceDB confirmed the deletion of its relationships, and still stopping its target; then `released`. A kill switch that stays `releasing` is released again."
+          },
+          "triggeredAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "triggeredBy": {
+            "$ref": "#/components/schemas/KillSwitchPrincipal"
+          },
+          "releaseReason": {
+            "description": "Why it was released; `null` while it is active.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KillSwitchReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "releasedAt": {
+            "description": "When its release was asked for; `null` while it is active.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "releasedBy": {
+            "description": "Who released it; `null` while it is active.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KillSwitchPrincipal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "KillSwitchesCreateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "attributes"],
+            "description": "A `server` kill switch names `relationships.server`, a `tool` kill switch `relationships.tool`, a `person` kill switch `attributes.person`; nothing else.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "kill-switches"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["scope", "reason"],
+                "additionalProperties": false,
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "enum": ["server", "tool", "person"]
+                  },
+                  "reason": {
+                    "$ref": "#/components/schemas/KillSwitchReason"
+                  },
+                  "person": {
+                    "$ref": "#/components/schemas/KillSwitchPerson"
+                  }
+                }
+              },
+              "relationships": {
+                "type": "object",
+                "additionalProperties": false,
+                "maxProperties": 1,
+                "properties": {
+                  "server": {
+                    "type": "object",
+                    "required": ["data"],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "servers"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "tool": {
+                    "type": "object",
+                    "required": ["data"],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "tools"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "KillSwitchesDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KillSwitches"
+          }
+        }
+      },
+      "KillSwitchesListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillSwitches"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
       "ListLinks": {
         "type": "object",
         "properties": {
@@ -4125,6 +4755,22 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 1000
+              }
+            }
+          }
+        }
+      },
+      "ReleaseKillSwitchDocument": {
+        "type": "object",
+        "required": ["meta"],
+        "properties": {
+          "meta": {
+            "type": "object",
+            "required": ["reason"],
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "$ref": "#/components/schemas/KillSwitchReason"
               }
             }
           }

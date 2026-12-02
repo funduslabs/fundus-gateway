@@ -14,8 +14,9 @@ export function toolUnavailable(exposedName: string): JsonRpcErrorObject {
 /**
  * Why a selected tool cannot be called now, or `undefined` when it can
  * (ADR 0002 §2.6 step 6, §9): a tool that moved to another server is
- * unavailable (`toolUnavailable`); a blocked server is
- * stopped (`-31003`, no reason, no name); a server or a tool without an
+ * unavailable (`toolUnavailable`); a tool stopped by a
+ * kill switch, on its own or with its server, or of a blocked server is
+ * stopped (`-31003`, no reason, no name, no scope); a server or a tool without an
  * approved, pinned definition awaits approval (`-31002`); a server whose
  * tools were not listed in full within two check intervals (`checkedBefore`
  * and earlier, or never) is unavailable (`-31005`). The precedence is
@@ -29,7 +30,7 @@ export function toolRefusalOf(
   checkedBefore?: Date,
 ): JsonRpcErrorObject | undefined {
   if (tool.serverId !== selected.serverId) return toolUnavailable(exposedName);
-  if (tool.serverStatus === "blocked") {
+  if (tool.stopped || tool.serverStatus === "blocked") {
     return {
       code: mcpErrorCodes.stopped,
       message: "An administrator has stopped this tool.",

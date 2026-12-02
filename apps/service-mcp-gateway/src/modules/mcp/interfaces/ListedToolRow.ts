@@ -1,7 +1,8 @@
 /**
  * A selected tool of a virtual server that `tools/list` may list: still
  * stored with the server it was selected from, the tool `approved` and
- * its server `approved` (ADR 0012 §4, ADR 0013 §2).
+ * its server `approved` (ADR 0012 §4, ADR 0013 §2), neither stopped by a
+ * kill switch (ADR 0021).
  */
 export interface ListedToolRow {
   /** `tol_…`. */

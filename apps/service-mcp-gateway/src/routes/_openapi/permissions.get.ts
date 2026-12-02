@@ -254,7 +254,7 @@ defineRouteMeta({
         responses: {
           RelationshipsNotApplied: {
             description:
-              "The change is stored and its event emitted, but SpiceDB has not applied it yet (`code`: `relationships_not_applied`); the gateway keeps applying it. Read the grant or check the access again before relying on it: a grant is listed although it may not hold yet (granting it again is a `409`), a revoked grant stays `revoking` until the deletion is applied (revoking it again queues the deletion again).",
+              "The change is stored and its event emitted, but SpiceDB has not applied it yet (`code`: `relationships_not_applied`); the gateway keeps applying it. Read the resource or check the access again before relying on it: a grant is listed although it may not hold yet (granting it again is a `409`), a revoked grant stays `revoking` until the deletion is applied (revoking it again queues the deletion again); a triggered kill switch already refuses its server's or tool's calls but may not stop a person yet, and a released one stays `releasing`, still stopping its target, until the deletion is applied (releasing it again queues the deletion again).",
             content: {
               "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
             },

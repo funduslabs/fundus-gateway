@@ -1697,6 +1697,243 @@ describe("permissions", () => {
   });
 });
 
+describe("killSwitches", () => {
+  /** The paths of the kill switches resource. */
+  const KILL_SWITCHES = "/api/mcp-gateway/v1/kill-switches";
+  const KILL_SWITCH_ID = "ksw_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const KILL_SWITCH = `${KILL_SWITCHES}/${KILL_SWITCH_ID}`;
+  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const USER_ID = "usr_01kbx2b7a0q9m4ngr5y8h3c6zu";
+  const ADMIN_ID = "usr_01kbx2b7a0q9m4ngr5y8h3c6zv";
+
+  /** A `kill-switches` resource object as the gateway answers it: an active tool kill switch. */
+  const KILL_SWITCH_RESOURCE = {
+    type: "kill-switches",
+    id: KILL_SWITCH_ID,
+    attributes: {
+      scope: "tool",
+      person: null,
+      reason: "Leaks customer data",
+      status: "active",
+      triggeredAt: "2026-12-02T08:00:00.000Z",
+      triggeredBy: { type: "user", id: ADMIN_ID },
+      releaseReason: null,
+      releasedAt: null,
+      releasedBy: null,
+    },
+    relationships: {
+      server: { data: { type: "servers", id: SERVER_ID } },
+      tool: { data: { type: "tools", id: TOOL_ID } },
+    },
+  };
+
+  /** The same kill switch once released. */
+  const RELEASED_RESOURCE = {
+    ...KILL_SWITCH_RESOURCE,
+    attributes: {
+      ...KILL_SWITCH_RESOURCE.attributes,
+      status: "released",
+      releaseReason: "Fixed upstream",
+      releasedAt: "2026-12-02T09:00:00.000Z",
+      releasedBy: { type: "user", id: ADMIN_ID },
+    },
+  };
+
+  it("stops a tool with an Idempotency-Key and returns the kill switch with its ETag", async () => {
+    let body: unknown;
+    gateway.answer(KILL_SWITCHES, () => ({
+      status: 201,
+      body: { data: KILL_SWITCH_RESOURCE },
+      headers: { etag: '"v1"' },
+    }));
+    const client = createMcpGatewayClient({
+      tenantUrl: gateway.url,
+      transport: bearerToken("fpat_secret"),
+      fetch: async (request: Request) => {
+        body = await request.clone().json();
+        return fetch(request);
+      },
+    });
+
+    const killSwitch = await client.killSwitches.trigger(
+      { toolId: TOOL_ID, reason: "Leaks customer data" },
+      { idempotencyKey: "stop-search" },
+    );
+
+    expect(killSwitch).toMatchObject({
+      id: KILL_SWITCH_ID,
+      scope: "tool",
+      status: "active",
+      serverId: SERVER_ID,
+      toolId: TOOL_ID,
+      etag: '"v1"',
+    });
+    expect(body).toEqual({
+      data: {
+        type: "kill-switches",
+        attributes: { scope: "tool", reason: "Leaks customer data" },
+        relationships: { tool: { data: { type: "tools", id: TOOL_ID } } },
+      },
+    });
+    expect(gateway.requests[0]?.headers["idempotency-key"]).toBe("stop-search");
+  });
+
+  it("stops a server and a person", async () => {
+    const bodies: unknown[] = [];
+    gateway.answer(KILL_SWITCHES, (request) => {
+      bodies.push(JSON.parse(request.body));
+      return {
+        status: 201,
+        body: {
+          data: {
+            ...KILL_SWITCH_RESOURCE,
+            attributes: {
+              ...KILL_SWITCH_RESOURCE.attributes,
+              scope: "person",
+              person: { type: "user", id: USER_ID },
+            },
+            relationships: { server: { data: null }, tool: { data: null } },
+          },
+        },
+        headers: { etag: '"v1"' },
+      };
+    });
+    const client = serversClient();
+
+    await client.killSwitches.trigger({ serverId: SERVER_ID, reason: "Incident" });
+    const person = await client.killSwitches.trigger({
+      person: { type: "user", id: USER_ID },
+      reason: "Incident",
+    });
+
+    expect(person).toMatchObject({ scope: "person", person: { type: "user", id: USER_ID }, serverId: null });
+    expect(bodies).toEqual([
+      {
+        data: {
+          type: "kill-switches",
+          attributes: { scope: "server", reason: "Incident" },
+          relationships: { server: { data: { type: "servers", id: SERVER_ID } } },
+        },
+      },
+      {
+        data: {
+          type: "kill-switches",
+          attributes: { scope: "person", reason: "Incident", person: { type: "user", id: USER_ID } },
+        },
+      },
+    ]);
+  });
+
+  it("refuses an id that is not a tool's before sending anything", async () => {
+    const error = await rejectionOf(serversClient().killSwitches.trigger({ toolId: SERVER_ID, reason: "x" }));
+
+    expect(error.code).toBe("bad_request");
+    expect(gateway.requests).toHaveLength(0);
+  });
+
+  it("fails with the gateway's error when the target is stopped already", async () => {
+    gateway.answer(KILL_SWITCHES, () => ({
+      status: 409,
+      body: { errors: [{ status: "409", code: "kill_switch_exists", title: "Conflict" }] },
+    }));
+
+    const error = await rejectionOf(
+      serversClient().killSwitches.trigger({ serverId: SERVER_ID, reason: "x" }),
+    );
+
+    expect([error.code, error.status]).toEqual(["kill_switch_exists", 409]);
+  });
+
+  it("reads a page with the filter and the cursor of the next one", async () => {
+    gateway.answer(KILL_SWITCHES, () => ({
+      status: 200,
+      body: {
+        data: [KILL_SWITCH_RESOURCE, RELEASED_RESOURCE],
+        links: { next: `${KILL_SWITCHES}?page%5Bafter%5D=cursor-2`, prev: null },
+      },
+    }));
+
+    const page = await serversClient().killSwitches.page({
+      filter: { status: ["active", "releasing"], scope: ["tool"], server: [SERVER_ID] },
+      sort: "triggeredAt",
+    });
+
+    expect(page.items.map((killSwitch) => killSwitch.status)).toEqual(["active", "released"]);
+    expect(page.items[1]).toMatchObject({ releaseReason: "Fixed upstream", releasedBy: { id: ADMIN_ID } });
+    expect(page.after).toBe("cursor-2");
+    const query = gateway.requests[0]?.url.searchParams;
+    expect(query?.get("filter[status]")).toBe("active,releasing");
+    expect(query?.get("filter[scope]")).toBe("tool");
+    expect(query?.get("filter[server]")).toBe(SERVER_ID);
+    expect(query?.get("sort")).toBe("triggeredAt");
+  });
+
+  it("reads one kill switch and releases it with a reason", async () => {
+    let body: unknown;
+    gateway.answer(KILL_SWITCH, () => ({
+      status: 200,
+      body: { data: KILL_SWITCH_RESOURCE },
+      headers: { etag: '"v1"' },
+    }));
+    gateway.answer(`${KILL_SWITCH}/release`, (request) => {
+      body = JSON.parse(request.body);
+      return { status: 200, body: { data: RELEASED_RESOURCE }, headers: { etag: '"v2"' } };
+    });
+    const client = serversClient();
+
+    const killSwitch = await client.killSwitches.get(KILL_SWITCH_ID);
+    const released = await client.killSwitches.release(killSwitch.id, "Fixed upstream");
+
+    expect(killSwitch.etag).toBe('"v1"');
+    expect(released).toMatchObject({ status: "released", etag: '"v2"' });
+    expect(body).toEqual({ meta: { reason: "Fixed upstream" } });
+    expect(gateway.requests.map((request) => request.method)).toEqual(["GET", "POST"]);
+  });
+
+  it("fails with the gateway's error when a release is stored but not applied", async () => {
+    gateway.answer(`${KILL_SWITCH}/release`, () => ({
+      status: 503,
+      body: { errors: [{ status: "503", code: "relationships_not_applied", title: "Service Unavailable" }] },
+    }));
+
+    const error = await rejectionOf(serversClient().killSwitches.release(KILL_SWITCH_ID, "Fixed"));
+
+    expect([error.code, error.status]).toEqual(["relationships_not_applied", 503]);
+  });
+
+  it("refuses a kill switch whose status it does not know", async () => {
+    gateway.answer(KILL_SWITCH, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...KILL_SWITCH_RESOURCE,
+          attributes: { ...KILL_SWITCH_RESOURCE.attributes, status: "paused" },
+        },
+      },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().killSwitches.get(KILL_SWITCH_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a released kill switch without its release", async () => {
+    gateway.answer(KILL_SWITCH, () => ({
+      status: 200,
+      body: {
+        data: { ...RELEASED_RESOURCE, attributes: { ...RELEASED_RESOURCE.attributes, releasedBy: null } },
+      },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().killSwitches.get(KILL_SWITCH_ID));
+
+    expect(error.code).toBe("internal");
+  });
+});
+
 describe("virtualServers", () => {
   /** The paths of the virtual servers resource. */
   const VIRTUAL_SERVERS = "/api/mcp-gateway/v1/virtual-servers";
