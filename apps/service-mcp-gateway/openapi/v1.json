@@ -1828,6 +1828,373 @@
         "x-fundus-events": []
       }
     },
+    "/v1/virtual-servers": {
+      "get": {
+        "tags": ["virtual-servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          },
+          {
+            "name": "filter[search]",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Text found, ignoring case, in the name, slug or description."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated, `-` for descending. Fields: `createdAt`, `name`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VirtualServersListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "listVirtualServers",
+        "summary": "List the virtual servers",
+        "description": "The tenant's virtual servers with their tools. Readable with `mcp_gateway.manage_servers`; without it the list is empty. Default order: oldest first.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": []
+      },
+      "post": {
+        "tags": ["virtual-servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VirtualServersDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Another virtual server of the tenant has the slug (`code`: `virtual_server_slug_taken`), or two tools have the same exposed name (`exposed_name_taken`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A tool does not exist in the tenant or its server is not approved (`code`: `tool_not_selectable`; `source.pointer` names it).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "createVirtualServer",
+        "summary": "Create a virtual server",
+        "description": "Bundles tools of several approved servers under one MCP URL, `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`. Every tool keeps the exposed name of its server (`<prefix>__<name>`, ADR 0002 §3), so tools of different servers never collide. The slug is unique in the tenant (`409` `virtual_server_slug_taken`) and immutable; each tool must be a tool of the tenant whose server is `approved` (`422` `tool_not_selectable`). A virtual server is no access boundary: whoever connects sees only the tools they may call (ADR 0001 §4).",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/VirtualServersCreateDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": ["mcp_gateway.virtual_server_created"]
+      }
+    },
+    "/v1/virtual-servers/{id}": {
+      "delete": {
+        "tags": ["virtual-servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/NoContent"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "operationId": "deleteVirtualServer",
+        "summary": "Delete a virtual server",
+        "description": "Deletes a virtual server and its selection of tools; the servers, their tools and the grants on them stay. Its MCP URL answers `404` until another virtual server takes the slug. Needs `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_deleted`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": ["mcp_gateway.virtual_server_deleted"]
+      },
+      "get": {
+        "tags": ["virtual-servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VirtualServersDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getVirtualServer",
+        "summary": "Get a virtual server",
+        "description": "One virtual server with its tools and its strong `ETag`, which `updateVirtualServer` and `deleteVirtualServer` need. Readable with `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not readable is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": []
+      },
+      "patch": {
+        "tags": ["virtual-servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VirtualServersDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "A tool added has the exposed name of a tool selected already (`code`: `exposed_name_taken`), such as one of a removed server whose successor has the same prefix.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "description": "The document names another virtual server (`code`: `validation_failed`), or a tool added does not exist in the tenant or its server is not approved (`tool_not_selectable`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "operationId": "updateVirtualServer",
+        "summary": "Update a virtual server",
+        "description": "Changes the name, description or selected tools of a virtual server; `tools` replaces the selection. A tool not selected yet follows the rules of `createVirtualServer`; a tool selected already may stay although its server is blocked or removed. The slug is immutable. Needs `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_updated` with the names of the changed attributes; nothing when nothing changed.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/VirtualServersUpdateDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": ["mcp_gateway.virtual_server_updated"]
+      }
+    },
     "/version": {
       "get": {
         "tags": ["system"],
@@ -3476,6 +3843,220 @@
           },
           "links": {
             "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
+      "VirtualServerTool": {
+        "type": "object",
+        "required": ["toolId", "serverId", "name", "exposedName", "available"],
+        "properties": {
+          "toolId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "serverId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string",
+            "description": "The tool's name at its server."
+          },
+          "exposedName": {
+            "type": "string",
+            "description": "The name clients of the virtual server see, `<prefix>__<name>` (ADR 0002 §3), stored when the tool was selected."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether the tool is offered: its server is `approved` and still lists it. A tool of a blocked, rejected or removed server stays selected, but it is neither listed nor callable."
+          }
+        }
+      },
+      "VirtualServers": {
+        "type": "object",
+        "required": ["type", "id", "attributes"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "virtual-servers"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/VirtualServersAttributes"
+          }
+        }
+      },
+      "VirtualServersAttributes": {
+        "type": "object",
+        "required": ["name", "slug", "description", "tools", "createdAt", "updatedAt"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$",
+            "description": "The path segment of the MCP URL `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`, unique in the tenant and immutable."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VirtualServerTool"
+            },
+            "description": "The selected tools, by exposed name."
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Timestamp",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/Timestamp",
+            "readOnly": true
+          }
+        }
+      },
+      "VirtualServersCreateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "virtual-servers"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["name", "slug"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S",
+                    "description": "Not blank; leading and trailing white space is removed."
+                  },
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,62}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Empty when left out."
+                  },
+                  "tools": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "uniqueItems": true,
+                    "description": "None when left out. The selected tools, each once, by id (`listServerTools`). The list replaces the stored selection. A tool not selected yet must be a tool of the tenant whose server is `approved`; a tool selected already may stay although its server is no longer available.",
+                    "items": {
+                      "type": "object",
+                      "required": ["toolId"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "toolId": {
+                          "type": "string",
+                          "pattern": "^tol_[0-9a-hjkmnp-tv-z]{26}$"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "VirtualServersDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/VirtualServers"
+          }
+        }
+      },
+      "VirtualServersListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VirtualServers"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
+      "VirtualServersUpdateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "id", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "virtual-servers"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^vsr_[0-9a-hjkmnp-tv-z]{26}$"
+              },
+              "attributes": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "The attributes to change. `slug` is immutable, so it is not accepted.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S",
+                    "description": "Not blank; leading and trailing white space is removed."
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "tools": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "uniqueItems": true,
+                    "description": "The selected tools, each once, by id (`listServerTools`). The list replaces the stored selection. A tool not selected yet must be a tool of the tenant whose server is `approved`; a tool selected already may stay although its server is no longer available.",
+                    "items": {
+                      "type": "object",
+                      "required": ["toolId"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "toolId": {
+                          "type": "string",
+                          "pattern": "^tol_[0-9a-hjkmnp-tv-z]{26}$"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

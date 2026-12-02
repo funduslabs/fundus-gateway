@@ -1,5 +1,6 @@
 export { findServer } from "./repositories/findServer.ts";
 export { findTool } from "./repositories/findTool.ts";
+export { findToolReferences } from "./repositories/findToolReferences.ts";
 export { ifMatchHeadersSchema } from "./schemas/ifMatchHeadersSchema.ts";
 export { listServerToolsQuerySchema } from "./schemas/listServerToolsQuerySchema.ts";
 export { listServersQuerySchema } from "./schemas/listServersQuerySchema.ts";

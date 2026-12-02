@@ -92,6 +92,11 @@ the same pull request (`docs/api.md` §4).
 | `permissions.get(id)`                                                           | `GET /v1/permissions/{id}`: one grant with its `etag`                                                                                                                                                                                                                                  |
 | `permissions.revoke(id, { ifMatch })`                                           | `DELETE /v1/permissions/{id}`: revokes the grant (`revoking` until SpiceDB confirmed it); resolves once the revoked relationship no longer counts                                                                                                                                      |
 | `permissions.checkTool(toolId, { type, id })`                                   | `GET /v1/tools/{id}/permission-check`: whether a user or service account may call the tool now (`allowed`), and why not                                                                                                                                                                |
+| `virtualServers.list(input?)`, `virtualServers.page(input?)`                    | `GET /v1/virtual-servers`: the tenant's virtual servers with their tools; `filter` `{ search? }`, `sort` `createdAt`, `name`                                                                                                                                                           |
+| `virtualServers.create(creation, { idempotencyKey? })`                          | `POST /v1/virtual-servers`: bundles tools of approved servers under one MCP URL; `409` `virtual_server_slug_taken`; `422` `tool_not_selectable`                                                                                                                                        |
+| `virtualServers.get(id)`                                                        | `GET /v1/virtual-servers/{id}`: one virtual server with its `etag`; each tool with its exposed name and `available`                                                                                                                                                                    |
+| `virtualServers.update(id, changes, { ifMatch })`                               | `PATCH /v1/virtual-servers/{id}`: name, description or `tools`, which replaces the selection; `409` `exposed_name_taken`; `422` `tool_not_selectable`                                                                                                                                  |
+| `virtualServers.delete(id, { ifMatch })`                                        | `DELETE /v1/virtual-servers/{id}`: deletes the virtual server; its servers and tools stay                                                                                                                                                                                              |
 
 Reads take `{ signal }` to abort the request. Every attribute a caller
 decides on is checked (the caller's principal and tenant, a server's owner,
@@ -166,6 +171,8 @@ function Whoami() {
 | `usePermissions(input?)`                                                | One page of the grants                       |
 | `usePermission(id)`                                                     | One grant with its `etag`                    |
 | `useToolPermissionCheck(toolId, subject)`                               | Whether the subject may call the tool now    |
+| `useVirtualServers(input?)`                                             | One page of the virtual servers              |
+| `useVirtualServer(id)`                                                  | One virtual server with its `etag`           |
 | `McpGatewayClientProvider`, `useMcpGatewayClient`, `mcpGatewayQueryKey` | Client and tenant for the hooks, query keys  |
 
 Every query key starts with `["fundus-mcp-gateway", tenantId, principalId]`:

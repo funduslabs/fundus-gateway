@@ -1,0 +1,54 @@
+import { jsonApiMediaType, readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  getVirtualServer,
+  virtualServerPathSchema,
+  virtualServersDocumentSchema,
+} from "../../../modules/virtual_servers/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getVirtualServer",
+    tags: ["virtual-servers"],
+    summary: "Get a virtual server",
+    description:
+      "One virtual server with its tools and its strong `ETag`, which `updateVirtualServer` and `deleteVirtualServer` need. Readable with `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not readable is `404`.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [{ $ref: "#/components/parameters/Id" }],
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/VirtualServersDocument" } },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "404": { $ref: "#/components/responses/NotFound" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/virtual-servers/{id}`: Get a virtual server. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getVirtualServer"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: virtualServersDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, virtualServerPathSchema);
+    return getVirtualServer(readRequestContext(event), path.id);
+  },
+});

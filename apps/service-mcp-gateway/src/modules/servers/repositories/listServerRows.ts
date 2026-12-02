@@ -1,15 +1,11 @@
 import { and, eq, ilike, inArray, or } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { likePatternOf } from "../../../shared/database/likePatternOf.ts";
 import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
 import type { ServerListFilters } from "../interfaces/ServerListFilters.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { serversServer } from "../tables/serversServer.ts";
 import { serverSortColumns } from "./serverSortColumns.ts";
-
-/** `%` and `_` match literally in a search, and so does the escape character. */
-function likePatternOf(text: string): string {
-  return `%${text.replaceAll(/[\\%_]/gu, (character) => `\\${character}`)}%`;
-}
 
 /**
  * Reads the servers of the transaction's tenant that match the filters, in

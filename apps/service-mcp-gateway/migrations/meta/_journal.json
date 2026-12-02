@@ -36,6 +36,13 @@
       "when": 1796226850164,
       "tag": "0004_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796227345350,
+      "tag": "0005_virtual_servers",
+      "breakpoints": true
     }
   ]
 }

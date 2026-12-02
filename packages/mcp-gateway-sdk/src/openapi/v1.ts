@@ -404,6 +404,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/virtual-servers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the virtual servers
+     * @description The tenant's virtual servers with their tools. Readable with `mcp_gateway.manage_servers`; without it the list is empty. Default order: oldest first.
+     */
+    get: operations["listVirtualServers"];
+    put?: never;
+    /**
+     * Create a virtual server
+     * @description Bundles tools of several approved servers under one MCP URL, `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`. Every tool keeps the exposed name of its server (`<prefix>__<name>`, ADR 0002 §3), so tools of different servers never collide. The slug is unique in the tenant (`409` `virtual_server_slug_taken`) and immutable; each tool must be a tool of the tenant whose server is `approved` (`422` `tool_not_selectable`). A virtual server is no access boundary: whoever connects sees only the tools they may call (ADR 0001 §4).
+     */
+    post: operations["createVirtualServer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/virtual-servers/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a virtual server
+     * @description One virtual server with its tools and its strong `ETag`, which `updateVirtualServer` and `deleteVirtualServer` need. Readable with `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not readable is `404`.
+     */
+    get: operations["getVirtualServer"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a virtual server
+     * @description Deletes a virtual server and its selection of tools; the servers, their tools and the grants on them stay. Its MCP URL answers `404` until another virtual server takes the slug. Needs `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_deleted`.
+     */
+    delete: operations["deleteVirtualServer"];
+    options?: never;
+    head?: never;
+    /**
+     * Update a virtual server
+     * @description Changes the name, description or selected tools of a virtual server; `tools` replaces the selection. A tool not selected yet follows the rules of `createVirtualServer`; a tool selected already may stay although its server is blocked or removed. The slug is immutable. Needs `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_updated` with the names of the changed attributes; nothing when nothing changed.
+     */
+    patch: operations["updateVirtualServer"];
+    trace?: never;
+  };
   "/version": {
     parameters: {
       query?: never;
@@ -943,6 +995,73 @@ export interface components {
     ToolsListDocument: {
       data: components["schemas"]["Tools"][];
       links: components["schemas"]["ListLinks"];
+    };
+    VirtualServerTool: {
+      toolId: components["schemas"]["Id"];
+      serverId: components["schemas"]["Id"];
+      /** @description The tool's name at its server. */
+      name: string;
+      /** @description The name clients of the virtual server see, `<prefix>__<name>` (ADR 0002 §3), stored when the tool was selected. */
+      exposedName: string;
+      /** @description Whether the tool is offered: its server is `approved` and still lists it. A tool of a blocked, rejected or removed server stays selected, but it is neither listed nor callable. */
+      available: boolean;
+    };
+    VirtualServers: {
+      /** @constant */
+      type: "virtual-servers";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["VirtualServersAttributes"];
+    };
+    VirtualServersAttributes: {
+      name: string;
+      /** @description The path segment of the MCP URL `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`, unique in the tenant and immutable. */
+      slug: string;
+      description: string;
+      /** @description The selected tools, by exposed name. */
+      tools: components["schemas"]["VirtualServerTool"][];
+      readonly createdAt: components["schemas"]["Timestamp"];
+      readonly updatedAt: components["schemas"]["Timestamp"];
+    };
+    VirtualServersCreateDocument: {
+      data: {
+        /** @constant */
+        type: "virtual-servers";
+        attributes: {
+          /** @description Not blank; leading and trailing white space is removed. */
+          name: string;
+          slug: string;
+          /** @description Empty when left out. */
+          description?: string;
+          /** @description None when left out. The selected tools, each once, by id (`listServerTools`). The list replaces the stored selection. A tool not selected yet must be a tool of the tenant whose server is `approved`; a tool selected already may stay although its server is no longer available. */
+          tools?: {
+            toolId: string;
+          }[];
+        };
+      };
+    };
+    VirtualServersDocument: {
+      data: components["schemas"]["VirtualServers"];
+    };
+    VirtualServersListDocument: {
+      data: components["schemas"]["VirtualServers"][];
+      links: components["schemas"]["ListLinks"];
+    };
+    VirtualServersUpdateDocument: {
+      data: {
+        /** @constant */
+        type: "virtual-servers";
+        id: string;
+        /** @description The attributes to change. `slug` is immutable, so it is not accepted. */
+        attributes: {
+          /** @description Not blank; leading and trailing white space is removed. */
+          name?: string;
+          description?: string;
+          /** @description The selected tools, each once, by id (`listServerTools`). The list replaces the stored selection. A tool not selected yet must be a tool of the tenant whose server is `approved`; a tool selected already may stay although its server is no longer available. */
+          tools?: {
+            toolId: string;
+          }[];
+        };
+      };
     };
   };
   responses: {
@@ -1880,6 +1999,186 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  listVirtualServers: {
+    parameters: {
+      query?: {
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Text found, ignoring case, in the name, slug or description. */
+        "filter[search]"?: string;
+        /** @description Comma-separated, `-` for descending. Fields: `createdAt`, `name`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["VirtualServersListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  createVirtualServer: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["VirtualServersCreateDocument"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["VirtualServersDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      /** @description Another virtual server of the tenant has the slug (`code`: `virtual_server_slug_taken`), or two tools have the same exposed name (`exposed_name_taken`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description A tool does not exist in the tenant or its server is not approved (`code`: `tool_not_selectable`; `source.pointer` names it). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+    };
+  };
+  getVirtualServer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["VirtualServersDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  deleteVirtualServer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: components["responses"]["NoContent"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      412: components["responses"]["PreconditionFailed"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  updateVirtualServer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["VirtualServersUpdateDocument"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["VirtualServersDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      /** @description A tool added has the exposed name of a tool selected already (`code`: `exposed_name_taken`), such as one of a removed server whose successor has the same prefix. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      412: components["responses"]["PreconditionFailed"];
+      /** @description The document names another virtual server (`code`: `validation_failed`), or a tool added does not exist in the tenant or its server is not approved (`tool_not_selectable`). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   getVersion: {

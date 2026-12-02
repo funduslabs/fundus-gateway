@@ -1,0 +1,17 @@
+import type { PageCursor, ResourcePage, SortedListInput } from "@funduslabs/api-client";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import type { VirtualServer } from "../interfaces/VirtualServer.ts";
+import type { VirtualServerFilter } from "../interfaces/VirtualServerFilter.ts";
+import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
+import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+
+/** One page of the tenant's virtual servers (`GET /v1/virtual-servers`); pass the page's `after` for the next one. */
+export function useVirtualServers(
+  input: SortedListInput<VirtualServerFilter> & PageCursor = {},
+): UseQueryResult<ResourcePage<VirtualServer>> {
+  const { client, ...scope } = useMcpGatewayClient();
+  return useQuery({
+    queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "page", input),
+    queryFn: ({ signal }) => client.virtualServers.page({ ...input, signal }),
+  });
+}

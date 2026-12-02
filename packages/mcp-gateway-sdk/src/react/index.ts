@@ -21,3 +21,5 @@ export { useServers } from "./useServers.ts";
 export { useTemplate } from "./useTemplate.ts";
 export { useTemplates } from "./useTemplates.ts";
 export { useToolPermissionCheck } from "./useToolPermissionCheck.ts";
+export { useVirtualServer } from "./useVirtualServer.ts";
+export { useVirtualServers } from "./useVirtualServers.ts";
