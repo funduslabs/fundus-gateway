@@ -1,23 +1,9 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { FundusError } from "@funduslabs/core";
-import createClient from "openapi-fetch";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
-import { filterQuery } from "./http/filterQuery.ts";
-import { jsonApiAccept } from "./http/jsonApiAccept.ts";
-import { listOperations } from "./http/listOperations.ts";
-import { listQuery } from "./http/listQuery.ts";
-import { readResourcePage } from "./http/readResourcePage.ts";
-import { signalOption } from "./http/signalOption.ts";
-import { toResource } from "./http/toResource.ts";
-import {
-  bearerToken,
-  createMcpGatewayClient,
-  type ListInput,
-  type ListOperations,
-  moduleFetch,
-} from "./index.ts";
+import { bearerToken, createMcpGatewayClient, moduleFetch } from "./index.ts";
 
 /** A request the stub gateway received. */
 interface StubRequest {
@@ -43,9 +29,8 @@ interface StubGateway {
   readonly answer: (path: string, handler: (request: StubRequest) => StubAnswer) => void;
 }
 
-/** The paths under test. */
+/** The path under test. */
 const ME = "/api/mcp-gateway/v1/me";
-const SERVERS = "/api/mcp-gateway/v1/servers";
 
 /** A `callers` document as the gateway answers `GET /v1/me`. */
 const CALLER_DOCUMENT = {
@@ -340,116 +325,5 @@ describe("createMcpGatewayClient with moduleFetch", () => {
       status: 403,
       details: { errors: [{ code: "forbidden" }] },
     });
-  });
-});
-
-/** An untyped client of the stub: the baseline contract has no list operation yet. */
-function serversResource(): ListOperations<ListInput<{ status?: string[] }>, { id: string; name: string }> {
-  const api = createClient({
-    baseUrl: `${gateway.url}/api/mcp-gateway`,
-    fetch: createTransportFetch({ origin: gateway.url, transport: bearerToken("fpat_secret") }),
-  });
-  const operation = "GET /v1/servers";
-  return listOperations((input: ListInput<{ status?: string[] }> | undefined, after, signal) =>
-    readResourcePage(
-      () =>
-        api.GET(
-          "/v1/servers" as never,
-          {
-            params: { query: listQuery(input, after) },
-            headers: jsonApiAccept,
-            ...signalOption(signal),
-          } as never,
-        ),
-      operation,
-      (value) => toResource<{ id: string; name: string }>(value, { operation, type: "servers" }),
-    ),
-  );
-}
-
-/** Reads every item of a list. */
-async function readAll<TItem>(items: AsyncIterable<TItem>): Promise<TItem[]> {
-  const all: TItem[] = [];
-  for await (const item of items) all.push(item);
-  return all;
-}
-
-describe("lists", () => {
-  it("iterates over every page and sends filter, sort and page size", async () => {
-    gateway.answer(SERVERS, (request) =>
-      request.url.searchParams.get("page[after]") === "c2"
-        ? {
-            status: 200,
-            body: { data: [{ type: "servers", id: "srv_2", attributes: { name: "b" } }], links: {} },
-          }
-        : {
-            status: 200,
-            body: {
-              data: [{ type: "servers", id: "srv_1", attributes: { name: "a" } }],
-              links: { next: `${SERVERS}?page%5Bafter%5D=c2` },
-            },
-          },
-    );
-
-    const items = await readAll(
-      serversResource().list({ filter: { status: ["active", "blocked"] }, sort: "-name", pageSize: 1 }),
-    );
-
-    expect(items).toEqual([
-      { id: "srv_1", name: "a" },
-      { id: "srv_2", name: "b" },
-    ]);
-    expect(gateway.requests[0]?.url.searchParams.get("filter[status]")).toBe("active,blocked");
-    expect(gateway.requests[0]?.url.searchParams.get("sort")).toBe("-name");
-    expect(gateway.requests[0]?.url.searchParams.get("page[size]")).toBe("1");
-    expect(gateway.requests[1]?.url.searchParams.get("page[after]")).toBe("c2");
-  });
-
-  it("reads one page and returns the cursor of the next", async () => {
-    gateway.answer(SERVERS, () => ({
-      status: 200,
-      body: {
-        data: [],
-        links: { next: "https://acme.example.com/api/mcp-gateway/v1/servers?page%5Bafter%5D=c9" },
-      },
-    }));
-
-    const page = await serversResource().page({ after: "c8" });
-
-    expect(page).toEqual({ items: [], after: "c9" });
-    expect(gateway.requests[0]?.url.searchParams.get("page[after]")).toBe("c8");
-  });
-
-  it("fails on a cursor the gateway already gave, instead of looping", async () => {
-    gateway.answer(SERVERS, () => ({
-      status: 200,
-      body: { data: [], links: { next: `${SERVERS}?page%5Bafter%5D=c1` } },
-    }));
-
-    await expect(readAll(serversResource().list())).rejects.toMatchObject({ code: "internal", status: 502 });
-    expect(gateway.requests).toHaveLength(2);
-  });
-
-  it("fails on a next link without exactly one cursor", async () => {
-    gateway.answer(SERVERS, () => ({ status: 200, body: { data: [], links: { next: SERVERS } } }));
-
-    await expect(serversResource().page()).rejects.toMatchObject({ code: "internal", status: 502 });
-  });
-
-  it("refuses filters that would change their meaning before anything is sent", () => {
-    expect(filterQuery({ status: ["active"], owner: [null], search: "srv" })).toEqual({
-      "filter[status]": "active",
-      "filter[owner]": "null",
-      "filter[search]": "srv",
-    });
-    for (const filter of [
-      { status: [] },
-      { status: [""] },
-      { status: ["a,b"] },
-      { search: " " },
-      { "a]": ["x"] },
-    ]) {
-      expect(() => filterQuery(filter)).toThrow(expect.objectContaining({ code: "bad_request" }));
-    }
   });
 });

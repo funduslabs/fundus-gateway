@@ -1,14 +1,15 @@
+import type { FetchFunction } from "@funduslabs/api-client";
 import { FundusError } from "@funduslabs/core";
 import type { BearerTokenTransport } from "../interfaces/BearerTokenTransport.ts";
-import type { FetchFunction } from "../interfaces/FetchFunction.ts";
 import type { TransportFetchInput } from "../interfaces/TransportFetchInput.ts";
-import { reachGateway } from "./reachGateway.ts";
+import { jsonApi } from "./jsonApi.ts";
 
 /** A token as it may stand in an `Authorization` header: visible ASCII, no spaces. */
 const TOKEN = /^[\x21-\x7e]+$/u;
 
 /**
- * The `fetch` of a gateway client. Every request must go to the client's
+ * The `fetch` of a gateway client, on `reach` of `@funduslabs/api-client`
+ * (no redirects; unreachable is `unavailable`). Every request must go to the client's
  * origin; anything else is refused before it is sent. With `moduleFetch`
  * the request goes through the module's `fetch`, which carries the
  * session; with `bearerToken` it carries `Authorization: Bearer` with the
@@ -27,10 +28,10 @@ export function createTransportFetch(input: TransportFetchInput): FetchFunction 
     return request;
   };
   if ("fetch" in transport) {
-    const sendThroughModule = reachGateway(transport.fetch);
+    const sendThroughModule = jsonApi.reach(transport.fetch);
     return async (request) => sendThroughModule(requireOrigin(request));
   }
-  const send = reachGateway(input.fetch);
+  const send = jsonApi.reach(input.fetch);
   return async (request) => {
     requireOrigin(request);
     const headers = new Headers(request.headers);

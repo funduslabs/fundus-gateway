@@ -1,4 +1,4 @@
-import type { ModuleFetchTransport } from "@funduslabs/platform-sdk";
+import type { ModuleFetchTransport } from "@funduslabs/api-client";
 import type { BearerTokenTransport } from "./BearerTokenTransport.ts";
 
 /**

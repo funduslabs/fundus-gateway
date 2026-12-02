@@ -1,6 +1,5 @@
-import { malformedAnswer } from "../http/malformedAnswer.ts";
-import { toResource } from "../http/toResource.ts";
 import type { Caller } from "../interfaces/Caller.ts";
+import { jsonApi } from "../http/jsonApi.ts";
 
 /** The operation `toCaller` reads, for errors. */
 const operation = "GET /v1/me";
@@ -11,14 +10,14 @@ const operation = "GET /v1/me";
  * anything else is a malformed answer.
  */
 export function toCaller(value: unknown): Caller {
-  const caller = toResource<Record<string, unknown>>(value, { operation, type: "callers" });
+  const caller = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "callers" });
   if (
     typeof caller.tenantId !== "string" ||
     caller.tenantId === "" ||
     (caller.principalType !== "user" && caller.principalType !== "service_account") ||
     (caller.actingClientId !== null && typeof caller.actingClientId !== "string")
   ) {
-    throw malformedAnswer(operation);
+    throw jsonApi.malformedAnswer(operation);
   }
   return {
     id: caller.id as string,

@@ -1,6 +1,5 @@
-import { jsonApiAccept } from "../http/jsonApiAccept.ts";
-import { readResource } from "../http/readResource.ts";
-import { signalOption } from "../http/signalOption.ts";
+import { jsonApiAccept, signalOption } from "@funduslabs/api-client";
+import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { MeResource } from "../interfaces/MeResource.ts";
 import { toCaller } from "./toCaller.ts";
@@ -9,7 +8,7 @@ import { toCaller } from "./toCaller.ts";
 export function createMeResource(api: GatewayApi): MeResource {
   return {
     get: (options) =>
-      readResource(
+      jsonApi.readDocument(
         () => api.GET("/v1/me", { headers: jsonApiAccept, ...signalOption(options?.signal) }),
         "GET /v1/me",
         toCaller,

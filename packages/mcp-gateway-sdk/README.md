@@ -6,18 +6,21 @@ automation ([ADR G-0012](https://github.com/funduslabs/workspace/blob/main/docs/
 hand-written and domain-shaped, on types generated with `openapi-typescript`
 from the service's OpenAPI snapshot
 ([`apps/service-mcp-gateway/openapi/v1.json`](../../apps/service-mcp-gateway/openapi/v1.json)),
-requests made with `openapi-fetch`. Errors are `FundusError`s. It follows
-`@funduslabs/platform-sdk`.
+requests made with `openapi-fetch`, answers read by the JSON:API client
+core of [`@funduslabs/api-client`](https://github.com/funduslabs/fundusstack/tree/main/packages/api-client)
+(fundusstack ADR 0018), as in `@funduslabs/platform-sdk`. Errors are
+`FundusError`s. This package holds only what is the gateway's: its origin,
+transports, resources and hooks.
 
 | Export                              | Purpose                                                                                   |
 | ----------------------------------- | ----------------------------------------------------------------------------------------- |
 | `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, … }`                  |
-| `moduleFetch`                       | Transport of the console in the browser: `moduleFetch(usePlatform().fetch)`               |
+| `moduleFetch`                       | Transport of the console in the browser (from `@funduslabs/api-client`)                   |
 | `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform |
 | `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`              |
 | `paths`, `components`, `operations` | The generated OpenAPI types                                                               |
 | `Caller`, …                         | Domain types of the resources: the `id` and the attributes, flat                          |
-| `ListOperations`, `GatewayPage`, …  | Input and result types of lists                                                           |
+| `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                |
 
 The sub-path `@funduslabs/mcp-gateway-sdk/react` holds the TanStack Query
 hooks (see [React hooks](#react-hooks)).
@@ -46,8 +49,8 @@ const gateway = createMcpGatewayClient({
 });
 ```
 
-- **Module in the browser:** `moduleFetch(usePlatform().fetch)` (the same
-  function as in `@funduslabs/platform-sdk`) sends the requests through the
+- **Module in the browser:** `moduleFetch(usePlatform().fetch)` (the one of
+  `@funduslabs/api-client`, which the platform SDK uses too) sends the requests through the
   platform's `fetch`, which carries the session; the module never sees a
   token (ADR G-0011). `tenantUrl` must be the origin the page runs on;
   another origin is refused when the client is created.
@@ -74,15 +77,11 @@ service adds its resource here in the same pull request (`docs/api.md` §4).
 Reads take `{ signal }` to abort the request. Every attribute of the
 caller is checked; an answer without them is a malformed answer.
 
-Lists are read the same way in every resource, as in the platform SDK:
-`list(input?)` is an async iterable over every page, `page(input?)` reads
-one page and returns `{ items, after }`, the `after` to pass for the next
-one. `input` is `{ filter?, sort?, pageSize? }`: `filter` holds the API's
-`filter[…]` parameters by name, list values match any of them, `null` is
-written as `null`, `search` is a string. An empty filter list or a value
-that is blank or holds a comma is refused (`bad_request`) before anything
-is sent. A next link without exactly one cursor, or a cursor the gateway
-already gave, is a malformed answer (`internal`, `502`).
+Lists will be built with `listOperations` of `@funduslabs/api-client`, as
+in the platform SDK: `list(input?)` iterates over every page, `page(input?)`
+reads one page and returns `{ items, after }`; `input` is
+`{ filter?, sort?, pageSize? }` (`listQuery`, `filterQuery`). The first
+list arrives with the first list operation of the service.
 
 ## Errors
 
@@ -93,8 +92,7 @@ error and the HTTP status; `details.errors` holds every error in the shape
 `Retry-After`. An error answer without a document gets its code from the
 status (`401` `unauthenticated`, `404` `not_found`, …). In the browser the
 platform's `fetch` throws error answers as `FundusError` itself; they pass
-through unchanged (`usePlatform().fetch` keeps no `Retry-After` yet, so
-`details.retryAfter` is missing there). A gateway that cannot be reached or answers with a
+through unchanged, `details.retryAfter` included. A gateway that cannot be reached or answers with a
 redirect is `unavailable` (`503`); a success answer that is not the
 documented body is `internal` (`502`).
 
