@@ -12,6 +12,40 @@ function isTime(value: unknown): boolean {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
+/** Whether a value is a JSON object (not an array). */
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Whether a value is one decision of an approval request. */
+function isDecision(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    isActor(value.approver) &&
+    (value.outcome === "approved" || value.outcome === "rejected") &&
+    (value.reason === null || typeof value.reason === "string") &&
+    isTime(value.decidedAt) &&
+    typeof value.byRequester === "boolean"
+  );
+}
+
+/** Whether a value is the snapshot of what a request approves, with its tools. */
+function isSnapshot(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    typeof value.url === "string" &&
+    typeof value.credentialMode === "string" &&
+    Array.isArray(value.tools) &&
+    value.tools.every(
+      (tool) =>
+        isObject(tool) &&
+        typeof tool.id === "string" &&
+        typeof tool.name === "string" &&
+        typeof tool.exposedName === "string",
+    )
+  );
+}
+
 /** Whether a value is a principal as approvals name them. */
 function isActor(value: unknown): boolean {
   const actor = value as Record<string, unknown> | null | undefined;
@@ -44,14 +78,11 @@ export function toApproval(value: unknown, operation: string): Approval {
     !isActor(approval.requester) ||
     typeof approval.reason !== "string" ||
     !Array.isArray(decisions) ||
-    !decisions.every(
-      (decision: Record<string, unknown>) =>
-        isActor(decision.approver) &&
-        (decision.outcome === "approved" || decision.outcome === "rejected") &&
-        isTime(decision.decidedAt) &&
-        typeof decision.byRequester === "boolean",
-    ) ||
+    !decisions.every(isDecision) ||
+    !isSnapshot(approval.snapshot) ||
+    !isObject(approval.policy) ||
     !Array.isArray(approval.warnings) ||
+    !approval.warnings.every((warning) => typeof warning === "string") ||
     !isTime(approval.createdAt) ||
     (approval.closedAt !== null && !isTime(approval.closedAt))
   ) {

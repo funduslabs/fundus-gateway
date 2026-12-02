@@ -29,6 +29,7 @@ import { serverApprovalPolicy } from "../serverApprovalPolicy.ts";
 import type { credentialModes } from "../serverConstants.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
+import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { changeServerStatus } from "./changeServerStatus.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { discoverTools } from "./discoverTools.ts";
@@ -54,7 +55,7 @@ const URL_CHANGED = "The server's URL changed.";
  * (ADR 0001 §4): the tools are discovered again at it first (`422` as at
  * registration), the server goes back to `pending_approval` (or
  * `discovery_pending`) whatever its status was, its approval and that of
- * its tools are withdrawn in SpiceDB, an open approval request is
+ * its tools are withdrawn in SpiceDB (the tools' in batches), an open approval request is
  * withdrawn and a new one opened for the new snapshot (ADR 0009 §4), and
  * the stored tools follow the new list by name. Emits
  * `mcp_gateway.server_updated` with the changed attributes, nothing when
@@ -166,16 +167,19 @@ export async function updateServer(
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: creationUpdatesOf({
-        tenantId: caller.tenantId,
-        serverId,
-        withServer: false,
-        toolIds: snapshot?.added.map((tool) => tool.id) ?? [],
-      }),
+      writes: [
+        ...creationUpdatesOf({
+          tenantId: caller.tenantId,
+          serverId,
+          withServer: false,
+          toolIds: snapshot?.added.map((tool) => tool.id) ?? [],
+        }),
+        // A tool listed again has a new definition: its approval goes with the server's.
+        ...approvalUpdatesOf({ toolIds: snapshot?.kept.map((tool) => tool.id) ?? [], withdraw: true }),
+      ],
       removedToolIds: snapshot?.removed.map((tool) => tool.id) ?? [],
       serverRemoved: false,
       approvalWithdrawn: discovery !== undefined,
-      toolApprovalsWithdrawn: snapshot?.kept.map((tool) => tool.id) ?? [],
     });
     return { row, messageIds };
   });

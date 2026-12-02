@@ -87,6 +87,22 @@ Feature: Approve an approval
       | { "meta": { "reason": " " } }     |
       | { "meta": { "comment": "Fine" } } |
 
+  Scenario: A reason PostgreSQL cannot store is refused
+    When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "Fine\u0000" } }
+      """
+    Then the response status is 400
+    And the response value "/errors/0/source/pointer" is "/meta/reason"
+    When "bob" calls POST "/v1/approvals/{approval}/reject" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "No \ud800" } }
+      """
+    Then the response status is 400
+    And the response value "/errors/0/source/pointer" is "/meta/reason"
+    And the outbox holds 0 events "mcp_gateway.server_approved" of "acme"
+    And the outbox holds 0 events "mcp_gateway.server_rejected" of "acme"
+
   Scenario Outline: An approval that does not exist or may not be decided is not found
     When "<caller>" calls POST "/v1/approvals/<id>/approve" on "mcp-gateway"
     Then the response status is 404

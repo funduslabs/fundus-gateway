@@ -145,22 +145,35 @@ defineRouteMeta({
                   type: { type: "string", const: "servers" },
                   id: { $ref: "#/components/schemas/Id" },
                   attributes: {
-                    type: "object",
                     description:
-                      "The attributes to change. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted. `status` is changed on its own.",
-                    additionalProperties: false,
-                    properties: {
-                      name: { type: "string", minLength: 1, maxLength: 100 },
-                      description: { type: "string", maxLength: 1000 },
-                      url: { type: "string", format: "uri", maxLength: 2048 },
-                      owner: { $ref: "#/components/schemas/ServerOwner" },
-                      status: {
-                        type: "string",
-                        enum: ["approved", "blocked"],
-                        description:
-                          "`blocked` blocks an approved server, `approved` unblocks a blocked one. Needs `mcp_gateway/server#approve` and no other attribute in the document.",
+                      "The attributes to change: name, description, URL or owner, or the status on its own. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted.",
+                    oneOf: [
+                      {
+                        type: "object",
+                        title: "ServerAttributeChanges",
+                        additionalProperties: false,
+                        properties: {
+                          name: { type: "string", minLength: 1, maxLength: 100 },
+                          description: { type: "string", maxLength: 1000 },
+                          url: { type: "string", format: "uri", maxLength: 2048 },
+                          owner: { $ref: "#/components/schemas/ServerOwner" },
+                        },
                       },
-                    },
+                      {
+                        type: "object",
+                        title: "ServerStatusChange",
+                        required: ["status"],
+                        additionalProperties: false,
+                        properties: {
+                          status: {
+                            type: "string",
+                            enum: ["approved", "blocked"],
+                            description:
+                              "`blocked` blocks an approved server, `approved` unblocks a blocked one. Needs `mcp_gateway/server#approve`.",
+                          },
+                        },
+                      },
+                    ],
                   },
                 },
               },

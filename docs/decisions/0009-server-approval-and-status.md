@@ -47,7 +47,9 @@ definition changes. The product owner decided on 2026-12-01:
 2. **Policy.** Server requests follow `requiredApprovals: 1`,
    `separation: none`, `decisionReason: rejection`. The policy is stored
    with each request, so raising `requiredApprovals` is a change of one
-   constant; the API already shows the policy and every decision. A
+   constant, and the server's status follows the request's outcome (an
+   approval recorded short of the count leaves it `pending_approval`, also
+   on registration); the API already shows the policy and every decision. A
    decision by the requester is recorded with `byRequester: true`, and
    `mcp_gateway.server_approved` carries `selfApproved`.
 3. **Status machine of a server.**
@@ -81,7 +83,8 @@ definition changes. The product owner decided on 2026-12-01:
    unapproved until it is approved on its own (FUN-72). Blocking deletes
    the server's `approved`; unblocking writes it again, and the tools keep
    theirs, so an unblocked server offers what it offered before. A new URL
-   deletes `approved` of the server and of every tool listed again. The
+   deletes `approved` of the server and of every tool listed again, the
+   tools' as known relationships in batches. The
    writes go through the outbox with the server, in the transaction of the
    state change, and are applied right after the commit (ADR 0001 §8).
    Blocking is not the kill switch: `server#blocked` belongs to
@@ -104,8 +107,8 @@ definition changes. The product owner decided on 2026-12-01:
 ## Consequences
 
 - FUN-72 approves changed tools and prompts per item with the same table
-  and policy, and amends ADR 0001 §4 accordingly; the whole server is no
-  longer set back to `pending_approval` by a changed definition.
+  and policy; ADR 0001 §4 now says so, and a changed definition no longer
+  sets the whole server back to `pending_approval`.
 - Who gains access with an approval (decision 4) needs the grants of
   FUN-71; the approval view adds it once grants exist. Re-approval does
   not touch grants.

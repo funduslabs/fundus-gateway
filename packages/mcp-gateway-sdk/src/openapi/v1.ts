@@ -476,19 +476,22 @@ export interface components {
         /** @constant */
         type: "servers";
         id: components["schemas"]["Id"];
-        /** @description The attributes to change. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted. `status` is changed on its own. */
-        attributes: {
-          name?: string;
-          description?: string;
-          /** Format: uri */
-          url?: string;
-          owner?: components["schemas"]["ServerOwner"];
-          /**
-           * @description `blocked` blocks an approved server, `approved` unblocks a blocked one. Needs `mcp_gateway/server#approve` and no other attribute in the document.
-           * @enum {string}
-           */
-          status?: "approved" | "blocked";
-        };
+        /** @description The attributes to change: name, description, URL or owner, or the status on its own. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted. */
+        attributes:
+          | {
+              name?: string;
+              description?: string;
+              /** Format: uri */
+              url?: string;
+              owner?: components["schemas"]["ServerOwner"];
+            }
+          | {
+              /**
+               * @description `blocked` blocks an approved server, `approved` unblocks a blocked one. Needs `mcp_gateway/server#approve`.
+               * @enum {string}
+               */
+              status: "approved" | "blocked";
+            };
       };
     };
     /** Format: date-time */

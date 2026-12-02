@@ -259,20 +259,17 @@ Resources have one grant per server; finer access stays in the target system.
 Sampling has its own grant per server, and nobody holds it until a holder of
 `mcp_gateway.manage_servers` grants it. Elicitation needs no grant.
 
-Approval is pinned to a definition hash (FUN-72). The same transaction that
-records a changed definition does three things:
-
-1. It marks the server as pending re-approval in PostgreSQL. From then on the
-   proxy's approval check (section 3) denies every request to that server
-   and lists nothing of it: the changed item, its unchanged siblings and its
-   resources.
-2. It enqueues the deletion of the `approved` relationships of the server
-   and of the changed item.
-3. It emits `mcp_gateway.tool_definition_changed`.
-
-So the window before the outbox applies the deletion is already closed in
-PostgreSQL. A new item stays unapproved until it is approved on its own. The
-details of re-approval belong to FUN-72.
+Approval is pinned to a definition hash (FUN-72). A changed tool or
+prompt definition does not set the whole server back (ADR 0009): the
+transaction that records it marks the changed item as pending re-approval
+in PostgreSQL, so the proxy withholds that item until it is approved,
+enqueues the deletion of the item's `approved` relationships and emits
+`mcp_gateway.tool_definition_changed` (or the prompt's). Its siblings stay
+available. A new item stays unapproved and invisible until it is approved
+on its own; a removed one is deleted with its relationships. A new URL of
+the server is a new definition of the whole server and withdraws the
+server's approval (ADR 0008 §6, ADR 0009 §4). The details of re-approval
+belong to FUN-72.
 
 Virtual servers are **not** an access boundary and have no definition in the
 fragment. A virtual server is a PostgreSQL record that selects tools, prompts and

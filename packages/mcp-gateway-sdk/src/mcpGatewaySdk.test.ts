@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { FundusError } from "@funduslabs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
-import { bearerToken, createMcpGatewayClient, moduleFetch } from "./index.ts";
+import { bearerToken, createMcpGatewayClient, moduleFetch, type ServerChanges } from "./index.ts";
 
 /** A request the stub gateway received. */
 interface StubRequest {
@@ -501,6 +501,13 @@ describe("servers", () => {
     });
   });
 
+  it("does not type a status change together with other attributes", () => {
+    // @ts-expect-error The status is changed on its own.
+    const mixed: ServerChanges = { status: "blocked", name: "Jira" };
+    const alone: ServerChanges = { status: "blocked" };
+    expect([mixed, alone]).toHaveLength(2);
+  });
+
   it("refuses a server whose status it does not know", async () => {
     gateway.answer(SERVER, () => ({
       status: 200,
@@ -766,6 +773,26 @@ describe("approvals", () => {
           ...APPROVAL_RESOURCE,
           relationships: { subject: { data: { type: "tools", id: SERVER_ID } } },
         },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().approvals.get(APPROVAL_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it.each([
+    ["a null decision", { decisions: [null] }],
+    ["no snapshot", { snapshot: undefined }],
+    [
+      "a snapshot without tools",
+      { snapshot: { url: "https://jira.example.com/mcp", credentialMode: "none" } },
+    ],
+  ])("refuses an approval with %s", async (_case, attributes) => {
+    gateway.answer(APPROVAL, () => ({
+      status: 200,
+      body: {
+        data: { ...APPROVAL_RESOURCE, attributes: { ...APPROVAL_RESOURCE.attributes, ...attributes } },
       },
     }));
 

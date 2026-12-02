@@ -15,6 +15,7 @@ import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 import { insertServer } from "../repositories/insertServer.ts";
 import { insertTools } from "../repositories/insertTools.ts";
 import { prefixInUse } from "../repositories/prefixInUse.ts";
+import { updateServerRow } from "../repositories/updateServerRow.ts";
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
 import { serverApprovalPolicy } from "../serverApprovalPolicy.ts";
 import { serverPrefixTaken } from "../serverPrefixTaken.ts";
@@ -59,13 +60,13 @@ export async function registerServer(
   const discovery = await discoverTools(context, attributes);
   // The discovery may take long; a permission revoked meanwhile must not let the registration through.
   await requireTenantPermission(context, permissions.manageServers);
-  const selfApproved =
+  const mayApprove =
     discovery.kind === "discovered" &&
     (await holdsAnyTenantPermission(context, [permissions.approveServers]));
   const serverId = createId(idPrefixes.server);
   const actor = { type: caller.principal.type, id: caller.principal.id };
   const registered = await withTenantTransaction(context, async (transaction) => {
-    const row = await insertServer(transaction, {
+    let row = await insertServer(transaction, {
       id: serverId,
       name: attributes.name,
       description: attributes.description,
@@ -74,8 +75,7 @@ export async function registerServer(
       ownerType: attributes.owner.type,
       ownerId: attributes.owner.id,
       credentialMode: attributes.credentialMode,
-      status:
-        discovery.kind === "pending" ? "discovery_pending" : selfApproved ? "approved" : "pending_approval",
+      status: discovery.kind === "discovered" ? "pending_approval" : "discovery_pending",
       discoveryNextStep: discovery.kind === "pending" ? discovery.nextStep : null,
       discoveredAt: discovery.kind === "discovered" ? new Date() : null,
       registeredByType: caller.principal.type,
@@ -89,6 +89,7 @@ export async function registerServer(
       actor,
       data: { serverId },
     });
+    let approved = false;
     if (discovery.kind === "discovered") {
       const approval = await openApproval(transaction, {
         subjectType: "servers",
@@ -98,20 +99,25 @@ export async function registerServer(
         policy: serverApprovalPolicy,
         ...approvalSnapshotOf(row, tools),
       });
-      if (selfApproved) {
-        const decided = await decideApproval(transaction, {
-          row: approval,
-          approver: actor,
-          outcome: "approved",
-          reason: undefined,
-        });
+      const decided = mayApprove
+        ? await decideApproval(transaction, {
+            row: approval,
+            approver: actor,
+            outcome: "approved",
+            reason: undefined,
+          })
+        : undefined;
+      // With more than one required approval, the registrant's approval is recorded and the server still waits.
+      if (decided?.change.kind === "approved") {
+        approved = true;
+        row = await updateServerRow(transaction, { serverId, changes: { status: "approved" } });
         await gatewayOutbox.emitEvent(outbox, {
           type: `${eventPrefix}.server_approved`,
           actor,
           data: {
             serverId,
             approvalId: approval.id,
-            selfApproved: decided.change.decision?.byRequester ?? true,
+            selfApproved: decided.change.decision?.byRequester === true,
           },
         });
       }
@@ -122,7 +128,7 @@ export async function registerServer(
       serverId,
       writes: [
         ...creationUpdatesOf({ tenantId: caller.tenantId, serverId, withServer: true, toolIds }),
-        ...(selfApproved ? approvalUpdatesOf({ serverId, toolIds }) : []),
+        ...(approved ? approvalUpdatesOf({ serverId, toolIds }) : []),
       ],
       removedToolIds: [],
       serverRemoved: false,
