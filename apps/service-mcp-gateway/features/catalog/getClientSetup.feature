@@ -31,6 +31,7 @@ Feature: Get the client setup of a virtual server
     Then the response status is 200
     And the response content type is "application/vnd.api+json"
     And the response has the header "etag"
+    And the response header "cache-control" is "no-store"
     And the response matches the documented schema
     And the response value "/data/type" is "client-setups"
     And the response value "/data/id" is "{support}"
@@ -39,7 +40,7 @@ Feature: Get the client setup of a virtual server
     And the response value "/data/attributes/mcpUrl" is "{tenantOrigin}/api/mcp-gateway/mcp/support"
     And the response value "/data/attributes/clients/claude/configPath" is ".mcp.json"
     And the response value "/data/attributes/clients/claude/config" is "{\"mcpServers\":{\"support\":{\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/mcp/support\"}}}"
-    And the response value "/data/attributes/clients/claude/command" is "claude mcp add --transport http support {tenantOrigin}/api/mcp-gateway/mcp/support"
+    And the response value "/data/attributes/clients/claude/command" is "claude mcp add --transport http support '{tenantOrigin}/api/mcp-gateway/mcp/support'"
     And the response value "/data/attributes/clients/claude/installUrl" is "null"
     And the response value "/data/attributes/clients/cursor/configPath" is "~/.cursor/mcp.json"
     And the response value "/data/attributes/clients/cursor/config" is "{\"mcpServers\":{\"support\":{\"url\":\"{tenantOrigin}/api/mcp-gateway/mcp/support\"}}}"

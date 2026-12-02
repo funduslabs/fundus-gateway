@@ -381,6 +381,9 @@ importers:
       '@cucumber/cucumber':
         specifier: 'catalog:'
         version: 13.3.0
+      '@funduslabs/testing':
+        specifier: 'catalog:'
+        version: 0.3.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0

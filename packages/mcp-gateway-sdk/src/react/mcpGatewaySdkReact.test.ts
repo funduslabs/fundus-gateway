@@ -561,19 +561,44 @@ describe("catalog hooks", () => {
   };
 
   /** A `client-setups` resource object as the gateway answers it. */
+  const MCP_URL = `${location.origin}/api/mcp-gateway/mcp/support`;
+  const HTTP = { type: "http", url: MCP_URL };
+  const VSCODE_SERVER = JSON.stringify({ name: "support", ...HTTP });
   const CLIENT_SETUP = {
     type: "client-setups",
     id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt",
     attributes: {
       name: "Support",
       slug: "support",
-      mcpUrl: `${location.origin}/api/mcp-gateway/mcp/support`,
-      clients: Object.fromEntries(
-        ["claude", "cursor", "vscode", "generic"].map((client) => [
-          client,
-          { configPath: null, config: {}, command: null, installUrl: null },
-        ]),
-      ),
+      mcpUrl: MCP_URL,
+      clients: {
+        claude: {
+          configPath: ".mcp.json",
+          config: { mcpServers: { support: HTTP } },
+          command: `claude mcp add --transport http support '${MCP_URL}'`,
+          installUrl: null,
+        },
+        cursor: {
+          configPath: "~/.cursor/mcp.json",
+          config: { mcpServers: { support: { url: MCP_URL } } },
+          command: null,
+          installUrl: `cursor://anysphere.cursor-deeplink/mcp/install?name=support&config=${encodeURIComponent(
+            btoa(JSON.stringify({ url: MCP_URL })),
+          )}`,
+        },
+        vscode: {
+          configPath: ".vscode/mcp.json",
+          config: { servers: { support: HTTP } },
+          command: `code --add-mcp '${VSCODE_SERVER}'`,
+          installUrl: `vscode:mcp/install?${encodeURIComponent(VSCODE_SERVER)}`,
+        },
+        generic: {
+          configPath: null,
+          config: { mcpServers: { support: HTTP } },
+          command: null,
+          installUrl: null,
+        },
+      },
     },
   };
 

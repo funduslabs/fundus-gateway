@@ -39,7 +39,12 @@ platform of the features.
    origin of `X-Forwarded-Proto` and `X-Forwarded-Host`, which the
    platform proxy always sets from the URL it served and never takes from
    the client; the `Origin` check of ADR 0015 §3.6 reads the same origin
-   (`forwardedOriginOf`). Deep links and commands need the full URL, so
+   (`forwardedOriginOf`), which accepts only one `http` or `https` origin
+   (no list, path or user info). In multi-tenant mode it is the URL the
+   platform resolved the tenant from; in single mode it equals the
+   platform's `baseUrl` as long as a TLS-terminating ingress in front of
+   the platform passes the scheme on (`http.trustedProxies`), which the
+   platform's own OAuth resource needs as well. Deep links and commands need the full URL, so
    the relative `mcpPath` of ADR 0014 stays for the catalog and the setup
    carries `mcpUrl`. Without those headers the gateway was reached around
    the proxy, and the operation fails as a server error. The SDK refuses a

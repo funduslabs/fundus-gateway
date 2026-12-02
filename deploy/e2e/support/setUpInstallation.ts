@@ -11,8 +11,8 @@ import { signIn } from "./signIn.ts";
 /** The upstream MCP server of `e2e/compose.yaml`, as the gateway reaches it. */
 const STUB_URL = "http://mcp-stub:4000/mcp";
 
-/** How long a new license may take to reach the platform proxy. */
-const LICENSE_TIMEOUT_MS = 30_000;
+/** Calls in a row that must reach the gateway before the scenarios start: more than the platform replicas. */
+const CONSECUTIVE_SUCCESSES = 8;
 
 /** A resource document. */
 interface Document {
@@ -64,7 +64,8 @@ async function callGateway(
  * (`grantTools`), see the pending scenario of the feature.
  */
 export async function setUpInstallation(): Promise<Installation> {
-  await skipMails();
+  await skipMails(environment.operatorEmail);
+  await skipMails(environment.ownerEmail);
   const operator = new CookieJar();
   await signIn(operator, environment.operatorEmail, "operator");
   expectStatus(
@@ -127,10 +128,14 @@ export async function setUpInstallation(): Promise<Installation> {
     "Acquiring the MCP Gateway",
   );
 
-  const deadline = Date.now() + LICENSE_TIMEOUT_MS;
-  while ((await callGateway(consoleSession, "GET", "/v1/me")).status !== 200) {
-    if (Date.now() > deadline) throw new Error("The gateway did not become usable after the license.");
-    await delay(500);
+  // Every platform replica must know the gateway and the license; the proxy spreads calls over them.
+  const deadline = Date.now() + REGISTRY_TIMEOUT_MS;
+  for (let successes = 0; successes < CONSECUTIVE_SUCCESSES;) {
+    const status = (await callApi({ path: "/api/mcp-gateway/v1/me", jar: consoleSession })).status;
+    successes = status === 200 ? successes + 1 : 0;
+    if (Date.now() > deadline)
+      throw new Error("The gateway did not become usable on every platform replica.");
+    if (status !== 200) await delay(1000);
   }
   expectStatus(await callGateway(consoleSession, "POST", "/v1/gateway"), 201, "Provisioning the gateway");
   const server = expectStatus<Document>(

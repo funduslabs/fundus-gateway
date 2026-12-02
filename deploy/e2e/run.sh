@@ -9,8 +9,9 @@ set -eu
 
 cd "$(dirname "$0")/.."
 export COMPOSE_FILE=compose.yaml:e2e/compose.yaml
-# A project of its own, so its empty volumes never replace those of the bundle you run.
-export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-fundus-mcp-gateway-e2e}"
+# Always a project of its own, whatever the shell sets: it deletes its
+# volumes, which must never be those of the bundle you run.
+export COMPOSE_PROJECT_NAME=fundus-mcp-gateway-e2e
 
 # The bundle's configuration, with plain HTTP allowed for the stub only here.
 mkdir -p e2e/.generated

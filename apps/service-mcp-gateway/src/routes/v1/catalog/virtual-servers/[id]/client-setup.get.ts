@@ -25,7 +25,10 @@ defineRouteMeta({
     responses: {
       "200": {
         description: "OK",
-        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        headers: {
+          ETag: { $ref: "#/components/headers/ETag" },
+          "Cache-Control": { $ref: "#/components/headers/NoStore" },
+        },
         content: {
           "application/vnd.api+json": {
             schema: { $ref: "#/components/schemas/ClientSetupsDocument" },
@@ -46,7 +49,11 @@ export default defineHandler({
   middleware: [
     ...authenticatedOperation("getClientSetup"),
     operationResponses({
-      "200": { contentType: jsonApiMediaType, schema: clientSetupsDocumentSchema, headers: ["ETag"] },
+      "200": {
+        contentType: jsonApiMediaType,
+        schema: clientSetupsDocumentSchema,
+        headers: ["ETag", "Cache-Control"],
+      },
     }),
   ],
   handler: async (event) => {

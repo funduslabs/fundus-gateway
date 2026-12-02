@@ -5,7 +5,8 @@ import type { ClientSetupResource } from "../interfaces/ClientSetupResource.ts";
  * The `client-setups` resource of a virtual server at `mcpUrl`: the
  * configuration Claude, Cursor, VS Code and any other MCP client need to
  * connect, each with its config file, command and install link where the
- * client has one (ADR 0020 §1). The virtual server's slug names the
+ * client has one (ADR 0020 §3). Shell arguments are single-quoted: a slug
+ * and a URL never hold a quote. The virtual server's slug names the
  * server in every client. Nothing in it is secret: clients find the
  * platform's authorization server through the `401` of the MCP URL.
  */
@@ -24,7 +25,7 @@ export function clientSetupResourceOf(row: VirtualServerRow, mcpUrl: string): Cl
         claude: {
           configPath: ".mcp.json",
           config: { mcpServers: { [name]: http } },
-          command: `claude mcp add --transport http ${name} ${mcpUrl}`,
+          command: `claude mcp add --transport http ${name} '${mcpUrl}'`,
           installUrl: null,
         },
         cursor: {

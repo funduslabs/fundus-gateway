@@ -11,6 +11,7 @@
   },
   "devDependencies": {
     "@cucumber/cucumber": "catalog:",
+    "@funduslabs/testing": "catalog:",
     "@funduslabs/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
