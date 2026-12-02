@@ -1,22 +1,29 @@
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ZedTokenStore } from "../../../shared/outbox/interfaces/ZedTokenStore.ts";
-import { storeGatewayZedToken } from "../../gateway/index.ts";
-import { storeServerZedToken } from "../../servers/index.ts";
+import { recordGatewayZedToken } from "../../gateway/index.ts";
+import { recordServerZedToken } from "../../servers/index.ts";
 import { deleteRevokedGrant } from "../repositories/deleteRevokedGrant.ts";
+import { findGrant } from "../repositories/findGrant.ts";
 
 /**
  * Completes a revocation once SpiceDB applied the deletion of the grant's
  * relationship, whoever applied it (the request or the outbox dispatcher):
- * deletes the revoked grant and stores the ZedToken with its server and the
- * tenant's gateway (ADR 0001 §8). A grant deleted already, by a repeated
- * revocation or with its server, leaves the token to the gateway alone.
+ * in one transaction, stores the ZedToken with the grant's server and the
+ * tenant's gateway (ADR 0001 §8) and deletes the revoked grant. A grant
+ * deleted already, by a repeated revocation or with its server, leaves the
+ * token to the gateway alone.
  */
-export const storeGrantZedToken: ZedTokenStore = async (context, input) => {
-  const serverId = await withBackgroundTenantTransaction(context, {
+export const storeGrantZedToken: ZedTokenStore = (context, input) =>
+  withBackgroundTenantTransaction(context, {
     tenantId: input.tenantId,
-    work: (transaction) => deleteRevokedGrant(transaction, input.resourceId),
+    work: async (transaction) => {
+      const grant = await findGrant(transaction, { permissionId: input.resourceId });
+      if (grant === undefined || grant.revokedAt === null) {
+        await recordGatewayZedToken(transaction, input.zedToken);
+        return;
+      }
+      // The server row first, then the grant: the order of a server removal's cascade.
+      await recordServerZedToken(transaction, { serverId: grant.serverId, zedToken: input.zedToken });
+      await deleteRevokedGrant(transaction, grant.id);
+    },
   });
-  await (serverId === undefined
-    ? storeGatewayZedToken(context, { ...input, resourceId: input.tenantId })
-    : storeServerZedToken(context, { ...input, resourceId: serverId }));
-};

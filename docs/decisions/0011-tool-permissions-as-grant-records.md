@@ -97,9 +97,11 @@ change. FUN-71 builds the API. These questions were open:
    console's administrators need not hold `platform.view_access`, and the
    gateway has decided that the caller may ask. Until the platform applies
    consistency for its own membership writes, checks are fully consistent
-   (ADR 0001 §8); a revocation therefore denies on the next check.
-9. **`If-Match` on revocation**, like every `DELETE` of configuration,
-   although a grant never changes; its `ETag` is that of the record.
+   (ADR 0001 §8); a revoked relationship therefore no longer counts on the
+   next check, while another grant or observe mode may still allow the call.
+9. **`If-Match` on revocation**, like every `DELETE` of configuration.
+   Only the status of a grant changes, so its `ETag` changes when it
+   becomes `revoking`: a repeated revocation sends the current one.
 
 ## Consequences
 
@@ -113,6 +115,14 @@ change. FUN-71 builds the API. These questions were open:
   `Idempotency-Key`: a retried grant answers `409` `permission_exists`
   instead of the first answer. Keeping the key with the mutation is a
   follow-up for `@funduslabs/server`.
+- Two properties of the outbox of `@funduslabs/events-server` affect
+  grants as every relationship write of the gateway, and are follow-ups
+  there: a change the platform refuses for good (a subject that left the
+  tenant between the check and the write) is retried with backoff until it
+  is `dead` and holds up the tenant's later changes meanwhile, since 4xx
+  answers are not told apart from transient failures; and a worker whose
+  lease expired is not fenced, so a late delete may still reach the
+  platform after another worker completed it and the grant was made again.
 - The module `permissions` depends on the module `servers` (tables for the
   foreign keys, `findTool`); `servers` does not depend on it.
 - Decisions taken as the more restrictive option and open to revision:

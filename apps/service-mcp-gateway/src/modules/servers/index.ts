@@ -17,6 +17,7 @@ export { getServer } from "./services/getServer.ts";
 export { listRecommendedPermissions } from "./services/listRecommendedPermissions.ts";
 export { listServers } from "./services/listServers.ts";
 export { listServerTools } from "./services/listServerTools.ts";
+export { recordServerZedToken } from "./services/recordServerZedToken.ts";
 export { registerServer } from "./services/registerServer.ts";
 export { removeServer } from "./services/removeServer.ts";
 export { storeServerZedToken } from "./services/storeServerZedToken.ts";

@@ -119,6 +119,16 @@ Feature: Revoke a permission
     When "alice" calls GET "/v1/permissions/{permission}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "revoking"
     And I remember the response header "ETag" as "revokingEtag"
+    When "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway" with the header "If-Match" "{permissionEtag}"
+    Then the response status is 412
+    When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } } } }
+      """
+    Then the response status is 409
+    And the response value "/errors/0/code" is "permission_exists"
     When "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway" with the header "If-Match" "{revokingEtag}"
     Then the response status is 503
     And the outbox holds 1 event "mcp_gateway.permission_revoked" of "acme"
@@ -127,6 +137,27 @@ Feature: Revoke a permission
     And SpiceDB has no relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"
     When "alice" calls GET "/v1/permissions/{permission}" on "mcp-gateway"
     Then the response status is 404
+
+  Scenario: A revoking grant goes with its server
+    Given "agent" is a service account of "acme"
+    And SpiceDB lost the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}"
+    And "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "service_account", "id": "{agent}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } } } }
+      """
+    And "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway" with the header "If-Match" "{permissionEtag}"
+    And the response status is 503
+    And "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    And I remember the response header "ETag" as "currentServerEtag"
+    When "alice" calls DELETE "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{currentServerEtag}"
+    Then the response status is 204
+    When "alice" calls GET "/v1/permissions/{permission}" on "mcp-gateway"
+    Then the response status is 404
+    Given the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}" exists
+    Then the outbox of "acme" delivered everything
+    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"
 
   Scenario: Without a product JWT the gateway answers 401
     When I call DELETE "/v1/permissions/{permission}" on the gateway
