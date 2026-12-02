@@ -43,6 +43,14 @@ services:
       POSTGRES_USER: spicedb
       POSTGRES_PASSWORD: spicedb
       POSTGRES_DB: spicedb
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+    ports: ["127.0.0.1:47433:5432"]
+    volumes: ["./spicedb-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
     tmpfs: ["/var/lib/postgresql"]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "spicedb"]

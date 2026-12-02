@@ -75,6 +75,8 @@ const variants = new Set<Variant>(["passthrough", "authz", "audit", "outbox", "a
 /** Step durations in milliseconds, per variant and step. */
 const timings = new Map<string, number[]>();
 let errors = 0;
+/** Events committed to the outbox since the last reset, for reconciling delivery. */
+let eventsWritten = 0;
 let lastError = "";
 
 function record(variant: string, step: string, ms: number): void {
@@ -199,6 +201,7 @@ async function toolsCall(request: IncomingMessage, response: ServerResponse): Pr
         }
       }),
     );
+    if (variant !== "audit") eventsWritten += 1;
   }
   record(variant, "gatewayTotal", performance.now() - total);
   response.writeHead(upstream.status, {
@@ -225,12 +228,14 @@ async function stats(url: URL, response: ServerResponse): Promise<void> {
   const body = JSON.stringify({
     steps,
     errors,
+    eventsWritten,
     lastError,
     outbox: Object.fromEntries(outboxRows.map((row) => [row.status, row.count])),
   });
   if (url.searchParams.has("reset")) {
     timings.clear();
     errors = 0;
+    eventsWritten = 0;
     lastError = "";
   }
   response.writeHead(200, { "content-type": "application/json" }).end(body);

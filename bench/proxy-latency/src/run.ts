@@ -164,19 +164,29 @@ async function processUsage(pid: number): Promise<{ cpuSeconds: number; rssMb: n
 }
 
 interface Usage {
+  /** Length of the window the CPU figures cover, from just before the load started to just after it ended. */
+  readonly windowSeconds: number;
+  /** CPU seconds of each process over the window. */
+  readonly cpuSeconds: Record<string, number>;
   readonly cpuPercent: Record<string, number>;
   readonly maxRssMb: Record<string, number>;
   readonly containers: Record<string, { meanCpuPercent: number; maxMemMb: number }>;
 }
 
-/** Samples the processes (CPU time over the window, peak RSS) and the containers (`docker stats`) while `work` runs. */
-async function sampled<T>(work: Promise<T>): Promise<{ result: T; usage: Usage }> {
+/**
+ * Starts `work` and samples while it runs: CPU time of each process from
+ * just before the load starts to just after it ends (read before waiting
+ * for the sampler, so its last round is not counted), peak RSS, and
+ * `docker stats` of the containers (instantaneous, so the least exact).
+ */
+async function sampled<T>(work: () => Promise<T>): Promise<{ result: T; usage: Usage }> {
   const pids = children
     .filter(({ child }) => child.pid !== undefined)
     .map(({ name, child }) => ({ name, pid: child.pid! }));
   const before = new Map<string, number>();
   for (const { name, pid } of pids) before.set(name, (await processUsage(pid)).cpuSeconds);
   const startedAt = Date.now();
+  const running = work();
   const maxRssMb: Record<string, number> = {};
   const docker: Record<string, { cpu: number[]; mem: number[] }> = {};
   const state = { done: false };
@@ -204,14 +214,18 @@ async function sampled<T>(work: Promise<T>): Promise<{ result: T; usage: Usage }
       }
     }
   })();
-  const result = await work;
+  const result = await running;
+  const after = await Promise.all(
+    pids.map(async ({ name, pid }) => ({ name, usage: await processUsage(pid) })),
+  );
+  const seconds = (Date.now() - startedAt) / 1000;
   state.done = true;
   await sampler;
-  const seconds = (Date.now() - startedAt) / 1000;
+  const cpuSeconds: Record<string, number> = {};
   const cpuPercent: Record<string, number> = {};
-  for (const { name, pid } of pids) {
-    cpuPercent[name] =
-      Math.round((((await processUsage(pid)).cpuSeconds - before.get(name)!) / seconds) * 1000) / 10;
+  for (const { name, usage } of after) {
+    cpuSeconds[name] = Math.round((usage.cpuSeconds - before.get(name)!) * 100) / 100;
+    cpuPercent[name] = Math.round((cpuSeconds[name]! / seconds) * 1000) / 10;
   }
   const containers: Usage["containers"] = {};
   for (const [name, { cpu, mem }] of Object.entries(docker)) {
@@ -220,7 +234,10 @@ async function sampled<T>(work: Promise<T>): Promise<{ result: T; usage: Usage }
       maxMemMb: Math.round(Math.max(...mem)),
     };
   }
-  return { result, usage: { cpuPercent, maxRssMb, containers } };
+  return {
+    result,
+    usage: { windowSeconds: Math.round(seconds * 10) / 10, cpuSeconds, cpuPercent, maxRssMb, containers },
+  };
 }
 
 interface OhaResult {
@@ -291,18 +308,48 @@ const superuser = postgres(
   `postgres://postgres:postgres@${settings.postgres.host}:${settings.postgres.port}/platform`,
   { max: 1, onnotice: () => undefined },
 );
+/** SpiceDB's own PostgreSQL when `BENCH_SPICEDB_HOST=spicedb-postgres` (host port 47433), else none. */
+const spiceDbOwnCluster =
+  process.env.BENCH_SPICEDB_HOST === "spicedb-postgres"
+    ? postgres(`postgres://spicedb:spicedb@${settings.postgres.host}:47433/spicedb`, {
+        max: 1,
+        onnotice: () => undefined,
+      })
+    : undefined;
 const gatewaySuperuser = postgres(
   `postgres://postgres:postgres@${settings.postgres.host}:${settings.postgres.port}/gateway`,
   { max: 1, onnotice: () => undefined },
 );
 
+/** Clears `pg_stat_statements` on every cluster of the run. */
+async function resetStatements(): Promise<void> {
+  await superuser`select pg_stat_statements_reset()`;
+  if (spiceDbOwnCluster !== undefined) await spiceDbOwnCluster`select pg_stat_statements_reset()`;
+}
+
+/** Statement counts of SpiceDB's own cluster, as rows like those of the shared one. */
+async function ownClusterStatements(): Promise<
+  { database: string; calls: number; total_ms: number; mean_ms: number; query: string }[]
+> {
+  if (spiceDbOwnCluster === undefined) return [];
+  const rows = await spiceDbOwnCluster`
+    select 'spicedb' as database, s.calls::int as calls, round(s.total_exec_time::numeric, 1)::float as total_ms,
+      round(s.mean_exec_time::numeric, 3)::float as mean_ms, left(regexp_replace(s.query, '\\s+', ' ', 'g'), 160) as query
+    from pg_stat_statements s join pg_database d on d.oid = s.dbid
+    where d.datname = 'spicedb'`;
+  return rows as never;
+}
+
 async function topStatements(requests: number): Promise<unknown[]> {
-  const rows = await superuser`
+  const shared = await superuser`
     select d.datname as database, s.calls::int as calls, round(s.total_exec_time::numeric, 1)::float as total_ms,
       round(s.mean_exec_time::numeric, 3)::float as mean_ms, left(regexp_replace(s.query, '\\s+', ' ', 'g'), 160) as query
     from pg_stat_statements s join pg_database d on d.oid = s.dbid
     where d.datname in ('platform', 'gateway', 'spicedb')
     order by s.total_exec_time desc limit 15`;
+  const rows = [...shared, ...(await ownClusterStatements())]
+    .toSorted((a, b) => b.total_ms - a.total_ms)
+    .slice(0, 15);
   return rows.map((row) => ({
     ...row,
     perRequest: requests === 0 ? 0 : Math.round((row.calls / requests) * 100) / 100,
@@ -314,6 +361,9 @@ async function statementsPerRequest(requests: number): Promise<Record<string, nu
     select d.datname as database, sum(s.calls)::int as calls
     from pg_stat_statements s join pg_database d on d.oid = s.dbid
     where d.datname in ('platform', 'gateway', 'spicedb') group by d.datname`;
+  const own = await ownClusterStatements();
+  if (own.length > 0)
+    rows.push({ database: "spicedb", calls: own.reduce((sum, row) => sum + row.calls, 0) } as never);
   return Object.fromEntries(
     rows.map((row) => [row.database, requests === 0 ? 0 : Math.round((row.calls / requests) * 100) / 100]),
   );
@@ -386,20 +436,39 @@ for (const rate of rates)
     await waitForQuiet(60_000);
     await getJson(`${settings.gatewayUrl}/bench/stats?reset`);
     await getJson(`${settings.receiverUrl}/stats?reset`);
-    await superuser`select pg_stat_statements_reset()`;
+    await resetStatements();
     const loadBefore = loadavg().map((value) => Math.round(value * 10) / 10);
     console.log(`measuring ${scenario.name} (${duration} at ${rate}/s, load ${loadBefore.join(" ")})`);
-    const { result, usage } = await sampled(oha(scenario, installation.token, duration, rate));
+    const { result, usage } = await sampled(() => oha(scenario, installation.token, duration, rate));
     const loadAfter = loadavg().map((value) => Math.round(value * 10) / 10);
-    const statements = await topStatements(result.requests);
-    const perRequest = await statementsPerRequest(result.requests);
     const gateway = await getJson(`${settings.gatewayUrl}/bench/stats`);
+    // Calls the servers finished in the window: the stand-in's completions
+    // (aborted client requests included, they still did the work), or the
+    // 2xx answers for `direct`. CPU and SQL per call divide by this count.
+    const served = Object.entries(result.statusCodes)
+      .filter(([code]) => code.startsWith("2"))
+      .reduce((sum, [, count]) => sum + count, 0);
+    const completed: number | undefined = Object.entries(gateway.steps ?? {}).find(([key]) =>
+      key.endsWith(".gatewayTotal"),
+    )?.[1]?.count as number | undefined;
+    const calls = scenario.direct === true ? served : (completed ?? served);
+    const aborted = Object.values(result.errors).reduce((sum, count) => sum + count, 0);
+    const statements = await topStatements(calls);
+    const perRequest = await statementsPerRequest(calls);
+    const cpuMsPerCall = Object.fromEntries(
+      Object.entries(usage.cpuSeconds).map(([name, value]) => [
+        name,
+        Math.round((value * 1000 * 100) / calls) / 100,
+      ]),
+    );
     let delivery: unknown = undefined;
     if (scenario.events === true) {
       const drainStart = Date.now();
       const quiet = await waitForQuiet(Number(process.env.BENCH_DRAIN_MS ?? 180_000));
       await sleep(2_000);
+      const written = (await getJson(`${settings.gatewayUrl}/bench/stats`)).eventsWritten as number;
       delivery = {
+        eventsWritten: written,
         ...(await getJson(`${settings.receiverUrl}/stats`)),
         drainAfterLoadMs: Date.now() - drainStart,
         ...quiet,
@@ -413,6 +482,11 @@ for (const rate of rates)
       loadBefore,
       loadAfter,
       ...result,
+      served,
+      completed,
+      aborted,
+      calls,
+      cpuMsPerCall,
       usage,
       sqlPerRequest: perRequest,
       statements,
@@ -437,8 +511,9 @@ async function backlog(): Promise<{
     await gatewaySuperuser`select count(*)::int as n from mcp_gateway.outbox_message where status = 'pending'`;
   const [platform] =
     await superuser`select count(*)::int as n from platform.outbox_message where status = 'pending'`;
+  // `failed` deliveries are retried; only `succeeded` and `dead` are done.
   const [deliveries] =
-    await superuser`select count(*)::int as n from platform.webhooks_delivery where status = 'pending'`;
+    await superuser`select count(*)::int as n from platform.webhooks_delivery where status in ('pending', 'failed')`;
   return { gatewayOutbox: gateway!.n, platformOutbox: platform!.n, webhookDeliveries: deliveries!.n };
 }
 
@@ -455,9 +530,13 @@ async function waitForQuiet(timeoutMs: number): Promise<{ drained: boolean; purg
     await sleep(500);
   }
   const purged = await backlog();
-  await gatewaySuperuser`delete from mcp_gateway.outbox_message where status = 'pending'`;
-  await superuser`delete from platform.webhooks_delivery where status = 'pending'`;
-  await superuser`delete from platform.outbox_message where status = 'pending'`;
+  // Twice, with a pause: a delivery already under way can still queue the next step.
+  for (let round = 0; round < 2; round += 1) {
+    await gatewaySuperuser`delete from mcp_gateway.outbox_message where status = 'pending'`;
+    await superuser`delete from platform.outbox_message where status = 'pending'`;
+    await superuser`delete from platform.webhooks_delivery where status in ('pending', 'failed')`;
+    await sleep(3_000);
+  }
   return { drained: false, purged };
 }
 
@@ -497,4 +576,5 @@ console.table(summary);
 console.log(`results in ${outDir}`);
 await superuser.end();
 await gatewaySuperuser.end();
+await spiceDbOwnCluster?.end();
 process.exit(0);

@@ -23,14 +23,15 @@ the gateway on a shared, heavily loaded development machine. Its latency
 numbers are indicative only; its CPU and statement counts per call are
 robust. It found:
 
-1. The gateway's outbox delivered about 17–27 events/s to the platform
-   through one sequential dispatcher, whatever the call rate. With one
-   event per audited call, delivery falls behind at any realistic rate.
+1. The gateway's outbox delivered about 20–35 events/s to the platform
+   through one sequential dispatcher in this setup, whatever the call rate.
+   With one event per audited call, delivery fell behind at 100 calls/s.
 2. SpiceDB shares PostgreSQL with the platform and the gateway in a simple
    installation. Its revisions are snapshots of the whole cluster, so the
-   gateway's own writes make every `full` check miss SpiceDB's caches;
-   SpiceDB's CPU per call roughly doubled.
-3. The platform spends 4–5 ms of CPU per checked call (proxy and
+   gateway's own writes make `full` checks miss SpiceDB's caches: measured
+   back to back with both clusters instrumented, SpiceDB ran 32–46 SQL
+   statements per call instead of 2–3 and used 2.5 times the CPU.
+3. The platform spends 4–6 ms of CPU per checked call (proxy and
    evaluation), so one platform process saturates at about 250 checked
    calls/s.
 4. The platform refuses wildcard subjects in `PATCH /authz/relationships`,
@@ -44,7 +45,8 @@ robust. It found:
    how the parts are run and delivered.
 2. **Events of the call path are delivered in batches.** The gateway's
    outbox delivers its events to the platform in batches and several
-   batches at once, so delivery keeps up with the call rate. This needs a
+   batches at once, so delivery keeps up with the call rate; FUN-92
+   validates that it does. This needs a
    batch form of the platform's event intake (`POST /events`, G-0012 §5.3)
    and batch delivery in `@funduslabs/events-server`. Both are proposed as
    a global ADR in the workspace and built in fundusstack before FUN-78
@@ -55,9 +57,10 @@ robust. It found:
    and in the CI benchmark (FUN-92). An installation may share the server
    but not the cluster.
 4. **The target is per gateway instance with the platform scaled to it.**
-   Sizing guidance for the README and `deploy/`: about 5 ms of platform
-   CPU per checked call (so at least 3–4 platform cores per 500 calls/s)
-   and a gateway instance of two or more cores. The platform reduces its
+   Sizing guidance for the README and `deploy/`, as a planning estimate
+   until FUN-92 confirms it: about 5 ms of platform CPU per checked call
+   (so at least 3–4 platform cores per 500 calls/s) and a gateway instance
+   of two or more cores. The platform reduces its
    statements per proxied call (one query for token, user and license, the
    tenant kept in memory briefly), tracked in fundusstack.
 5. **Consistency stays `full` until ZedTokens are available** (ADR 0001
@@ -68,9 +71,11 @@ robust. It found:
    product fragment declares with wildcards are a prerequisite of ADR 0001
    and are requested from fundusstack; ADR 0001 is not changed.
 7. **FUN-92 is the gate.** It runs on a dedicated runner, starts from the
-   spike's harness (`bench/proxy-latency`), and records CPU and SQL
-   statements per call and event delivery lag next to latency. It fails
-   when delivery lag grows over the run.
+   spike's harness (`bench/proxy-latency`), includes the pseudonym lookup
+   and the event `audience` of ADR 0003, and records CPU and SQL
+   statements per call, successful and aborted calls, SpiceDB cache hits,
+   and event delivery lag and backlog over time next to latency. It fails
+   when delivery lag or backlog grows over the run.
 
 ## Consequences
 

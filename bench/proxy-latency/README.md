@@ -74,19 +74,20 @@ BENCH_PLATFORM_DIR=../../../fundusstack/apps/service-platform BENCH_RATES=100,25
 pnpm containers:down
 ```
 
-| Variable             | Default  | Meaning                                                              |
-| -------------------- | -------- | -------------------------------------------------------------------- |
-| `BENCH_PLATFORM_DIR` |          | `apps/service-platform` of a fundusstack checkout, built             |
-| `BENCH_RATES`        | `500`    | calls per second, comma-separated; every scenario runs at every rate |
-| `BENCH_DURATION`     | `60s`    | measured window per scenario and rate                                |
-| `BENCH_WARMUP`       | `10s`    | load before each window, not measured                                |
-| `BENCH_CONNECTIONS`  | `64`     | oha connections                                                      |
-| `BENCH_SCENARIOS`    | all      | comma-separated subset                                               |
-| `BENCH_DRAIN_MS`     | `180000` | how long to wait for event delivery after a window                   |
-| `BENCH_PROFILE`      |          | `1`: the platform runs with `--cpu-prof` (profile in the results)    |
-| `BENCH_OUTBOX_BATCH` | `20`     | the stand-in's dispatcher batch size                                 |
+| Variable             | Default    | Meaning                                                                                   |
+| -------------------- | ---------- | ----------------------------------------------------------------------------------------- |
+| `BENCH_PLATFORM_DIR` |            | `apps/service-platform` of a fundusstack checkout, built                                  |
+| `BENCH_RATES`        | `500`      | calls per second, comma-separated; every scenario runs at every rate                      |
+| `BENCH_DURATION`     | `60s`      | measured window per scenario and rate                                                     |
+| `BENCH_WARMUP`       | `10s`      | load before each window, not measured                                                     |
+| `BENCH_CONNECTIONS`  | `64`       | oha connections                                                                           |
+| `BENCH_SCENARIOS`    | all        | comma-separated subset                                                                    |
+| `BENCH_DRAIN_MS`     | `180000`   | how long to wait for event delivery after a window                                        |
+| `BENCH_PROFILE`      |            | `1`: the platform runs with `--cpu-prof` (profile in the results)                         |
+| `BENCH_OUTBOX_BATCH` | `20`       | the stand-in's dispatcher batch size                                                      |
+| `BENCH_SPICEDB_HOST` | `postgres` | `spicedb-postgres`: SpiceDB on a PostgreSQL cluster of its own (also for `containers:up`) |
 
 Results go to `results/<time>/results.json` (logs, the generated
 `fundus.config.yaml` and profiles next to it, not committed). The ports are
-fixed (`src/settings.ts`, `compose.yaml`): 47300–47303 and 47025–47825 on
+fixed (`src/settings.ts`, `compose.yaml`): 47300–47303, 47025, 47379, 47432, 47433, 47443 and 47825 on
 127.0.0.1.
