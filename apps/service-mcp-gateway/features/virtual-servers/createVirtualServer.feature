@@ -148,6 +148,8 @@ Feature: Create a virtual server
       | { "name": "Support", "slug": "support", "tools": [ { "toolId": "{jiraSearch}" }, { "toolId": "{jiraSearch}" } ] } | /data/attributes/tools/1/toolId |
       | { "name": "Support", "slug": "support", "tools": [ { "toolId": "{jiraSearch}", "exposedName": "x" } ] } | /data/attributes/tools/0 |
       | { "name": "Support" }                                                                            | /data/attributes/slug             |
+      | { "name": "Sup\u0000port", "slug": "support" }                                                   | /data/attributes/name             |
+      | { "name": "Support", "slug": "support", "description": "\u0000" }                                | /data/attributes/description      |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/virtual-servers" on the gateway

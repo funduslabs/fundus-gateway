@@ -1848,7 +1848,7 @@
               "type": "string",
               "maxLength": 100
             },
-            "description": "Text found, ignoring case, in the name, slug or description."
+            "description": "Text found, ignoring case, in the name, slug or description; no NUL."
           },
           {
             "name": "sort",
@@ -3944,8 +3944,8 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100,
-                    "pattern": "\\S",
-                    "description": "Not blank; leading and trailing white space is removed."
+                    "pattern": "^[^\\u0000]*\\S[^\\u0000]*$",
+                    "description": "Not blank, no NUL; leading and trailing white space is removed."
                   },
                   "slug": {
                     "type": "string",
@@ -3954,6 +3954,7 @@
                   "description": {
                     "type": "string",
                     "maxLength": 1000,
+                    "pattern": "^[^\\u0000]*$",
                     "description": "Empty when left out."
                   },
                   "tools": {
@@ -4030,12 +4031,13 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100,
-                    "pattern": "\\S",
-                    "description": "Not blank; leading and trailing white space is removed."
+                    "pattern": "^[^\\u0000]*\\S[^\\u0000]*$",
+                    "description": "Not blank, no NUL; leading and trailing white space is removed."
                   },
                   "description": {
                     "type": "string",
-                    "maxLength": 1000
+                    "maxLength": 1000,
+                    "pattern": "^[^\\u0000]*$"
                   },
                   "tools": {
                     "type": "array",

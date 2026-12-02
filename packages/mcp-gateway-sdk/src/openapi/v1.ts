@@ -1027,7 +1027,7 @@ export interface components {
         /** @constant */
         type: "virtual-servers";
         attributes: {
-          /** @description Not blank; leading and trailing white space is removed. */
+          /** @description Not blank, no NUL; leading and trailing white space is removed. */
           name: string;
           slug: string;
           /** @description Empty when left out. */
@@ -1053,7 +1053,7 @@ export interface components {
         id: string;
         /** @description The attributes to change. `slug` is immutable, so it is not accepted. */
         attributes: {
-          /** @description Not blank; leading and trailing white space is removed. */
+          /** @description Not blank, no NUL; leading and trailing white space is removed. */
           name?: string;
           description?: string;
           /** @description The selected tools, each once, by id (`listServerTools`). The list replaces the stored selection. A tool not selected yet must be a tool of the tenant whose server is `approved`; a tool selected already may stay although its server is no longer available. */
@@ -2009,7 +2009,7 @@ export interface operations {
         "page[after]"?: components["parameters"]["PageAfter"];
         /** @description Cursor from `links.prev`. */
         "page[before]"?: components["parameters"]["PageBefore"];
-        /** @description Text found, ignoring case, in the name, slug or description. */
+        /** @description Text found, ignoring case, in the name, slug or description; no NUL. */
         "filter[search]"?: string;
         /** @description Comma-separated, `-` for descending. Fields: `createdAt`, `name`. */
         sort?: string;

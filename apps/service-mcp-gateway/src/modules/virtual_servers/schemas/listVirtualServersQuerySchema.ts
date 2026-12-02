@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isUnstorableText } from "../../../shared/text/isUnstorableText.ts";
 
 /** Query parameters of `listVirtualServers`. */
 export const listVirtualServersQuerySchema = z.object({
@@ -6,7 +7,11 @@ export const listVirtualServersQuerySchema = z.object({
   "page[after]": z.string().optional(),
   "page[before]": z.string().optional(),
   /** Text found, ignoring case, in the name, slug or description. */
-  "filter[search]": z.string().max(100).optional(),
+  "filter[search]": z
+    .string()
+    .max(100)
+    .refine((search) => !isUnstorableText(search), "Must not hold NUL or an unpaired surrogate.")
+    .optional(),
   /** Comma-separated, `-` for descending. Fields: `createdAt`, `name`. */
   sort: z.string().optional(),
 });

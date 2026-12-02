@@ -71,6 +71,7 @@ Feature: List the virtual servers
       | filter[name]=support     |
       | page[size]=0             |
       | page[after]=not-a-cursor |
+      | filter[search]=%00       |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/virtual-servers" on the gateway

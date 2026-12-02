@@ -29,7 +29,7 @@ defineRouteMeta({
         name: "filter[search]",
         in: "query",
         schema: { type: "string", maxLength: 100 },
-        description: "Text found, ignoring case, in the name, slug or description.",
+        description: "Text found, ignoring case, in the name, slug or description; no NUL.",
       },
       {
         name: "sort",
