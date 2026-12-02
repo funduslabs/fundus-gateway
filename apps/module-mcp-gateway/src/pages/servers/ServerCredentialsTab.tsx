@@ -36,6 +36,11 @@ const REFERENCE = /^(vault|azkv):\/\/\S+$/u;
 /** A header name (RFC 9110 token). */
 const HEADER = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/u;
 
+/** Whether a change removes the secret reference (`{ reference: null }`). */
+function removes(changes: ServerCredentialsChanges | undefined): boolean {
+  return changes !== undefined && "reference" in changes && changes.reference === null;
+}
+
 /** The message of a refused change, naming the next step. */
 function refusalKeyOf(error: unknown): string {
   if (!isFundusError(error)) return `${CREDENTIALS}.errorUnknown`;
@@ -230,17 +235,13 @@ function CredentialsForm({
         </Alert>
       ) : null}
       <div>
-        <Button
-          type="submit"
-          variant="primary"
-          loading={save.isPending && save.variables?.reference !== null}
-        >
+        <Button type="submit" variant="primary" loading={save.isPending && !removes(save.variables)}>
           {i18n.t(`${CREDENTIALS}.save`)}
         </Button>{" "}
         {current.reference === null ? null : (
           <Button
             variant="danger"
-            loading={save.isPending && save.variables?.reference === null}
+            loading={save.isPending && removes(save.variables)}
             onClick={() => save.mutate({ reference: null })}
           >
             {i18n.t(`${CREDENTIALS}.remove`)}

@@ -126,6 +126,7 @@ export function fakeGateway(
       reference: null,
       injection: null,
       headerName: null,
+      oauth: null,
       updatedAt: null,
     };
 
