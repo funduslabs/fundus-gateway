@@ -9,7 +9,7 @@ Feature: Call a tool of a virtual server
   while it waits (every 200 ms in the tests), so the platform proxy's
   header and idle timeouts do not cut it short; progress is relayed, and a
   client that goes away cancels the upstream request. Upstream calls time
-  out after 3 s and answers may hold 1 MiB in the tests.
+  out after 3 s in the tests; answers may hold 10 MiB.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
@@ -116,7 +116,7 @@ Feature: Call a tool of a virtual server
     Examples:
       | answer                                                      | code   | reason                      |
       | { "status": 500 }                                           | -31005 | upstream_http_error         |
-      | { "padBytes": 2000000 }                                     | -31006 | upstream_response_too_large |
+      | { "padBytes": 11000000 }                                    | -31006 | upstream_response_too_large |
       | { "result": { "resultType": "input_required", "inputRequests": {} } } | -31007 | input_refused |
       | { "error": { "code": -32021, "message": "Needs elicitation." } } | -31007 | input_refused |
       | { "result": { "structured": true } }                        | -31005 | upstream_protocol_error     |

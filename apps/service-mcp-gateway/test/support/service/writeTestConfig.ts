@@ -14,7 +14,7 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
  * the test PostgreSQL, the test Valkey, response validation on, a short
  * readiness timeout, an outbox dispatcher that polls every 100 ms, a
  * definition check of every approved server each second, upstream MCP servers on loopback over `http`
- * (the stub MCP server) with a call timeout of 3 s and answers of at most 1 MiB, and a heartbeat on
+ * (the stub MCP server) with a call timeout of 3 s, and a heartbeat on
  * forwarded MCP streams every 200 ms. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. The catalog
@@ -47,7 +47,6 @@ export function writeTestConfig(input: TestConfigInput): string {
           allowHttp: true,
           allowLoopback: true,
           timeout: "3s",
-          responseSizeLimit: 1024 * 1024,
           ...input.upstream,
         },
         mcp: { streamHeartbeat: "200ms" },
