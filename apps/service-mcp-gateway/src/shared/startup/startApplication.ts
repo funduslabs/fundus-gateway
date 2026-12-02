@@ -39,7 +39,7 @@ async function migrateUntilDone(context: ApplicationContext, signal: AbortSignal
   let pauseMs = FIRST_RETRY_MS;
   while (!signal.aborted) {
     try {
-      await migrateDatabase(context.config);
+      await migrateDatabase({ config: context.config, signal });
       await assertApplicationRole(context);
       context.start.databaseReady = true;
       context.logger.info("database migrated");

@@ -21,6 +21,7 @@ defineRouteMeta({
     responses: {
       "201": {
         description: "Provisioned",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
         content: {
           "application/vnd.api+json": {
             schema: {
@@ -65,7 +66,9 @@ export default defineHandler({
   middleware: [
     ...authenticatedOperation("provisionGateway"),
     idempotency(),
-    operationResponses({ "201": { contentType: jsonApiMediaType, schema: gatewaysDocumentSchema } }),
+    operationResponses({
+      "201": { contentType: jsonApiMediaType, schema: gatewaysDocumentSchema, headers: ["ETag"] },
+    }),
   ],
   handler: (event) => provisionGateway(readRequestContext(event)),
 });

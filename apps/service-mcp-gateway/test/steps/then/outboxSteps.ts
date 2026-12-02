@@ -22,6 +22,20 @@ Then(
 );
 
 Then(
+  "the outbox holds {int} relationship write(s) of {string}",
+  async function (this: GatewayWorld, count: number, name: string) {
+    const tenantId = requireOrganization(this, name).tenantId;
+    const rows = await useDatabase(
+      this.environment.postgres.url,
+      (sql) => sql<{ count: number }[]>`
+        select count(*)::int as count from mcp_gateway.outbox_message
+        where tenant_id = ${tenantId} and payload->>'kind' = 'relationshipWrite'`,
+    );
+    strictEqual(rows[0]?.count, count, `The outbox holds ${rows[0]?.count} relationship writes of ${name}.`);
+  },
+);
+
+Then(
   "the outbox of {string} delivered everything",
   { timeout: DELIVERY_TIMEOUT_MS + 5_000 },
   async function (this: GatewayWorld, name: string) {

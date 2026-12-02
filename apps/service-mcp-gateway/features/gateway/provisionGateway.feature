@@ -16,6 +16,7 @@ Feature: Provision the tenant's gateway
     When "alice" calls POST "/v1/gateway" on "mcp-gateway"
     Then the response status is 201
     And the response content type is "application/vnd.api+json"
+    And the response has the header "etag"
     And the response value "/data/type" is "gateways"
     And the response value "/data/id" is "{acme}"
     And the response matches the documented schema
@@ -34,6 +35,7 @@ Feature: Provision the tenant's gateway
     And the response value "/errors/0/code" is "gateway_exists"
     And the response matches the documented schema
     And the outbox holds 1 event "mcp_gateway.gateway_provisioned" of "acme"
+    And the outbox holds 1 relationship write of "acme"
     And the outbox of "acme" delivered everything
     And the platform received the event "mcp_gateway.gateway_provisioned" once
 
@@ -54,6 +56,7 @@ Feature: Provision the tenant's gateway
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.gateway_provisioned" of "acme"
+    And the outbox holds 0 relationship writes of "acme"
     And SpiceDB has no relationship "mcp_gateway/gateway:{acme}#tenant@tenant:{acme}"
 
   Scenario: Without a product JWT the gateway answers 401

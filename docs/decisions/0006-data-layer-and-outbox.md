@@ -23,15 +23,19 @@ which state change proves the outbox before any resource exists.
    service serves with: no superuser, no `BYPASSRLS`, owner of nothing.
    `database.ownerUrl` is the migration role, which creates the schema
    `mcp_gateway`, owns its tables and is used for nothing else. At start the
-   service refuses an application role that could bypass row-level
-   security, and `/health/ready` fails until that check passed.
+   service refuses an application role that is or belongs to a superuser or
+   a `BYPASSRLS` role, owns or belongs to the owner of a table, or cannot
+   reach the migrated outbox (`url` and `ownerUrl` on different databases).
+   Until that check passed, `/health/ready` fails and every operation that
+   touches data answers `503` `database_unavailable`.
 2. **Migrations** are Drizzle Kit SQL files in
    `apps/service-mcp-gateway/migrations/`, generated from the `tables/`
    folders (`pnpm db:generate`) and edited by hand only to add `FORCE ROW
    LEVEL SECURITY` and `IF NOT EXISTS` for the schema. They run at start,
    forward only, under a PostgreSQL advisory lock, so replicas that start
    together apply each migration once; afterwards the application role is
-   granted rows of every table but the migration records. A start step that
+   granted rows of every table by name, never the migration records, in one
+   transaction. A start step that
    fails (PostgreSQL not up yet) is retried with growing pauses while the
    service answers and reports not ready.
 3. **Tenant tables.** Every table has `tenant_id`, a primary key that starts
@@ -70,7 +74,8 @@ which state change proves the outbox before any resource exists.
    resource by the module that owns the resource's SpiceDB type
    (`src/zedTokenStores.ts`), never shown to clients (G-0012 §6.5).
 8. **The first state change is provisioning the tenant's gateway**
-   (`POST /v1/gateway`, permission `mcp_gateway.manage_servers`, event
+   (`POST /v1/gateway`, permission `mcp_gateway.manage_servers` checked with
+   full consistency, event
    `mcp_gateway.gateway_provisioned`). The module `gateway` keeps one row
    per tenant whose id is the tenant id and writes the SpiceDB object
    `mcp_gateway/gateway:<tenantId>#tenant@tenant:<tenantId>` that ADR 0001

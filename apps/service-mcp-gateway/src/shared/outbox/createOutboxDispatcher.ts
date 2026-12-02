@@ -20,7 +20,7 @@ import { storeZedToken } from "./storeZedToken.ts";
  * Settings from `outbox` of the configuration.
  */
 export function createOutboxDispatcher(
-  context: Omit<ApplicationContext, "outboxDispatcher" | "start">,
+  context: Omit<ApplicationContext, "outboxDispatcher">,
 ): OutboxDispatcher {
   const { config, platformCredentials: credentials } = context;
   const platformUrl = config.platform.url ?? config.platform.baseUrl;

@@ -23,6 +23,8 @@
                 "group": [
                   "**/modules/*/tables/**",
                   "**/modules/*/repositories/**",
+                  "../*/tables/**",
+                  "../*/repositories/**",
                   "../../*/tables/**",
                   "../../*/repositories/**"
                 ],

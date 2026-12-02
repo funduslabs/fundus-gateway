@@ -4,6 +4,7 @@ import postgres from "postgres";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import { invalidConnectionUrl } from "../../config/invalidConnectionUrl.ts";
 import { grantApplicationRole } from "./grantApplicationRole.ts";
+import type { MigrationInput } from "./interfaces/MigrationInput.ts";
 import { migrationLockKey } from "./migrationLockKey.ts";
 import { migrationsDirectory } from "./migrationsDirectory.ts";
 import { migrationsTable } from "./migrationsTable.ts";
@@ -12,13 +13,20 @@ import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 
 /**
  * Brings the `mcp_gateway` schema up to date at start, as the migration
- * role: takes the migration advisory lock (replicas that start together
- * wait for each other), applies the Drizzle migrations not applied yet
- * (forward only) and grants the application role its rights on the tables.
- * The lock ends with the session, also when a step fails.
+ * role, on its one connection (`max: 1`): takes the migration advisory lock
+ * (replicas that start together wait for each other), applies the Drizzle
+ * migrations not applied yet (forward only, each in a transaction) and
+ * grants the application role its rights on the tables. The lock belongs to
+ * that session and ends with it, also when a step fails; a dropped
+ * connection fails the step in flight, and the attempt is retried. Stopping
+ * the service closes the connection, which also ends a wait for the lock.
  */
-export async function migrateDatabase(config: Pick<GatewayConfig, "database">): Promise<void> {
-  const owner = ownerConnectionOf(config);
+export async function migrateDatabase(input: MigrationInput): Promise<void> {
+  const owner = ownerConnectionOf(input.config);
+  const stop = (): void => {
+    void owner.end({ timeout: 0 });
+  };
+  input.signal.addEventListener("abort", stop, { once: true });
   try {
     await owner`select pg_advisory_lock(${migrationLockKey})`;
     await migrate(drizzle({ client: owner }), {
@@ -26,14 +34,15 @@ export async function migrateDatabase(config: Pick<GatewayConfig, "database">): 
       migrationsSchema: mcpGatewaySchema.schemaName,
       migrationsTable,
     });
-    await grantApplicationRole({ owner, applicationRole: readRoleName(config.database.url) });
+    await grantApplicationRole({ owner, applicationRole: readRoleName(input.config.database.url) });
     await owner`select pg_advisory_unlock(${migrationLockKey})`;
   } finally {
-    await owner.end();
+    input.signal.removeEventListener("abort", stop);
+    await owner.end({ timeout: 5 });
   }
 }
 
-/** One connection of the migration role; a URL the driver cannot parse fails without repeating it. */
+/** The pool of the migration role; a URL the driver cannot parse fails without repeating it. */
 function ownerConnectionOf(config: Pick<GatewayConfig, "database">): postgres.Sql {
   try {
     return postgres(config.database.ownerUrl, {
