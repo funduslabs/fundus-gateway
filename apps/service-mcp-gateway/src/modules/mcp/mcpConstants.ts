@@ -36,3 +36,12 @@ export const discoveryTtlMs = 60_000;
 
 /** `name` of the gateway in `serverInfo`. */
 export const serverName = "fundus-mcp-gateway";
+
+/** Checks per evaluation of the platform's authorisation API. */
+export const maxChecksPerEvaluation = 500;
+
+/**
+ * Bytes of pinned definitions one `tools/list` page holds at most; a page
+ * always holds at least one tool, however large (ADR 0016).
+ */
+export const toolsPageBytes = 1_048_576;

@@ -1,65 +1,102 @@
 import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import { discoveryTtlMs, metaKeys } from "../mcpConstants.ts";
+import { discoveryTtlMs, metaKeys, toolsPageBytes } from "../mcpConstants.ts";
 import { findListedTools } from "../repositories/findListedTools.ts";
+import { findPinnedDefinitions } from "../repositories/findPinnedDefinitions.ts";
+import { admittedToolsOf } from "./admittedToolsOf.ts";
+import { toolsCursorOf, toolsCursorPosition } from "./toolsCursor.ts";
 
 /** Members of a listed definition that are cache hints of the upstream list, not part of the tool (ADR 0013 §1). */
 const CACHE_HINTS: readonly string[] = ["ttlMs", "cacheScope"];
 
+/** `-32602` for a cursor this gateway did not issue. */
+const INVALID_CURSOR: { readonly error: JsonRpcErrorObject } = {
+  error: {
+    code: mcpErrorCodes.invalidParams,
+    message: "The cursor is not one this gateway issued; ask for the list without a cursor.",
+    data: { reason: "invalid_cursor" },
+  },
+};
+
 /**
- * `tools/list`: the tools of the virtual server, served from the pinned
- * catalog in PostgreSQL, never from a live upstream list (ADR 0002 §4.2,
- * ADR 0016). Listed are the selected tools whose pinned definition is
- * approved, of `approved` servers, under their stored exposed names; a
- * tool whose changed definition awaits approval is withheld (ADR 0013).
+ * `tools/list`: the tools of the virtual server the caller may use,
+ * served from the pinned catalog in PostgreSQL, never from a live
+ * upstream list (ADR 0002 §4.2, ADR 0016). Listed are the selected tools
+ * whose pinned definition is approved, of `approved` servers, that the
+ * caller is admitted to (`tool#admit`), under their stored exposed names;
+ * a tool whose changed definition awaits approval is withheld (ADR 0013).
  * A server whose last successful definition check is older than two
- * check intervals cannot vouch for its definitions (ADR 0002 §4.4): its
- * tools are left out and the server is named in
+ * check intervals cannot vouch for its definitions (§4.4): its tools are
+ * left out and the server is named in
  * `_meta["io.github.funduslabs/unavailableServers"]`, so one server that
- * does not answer never fails the list. One page holds every tool (a
- * virtual server selects at most 500), so a `cursor` is never valid
- * (`-32602`). The list is `private`, its `ttlMs` at most the check
- * interval (§4.5). Filtering by permission (`tool#admit`) follows with
- * the authorisation in the call path.
+ * does not answer never fails the list. Pages hold at most
+ * `toolsPageBytes` of definitions, by exposed name; the cursor names the
+ * last tool looked at. The list is `private`, and its `ttlMs` ends no
+ * later than the check interval or the time its servers still vouch for
+ * the listed tools (§4.5).
  */
 export async function listTools(
   context: McpRequestContext,
 ): Promise<{ readonly result: Readonly<Record<string, unknown>> } | { readonly error: JsonRpcErrorObject }> {
-  if (context.message.params["cursor"] !== undefined) {
-    return {
-      error: {
-        code: mcpErrorCodes.invalidParams,
-        message: "The cursor is not one this gateway issued; ask for the list without a cursor.",
-        data: { reason: "invalid_cursor" },
-      },
-    };
-  }
+  const cursor = context.message.params["cursor"];
+  const after = cursor === undefined ? undefined : toolsCursorPosition(cursor);
+  if (after === null) return INVALID_CURSOR;
   const intervalMs = context.config.definitionChecks.interval;
   const rows = await withTenantTransaction(context, (transaction) =>
-    findListedTools(transaction, {
-      virtualServerId: context.virtualServer.id,
-      staleAfterMs: 2 * intervalMs,
-    }),
+    findListedTools(transaction, { virtualServerId: context.virtualServer.id, staleAfterMs: 2 * intervalMs }),
   );
   const unavailable = new Map<string, { readonly prefix: string; readonly name: string }>();
-  const tools: Record<string, unknown>[] = [];
   for (const row of rows) {
-    if (!row.serving) {
+    if (row.servingForMs === 0)
       unavailable.set(row.serverId, { prefix: row.serverPrefix, name: row.serverName });
-      continue;
+  }
+  // In code unit order, which the cursor's comparison uses, whatever the database's collation.
+  const remaining = rows
+    .filter((row) => after === undefined || row.exposedName > after)
+    .toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1));
+  const admitted = await admittedToolsOf(
+    context,
+    remaining.filter((row) => row.servingForMs > 0).map((row) => row.toolId),
+  );
+  const page: ListedToolRow[] = [];
+  let bytes = 0;
+  let nextCursor: string | undefined;
+  for (const [index, row] of remaining.entries()) {
+    if (!admitted.has(row.toolId)) continue;
+    if (page.length > 0 && bytes + row.definitionBytes > toolsPageBytes) {
+      nextCursor = toolsCursorOf(remaining[index - 1]?.exposedName ?? row.exposedName);
+      break;
     }
+    page.push(row);
+    bytes += row.definitionBytes;
+  }
+  const definitions = await withTenantTransaction(context, (transaction) =>
+    findPinnedDefinitions(
+      transaction,
+      page.map((row) => row.toolId),
+    ),
+  );
+  const tools: Record<string, unknown>[] = [];
+  let ttlMs = Math.min(discoveryTtlMs, intervalMs);
+  for (const row of page) {
+    // A tool changed between the two reads is withheld like any changed tool.
+    const definition = definitions.get(row.toolId);
+    if (definition === undefined) continue;
     const tool = Object.fromEntries(
-      Object.entries(row.definition).filter(([member]) => !CACHE_HINTS.includes(member)),
+      Object.entries(definition).filter(([member]) => !CACHE_HINTS.includes(member)),
     );
     tools.push({ ...tool, name: row.exposedName });
+    ttlMs = Math.min(ttlMs, row.servingForMs);
   }
   return {
     result: {
       resultType: "complete",
       tools,
-      ttlMs: Math.min(discoveryTtlMs, intervalMs),
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+      ttlMs,
       cacheScope: "private",
       ...(unavailable.size === 0
         ? {}

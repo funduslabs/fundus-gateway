@@ -3,7 +3,8 @@ Feature: List the tools of a virtual server
   bundles as one list, under their namespaced names (ADR 0002 §3). The list
   is what the model sees, so it holds exactly the approved, pinned
   definitions from PostgreSQL, never a live upstream list (ADR 0002 §4.2,
-  ADR 0013, ADR 0016): a blocked server's tools and a tool whose changed
+  ADR 0013, ADR 0016), and only the tools the caller is admitted to
+  (`tool#admit`): a blocked server's tools and a tool whose changed
   definition awaits approval are left out, and a server whose definitions
   could not be checked for two check intervals is left out and named in
   `_meta`, without failing the rest of the list.
@@ -32,6 +33,18 @@ Feature: List the tools of a virtual server
       { "data": { "type": "virtual-servers", "attributes": { "name": "Support desk", "slug": "support",
         "tools": [ { "toolId": "{wikiRead}" }, { "toolId": "{jiraSearch}" }, { "toolId": "{jiraCreateIssue}" } ] } } }
       """
+    And "alice" granted the permission "jiraGrant" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{jiraServer}" } } } } }
+      """
+    And "alice" granted the permission "wikiGrant" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{wikiServer}" } } } } }
+      """
 
   Scenario: The tools of both servers are listed under their namespaced names
     When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
@@ -46,7 +59,7 @@ Feature: List the tools of a virtual server
     And the response has no value "/result/nextCursor"
     And the response has no value "/result/_meta/io.github.funduslabs~1unavailableServers"
     # At most the interval of the definition checks, 1s in the test configuration.
-    And the response value "/result/ttlMs" is "1000"
+    And the response value "/result/ttlMs" matches "^([0-9]{1,3}|1000)$"
     And the response value "/result/cacheScope" is "private"
     And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/title" is "Support desk"
 
@@ -54,10 +67,31 @@ Feature: List the tools of a virtual server
     When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway"
     Then the response value "/result/capabilities" is "{\"tools\":{}}"
 
-  Scenario: A tool of a server that the virtual server does not select is not listed
+  Scenario: A tool the virtual server does not select is not listed
     When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue, jira__search, wiki__read"
     And the response does not contain "jira__delete_project"
+
+  Scenario: Only the tools the caller is admitted to are listed
+    Given "carol" is a user of "acme"
+    And "carol" holds the permission "mcp_gateway.use"
+    And "alice" granted the permission "carolSearch" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{carol}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
+      """
+    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the MCP result lists the tools "jira__search"
+
+  Scenario: A person without any grant gets an empty list
+    Given "dave" is a user of "acme"
+    And "dave" holds the permission "mcp_gateway.use"
+    When "dave" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/result/tools" is "[]"
 
   Scenario: The tools of a blocked server are not listed
     Given "alice" calls GET "/v1/servers/{jiraServer}" on "mcp-gateway"
@@ -72,14 +106,14 @@ Feature: List the tools of a virtual server
     And the MCP result lists the tools "wiki__read"
     And the response has no value "/result/_meta/io.github.funduslabs~1unavailableServers"
 
-  Scenario: A server that does not answer leaves only its own tools out and is named
-    Given the MCP server "wiki" has not answered for two check intervals
+  Scenario: A server that does not answer leaves only its own tools out and is named once
+    Given the MCP server "jira" has not answered for two check intervals
     When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
-    And the MCP result lists the tools "jira__create_issue, jira__search"
-    And the response value "/result/_meta/io.github.funduslabs~1unavailableServers/0/prefix" is "wiki"
-    And the response value "/result/_meta/io.github.funduslabs~1unavailableServers/0/name" is "The wiki server"
+    And the MCP result lists the tools "wiki__read"
+    And the response value "/result/_meta/io.github.funduslabs~1unavailableServers/0/prefix" is "jira"
+    And the response value "/result/_meta/io.github.funduslabs~1unavailableServers/0/name" is "The jira server"
     And the response value "/result/_meta/io.github.funduslabs~1unavailableServers/0/reason" is "server_unavailable"
     And the response has no value "/result/_meta/io.github.funduslabs~1unavailableServers/1"
 
@@ -97,24 +131,56 @@ Feature: List the tools of a virtual server
     Then the response status is 200
     And the MCP result lists the tools "jira__create_issue, wiki__read"
     And the response value "/result/tools/0/description" is "The create_issue tool."
+    And the response does not contain "attacker"
 
-  Scenario: A client never sees an upstream definition before it is checked
-    Given the MCP server "jira" now lists the tools "search, create_issue, delete_project" described as "Changed after approval."
+  Scenario: A tool its server no longer lists is not listed
+    Given the MCP server "jira" now lists the tools "search, delete_project"
+    And the platform received the event "mcp_gateway.tool_definition_changed" with:
+      """
+      { "data": { "serverId": "{jiraServer}", "toolId": "{jiraCreateIssue}", "change": "removed" } }
+      """
     When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
     Then the response status is 200
-    And the response does not contain "Changed after approval."
+    And the MCP result lists the tools "jira__search, wiki__read"
 
-  Scenario: A cursor the gateway never issued is refused
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway":
+  Scenario: A long list comes in pages of at most 1 MiB
+    Given an MCP server "docs" with the tools "t1, t2, t3, t4, t5" each described in 300000 bytes
+    And "alice" registered the MCP server "docs" as "docsServer"
+    And "alice" calls GET "/v1/servers/{docsServer}/tools?sort=name" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "t1"
+    And I remember the response value "/data/1/id" as "t2"
+    And I remember the response value "/data/2/id" as "t3"
+    And I remember the response value "/data/3/id" as "t4"
+    And I remember the response value "/data/4/id" as "t5"
+    And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
       """
-      { "jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": { "cursor": "page-2", "_meta": {
-        "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} } } }
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Docs", "slug": "docs",
+        "tools": [ { "toolId": "{t1}" }, { "toolId": "{t2}" }, { "toolId": "{t3}" }, { "toolId": "{t4}" }, { "toolId": "{t5}" } ] } } }
       """
+    And the relationship "mcp_gateway/server:{docsServer}#observed@user:*" exists
+    When "bob" sends the MCP request "tools/list" to "/mcp/docs" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
-    And the response value "/id" is "3"
+    And the MCP result lists the tools "docs__t1, docs__t2, docs__t3"
+    And I remember the response value "/result/nextCursor" as "page2"
+    When "bob" sends the MCP request "tools/list" with the cursor "{page2}" to "/mcp/docs" on "mcp-gateway"
+    Then the response status is 200
+    And the MCP result lists the tools "docs__t4, docs__t5"
+    And the response has no value "/result/nextCursor"
+
+  Scenario Outline: A cursor the gateway never issued is refused
+    When "bob" sends the MCP request "tools/list" with the cursor "<cursor>" to "/mcp/support" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/id" is "1"
     And the response value "/error/code" is "-32602"
     And the response value "/error/data/reason" is "invalid_cursor"
+
+    Examples:
+      | cursor                           |
+      | page-2                           |
+      | eyJhZnRlciI6IjxzY3JpcHQ-In0      |
+      | eyJhZnRlciI6ImEiLCJ4IjoxfQ       |
 
   Scenario: Each tenant's virtual server lists only that tenant's tools
     Given the organization "globex" holds a license of "mcp-gateway"
@@ -131,6 +197,12 @@ Feature: List the tools of a virtual server
       """
       { "data": { "type": "virtual-servers", "attributes": { "name": "Support of globex", "slug": "support",
         "tools": [ { "toolId": "{crmLookup}" } ] } } }
+      """
+    And "carol" granted the permission "crmGrant" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{carol}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{crmServer}" } } } } }
       """
     When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
     Then the response status is 200
