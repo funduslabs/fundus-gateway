@@ -765,11 +765,11 @@ export interface components {
       en: string;
       de: string;
     };
-    /** @description A refused request as a JSON-RPC error response; `id` is the request's once its body was read, `null` before. */
+    /** @description A refused request as a JSON-RPC error response; `id` is the request's once its body was read, absent before and for a notification. */
     McpErrorResponse: {
       /** @constant */
       jsonrpc: "2.0";
-      id: components["schemas"]["JsonRpcId"] | null;
+      id?: components["schemas"]["JsonRpcId"];
       error: components["schemas"]["JsonRpcError"];
     };
     /** @description One JSON-RPC request (with `id`) or notification (without), never a batch or a response. A request's `params._meta` holds `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities`. */

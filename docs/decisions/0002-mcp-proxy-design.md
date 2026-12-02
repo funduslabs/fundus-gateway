@@ -142,7 +142,8 @@ The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
    1. product JWT verified (tenant, principal, client from `act`), `Origin`
       checked;
    2. version and method headers checked, body size limited and parsed,
-      headers compared with the body;
+      headers compared with the body (amended by ADR 0014 §3.2: the body
+      is parsed first, then the headers are checked and compared);
    3. virtual server resolved within the tenant (`404` otherwise);
    4. the item resolved through the stored mapping (section 3); a name or
       URI that is not part of this virtual server answers `-32602`, as the

@@ -147,7 +147,7 @@ export default defineHandler({
     });
     const message = parseMcpMessage(body);
     rememberJsonRpcId(event, message.id);
-    const mcpHeaders = readMcpHeaders(headers);
+    const mcpHeaders = readMcpHeaders(headers, message);
     const { virtualServer } = await readValidatedPath(event, pathSchema);
     const reply = await answerMcpMessage(context, { slug: virtualServer, headers: mcpHeaders, message });
     return writeMcpReply(reply, format);

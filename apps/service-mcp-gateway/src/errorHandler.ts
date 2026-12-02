@@ -20,6 +20,10 @@ export default defineErrorHandler((error, event) => {
   if (response === undefined || jsonRpc === undefined) return response;
   const headers = new Headers(response.headers);
   headers.set("content-type", "application/json");
-  const body = { jsonrpc: "2.0", id: jsonRpc.id, error: jsonRpcErrorOf(error, response.status) };
+  const body = {
+    jsonrpc: "2.0",
+    ...(jsonRpc.id === undefined ? {} : { id: jsonRpc.id }),
+    error: jsonRpcErrorOf(error, response.status),
+  };
   return new Response(JSON.stringify(body), { status: response.status, headers });
 });

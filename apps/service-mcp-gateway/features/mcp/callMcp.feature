@@ -84,7 +84,7 @@ Feature: The MCP endpoint of a virtual server
       """
     Then the response status is 400
     And the response matches the documented schema
-    And the response value "/id" is "null"
+    And the response has no value "/id"
     And the response value "/error/code" is "-32700"
     And the response value "/error/data/reason" is "parse_error"
 
@@ -138,13 +138,23 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/data/header" is "MCP-Protocol-Version"
 
   Scenario: Another protocol version is not supported
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25"
+    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25":
+      """
+      { "jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": { "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2025-11-25", "io.modelcontextprotocol/clientCapabilities": {} } } }
+      """
     Then the response status is 400
     And the response matches the documented schema
     And the response value "/id" is "1"
     And the response value "/error/code" is "-32022"
     And the response value "/error/data/supported" is "[\"2026-07-28\"]"
     And the response value "/error/data/requested" is "2025-11-25"
+
+  Scenario: An unsupported version in the header that differs from _meta is a header mismatch
+    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25"
+    Then the response status is 400
+    And the response value "/id" is "1"
+    And the response value "/error/code" is "-32020"
 
   Scenario: A protocol version in _meta that differs from the header is a header mismatch
     When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway":
@@ -212,6 +222,15 @@ Feature: The MCP endpoint of a virtual server
       """
     Then the response status is 403
 
+  Scenario: A foreign Origin is refused before Accept is looked at
+    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the headers "Origin" "https://attacker.example" and "Accept" "text/html"
+    Then the response status is 403
+
+  Scenario: A method name inherited by JavaScript objects is still an unknown method
+    When "bob" sends the MCP request "toString" to "/mcp/support" on "mcp-gateway"
+    Then the response status is 404
+    And the response value "/error/code" is "-32601"
+
   Scenario: A request from the tenant origin is served
     When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Origin" "{tenantOrigin}"
     Then the response status is 200
@@ -227,7 +246,7 @@ Feature: The MCP endpoint of a virtual server
     Then the response status is 401
     And the response content type is "application/json"
     And the response matches the documented schema
-    And the response value "/id" is "null"
+    And the response has no value "/id"
     And the response value "/error/data/reason" is "unauthenticated"
 
   Scenario: A person stopped by the kill switch is refused
@@ -246,7 +265,7 @@ Feature: The MCP endpoint of a virtual server
       """
     Then the response status is 403
     And the response matches the documented schema
-    And the response value "/id" is "null"
+    And the response has no value "/id"
     And the response value "/error/code" is "-31003"
 
   Scenario: A person without mcp_gateway.use is told which permission is missing

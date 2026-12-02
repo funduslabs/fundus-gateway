@@ -78,7 +78,8 @@ The implementation also needed decisions ADR 0002 leaves open.
    `_meta` version that differs from `MCP-Protocol-Version` stays `400`
    `-32020`; a missing `MCP-Protocol-Version` header is `-32020`; a version
    other than `2026-07-28` is `400` `-32022` with
-   `data.supported: ["2026-07-28"]` and `data.requested`.
+   `data.supported: ["2026-07-28"]` and `data.requested`, unless the body's
+   `_meta` states another version, which is a mismatch (`-32020`).
 3. **Notifications.** The only client notification of 2026-07-28 is
    `notifications/cancelled`, which over Streamable HTTP has no effect
    (closing the stream cancels). It is accepted with `202` once the
@@ -105,8 +106,9 @@ The implementation also needed decisions ADR 0002 leaves open.
    marks the request; the service's `errorHandler` writes every error of
    the route, a `401` of the product authentication included, as a
    JSON-RPC error response with the status and headers the shared error
-   handler chose, and the request's id once the body was read (`null`
-   before). A server error (`5xx`) says only that the gateway could not
+   handler chose, and the request's id once the body was read; before
+   that, and for a notification, `id` is left out (MCP's error response
+   allows only a string or integer id, never `null`). A server error (`5xx`) says only that the gateway could not
    answer, with its `reason`; the cause is logged, never sent. JSON-RPC is
    MCP's only use in the stack, so this stays in the gateway instead of
    becoming an error format of `@funduslabs/server`.
@@ -127,7 +129,8 @@ The implementation also needed decisions ADR 0002 leaves open.
    included, after the virtual server. When SpiceDB refuses, a second check chooses the message: without
    `mcp_gateway.use` `-31001` naming it (a direct call or a permission
    revoked after the platform proxy checked it), otherwise `-31003`
-   without reason or scope. Both are `200` JSON-RPC errors (ADR 0002 §1.3).
+   without reason or scope. For a request both are `200` JSON-RPC errors
+   answering its id (ADR 0002 §1.3); for a notification `403` (§2.3).
 5. **Principal and client** are taken from the product JWT only: tenant
    and principal, and the OAuth application in `act`, kept with the
    client's declared `clientInfo` and capabilities in the context method

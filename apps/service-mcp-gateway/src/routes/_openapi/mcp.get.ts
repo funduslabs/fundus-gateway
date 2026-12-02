@@ -82,12 +82,12 @@ defineRouteMeta({
           McpErrorResponse: {
             type: "object",
             description:
-              "A refused request as a JSON-RPC error response; `id` is the request's once its body was read, `null` before.",
-            required: ["jsonrpc", "id", "error"],
+              "A refused request as a JSON-RPC error response; `id` is the request's once its body was read, absent before and for a notification.",
+            required: ["jsonrpc", "error"],
             additionalProperties: false,
             properties: {
               jsonrpc: { type: "string", const: "2.0" },
-              id: { oneOf: [{ $ref: "#/components/schemas/JsonRpcId" }, { type: "null" }] },
+              id: { $ref: "#/components/schemas/JsonRpcId" },
               error: { $ref: "#/components/schemas/JsonRpcError" },
             },
           },

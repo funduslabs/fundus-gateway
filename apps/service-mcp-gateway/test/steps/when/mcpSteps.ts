@@ -29,6 +29,29 @@ When(
 );
 
 When(
+  "{string} sends the MCP request {string} to {string} on {string} with the headers {string} {string} and {string} {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    method: string,
+    path: string,
+    product: string,
+    header: string,
+    value: string,
+    otherHeader: string,
+    otherValue: string,
+  ) {
+    requireProductSlug(this, product);
+    await sendMcpMessage(this, {
+      name,
+      path,
+      body: mcpRequestOf(method),
+      headers: { [header]: value, [otherHeader]: otherValue },
+    });
+  },
+);
+
+When(
   "{string} sends the MCP request {string} to {string} on {string} without the header {string}",
   async function (
     this: GatewayWorld,

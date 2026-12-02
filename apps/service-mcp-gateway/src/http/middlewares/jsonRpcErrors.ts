@@ -12,7 +12,7 @@ const JSON_RPC_KEY = "mcpGateway.jsonRpc";
  */
 export function jsonRpcErrors(): Middleware {
   return (event, next) => {
-    event.context[JSON_RPC_KEY] = { id: null };
+    event.context[JSON_RPC_KEY] = {};
     return next();
   };
 }
@@ -22,7 +22,11 @@ export function rememberJsonRpcId(event: H3Event, id: string | number | undefine
   if (id !== undefined) event.context[JSON_RPC_KEY] = { id };
 }
 
-/** For an MCP request, the id its JSON-RPC error answers (`null` before the message was read); `undefined` for any other request. */
-export function jsonRpcIdOf(event: H3Event): { readonly id: string | number | null } | undefined {
-  return event.context[JSON_RPC_KEY] as { readonly id: string | number | null } | undefined;
+/**
+ * For an MCP request, the id its JSON-RPC error answers, absent before the
+ * message was read or for a notification (MCP leaves `id` out then, never
+ * `null`); `undefined` for any other request.
+ */
+export function jsonRpcIdOf(event: H3Event): { readonly id?: string | number } | undefined {
+  return event.context[JSON_RPC_KEY] as { readonly id?: string | number } | undefined;
 }

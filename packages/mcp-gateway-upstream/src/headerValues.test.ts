@@ -32,6 +32,11 @@ describe("header values", () => {
     expect(decodeHeaderValue("=?base64?not base64?=")).toBeUndefined();
   });
 
+  it("matches nothing when a plain value is not printable ASCII", () => {
+    expect(decodeHeaderValue("Grüße")).toBeUndefined();
+    expect(decodeHeaderValue("tab\there")).toBeUndefined();
+  });
+
   it("keeps a leading byte order mark", () => {
     expect(decodeHeaderValue(encodeHeaderValue("\uFEFFname"))).toBe("\uFEFFname");
   });

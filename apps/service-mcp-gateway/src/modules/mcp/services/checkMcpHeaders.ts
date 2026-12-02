@@ -17,7 +17,7 @@ export function checkMcpHeaders(headers: McpHeaders, message: McpMessage): void 
   if (headers.method === undefined ? isRequest : headers.method !== message.method) {
     throw headerMismatch("Mcp-Method", "Mcp-Method must repeat the method of the body.");
   }
-  const field = namedMethods[message.method];
+  const field = Object.hasOwn(namedMethods, message.method) ? namedMethods[message.method] : undefined;
   if (field !== undefined && (headers.name === undefined || headers.name !== message.params[field])) {
     throw headerMismatch("Mcp-Name", `Mcp-Name must repeat params.${field} of the body.`);
   }
