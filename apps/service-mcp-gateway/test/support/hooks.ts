@@ -3,7 +3,8 @@
  * fake platform, gateway), a fresh fake platform per scenario, the last
  * exchanges and the gateway log of a failed scenario printed to stderr
  * (the progress formatter does not show attachments), and the extra
- * gateway processes and stub MCP servers of a scenario stopped after it.
+ * gateway processes, stub MCP servers and stub authorization servers of a
+ * scenario stopped after it.
  */
 import {
   After,
@@ -56,6 +57,7 @@ After({ timeout: 30_000 }, async function (this: GatewayWorld) {
   await Promise.all([
     ...this.replicas.map((replica) => replica.stop()),
     ...[...this.mcpServers.values()].map((server) => server.close()),
+    ...[...this.authorizationServers.values()].map((server) => server.close()),
   ]);
 });
 

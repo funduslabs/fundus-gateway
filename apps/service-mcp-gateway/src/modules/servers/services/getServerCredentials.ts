@@ -3,13 +3,15 @@ import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { serverCredentialsResourceOf } from "../mappers/serverCredentialsResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 
 /**
  * `getServerCredentials`: the credential configuration of a server with its
- * strong `ETag`. Only for those who may change it
+ * strong `ETag`, for an `oauth_per_person` server with its callback URL
+ * (ADR 0025 §1). Only for those who may change it
  * (`mcp_gateway/server#manage`, ADR 0019 §6): the reference names where a
  * secret of the target system lies. Missing, of another tenant or not
  * manageable it is `404`.
@@ -23,5 +25,8 @@ export async function getServerCredentials(
   }
   const row = await withTenantTransaction(context, (transaction) => findServer(transaction, { serverId }));
   if (row === undefined) throw notFoundError("The server");
-  return createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row) });
+  return createResourceResult({
+    status: 200,
+    resource: serverCredentialsResourceOf(row, oauthRedirectUriOf(context, serverId)),
+  });
 }

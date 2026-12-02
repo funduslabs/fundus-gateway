@@ -1,6 +1,7 @@
 import createClient from "openapi-fetch";
 import { createApprovalsResource } from "./approvals/createApprovalsResource.ts";
 import { createCatalogResource } from "./catalog/createCatalogResource.ts";
+import { createConnectionsResource } from "./connections/createConnectionsResource.ts";
 import { createGatewayResource } from "./gateway/createGatewayResource.ts";
 import { apiBasePath } from "./http/apiBasePath.ts";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
@@ -40,5 +41,6 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     virtualServers: createVirtualServersResource(api),
     killSwitches: createKillSwitchesResource(api),
     catalog: createCatalogResource(api, origin),
+    connections: createConnectionsResource(api),
   };
 }

@@ -1,6 +1,7 @@
 import { definePlugin, type H3Event } from "nitro";
 import { APPLICATION_CONTEXT_KEY } from "./applicationContextKey.ts";
 import { createApplicationContext } from "./shared/createApplicationContext.ts";
+import { personalCredentialHeadersOf } from "./modules/connections/index.ts";
 import { stopArgumentValidators } from "./modules/mcp/index.ts";
 import { startAuditSweeper } from "./modules/audit/index.ts";
 import { startDefinitionChecks } from "./modules/servers/index.ts";
@@ -17,7 +18,10 @@ import { zedTokenStores } from "./zedTokenStores.ts";
  */
 export default definePlugin((nitroApp) => {
   const application = createApplicationContext(zedTokenStores);
-  const running = startApplication(application, [startDefinitionChecks, startAuditSweeper]);
+  const running = startApplication(application, [
+    (context) => startDefinitionChecks(context, personalCredentialHeadersOf),
+    startAuditSweeper,
+  ]);
   application.logger.info("service started", { version: application.build.version });
   nitroApp.hooks.hook("request", (event) => {
     // Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.

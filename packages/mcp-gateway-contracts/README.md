@@ -181,6 +181,7 @@ const event = eventSchema.parse({
 | permission grant          | `pgr`  | `pgr_01j…` |
 | kill switch               | `ksw`  | `ksw_01j…` |
 | connection                | `mcn`  | `mcn_01j…` |
+| connection authorization  | `mca`  | `mca_01j…` |
 | audit record              | `aud`  | `aud_01j…` |
 | approval                  | `apv`  | `apv_01j…` |
 | re-identification request | `rid`  | `rid_01j…` |

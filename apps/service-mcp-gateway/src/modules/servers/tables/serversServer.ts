@@ -38,6 +38,19 @@ export const serversServer = mcpGatewaySchema.table(
     credentialInjection: text("credential_injection"),
     /** The header of `header` injection. */
     credentialHeaderName: text("credential_header_name"),
+    /**
+     * The authorization server of an `oauth_per_person` server, for a target
+     * without Protected Resource Metadata; `null` discovers it (ADR 0025 §1).
+     */
+    oauthIssuer: text("oauth_issuer"),
+    /** The client registered at the target beforehand; `null` registers one (Dynamic Client Registration). */
+    oauthClientId: text("oauth_client_id"),
+    /** The secret reference of the pre-registered client's secret, never a value; `null` for a public client. */
+    oauthClientSecretReference: text("oauth_client_secret_reference"),
+    /** How the pre-registered client authenticates at the token endpoint. */
+    oauthClientAuthMethod: text("oauth_client_auth_method"),
+    /** The scopes to ask for; `null` asks for the target's. */
+    oauthScopes: text("oauth_scopes").array(),
     /** When the credential configuration last changed; `null` until it is first configured. */
     credentialUpdatedAt: timestamp("credential_updated_at", { withTimezone: true }),
     /** `discovery_pending` until its tools are discovered, then `pending_approval`, `approved`, `rejected` or `blocked`. */
@@ -78,6 +91,14 @@ export const serversServer = mcpGatewaySchema.table(
     check(
       "servers_server_credential_injection",
       sql`(credential_reference is null) = (credential_injection is null) and (credential_injection is null or credential_injection in ('authorization_bearer', 'header')) and (coalesce(credential_injection, '') = 'header') = (credential_header_name is not null)`,
+    ),
+    check(
+      "servers_server_oauth",
+      sql`credential_mode = 'oauth_per_person' or (oauth_issuer is null and oauth_client_id is null and oauth_scopes is null)`,
+    ),
+    check(
+      "servers_server_oauth_client",
+      sql`(oauth_client_id is null) = (oauth_client_auth_method is null) and (oauth_client_auth_method is null or oauth_client_auth_method in ('client_secret_basic', 'client_secret_post', 'none')) and (coalesce(oauth_client_auth_method, 'none') = 'none') = (oauth_client_secret_reference is null)`,
     ),
     check(
       "servers_server_status",

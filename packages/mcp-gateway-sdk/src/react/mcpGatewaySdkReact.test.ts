@@ -165,6 +165,7 @@ describe("server hooks", () => {
       reference: "vault://secret/mcp/jira#token",
       injection: "authorization_bearer",
       headerName: null,
+      oauth: null,
       updatedAt: null,
     },
   };

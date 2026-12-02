@@ -1,0 +1,114 @@
+Feature: Start connecting your account to a target system
+  A person connects their own account at the target system of an
+  `oauth_per_person` server once, through the gateway (ADR 0025). Starting
+  answers the authorization URL their browser goes to: the gateway finds
+  the target's authorization server from the server's Protected Resource
+  Metadata and registers a client there, once per server, and the URL
+  carries PKCE, the resource indicator and a `state` bound to the person
+  and the server.
+
+  Background:
+    Given the organization "acme" holds a license of "mcp-gateway"
+    And "alice" is a user of "acme"
+    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And an OAuth authorization server "atlas"
+    And an MCP server "jira" with the tools "search"
+    And "alice" registered the MCP server "jira" with the credential mode "oauth_per_person" as "jiraServer"
+
+  Scenario: A target system without Protected Resource Metadata cannot be connected
+    When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{jiraServer}" } } }
+      """
+    Then the response status is 502
+    And the response matches the documented schema
+    And the response value "/errors/0/code" is "oauth_discovery_failed"
+
+  Scenario: The authorization URL carries PKCE, the scopes and the resource
+    Given an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
+    And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
+    When "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{wikiServer}" } } }
+      """
+    Then the response status is 201
+    And the response matches the documented schema
+    And the response value "/data/type" is "connection-authorizations"
+    And the response value "/data/id" matches "^mca_"
+    And the response value "/data/attributes/serverId" is "{wikiServer}"
+    And the response value "/data/attributes/authorizationUrl" matches "^{atlasIssuer}/authorize\?"
+    And the response value "/data/attributes/expiresAt" matches "^\d{4}-"
+    And the authorization URL asks for the scope "read" and the resource "{wiki}"
+    And the OAuth authorization server "atlas" registered 1 client
+    And the outbox holds 0 events "mcp_gateway.connection_created" of "acme"
+
+  Scenario: Only the person who registered a server waiting for their connection may start
+    Given an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
+    And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
+    When "alice" calls GET "/v1/servers/{wikiServer}" on "mcp-gateway"
+    Then the response value "/data/attributes/status" is "discovery_pending"
+    When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{wikiServer}" } } }
+      """
+    Then the response status is 404
+    And the response matches the documented schema
+
+  Scenario: A server reached without a personal connection needs none
+    Given an MCP server "plain" with the tools "read"
+    And "alice" registered the MCP server "plain" as "plainServer"
+    When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{plainServer}" } } }
+      """
+    Then the response status is 409
+    And the response matches the documented schema
+    And the response value "/errors/0/code" is "connection_not_required"
+
+  Scenario: An authorization server that does not answer is reported
+    Given an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
+    And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
+    And the OAuth authorization server "atlas" is down
+    When "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{wikiServer}" } } }
+      """
+    Then the response status is 503
+    And the response matches the documented schema
+    And the response value "/errors/0/code" is "oauth_target_unavailable"
+
+  Scenario: A service account cannot authorize in a browser
+    Given "robot" is a service account of "acme"
+    And "robot" holds the permission "mcp_gateway.use"
+    When "robot" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{jiraServer}" } } }
+      """
+    Then the response status is 403
+    And the response matches the documented schema
+    And the response value "/errors/0/code" is "connection_needs_user"
+
+  Scenario: An unknown server is not found
+    When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "srv_0000000000000000000000000z" } } }
+      """
+    Then the response status is 404
+
+  Scenario: A document without a server is refused
+    When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": {} } }
+      """
+    Then the response status is 400
+    And the response matches the documented schema
+    And the response value "/errors/0/source/pointer" is "/data/attributes/serverId"
+
+  Scenario: Without a product JWT the gateway answers 401
+    When I call POST "/v1/connection-authorizations" on the gateway
+    Then the response status is 401

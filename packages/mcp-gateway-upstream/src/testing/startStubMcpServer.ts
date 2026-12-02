@@ -22,8 +22,8 @@ const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp";
  * `tools/call`. Each tool's answer is configurable: a result or a JSON-RPC
  * error, as JSON or on an event stream with progress, slow, padded,
  * compressed or as an HTTP error. Tools can change while it runs, every
- * request is recorded, and with `requiredToken` it answers `401` with
- * Protected Resource Metadata. It checks the protocol headers like a strict
+ * request is recorded, and with `requiredToken` or `authorizationServer` it
+ * answers `401` with Protected Resource Metadata naming that server. It checks the protocol headers like a strict
  * server: `MCP-Protocol-Version` and `Mcp-Method` must match the body.
  */
 export async function startStubMcpServer(input: StubMcpServerInput = {}): Promise<StubMcpServer> {
@@ -38,7 +38,8 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     if (request.method === "GET" && path === METADATA_PATH) {
       return json(response, 200, {
         resource: `${origin}${MCP_PATH}`,
-        authorization_servers: [`${origin}/oauth`],
+        authorization_servers: [input.authorizationServer?.issuer ?? `${origin}/oauth`],
+        ...(input.authorizationServer === undefined ? {} : { scopes_supported: ["read"] }),
       });
     }
     if (request.method !== "POST" || path !== MCP_PATH) return json(response, 404, { error: "not_found" });
@@ -54,10 +55,7 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
       response.writeHead(redirect.status, { location: redirect.location }).end();
       return;
     }
-    if (
-      input.requiredToken !== undefined &&
-      request.headers.authorization !== `Bearer ${input.requiredToken}`
-    ) {
+    if (!authorized(request.headers.authorization)) {
       response
         .writeHead(401, { "www-authenticate": `Bearer resource_metadata="${origin}${METADATA_PATH}"` })
         .end();
@@ -98,6 +96,14 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
       return await answer(response, id, params, tool.answer ?? {});
     }
     return json(response, 404, rpcError(id, -32601, "Method not found."));
+  };
+
+  /** Whether a request carries the token the server wants: `requiredToken`, or one the authorization server issued. */
+  const authorized = (authorization: string | undefined): boolean => {
+    if (input.requiredToken === undefined && input.authorizationServer === undefined) return true;
+    if (input.requiredToken !== undefined && authorization === `Bearer ${input.requiredToken}`) return true;
+    const token = /^Bearer (.+)$/u.exec(authorization ?? "")?.[1];
+    return token !== undefined && input.authorizationServer?.acceptsToken(token) === true;
   };
 
   const listTools = (response: ServerResponse, id: unknown, params: Record<string, unknown>): void => {

@@ -14,7 +14,9 @@ export function discoveryFailed(reason: string): FundusError {
       ? "The server wants a credential to list its tools (upstream_unauthorized): register it with a credential mode other than none."
       : reason === "credential_rejected"
         ? "The server refused the configured credential (upstream_unauthorized): check the secret its reference names."
-        : `The server did not list its tools over MCP 2026-07-28 with Streamable HTTP (${reason}); check the URL and that the server is up.`,
+        : reason === "credential_echoed"
+          ? "The server's tool list repeated the credential it was sent, so it is not stored."
+          : `The server did not list its tools over MCP 2026-07-28 with Streamable HTTP (${reason}); check the URL and that the server is up.`,
     { status: 422, details: { source: { pointer: "/data/attributes/url" } } },
   );
 }

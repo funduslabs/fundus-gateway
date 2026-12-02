@@ -1,0 +1,22 @@
+import type { oauthClientAuthMethods } from "../serverConstants.ts";
+
+/**
+ * The OAuth configuration of an `oauth_per_person` server (ADR 0025 §1):
+ * what replaces discovery and Dynamic Client Registration where the target
+ * needs it. Everything `null` discovers and registers.
+ */
+export interface ServerOAuthConfiguration {
+  /** The authorization server, for a target without Protected Resource Metadata. */
+  readonly issuer: string | null;
+  /** A client registered at the target beforehand. */
+  readonly client: {
+    /** Its client id. */
+    readonly clientId: string;
+    /** The secret reference of its secret; `null` for a public client. */
+    readonly clientSecretReference: string | null;
+    /** How it authenticates at the token endpoint. */
+    readonly tokenEndpointAuthMethod: (typeof oauthClientAuthMethods)[number];
+  } | null;
+  /** The scopes to ask for; `null` asks for the target's. */
+  readonly scopes: readonly string[] | null;
+}

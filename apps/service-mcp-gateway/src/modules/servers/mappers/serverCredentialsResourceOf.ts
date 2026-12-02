@@ -1,12 +1,19 @@
 import type { ServerCredentialsResource } from "../interfaces/ServerCredentialsResource.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
+import { serverOAuthConfigurationOf } from "./serverOAuthConfigurationOf.ts";
 
 /**
  * Turns a server row into its `server-credentials` resource: the mode and
- * how its credential is found and sent. It holds a reference, never a
- * value (docs/api.md rule 5).
+ * how its credential is found and sent, or, for `oauth_per_person`, how
+ * people connect their accounts with the server's callback URL
+ * (`redirectUri`, ADR 0025 §1). It holds references, never values
+ * (docs/api.md rule 5).
  */
-export function serverCredentialsResourceOf(row: ServerRow): ServerCredentialsResource {
+export function serverCredentialsResourceOf(
+  row: ServerRow,
+  redirectUri: string | undefined,
+): ServerCredentialsResource {
+  const oauth = row.credentialMode === "oauth_per_person" ? serverOAuthConfigurationOf(row) : undefined;
   return {
     type: "server-credentials",
     id: row.id,
@@ -15,6 +22,17 @@ export function serverCredentialsResourceOf(row: ServerRow): ServerCredentialsRe
       reference: row.credentialReference,
       injection: row.credentialInjection as ServerCredentialsResource["attributes"]["injection"],
       headerName: row.credentialHeaderName,
+      oauth:
+        oauth === undefined
+          ? null
+          : {
+              issuer: oauth.issuer,
+              clientId: oauth.client?.clientId ?? null,
+              clientSecretReference: oauth.client?.clientSecretReference ?? null,
+              tokenEndpointAuthMethod: oauth.client?.tokenEndpointAuthMethod ?? null,
+              scopes: oauth.scopes === null ? null : [...oauth.scopes],
+              redirectUri: redirectUri ?? null,
+            },
       updatedAt: row.credentialUpdatedAt?.toISOString() ?? null,
     },
   };

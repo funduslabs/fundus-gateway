@@ -78,16 +78,17 @@ describes in full. It holds no secrets: every `${env:NAME}` comes from the
 container's environment, which `compose.yaml` fills from `.env`. After a
 change, `docker compose up -d --force-recreate platform mcp-gateway`.
 
-| Variable in `.env`                    | Used by                                                                     |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`                   | the PostgreSQL superuser, only for `postgres/init/`                         |
-| `PLATFORM_*`, `SPICEDB_*`             | the platform: its roles, SpiceDB, encryption keys                           |
-| `MCP_GATEWAY_PLATFORM_SECRET`         | both: the gateway's client credentials at the platform                      |
-| `MCP_GATEWAY_DATABASE_OWNER_PASSWORD` | the gateway's migration role `mcp_gateway_owner` (owns schema and tables)   |
-| `MCP_GATEWAY_DATABASE_APP_PASSWORD`   | the gateway's application role `mcp_gateway_app` (no `BYPASSRLS`)           |
-| `MCP_GATEWAY_VALKEY_PASSWORD`         | the gateway's Valkey                                                        |
-| `MCP_GATEWAY_JOURNAL_*_PASSWORD`      | the roles of the gateway's erasure journal (database `mcp_gateway_journal`) |
-| `MCP_GATEWAY_PSEUDONYM_KEY_V1`        | the tenant's pseudonym key; losing it makes every pseudonym unlinkable      |
+| Variable in `.env`                      | Used by                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`                     | the PostgreSQL superuser, only for `postgres/init/`                         |
+| `PLATFORM_*`, `SPICEDB_*`               | the platform: its roles, SpiceDB, encryption keys                           |
+| `MCP_GATEWAY_PLATFORM_SECRET`           | both: the gateway's client credentials at the platform                      |
+| `MCP_GATEWAY_DATABASE_OWNER_PASSWORD`   | the gateway's migration role `mcp_gateway_owner` (owns schema and tables)   |
+| `MCP_GATEWAY_DATABASE_APP_PASSWORD`     | the gateway's application role `mcp_gateway_app` (no `BYPASSRLS`)           |
+| `MCP_GATEWAY_VALKEY_PASSWORD`           | the gateway's Valkey                                                        |
+| `MCP_GATEWAY_JOURNAL_*_PASSWORD`        | the roles of the gateway's erasure journal (database `mcp_gateway_journal`) |
+| `MCP_GATEWAY_PSEUDONYM_KEY_V1`          | the tenant's pseudonym key; losing it makes every pseudonym unlinkable      |
+| `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY` | the gateway: encrypts people's tokens of their connections (ADR 0025)       |
 
 **Audit log and backups.** The gateway records every tool call under a
 pseudonym (ADR 0003). The database `mcp_gateway_journal` holds the erasure

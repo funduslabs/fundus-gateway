@@ -44,6 +44,7 @@ function registrationOf(
   readonly prefix: string;
   readonly owner: typeof requested.owner;
   readonly credentialMode: (typeof credentialModes)[number];
+  readonly oauth: TemplateRegistration["oauth"];
   readonly template: TemplateRegistration["template"] | undefined;
 } {
   const fromTemplate =
@@ -59,6 +60,7 @@ function registrationOf(
     prefix: requested.prefix ?? fromTemplate?.prefix ?? "",
     owner: requested.owner,
     credentialMode: fromTemplate?.credentialMode ?? requested.credentialMode ?? "none",
+    oauth: fromTemplate?.oauth ?? null,
     template: fromTemplate?.template,
   };
 }
@@ -82,8 +84,8 @@ function registrationOf(
  * definitions pinned (ADR 0013 §2). The server's definition checks are
  * scheduled (ADR 0013 §4). After the commit the relationships are applied
  * right away. With a catalog template, the template gives the URL and the
- * credential mode and the defaults of name, description and prefix (ADR
- * 0010 §5); the rest is the same.
+ * credential mode with its OAuth setup (ADR 0025 §1) and the defaults of
+ * name, description and prefix (ADR 0010 §5); the rest is the same.
  */
 export async function registerServer(
   context: RequestContext,
@@ -117,6 +119,8 @@ export async function registerServer(
       ownerType: attributes.owner.type,
       ownerId: attributes.owner.id,
       credentialMode: attributes.credentialMode,
+      oauthIssuer: attributes.oauth?.issuer ?? null,
+      oauthScopes: attributes.oauth?.scopes ? [...attributes.oauth.scopes] : null,
       status: discovery.kind === "discovered" ? "pending_approval" : "discovery_pending",
       discoveryNextStep: discovery.kind === "pending" ? discovery.nextStep : null,
       discoveredAt: discovery.kind === "discovered" ? new Date() : null,

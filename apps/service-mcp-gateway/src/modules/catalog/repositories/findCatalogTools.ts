@@ -39,6 +39,7 @@ export async function findCatalogTools(
         'description', ${shownDefinition}->'description',
         'annotations', jsonb_build_object('title', ${shownDefinition}->'annotations'->'title'))`,
       status: serversTool.status,
+      serverId: serversServer.id,
       serverName: serversServer.name,
       serverDescription: serversServer.description,
       credentialMode: serversServer.credentialMode,

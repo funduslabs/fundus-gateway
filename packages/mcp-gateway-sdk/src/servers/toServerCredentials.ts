@@ -7,6 +7,25 @@ const MODES: readonly unknown[] = ["none", "secret_reference", "dynamic_secret",
 /** Injections of a credential the client knows, and `null`. */
 const INJECTIONS: readonly unknown[] = ["authorization_bearer", "header", null];
 
+/** Whether a value is text or `null`. */
+function isTextOrNull(value: unknown): boolean {
+  return value === null || typeof value === "string";
+}
+
+/** Whether `oauth` is `null` or an OAuth configuration as the gateway answers it. */
+function isOAuth(value: unknown): boolean {
+  if (value === null) return true;
+  if (typeof value !== "object") return false;
+  const oauth = value as Record<string, unknown>;
+  return (
+    ["issuer", "clientId", "clientSecretReference", "tokenEndpointAuthMethod", "redirectUri"].every((field) =>
+      isTextOrNull(oauth[field]),
+    ) &&
+    (oauth["scopes"] === null ||
+      (Array.isArray(oauth["scopes"]) && oauth["scopes"].every((scope) => typeof scope === "string")))
+  );
+}
+
 /**
  * The credential configuration of a `server-credentials` resource object.
  * Every attribute is checked; anything else is a malformed answer of `operation`.
@@ -21,6 +40,7 @@ export function toServerCredentials(value: unknown, operation: string): ServerCr
     (credentials.reference !== null && typeof credentials.reference !== "string") ||
     !INJECTIONS.includes(credentials.injection) ||
     (credentials.headerName !== null && typeof credentials.headerName !== "string") ||
+    !isOAuth(credentials.oauth) ||
     (credentials.updatedAt !== null &&
       (typeof credentials.updatedAt !== "string" || Number.isNaN(Date.parse(credentials.updatedAt))))
   ) {

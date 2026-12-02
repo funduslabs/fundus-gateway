@@ -200,6 +200,13 @@ products:
         poll: 30s
         grace: 2m # after upstream.maxTimeout
         batchSize: 50
+    connections: # people's connections to target systems with OAuth (ADR 0025)
+      encryptionKeys: # key ring of people's tokens; without it nobody can connect
+        active: k1
+        keys:
+          k1: "${env:MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY}" # openssl rand -base64 32
+      authorizationTtl: 10m # how long a person may take to authorize at the target
+      allowedHosts: [auth.atlassian.com] # optional: the only authorization servers the gateway calls
 ```
 
 A server's credential is configured with `PATCH /v1/servers/{id}/credentials`
@@ -212,6 +219,19 @@ event.
 Losing a pseudonym key makes every pseudonym of its tenants unlinkable:
 back it up like the database. The erasure journal must be kept at least as
 long as the longest backup of the gateway's database.
+
+An `oauth_per_person` server is called with the token of the person who
+calls (ADR 0025). A person starts connecting with
+`POST /v1/connection-authorizations`; the target's authorization server is
+discovered from the server's Protected Resource Metadata (or the issuer of
+its OAuth configuration) and a client registered there (or the configured
+one), once per server. The target redirects to
+`/v1/connection-authorizations/callback/{serverId}` through the platform;
+the tokens are stored encrypted with `connections.encryptionKeys`, renewed
+before they expire, and a connection the target no longer renews is
+removed. A call without a connection answers `-31004` with the link to
+"My connections". Keys are rotated like every key ring of
+`@funduslabs/secrets`: add the new key, make it `active`, then re-encrypt.
 
 Catalog templates ship in `src/modules/templates/data/`; the files of
 `templates.files` add the installation's own. Every template is validated

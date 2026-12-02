@@ -7,14 +7,19 @@ import type {
   HttpExchange,
   ServiceProcess,
 } from "@funduslabs/testing";
-import type { StubMcpServer, StubTool } from "@funduslabs/mcp-gateway-upstream/testing";
+import type {
+  StubAuthorizationServer,
+  StubMcpServer,
+  StubTool,
+} from "@funduslabs/mcp-gateway-upstream/testing";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import { testEnvironment } from "./testEnvironment.ts";
 
 /**
  * The world of one scenario: what it sent and received, the values it
  * remembered, the organisations and principals it created at the fake
- * platform, the stub MCP servers and the extra gateway processes it started. Cucumber requires
+ * platform, the stub MCP servers and OAuth authorization servers and the
+ * extra gateway processes it started. Cucumber requires
  * a class for it.
  */
 export class GatewayWorld extends World implements FakePlatformWorld {
@@ -44,6 +49,8 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   failedStart: string | undefined;
   /** The stub MCP servers of the scenario by name; closed after it. */
   readonly mcpServers = new Map<string, StubMcpServer>();
+  /** The stub OAuth authorization servers of the scenario by name; closed after it. */
+  readonly authorizationServers = new Map<string, StubAuthorizationServer>();
   /** The tools each stub MCP server serves now, by its name. */
   readonly mcpServerTools = new Map<string, readonly StubTool[]>();
   /** The gateway process the scenario's direct requests go to: the shared one unless a step started another. */

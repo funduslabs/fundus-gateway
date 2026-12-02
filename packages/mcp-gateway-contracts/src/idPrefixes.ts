@@ -12,6 +12,7 @@ export const idPrefixes = {
   permission: "pgr",
   killSwitch: "ksw",
   connection: "mcn",
+  connectionAuthorization: "mca",
   auditRecord: "aud",
   approval: "apv",
   reidentificationRequest: "rid",

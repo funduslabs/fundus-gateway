@@ -49,6 +49,13 @@ Feature: Tenants stay apart in the gateway's data
       { "data": { "type": "server-credentials", "id": "{globexServer}", "attributes": { "reference": null } } }
       """
     Then the resource of the other organization is not found
+    When "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{globexServer}" } } }
+      """
+    Then the response status is 404
+    When "alice" calls GET "/v1/connection-authorizations/callback/{globexServer}?code=abc&state=x" on "mcp-gateway"
+    Then the resource of the other organization is not found
     When "alice" calls GET "/v1/servers" on "mcp-gateway"
     Then the response lists nothing of the other organization
     And the outbox holds 0 events "mcp_gateway.server_updated" of "globex"

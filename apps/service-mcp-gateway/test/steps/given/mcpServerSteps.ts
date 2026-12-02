@@ -204,6 +204,13 @@ Given(
 );
 
 Given(
+  "an MCP server {string} that wants the token {string} and has the tools {string} described as {string}",
+  async function (this: GatewayWorld, name: string, token: string, tools: string, description: string) {
+    await startMcpServer(this, name, { tools: stubToolsOf(tools, description), requiredToken: token });
+  },
+);
+
+Given(
   "the secret of the server {string} was removed from its vault",
   async function (this: GatewayWorld, valueName: string) {
     // The test provider cannot change at runtime: the stored reference now names a secret it does not hold.

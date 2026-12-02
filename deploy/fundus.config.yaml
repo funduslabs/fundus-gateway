@@ -85,6 +85,12 @@ products:
       erasureJournal:
         url: ${env:MCP_GATEWAY_JOURNAL_URL}
         ownerUrl: ${env:MCP_GATEWAY_JOURNAL_OWNER_URL}
+    # People's tokens of their connections to target systems (ADR 0025).
+    connections:
+      encryptionKeys:
+        active: k1
+        keys:
+          k1: ${env:MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY}
     upstream:
       # The bundle's own services, next to the database, Valkey and the
       # platform, which are always protected: upstream MCP servers are never

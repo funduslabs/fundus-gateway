@@ -1,5 +1,6 @@
 import type { ApprovalsResource } from "./ApprovalsResource.ts";
 import type { CatalogResource } from "./CatalogResource.ts";
+import type { ConnectionsResource } from "./ConnectionsResource.ts";
 import type { GatewayResource } from "./GatewayResource.ts";
 import type { KillSwitchesResource } from "./KillSwitchesResource.ts";
 import type { MeResource } from "./MeResource.ts";
@@ -31,4 +32,6 @@ export interface McpGatewayClient {
   readonly killSwitches: KillSwitchesResource;
   /** What the caller can use: the virtual servers with their tools and the caller's access to each. */
   readonly catalog: CatalogResource;
+  /** The caller's own connections to target systems of `oauth_per_person` servers. */
+  readonly connections: ConnectionsResource;
 }

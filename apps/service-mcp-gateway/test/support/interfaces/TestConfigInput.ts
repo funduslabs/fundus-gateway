@@ -23,6 +23,8 @@ export interface TestConfigInput {
   readonly upstream?: Readonly<Record<string, unknown>>;
   /** Settings of `secrets` and `platform.tenancy`, replacing the test secrets, e.g. an invalid entry. */
   readonly secrets?: { readonly tenancy?: string; readonly static: readonly unknown[] };
+  /** `null` leaves out the key ring of people's connections, so nobody can connect. */
+  readonly connections?: null;
   /** The catalog templates to write as files; the test templates when absent. */
   readonly templates?: readonly unknown[];
   /** Port of the Prometheus endpoint on loopback; none when absent. */

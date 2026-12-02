@@ -12,6 +12,7 @@
   always an event stream), [ADR 0002](./0002-mcp-proxy-design.md) §9 (how an
   upstream JSON-RPC error is passed through)
 - Amended by: [ADR 0020](./0020-call-path-authorisation.md) (§1–§4: one evaluation of `gateway#admitted`, `tool#admit` and `tool#call` before the tool's state is told; the decision handed to the audit; the catalog link)
+- Amended by: [ADR 0025](./0025-oauth-per-person-connections.md) (§2.3: an `oauth_per_person` server is called with the person's token)
 
 ## Context
 

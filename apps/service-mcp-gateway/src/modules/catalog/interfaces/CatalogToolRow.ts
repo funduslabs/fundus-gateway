@@ -15,6 +15,8 @@ export interface CatalogToolRow {
   readonly definition: Record<string, unknown>;
   /** `approved`, or `changed` while a changed definition awaits approval (ADR 0013 §2). */
   readonly status: string;
+  /** The server that serves it. */
+  readonly serverId: string;
   /** The server's display name. */
   readonly serverName: string;
   /** The server's description; empty when none was given. */

@@ -1,5 +1,8 @@
+export type { PersonalCredentialHeadersOf } from "./interfaces/PersonalCredentialHeadersOf.ts";
 export type { ServerCredential } from "./interfaces/ServerCredential.ts";
+export type { ServerRow } from "./interfaces/ServerRow.ts";
 export { serverCredentialOf } from "./mappers/serverCredentialOf.ts";
+export { serverOAuthConfigurationOf } from "./mappers/serverOAuthConfigurationOf.ts";
 export { findServer } from "./repositories/findServer.ts";
 export { findTool } from "./repositories/findTool.ts";
 export { findToolReferences } from "./repositories/findToolReferences.ts";
@@ -10,6 +13,7 @@ export { recommendedPermissionApplicationsDocumentSchema } from "./schemas/recom
 export { recommendedPermissionsListDocumentSchema } from "./schemas/recommendedPermissionsListDocumentSchema.ts";
 export { serverCredentialsDocumentSchema } from "./schemas/serverCredentialsDocumentSchema.ts";
 export { serverCredentialsUpdateDocumentSchema } from "./schemas/serverCredentialsUpdateDocumentSchema.ts";
+export { serverIdSchema } from "./schemas/serverIdSchema.ts";
 export { serverPathSchema } from "./schemas/serverPathSchema.ts";
 export { serversCreateDocumentSchema } from "./schemas/serversCreateDocumentSchema.ts";
 export { serversDocumentSchema } from "./schemas/serversDocumentSchema.ts";
@@ -18,6 +22,7 @@ export { serversUpdateDocumentSchema } from "./schemas/serversUpdateDocumentSche
 export { toolsListDocumentSchema } from "./schemas/toolsListDocumentSchema.ts";
 export { applyRecommendedPermissions } from "./services/applyRecommendedPermissions.ts";
 export { decideApprovalRequest } from "./services/decideApprovalRequest.ts";
+export { discoverConnectedServer } from "./services/discoverConnectedServer.ts";
 export { credentialHeadersOf as serverCredentialHeadersOf } from "./services/credentialHeadersOf.ts";
 export { getServer } from "./services/getServer.ts";
 export { getServerCredentials } from "./services/getServerCredentials.ts";
