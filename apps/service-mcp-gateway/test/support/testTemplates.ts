@@ -18,7 +18,9 @@ const stubUrl = {
  * repeats the credential mode, OAuth setup and recommendations of the
  * shipped `atlassian-rovo` (features/flows/atlassianRovoTemplate.feature
  * asserts both), so the features check the `401` that leads to
- * `connect_account` and that the vendor's tool names resolve.
+ * `connect_account` and that the vendor's tool names resolve. `stub-servicenow`
+ * does the same for the shipped `servicenow` (features/flows/serviceNowTemplate.feature),
+ * its issuer filled with the port like the instance's host.
  */
 export const testTemplates: readonly Record<string, unknown>[] = [
   {
@@ -121,6 +123,40 @@ export const testTemplates: readonly Record<string, unknown>[] = [
           "updateConfluenceContent",
         ],
         description: { en: "Write.", de: "Schreiben." },
+      },
+    ],
+  },
+  {
+    id: "stub-servicenow",
+    version: 1,
+    vendor: "Stub Labs",
+    name: "Stub ServiceNow",
+    description: {
+      en: "A stub of the ServiceNow MCP Server Console.",
+      de: "Ein Stub der ServiceNow MCP Server Console.",
+    },
+    checkedAt: "2026-12-03",
+    transport: "streamable_http",
+    url: stubUrl,
+    credentialMode: "oauth_per_person",
+    oauth: {
+      authorizationServer: { discovery: "issuer", issuer: "http://127.0.0.1:{port}" },
+      clientRegistration: "pre_registered",
+      scopes: ["mcp_server"],
+    },
+    suggestedPrefix: "servicenow",
+    recommendedPermissions: [
+      {
+        id: "incidents",
+        audience: "everyone",
+        tools: ["lookup_incident_records", "incident_summarization"],
+        description: { en: "Incidents.", de: "Incidents." },
+      },
+      {
+        id: "cases",
+        audience: "selected_teams",
+        tools: ["lookup_case_records", "case_summarization"],
+        description: { en: "Cases.", de: "Cases." },
       },
     ],
   },

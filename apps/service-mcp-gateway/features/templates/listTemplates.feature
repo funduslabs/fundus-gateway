@@ -17,17 +17,17 @@ Feature: List the catalog templates
     Then the response status is 200
     And the response content type is "application/vnd.api+json"
     And the response matches the documented schema
-    And the response lists the resources "atlassian-rovo, stub-rovo, stub-sso, stub-tracker" in this order
-    And the response value "/data/3/type" is "templates"
-    And the response value "/data/3/attributes/version" is "3"
-    And the response value "/data/3/attributes/vendor" is "Stub Labs"
-    And the response value "/data/3/attributes/description/de" is "Vorgänge des Stub-Trackers."
-    And the response value "/data/3/attributes/checkedAt" is "2026-12-01"
-    And the response value "/data/3/attributes/url/pattern" matches "^http://127\.0\.0\.1:\{port\}/mcp$"
-    And the response value "/data/3/attributes/url/variables/0/name" is "port"
-    And the response value "/data/3/attributes/recommendedPermissions/0/audience" is "everyone"
-    And the response value "/data/2/attributes/oauth/clientRegistration" is "client_id_metadata_document"
-    And the response value "/data/2/attributes/oauth/scopes" is '["read","write"]'
+    And the response lists the resources "atlassian-rovo, servicenow, stub-rovo, stub-servicenow, stub-sso, stub-tracker" in this order
+    And the response value "/data/5/type" is "templates"
+    And the response value "/data/5/attributes/version" is "3"
+    And the response value "/data/5/attributes/vendor" is "Stub Labs"
+    And the response value "/data/5/attributes/description/de" is "Vorgänge des Stub-Trackers."
+    And the response value "/data/5/attributes/checkedAt" is "2026-12-01"
+    And the response value "/data/5/attributes/url/pattern" matches "^http://127\.0\.0\.1:\{port\}/mcp$"
+    And the response value "/data/5/attributes/url/variables/0/name" is "port"
+    And the response value "/data/5/attributes/recommendedPermissions/0/audience" is "everyone"
+    And the response value "/data/4/attributes/oauth/clientRegistration" is "client_id_metadata_document"
+    And the response value "/data/4/attributes/oauth/scopes" is '["read","write"]'
 
   Scenario: Reading templates needs the permission to manage servers
     Given "dave" is a user of "acme"

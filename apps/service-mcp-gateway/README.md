@@ -241,6 +241,11 @@ at start: the service does not start with an invalid one or with an id
 used twice. The features load the templates of
 `test/support/testTemplates.ts` this way, for the stub MCP server.
 
+| Template         | Server                                                    | Research                                                                                       |
+| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `atlassian-rovo` | Jira and Confluence, Atlassian Rovo MCP Server (FUN-108)  | the comment of [atlassianRovoTemplate.ts](src/modules/templates/data/atlassianRovoTemplate.ts) |
+| `servicenow`     | ServiceNow MCP Server Console, Quickstart server (FUN-87) | [docs/templates/servicenow.md](../../docs/templates/servicenow.md)                             |
+
 Upstream requests never reach link-local addresses with the cloud metadata
 endpoints, loopback or the unspecified addresses, nor the gateway's own
 database and erasure journal, Valkey, platform and `protectedHosts`; every address is checked
