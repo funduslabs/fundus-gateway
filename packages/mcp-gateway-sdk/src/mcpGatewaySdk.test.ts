@@ -943,6 +943,7 @@ describe("templates", () => {
       },
       suggestedPrefix: "jira",
       recommendedPermissions: [],
+      toolDescriptions: { search: { en: "Finds issues.", de: "Findet Vorgänge." } },
     },
   };
 
@@ -963,6 +964,45 @@ describe("templates", () => {
     const template = await serversClient().templates.get("jira-cloud");
 
     expect(template.url.pattern).toBe("https://{site}.example.com/mcp");
+  });
+
+  it("reads a template of a gateway without tool descriptions as one without any", async () => {
+    const { toolDescriptions: _toolDescriptions, ...legacy } = TEMPLATE.attributes;
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
+      status: 200,
+      body: { data: { ...TEMPLATE, attributes: legacy } },
+    }));
+
+    const template = await serversClient().templates.get("jira-cloud");
+
+    expect(template.toolDescriptions).toEqual({});
+  });
+
+  it("refuses a template whose tool descriptions are null", async () => {
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
+      status: 200,
+      body: { data: { ...TEMPLATE, attributes: { ...TEMPLATE.attributes, toolDescriptions: null } } },
+    }));
+
+    const error = await rejectionOf(serversClient().templates.get("jira-cloud"));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a template whose tool description has one language only", async () => {
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...TEMPLATE,
+          attributes: { ...TEMPLATE.attributes, toolDescriptions: { search: { en: "Finds." } } },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().templates.get("jira-cloud"));
+
+    expect(error.code).toBe("internal");
   });
 
   it("refuses a template without its URL", async () => {
@@ -1694,6 +1734,138 @@ describe("virtualServers", () => {
 
   it("refuses an id that is not a virtual server's before anything is sent", async () => {
     const error = await rejectionOf(serversClient().virtualServers.delete("srv_1", { ifMatch: '"v1"' }));
+
+    expect(error.code).toBe("bad_request");
+    expect(gateway.requests).toEqual([]);
+  });
+});
+
+describe("catalog", () => {
+  /** The paths of the catalog resource. */
+  const CATALOG = "/api/mcp-gateway/v1/catalog/virtual-servers";
+  const VIRTUAL_SERVER_ID = "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt";
+
+  /** A usable tool of the catalog as the gateway answers it. */
+  const CATALOG_TOOL = {
+    toolId: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+    exposedName: "jira__search",
+    name: "search",
+    title: null,
+    description: { en: "Finds issues.", de: "Findet Vorgänge." },
+    descriptionSource: "template",
+    serverName: "Jira",
+    usable: true,
+    reason: null,
+    connection: "not_required",
+  };
+
+  /** A `catalog-virtual-servers` resource object as the gateway answers it. */
+  const CATALOG_RESOURCE = {
+    type: "catalog-virtual-servers",
+    id: VIRTUAL_SERVER_ID,
+    attributes: {
+      name: "Support",
+      slug: "support",
+      description: "",
+      mcpPath: "/api/mcp-gateway/mcp/support",
+      tools: [CATALOG_TOOL],
+    },
+  };
+
+  it("reads a page with the search and the usable filter", async () => {
+    gateway.answer(CATALOG, () => ({
+      status: 200,
+      body: { data: [CATALOG_RESOURCE], links: { next: null, prev: null } },
+    }));
+
+    const page = await serversClient().catalog.page({
+      filter: { search: "issue", usable: "true" },
+      sort: "slug",
+    });
+
+    expect(page.items.map((virtualServer) => virtualServer.id)).toEqual([VIRTUAL_SERVER_ID]);
+    expect(page.items[0]?.tools[0]?.description.de).toBe("Findet Vorgänge.");
+    const query = gateway.requests[0]?.url.searchParams;
+    expect(query?.get("filter[search]")).toBe("issue");
+    expect(query?.get("filter[usable]")).toBe("true");
+    expect(query?.get("sort")).toBe("slug");
+  });
+
+  it("reads one virtual server of the catalog", async () => {
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}`, () => ({
+      status: 200,
+      body: { data: CATALOG_RESOURCE },
+      headers: { etag: '"v1"' },
+    }));
+
+    const virtualServer = await serversClient().catalog.get(VIRTUAL_SERVER_ID);
+
+    expect(virtualServer.mcpUrl).toBe(`${new URL(gateway.url).origin}/api/mcp-gateway/mcp/support`);
+    expect(virtualServer.tools[0]?.usable).toBe(true);
+  });
+
+  it("refuses a tool that is not usable without a reason", async () => {
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CATALOG_RESOURCE,
+          attributes: { ...CATALOG_RESOURCE.attributes, tools: [{ ...CATALOG_TOOL, usable: false }] },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().catalog.get(VIRTUAL_SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses an MCP path that leads to another origin", async () => {
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CATALOG_RESOURCE,
+          attributes: { ...CATALOG_RESOURCE.attributes, mcpPath: "//other.example.com/mcp" },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().catalog.get(VIRTUAL_SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a tool without its server name", async () => {
+    const { serverName: _serverName, ...withoutServerName } = CATALOG_TOOL;
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CATALOG_RESOURCE,
+          attributes: { ...CATALOG_RESOURCE.attributes, tools: [withoutServerName] },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().catalog.get(VIRTUAL_SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("fails with the gateway's error when the virtual server is not found", async () => {
+    gateway.answer(`${CATALOG}/${VIRTUAL_SERVER_ID}`, () => ({
+      status: 404,
+      body: { errors: [{ status: "404", code: "not_found", title: "Not Found" }] },
+    }));
+
+    const error = await rejectionOf(serversClient().catalog.get(VIRTUAL_SERVER_ID));
+
+    expect([error.code, error.status]).toEqual(["not_found", 404]);
+  });
+
+  it("refuses an id that is not a virtual server's before anything is sent", async () => {
+    const error = await rejectionOf(serversClient().catalog.get("support"));
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toEqual([]);

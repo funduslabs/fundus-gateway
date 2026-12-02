@@ -577,6 +577,161 @@
         "x-fundus-events": ["mcp_gateway.server_rejected", "mcp_gateway.tool_rejected"]
       }
     },
+    "/v1/catalog/virtual-servers": {
+      "get": {
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "description": "Virtual servers per page; a page can hold fewer when `filter[usable]` leaves one without tools."
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          },
+          {
+            "name": "filter[search]",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Text found, ignoring case, in the name, slug or description of a virtual server, or in the exposed name, name, title or description of one of its tools, including the template's descriptions in English and German; no NUL."
+          },
+          {
+            "name": "filter[usable]",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "description": "`true` keeps the tools the caller can use now, `false` those they cannot; a virtual server left without tools is not listed."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated, `-` for descending. Fields: `name`, `slug`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogVirtualServersListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "listCatalogVirtualServers",
+        "summary": "List the virtual servers of the catalog",
+        "description": "The tenant's virtual servers that offer at least one tool, each with the tools of its approved servers, their descriptions in English and German, and whether the caller can use each now and, if not, why (ADR 0014, docs/api.md rule 6). Tools of blocked, rejected or removed servers are not shown. Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller on every request and never cached. A search matching a virtual server's own name, slug or description shows all its tools; one matching only some of its tools shows those. Default order: by name.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.use (checked by the platform proxy); per tool mcp_gateway/tool#admit",
+        "x-fundus-events": []
+      }
+    },
+    "/v1/catalog/virtual-servers/{id}": {
+      "get": {
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogVirtualServersDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getCatalogVirtualServer",
+        "summary": "Get a virtual server of the catalog",
+        "description": "One virtual server with the tools of its approved servers, their descriptions in English and German, whether the caller can use each now and, if not, why, and whether a tool needs a personal connection (ADR 0014). Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller and never cached. A virtual server that is missing, of another tenant or without a tool of an approved server is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.use (checked by the platform proxy); per tool mcp_gateway/tool#admit",
+        "x-fundus-events": []
+      }
+    },
     "/v1/gateway": {
       "post": {
         "tags": ["gateway"],
@@ -2755,6 +2910,140 @@
           }
         }
       },
+      "CatalogTool": {
+        "type": "object",
+        "required": [
+          "toolId",
+          "exposedName",
+          "name",
+          "title",
+          "description",
+          "descriptionSource",
+          "serverName",
+          "usable",
+          "reason",
+          "connection"
+        ],
+        "properties": {
+          "toolId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "exposedName": {
+            "type": "string",
+            "description": "The name MCP clients of the virtual server see, `<prefix>__<name>` (ADR 0002 §3)."
+          },
+          "name": {
+            "type": "string",
+            "description": "The tool's name at its server."
+          },
+          "title": {
+            "type": ["string", "null"],
+            "description": "The display title of the tool's approved definition, if any."
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText",
+            "description": "The catalog description: the template's text for the tool, else the description of the tool's approved definition, else its server's. A text of the server has one language and stands for both."
+          },
+          "descriptionSource": {
+            "type": "string",
+            "enum": ["template", "server"],
+            "description": "Whether the description comes from the catalog template or from the server."
+          },
+          "serverName": {
+            "type": "string",
+            "description": "The display name of the tool's server."
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call` (ADR 0001 §3)."
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "enum": [
+              "stopped",
+              "awaiting_approval",
+              "server_unavailable",
+              "unavailable",
+              "permission_missing",
+              null
+            ],
+            "description": "Why the caller cannot use it, `null` when usable, in this precedence: `stopped` (an administrator stopped the caller), `awaiting_approval` (the tool's changed definition awaits approval; the catalog shows the approved one), `server_unavailable` (the server's definitions could not be checked for two check intervals, ADR 0002 §4.4), `unavailable` (the tool is stopped), `permission_missing` (no grant to the caller or their teams)."
+          },
+          "connection": {
+            "type": "string",
+            "enum": ["not_required", "missing", "connected"],
+            "description": "Whether the tool needs a personal connection to the target system (`oauth_per_person`) and whether the caller has one."
+          }
+        }
+      },
+      "CatalogVirtualServers": {
+        "type": "object",
+        "required": ["type", "id", "attributes"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "catalog-virtual-servers"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/CatalogVirtualServersAttributes"
+          }
+        }
+      },
+      "CatalogVirtualServersAttributes": {
+        "type": "object",
+        "required": ["name", "slug", "description", "mcpPath", "tools"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "mcpPath": {
+            "type": "string",
+            "pattern": "^/api/mcp-gateway/mcp/[a-z][a-z0-9-]{0,62}$",
+            "description": "The path MCP clients connect to at the tenant origin, `/api/mcp-gateway/mcp/{slug}`; resolve it against the tenant URL the request went to (the SDK's `mcpUrl`)."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogTool"
+            },
+            "description": "The approved tools of approved servers it offers, and those whose changed definition awaits approval, by exposed name."
+          }
+        }
+      },
+      "CatalogVirtualServersDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CatalogVirtualServers"
+          }
+        }
+      },
+      "CatalogVirtualServersListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogVirtualServers"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
       "Error": {
         "type": "object",
         "required": ["status", "code", "title"],
@@ -3594,7 +3883,8 @@
           "credentialMode",
           "oauth",
           "suggestedPrefix",
-          "recommendedPermissions"
+          "recommendedPermissions",
+          "toolDescriptions"
         ],
         "properties": {
           "version": {
@@ -3719,6 +4009,14 @@
                 }
               }
             }
+          },
+          "toolDescriptions": {
+            "type": "object",
+            "maxProperties": 500,
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LocalizedText"
+            },
+            "description": "The catalog descriptions of the server's tools in English and German, by upstream tool name; the catalog shows them to business users. Empty when the template has none."
           }
         }
       },

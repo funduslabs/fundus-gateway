@@ -144,6 +144,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/catalog/virtual-servers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the virtual servers of the catalog
+     * @description The tenant's virtual servers that offer at least one tool, each with the tools of its approved servers, their descriptions in English and German, and whether the caller can use each now and, if not, why (ADR 0014, docs/api.md rule 6). Tools of blocked, rejected or removed servers are not shown. Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller on every request and never cached. A search matching a virtual server's own name, slug or description shows all its tools; one matching only some of its tools shows those. Default order: by name.
+     */
+    get: operations["listCatalogVirtualServers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/catalog/virtual-servers/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a virtual server of the catalog
+     * @description One virtual server with the tools of its approved servers, their descriptions in English and German, whether the caller can use each now and, if not, why, and whether a tool needs a personal connection (ADR 0014). Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller and never cached. A virtual server that is missing, of another tenant or without a tool of an approved server is `404`.
+     */
+    get: operations["getCatalogVirtualServer"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/gateway": {
     parameters: {
       query?: never;
@@ -591,6 +631,64 @@ export interface components {
         reason?: string;
       };
     };
+    CatalogTool: {
+      toolId: components["schemas"]["Id"];
+      /** @description The name MCP clients of the virtual server see, `<prefix>__<name>` (ADR 0002 §3). */
+      exposedName: string;
+      /** @description The tool's name at its server. */
+      name: string;
+      /** @description The display title of the tool's approved definition, if any. */
+      title: string | null;
+      /** @description The catalog description: the template's text for the tool, else the description of the tool's approved definition, else its server's. A text of the server has one language and stands for both. */
+      description: components["schemas"]["LocalizedText"];
+      /**
+       * @description Whether the description comes from the catalog template or from the server.
+       * @enum {string}
+       */
+      descriptionSource: "template" | "server";
+      /** @description The display name of the tool's server. */
+      serverName: string;
+      /** @description Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call` (ADR 0001 §3). */
+      usable: boolean;
+      /**
+       * @description Why the caller cannot use it, `null` when usable, in this precedence: `stopped` (an administrator stopped the caller), `awaiting_approval` (the tool's changed definition awaits approval; the catalog shows the approved one), `server_unavailable` (the server's definitions could not be checked for two check intervals, ADR 0002 §4.4), `unavailable` (the tool is stopped), `permission_missing` (no grant to the caller or their teams).
+       * @enum {string|null}
+       */
+      reason:
+        | "stopped"
+        | "awaiting_approval"
+        | "server_unavailable"
+        | "unavailable"
+        | "permission_missing"
+        | null;
+      /**
+       * @description Whether the tool needs a personal connection to the target system (`oauth_per_person`) and whether the caller has one.
+       * @enum {string}
+       */
+      connection: "not_required" | "missing" | "connected";
+    };
+    CatalogVirtualServers: {
+      /** @constant */
+      type: "catalog-virtual-servers";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["CatalogVirtualServersAttributes"];
+    };
+    CatalogVirtualServersAttributes: {
+      name: string;
+      slug: string;
+      description: string;
+      /** @description The path MCP clients connect to at the tenant origin, `/api/mcp-gateway/mcp/{slug}`; resolve it against the tenant URL the request went to (the SDK's `mcpUrl`). */
+      mcpPath: string;
+      /** @description The approved tools of approved servers it offers, and those whose changed definition awaits approval, by exposed name. */
+      tools: components["schemas"]["CatalogTool"][];
+    };
+    CatalogVirtualServersDocument: {
+      data: components["schemas"]["CatalogVirtualServers"];
+    };
+    CatalogVirtualServersListDocument: {
+      data: components["schemas"]["CatalogVirtualServers"][];
+      links: components["schemas"]["ListLinks"];
+    };
     Error: {
       id?: string;
       /** @example 404 */
@@ -946,6 +1044,10 @@ export interface components {
         tools: string[];
         description: components["schemas"]["LocalizedText"];
       }[];
+      /** @description The catalog descriptions of the server's tools in English and German, by upstream tool name; the catalog shows them to business users. Empty when the template has none. */
+      toolDescriptions: {
+        [key: string]: components["schemas"]["LocalizedText"];
+      };
     };
     TemplatesDocument: {
       data: components["schemas"]["Templates"];
@@ -1468,6 +1570,68 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["ApprovalConflict"];
+    };
+  };
+  listCatalogVirtualServers: {
+    parameters: {
+      query?: {
+        /** @description Virtual servers per page; a page can hold fewer when `filter[usable]` leaves one without tools. */
+        "page[size]"?: number;
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Text found, ignoring case, in the name, slug or description of a virtual server, or in the exposed name, name, title or description of one of its tools, including the template's descriptions in English and German; no NUL. */
+        "filter[search]"?: string;
+        /** @description `true` keeps the tools the caller can use now, `false` those they cannot; a virtual server left without tools is not listed. */
+        "filter[usable]"?: "true" | "false";
+        /** @description Comma-separated, `-` for descending. Fields: `name`, `slug`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["NoStore"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["CatalogVirtualServersListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  getCatalogVirtualServer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          "Cache-Control": components["headers"]["NoStore"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["CatalogVirtualServersDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
     };
   };
   provisionGateway: {

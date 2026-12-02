@@ -1,0 +1,90 @@
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../../http/readRequestContext.ts";
+import {
+  catalogVirtualServersListDocumentSchema,
+  listCatalogVirtualServers,
+  listCatalogVirtualServersQuerySchema,
+} from "../../../../modules/catalog/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "listCatalogVirtualServers",
+    tags: ["catalog"],
+    summary: "List the virtual servers of the catalog",
+    description:
+      "The tenant's virtual servers that offer at least one tool, each with the tools of its approved servers, their descriptions in English and German, and whether the caller can use each now and, if not, why (ADR 0014, docs/api.md rule 6). Tools of blocked, rejected or removed servers are not shown. Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller on every request and never cached. A search matching a virtual server's own name, slug or description shows all its tools; one matching only some of its tools shows those. Default order: by name.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      {
+        name: "page[size]",
+        in: "query",
+        schema: { type: "integer", minimum: 1, maximum: 50, default: 20 },
+        description:
+          "Virtual servers per page; a page can hold fewer when `filter[usable]` leaves one without tools.",
+      },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
+      {
+        name: "filter[search]",
+        in: "query",
+        schema: { type: "string", maxLength: 100 },
+        description:
+          "Text found, ignoring case, in the name, slug or description of a virtual server, or in the exposed name, name, title or description of one of its tools, including the template's descriptions in English and German; no NUL.",
+      },
+      {
+        name: "filter[usable]",
+        in: "query",
+        schema: { type: "string", enum: ["true", "false"] },
+        description:
+          "`true` keeps the tools the caller can use now, `false` those they cannot; a virtual server left without tools is not listed.",
+      },
+      {
+        name: "sort",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated, `-` for descending. Fields: `name`, `slug`.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { "Cache-Control": { $ref: "#/components/headers/NoStore" } },
+        content: {
+          "application/vnd.api+json": {
+            schema: { $ref: "#/components/schemas/CatalogVirtualServersListDocument" },
+          },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.use (checked by the platform proxy); per tool mcp_gateway/tool#admit",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/catalog/virtual-servers`: List the virtual servers of the catalog. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("listCatalogVirtualServers"),
+    operationResponses({
+      "200": {
+        contentType: jsonApiMediaType,
+        schema: catalogVirtualServersListDocumentSchema,
+        headers: ["Cache-Control"],
+      },
+    }),
+  ],
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: listCatalogVirtualServersQuerySchema });
+    return listCatalogVirtualServers(readRequestContext(event), query);
+  },
+});

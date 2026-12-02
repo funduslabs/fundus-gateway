@@ -24,5 +24,6 @@ export { removeServer } from "./services/removeServer.ts";
 export { startDefinitionChecks } from "./services/startDefinitionChecks.ts";
 export { storeServerZedToken } from "./services/storeServerZedToken.ts";
 export { updateServer } from "./services/updateServer.ts";
+export { serversDefinitionCheck } from "./tables/serversDefinitionCheck.ts";
 export { serversServer } from "./tables/serversServer.ts";
 export { serversTool } from "./tables/serversTool.ts";

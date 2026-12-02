@@ -202,3 +202,28 @@ Feature: Tenants stay apart in the gateway's data
     And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "acme"
     And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "globex"
     And the outbox holds 0 events "mcp_gateway.virtual_server_deleted" of "globex"
+
+  Scenario: One tenant's catalog shows nothing of another
+    Given an MCP server "jira" with the tools "search"
+    And "erin" holds the permission "mcp_gateway.approve_servers"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" registered the MCP server "jira" as "globexServer"
+    And "erin" calls GET "/v1/servers/{globexServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "globexTool"
+    And "erin" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Support", "slug": "support",
+        "tools": [ { "toolId": "{globexTool}" } ] } } }
+      """
+    And I remember the response value "/data/id" as "globexVirtualServer"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    When "erin" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
+    Then the response lists the resource "{globexVirtualServer}"
+    When "alice" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
+    Then the response status is 200
+    And the response lists nothing of the other organization
+    And the response lists 0 resources
+    When "alice" calls GET "/v1/catalog/virtual-servers?filter[search]=search" on "mcp-gateway"
+    Then the response lists 0 resources
+    When "alice" calls GET "/v1/catalog/virtual-servers/{globexVirtualServer}" on "mcp-gateway"
+    Then the resource of the other organization is not found

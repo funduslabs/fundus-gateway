@@ -78,6 +78,15 @@ export const templateObjectSchema = z.strictObject({
   /** The prefix a registration takes unless it names one (ADR 0002 §3.2). */
   suggestedPrefix: z.string().regex(/^[a-z][a-z0-9-]{0,19}$/u, "Must be a server prefix."),
   recommendedPermissions: z.array(recommendedPermissionSchema).max(50),
+  /**
+   * The catalog descriptions of the server's tools in both languages, by
+   * upstream tool name; a tool without one shows its server's description
+   * (ADR 0014 §4). None when left out.
+   */
+  toolDescriptions: z
+    .record(z.string().min(1).max(512), localizedTextSchema(1000))
+    .refine((descriptions) => Object.keys(descriptions).length <= 500, "Must describe at most 500 tools.")
+    .default({}),
 });
 
 /**
