@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { TestConfigInput } from "../interfaces/TestConfigInput.ts";
 import { clientSecretVariable } from "./clientSecretVariable.ts";
 import { unreachableAddress } from "./unreachableAddress.ts";
+import { valkeyUrlOf } from "./valkeyUrlOf.ts";
 
 /**
  * Writes the `fundus.config.yaml` of a gateway process: the fake platform
@@ -11,7 +12,7 @@ import { unreachableAddress } from "./unreachableAddress.ts";
  * PostgreSQL, the test Valkey, response validation on and a short
  * readiness timeout. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
- * on. Returns the file's path.
+ * on; `valkeyUrl` replaces the Valkey URL. Returns the file's path.
  */
 export function writeTestConfig(input: TestConfigInput): string {
   const databaseUrl = postgresUrl({ endpoint: input.postgres, role: input.postgres.application });
@@ -31,7 +32,7 @@ export function writeTestConfig(input: TestConfigInput): string {
               ? `postgres://gateway@${unreachableAddress}/gateway`
               : databaseUrl,
         },
-        valkey: { url: input.unreachable === "valkey" ? `redis://${unreachableAddress}` : input.valkey.url },
+        valkey: { url: valkeyUrlOf(input) },
         http: { validateResponses: true },
         durations: { readinessTimeout: "1s" },
       },

@@ -1,8 +1,8 @@
+import { manifestSchema } from "@funduslabs/manifest";
 import { manifest } from "@funduslabs/mcp-gateway-contracts";
 import { describeOperation } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { operationResponses } from "../http/middlewares/index.ts";
-import { manifestDocumentSchema } from "../shared/schemas/manifestDocumentSchema.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -25,13 +25,41 @@ defineRouteMeta({
           "application/json": {
             schema: {
               type: "object",
-              required: ["id", "name", "version", "requiredPlatformVersion"],
+              description:
+                "Manifest version 1 (ADR G-0016 §6); `@funduslabs/manifest` holds its full schema. Only the members every manifest has are listed here; optional ones (`permissions`, `schema`, `events`, `navigation`, `apiRoutes`, `oauthResources`, `slots`) follow the same ADR.",
+              required: [
+                "manifestVersion",
+                "id",
+                "name",
+                "version",
+                "requiredPlatformVersion",
+                "eventPrefix",
+                "module",
+              ],
               properties: {
+                manifestVersion: { type: "integer", const: 1 },
                 id: { type: "string", const: "mcp-gateway" },
-                name: { type: "string", examples: ["MCP Gateway"] },
-                description: { type: "string" },
+                name: {
+                  type: "object",
+                  description: "Localized text.",
+                  required: ["en", "de"],
+                  additionalProperties: { type: "string" },
+                  examples: [{ en: "MCP Gateway", de: "MCP-Gateway" }],
+                },
+                description: {
+                  type: "object",
+                  description: "Localized text.",
+                  required: ["en", "de"],
+                  additionalProperties: { type: "string" },
+                },
                 version: { type: "string", examples: ["0.1.0"] },
-                requiredPlatformVersion: { type: "string", examples: ["0.x"] },
+                requiredPlatformVersion: { type: "string", examples: ["^0.1"] },
+                eventPrefix: { type: "string", const: "mcp_gateway" },
+                module: {
+                  type: "object",
+                  required: ["entry"],
+                  properties: { entry: { type: "string", examples: ["/mf-manifest.json"] } },
+                },
                 oauthResources: {
                   type: "array",
                   items: { type: "string" },
@@ -45,6 +73,7 @@ defineRouteMeta({
     },
     security: [],
     "x-fundus-permission": "public",
+    "x-fundus-events": [],
   },
 });
 
@@ -52,7 +81,7 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [
     describeOperation({ operationId: "getManifest" }),
-    operationResponses({ "200": { contentType: "application/json", schema: manifestDocumentSchema } }),
+    operationResponses({ "200": { contentType: "application/json", schema: manifestSchema } }),
   ],
   handler: () => ({ status: 200, document: manifest }),
 });

@@ -143,6 +143,9 @@ importers:
       '@funduslabs/core':
         specifier: 'catalog:'
         version: 0.1.0
+      '@funduslabs/manifest':
+        specifier: 'catalog:'
+        version: 0.2.0
       '@funduslabs/mcp-gateway-contracts':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-contracts
@@ -487,6 +490,11 @@ packages:
     peerDependencies:
       '@tanstack/react-query': ^5.100.0
       react: ^19.0.0
+    peerDependenciesMeta:
+      '@tanstack/react-query':
+        optional: true
+      react:
+        optional: true
 
   '@funduslabs/server@0.2.0':
     resolution: {integrity: sha512-heO72lfgKn9ThqYFM6NFMNobT/rL4LGHuLMq7d0+ZpY0x6X2Lc7uuFqmAobBvLa0yIiM0z259KMPHy4NNjlYJQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/server/0.2.0/29b04c9d0934722342ef7c5ee7d63638ce6eb8b3}
@@ -3436,8 +3444,9 @@ snapshots:
   '@funduslabs/platform-sdk@0.2.0(@tanstack/react-query@5.108.4(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@funduslabs/core': 0.1.0
-      '@tanstack/react-query': 5.108.4(react@19.3.1)
       openapi-fetch: 0.17.0
+    optionalDependencies:
+      '@tanstack/react-query': 5.108.4(react@19.3.1)
       react: 19.3.1
 
   '@funduslabs/server@0.2.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
@@ -3947,12 +3956,14 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tanstack/query-core@5.108.4': {}
+  '@tanstack/query-core@5.108.4':
+    optional: true
 
   '@tanstack/react-query@5.108.4(react@19.3.1)':
     dependencies:
       '@tanstack/query-core': 5.108.4
       react: 19.3.1
+    optional: true
 
   '@teppeis/multimaps@3.0.0': {}
 
@@ -5052,7 +5063,8 @@ snapshots:
 
   quansync@1.0.0: {}
 
-  react@19.3.1: {}
+  react@19.3.1:
+    optional: true
 
   read-package-up@12.0.0:
     dependencies:

@@ -17,6 +17,7 @@ import {
 import { formatExchange } from "@funduslabs/testing";
 import { readFileSync } from "node:fs";
 import { GatewayWorld } from "./GatewayWorld.ts";
+import { withoutCredentials } from "./http/withoutCredentials.ts";
 import { startEnvironment } from "./startEnvironment.ts";
 import { stopEnvironment } from "./stopEnvironment.ts";
 import { testEnvironment } from "./testEnvironment.ts";
@@ -44,7 +45,7 @@ Before(async function (this: GatewayWorld) {
 After(function (this: GatewayWorld, { result }) {
   if (result?.status !== Status.FAILED) return;
   const service = this.target ?? this.environment.service;
-  const exchanges = this.exchanges.slice(-3).map(formatExchange);
+  const exchanges = this.exchanges.slice(-3).map(withoutCredentials).map(formatExchange);
   const log = readFileSync(service.logFile, "utf8").trimEnd().split("\n").slice(-LOG_LINES).join("\n");
   console.error(
     ["", "Last exchanges:", ...exchanges, "", `Gateway log (last ${LOG_LINES} lines):`, log].join("\n\n"),

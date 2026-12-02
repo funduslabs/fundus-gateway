@@ -27,18 +27,46 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["id", "name", "version", "requiredPlatformVersion"],
+                  "description": "Manifest version 1 (ADR G-0016 §6); `@funduslabs/manifest` holds its full schema. Only the members every manifest has are listed here; optional ones (`permissions`, `schema`, `events`, `navigation`, `apiRoutes`, `oauthResources`, `slots`) follow the same ADR.",
+                  "required": [
+                    "manifestVersion",
+                    "id",
+                    "name",
+                    "version",
+                    "requiredPlatformVersion",
+                    "eventPrefix",
+                    "module"
+                  ],
                   "properties": {
+                    "manifestVersion": {
+                      "type": "integer",
+                      "const": 1
+                    },
                     "id": {
                       "type": "string",
                       "const": "mcp-gateway"
                     },
                     "name": {
-                      "type": "string",
-                      "examples": ["MCP Gateway"]
+                      "type": "object",
+                      "description": "Localized text.",
+                      "required": ["en", "de"],
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "examples": [
+                        {
+                          "en": "MCP Gateway",
+                          "de": "MCP-Gateway"
+                        }
+                      ]
                     },
                     "description": {
-                      "type": "string"
+                      "type": "object",
+                      "description": "Localized text.",
+                      "required": ["en", "de"],
+                      "additionalProperties": {
+                        "type": "string"
+                      }
                     },
                     "version": {
                       "type": "string",
@@ -46,7 +74,21 @@
                     },
                     "requiredPlatformVersion": {
                       "type": "string",
-                      "examples": ["0.x"]
+                      "examples": ["^0.1"]
+                    },
+                    "eventPrefix": {
+                      "type": "string",
+                      "const": "mcp_gateway"
+                    },
+                    "module": {
+                      "type": "object",
+                      "required": ["entry"],
+                      "properties": {
+                        "entry": {
+                          "type": "string",
+                          "examples": ["/mf-manifest.json"]
+                        }
+                      }
                     },
                     "oauthResources": {
                       "type": "array",
@@ -76,7 +118,8 @@
           }
         ],
         "security": [],
-        "x-fundus-permission": "public"
+        "x-fundus-permission": "public",
+        "x-fundus-events": []
       }
     },
     "/health/live": {
@@ -122,7 +165,8 @@
           }
         ],
         "security": [],
-        "x-fundus-permission": "public"
+        "x-fundus-permission": "public",
+        "x-fundus-events": []
       }
     },
     "/health/ready": {
@@ -230,7 +274,8 @@
           }
         ],
         "security": [],
-        "x-fundus-permission": "public"
+        "x-fundus-permission": "public",
+        "x-fundus-events": []
       }
     },
     "/v1/me": {
@@ -243,6 +288,9 @@
             "headers": {
               "ETag": {
                 "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
               }
             },
             "content": {
@@ -369,7 +417,8 @@
           }
         ],
         "security": [],
-        "x-fundus-permission": "public"
+        "x-fundus-permission": "public",
+        "x-fundus-events": []
       }
     }
   },

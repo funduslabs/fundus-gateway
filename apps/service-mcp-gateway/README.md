@@ -78,7 +78,7 @@ products:
     platform:
       tenancy: multi # single (default) or multi, as the platform's tenancy.mode
       baseUrl: https://fundus.example.com # the issuer of product JWTs
-      url: http://platform:3000 # optional: where the JWKS and API are reached inside the network
+      url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
       clientSecret: "${env:MCP_GATEWAY_PLATFORM_SECRET}"
     database:
       url: "${env:MCP_GATEWAY_DATABASE_URL}" # application role, no BYPASSRLS
@@ -94,6 +94,12 @@ products:
       idempotencyRetention: 24h
     telemetry: {} # otlp and prometheus, see @funduslabs/server
 ```
+
+The platform serves its JWKS only on its base host and its tenant hosts, so
+`platform.url` must reach it under the name of `baseUrl` (for example
+through split-horizon DNS inside the cluster); an address such as
+`http://platform:3000` gets `404` from the platform, and every
+authenticated request answers `503`.
 
 `@funduslabs/config` reads only top-level sections, so the service reads
 `products` and validates its own key; the secret references of other

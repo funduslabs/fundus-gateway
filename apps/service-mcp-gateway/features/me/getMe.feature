@@ -12,6 +12,7 @@ Feature: Get the caller
     Then the response status is 200
     And the response content type is "application/vnd.api+json"
     And the response has the header "etag"
+    And the response header "cache-control" is "no-store"
     And the response value "/data/type" is "callers"
     And the response value "/data/id" is "{alice}"
     And the response value "/data/attributes/tenantId" is "{acme}"
@@ -38,3 +39,15 @@ Feature: Get the caller
     And the response header "www-authenticate" is "Bearer"
     And the response value "/errors/0/code" is "unauthenticated"
     And the response matches the documented schema
+
+  Scenario: Callers of two organizations each get their own tenant
+    Given the organization "globex" holds a license of "mcp-gateway"
+    And "erin" is a user of "globex"
+    And "erin" holds the permission "mcp_gateway.use"
+    When "erin" calls GET "/v1/me" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/data/id" is "{erin}"
+    And the response value "/data/attributes/tenantId" is "{globex}"
+    When "alice" calls GET "/v1/me" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/data/attributes/tenantId" is "{acme}"

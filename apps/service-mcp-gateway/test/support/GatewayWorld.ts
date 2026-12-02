@@ -29,6 +29,8 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   readonly principals = new Map<string, FakePrincipal>();
   /** Gateway processes the scenario started besides the shared one; stopped after it. */
   readonly replicas: ServiceProcess[] = [];
+  /** The log of a gateway process that did not start, with the reason it gave. */
+  failedStart: string | undefined;
   /** The gateway process the scenario's direct requests go to: the shared one unless a step started another. */
   target: ServiceProcess | undefined;
 

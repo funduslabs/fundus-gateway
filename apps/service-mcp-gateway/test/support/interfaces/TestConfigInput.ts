@@ -13,6 +13,8 @@ export interface TestConfigInput {
   readonly directory: string;
   /** Name of the file without extension; `fundus.config` when absent. */
   readonly name?: string;
+  /** Another Valkey URL, e.g. a malformed one. */
+  readonly valkeyUrl?: string;
   /** A dependency the process is pointed away from, for a replica that shows its outage. */
   readonly unreachable?: UnreachableDependency;
 }

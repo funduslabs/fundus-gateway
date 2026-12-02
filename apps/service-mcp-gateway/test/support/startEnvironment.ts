@@ -1,3 +1,4 @@
+import { manifest } from "@funduslabs/mcp-gateway-contracts";
 import {
   findFreePort,
   saveOpenApiDocument,
@@ -9,7 +10,6 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { coverageDirectory } from "./coverageDirectory.ts";
-import { fakePlatformManifest } from "./fakePlatformManifest.ts";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import { startGateway } from "./service/startGateway.ts";
 import { waitForReadiness } from "./service/waitForReadiness.ts";
@@ -31,7 +31,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
   const [postgres, valkey, fakePlatform] = await Promise.all([
     startPostgres({ database: "mcp_gateway" }),
     startValkey(),
-    startFakePlatform({ manifest: fakePlatformManifest, clientSecret: testClientSecret }),
+    startFakePlatform({ manifest, clientSecret: testClientSecret }),
   ]);
   const configFile = writeTestConfig({
     postgres: postgres.endpoint,

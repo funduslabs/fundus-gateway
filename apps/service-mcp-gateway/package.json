@@ -16,6 +16,7 @@
   "dependencies": {
     "@funduslabs/config": "catalog:",
     "@funduslabs/core": "catalog:",
+    "@funduslabs/manifest": "catalog:",
     "@funduslabs/mcp-gateway-contracts": "workspace:*",
     "@funduslabs/platform-sdk": "catalog:",
     "@funduslabs/server": "catalog:",
