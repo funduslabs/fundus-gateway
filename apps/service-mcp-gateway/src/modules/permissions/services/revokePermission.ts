@@ -10,7 +10,7 @@ import { grantEventDataOf } from "../mappers/grantEventDataOf.ts";
 import { permissionResourceOf } from "../mappers/permissionResourceOf.ts";
 import { findGrant } from "../repositories/findGrant.ts";
 import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
-import { applyGrantRelationships } from "./applyGrantRelationships.ts";
+import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
 import { queueGrantDeletion } from "./queueGrantChange.ts";
 
 /**
@@ -54,6 +54,6 @@ export async function revokePermission(
     return queueGrantDeletion(outbox, revoked);
   });
   if (messageIds === undefined) throw notFoundError("The permission");
-  await applyGrantRelationships(context, messageIds);
+  await applyRelationshipsInEffect(context, messageIds);
   return { status: 204 };
 }

@@ -12,6 +12,8 @@ import {
   useCatalogVirtualServer,
   useCatalogVirtualServers,
   useClientSetup,
+  useKillSwitch,
+  useKillSwitches,
   useMcpGatewayClient,
   useMe,
   useServer,
@@ -478,6 +480,76 @@ describe("permission hooks", () => {
 
     expect(result.current.data).toMatchObject({ toolId: TOOL_ID, allowed: true });
     expect(requests[0]?.searchParams.get("subjectId")).toBe(USER_ID);
+  });
+});
+
+describe("kill switch hooks", () => {
+  const KILL_SWITCH_ID = "ksw_01kbx2b7a0q9m4ngr5y8h3c6zt";
+
+  /** A `kill-switches` resource object as the gateway answers it: an active person kill switch. */
+  const KILL_SWITCH = {
+    type: "kill-switches",
+    id: KILL_SWITCH_ID,
+    attributes: {
+      scope: "person",
+      person: { type: "service_account", id: "sac_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      reason: "Runaway agent",
+      status: "active",
+      triggeredAt: "2026-12-02T08:00:00.000Z",
+      triggeredBy: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zv" },
+      releaseReason: null,
+      releasedAt: null,
+      releasedBy: null,
+    },
+    relationships: { server: { data: null }, tool: { data: null } },
+  };
+
+  /** Renders the hooks under a client whose `fetch` answers the kill switches resource. */
+  function killSwitchesSetup(): { wrapper: (props: { children: ReactNode }) => ReactNode; requests: URL[] } {
+    const requests: URL[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) => {
+        const url = new URL(request.url);
+        requests.push(url);
+        return url.pathname === "/api/mcp-gateway/v1/kill-switches"
+          ? Response.json({ data: [KILL_SWITCH], links: { next: null, prev: null } })
+          : Response.json({ data: KILL_SWITCH }, { headers: { etag: '"v1"' } });
+      }),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    return { wrapper, requests };
+  }
+
+  it("reads a page of the active kill switches", async () => {
+    const { wrapper, requests } = killSwitchesSetup();
+    const { result } = renderHook(() => useKillSwitches({ filter: { status: ["active", "releasing"] } }), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.items.map((killSwitch) => killSwitch.scope)).toEqual(["person"]);
+    expect(requests[0]?.searchParams.get("filter[status]")).toBe("active,releasing");
+  });
+
+  it("reads one kill switch with its ETag", async () => {
+    const { wrapper } = killSwitchesSetup();
+    const { result } = renderHook(() => useKillSwitch(KILL_SWITCH_ID), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toMatchObject({ reason: "Runaway agent", etag: '"v1"' });
   });
 });
 

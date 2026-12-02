@@ -1,0 +1,91 @@
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  killSwitchesListDocumentSchema,
+  listKillSwitches,
+  listKillSwitchesQuerySchema,
+} from "../../../modules/kill_switches/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "listKillSwitches",
+    tags: ["kill-switches"],
+    summary: "List the kill switches",
+    description:
+      "The tenant's kill switches, active and past, with who triggered and released them, when and why. `filter[status]=active,releasing` lists what stops something now. Readable with `mcp_gateway.use_kill_switch`; without it the list is empty. A kill switch goes with its server or tool when that is removed. Default order: newest first.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      { $ref: "#/components/parameters/PageSize" },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
+      {
+        name: "filter[status]",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated statuses (`active`, `releasing`, `released`).",
+      },
+      {
+        name: "filter[scope]",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated scopes (`server`, `tool`, `person`).",
+      },
+      {
+        name: "filter[server]",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated server ids: kill switches of the server and of its tools.",
+      },
+      {
+        name: "filter[tool]",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated tool ids.",
+      },
+      {
+        name: "filter[person]",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated user or service account ids of stopped persons.",
+      },
+      {
+        name: "sort",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated, `-` for descending. Fields: `triggeredAt`.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/KillSwitchesListDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.use_kill_switch",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/kill-switches`: List the kill switches. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("listKillSwitches"),
+    operationResponses({ "200": { contentType: jsonApiMediaType, schema: killSwitchesListDocumentSchema } }),
+  ],
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: listKillSwitchesQuerySchema });
+    return listKillSwitches(readRequestContext(event), query);
+  },
+});

@@ -13,6 +13,8 @@ export { useApprovals } from "./useApprovals.ts";
 export { useCatalogVirtualServer } from "./useCatalogVirtualServer.ts";
 export { useCatalogVirtualServers } from "./useCatalogVirtualServers.ts";
 export { useClientSetup } from "./useClientSetup.ts";
+export { useKillSwitch } from "./useKillSwitch.ts";
+export { useKillSwitches } from "./useKillSwitches.ts";
 export { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
 export { useMe } from "./useMe.ts";
 export { usePermission } from "./usePermission.ts";

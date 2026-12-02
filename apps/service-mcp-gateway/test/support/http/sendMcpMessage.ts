@@ -21,7 +21,7 @@ const NAMED: Readonly<Record<string, string>> = {
  * body when it has them; `headers` replace and `without` drop any of them.
  * `{tenantOrigin}` is the origin the scenario's requests reach the fake
  * platform at. With `direct`, the message goes to the gateway process with
- * a product JWT, as if the proxy had admitted it. Records the call for the
+ * a product JWT, as if the proxy had admitted it, to `service` if given. Records the call for the
  * API coverage gate unless the fake platform answered itself, and keeps
  * the exchange and when its response began and ended (`lastTiming`).
  * `signal` closes the request as a client that goes away; nothing is kept
@@ -51,7 +51,7 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
   }
   for (const name of input.without ?? []) delete headers[name.toLowerCase()];
   if (input.direct === true) {
-    const service = world.target ?? world.environment.service;
+    const service = input.service ?? world.target ?? world.environment.service;
     headers["authorization"] = `Bearer ${await fakePlatform.mintProductJwt({ principalId: principal.id })}`;
     const request = { method: "POST", host: "127.0.0.1", path, headers, body };
     const response = await sendHttpRequest({ port: service.port, ...request });

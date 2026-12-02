@@ -1,8 +1,8 @@
 Feature: Tenants stay apart in the gateway's data
   Every row carries its tenant, keys start with it and row-level security
   admits only the tenant of the transaction, which comes from the product
-  JWT alone (ADR G-0011 §7.4). One tenant's gateway, servers, tools and
-  grants neither block nor reveal another's: they are not found across
+  JWT alone (ADR G-0011 §7.4). One tenant's gateway, servers, tools,
+  grants and kill switches neither block nor reveal another's: they are not found across
   tenants, and nobody grants on another tenant's objects.
 
   Background:
@@ -161,6 +161,46 @@ Feature: Tenants stay apart in the gateway's data
     And SpiceDB has no relationship "mcp_gateway/server:{globexServer}#tool_grantee@user:{alice}"
     And the outbox holds 1 event "mcp_gateway.permission_granted" of "globex"
     And the outbox holds 0 events "mcp_gateway.permission_revoked" of "globex"
+
+  Scenario: One tenant's kill switches are not found, released or triggered by another
+    Given an MCP server "jira" with the tools "search"
+    And "erin" holds the permission "mcp_gateway.use_kill_switch"
+    And "alice" holds the permission "mcp_gateway.use_kill_switch"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" registered the MCP server "jira" as "globexServer"
+    And "erin" calls GET "/v1/servers/{globexServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "globexTool"
+    And "erin" triggered the kill switch "globexSwitch" with:
+      """
+      { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Globex incident." },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{globexTool}" } } } } }
+      """
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    When "alice" calls GET "/v1/kill-switches/{globexSwitch}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls POST "/v1/kill-switches/{globexSwitch}/release" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "Taken over." } }
+      """
+    Then the resource of the other organization is not found
+    When "alice" calls POST "/v1/kill-switches" on "mcp-gateway" with:
+      """
+      { "data": { "type": "kill-switches", "attributes": { "scope": "server", "reason": "Taken over." },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{globexServer}" } } } } }
+      """
+    Then the resource of the other organization is not found
+    When "alice" calls POST "/v1/kill-switches" on "mcp-gateway" with:
+      """
+      { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Taken over.",
+        "person": { "type": "user", "id": "{erin}" } } } }
+      """
+    Then the response status is 422
+    When "alice" calls GET "/v1/kill-switches" on "mcp-gateway"
+    Then the response lists nothing of the other organization
+    And SpiceDB has the relationship "mcp_gateway/tool:{globexTool}#blocked@user:*"
+    And SpiceDB has no relationship "mcp_gateway/gateway:{acme}#blocked@user:{erin}"
+    And the outbox holds 0 events "mcp_gateway.kill_switch_released" of "globex"
+    And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"
 
   Scenario: One tenant's virtual servers and tools are neither found nor selected by another
     Given an MCP server "jira" with the tools "search"

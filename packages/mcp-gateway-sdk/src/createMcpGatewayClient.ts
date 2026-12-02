@@ -5,6 +5,7 @@ import { createGatewayResource } from "./gateway/createGatewayResource.ts";
 import { apiBasePath } from "./http/apiBasePath.ts";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
 import { gatewayOrigin } from "./http/gatewayOrigin.ts";
+import { createKillSwitchesResource } from "./killSwitches/createKillSwitchesResource.ts";
 import type { McpGatewayClient } from "./interfaces/McpGatewayClient.ts";
 import type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.ts";
 import type { paths } from "./openapi/v1.ts";
@@ -37,6 +38,7 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     templates: createTemplatesResource(api),
     permissions: createPermissionsResource(api),
     virtualServers: createVirtualServersResource(api),
+    killSwitches: createKillSwitchesResource(api),
     catalog: createCatalogResource(api, origin),
   };
 }

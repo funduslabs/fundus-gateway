@@ -1,0 +1,65 @@
+import {
+  createCollectionDocument,
+  type OperationResult,
+  parseFilters,
+  readListPage,
+  rejectUndeclared,
+} from "@funduslabs/server";
+import type { z } from "zod";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { killSwitchScopes, killSwitchStatuses } from "../killSwitchConstants.ts";
+import { killSwitchResourceOf } from "../mappers/killSwitchResourceOf.ts";
+import { killSwitchSortValueOf } from "../mappers/killSwitchSortValueOf.ts";
+import { listKillSwitchRows } from "../repositories/listKillSwitchRows.ts";
+import type { listKillSwitchesQuerySchema } from "../schemas/listKillSwitchesQuerySchema.ts";
+import { canReadKillSwitches } from "./canReadKillSwitches.ts";
+
+/**
+ * `listKillSwitches`: a page of the tenant's kill switches, active and
+ * past, with who triggered and released them, when and why; filtered by
+ * status, scope, server (with its tools), tool and person; by default
+ * newest first. Without `mcp_gateway.use_kill_switch` the list is empty
+ * (docs/api.md rule 4).
+ */
+export async function listKillSwitches(
+  context: RequestContext,
+  query: z.output<typeof listKillSwitchesQuerySchema>,
+): Promise<OperationResult> {
+  const filters = parseFilters(query);
+  const statuses = filters["status"] ?? [];
+  rejectUndeclared("filter[status]", statuses, killSwitchStatuses);
+  const scopes = filters["scope"] ?? [];
+  rejectUndeclared("filter[scope]", scopes, killSwitchScopes);
+  const permitted = await canReadKillSwitches(context);
+  const page = await withTenantTransaction(context, (transaction) =>
+    readListPage({
+      query,
+      sortable: ["triggeredAt"],
+      defaultSort: [{ field: "triggeredAt", direction: "descending" }],
+      timestampFields: ["triggeredAt"],
+      readRows: async (request) =>
+        permitted
+          ? listKillSwitchRows(transaction, {
+              ...request,
+              statuses,
+              scopes,
+              serverIds: filters["server"] ?? [],
+              toolIds: filters["tool"] ?? [],
+              personIds: filters["person"] ?? [],
+            })
+          : [],
+      valueOf: killSwitchSortValueOf,
+    }),
+  );
+  return {
+    status: 200,
+    document: createCollectionDocument({
+      resources: page.rows.map(killSwitchResourceOf),
+      url: publicUrlOf(context.url),
+      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
+      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+    }),
+  };
+}
