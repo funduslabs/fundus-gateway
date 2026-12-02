@@ -1,14 +1,17 @@
 #!/bin/sh
 # Checks a running bundle (CI runs it after `docker compose up`): every
 # platform and gateway replica is healthy, the gateway's networks hold only
-# what it may reach, the platform is ready through the proxy, and every
-# gateway replica serves its manifest and console module and reaches the
-# platform's JWKS on its base host. Honours FUNDUS_PORT. The first run up to
-# a protected tool call is a separate smoke test.
+# what it may reach, the platform is ready through the proxy and has
+# registered the gateway, and every gateway replica serves its manifest and
+# console module and reaches the platform's JWKS on its base host. Ports and
+# replica counts come from the Compose configuration (.env included). The
+# first run up to a protected tool call is a separate smoke test.
 set -eu
 
 cd "$(dirname "$0")"
-base="http://127.0.0.1:${FUNDUS_PORT:-3000}"
+config=$(docker compose config --format json)
+project=$(echo "$config" | jq -r .name)
+base="http://$(docker compose port proxy 3000)"
 
 # Polls a command once a second until it succeeds or the seconds run out.
 retry() {
@@ -21,17 +24,19 @@ retry() {
   done
 }
 
-# Every replica of a service answers /health/ready (the image's health check).
+# Every container of a service, stopped ones included, is healthy (the
+# image's health check on /health/ready), and there are as many as configured.
 all_healthy() {
-  ids=$(docker compose ps --quiet "$1")
-  [ "$(echo "$ids" | wc -w)" -ge "$2" ] || return 1
+  ids=$(docker compose ps --all --quiet "$1")
+  [ "$(echo "$ids" | wc -w)" -eq "$2" ] || return 1
   for id in $ids; do
-    [ "$(docker inspect --format '{{.State.Health.Status}}' "$id")" = healthy ] || return 1
+    [ "$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")" = healthy ] || return 1
   done
 }
 for service in platform mcp-gateway; do
-  echo "Waiting for every $service replica to be healthy"
-  retry 180 all_healthy "$service" 2 || {
+  replicas=$(echo "$config" | jq -r --arg service "$service" '.services[$service].deploy.replicas // 1')
+  echo "Waiting for $replicas $service replicas to be healthy"
+  retry 180 all_healthy "$service" "$replicas" || {
     echo "Not every $service replica became healthy." >&2
     exit 1
   }
@@ -39,7 +44,6 @@ done
 
 # The gateway's networks must not hold Mailpit, SpiceDB or the platform's
 # Valkey; the gateway must not be in the platform's network.
-project=$(docker compose config --format json | jq -r .name)
 for network in fundus database gateway; do
   members=" $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_$network")"
   case "$members" in
@@ -58,6 +62,18 @@ esac
 
 echo "Waiting for $base/health/ready"
 retry 180 curl -sf "$base/health/ready" || { echo "The platform did not become ready." >&2; exit 1; }
+
+# The platform reads the gateway's manifest at start and every minute; a
+# manifest it cannot use keeps the gateway unavailable to tenants.
+registered() {
+  [ "$(docker compose exec -T postgres psql -U postgres -d fundus -tAc \
+    "select status from platform.registry_product where slug = 'mcp-gateway'")" = available ]
+}
+echo "Waiting for the platform to register the gateway"
+retry 150 registered || {
+  echo "The platform did not register the gateway as available." >&2
+  exit 1
+}
 
 replicas=$(docker compose ps --quiet mcp-gateway | wc -l)
 index=1

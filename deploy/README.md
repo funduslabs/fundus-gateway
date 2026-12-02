@@ -25,9 +25,12 @@ availability; production installations bring their own managed services
 
 ## Start
 
-Needs Docker with Compose 2.20 or later (older versions can attach a service
-to only one of its networks) and, until the images and packages move to
-public registries (ADR G-0015), a classic GitHub personal access token with
+Needs Docker Engine 28 or later with Compose 2.20 or later, and `openssl`,
+`curl` and `jq`. Older Compose versions can attach a service to only one of
+its networks; older engines on Linux let other machines on your local
+network reach ports published on `127.0.0.1`, such as Mailpit's, which holds
+sign-in codes. Until the images and packages move to public registries
+(ADR G-0015), you also need a classic GitHub personal access token with
 `read:packages` for the `funduslabs` organisation.
 
 ```bash

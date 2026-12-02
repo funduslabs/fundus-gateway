@@ -207,7 +207,11 @@ publishes every package whose version is not in the registry yet
 (`pnpm release`) and opens or updates the "Version packages" pull request.
 Merging it publishes the new versions, and a new version of
 `@funduslabs/service-mcp-gateway` (private, versioned by Changesets too)
-publishes the image `ghcr.io/funduslabs/fundus-mcp-gateway`. CI reads the `fundusstack` packages
+publishes the image `ghcr.io/funduslabs/fundus-mcp-gateway`. A change to
+the service or the console adds a changeset for
+`@funduslabs/service-mcp-gateway`, and a change to the console one for
+`@funduslabs/mcp-gateway-contracts` too, whose version names the module's
+URL ([ADR 0007](./docs/decisions/0007-gateway-image-and-open-source-bundle.md)). CI reads the `fundusstack` packages
 with the repository secret `PACKAGES_READ_TOKEN`; publishing uses
 `GITHUB_TOKEN`.
 

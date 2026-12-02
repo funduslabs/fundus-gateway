@@ -86,7 +86,6 @@ jobs:
         id: version
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(jq -r .version apps/service-mcp-gateway/package.json)
           if [ "$version" = "0.0.0" ]; then
@@ -113,11 +112,6 @@ jobs:
           else
             echo "Could not look up $IMAGE:$version (HTTP $status): $(cat lookup.json)" >&2
             exit 1
-          fi
-          # The aliases follow the newest version only: a re-run of an older
-          # workflow run must not move them back.
-          if [ "$(gh api "repos/${{ github.repository }}/git/ref/heads/main" --jq .object.sha)" = "${{ github.sha }}" ]; then
-            echo "aliases=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.version.outputs.version != ''
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -151,10 +145,19 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       # Separate from the push, so a run that failed after pushing the
-      # version sets the aliases when it is run again.
+      # version sets the aliases when it is run again. The aliases follow the
+      # newest version only: a re-run of an older workflow run must not move
+      # them back, and a failed lookup of main fails the job.
       - name: Point <major>.<minor> and latest at the version
-        if: steps.version.outputs.aliases == 'true'
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          main=$(gh api "repos/${{ github.repository }}/git/ref/heads/main" --jq .object.sha)
+          if [ "$main" != "${{ github.sha }}" ]; then
+            echo "main has moved on to $main; the aliases stay."
+            exit 0
+          fi
           docker buildx imagetools create \
             --tag "$IMAGE:${{ steps.version.outputs.minor }}" \
             --tag "$IMAGE:latest" \

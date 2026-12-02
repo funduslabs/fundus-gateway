@@ -82,4 +82,7 @@ products:
       protectedHosts:
         - platform
         - proxy
-        - mcp-gateway
+        # Every replica of the gateway, on each of its networks.
+        - mcp-gateway.fundus
+        - mcp-gateway.database
+        - mcp-gateway.gateway

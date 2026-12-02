@@ -84,6 +84,10 @@ host).
      without a password);
    - the platform reaches the gateway at `http://mcp-gateway:3000`, which
      Docker's DNS answers with every replica.
+   - `upstream.protectedHosts` names the proxy, the platform and one alias
+     of the gateway per network (`mcp-gateway.fundus`, `.database`,
+     `.gateway`): Docker's DNS answers a name with the addresses on one
+     network only, and every replica's address on each must be protected.
 7. **Several replicas need nothing more.** Migrations run under a
    PostgreSQL advisory lock (ADR 0006), idempotency records live in Valkey,
    and the outbox is claimed with leases; no state is held in memory across
@@ -100,7 +104,12 @@ host).
   together with `requiredPlatformVersion` of the manifest.
 - Like fundus-platform, changes that reach the image without a changeset for
   `@funduslabs/service-mcp-gateway` (a new contracts version, a base image
-  update) publish no new image until the next version of the service.
+  update) publish no new image until the next version of the service. A
+  change to the console module needs changesets for both
+  `@funduslabs/mcp-gateway-contracts` (the manifest version names the
+  module's immutable URL `/_modules/mcp-gateway/<version>/`, G-0016) and
+  `@funduslabs/service-mcp-gateway` (the image); until a check enforces it,
+  review asks for them.
 - `apk upgrade` makes image builds depend on the state of Alpine's
   repositories; the scan keeps known, fixed vulnerabilities out.
 

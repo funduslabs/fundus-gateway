@@ -190,7 +190,16 @@ services:
       proxy:
         condition: service_started
     restart: unless-stopped
-    networks: [fundus, database, gateway]
+    # One alias per network: Docker's DNS answers a name only with the
+    # addresses on one network, so the gateway protects every replica's
+    # address on each (upstream.protectedHosts in fundus.config.yaml).
+    networks:
+      fundus:
+        aliases: [mcp-gateway.fundus]
+      database:
+        aliases: [mcp-gateway.database]
+      gateway:
+        aliases: [mcp-gateway.gateway]
 
 # Four networks, so that each container sees only what it needs: `fundus`
 # (the proxy, the platform and the gateway), `database` (PostgreSQL and the
