@@ -47,7 +47,7 @@ Feature: The MCP endpoint of a virtual server
 
   Scenario: Discovery announces only what the endpoint serves
     When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway"
-    Then the response value "/result/capabilities" is "{}"
+    Then the response value "/result/capabilities" is "{\"tools\":{}}"
 
   Scenario: A client signed in through an OAuth application reaches the endpoint
     When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" through the application "claude"

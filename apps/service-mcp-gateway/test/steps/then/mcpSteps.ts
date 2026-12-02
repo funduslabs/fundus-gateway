@@ -19,3 +19,20 @@ Then(
     );
   },
 );
+
+Then("the MCP result lists the tools {string}", function (this: GatewayWorld, expected: string) {
+  const { response } = requireLastExchange(this);
+  const tools = readJsonPointer(response.json, "/result/tools");
+  if (!Array.isArray(tools)) throw new Error(`The response lists no tools: ${response.text}`);
+  strictEqual(
+    tools.map((tool: { readonly name?: unknown }) => tool.name).join(", "),
+    interpolate(expected, this.values),
+  );
+});
+
+Then("the response does not contain {string}", function (this: GatewayWorld, text: string) {
+  const { response } = requireLastExchange(this);
+  if (response.text.includes(interpolate(text, this.values))) {
+    throw new Error(`The response contains "${text}": ${response.text}`);
+  }
+});
