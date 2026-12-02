@@ -9,8 +9,10 @@ catalog:
   "@changesets/cli": ^3.0.3
   "@commitlint/cli": ^21.2.4
   "@commitlint/config-conventional": ^21.2.4
+  "@funduslabs/authz": ^0.1.0
   "@funduslabs/core": ^0.1.0
-  "@funduslabs/manifest": ^0.1.0
+  "@funduslabs/manifest": ^0.2.0
+  "@funduslabs/testing": ^0.2.0
   "@funduslabs/tsconfig": ^0.1.0
   "@types/node": ^26.6.11
   husky: ^9.1.7
@@ -24,3 +26,4 @@ catalog:
   turbo: ^2.11.13
   typescript: ^7.0.2
   vitest: ^5.1.2
+  zod: ^4.6.7

@@ -97,25 +97,33 @@ needs that is useful beyond MCP is built as a shared package in
 
 **Contracts** (`@funduslabs/mcp-gateway-contracts`, which extensions depend on
 instead of the apps): the manifest served at `/fundus-manifest.json`
-(id `mcp-gateway`, OAuth resources `/mcp/{virtualServer}`), the event prefix
-`mcp_gateway` and source `fundus-mcp-gateway`, the `createId` prefixes of
-every record, and the plugin slots the console offers
+(id `mcp-gateway`, OAuth resources `/mcp/{virtualServer}`), the tenant-wide
+permissions and the SpiceDB schema fragment of
+[ADR 0001](./docs/decisions/0001-access-model-and-spicedb-schema.md), the
+event prefix `mcp_gateway`, source `fundus-mcp-gateway` and the event
+catalogue with a zod schema per event type, the `createId` prefixes of every
+record, and the plugin slots the console offers
 (`mcp-gateway.server_detail.tabs`). See its
 [README](./packages/mcp-gateway-contracts/README.md).
 
-**Emits events** (`FundusEvent` types, initial set):
+**Emits events** (`FundusEvent` types; one per state change, schemas and
+audiences in the contracts package):
 
-- `mcp_gateway.server_registered`, `mcp_gateway.server_approved`, `mcp_gateway.server_blocked`, `mcp_gateway.server_observe_mode_changed`
-- `mcp_gateway.tool_definition_changed`, `mcp_gateway.prompt_definition_changed`, `mcp_gateway.tool_approved`, `mcp_gateway.prompt_approved`
-- `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`
-- `mcp_gateway.kill_switch_triggered`, `mcp_gateway.kill_switch_released`, `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
-- `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`, `mcp_gateway.reidentification_rejected`,
-  `mcp_gateway.reidentification_closed`, `mcp_gateway.pseudonym_reidentified`
-- `mcp_gateway.audit_records_exported`, `mcp_gateway.audit_records_expired`
-- `mcp_gateway.server_updated`
-- `mcp_gateway.tool_called`, `mcp_gateway.tool_denied`, `mcp_gateway.prompt_retrieved`, `mcp_gateway.prompt_denied`,
-  `mcp_gateway.resource_read`, `mcp_gateway.resource_denied`, `mcp_gateway.completion_requested`,
-  `mcp_gateway.completion_denied` (one event per call, like every other event)
+- Servers: `mcp_gateway.server_registered`, `mcp_gateway.server_updated`, `mcp_gateway.server_credentials_changed`,
+  `mcp_gateway.server_removed`, `mcp_gateway.server_approved`, `mcp_gateway.server_rejected`, `mcp_gateway.server_blocked`,
+  `mcp_gateway.server_unblocked`, `mcp_gateway.server_observe_mode_changed`
+- Tools and prompts: `mcp_gateway.tool_definition_changed`, `mcp_gateway.tool_approved`, `mcp_gateway.tool_rejected`,
+  `mcp_gateway.prompt_definition_changed`, `mcp_gateway.prompt_approved`, `mcp_gateway.prompt_rejected`
+- Virtual servers: `mcp_gateway.virtual_server_created`, `mcp_gateway.virtual_server_updated`, `mcp_gateway.virtual_server_deleted`
+- Access: `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`, `mcp_gateway.kill_switch_triggered`,
+  `mcp_gateway.kill_switch_released`
+- Connections (pseudonymised): `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
+- Audit: `mcp_gateway.audit_records_exported`, `mcp_gateway.audit_records_expired`, `mcp_gateway.tenant_data_purged`
+- Re-identification: `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`,
+  `mcp_gateway.reidentification_rejected`, `mcp_gateway.reidentification_closed`, `mcp_gateway.pseudonym_reidentified`
+- Calls (pseudonymised, one event per call): `mcp_gateway.tool_called`, `mcp_gateway.tool_denied`,
+  `mcp_gateway.prompt_retrieved`, `mcp_gateway.prompt_denied`, `mcp_gateway.resource_read`, `mcp_gateway.resource_denied`,
+  `mcp_gateway.completion_requested`, `mcp_gateway.completion_denied`
 
 ## Architecture (proposed)
 

@@ -45,5 +45,7 @@ jobs:
       - run: pnpm knip
       - run: pnpm typecheck
       - run: pnpm test
+      # The SpiceDB schema fragment against a real SpiceDB (Testcontainers, Docker).
+      - run: pnpm test:spicedb
       - run: pnpm build
       - run: pnpm publint
