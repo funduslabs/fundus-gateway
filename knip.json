@@ -20,6 +20,10 @@
     },
     "packages/mcp-gateway-sdk": {
       "ignore": ["src/openapi/v1.ts"]
+    },
+    "deploy/e2e": {
+      "entry": ["support/hooks.ts", "steps/**/*.ts"],
+      "ignore": ["stub/**"]
     }
   }
 }

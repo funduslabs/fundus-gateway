@@ -12,4 +12,8 @@ export interface StubMcpServerInput {
   readonly listDelayMs?: number;
   /** A JSON-RPC error `tools/list` answers with instead of the tools. */
   readonly listError?: { readonly code: number; readonly message: string };
+  /** The address it listens on; `127.0.0.1` by default, `0.0.0.0` in a container other containers call. */
+  readonly host?: string;
+  /** The port it listens on; any free one by default. */
+  readonly port?: number;
 }

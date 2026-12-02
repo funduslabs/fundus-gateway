@@ -4,12 +4,16 @@ import type { CatalogResource } from "../interfaces/CatalogResource.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import { requireVirtualServerId } from "../virtualServers/requireVirtualServerId.ts";
 import { toCatalogVirtualServer } from "./toCatalogVirtualServer.ts";
+import { toClientSetup } from "./toClientSetup.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/catalog/virtual-servers";
 
 /** The operation of one virtual server, for errors. */
 const GET = "GET /v1/catalog/virtual-servers/{id}";
+
+/** The operation of a virtual server's client setup, for errors. */
+const CLIENT_SETUP = "GET /v1/catalog/virtual-servers/{id}/client-setup";
 
 /** The catalog of the caller's tenant (`/v1/catalog`); `origin` is the tenant origin, for `mcpUrl`. */
 export function createCatalogResource(api: GatewayApi, origin: string): CatalogResource {
@@ -36,6 +40,17 @@ export function createCatalogResource(api: GatewayApi, origin: string): CatalogR
           }),
         GET,
         (value) => toCatalogVirtualServer(value, GET, origin),
+      ),
+    clientSetup: (id, options) =>
+      jsonApi.readDocument(
+        () =>
+          api.GET("/v1/catalog/virtual-servers/{id}/client-setup", {
+            params: { path: { id: requireVirtualServerId(id) } },
+            headers: jsonApiAccept,
+            ...signalOption(options?.signal),
+          }),
+        CLIENT_SETUP,
+        (value) => toClientSetup(value, CLIENT_SETUP, origin),
       ),
   };
 }

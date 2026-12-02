@@ -11,6 +11,7 @@ import {
   useApprovals,
   useCatalogVirtualServer,
   useCatalogVirtualServers,
+  useClientSetup,
   useMcpGatewayClient,
   useMe,
   useServer,
@@ -559,6 +560,48 @@ describe("catalog hooks", () => {
     },
   };
 
+  /** A `client-setups` resource object as the gateway answers it. */
+  const MCP_URL = `${location.origin}/api/mcp-gateway/mcp/support`;
+  const HTTP = { type: "http", url: MCP_URL };
+  const VSCODE_SERVER = JSON.stringify({ name: "support", ...HTTP });
+  const CLIENT_SETUP = {
+    type: "client-setups",
+    id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    attributes: {
+      name: "Support",
+      slug: "support",
+      mcpUrl: MCP_URL,
+      clients: {
+        claude: {
+          configPath: ".mcp.json",
+          config: { mcpServers: { support: HTTP } },
+          command: `claude mcp add --transport http support '${MCP_URL}'`,
+          installUrl: null,
+        },
+        cursor: {
+          configPath: "~/.cursor/mcp.json",
+          config: { mcpServers: { support: { url: MCP_URL } } },
+          command: null,
+          installUrl: `cursor://anysphere.cursor-deeplink/mcp/install?name=support&config=${encodeURIComponent(
+            btoa(JSON.stringify({ url: MCP_URL })),
+          )}`,
+        },
+        vscode: {
+          configPath: ".vscode/mcp.json",
+          config: { servers: { support: HTTP } },
+          command: `code --add-mcp '${VSCODE_SERVER}'`,
+          installUrl: `vscode:mcp/install?${encodeURIComponent(VSCODE_SERVER)}`,
+        },
+        generic: {
+          configPath: null,
+          config: { mcpServers: { support: HTTP } },
+          command: null,
+          installUrl: null,
+        },
+      },
+    },
+  };
+
   /** Renders the hooks under a client whose `fetch` answers the catalog resource. */
   function catalogSetup(): {
     wrapper: (props: { children: ReactNode }) => ReactNode;
@@ -570,6 +613,7 @@ describe("catalog hooks", () => {
       transport: moduleFetch(async (request) => {
         const url = new URL(request.url);
         requests.push(url);
+        if (url.pathname.endsWith("/client-setup")) return Response.json({ data: CLIENT_SETUP });
         return url.pathname === "/api/mcp-gateway/v1/catalog/virtual-servers"
           ? Response.json({ data: [CATALOG_VIRTUAL_SERVER], links: { next: null, prev: null } })
           : Response.json({ data: CATALOG_VIRTUAL_SERVER });
@@ -610,5 +654,14 @@ describe("catalog hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toMatchObject({ slug: "support" });
+  });
+
+  it("reads the client setup of a virtual server", async () => {
+    const { wrapper } = catalogSetup();
+    const { result } = renderHook(() => useClientSetup("vsr_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.mcpUrl).toBe(`${location.origin}/api/mcp-gateway/mcp/support`);
   });
 });

@@ -1,0 +1,13 @@
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import type { ClientSetup } from "../interfaces/ClientSetup.ts";
+import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
+import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+
+/** How MCP clients connect to a virtual server of the catalog (`GET /v1/catalog/virtual-servers/{id}/client-setup`). */
+export function useClientSetup(id: string): UseQueryResult<ClientSetup> {
+  const { client, ...scope } = useMcpGatewayClient();
+  return useQuery({
+    queryKey: mcpGatewayQueryKey(scope, "client-setups", "get", id),
+    queryFn: ({ signal }) => client.catalog.clientSetup(id, { signal }),
+  });
+}

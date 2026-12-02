@@ -129,3 +129,30 @@ are in the platform's compose README (`deploy/compose/README.md` of
 address. The console is then at `http://fundus.localhost:3000/mcp-gateway`,
 and the API at `http://fundus.localhost:3000/api/mcp-gateway/v1/…`. A
 scripted run from installation to the first protected tool call follows.
+
+## End-to-end sign-in
+
+[`e2e/`](./e2e) signs an MCP client in against this bundle, with the real
+platform image and the gateway image of the checkout
+([ADR 0021](../docs/decisions/0021-client-setup-and-sign-in-end-to-end.md)):
+the client setup of a virtual server, the `401` challenge, Protected
+Resource and authorization server metadata, dynamic registration, sign-in
+with the mail code, consent, the token exchange with PKCE, `tools/list`
+through the platform proxy, a second connection with the console session
+and the revocation of the application. CI runs it after the bundle check.
+
+```bash
+cd deploy
+e2e/run.sh            # or: e2e/run.sh --no-build, to use an image built before
+```
+
+`e2e/run.sh` starts the bundle from empty volumes as the Compose project
+`fundus-mcp-gateway-e2e` with `e2e/compose.yaml`, which adds a stub
+upstream MCP server and allows it plain HTTP, and runs the Cucumber
+features, which do the first run (operator, tenant, owner, license)
+themselves. It needs `pnpm install` done and the bundle's ports free
+(`FUNDUS_PORT` must stay 3000: the gateway reaches the platform at
+`fundus.localhost:3000` inside the bundle). Clean up with
+`COMPOSE_FILE=compose.yaml:e2e/compose.yaml COMPOSE_PROJECT_NAME=fundus-mcp-gateway-e2e docker compose down -v`.
+The scenario tagged `@pending` (`E2E_PROFILE=pending e2e/run.sh`) waits for the platform to accept the wildcard subjects of a server's approval;
+the feature says why.

@@ -8,7 +8,7 @@ import { refusalReasonOf } from "../mappers/refusalReasonOf.ts";
 import { admissionRefusalOf } from "./admissionRefusalOf.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { evaluateForCaller } from "./evaluateForCaller.ts";
-import { tenantOriginOf } from "./tenantOriginOf.ts";
+import { forwardedOriginOf } from "../../../shared/http/forwardedOriginOf.ts";
 
 /**
  * Step 1 of the call path (ADR 0017 §2): the authorisation of the call.
@@ -53,7 +53,7 @@ export async function authorizeToolCall(
       ? { decision: { decision: "allowed", reason: "granted", permission } }
       : { decision: { decision: "observed", reason: "permission_missing", permission } };
   }
-  const origin = tenantOriginOf(context.request.headers);
+  const origin = forwardedOriginOf(context.request.headers);
   const url = origin === undefined ? undefined : `${origin}${catalogPath}`;
   return {
     decision: { decision: "denied", reason: "permission_missing", permission },

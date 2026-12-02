@@ -12,6 +12,7 @@ export { useApproval } from "./useApproval.ts";
 export { useApprovals } from "./useApprovals.ts";
 export { useCatalogVirtualServer } from "./useCatalogVirtualServer.ts";
 export { useCatalogVirtualServers } from "./useCatalogVirtualServers.ts";
+export { useClientSetup } from "./useClientSetup.ts";
 export { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
 export { useMe } from "./useMe.ts";
 export { usePermission } from "./usePermission.ts";

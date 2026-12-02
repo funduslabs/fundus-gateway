@@ -26,6 +26,7 @@ export type { BearerTokenTransport } from "./interfaces/BearerTokenTransport.ts"
 export type { CatalogFilter } from "./interfaces/CatalogFilter.ts";
 export type { CatalogResource } from "./interfaces/CatalogResource.ts";
 export type { CatalogVirtualServer } from "./interfaces/CatalogVirtualServer.ts";
+export type { ClientSetup } from "./interfaces/ClientSetup.ts";
 export type { Caller } from "./interfaces/Caller.ts";
 export type { CreateVirtualServerOptions } from "./interfaces/CreateVirtualServerOptions.ts";
 export type { Gateway } from "./interfaces/Gateway.ts";

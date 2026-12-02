@@ -204,6 +204,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/catalog/virtual-servers/{id}/client-setup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the client setup of a virtual server
+     * @description How MCP clients connect to a virtual server of the catalog: its MCP URL at the tenant origin and, for Claude, Cursor, VS Code and any other client, a configuration, a command and an install link where the client has one (ADR 0021). It holds no secret: a client finds the platform's authorization server through the `401` of the MCP URL, registers itself and signs the person in. Readable by every holder of `mcp_gateway.use` for every virtual server the catalog shows; any other is `404`.
+     */
+    get: operations["getClientSetup"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/gateway": {
     parameters: {
       query?: never;
@@ -732,6 +752,46 @@ export interface components {
     CatalogVirtualServersListDocument: {
       data: components["schemas"]["CatalogVirtualServers"][];
       links: components["schemas"]["ListLinks"];
+    };
+    ClientConfiguration: {
+      /** @description Where the client reads `config` from, when it reads a file. */
+      configPath: string | null;
+      /** @description The client's configuration of the server, as it goes into `configPath`. */
+      config: {
+        [key: string]: unknown;
+      };
+      /** @description A shell command that adds the server to the client, when the client has one. */
+      command: string | null;
+      /** @description A link that opens the client and adds the server, when the client supports one. */
+      installUrl: string | null;
+    };
+    ClientSetups: {
+      /** @constant */
+      type: "client-setups";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["ClientSetupsAttributes"];
+    };
+    ClientSetupsAttributes: {
+      name: string;
+      slug: string;
+      /**
+       * Format: uri
+       * @description The URL MCP clients connect to: `/api/mcp-gateway/mcp/{slug}` at the tenant origin the request went to.
+       */
+      mcpUrl: string;
+      clients: {
+        /** @description Claude Code (`.mcp.json`, `claude mcp add`). Claude Desktop and claude.ai add `mcpUrl` as a custom connector. */
+        claude: components["schemas"]["ClientConfiguration"];
+        /** @description Cursor (`~/.cursor/mcp.json`, install link). */
+        cursor: components["schemas"]["ClientConfiguration"];
+        /** @description VS Code (`.vscode/mcp.json`, `code --add-mcp`, install link). */
+        vscode: components["schemas"]["ClientConfiguration"];
+        /** @description Any other MCP client that reads an `mcpServers` configuration. */
+        generic: components["schemas"]["ClientConfiguration"];
+      };
+    };
+    ClientSetupsDocument: {
+      data: components["schemas"]["ClientSetups"];
     };
     Error: {
       id?: string;
@@ -1874,6 +1934,32 @@ export interface operations {
         };
         content: {
           "application/vnd.api+json": components["schemas"]["CatalogVirtualServersDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getClientSetup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          "Cache-Control": components["headers"]["NoStore"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ClientSetupsDocument"];
         };
       };
       401: components["responses"]["Unauthorized"];

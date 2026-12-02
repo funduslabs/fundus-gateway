@@ -1,0 +1,44 @@
+# Added to the bundle for the end-to-end sign-in suite (README.md):
+# `COMPOSE_FILE=compose.yaml:e2e/compose.yaml` from `deploy/`. It adds the
+# stub upstream MCP server in a network of its own with the gateway, and
+# mounts the bundle's configuration with `upstream.allowHttp`, which
+# `e2e/run.sh` writes, because the stub speaks plain HTTP. Paths are
+# relative to `deploy/`.
+services:
+  mcp-stub:
+    image: node:24.11.1-alpine
+    # The repository's layout, so the stub imports the package by its relative path.
+    command: ["node", "/repo/deploy/e2e/stub/serveStub.ts"]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ../packages/mcp-gateway-upstream:/repo/packages/mcp-gateway-upstream:ro
+      - ./e2e/stub:/repo/deploy/e2e/stub:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:4000/.well-known/oauth-protected-resource/mcp",
+        ]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    networks: [upstream]
+
+  mcp-gateway:
+    volumes:
+      - ./e2e/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+    depends_on:
+      mcp-stub:
+        condition: service_healthy
+    networks:
+      upstream: {}
+
+networks:
+  upstream:
