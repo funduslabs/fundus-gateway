@@ -29,4 +29,6 @@ export interface McpRequestContext extends RequestContext {
   };
   /** The request's protocol version. */
   readonly protocolVersion: string;
+  /** The `Mcp-Param-*` headers, by lower-case name after the prefix (`McpHeaders.params`). */
+  readonly paramHeaders: Readonly<Record<string, string | null>>;
 }

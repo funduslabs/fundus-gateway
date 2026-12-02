@@ -1,5 +1,5 @@
 import { discoveryTtlMs, supportedProtocolVersions } from "../mcpConstants.ts";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 
 /**
@@ -15,7 +15,7 @@ import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 export async function discoverServer(
   context: McpRequestContext,
   servedMethods: readonly string[],
-): Promise<{ readonly result: Readonly<Record<string, unknown>> } | { readonly error: JsonRpcErrorObject }> {
+): Promise<McpOutcome> {
   const { attributes } = context.virtualServer;
   const capabilities: Record<string, unknown> = {};
   if (servedMethods.includes("tools/list") && attributes.tools.some((tool) => tool.available)) {

@@ -7,7 +7,7 @@ import type {
   HttpExchange,
   ServiceProcess,
 } from "@funduslabs/testing";
-import type { StubMcpServer } from "@funduslabs/mcp-gateway-upstream/testing";
+import type { StubMcpServer, StubTool } from "@funduslabs/mcp-gateway-upstream/testing";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import { testEnvironment } from "./testEnvironment.ts";
 
@@ -24,6 +24,16 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   values = new Map<string, string>();
   /** Requests started in the background. */
   backgroundRequests: Promise<HttpExchange>[] = [];
+  /** MCP calls started in the background: aborting one is its client going away; `done` settles with it. */
+  readonly backgroundCalls: { readonly client: AbortController; readonly done: Promise<void> }[] = [];
+  /** When the response of the last MCP message through the proxy began, sent its first event and ended, in ms after it was sent. */
+  lastTiming:
+    | {
+        readonly headersAfterMs: number;
+        readonly firstEventAfterMs: number | undefined;
+        readonly endedAfterMs: number;
+      }
+    | undefined;
   /** The organisations of the scenario by name. */
   readonly organizations = new Map<string, FakeOrganization>();
   /** The principals of the scenario by name. */
@@ -34,6 +44,8 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   failedStart: string | undefined;
   /** The stub MCP servers of the scenario by name; closed after it. */
   readonly mcpServers = new Map<string, StubMcpServer>();
+  /** The tools each stub MCP server serves now, by its name. */
+  readonly mcpServerTools = new Map<string, readonly StubTool[]>();
   /** The gateway process the scenario's direct requests go to: the shared one unless a step started another. */
   target: ServiceProcess | undefined;
 

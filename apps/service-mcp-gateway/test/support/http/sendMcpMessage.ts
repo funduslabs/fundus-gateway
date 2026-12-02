@@ -2,6 +2,7 @@ import { createId } from "@funduslabs/core";
 import { encodeHeaderValue, protocolVersion } from "@funduslabs/mcp-gateway-upstream";
 import { interpolate, sendHttpRequest } from "@funduslabs/testing";
 import { recordApiCall } from "../../coverage/recordApiCall.ts";
+import { sendTimedHttpRequest } from "./sendTimedHttpRequest.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { McpSendInput } from "../interfaces/McpSendInput.ts";
 import { requirePrincipal } from "../requirePrincipal.ts";
@@ -22,7 +23,9 @@ const NAMED: Readonly<Record<string, string>> = {
  * platform at. With `direct`, the message goes to the gateway process with
  * a product JWT, as if the proxy had admitted it. Records the call for the
  * API coverage gate unless the fake platform answered itself, and keeps
- * the exchange.
+ * the exchange and when its response began and ended (`lastTiming`).
+ * `signal` closes the request as a client that goes away; nothing is kept
+ * then.
  */
 export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): Promise<void> {
   const { fakePlatform } = world;
@@ -63,7 +66,19 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
     headers,
     body,
   };
-  const response = await sendHttpRequest({ port: fakePlatform.port, ...request });
+  let timed;
+  try {
+    timed = await sendTimedHttpRequest({
+      port: fakePlatform.port,
+      ...request,
+      ...(input.signal === undefined ? {} : { signal: input.signal }),
+    });
+  } catch (error) {
+    if (input.signal?.aborted === true) return;
+    throw error;
+  }
+  const { response, headersAfterMs, firstEventAfterMs, endedAfterMs } = timed;
+  world.lastTiming = { headersAfterMs, firstEventAfterMs, endedAfterMs };
   const operation =
     response.headers["x-fundus-fake-platform-error"] === undefined
       ? recordApiCall({ method: "POST", path: fakePlatform.productPathOf(path), status: response.status })

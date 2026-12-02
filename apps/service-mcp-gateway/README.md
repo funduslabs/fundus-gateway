@@ -56,14 +56,28 @@ JWT, `Origin` against the forwarded tenant origin (route middleware
 headers compared with the body, `_meta`, the method, the virtual server by
 slug in the caller's tenant, `gateway#admitted`, then the method's handler
 in `mcpMethods`. Handlers get an `McpRequestContext`: the caller, the virtual
-server, the client (`act` and its declared info and capabilities) and the
-message. Served today: `server/discover` and `tools/list`, which lists the
-approved, pinned definitions from PostgreSQL the caller is admitted to
-(`tool#admit`) and names servers whose
+server, the client (`act` and its declared info and capabilities), the
+`Mcp-Param-*` headers and the message. Served today: `server/discover`,
+`tools/list`, which lists the approved, pinned definitions from PostgreSQL
+the caller is admitted to (`tool#admit`) and names servers whose
 definitions could not be checked in `_meta`
-([ADR 0016](../../docs/decisions/0016-tools-list.md)); a notification
-`notifications/cancelled` is accepted with `202`. Upstream requests are
-timed per server with `measureUpstream` (`mcp_gateway.upstream.duration`).
+([ADR 0016](../../docs/decisions/0016-tools-list.md)), and `tools/call`; a
+notification `notifications/cancelled` is accepted with `202`. Upstream
+requests are timed per server with `measureUpstream`
+(`mcp_gateway.upstream.duration`).
+
+`tools/call` (`callTool`, [ADR 0017](../../docs/decisions/0017-tool-call-forwarding.md))
+resolves the exposed name among the virtual server's selected tools,
+reads the tool and its server (`findCallableTool` of the servers module)
+and refuses unavailable ones (`toolRefusalOf`), then runs the call path in
+its fixed order, one function per step: `authorizeToolCall` (`tool#admit`),
+`paramHeadersOf` and `argumentErrorsOf` (the pinned input schema, Ajv),
+`credentialHeadersOf`, the forward through `application.upstream`, and
+`recordToolCall` (the audit seam). A handler that forwards returns
+`{ forward }`; `writeMcpReply` then answers with an event stream that opens
+at once, carries `: keep-alive` every `mcp.streamHeartbeat` and relayed
+progress, ends with the response, and aborts the forward when the client
+goes away.
 
 ## Adding an operation
 
@@ -150,8 +164,9 @@ products:
       protectedHosts: [] # e.g. SpiceDB; database, Valkey and the platform are always protected
       addressRefresh: 1m # protected hosts are resolved again this often
       nat64Prefixes: [] # network-specific NAT64 /96 prefixes, checked as the IPv4 they carry
-    mcp: # the MCP endpoint /mcp/{virtualServer} (ADR 0002, ADR 0015)
+    mcp: # the MCP endpoint /mcp/{virtualServer} (ADR 0002, ADR 0015, ADR 0017)
       requestBodyLimit: 1048576 # bytes of one request body; 413 above it
+      streamHeartbeat: 15s # keep-alive comment on a forwarded call's stream; below the platform proxy's idle timeout
     templates: # catalog templates (ADR 0010)
       files: [] # JSON files with one template each, next to the shipped ones: the installation's own MCP servers
 ```

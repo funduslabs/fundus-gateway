@@ -1,10 +1,12 @@
 import { strictEqual } from "node:assert/strict";
 import { Given } from "@cucumber/cucumber";
+import type { StubAnswer } from "@funduslabs/mcp-gateway-upstream/testing";
 import { requireLastExchange } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireMcpServer } from "../../support/requireMcpServer.ts";
 import { requirePrincipal } from "../../support/requirePrincipal.ts";
+import { setMcpServerTools } from "../../support/setMcpServerTools.ts";
 import { startMcpServer } from "../../support/startMcpServer.ts";
 import { stubToolsOf } from "../../support/stubToolsOf.ts";
 
@@ -62,17 +64,34 @@ Given(
 Given(
   "the MCP server {string} now lists the tools {string}",
   function (this: GatewayWorld, name: string, tools: string) {
-    requireMcpServer(this, name).setTools(stubToolsOf(tools));
+    setMcpServerTools(this, name, stubToolsOf(tools));
   },
 );
 
 Given(
   "the MCP server {string} now lists the tools {string} and the tool:",
   function (this: GatewayWorld, name: string, tools: string, definition: string) {
-    requireMcpServer(this, name).setTools([
+    setMcpServerTools(this, name, [
       ...stubToolsOf(tools),
       { definition: JSON.parse(definition) as { name: string } },
     ]);
+  },
+);
+
+Given(
+  "the MCP server {string} answers a call of {string} with:",
+  function (this: GatewayWorld, name: string, tool: string, answer: string) {
+    const tools = this.mcpServerTools.get(name) ?? [];
+    if (!tools.some((entry) => entry.definition.name === tool)) {
+      throw new Error(`The MCP server "${name}" has no tool "${tool}".`);
+    }
+    setMcpServerTools(
+      this,
+      name,
+      tools.map((entry) =>
+        entry.definition.name === tool ? { ...entry, answer: JSON.parse(answer) as StubAnswer } : entry,
+      ),
+    );
   },
 );
 

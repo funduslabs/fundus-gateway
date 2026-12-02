@@ -1,5 +1,5 @@
 import { When } from "@cucumber/cucumber";
-import { interpolate } from "@funduslabs/testing";
+import { interpolate, readJsonPointer, requireLastExchange, waitUntil } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy, sendThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireProductSlug } from "../../support/requireProductSlug.ts";
@@ -88,6 +88,30 @@ When(
     requireProductSlug(this, product);
     this.backgroundRequests.push(
       sendThroughProxy(this, { name, method, path, headers: { [header]: value }, body }),
+    );
+  },
+);
+
+When(
+  "{string} waits until GET {string} on {string} has the value {string} at {string}",
+  { timeout: 15_000 },
+  async function (
+    this: GatewayWorld,
+    name: string,
+    path: string,
+    product: string,
+    expected: string,
+    pointer: string,
+  ) {
+    requireProductSlug(this, product);
+    await waitUntil(
+      async () => {
+        await callThroughProxy(this, { name, method: "GET", path });
+        const value = readJsonPointer(requireLastExchange(this).response.json, pointer);
+        const text = typeof value === "string" ? value : JSON.stringify(value);
+        return text === interpolate(expected, this.values) ? true : undefined;
+      },
+      { timeoutMs: 10_000, description: `${pointer} of GET ${path} to be ${expected}` },
     );
   },
 );

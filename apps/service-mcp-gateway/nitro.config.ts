@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { manifest } from "@funduslabs/mcp-gateway-contracts";
 import { defineConfig } from "nitro";
 
@@ -11,6 +12,9 @@ import { defineConfig } from "nitro";
  * `/_modules/mcp-gateway/<version>/` (ADR G-0011 §2.1, G-0016 §3.2).
  */
 const moduleDist = join(import.meta.dirname, "node_modules/@funduslabs/module-mcp-gateway/dist");
+
+/** The WebAssembly of `re2-wasm` (the RE2 engine of argument validation, ADR 0017 §3.2). */
+const re2Wasm = join(dirname(createRequire(import.meta.url).resolve("re2-wasm")), "../wasm/re2.wasm");
 
 /** Fails the build without the module, or with one built for another version. */
 function checkedModuleDist(): string {
@@ -42,6 +46,17 @@ export default defineConfig({
   // ETag and Last-Modified let the platform revalidate them.
   publicAssets: [{ baseURL: `/module/${manifest.version}`, dir: checkedModuleDist() }],
   sourcemap: true,
+  // Loads its `re2.wasm` next to its own file at run time, so it stays a traced package
+  // in `.output/server/node_modules`, not bundled; the trace copies only JavaScript.
+  traceDeps: ["re2-wasm"],
+  hooks: {
+    compiled(nitro) {
+      copyFileSync(
+        re2Wasm,
+        join(nitro.options.output.serverDir, "node_modules/re2-wasm/build/wasm/re2.wasm"),
+      );
+    },
+  },
   plugins: ["./src/plugin.ts"],
   // Errors of file routes and middleware as JSON:API error documents.
   errorHandler: "./src/errorHandler.ts",

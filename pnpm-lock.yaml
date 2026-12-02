@@ -87,6 +87,9 @@ catalogs:
     '@types/react-dom':
       specifier: ^19.3.0
       version: 19.3.0
+    ajv:
+      specifier: ^8.20.0
+      version: 8.20.0
     axe-core:
       specifier: ^4.14.1
       version: 4.14.1
@@ -138,6 +141,9 @@ catalogs:
     publint:
       specifier: ^0.3.25
       version: 0.3.25
+    re2-wasm:
+      specifier: ^1.0.2
+      version: 1.0.2
     react:
       specifier: ^19.3.1
       version: 19.3.1
@@ -317,6 +323,9 @@ importers:
       '@funduslabs/server':
         specifier: 'catalog:'
         version: 0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+      ajv:
+        specifier: 'catalog:'
+        version: 8.20.0
       canonicalize:
         specifier: 'catalog:'
         version: 5.1.0
@@ -332,6 +341,9 @@ importers:
       postgres:
         specifier: 'catalog:'
         version: 4.2.0
+      re2-wasm:
+        specifier: 'catalog:'
+        version: 1.0.2
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -5110,6 +5122,10 @@ packages:
         optional: true
       '@types/react-dom':
         optional: true
+
+  re2-wasm@1.0.2:
+    resolution: {integrity: sha512-VXUdgSiUrE/WZXn6gUIVVIsg0+Hp6VPZPOaHCay+OuFKy6u/8ktmeNEf+U5qSA8jzGGFsg8jrDNu1BeHpz2pJA==}
+    engines: {node: '>=10'}
 
   react-docgen-typescript@2.4.0:
     resolution: {integrity: sha512-ZtAp5XTO5HRzQctjPU0ybY0RRCQO19X/8fxn3w7y2VVTUbGHDKULPTL4ky3vB05euSgG5NpALhEhDPvQ56wvXg==}
@@ -10391,6 +10407,8 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
+
+  re2-wasm@1.0.2: {}
 
   react-docgen-typescript@2.4.0(typescript@7.0.2):
     dependencies:

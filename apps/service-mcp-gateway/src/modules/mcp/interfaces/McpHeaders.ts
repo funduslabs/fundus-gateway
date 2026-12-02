@@ -6,4 +6,10 @@ export interface McpHeaders {
   readonly method?: string;
   /** `Mcp-Name`, decoded; `null` when it was sent but its encoded bytes are not UTF-8. */
   readonly name?: string | null;
+  /**
+   * The `Mcp-Param-*` headers by the name after the prefix, in lower case,
+   * decoded; `null` for one whose encoded bytes are not UTF-8. `tools/call`
+   * compares them with the arguments its pinned input schema annotates.
+   */
+  readonly params: Readonly<Record<string, string | null>>;
 }
