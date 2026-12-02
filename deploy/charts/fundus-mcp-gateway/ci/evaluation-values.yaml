@@ -15,12 +15,20 @@ fundus-platform:
         - operator@example.com
       mail:
         from: Fundus <no-reply@example.com>
+      # The webhook receiver of the first run (ci/first-run-fixtures.yaml),
+      # on plain HTTP at the fixed address of its Service.
+      webhooks:
+        allowHttp: true
+        allowedPrivateAddresses:
+          - 10.96.200.10
     sections:
       products:
         mcp-gateway:
           platform:
             baseUrl: http://fundus.localhost:3000
           upstream:
+            # The stub MCP server of the first run speaks plain HTTP.
+            allowHttp: true
             protectedHosts:
               - kubernetes.default.svc
               - fundus-fundus-platform
@@ -34,6 +42,8 @@ fundus-platform:
               - fundus-fundus-mcp-gateway-platform-replicas
               - fundus-fundus-mcp-gateway-metrics
               - fundus-fundus-mcp-gateway-valkey
+              # The first run's webhook receiver is the platform's, not an MCP server.
+              - first-run-webhook-receiver
   products:
     mcp-gateway:
       secretRef:

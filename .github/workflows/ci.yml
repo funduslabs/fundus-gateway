@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # Release branches run every check too, the first run among them (FUN-107).
+  push:
+    branches: ["release/**"]
   # The release workflow dispatches CI on the version PR it opens.
   workflow_dispatch:
   # The release workflow runs these checks on every push to main before it
@@ -114,6 +117,20 @@ jobs:
         env:
           COMPOSE_FILE: compose.yaml:e2e/compose.yaml
           COMPOSE_PROJECT_NAME: fundus-mcp-gateway-e2e
+      # The scripted first run of README.md on the same image, in a fresh
+      # bundle (the suite above created the one tenant): from the operator's
+      # sign-in to a tool called through the platform proxy and the events
+      # at the tenant's webhook (first-run.sh).
+      - name: First run
+        run: e2e/run.sh --no-build
+        env:
+          E2E_SUITE: first-run
+      - name: First run logs
+        if: failure()
+        run: docker compose logs --no-color
+        env:
+          COMPOSE_FILE: compose.yaml:e2e/compose.yaml
+          COMPOSE_PROJECT_NAME: fundus-mcp-gateway-e2e
       - if: always()
         run: docker compose down -v
         env:
@@ -124,8 +141,9 @@ jobs:
   # service, it lints and renders a valid gateway section with every values
   # file in ci/, its production-like manifests pass the API server, and an
   # evaluation install with fundus-platform on kind, with the image built
-  # from this checkout, passes ci/smoke-test.sh before and after an upgrade
-  # to three replicas.
+  # from this checkout, passes ci/smoke-test.sh, with the scripted first run
+  # (deploy/first-run.sh) inside, before and after an upgrade to three
+  # replicas.
   chart:
     runs-on: ubuntu-latest
     env:
@@ -179,6 +197,12 @@ jobs:
         with:
           cluster_name: fundus
       - run: kind load docker-image fundus-mcp-gateway:ci --name fundus
+      # The stub MCP server and the webhook receiver of the first run.
+      - name: First run fixtures
+        run: |
+          docker build -f deploy/e2e/stub/Dockerfile -t fundus-first-run-fixtures:ci .
+          kind load docker-image fundus-first-run-fixtures:ci --name fundus
+          kubectl apply -f "$CHART/ci/first-run-fixtures.yaml"
       # The cluster pulls the platform image itself, with the read-only
       # token: `kind load` cannot import a multi-platform image pulled into
       # Docker's containerd store.
@@ -196,11 +220,25 @@ jobs:
           helm install fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
             --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
             --set 'fundus-platform.imagePullSecrets[0].name=ghcr' --wait --timeout 8m
-      # The first run of FUN-107, once it exists, runs inside the smoke test.
+      # The first run (deploy/first-run.sh) runs inside the smoke test, with
+      # the fixtures of ci/first-run-fixtures.yaml; the webhook receiver's
+      # deliveries are read through a port-forward of its own.
       - name: Smoke test
         run: |
-          if [ -x deploy/first-run.sh ]; then export FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh"; fi
+          kubectl rollout status deployment/first-run-mcp-stub deployment/first-run-webhook-receiver --timeout 2m
+          kubectl port-forward service/first-run-webhook-receiver 4100:4100 > "$RUNNER_TEMP/receiver-forward.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/receiver-forward.pid"
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:4100/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:4100/health || { cat "$RUNNER_TEMP/receiver-forward.log"; exit 1; }
+          export FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh"
+          export MCP_SERVER_URL=http://first-run-mcp-stub:4000/mcp
+          export WEBHOOK_URL=http://first-run-webhook-receiver:4100/webhook
+          export WEBHOOK_INBOX_URL=http://127.0.0.1:4100/deliveries
+          export FUNDUS_PSQL="kubectl exec -i fundus-fundus-platform-postgresql-0 -- psql -U postgres -d fundus"
           "$CHART/ci/smoke-test.sh" fundus
+          kill "$(cat "$RUNNER_TEMP/receiver-forward.pid")" || true
+      # The second smoke test, after the upgrade, finds the tenant of the
+      # first run and checks the challenge and every replica again.
       # The generated secrets are kept, so new replicas still reach
       # PostgreSQL with the passwords of its roles.
       - name: Upgrade to three replicas

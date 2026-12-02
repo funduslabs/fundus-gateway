@@ -133,13 +133,69 @@ clashes with a network of yours.
 
 ## First run
 
-An operator creates the tenant and invites its owner, and the owner acquires
-the MCP Gateway under `platform.products` (plan `self-hosted`): the steps
-are in the platform's compose README (`deploy/compose/README.md` of
-`fundusstack`, "First run"), with `http://fundus.localhost:3000` as the
-address. The console is then at `http://fundus.localhost:3000/mcp-gateway`,
-and the API at `http://fundus.localhost:3000/api/mcp-gateway/v1/…`. A
-scripted run from installation to the first protected tool call follows.
+From a fresh installation to the first protected tool call. Each step is
+what the console does, and [`first-run.sh`](./first-run.sh) does the same
+steps through the API, in this order; CI runs it on this bundle and on the
+Helm chart (FUN-107). `P` is `http://fundus.localhost:3000/api/platform/v1`,
+`G` is `http://fundus.localhost:3000/api/mcp-gateway/v1`; sign-in codes
+arrive in Mailpit (`http://localhost:8025`).
+
+1. **The operator creates the tenant.** The operator of
+   `fundus.config.yaml` (`operator@example.com`) signs in at
+   `http://fundus.localhost:3000` with the mailed code (`POST P/auth/sign-ins`,
+   `…/verify-email-code`) and enrols an authenticator app at the first
+   sign-in (`…/enroll-mfa`, `…/verify-mfa`). They create the one tenant
+   (`single` mode) with its owner's email (`POST P/tenants`); the owner gets
+   an invitation.
+2. **The owner signs in and acquires the MCP Gateway.** The owner opens the
+   invitation link (`POST P/auth/invitations/accept`) and acquires the MCP
+   Gateway in the organisation settings, plan `self-hosted`
+   (`POST P/organization/licenses`). The built-in `owner` role holds every
+   permission, `mcp_gateway.use` and the console permissions
+   (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers`, …)
+   included; give other people a role with them. To forward the gateway's
+   events, e.g. to a SIEM, subscribe a tenant webhook to `mcp_gateway.*`
+   in the organisation settings (`POST P/webhook/subscriptions`); the
+   platform signs each delivery with the subscription's secret (Standard
+   Webhooks). Its URL must be `https` unless `platform.webhooks.allowHttp` is
+   on, and may name a private address only if
+   `platform.webhooks.allowedPrivateAddresses` lists it.
+3. **The owner sets the gateway up** in the console at
+   `http://fundus.localhost:3000/mcp-gateway`: provisions it
+   (`POST G/gateway`), registers the MCP server (`POST G/servers`; approved
+   on registration, since the owner holds `approve_servers`), bundles one of
+   its tools (`GET G/servers/{id}/tools`) in a virtual server
+   (`POST G/virtual-servers`) and grants that tool to themself
+   (`POST G/permissions`). The client setup of the virtual server
+   (`GET G/catalog/virtual-servers/{id}/client-setup`) shows its MCP URL,
+   `http://fundus.localhost:3000/api/mcp-gateway/mcp/<slug>`.
+4. **An MCP client signs in and calls the tool.** The client gets `401`
+   at the MCP URL, finds the platform as the authorization server through
+   the Protected Resource Metadata, registers itself (RFC 7591) and sends
+   the browser to sign in with PKCE; the owner signs in with the mailed code
+   and approves the access, and the client exchanges the code for a token.
+   It lists the tools and calls the granted one through the platform proxy.
+5. **The call is recorded.** The gateway writes the call's audit record
+   (ADR 0003) and sends `mcp_gateway.tool_called`
+   (`mcp_gateway.tool_denied` for a refused call) to the tenant's webhook.
+
+**Not yet possible: the grant.** Approving a server writes
+`mcp_gateway/server#approved@user:*` (ADR 0009 §5), which
+`fundus-platform` 0.2.1 refuses (no wildcard subjects), so the grant
+answers `404` and the tool is never listed. Until the platform accepts
+them, `first-run.sh` skips the grant and checks that the call is refused,
+recorded `denied` and sent as `mcp_gateway.tool_denied`;
+`FIRST_RUN_CHECK_CALL=true` runs the whole guide.
+
+```bash
+cd deploy
+E2E_SUITE=first-run e2e/run.sh     # a fresh bundle with a stub MCP server and a webhook receiver, then first-run.sh
+```
+
+`first-run.sh` runs once, on a fresh installation (it creates the tenant
+and enrols the operator's authenticator), against any installation: the
+header of the script lists its variables (`MCP_SERVER_URL`, `WEBHOOK_URL`,
+`FUNDUS_PSQL`, …). It needs `curl`, `jq`, `openssl` and `python3`.
 
 ## End-to-end sign-in
 
@@ -159,8 +215,9 @@ e2e/run.sh            # or: e2e/run.sh --no-build, to use an image built before
 
 `e2e/run.sh` starts the bundle from empty volumes as the Compose project
 `fundus-mcp-gateway-e2e` with `e2e/compose.yaml`, which adds a stub
-upstream MCP server and allows it plain HTTP, and runs the Cucumber
-features, which do the first run (operator, tenant, owner, license)
+upstream MCP server and a webhook receiver (at `10.89.252.10`, its
+deliveries at `http://127.0.0.1:4100/deliveries`) and allows both plain
+HTTP, and runs the Cucumber features, which do the first run (operator, tenant, owner, license)
 themselves. It needs `pnpm install` done and the bundle's ports free
 (`FUNDUS_PORT` must stay 3000: the gateway reaches the platform at
 `fundus.localhost:3000` inside the bundle). Clean up with
