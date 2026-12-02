@@ -7,13 +7,18 @@ import { readApplicationContext } from "../../readApplicationContext.ts";
  * after `authenticatedOperation(...)`, whose caller scopes the key to the
  * tenant and principal, and before `operationResponses(...)`, so the stored
  * response is the written one. Records live in Valkey, shared by every
- * replica, for `durations.idempotencyRetention`.
+ * replica, for `durations.idempotencyRetention`. `scopeHeader` (`If-Match`
+ * of a confirmed command) joins the scope, so only a retry with the same
+ * value replays the stored response.
  */
-export function idempotency(): Middleware {
+export function idempotency(input: { readonly scopeHeader?: string } = {}): Middleware {
   return createIdempotencyRouteMiddleware({
     scopeOf: (event) => {
       const caller = readPlatformCaller(event);
-      return `${caller.tenantId}:${caller.principal.id}`;
+      const scope = `${caller.tenantId}:${caller.principal.id}`;
+      return input.scopeHeader === undefined
+        ? scope
+        : `${scope}:${event.req.headers.get(input.scopeHeader) ?? ""}`;
     },
     retentionOf: (event) => readApplicationContext(event).config.durations.idempotencyRetention,
     storeOf: (event) => readApplicationContext(event).idempotencyStore,

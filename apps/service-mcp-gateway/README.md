@@ -122,7 +122,15 @@ products:
       protectedHosts: [] # e.g. SpiceDB; database, Valkey and the platform are always protected
       addressRefresh: 1m # protected hosts are resolved again this often
       nat64Prefixes: [] # network-specific NAT64 /96 prefixes, checked as the IPv4 they carry
+    templates: # catalog templates (ADR 0010)
+      files: [] # JSON files with one template each, next to the shipped ones: the installation's own MCP servers
 ```
+
+Catalog templates ship in `src/modules/templates/data/`; the files of
+`templates.files` add the installation's own. Every template is validated
+at start: the service does not start with an invalid one or with an id
+used twice. The features load the templates of
+`test/support/testTemplates.ts` this way, for the stub MCP server.
 
 Upstream requests never reach link-local addresses with the cloud metadata
 endpoints, loopback or the unspecified addresses, nor the gateway's own

@@ -26,6 +26,15 @@ function isTime(value: unknown): value is string {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
+/** Whether a value is `null`, missing (a gateway before catalog templates) or the template a server was registered from. */
+function isTemplateReference(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  const reference = value as Record<string, unknown> | undefined;
+  return (
+    typeof reference === "object" && typeof reference.id === "string" && typeof reference.version === "number"
+  );
+}
+
 /**
  * The server of a `servers` resource object. Every attribute a caller
  * decides on is checked (owner, status, times); anything else is a
@@ -47,10 +56,11 @@ export function toServer(value: unknown, operation: string): Server {
     !STATUSES.includes(server.status) ||
     !NEXT_STEPS.includes(server.discoveryNextStep) ||
     (server.discoveredAt !== null && !isTime(server.discoveredAt)) ||
+    !isTemplateReference(server.template) ||
     !isTime(server.createdAt) ||
     !isTime(server.updatedAt)
   ) {
     throw jsonApi.malformedAnswer(operation);
   }
-  return server as unknown as Server;
+  return { ...server, template: server.template ?? null } as unknown as Server;
 }

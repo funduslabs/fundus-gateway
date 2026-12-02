@@ -3,17 +3,44 @@ import { credentialModes } from "../serverConstants.ts";
 import { serverFieldSchemas, serverPrefixSchema } from "./serverFieldSchemas.ts";
 import { serverOwnerSchema } from "./serverOwnerSchema.ts";
 
-/** zod twin of `ServersCreateDocument`: the request body of `registerServer`. */
+/** A reference to a catalog template with the values of its URL variables (ADR 0010 §5). */
+const templateReferenceSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  variables: z.record(z.string().regex(/^[a-z][A-Za-z0-9]{0,31}$/u), z.string().max(253)).default({}),
+});
+
+/**
+ * zod twin of `ServersCreateDocument`: the request body of `registerServer`.
+ * Either `url` and `credentialMode`, or a `template` that gives both;
+ * without a template the prefix is required too.
+ */
 export const serversCreateDocumentSchema = z.strictObject({
   data: z.strictObject({
     type: z.literal("servers"),
-    attributes: z.strictObject({
-      name: serverFieldSchemas.name,
-      description: serverFieldSchemas.description.default(""),
-      url: serverFieldSchemas.url,
-      prefix: serverPrefixSchema,
-      owner: serverOwnerSchema,
-      credentialMode: z.enum(credentialModes),
-    }),
+    attributes: z
+      .strictObject({
+        name: serverFieldSchemas.name.optional(),
+        description: serverFieldSchemas.description.optional(),
+        url: serverFieldSchemas.url.optional(),
+        prefix: serverPrefixSchema.optional(),
+        owner: serverOwnerSchema,
+        credentialMode: z.enum(credentialModes).optional(),
+        template: templateReferenceSchema.optional(),
+      })
+      .superRefine((attributes, context) => {
+        const required =
+          attributes.template === undefined ? (["name", "url", "prefix", "credentialMode"] as const) : [];
+        for (const field of required) {
+          if (attributes[field] === undefined) {
+            context.addIssue({ code: "custom", path: [field], message: "Is required without a template." });
+          }
+        }
+        if (attributes.template === undefined) return;
+        for (const field of ["url", "credentialMode"] as const) {
+          if (attributes[field] !== undefined) {
+            context.addIssue({ code: "custom", path: [field], message: "Is given by the template." });
+          }
+        }
+      }),
   }),
 });

@@ -13,7 +13,10 @@ import {
   useMe,
   useServer,
   useServers,
+  useRecommendedPermissions,
   useServerTools,
+  useTemplate,
+  useTemplates,
 } from "./index.ts";
 
 /** Renders the hooks under a fresh query client and a client whose `fetch` is an in-memory gateway. */
@@ -136,8 +139,28 @@ describe("server hooks", () => {
       status: "discovery_pending",
       discoveryNextStep: "connect_account",
       discoveredAt: null,
+      template: { id: "jira-cloud", version: 2 },
       createdAt: "2026-12-02T08:00:00.000Z",
       updatedAt: "2026-12-02T08:00:00.000Z",
+    },
+  };
+
+  /** A `templates` resource object as the gateway answers it. */
+  const TEMPLATE = {
+    type: "templates",
+    id: "jira-cloud",
+    attributes: {
+      version: 2,
+      vendor: "Example Vendor",
+      name: "Jira Cloud",
+      description: { en: "Issues.", de: "Vorgänge." },
+      checkedAt: "2026-12-01",
+      transport: "streamable_http",
+      url: { pattern: "https://jira.example.com/mcp", variables: [] },
+      credentialMode: "none",
+      oauth: null,
+      suggestedPrefix: "jira",
+      recommendedPermissions: [],
     },
   };
 
@@ -151,6 +174,15 @@ describe("server hooks", () => {
         requests.push(url);
         if (url.pathname === "/api/mcp-gateway/v1/servers") {
           return Response.json({ data: [SERVER], links: { next: null, prev: null } });
+        }
+        if (url.pathname.endsWith("/recommended-permissions")) {
+          return Response.json({ data: [], links: {} }, { headers: { etag: '"r1"' } });
+        }
+        if (url.pathname === "/api/mcp-gateway/v1/templates") {
+          return Response.json({ data: [TEMPLATE], links: {} });
+        }
+        if (url.pathname.startsWith("/api/mcp-gateway/v1/templates/")) {
+          return Response.json({ data: TEMPLATE });
         }
         if (url.pathname.endsWith("/tools")) {
           return Response.json({
@@ -208,6 +240,32 @@ describe("server hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toMatchObject({ prefix: "jira", etag: '"v1"' });
+  });
+
+  it("reads the catalog templates and one of them", async () => {
+    const { wrapper, requests } = serversSetup();
+    const list = renderHook(() => useTemplates(), { wrapper });
+    const one = renderHook(() => useTemplate("jira-cloud"), { wrapper });
+
+    await waitFor(() => expect(list.result.current.isSuccess && one.result.current.isSuccess).toBe(true));
+
+    expect(list.result.current.data?.map((template) => template.id)).toEqual(["jira-cloud"]);
+    expect(one.result.current.data?.name).toBe("Jira Cloud");
+    expect(requests.map((url) => url.pathname)).toContain("/api/mcp-gateway/v1/templates/jira-cloud");
+  });
+
+  it("reads the recommended permissions of a server", async () => {
+    const { wrapper, requests } = serversSetup();
+    const { result } = renderHook(() => useRecommendedPermissions("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toEqual({ items: [], etag: '"r1"' });
+    expect(requests[0]?.pathname).toBe(
+      "/api/mcp-gateway/v1/servers/srv_01kbx2b7a0q9m4ngr5y8h3c6zt/recommended-permissions",
+    );
   });
 });
 

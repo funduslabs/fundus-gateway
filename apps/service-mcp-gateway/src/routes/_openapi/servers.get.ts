@@ -35,6 +35,7 @@ defineRouteMeta({
               "status",
               "discoveryNextStep",
               "discoveredAt",
+              "template",
               "createdAt",
               "updatedAt",
             ],
@@ -79,6 +80,14 @@ defineRouteMeta({
                 readOnly: true,
                 description: "When the tools were last discovered.",
               },
+              template: {
+                type: ["object", "null"],
+                readOnly: true,
+                description:
+                  "The catalog template and its version the server was registered from; `null` without one.",
+                required: ["id", "version"],
+                properties: { id: { type: "string" }, version: { type: "integer", minimum: 1 } },
+              },
               createdAt: { $ref: "#/components/schemas/Timestamp", readOnly: true },
               updatedAt: { $ref: "#/components/schemas/Timestamp", readOnly: true },
             },
@@ -115,20 +124,69 @@ defineRouteMeta({
                 properties: {
                   type: { type: "string", const: "servers" },
                   attributes: {
+                    description:
+                      "Either a server given directly (`name`, `url`, `prefix`, `credentialMode`), or one registered from a catalog `template`, which gives `url` and `credentialMode` and the defaults of `name`, `description` (English) and `prefix`.",
+                    oneOf: [
+                      { $ref: "#/components/schemas/ServerRegistrationAttributes" },
+                      { $ref: "#/components/schemas/ServerTemplateRegistrationAttributes" },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+          ServerRegistrationAttributes: {
+            type: "object",
+            description: "A server given directly.",
+            required: ["name", "url", "prefix", "owner", "credentialMode"],
+            additionalProperties: false,
+            properties: {
+              name: { type: "string", minLength: 1, maxLength: 100 },
+              description: { type: "string", maxLength: 1000, description: "Empty when left out." },
+              url: { type: "string", format: "uri", maxLength: 2048 },
+              prefix: { type: "string", pattern: "^[a-z][a-z0-9-]{0,19}$" },
+              owner: { $ref: "#/components/schemas/ServerOwner" },
+              credentialMode: {
+                type: "string",
+                enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
+              },
+            },
+          },
+          ServerTemplateRegistrationAttributes: {
+            type: "object",
+            description:
+              "A server registered from a catalog template (ADR 0010 §5); `url` and `credentialMode` come from the template and are not accepted.",
+            required: ["owner", "template"],
+            additionalProperties: false,
+            properties: {
+              name: {
+                type: "string",
+                minLength: 1,
+                maxLength: 100,
+                description: "The template's name when left out.",
+              },
+              description: {
+                type: "string",
+                maxLength: 1000,
+                description: "The template's English description when left out.",
+              },
+              prefix: {
+                type: "string",
+                pattern: "^[a-z][a-z0-9-]{0,19}$",
+                description: "The template's suggested prefix when left out.",
+              },
+              owner: { $ref: "#/components/schemas/ServerOwner" },
+              template: {
+                type: "object",
+                description: "The template's id and a value for each of its URL variables.",
+                required: ["id"],
+                additionalProperties: false,
+                properties: {
+                  id: { type: "string", maxLength: 64 },
+                  variables: {
                     type: "object",
-                    required: ["name", "url", "prefix", "owner", "credentialMode"],
-                    additionalProperties: false,
-                    properties: {
-                      name: { type: "string", minLength: 1, maxLength: 100 },
-                      description: { type: "string", maxLength: 1000, description: "Empty when left out." },
-                      url: { type: "string", format: "uri", maxLength: 2048 },
-                      prefix: { type: "string", pattern: "^[a-z][a-z0-9-]{0,19}$" },
-                      owner: { $ref: "#/components/schemas/ServerOwner" },
-                      credentialMode: {
-                        type: "string",
-                        enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
-                      },
-                    },
+                    additionalProperties: { type: "string", maxLength: 253 },
+                    description: "The values of the template's URL variables, by name.",
                   },
                 },
               },

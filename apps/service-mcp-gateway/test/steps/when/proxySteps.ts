@@ -38,6 +38,31 @@ When(
 );
 
 When(
+  "{string} calls {word} {string} on {string} with the headers {string} {string} and {string} {string} and:",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    method: string,
+    path: string,
+    product: string,
+    header: string,
+    value: string,
+    otherHeader: string,
+    otherValue: string,
+    body: string,
+  ) {
+    requireProductSlug(this, product);
+    await callThroughProxy(this, {
+      name,
+      method,
+      path,
+      headers: { [header]: value, [otherHeader]: otherValue },
+      body,
+    });
+  },
+);
+
+When(
   "{string} follows the link {string} on {string}",
   async function (this: GatewayWorld, name: string, link: string, product: string) {
     requireProductSlug(this, product);

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { check, integer, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 
@@ -38,6 +38,10 @@ export const serversServer = mcpGatewaySchema.table(
     registeredByType: text("registered_by_type").notNull(),
     /** The registering principal's id. */
     registeredById: text("registered_by_id").notNull(),
+    /** The catalog template the server was registered from (ADR 0010 §5); `null` without one. */
+    templateId: text("template_id"),
+    /** The template's version at registration. */
+    templateVersion: integer("template_version"),
     /** ZedToken of the last relationship write of the server object (ADR G-0011 §7.4.9). */
     zedToken: text("zed_token"),
     /** When the server was registered. */
@@ -61,6 +65,7 @@ export const serversServer = mcpGatewaySchema.table(
       "servers_server_discovery_next_step",
       sql`(status = 'discovery_pending') = (discovery_next_step is not null)`,
     ),
+    check("servers_server_template", sql`(template_id is null) = (template_version is null)`),
     tenantIsolationPolicy(),
   ],
 );

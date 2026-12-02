@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TestConfigInput } from "../interfaces/TestConfigInput.ts";
+import { testTemplates } from "../testTemplates.ts";
 import { clientSecretVariable } from "./clientSecretVariable.ts";
 import { databaseUrlOf } from "./databaseUrlOf.ts";
 import { ownerUrlOf } from "./ownerUrlOf.ts";
@@ -14,9 +15,16 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
  * readiness timeout, an outbox dispatcher that polls every 100 ms, and upstream MCP servers on loopback over `http`
  * (the stub MCP server). The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
- * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. Returns the file's path.
+ * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. The catalog
+ * templates (`templates`, else the test templates) are written as files next to it. Returns the file's path.
  */
 export function writeTestConfig(input: TestConfigInput): string {
+  const name = input.name ?? "fundus.config";
+  const templateFiles = (input.templates ?? testTemplates).map((template, index) => {
+    const file = join(input.directory, `${name}.template-${index + 1}.json`);
+    writeFileSync(file, JSON.stringify(template, null, 2));
+    return file;
+  });
   const config = {
     products: {
       "mcp-gateway": {
@@ -33,10 +41,11 @@ export function writeTestConfig(input: TestConfigInput): string {
         durations: { readinessTimeout: "1s" },
         outbox: { poll: "100ms", retry: "200ms" },
         upstream: { allowHttp: true, allowLoopback: true, ...input.upstream },
+        templates: { files: templateFiles },
       },
     },
   };
-  const file = join(input.directory, `${input.name ?? "fundus.config"}.yaml`);
+  const file = join(input.directory, `${name}.yaml`);
   // JSON is YAML.
   writeFileSync(file, JSON.stringify(config, null, 2));
   return file;

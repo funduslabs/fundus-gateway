@@ -11,6 +11,8 @@ import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import { decideApproval, openApproval } from "../../approvals/index.ts";
 import { requireProvisionedGateway } from "../../gateway/index.ts";
+import type { TemplateRegistration } from "../../templates/index.ts";
+import { resolveTemplateRegistration } from "../../templates/index.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 import { insertServer } from "../repositories/insertServer.ts";
 import { insertTools } from "../repositories/insertTools.ts";
@@ -18,6 +20,7 @@ import { prefixInUse } from "../repositories/prefixInUse.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
 import { serverApprovalPolicy } from "../serverApprovalPolicy.ts";
+import type { credentialModes } from "../serverConstants.ts";
 import { serverPrefixTaken } from "../serverPrefixTaken.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
@@ -26,6 +29,36 @@ import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { discoverTools } from "./discoverTools.ts";
 import { newToolsOf } from "./newToolsOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+
+/** The registration as requested, with what a template gives filled in. */
+function registrationOf(
+  context: RequestContext,
+  requested: z.output<typeof serversCreateDocumentSchema>["data"]["attributes"],
+): {
+  readonly name: string;
+  readonly description: string;
+  readonly url: string;
+  readonly prefix: string;
+  readonly owner: typeof requested.owner;
+  readonly credentialMode: (typeof credentialModes)[number];
+  readonly template: TemplateRegistration["template"] | undefined;
+} {
+  const fromTemplate =
+    requested.template === undefined
+      ? undefined
+      : resolveTemplateRegistration(context.templates, requested.template);
+  // The document schema requires these without a template.
+  const url = fromTemplate?.url ?? requested.url ?? "";
+  return {
+    name: requested.name ?? fromTemplate?.name ?? "",
+    description: requested.description ?? fromTemplate?.description ?? "",
+    url,
+    prefix: requested.prefix ?? fromTemplate?.prefix ?? "",
+    owner: requested.owner,
+    credentialMode: fromTemplate?.credentialMode ?? requested.credentialMode ?? "none",
+    template: fromTemplate?.template,
+  };
+}
 
 /**
  * `registerServer`: registers a remote MCP server and takes a first
@@ -43,14 +76,16 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * holds `mcp_gateway.approve_servers`, the request is approved on
  * registration, the server is `approved` and `mcp_gateway.server_approved`
  * says it was approved by its requester (ADR 0009 §2). After the commit
- * the relationships are applied right away.
+ * the relationships are applied right away. With a catalog template, the
+ * template gives the URL and the credential mode and the defaults of name,
+ * description and prefix (ADR 0010 §5); the rest is the same.
  */
 export async function registerServer(
   context: RequestContext,
   document: z.output<typeof serversCreateDocumentSchema>,
 ): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.manageServers);
-  const { attributes } = document.data;
+  const attributes = registrationOf(context, document.data.attributes);
   const { caller } = context;
   // Checked before the upstream server is called; the insert checks the prefix again.
   await withTenantTransaction(context, async (transaction) => {
@@ -78,6 +113,8 @@ export async function registerServer(
       status: discovery.kind === "discovered" ? "pending_approval" : "discovery_pending",
       discoveryNextStep: discovery.kind === "pending" ? discovery.nextStep : null,
       discoveredAt: discovery.kind === "discovered" ? new Date() : null,
+      templateId: attributes.template?.id ?? null,
+      templateVersion: attributes.template?.version ?? null,
       registeredByType: caller.principal.type,
       registeredById: caller.principal.id,
     });

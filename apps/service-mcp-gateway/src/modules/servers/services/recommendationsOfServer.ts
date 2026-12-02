@@ -1,0 +1,42 @@
+import { recommendedPermissionsOf, type TemplateCatalog } from "../../templates/index.ts";
+import type { RecommendedPermissionResource } from "../interfaces/RecommendedPermissionResource.ts";
+import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ToolRow } from "../interfaces/ToolRow.ts";
+
+/**
+ * The recommended permissions of a server's template, resolved against its
+ * stored tools by upstream name (ADR 0010 §6): the tools found, and the
+ * names the server does not list. None for a server without a template or
+ * whose template is no longer in the catalog. Each id is
+ * `<serverId>.<recommendation>`.
+ */
+export function recommendationsOfServer(
+  catalog: TemplateCatalog,
+  server: ServerRow,
+  tools: readonly ToolRow[],
+): RecommendedPermissionResource[] {
+  if (server.templateId === null) return [];
+  const current = recommendedPermissionsOf(catalog, server.templateId);
+  if (current === undefined) return [];
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+  return current.recommendations.map((recommendation) => {
+    const found = recommendation.tools.flatMap((name) => {
+      const tool = byName.get(name);
+      return tool === undefined ? [] : [{ id: tool.id, name: tool.name, exposedName: tool.exposedName }];
+    });
+    return {
+      type: "recommended-permissions",
+      // Scoped to the server: the same recommendation of two servers resolves to different tools.
+      id: `${server.id}.${recommendation.id}`,
+      attributes: {
+        recommendation: recommendation.id,
+        templateId: server.templateId ?? "",
+        templateVersion: current.version,
+        audience: recommendation.audience,
+        description: recommendation.description,
+        tools: found,
+        missingTools: recommendation.tools.filter((name) => !byName.has(name)),
+      },
+    };
+  });
+}

@@ -1,6 +1,16 @@
 import type { components } from "../openapi/v1.ts";
 
-/** What `servers.register` sends: name, URL, prefix, owner and credential mode, and an optional description. */
-export type ServerRegistration = Readonly<
-  components["schemas"]["ServersCreateDocument"]["data"]["attributes"]
->;
+/**
+ * What `servers.register` sends: either a server given directly (name, URL,
+ * prefix, owner, credential mode and an optional description), or the
+ * owner and a catalog `template` with its URL variables, which gives the
+ * URL and credential mode; the two cannot be mixed.
+ */
+export type ServerRegistration =
+  | Readonly<components["schemas"]["ServerRegistrationAttributes"] & { readonly template?: never }>
+  | Readonly<
+      components["schemas"]["ServerTemplateRegistrationAttributes"] & {
+        readonly url?: never;
+        readonly credentialMode?: never;
+      }
+    >;

@@ -3,7 +3,13 @@ import type { AddressInfo } from "node:net";
 import { FundusError } from "@funduslabs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
-import { bearerToken, createMcpGatewayClient, moduleFetch, type ServerChanges } from "./index.ts";
+import {
+  bearerToken,
+  createMcpGatewayClient,
+  moduleFetch,
+  type ServerChanges,
+  type ServerRegistration,
+} from "./index.ts";
 
 /** A request the stub gateway received. */
 interface StubRequest {
@@ -405,6 +411,7 @@ describe("servers", () => {
       status: "pending_approval",
       discoveryNextStep: null,
       discoveredAt: "2026-12-02T08:00:00.000Z",
+      template: null,
       createdAt: "2026-12-02T08:00:00.000Z",
       updatedAt: "2026-12-02T08:00:00.000Z",
     },
@@ -650,6 +657,341 @@ describe("servers", () => {
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toEqual([]);
+  });
+
+  /** A `recommended-permissions` resource object as the gateway answers it. */
+  const RECOMMENDATION = {
+    type: "recommended-permissions",
+    id: `${SERVER_ID}.read`,
+    attributes: {
+      recommendation: "read",
+      templateId: "jira-cloud",
+      templateVersion: 2,
+      audience: "everyone",
+      description: { en: "Read issues.", de: "Vorgänge lesen." },
+      tools: [{ id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" }],
+      missingTools: ["get_issue"],
+    },
+  };
+
+  it("registers a server from a template with its URL variables", async () => {
+    gateway.answer(SERVERS, () => ({
+      status: 201,
+      body: {
+        data: {
+          ...SERVER_RESOURCE,
+          attributes: { ...SERVER_RESOURCE.attributes, template: { id: "jira-cloud", version: 2 } },
+        },
+      },
+      headers: { etag: '"v1"' },
+    }));
+
+    const server = await serversClient().servers.register({
+      owner: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      template: { id: "jira-cloud", variables: { site: "acme" } },
+    });
+
+    expect(server.template).toEqual({ id: "jira-cloud", version: 2 });
+  });
+
+  it("refuses a server whose template reference is malformed", async () => {
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: { data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, template: "jira" } } },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.get(SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("reads the recommended permissions of a server", async () => {
+    gateway.answer(`${SERVER}/recommended-permissions`, () => ({
+      status: 200,
+      body: { data: [RECOMMENDATION], links: { self: `${SERVER}/recommended-permissions` } },
+      headers: { etag: '"r1"' },
+    }));
+
+    const recommendations = await serversClient().servers.recommendedPermissions(SERVER_ID);
+
+    expect(recommendations).toEqual({
+      items: [{ id: `${SERVER_ID}.read`, ...RECOMMENDATION.attributes }],
+      etag: '"r1"',
+    });
+  });
+
+  it("refuses a recommendation whose audience it does not know", async () => {
+    gateway.answer(`${SERVER}/recommended-permissions`, () => ({
+      status: 200,
+      body: {
+        data: [{ ...RECOMMENDATION, attributes: { ...RECOMMENDATION.attributes, audience: "world" } }],
+        links: {},
+      },
+      headers: { etag: '"r1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.recommendedPermissions(SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses recommendations answered without an ETag", async () => {
+    gateway.answer(`${SERVER}/recommended-permissions`, () => ({
+      status: 200,
+      body: { data: [RECOMMENDATION], links: {} },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.recommendedPermissions(SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it.each([
+    ["an empty description", { description: { en: "", de: "Lesen." } }],
+    [
+      "a tool without its name",
+      { tools: [{ id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", exposedName: "jira__search" }] },
+    ],
+    ["a missing tool that is no name", { missingTools: [42] }],
+  ])("refuses a recommendation with %s", async (_case, change) => {
+    gateway.answer(`${SERVER}/recommended-permissions`, () => ({
+      status: 200,
+      body: {
+        data: [{ ...RECOMMENDATION, attributes: { ...RECOMMENDATION.attributes, ...change } }],
+        links: {},
+      },
+      headers: { etag: '"r1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.recommendedPermissions(SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a recommendation without its description", async () => {
+    gateway.answer(`${SERVER}/recommended-permissions`, () => ({
+      status: 200,
+      body: {
+        data: [{ ...RECOMMENDATION, attributes: { ...RECOMMENDATION.attributes, description: null } }],
+        links: {},
+      },
+      headers: { etag: '"r1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.recommendedPermissions(SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("applies recommended permissions with If-Match and an Idempotency-Key", async () => {
+    let body = "";
+    gateway.answer(`${SERVER}/apply-recommended-permissions`, () => ({ status: 204 }));
+    const client = createMcpGatewayClient({
+      tenantUrl: gateway.url,
+      transport: bearerToken("fpat_secret"),
+      fetch: async (request: Request) => {
+        body = await request.clone().text();
+        return fetch(request);
+      },
+    });
+
+    await client.servers.applyRecommendedPermissions(
+      SERVER_ID,
+      [{ recommendation: "read", grantees: [{ type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zw" }] }],
+      { ifMatch: '"r1"', idempotencyKey: "apply-read" },
+    );
+
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("POST");
+    expect(request?.headers["if-match"]).toBe('"r1"');
+    expect(request?.headers["idempotency-key"]).toBe("apply-read");
+    expect(request?.headers["content-type"]).toBe("application/vnd.api+json");
+    expect(JSON.parse(body)).toEqual({
+      data: {
+        type: "recommended-permission-applications",
+        attributes: {
+          grants: [
+            { recommendation: "read", grantees: [{ type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zw" }] },
+          ],
+        },
+      },
+    });
+  });
+
+  it("reads a server of a gateway before catalog templates as one without a template", async () => {
+    const { template: _template, ...attributes } = SERVER_RESOURCE.attributes;
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: { data: { ...SERVER_RESOURCE, attributes } },
+      headers: { etag: '"v1"' },
+    }));
+
+    const server = await serversClient().servers.get(SERVER_ID);
+
+    expect(server.template).toBeNull();
+  });
+
+  it("does not let a registration mix a template with a URL or credential mode", () => {
+    const owner = { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" } as const;
+    const valid: ServerRegistration[] = [
+      { name: "Jira", url: "https://jira.example.com/mcp", prefix: "jira", owner, credentialMode: "none" },
+      { owner, template: { id: "jira-cloud", variables: { site: "acme" } } },
+    ];
+    // @ts-expect-error A template gives the URL.
+    const mixed: ServerRegistration = {
+      owner,
+      url: "https://jira.example.com/mcp",
+      template: { id: "jira-cloud" },
+    };
+    // @ts-expect-error Without a template, the URL and the rest are required.
+    const ownerOnly: ServerRegistration = { owner };
+
+    expect([...valid, mixed, ownerOnly]).toHaveLength(4);
+  });
+
+  it("fails with the gateway's error when the server has no template", async () => {
+    gateway.answer(`${SERVER}/apply-recommended-permissions`, () => ({
+      status: 409,
+      body: { errors: [{ status: "409", code: "server_without_template", title: "Conflict" }] },
+    }));
+
+    const error = await rejectionOf(
+      serversClient().servers.applyRecommendedPermissions(
+        SERVER_ID,
+        [{ recommendation: "read", grantees: [{ type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" }] }],
+        { ifMatch: '"v1"' },
+      ),
+    );
+
+    expect(error.code).toBe("server_without_template");
+    expect(error.status).toBe(409);
+  });
+});
+
+describe("templates", () => {
+  const TEMPLATES = "/api/mcp-gateway/v1/templates";
+
+  /** A `templates` resource object as the gateway answers it. */
+  const TEMPLATE = {
+    type: "templates",
+    id: "jira-cloud",
+    attributes: {
+      version: 2,
+      vendor: "Example Vendor",
+      name: "Jira Cloud",
+      description: { en: "Issues.", de: "Vorgänge." },
+      checkedAt: "2026-12-01",
+      transport: "streamable_http",
+      url: {
+        pattern: "https://{site}.example.com/mcp",
+        variables: [
+          { name: "site", label: { en: "Site", de: "Site" }, pattern: "[a-z0-9-]+", example: "acme" },
+        ],
+      },
+      credentialMode: "oauth_per_person",
+      oauth: {
+        authorizationServer: { discovery: "protected_resource_metadata" },
+        clientRegistration: "dynamic",
+        scopes: ["read"],
+      },
+      suggestedPrefix: "jira",
+      recommendedPermissions: [],
+    },
+  };
+
+  it("lists the catalog", async () => {
+    gateway.answer(TEMPLATES, () => ({
+      status: 200,
+      body: { data: [TEMPLATE], links: { self: TEMPLATES } },
+    }));
+
+    const templates = await serversClient().templates.list();
+
+    expect(templates).toEqual([{ id: "jira-cloud", ...TEMPLATE.attributes }]);
+  });
+
+  it("reads one template", async () => {
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({ status: 200, body: { data: TEMPLATE } }));
+
+    const template = await serversClient().templates.get("jira-cloud");
+
+    expect(template.url.pattern).toBe("https://{site}.example.com/mcp");
+  });
+
+  it("refuses a template without its URL", async () => {
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
+      status: 200,
+      body: { data: { ...TEMPLATE, attributes: { ...TEMPLATE.attributes, url: null } } },
+    }));
+
+    const error = await rejectionOf(serversClient().templates.get("jira-cloud"));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a template whose URL variable has no label", async () => {
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...TEMPLATE,
+          attributes: {
+            ...TEMPLATE.attributes,
+            url: { pattern: TEMPLATE.attributes.url.pattern, variables: [null] },
+          },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().templates.get("jira-cloud"));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it.each([
+    [
+      "a URL variable without its example",
+      {
+        url: {
+          pattern: "https://{site}.example.com/mcp",
+          variables: [{ name: "site", label: { en: "Site", de: "Site" }, pattern: "[a-z]+" }],
+        },
+      },
+    ],
+    [
+      "a recommendation of an unknown audience",
+      {
+        recommendedPermissions: [
+          { id: "read", audience: "world", tools: ["search"], description: { en: "R.", de: "L." } },
+        ],
+      },
+    ],
+    [
+      "a recommendation whose tools are no names",
+      {
+        recommendedPermissions: [
+          { id: "read", audience: "everyone", tools: [1], description: { en: "R.", de: "L." } },
+        ],
+      },
+    ],
+  ])("refuses a template with %s", async (_case, change) => {
+    gateway.answer(`${TEMPLATES}/jira-cloud`, () => ({
+      status: 200,
+      body: { data: { ...TEMPLATE, attributes: { ...TEMPLATE.attributes, ...change } } },
+    }));
+
+    const error = await rejectionOf(serversClient().templates.get("jira-cloud"));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a list that is no array", async () => {
+    gateway.answer(TEMPLATES, () => ({ status: 200, body: { data: TEMPLATE, links: {} } }));
+
+    const error = await rejectionOf(serversClient().templates.list());
+
+    expect(error.code).toBe("internal");
   });
 });
 

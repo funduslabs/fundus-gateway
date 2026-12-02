@@ -1,7 +1,7 @@
 import { type StubMcpServerInput, startStubMcpServer } from "@funduslabs/mcp-gateway-upstream/testing";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 
-/** Starts a stub MCP server for the scenario and remembers its URL as `{<name>}`. */
+/** Starts a stub MCP server for the scenario and remembers its URL as `{<name>}` and its port as `{<name>Port}`. */
 export async function startMcpServer(
   world: GatewayWorld,
   name: string,
@@ -11,4 +11,5 @@ export async function startMcpServer(
   const server = await startStubMcpServer(input);
   world.mcpServers.set(name, server);
   world.values.set(name, server.url);
+  world.values.set(`${name}Port`, new URL(server.url).port);
 }

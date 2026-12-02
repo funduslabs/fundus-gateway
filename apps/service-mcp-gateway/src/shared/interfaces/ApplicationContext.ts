@@ -10,6 +10,7 @@ import type {
 import type { Valkey } from "iovalkey";
 import type { OutboxDispatcher } from "@funduslabs/events-server";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
+import type { TemplateCatalog } from "../../modules/templates/index.ts";
 import type { GatewayDatabase } from "../database/interfaces/GatewayDatabase.ts";
 import type { ZedTokenStores } from "../outbox/interfaces/ZedTokenStores.ts";
 import type { StartState } from "../startup/interfaces/StartState.ts";
@@ -45,4 +46,6 @@ export interface ApplicationContext
   readonly upstream: UpstreamClient;
   /** The address guard of upstream connections, with the gateway's own infrastructure resolved. */
   readonly upstreamGuard: ProtectedAddressGuard;
+  /** The catalog templates, shipped and configured, validated at start (ADR 0010). */
+  readonly templates: TemplateCatalog;
 }
