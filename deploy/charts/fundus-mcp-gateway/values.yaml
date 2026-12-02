@@ -78,6 +78,10 @@ serviceAccount:
 
 # E.g. the annotations of a Vault Agent injector.
 podAnnotations: {}
+# With fundus-platform off here (a bundle that has it once): a checksum of
+# the installation's fundus.config.yaml, which the bundle passes so that a
+# changed configuration rolls the gateway's replicas.
+configChecksum: ""
 podLabels: {}
 
 podSecurityContext:
@@ -212,4 +216,5 @@ fundus-platform:
               - fundus-fundus-platform-metrics
               - fundus-fundus-mcp-gateway
               - fundus-fundus-mcp-gateway-replicas
+              - fundus-fundus-mcp-gateway-platform-replicas
               - fundus-fundus-mcp-gateway-metrics

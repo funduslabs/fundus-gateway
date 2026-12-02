@@ -83,4 +83,5 @@ fundus-platform:
               - fundus-fundus-platform-metrics
               - fundus-fundus-mcp-gateway
               - fundus-fundus-mcp-gateway-replicas
+              - fundus-fundus-mcp-gateway-platform-replicas
               - fundus-fundus-mcp-gateway-metrics

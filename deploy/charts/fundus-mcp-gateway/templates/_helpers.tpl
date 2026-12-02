@@ -145,10 +145,13 @@ app.kubernetes.io/component: platform
 {{- end }}
 {{- end }}
 
-{{/* Whether the gateway's database is the platform's bundled PostgreSQL. */}}
+{{/*
+Whether the gateway's database is the platform's bundled PostgreSQL, with
+the platform's generated Secret (its superuser creates the gateway's roles).
+*/}}
 {{- define "fundus-mcp-gateway.bundledDatabase" -}}
 {{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
-{{- if and .Values.secrets.generate (dig "enabled" false $platform) (dig "postgresql" "enabled" false $platform) }}true{{- end }}
+{{- if and .Values.secrets.generate (dig "enabled" false $platform) (dig "postgresql" "enabled" false $platform) (dig "secrets" "generate" false $platform) }}true{{- end }}
 {{- end }}
 
 {{/*
@@ -158,6 +161,23 @@ Fails unless `.value` is a secret reference, `${env:NAME}` or
 {{- define "fundus-mcp-gateway.assertReference" -}}
 {{- if not (regexMatch "^\\$\\{(env:[A-Za-z_][A-Za-z0-9_]*|file:/[^}]+)\\}$" (toString .value)) }}
 {{- fail (printf "%s must be a reference such as ${env:NAME} or ${file:/path}, never the secret itself (README: Secrets)" .path) }}
+{{- end }}
+{{- end }}
+
+{{/*
+Names of the variables `${env:NAME}` the gateway's section references, or
+null when this chart cannot see the section (fundus-platform off here).
+*/}}
+{{- define "fundus-mcp-gateway.referencedEnv" -}}
+{{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
+{{- if dig "enabled" false $platform }}
+{{- $names := list }}
+{{- range regexFindAll "\\$\\{env:[A-Za-z_][A-Za-z0-9_]*\\}" (toYaml (dig "config" "sections" "products" "mcp-gateway" dict $platform)) -1 | uniq }}
+{{- $names = append $names (trimSuffix "}" (trimPrefix "${env:" .)) }}
+{{- end }}
+{{- toJson $names }}
+{{- else }}
+{{- toJson nil }}
 {{- end }}
 {{- end }}
 
@@ -193,15 +213,17 @@ the ones it reads.
   "database.ownerUrl" (dig "database" "ownerUrl" "" $section)
   "valkey.url" (dig "valkey" "url" "" $section)
 }}
+{{- range $header, $value := dig "telemetry" "otlp" "headers" dict $section }}
+{{- $_ := set $secrets (printf "telemetry.otlp.headers.%s" $header) $value }}
+{{- end }}
 {{- range $path := keys $secrets | sortAlpha }}
 {{- include "fundus-mcp-gateway.assertReference" (dict "path" (printf "fundus-platform.config.sections.products.mcp-gateway.%s" $path) "value" (get $secrets $path)) }}
 {{- end }}
 {{- if not .Values.extraEnvFrom }}
 {{- $names := include "fundus-mcp-gateway.envNames" . | fromJsonArray }}
-{{- range $reference := regexFindAll "\\$\\{env:[A-Za-z_][A-Za-z0-9_]*\\}" (toYaml $section) -1 | uniq }}
-{{- $name := trimSuffix "}" (trimPrefix "${env:" $reference) }}
+{{- range $name := include "fundus-mcp-gateway.referencedEnv" . | fromJsonArray }}
 {{- if not (has $name $names) }}
-{{- fail (printf "products.mcp-gateway references %s, which the gateway's Deployment does not set; add it to extraEnv" $reference) }}
+{{- fail (printf "products.mcp-gateway references ${env:%s}, which the gateway's Deployment does not set; add it to extraEnv" $name) }}
 {{- end }}
 {{- end }}
 {{- end }}
@@ -209,8 +231,12 @@ the ones it reads.
 {{- if ne (dig "platform" "tenancy" "single" $section) $mode }}
 {{- fail (printf "products.mcp-gateway.platform.tenancy must be %s, the platform's tenancy.mode" $mode) }}
 {{- end }}
-{{- if and (eq $mode "single") (ne (dig "platform" "baseUrl" "" $section) (dig "config" "platform" "baseUrl" "" $platform)) }}
+{{- $baseUrl := dig "platform" "baseUrl" "" $section }}
+{{- if and (eq $mode "single") (ne $baseUrl (dig "config" "platform" "baseUrl" "" $platform)) }}
 {{- fail "products.mcp-gateway.platform.baseUrl must be the platform's baseUrl (fundus-platform.config.platform.baseUrl)" }}
+{{- end }}
+{{- if and (eq $mode "multi") (ne (urlParse $baseUrl).hostname (dig "config" "platform" "baseDomain" "" $platform)) }}
+{{- fail "products.mcp-gateway.platform.baseUrl must be on the platform's baseDomain (fundus-platform.config.platform.baseDomain), the issuer of product JWTs" }}
 {{- end }}
 {{- if .Values.metrics.enabled }}
 {{- $prometheus := dig "telemetry" "prometheus" dict $section }}
@@ -221,38 +247,51 @@ the ones it reads.
 {{- /* The checks below depend on the release name, which `helm lint` does not have. */}}
 {{- if or .Release.IsInstall .Release.IsUpgrade }}
 {{- $protected := dig "upstream" "protectedHosts" list $section }}
-{{- $required := list (include "fundus-mcp-gateway.fullname" .) (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "replicas")) (include "fundus-mcp-gateway.platformName" (dict "root" .)) }}
-{{- if .Values.metrics.enabled }}
-{{- $required = append $required (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "metrics")) }}
-{{- end }}
-{{- if dig "metrics" "enabled" true $platform }}
-{{- $required = append $required (include "fundus-mcp-gateway.platformName" (dict "root" . "suffix" "metrics")) }}
-{{- end }}
-{{- if .Values.valkey.enabled }}
-{{- $required = append $required (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "valkey")) }}
-{{- end }}
+{{- /* Every Service of the release, rendered (required) or not (must not be listed: the gateway's address guard waits until every protected host resolves). */}}
+{{- $services := dict
+  (include "fundus-mcp-gateway.fullname" .) true
+  (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "replicas")) true
+  (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "platform-replicas")) true
+  (include "fundus-mcp-gateway.platformName" (dict "root" .)) true
+  (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "metrics")) .Values.metrics.enabled
+  (include "fundus-mcp-gateway.platformName" (dict "root" . "suffix" "metrics")) (dig "metrics" "enabled" true $platform)
+  (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "valkey")) .Values.valkey.enabled
+}}
 {{- range $service := list "postgresql" "spicedb" "valkey" "mailpit" }}
-{{- if dig $service "enabled" false $platform }}
-{{- $required = append $required (include "fundus-mcp-gateway.platformName" (dict "root" $ "suffix" $service "max" (ternary 52 63 (eq $service "postgresql")))) }}
-{{- end }}
+{{- $_ := set $services (include "fundus-mcp-gateway.platformName" (dict "root" $ "suffix" $service "max" (ternary 52 63 (eq $service "postgresql")))) (dig $service "enabled" false $platform) }}
 {{- end }}
 {{- $missing := list }}
-{{- range $required }}
-{{- if not (has . $protected) }}
-{{- $missing = append $missing . }}
+{{- $stale := list }}
+{{- range $name := keys $services | sortAlpha }}
+{{- if and (get $services $name) (not (has $name $protected)) }}
+{{- $missing = append $missing $name }}
+{{- else if and (not (get $services $name)) (has $name $protected) }}
+{{- $stale = append $stale $name }}
+{{- end }}
+{{- end }}
+{{- /* An external SpiceDB. */}}
+{{- with dig "config" "platform" "spiceDb" "url" "" $platform }}
+{{- if not (has (urlParse .).hostname $protected) }}
+{{- $missing = append $missing (urlParse .).hostname }}
 {{- end }}
 {{- end }}
 {{- if $missing }}
 {{- fail (printf "products.mcp-gateway.upstream.protectedHosts must name the installation's own services, so upstream requests never reach them; missing: %s" (join ", " $missing)) }}
 {{- end }}
+{{- if $stale }}
+{{- fail (printf "products.mcp-gateway.upstream.protectedHosts names Services this release does not have, which never resolve and keep the gateway from calling upstream servers: %s" (join ", " $stale)) }}
+{{- end }}
 {{- $product := dig "products" "mcp-gateway" dict $platform }}
 {{- if not $product }}
 {{- fail "fundus-platform.products.mcp-gateway is required: the registration of the gateway with the platform (README: Install)" }}
 {{- end }}
-{{- $origin := urlParse (required "fundus-platform.products.mcp-gateway.origin is required" $product.origin) }}
-{{- $port := ternary (regexReplaceAll "^.*:" $origin.host "") (ternary "443" "80" (eq $origin.scheme "https")) (contains ":" $origin.host) }}
-{{- if or (ne (first (splitList "." $origin.hostname)) (include "fundus-mcp-gateway.fullname" .)) (ne $port (toString .Values.service.port)) }}
-{{- fail (printf "fundus-platform.products.mcp-gateway.origin must be this chart's Service, http://%s:%v (values are not templated: set it for your release name)" (include "fundus-mcp-gateway.fullname" .) .Values.service.port) }}
+{{- $fullname := include "fundus-mcp-gateway.fullname" . }}
+{{- $origins := list }}
+{{- range $host := list $fullname (printf "%s.%s" $fullname $.Release.Namespace) (printf "%s.%s.svc" $fullname $.Release.Namespace) (printf "%s.%s.svc.cluster.local" $fullname $.Release.Namespace) }}
+{{- $origins = append $origins (printf "http://%s:%v" $host $.Values.service.port) }}
+{{- end }}
+{{- if not (has (toString $product.origin) $origins) }}
+{{- fail (printf "fundus-platform.products.mcp-gateway.origin must be this chart's Service, one of %s (values are not templated: set it for your release name)" (join ", " $origins)) }}
 {{- end }}
 {{- if .Values.secrets.generate }}
 {{- $ref := $product.secretRef | default dict }}
@@ -296,4 +335,44 @@ alter role mcp_gateway_app with login nosuperuser nocreatedb nocreaterole nobypa
 grant connect on database fundus to mcp_gateway_owner, mcp_gateway_app;
 grant create on database fundus to mcp_gateway_owner;
 SQL
+{{- end }}
+
+{{/*
+The pod template of the database Job, dedented; `.root` is the chart
+context. The Job is named after its hash (database-job.yaml).
+*/}}
+{{- define "fundus-mcp-gateway.databaseJobTemplate" -}}
+metadata:
+  labels:
+    # Admitted by the bundled PostgreSQL (fundus-platform's
+    # postgresql.clientPodLabels selects name and instance).
+    {{- include "fundus-mcp-gateway.componentSelectorLabels" .ctx | nindent 4 }}
+spec:
+  restartPolicy: OnFailure
+  automountServiceAccountToken: false
+  securityContext:
+    {{- toYaml .root.Values.podSecurityContext | nindent 4 }}
+  containers:
+    - name: roles
+      image: {{ .image }}
+      imagePullPolicy: IfNotPresent
+      command: ["sh", "-c", {{ .script | quote }}]
+      env:
+        - name: PGHOST
+          value: {{ .postgres | quote }}
+        - name: PGDATABASE
+          value: fundus
+        - name: PGUSER
+          value: postgres
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef: { name: {{ .platformSecret | quote }}, key: postgres-password }
+        - name: OWNER_PASSWORD
+          valueFrom:
+            secretKeyRef: { name: {{ .secret | quote }}, key: database-owner-password }
+        - name: APP_PASSWORD
+          valueFrom:
+            secretKeyRef: { name: {{ .secret | quote }}, key: database-app-password }
+      securityContext:
+        {{- toYaml .root.Values.securityContext | nindent 8 }}
 {{- end }}

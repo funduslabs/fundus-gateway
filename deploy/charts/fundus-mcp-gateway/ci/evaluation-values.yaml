@@ -31,6 +31,7 @@ fundus-platform:
               - fundus-fundus-platform-mailpit
               - fundus-fundus-mcp-gateway
               - fundus-fundus-mcp-gateway-replicas
+              - fundus-fundus-mcp-gateway-platform-replicas
               - fundus-fundus-mcp-gateway-metrics
               - fundus-fundus-mcp-gateway-valkey
   products:

@@ -260,6 +260,9 @@
           "type": "boolean"
         }
       }
+    },
+    "configChecksum": {
+      "type": "string"
     }
   }
 }

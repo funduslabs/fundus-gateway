@@ -12,6 +12,7 @@ ADR 0019 in `fundusstack`). Decisions:
 | Deployment `<release>-fundus-mcp-gateway` | service-mcp-gateway, 2 replicas on different nodes, probes on `/health/live` and `/health/ready` |
 | Service `<release>-fundus-mcp-gateway`    | port `http` (3000), the product's origin; ClusterIP, reached by the platform only                |
 | Service `…-replicas`                      | headless: every replica's address, protected from upstream requests                              |
+| Service `…-platform-replicas`             | headless: every platform replica's address, protected the same way                               |
 | Service `…-metrics`                       | ClusterIP, port `metrics` (9464)                                                                 |
 | NetworkPolicy                             | the platform's pods only on `http`; `networkPolicy.metricsFrom` only on `metrics`                |
 | PodDisruptionBudget                       | one replica unavailable at a time                                                                |
@@ -125,6 +126,16 @@ fundus-platform:
         mcp-gateway:
           platform:
             baseUrl: https://fundus.example.com
+          upstream:
+            protectedHosts: # every Service of the release, and SpiceDB
+              - kubernetes.default.svc
+              - spicedb.authz.svc
+              - fundus-fundus-platform
+              - fundus-fundus-platform-metrics
+              - fundus-fundus-mcp-gateway
+              - fundus-fundus-mcp-gateway-replicas
+              - fundus-fundus-mcp-gateway-platform-replicas
+              - fundus-fundus-mcp-gateway-metrics
 ```
 
 ```bash
@@ -136,7 +147,10 @@ chart of several products depends on `fundus-platform` and on this chart
 with `fundus-platform.enabled: false`, and registers the gateway under its
 own `fundus-platform.products` and `config.sections.products` as below. This
 chart then mounts `<release>-fundus-config` and cannot check the gateway's
-section; `secrets.generate` needs this chart's `fundus-platform`.
+section, sets every variable of its Secret, and rolls its replicas on a
+changed configuration only through `configChecksum`, which the bundle sets
+(e.g. to a checksum of its platform values); `secrets.generate` needs this
+chart's `fundus-platform`.
 
 ## First run
 
@@ -174,8 +188,11 @@ Deployment sets (or `extraEnv` adds), `platform.tenancy` and (in `single`
 mode) `platform.baseUrl` are the platform's, `telemetry.prometheus` is
 `{ host: 0.0.0.0, port: <metrics.port> }`, the `origin` and `secretRef` of
 the registration fit this release, and `upstream.protectedHosts` names
-every Service of the installation. A changed configuration rolls the
-replicas of both charts.
+every Service of the release (and an external SpiceDB) but no Service the
+release does not have: the gateway refuses upstream calls until every
+protected host resolves. The Deployment sets only the Secret's variables
+the section references, so a secret taken from a file needs no key in the
+Secret. A changed configuration rolls the replicas of both charts.
 
 | Key of the gateway's section                                  | Default                                                                    | What it is                                                                                      |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |

@@ -35,7 +35,7 @@ mailpit="http://localhost:$mailpit_port"
 # The platform answers on its base host only: requests to $base go to the
 # port-forward.
 connect_to="fundus.localhost:3000:127.0.0.1:$platform_port"
-fcurl() { curl --connect-to "$connect_to" "$@"; }
+fcurl() { curl --max-time 30 --connect-to "$connect_to" "$@"; }
 k() { kubectl --namespace "$namespace" "$@"; }
 
 # Polls a command once a second until it succeeds or the seconds run out.
@@ -87,9 +87,10 @@ for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.i
 done
 
 tmp=$(mktemp -d)
-k port-forward "service/$platform" "$platform_port:3000" > "$tmp/forward.log" 2>&1 &
+# kubectl itself in the background, so that the trap stops it.
+kubectl --namespace "$namespace" port-forward "service/$platform" "$platform_port:3000" > "$tmp/forward.log" 2>&1 &
 forwards=$!
-k port-forward "deployment/$platform-mailpit" "$mailpit_port:8025" >> "$tmp/forward.log" 2>&1 &
+kubectl --namespace "$namespace" port-forward "deployment/$platform-mailpit" "$mailpit_port:8025" >> "$tmp/forward.log" 2>&1 &
 forwards="$forwards $!"
 # shellcheck disable=SC2086
 trap 'kill $forwards 2> /dev/null || true; rm -r "$tmp"' EXIT
@@ -99,14 +100,31 @@ retry 60 fcurl -sf "$base/health/ready" || {
   cat "$tmp/forward.log" >&2
   exit 1
 }
-
-# Only the platform's pods reach the gateway: any other pod times out where
-# the network plugin enforces NetworkPolicy (kind's does).
-if k run "$release-smoke-probe" --rm -i --quiet --restart=Never --image=busybox:1.37.0 \
-  -- wget -q -T 5 -O /dev/null "http://$gateway:3000/health/live" > /dev/null 2>&1; then
-  echo "A pod that is not the platform reached the gateway." >&2
+retry 30 curl -sf --max-time 10 "$mailpit/livez" || {
+  echo "Mailpit is not reachable at $mailpit." >&2
+  cat "$tmp/forward.log" >&2
   exit 1
-fi
+}
+
+# Only the platform's pods reach the gateway: a probe pod that reaches the
+# platform (so its network and DNS work) times out on the gateway where the
+# network plugin enforces NetworkPolicy (kind's does). Exit 3: the platform
+# was not reached; 4: the gateway was.
+probe="$release-smoke-probe"
+k delete pod "$probe" --ignore-not-found > /dev/null
+k run "$probe" --restart=Never --image=busybox:1.37.0 --command -- sh -c "
+  wget -q -T 10 -O /dev/null http://$platform:3000/health/live || exit 3
+  if wget -q -T 5 -O /dev/null http://$gateway:3000/health/live; then exit 4; fi" > /dev/null
+probe_done() { k get pod "$probe" -o jsonpath='{.status.phase}' | grep -qE '^(Succeeded|Failed)$'; }
+retry 120 probe_done || { echo "The probe pod did not finish." >&2; k describe pod "$probe" >&2; exit 1; }
+outcome=$(k get pod "$probe" -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}')
+k delete pod "$probe" --wait=false > /dev/null
+case "$outcome" in
+  0) ;;
+  3) echo "The probe pod did not reach the platform; the NetworkPolicy check proves nothing." >&2 && exit 1 ;;
+  4) echo "A pod that is not the platform reached the gateway." >&2 && exit 1 ;;
+  *) echo "The probe pod failed ($outcome)." >&2 && exit 1 ;;
+esac
 echo "Only the platform reaches the gateway."
 
 # Without a token, through the platform: 401 with the challenge that leads
@@ -141,17 +159,16 @@ elif [ "$(mcp_status)" = 404 ]; then
     esac
   }
   codes() {
-    curl -sf "$mailpit/api/v1/search?query=to:$operator%20subject:%22Your%20sign-in%20code%22" | jq -r .messages_count
+    curl -sf --max-time 10 "$mailpit/api/v1/search?query=to:$operator%20subject:%22Your%20sign-in%20code%22" | jq -r .messages_count
   }
-  retry 30 curl -sf "$mailpit/livez" || { echo "Mailpit is not reachable." >&2; exit 1; }
   before=$(codes)
   sign_in=$(operator_post auth/sign-ins \
     "{\"data\":{\"type\":\"sign-ins\",\"attributes\":{\"email\":\"$operator\",\"principalType\":\"operator\"}}}" |
     jq -er .data.id)
   has_new_code() { [ "$(codes)" -gt "$before" ]; }
   retry 30 has_new_code || { echo "No sign-in code arrived in Mailpit." >&2; exit 1; }
-  message=$(curl -sf "$mailpit/api/v1/search?query=to:$operator%20subject:%22Your%20sign-in%20code%22&limit=1" | jq -er '.messages[0].ID')
-  code=$(curl -sf "$mailpit/api/v1/message/$message" | jq -r .Text | grep -oE '[0-9]{6}' | head -1)
+  message=$(curl -sf --max-time 10 "$mailpit/api/v1/search?query=to:$operator%20subject:%22Your%20sign-in%20code%22&limit=1" | jq -er '.messages[0].ID')
+  code=$(curl -sf --max-time 10 "$mailpit/api/v1/message/$message" | jq -r .Text | grep -oE '[0-9]{6}' | head -1)
   operator_post "auth/sign-ins/$sign_in/verify-email-code" \
     "{\"data\":{\"type\":\"sign-in-codes\",\"attributes\":{\"code\":\"$code\"}}}" > /dev/null
   # Operators enrol an authenticator app at their first sign-in; its codes

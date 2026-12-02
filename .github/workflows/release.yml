@@ -180,6 +180,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      # Runs scripts/syncChartVersion.ts.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - name: Find the version to publish
         id: version
         env:
@@ -190,10 +194,8 @@ jobs:
             echo "service-mcp-gateway has no version yet."
             exit 0
           fi
-          if ! grep -qx "version: $version" "$CHART/Chart.yaml"; then
-            echo "$CHART/Chart.yaml is not at $version (scripts/syncChartVersion.ts)." >&2
-            exit 1
-          fi
+          # version and appVersion (scripts/syncChartVersion.ts).
+          node scripts/syncChartVersion.ts --check
           echo "version=$version" >> "$GITHUB_OUTPUT"
           # Like the image: 200 is published, 404 with MANIFEST_UNKNOWN or
           # NAME_UNKNOWN is absent, anything else stops the job, so a

@@ -11,6 +11,9 @@ const GATEWAY = "apps/service-mcp-gateway/package.json";
 
 const { version } = JSON.parse(readFileSync(GATEWAY, "utf8")) as { readonly version: string };
 const chart = readFileSync(CHART, "utf8");
+for (const field of [/^version: /mu, /^appVersion: /mu]) {
+  if (!field.test(chart)) throw new Error(`${CHART} has no ${field.source.slice(1, -2)} field.`);
+}
 const synced = chart
   .replace(/^version: .*$/mu, `version: ${version}`)
   .replace(/^appVersion: .*$/mu, `appVersion: "${version}"`);

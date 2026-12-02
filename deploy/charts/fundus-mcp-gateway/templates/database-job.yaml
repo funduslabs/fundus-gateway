@@ -1,57 +1,25 @@
 {{- if include "fundus-mcp-gateway.bundledDatabase" . }}
-{{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
 {{- $secret := include "fundus-mcp-gateway.secretName" . }}
 {{- $postgres := include "fundus-mcp-gateway.platformName" (dict "root" . "suffix" "postgresql" "max" 52) }}
 {{- $platformSecret := include "fundus-mcp-gateway.platformName" (dict "root" . "suffix" "secrets") }}
 {{- $ctx := dict "root" . "component" "database" }}
 {{- $script := include "fundus-mcp-gateway.databaseScript" . }}
 {{- $image := printf "%s:%s" .Values.databaseInit.image.repository .Values.databaseInit.image.tag }}
+{{- $template := include "fundus-mcp-gateway.databaseJobTemplate" (dict "root" . "script" $script "image" $image "secret" $secret "postgres" $postgres "platformSecret" $platformSecret "ctx" $ctx) }}
 # Evaluation only: creates the gateway's two roles in the database `fundus`
 # of the platform's bundled PostgreSQL, as deploy/postgres/init/
 # 20-mcp-gateway.sh does for the compose bundle (ADR G-0011 §2.5, ADR
 # 0006), and sets their passwords from the gateway's Secret. Named after
-# its script and image, so a changed Job replaces the old one instead of
+# its pod template, so a changed Job replaces the old one instead of
 # failing on its immutable template.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" (printf "database-%s" (print $script $image | sha256sum | trunc 8))) }}
+  name: {{ include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" (printf "database-%s" ($template | sha256sum | trunc 8))) }}
   labels:
     {{- include "fundus-mcp-gateway.componentLabels" $ctx | nindent 4 }}
 spec:
   backoffLimit: 30
   template:
-    metadata:
-      labels:
-        # Admitted by the bundled PostgreSQL (fundus-platform's
-        # postgresql.clientPodLabels selects name and instance).
-        {{- include "fundus-mcp-gateway.componentSelectorLabels" $ctx | nindent 8 }}
-    spec:
-      restartPolicy: OnFailure
-      automountServiceAccountToken: false
-      securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      containers:
-        - name: roles
-          image: {{ $image }}
-          imagePullPolicy: IfNotPresent
-          command: ["sh", "-c", {{ $script | quote }}]
-          env:
-            - name: PGHOST
-              value: {{ $postgres | quote }}
-            - name: PGDATABASE
-              value: fundus
-            - name: PGUSER
-              value: postgres
-            - name: PGPASSWORD
-              valueFrom:
-                secretKeyRef: { name: {{ $platformSecret | quote }}, key: postgres-password }
-            - name: OWNER_PASSWORD
-              valueFrom:
-                secretKeyRef: { name: {{ $secret | quote }}, key: database-owner-password }
-            - name: APP_PASSWORD
-              valueFrom:
-                secretKeyRef: { name: {{ $secret | quote }}, key: database-app-password }
-          securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
+    {{- $template | nindent 4 }}
 {{- end }}
