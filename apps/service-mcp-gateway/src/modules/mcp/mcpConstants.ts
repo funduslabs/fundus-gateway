@@ -9,6 +9,8 @@ export const metaKeys = {
   clientCapabilities: "io.modelcontextprotocol/clientCapabilities",
   clientInfo: "io.modelcontextprotocol/clientInfo",
   serverInfo: "io.modelcontextprotocol/serverInfo",
+  /** The gateway's own key: the servers whose items a list left out because their definitions could not be checked (ADR 0016). */
+  unavailableServers: "io.github.funduslabs/unavailableServers",
 } as const;
 
 /** The methods whose item `Mcp-Name` repeats, and the parameter it mirrors. */
@@ -26,7 +28,7 @@ export const namedMethods: Readonly<Record<string, "name" | "uri">> = {
 export const acceptedNotifications: readonly string[] = ["notifications/cancelled"];
 
 /**
- * `ttlMs` of `server/discover`, capped at the interval of the definition
+ * `ttlMs` of `server/discover` and `tools/list`, capped at the interval of the definition
  * checks, so a client never keeps capabilities longer than a change takes
  * to be detected (ADR 0002 §4.5).
  */
@@ -34,3 +36,12 @@ export const discoveryTtlMs = 60_000;
 
 /** `name` of the gateway in `serverInfo`. */
 export const serverName = "fundus-mcp-gateway";
+
+/** Checks per evaluation of the platform's authorisation API. */
+export const maxChecksPerEvaluation = 500;
+
+/**
+ * Bytes of pinned definitions one `tools/list` page holds at most; a page
+ * always holds at least one tool, however large (ADR 0016).
+ */
+export const toolsPageBytes = 1_048_576;

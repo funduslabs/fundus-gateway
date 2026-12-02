@@ -1,0 +1,118 @@
+import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
+import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
+import { discoveryTtlMs, metaKeys, toolsPageBytes } from "../mcpConstants.ts";
+import { findListedTools } from "../repositories/findListedTools.ts";
+import { admittedToolsOf } from "./admittedToolsOf.ts";
+import { toolsCursorOf, toolsCursorPosition } from "./toolsCursor.ts";
+
+/** Members of a listed definition that are cache hints of the upstream list, not part of the tool (ADR 0013 §1). */
+const CACHE_HINTS: readonly string[] = ["ttlMs", "cacheScope"];
+
+/** `-32602` for a cursor this gateway did not issue. */
+const INVALID_CURSOR: { readonly error: JsonRpcErrorObject } = {
+  error: {
+    code: mcpErrorCodes.invalidParams,
+    message: "The cursor is not one this gateway issued; ask for the list without a cursor.",
+    data: { reason: "invalid_cursor" },
+  },
+};
+
+/**
+ * `tools/list`: the tools of the virtual server the caller may use,
+ * served from the pinned catalog in PostgreSQL, never from a live
+ * upstream list (ADR 0002 §4.2, ADR 0016). Listed are the selected tools
+ * whose pinned definition is approved, of `approved` servers, that the
+ * caller is admitted to (`tool#admit`), under their stored exposed names;
+ * a tool whose changed definition awaits approval is withheld (ADR 0013).
+ * A server whose last successful definition check is older than two
+ * check intervals cannot vouch for its definitions (§4.4): its tools are
+ * left out and the server is named in
+ * `_meta["io.github.funduslabs/unavailableServers"]`, so one server that
+ * does not answer never fails the list. Pages hold at most
+ * `toolsPageBytes` of definitions, and at least one tool, by exposed
+ * name; the cursor names the page's last tool. The page is read again
+ * before it is sent, so nothing that stopped qualifying meanwhile is. The list is `private`, and its `ttlMs` ends no
+ * later than the check interval or the time its servers still vouch for
+ * the listed tools (§4.5).
+ */
+export async function listTools(
+  context: McpRequestContext,
+): Promise<{ readonly result: Readonly<Record<string, unknown>> } | { readonly error: JsonRpcErrorObject }> {
+  const cursor = context.message.params["cursor"];
+  const after = cursor === undefined ? undefined : toolsCursorPosition(cursor);
+  if (after === null) return INVALID_CURSOR;
+  const intervalMs = context.config.definitionChecks.interval;
+  const rows = await withTenantTransaction(context, (transaction) =>
+    findListedTools(transaction, { virtualServerId: context.virtualServer.id, staleAfterMs: 2 * intervalMs }),
+  );
+  const unavailable = new Map<string, { readonly prefix: string; readonly name: string }>();
+  for (const row of rows) {
+    if (row.servingForMs === 0)
+      unavailable.set(row.serverId, { prefix: row.serverPrefix, name: row.serverName });
+  }
+  // In code unit order, which the cursor's comparison uses, whatever the database's collation.
+  const remaining = rows
+    .filter((row) => after === undefined || row.exposedName > after)
+    .toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1));
+  const admitted = await admittedToolsOf(
+    context,
+    remaining.filter((row) => row.servingForMs > 0).map((row) => row.toolId),
+  );
+  const page: ListedToolRow[] = [];
+  let bytes = 0;
+  let more = false;
+  for (const row of remaining) {
+    if (!admitted.has(row.toolId)) continue;
+    if (page.length > 0 && bytes + row.definitionBytes > toolsPageBytes) {
+      more = true;
+      break;
+    }
+    page.push(row);
+    bytes += row.definitionBytes;
+  }
+  // Read again for the page: a tool deselected, changed, of a server blocked or no longer
+  // checked in time since the first read is withheld, and its time left counts from now.
+  const listed = await withTenantTransaction(context, (transaction) =>
+    findListedTools(transaction, {
+      virtualServerId: context.virtualServer.id,
+      staleAfterMs: 2 * intervalMs,
+      toolIds: page.map((row) => row.toolId),
+      definitions: true,
+    }),
+  );
+  const tools: Record<string, unknown>[] = [];
+  let ttlMs = Math.min(discoveryTtlMs, intervalMs);
+  for (const row of listed.toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1))) {
+    if (row.definition === null || row.servingForMs === 0) continue;
+    const tool = Object.fromEntries(
+      Object.entries(row.definition).filter(([member]) => !CACHE_HINTS.includes(member)),
+    );
+    tools.push({ ...tool, name: row.exposedName });
+    ttlMs = Math.min(ttlMs, row.servingForMs);
+  }
+  // The last tool of the planned page, which the caller is admitted to, never a withheld one.
+  const last = page.at(-1);
+  const nextCursor = more && last !== undefined ? toolsCursorOf(last.exposedName) : undefined;
+  return {
+    result: {
+      resultType: "complete",
+      tools,
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+      ttlMs,
+      cacheScope: "private",
+      ...(unavailable.size === 0
+        ? {}
+        : {
+            _meta: {
+              [metaKeys.unavailableServers]: [...unavailable.values()].map((server) => ({
+                ...server,
+                reason: "server_unavailable",
+              })),
+            },
+          }),
+    },
+  };
+}

@@ -300,4 +300,5 @@ JSON-RPC error objects with the codes of `mcpErrorCodes`
 §8 once they are emitted (FUN-75), empty until then. `GET` and `DELETE` on
 the path answer Nitro's `405`. Built: the protocol checks, the virtual
 server, `gateway#admitted` and `server/discover` (FUN-73); `tools/list`
-(FUN-74) and `tools/call` (FUN-75) join the method table.
+(FUN-74, [ADR 0016](./decisions/0016-tools-list.md)); `tools/call` (FUN-75)
+joins the method table.

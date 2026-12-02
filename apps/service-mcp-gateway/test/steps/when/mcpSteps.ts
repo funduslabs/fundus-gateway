@@ -128,3 +128,18 @@ When(
     await sendMcpMessage(this, { name, path, body, headers: { [header]: value } });
   },
 );
+
+When(
+  "{string} sends the MCP request {string} with the cursor {string} to {string} on {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    method: string,
+    cursor: string,
+    path: string,
+    product: string,
+  ) {
+    requireProductSlug(this, product);
+    await sendMcpMessage(this, { name, path, body: mcpRequestOf(method, { cursor }) });
+  },
+);

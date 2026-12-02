@@ -2,6 +2,7 @@ import { isFundusError } from "@funduslabs/core";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { holdsDefinitionCheck } from "../repositories/holdsDefinitionCheck.ts";
@@ -15,7 +16,8 @@ const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
 
 /**
  * One definition check of a server this replica claimed (ADR 0013 §4): a
- * fresh `tools/list` of every page, nothing cached, within
+ * fresh `tools/list` of every page, nothing cached, timed per server
+ * (`measureUpstream`), within
  * `upstream.discoveryTimeout` and over a connection of the server's tenant,
  * then, in one transaction of that tenant with the server locked, the
  * changes `followToolDefinitions` makes, the time of the check and the
@@ -48,9 +50,11 @@ export async function checkServerDefinitions(
   if (!CHECKED_STATUSES.includes(server.status)) return reschedule();
   let tools;
   try {
-    tools = await context.upstream.listTools(
-      { url: server.url, connectionScope: tenantId },
-      { signal: AbortSignal.timeout(context.config.upstream.discoveryTimeout) },
+    tools = await measureUpstream(context.telemetry, { serverId, method: "tools/list" }, () =>
+      context.upstream.listTools(
+        { url: server.url, connectionScope: tenantId },
+        { signal: AbortSignal.timeout(context.config.upstream.discoveryTimeout) },
+      ),
     );
     assertStorableTools(tools);
   } catch (error) {

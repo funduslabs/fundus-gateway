@@ -57,8 +57,13 @@ headers compared with the body, `_meta`, the method, the virtual server by
 slug in the caller's tenant, `gateway#admitted`, then the method's handler
 in `mcpMethods`. Handlers get an `McpRequestContext`: the caller, the virtual
 server, the client (`act` and its declared info and capabilities) and the
-message. Served today: `server/discover`; a notification
-`notifications/cancelled` is accepted with `202`.
+message. Served today: `server/discover` and `tools/list`, which lists the
+approved, pinned definitions from PostgreSQL the caller is admitted to
+(`tool#admit`) and names servers whose
+definitions could not be checked in `_meta`
+([ADR 0016](../../docs/decisions/0016-tools-list.md)); a notification
+`notifications/cancelled` is accepted with `202`. Upstream requests are
+timed per server with `measureUpstream` (`mcp_gateway.upstream.duration`).
 
 ## Adding an operation
 
