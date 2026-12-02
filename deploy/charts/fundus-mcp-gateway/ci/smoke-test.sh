@@ -7,7 +7,8 @@
 # only the platform reaches the gateway (NetworkPolicy, where enforced); and
 # the platform has registered the gateway. Then the tenant is set up, and
 # the gateway's MCP endpoint must answer 401 with its sign-in challenge
-# through the platform; `helm test` checks the same.
+# through every platform replica; `helm test` checks the same through the
+# Service.
 #
 # The tenant: when FIRST_RUN_SCRIPT names an executable, it runs with the
 # port-forwards open: the scripted first run up to a protected tool call
@@ -20,8 +21,9 @@
 # authenticator app enrolled with the TOTP secret (RFC 6238).
 #
 # Arguments: the release name (default `fundus`). KUBECTL_NAMESPACE sets the
-# namespace; PLATFORM_PORT (3000) and MAILPIT_PORT (8025) the local ports of
-# the port-forwards. Needs kubectl, helm, curl, jq and python3.
+# namespace; PLATFORM_PORT (3000), MAILPIT_PORT (8025) and REPLICA_PORT
+# (3001, one platform pod at a time) the local ports of the port-forwards.
+# Needs kubectl, helm, curl, jq and python3.
 set -eu
 
 release=${1:-fundus}
@@ -32,6 +34,7 @@ base="http://fundus.localhost:3000"
 operator="operator@example.com"
 platform_port=${PLATFORM_PORT:-3000}
 mailpit_port=${MAILPIT_PORT:-8025}
+replica_port=${REPLICA_PORT:-3001}
 mailpit="http://localhost:$mailpit_port"
 # The platform answers on its base host only: requests to $base go to the
 # port-forward.
@@ -134,9 +137,16 @@ echo "Only the platform reaches the gateway."
 # MCP clients to the protected resource metadata (RFC 9728). The platform
 # answers 404 until the tenant exists (single mode: one tenant).
 resource="$base/api/mcp-gateway/mcp/smoke"
+# The status of an MCP request without a token, through the port-forward on
+# port $1 ($platform_port by default); its headers in $tmp/mcp.
 mcp_status() {
-  fcurl -s -o /dev/null -D "$tmp/mcp" -w '%{http_code}' -X POST -H "content-type: application/json" \
+  curl --max-time 30 --connect-to "fundus.localhost:3000:127.0.0.1:${1:-$platform_port}" \
+    -s -o /dev/null -D "$tmp/mcp" -w '%{http_code}' -X POST -H "content-type: application/json" \
     -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$resource"
+}
+challenged() {
+  [ "$(mcp_status "$@")" = 401 ] &&
+    grep -qi "^www-authenticate: Bearer .*resource_metadata=\"$base/.well-known/oauth-protected-resource/api/mcp-gateway/mcp/smoke\"" "$tmp/mcp"
 }
 
 if [ -n "${FIRST_RUN_SCRIPT:-}" ]; then
@@ -192,11 +202,23 @@ print("%06d" % ((struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF)
     '{"data":{"type":"tenants","attributes":{"name":"Smoke test","slug":"smoke","ownerEmail":"owner@example.com"}}}' > /dev/null
 fi
 
-status=$(mcp_status)
-if [ "$status" != 401 ] || ! grep -qi "^www-authenticate: Bearer .*resource_metadata=\"$base/.well-known/oauth-protected-resource/api/mcp-gateway/mcp/smoke\"" "$tmp/mcp"; then
-  echo "The MCP endpoint without a token answered $status:" >&2
-  cat "$tmp/mcp" >&2
-  exit 1
-fi
-echo "The MCP endpoint answers 401 with its sign-in challenge."
+# Every platform replica reads the manifests on its own, at start and every
+# durations.manifestRefresh (1m), and the challenge comes from the manifest
+# it read: one that last read them before the gateway was up answers 401
+# without the challenge until its next reading, although the registry
+# already says available. Each replica is asked directly, as `helm test`
+# reaches any of them through the Service.
+for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=fundus-platform,app.kubernetes.io/component=platform" -o name); do
+  kubectl --namespace "$namespace" port-forward "$pod" "$replica_port:3000" >> "$tmp/forward.log" 2>&1 &
+  replica=$!
+  forwards="$forwards $replica"
+  retry 90 challenged "$replica_port" || {
+    echo "The MCP endpoint without a token answered $(mcp_status "$replica_port") on $pod:" >&2
+    cat "$tmp/mcp" "$tmp/forward.log" >&2
+    exit 1
+  }
+  kill "$replica"
+  wait "$replica" 2> /dev/null || true
+  echo "$pod answers the MCP endpoint with 401 and its sign-in challenge."
+done
 helm test "$release" --namespace "$namespace"
