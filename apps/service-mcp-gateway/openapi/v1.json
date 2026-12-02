@@ -457,7 +457,7 @@
           }
         ],
         "x-fundus-permission": "mcp_gateway.use; per item ADR 0001 §3",
-        "x-fundus-events": []
+        "x-fundus-events": ["mcp_gateway.tool_called", "mcp_gateway.tool_denied"]
       }
     },
     "/v1/approvals": {

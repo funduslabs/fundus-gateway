@@ -213,6 +213,7 @@ Secret. A changed configuration rolls the replicas of both charts.
 | `upstream.discoveryTimeout`                                   | `25s`                                                                      | Tool discovery when a server is registered or its URL changes; below the platform proxy's timeout                                                 |
 | `definitionChecks`                                            | `interval: 5m`, `poll: 10s`, `lease: 2m`, `batchSize: 10`                  | The periodic check of pinned tool definitions                                                                                                     |
 | `mcp`                                                         | `requestBodyLimit: 1048576`, `streamHeartbeat: 15s`                        | The MCP endpoint `/mcp/{virtualServer}`                                                                                                           |
+| `audit.pseudonymKeys`, `audit.erasureJournal`                 | from the Secret's `pseudonym-key-v1`, `journal-url`, `journal-owner-url`   | The audit log's pseudonym keys (one entry per tenant with `multi`) and erasure journal ([Secrets](#secrets))                                      |
 | `templates.files`                                             | `[]`                                                                       | JSON files with the installation's own catalog templates; mount them with `extraVolumes`                                                          |
 | `secrets.static`                                              | `[]`                                                                       | Secret references of server credentials answered from configuration (ADR 0019); values as `${env:NAME}` with `extraEnv`, `tenantIds` with `multi` |
 | `telemetry.prometheus`                                        | `{ host: 0.0.0.0, port: 9464 }`                                            | Must match `metrics`                                                                                                                              |
@@ -246,13 +247,23 @@ Secret with these keys:
 | `database-url`           | `postgres://mcp_gateway_app:<password>@<host>:5432/fundus`: the application role                                               |
 | `database-owner-url`     | `postgres://mcp_gateway_owner:<password>@<host>:5432/fundus`: the migration role                                               |
 | `valkey-url`             | `redis://[user:password@]<host>:6379[/db]`                                                                                     |
+| `pseudonym-key-v1`       | the pseudonym key of the audit log (`openssl rand -base64 32`); losing it makes every pseudonym unlinkable, so back it up      |
+| `journal-url`            | `postgres://mcp_gateway_journal_app:<password>@<host>:5432/mcp_gateway_journal`: the erasure journal, a database of its own    |
+| `journal-owner-url`      | `postgres://mcp_gateway_journal_owner:<password>@<host>:5432/mcp_gateway_journal`: creates its schema at start                 |
+
+The erasure journal must not be the gateway's database, and is kept out of
+its backups for at least as long as the longest of them (ADR 0022 §3); the
+gateway refuses to become ready otherwise.
 
 ```bash
 kubectl create secret generic fundus-mcp-gateway \
   --from-literal=platform-client-secret="$(openssl rand -hex 32)" \
   --from-literal=database-url='postgres://mcp_gateway_app:…@postgres:5432/fundus' \
   --from-literal=database-owner-url='postgres://mcp_gateway_owner:…@postgres:5432/fundus' \
-  --from-literal=valkey-url='redis://:…@valkey:6379'
+  --from-literal=valkey-url='redis://:…@valkey:6379' \
+  --from-literal=pseudonym-key-v1="$(openssl rand -base64 32)" \
+  --from-literal=journal-url='postgres://mcp_gateway_journal_app:…@postgres:5432/mcp_gateway_journal' \
+  --from-literal=journal-owner-url='postgres://mcp_gateway_journal_owner:…@postgres:5432/mcp_gateway_journal'
 ```
 
 **Vault and Azure Key Vault.** Any secret of the section can instead be a

@@ -78,8 +78,14 @@ evaluation of `gateway#admitted`, `tool#admit` and `tool#call`; the
 decision `allowed`, `observed` or `denied` goes to the audit seam),
 `paramHeadersOf` and `argumentErrorsOf` (the pinned input schema, Ajv in
 worker threads with a one-second deadline),
-`credentialHeadersOf`, the forward through `application.upstream`, and
-`recordToolCall` (the audit seam). A handler that forwards returns
+`credentialHeadersOf`, the `in_flight` audit record (`openCallRecord` of
+the audit module), the forward through `application.upstream`, and the
+final record with its one event (`finishCallRecord`). A call that ends
+before the forward is recorded by `recordToolCall` in one transaction
+(`mcp_gateway.tool_denied` for a refusal); a user is named by a pseudonym
+of `@funduslabs/pseudonymization`, never by their id
+([ADR 0003](../../docs/decisions/0003-audit-record-pseudonymisation-and-reidentification.md),
+[ADR 0022](../../docs/decisions/0022-audit-write-path.md)). A handler that forwards returns
 `{ forward }`; `writeMcpReply` then answers with an event stream that opens
 at once, carries `: keep-alive` every `mcp.streamHeartbeat` and relayed
 progress, ends with the response, and aborts the forward when the client
@@ -180,6 +186,18 @@ products:
         - reference: vault://secret/mcp/jira#token # what a server's credential configuration names
           value: "${env:JIRA_MCP_TOKEN}"
           tenantIds: [ten_…] # required with platform.tenancy multi
+    audit: # required: the audit log of calls (ADR 0003, ADR 0022)
+      pseudonymKeys: # one entry per key version: base64 of 32 random bytes (openssl rand -base64 32)
+        - version: 1
+          key: "${env:MCP_GATEWAY_PSEUDONYM_KEY_V1}"
+          tenantIds: [ten_…] # which tenants use it; exactly one with tenancy multi; keys are never repeated
+      erasureJournal: # a database of its own, kept out of the backups of `database` (fundusstack ADR 0013 §5.3)
+        url: "${env:MCP_GATEWAY_JOURNAL_URL}" # application role
+        ownerUrl: "${env:MCP_GATEWAY_JOURNAL_OWNER_URL}" # creates the schema mcp_gateway_journal at start
+      sweeper: # finalises records left in_flight (a lost replica, a failed final write) as unknown
+        poll: 30s
+        grace: 2m # after upstream.maxTimeout
+        batchSize: 50
 ```
 
 A server's credential is configured with `PATCH /v1/servers/{id}/credentials`
@@ -189,6 +207,10 @@ definition check, call) and sends it as `Authorization: Bearer` or in a
 named header; the value is never stored, logged, answered or put in an
 event.
 
+Losing a pseudonym key makes every pseudonym of its tenants unlinkable:
+back it up like the database. The erasure journal must be kept at least as
+long as the longest backup of the gateway's database.
+
 Catalog templates ship in `src/modules/templates/data/`; the files of
 `templates.files` add the installation's own. Every template is validated
 at start: the service does not start with an invalid one or with an id
@@ -197,7 +219,7 @@ used twice. The features load the templates of
 
 Upstream requests never reach link-local addresses with the cloud metadata
 endpoints, loopback or the unspecified addresses, nor the gateway's own
-database, Valkey, platform and `protectedHosts`; every address is checked
+database and erasure journal, Valkey, platform and `protectedHosts`; every address is checked
 on the connection that dials it (`@funduslabs/server`'s address guard).
 Private networks are reachable: restricting them is the job of the
 installation's firewalls.
@@ -236,6 +258,12 @@ The data layer follows ADR G-0011 §7.4 and [ADR 0006](../../docs/decisions/0006
   delivers events to the platform (`POST /events`) and relationship changes
   to `/authz/relationships`, with the product credential of the tenant; the
   service also applies a change's relationships right after its commit.
+- The audit module keeps one `audit_record` per call, the deadline of each
+  `in_flight` one in `audit_in_flight` (read by the sweeper), and the mapping tables
+  of `@funduslabs/pseudonymization` (`audit_pseudonym_*`, a custom
+  migration); the erasure journal is in its own database, schema
+  `mcp_gateway_journal`, created at start
+  ([ADR 0022](../../docs/decisions/0022-audit-write-path.md)).
 
 ## Running and testing
 

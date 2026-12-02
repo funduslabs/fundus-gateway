@@ -1,10 +1,12 @@
-import type { FakePlatform, PostgresEndpoint, ValkeyEndpoint } from "@funduslabs/testing";
+import type { FakePlatform, PostgresEndpoint, ServiceDatabase, ValkeyEndpoint } from "@funduslabs/testing";
 import type { UnreachableDependency } from "./UnreachableDependency.ts";
 
 /** What `writeTestConfig` needs to write a `fundus.config.yaml` for a gateway process. */
 export interface TestConfigInput {
   /** PostgreSQL with the gateway's database and roles. */
   readonly postgres: PostgresEndpoint;
+  /** The erasure journal's database and roles, in the same PostgreSQL. */
+  readonly journal: ServiceDatabase;
   /** Valkey of the run. */
   readonly valkey: ValkeyEndpoint;
   /** The fake platform the gateway verifies JWTs with. */

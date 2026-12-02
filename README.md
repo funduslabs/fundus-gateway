@@ -153,7 +153,10 @@ without a cache, and every list is filtered the same way (access model:
 [ADR 0001](./docs/decisions/0001-access-model-and-spicedb-schema.md)).
 Each audited call's final state and its `FundusEvent` are committed in one transaction;
 what the record holds, how it is pseudonymised, re-identified and deleted is
-[ADR 0003](./docs/decisions/0003-audit-record-pseudonymisation-and-reidentification.md).
+[ADR 0003](./docs/decisions/0003-audit-record-pseudonymisation-and-reidentification.md),
+how a call writes it (an `in_flight` record before the forward, keys and the
+erasure journal of the pseudonymisation) is
+[ADR 0022](./docs/decisions/0022-audit-write-path.md).
 The MCP endpoint, names, pinning, upstream address checks, limits and error
 mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md);
 the upstream client and its address guard by

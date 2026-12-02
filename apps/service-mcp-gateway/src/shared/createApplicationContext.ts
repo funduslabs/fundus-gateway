@@ -10,6 +10,8 @@ import { createDatabase } from "./database/createDatabase.ts";
 import type { ApplicationContext } from "./interfaces/ApplicationContext.ts";
 import type { ZedTokenStores } from "./outbox/interfaces/ZedTokenStores.ts";
 import { createOutboxDispatcher } from "./outbox/createOutboxDispatcher.ts";
+import { createErasureJournalDatabase } from "./pseudonyms/createErasureJournalDatabase.ts";
+import { createGatewayPseudonymizer } from "./pseudonyms/createGatewayPseudonymizer.ts";
 import { createMigrationReadinessCheck } from "./startup/createMigrationReadinessCheck.ts";
 import { createDatabaseReadinessCheck } from "./startup/createDatabaseReadinessCheck.ts";
 import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck.ts";
@@ -28,8 +30,9 @@ const SERVICE_NAME = "service-mcp-gateway";
  * `Idempotency-Key` store, the outbox dispatcher with the modules' ZedToken
  * stores, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey, and the client for upstream MCP servers with its address
- * guard, the secret resolver of server credentials, and the catalog
- * templates (failing when one is invalid). Nothing connects yet: the pool on its first query, Valkey in the
+ * guard, the secret resolver of server credentials, the catalog templates
+ * (failing when one is invalid), and the pseudonymisation with the pool of
+ * its erasure journal (failing when a key is misconfigured). Nothing connects yet: the pool on its first query, Valkey in the
  * background; the guard starts resolving the gateway's own hosts.
  */
 export function createApplicationContext(zedTokenStores: ZedTokenStores): ApplicationContext {
@@ -38,6 +41,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
   const build = { name: SERVICE_NAME, version: packageJson.version, apiVersions: ["v1"] };
   const platformUrl = config.platform.url ?? config.platform.baseUrl;
   const database = createDatabase(config);
+  const erasureJournalDatabase = createErasureJournalDatabase(config);
   const valkey = createValkeyConnection(config);
   valkey.on("error", (error: Error) => {
     logger.warn("valkey connection failed", { reason: error.message });
@@ -65,9 +69,11 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     database,
     valkey,
     idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
-    ...createUpstream({ config, logger, build, database, valkey }),
+    ...createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase }),
     ...createGatewaySecrets(config),
     templates: loadTemplateCatalog(config.templates.files),
+    erasureJournalDatabase,
+    pseudonymizer: createGatewayPseudonymizer({ config, journalDatabase: erasureJournalDatabase }),
     zedTokenStores,
     start,
     readinessChecks: [

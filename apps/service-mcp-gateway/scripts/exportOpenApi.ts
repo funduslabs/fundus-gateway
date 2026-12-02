@@ -76,6 +76,11 @@ function writeConfig(directory: string): string {
         platform: { baseUrl: `http://${UNREACHABLE}`, clientSecret: "${env:EXPORT_CLIENT_SECRET}" },
         database: { url: "${env:EXPORT_DATABASE_URL}", ownerUrl: "${env:EXPORT_DATABASE_URL}" },
         valkey: { url: `redis://${UNREACHABLE}` },
+        audit: {
+          // A placeholder key: nothing is pseudonymised while the document is exported.
+          pseudonymKeys: [{ version: 1, key: Buffer.alloc(32).toString("base64") }],
+          erasureJournal: { url: "${env:EXPORT_DATABASE_URL}", ownerUrl: "${env:EXPORT_DATABASE_URL}" },
+        },
       },
     },
   };

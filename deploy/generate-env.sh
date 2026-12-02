@@ -24,5 +24,8 @@ MCP_GATEWAY_PLATFORM_SECRET=$(openssl rand -hex 32)
 MCP_GATEWAY_DATABASE_OWNER_PASSWORD=$(openssl rand -hex 24)
 MCP_GATEWAY_DATABASE_APP_PASSWORD=$(openssl rand -hex 24)
 MCP_GATEWAY_VALKEY_PASSWORD=$(openssl rand -hex 24)
+MCP_GATEWAY_JOURNAL_OWNER_PASSWORD=$(openssl rand -hex 24)
+MCP_GATEWAY_JOURNAL_APP_PASSWORD=$(openssl rand -hex 24)
+MCP_GATEWAY_PSEUDONYM_KEY_V1=$(openssl rand -base64 32)
 ENV
 echo "Wrote $(pwd)/.env"

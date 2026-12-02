@@ -75,6 +75,16 @@ products:
       ownerUrl: ${env:MCP_GATEWAY_DATABASE_OWNER_URL}
     valkey:
       url: ${env:MCP_GATEWAY_VALKEY_URL}
+    # The audit log (ADR 0003, ADR 0022): the tenant's pseudonym key and the
+    # erasure journal, in a database of its own outside the backups of
+    # `fundus`.
+    audit:
+      pseudonymKeys:
+        - version: 1
+          key: ${env:MCP_GATEWAY_PSEUDONYM_KEY_V1}
+      erasureJournal:
+        url: ${env:MCP_GATEWAY_JOURNAL_URL}
+        ownerUrl: ${env:MCP_GATEWAY_JOURNAL_OWNER_URL}
     upstream:
       # The bundle's own services, next to the database, Valkey and the
       # platform, which are always protected: upstream MCP servers are never

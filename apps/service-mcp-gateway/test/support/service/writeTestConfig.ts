@@ -1,6 +1,8 @@
+import { postgresUrl } from "@funduslabs/testing";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TestConfigInput } from "../interfaces/TestConfigInput.ts";
+import { testPseudonymKey } from "../testPseudonymKey.ts";
 import { testTemplates } from "../testTemplates.ts";
 import { clientSecretVariable } from "./clientSecretVariable.ts";
 import { databaseUrlOf } from "./databaseUrlOf.ts";
@@ -16,7 +18,8 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
  * readiness timeout, an outbox dispatcher that polls every 100 ms, a
  * definition check of every approved server each second, upstream MCP servers on loopback over `http`
  * (the stub MCP server) with a call timeout of 3 s, and a heartbeat on
- * forwarded MCP streams every 200 ms. The client secret is a reference, as in production.
+ * forwarded MCP streams every 200 ms, a test pseudonym key and the erasure
+ * journal's database. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings, `prometheusPort`
  * opens the Prometheus endpoint on loopback. The catalog
@@ -58,6 +61,22 @@ export function writeTestConfig(input: TestConfigInput): string {
         ...(input.prometheusPort === undefined
           ? {}
           : { telemetry: { prometheus: { port: input.prometheusPort } } }),
+        audit: {
+          pseudonymKeys: [{ version: 1, key: testPseudonymKey }],
+          sweeper: { poll: "200ms", grace: "1s" },
+          erasureJournal: {
+            url: postgresUrl({
+              endpoint: input.postgres,
+              role: input.journal.application,
+              database: input.journal.database,
+            }),
+            ownerUrl: postgresUrl({
+              endpoint: input.postgres,
+              role: input.journal.owner,
+              database: input.journal.database,
+            }),
+          },
+        },
       },
     },
   };

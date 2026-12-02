@@ -34,7 +34,12 @@ import { readRequestMeta } from "./readRequestMeta.ts";
  */
 export async function answerMcpMessage(
   context: RequestContext,
-  input: { readonly slug: string; readonly headers: McpHeaders; readonly message: McpMessage },
+  input: {
+    readonly slug: string;
+    readonly headers: McpHeaders;
+    readonly message: McpMessage;
+    readonly requestBytes: number;
+  },
 ): Promise<McpReply> {
   const { headers, message } = input;
   checkMcpHeaders(headers, message);
@@ -70,6 +75,7 @@ export async function answerMcpMessage(
     },
     protocolVersion: headers.protocolVersion,
     paramHeaders: headers.params,
+    requestBytes: input.requestBytes,
   });
   const serverInfo = {
     name: serverName,

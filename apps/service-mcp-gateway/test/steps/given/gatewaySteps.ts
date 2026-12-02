@@ -19,6 +19,7 @@ Given(
     const name = `without-${unreachable}-${this.replicas.length + 1}`;
     const configFile = writeTestConfig({
       postgres: environment.postgres,
+      journal: environment.journal,
       valkey: environment.valkey,
       fakePlatform: environment.fakePlatform,
       directory: environment.runDirectory,

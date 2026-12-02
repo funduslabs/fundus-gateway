@@ -12,16 +12,16 @@ PostgreSQL, SpiceDB and Valkey run as single instances without high
 availability; production installations bring their own managed services
 and run on Kubernetes with the [Helm chart](./charts/fundus-mcp-gateway/README.md).
 
-| Service              | What it is                                                                                       | Reached at                                 |
-| -------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| `proxy`              | Caddy: the one entry point, round robin over the platform replicas                               | `http://fundus.localhost:3000`             |
-| `platform`           | `ghcr.io/funduslabs/fundus-platform`, 2 replicas (`PLATFORM_REPLICAS`)                           | through `proxy`                            |
-| `mcp-gateway`        | The image `fundus-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`) | through the platform: `/api/mcp-gateway/…` |
-| `mcp-gateway-valkey` | Valkey of the gateway: `Idempotency-Key` records shared by its replicas                          | inside only                                |
-| `postgres`           | PostgreSQL 18: database `fundus` (schemas `platform` and `mcp_gateway`), database `spicedb`      | `docker compose exec postgres …`           |
-| `spicedb`            | SpiceDB on PostgreSQL (`spicedb-migrate` migrates its datastore first)                           | inside only                                |
-| `valkey`             | Valkey of the platform: realtime fan-out between its replicas                                    | inside only                                |
-| `mailpit`            | Mailpit: sign-in codes and invitations                                                           | `http://localhost:8025`                    |
+| Service              | What it is                                                                                                             | Reached at                                 |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `proxy`              | Caddy: the one entry point, round robin over the platform replicas                                                     | `http://fundus.localhost:3000`             |
+| `platform`           | `ghcr.io/funduslabs/fundus-platform`, 2 replicas (`PLATFORM_REPLICAS`)                                                 | through `proxy`                            |
+| `mcp-gateway`        | The image `fundus-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`)                       | through the platform: `/api/mcp-gateway/…` |
+| `mcp-gateway-valkey` | Valkey of the gateway: `Idempotency-Key` records shared by its replicas                                                | inside only                                |
+| `postgres`           | PostgreSQL 18: database `fundus` (schemas `platform` and `mcp_gateway`), databases `spicedb` and `mcp_gateway_journal` | `docker compose exec postgres …`           |
+| `spicedb`            | SpiceDB on PostgreSQL (`spicedb-migrate` migrates its datastore first)                                                 | inside only                                |
+| `valkey`             | Valkey of the platform: realtime fan-out between its replicas                                                          | inside only                                |
+| `mailpit`            | Mailpit: sign-in codes and invitations                                                                                 | `http://localhost:8025`                    |
 
 ## Start
 
@@ -78,14 +78,25 @@ describes in full. It holds no secrets: every `${env:NAME}` comes from the
 container's environment, which `compose.yaml` fills from `.env`. After a
 change, `docker compose up -d --force-recreate platform mcp-gateway`.
 
-| Variable in `.env`                    | Used by                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`                   | the PostgreSQL superuser, only for `postgres/init/`                       |
-| `PLATFORM_*`, `SPICEDB_*`             | the platform: its roles, SpiceDB, encryption keys                         |
-| `MCP_GATEWAY_PLATFORM_SECRET`         | both: the gateway's client credentials at the platform                    |
-| `MCP_GATEWAY_DATABASE_OWNER_PASSWORD` | the gateway's migration role `mcp_gateway_owner` (owns schema and tables) |
-| `MCP_GATEWAY_DATABASE_APP_PASSWORD`   | the gateway's application role `mcp_gateway_app` (no `BYPASSRLS`)         |
-| `MCP_GATEWAY_VALKEY_PASSWORD`         | the gateway's Valkey                                                      |
+| Variable in `.env`                    | Used by                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`                   | the PostgreSQL superuser, only for `postgres/init/`                         |
+| `PLATFORM_*`, `SPICEDB_*`             | the platform: its roles, SpiceDB, encryption keys                           |
+| `MCP_GATEWAY_PLATFORM_SECRET`         | both: the gateway's client credentials at the platform                      |
+| `MCP_GATEWAY_DATABASE_OWNER_PASSWORD` | the gateway's migration role `mcp_gateway_owner` (owns schema and tables)   |
+| `MCP_GATEWAY_DATABASE_APP_PASSWORD`   | the gateway's application role `mcp_gateway_app` (no `BYPASSRLS`)           |
+| `MCP_GATEWAY_VALKEY_PASSWORD`         | the gateway's Valkey                                                        |
+| `MCP_GATEWAY_JOURNAL_*_PASSWORD`      | the roles of the gateway's erasure journal (database `mcp_gateway_journal`) |
+| `MCP_GATEWAY_PSEUDONYM_KEY_V1`        | the tenant's pseudonym key; losing it makes every pseudonym unlinkable      |
+
+**Audit log and backups.** The gateway records every tool call under a
+pseudonym (ADR 0003). The database `mcp_gateway_journal` holds the erasure
+journal: back up `fundus` without it, and keep the journal at least as long
+as your longest backup of `fundus` (fundusstack ADR 0013 §5.3). Back up
+`MCP_GATEWAY_PSEUDONYM_KEY_V1` like the database: without it no pseudonym
+can be re-identified. An `.env` and a PostgreSQL volume from before the
+journal existed lack both: add the variables and create the database and
+roles as `postgres/init/20-mcp-gateway.sh` does, or start over.
 
 **Several replicas.** Both services are stateless. The replicas of each
 apply their migrations at start under a PostgreSQL advisory lock, so

@@ -119,7 +119,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { oauth: [] }],
     "x-fundus-permission": "mcp_gateway.use; per item ADR 0001 §3",
-    "x-fundus-events": [],
+    "x-fundus-events": ["mcp_gateway.tool_called", "mcp_gateway.tool_denied"],
   },
 });
 
@@ -149,7 +149,12 @@ export default defineHandler({
     rememberJsonRpcId(event, message.id);
     const mcpHeaders = readMcpHeaders(headers, message);
     const { virtualServer } = await readValidatedPath(event, pathSchema);
-    const reply = await answerMcpMessage(context, { slug: virtualServer, headers: mcpHeaders, message });
+    const reply = await answerMcpMessage(context, {
+      slug: virtualServer,
+      headers: mcpHeaders,
+      message,
+      requestBytes: body.byteLength,
+    });
     return writeMcpReply(reply, format, {
       signal: event.req.signal,
       heartbeatMs: context.config.mcp.streamHeartbeat,

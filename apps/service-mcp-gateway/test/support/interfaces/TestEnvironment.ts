@@ -1,6 +1,7 @@
 import type {
   FakePlatform,
   PostgresEndpoint,
+  ServiceDatabase,
   ServiceProcess,
   StartedContainer,
   ValkeyEndpoint,
@@ -13,6 +14,8 @@ import type {
 export interface TestEnvironment {
   /** PostgreSQL with the gateway's database and roles. */
   readonly postgres: PostgresEndpoint;
+  /** The erasure journal's database and roles, in the same PostgreSQL. */
+  readonly journal: ServiceDatabase;
   /** Valkey for the shared `Idempotency-Key` records. */
   readonly valkey: ValkeyEndpoint;
   /** The containers, stopped at the end of the run. */

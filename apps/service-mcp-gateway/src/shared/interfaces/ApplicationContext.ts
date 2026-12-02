@@ -1,6 +1,7 @@
 import type { UpstreamClient } from "@funduslabs/mcp-gateway-upstream";
 import type { ProductCredentials } from "@funduslabs/platform-sdk";
 import type { SecretResolver, SecretScheme } from "@funduslabs/secrets";
+import type { Pseudonymizer } from "@funduslabs/pseudonymization";
 import type {
   HttpApplication,
   PlatformJwtVerifier,
@@ -9,6 +10,7 @@ import type {
   Telemetry,
 } from "@funduslabs/server";
 import type { Valkey } from "iovalkey";
+import type postgres from "postgres";
 import type { OutboxDispatcher } from "@funduslabs/events-server";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import type { TemplateCatalog } from "../../modules/templates/index.ts";
@@ -53,4 +55,8 @@ export interface ApplicationContext
   readonly secretSchemes: readonly SecretScheme[];
   /** The catalog templates, shipped and configured, validated at start (ADR 0010). */
   readonly templates: TemplateCatalog;
+  /** The pseudonymisation of people in audit records and call events (ADR 0003 §2). */
+  readonly pseudonymizer: Pseudonymizer;
+  /** The pool of the erasure journal's application role, in a database of its own (ADR 0019 §3). */
+  readonly erasureJournalDatabase: postgres.Sql;
 }
