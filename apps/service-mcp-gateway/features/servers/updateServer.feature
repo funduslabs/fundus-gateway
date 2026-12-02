@@ -119,6 +119,38 @@ Feature: Update a server
       | http://127.0.0.1:1/mcp  | discovery_failed   |
       | http://169.254.169.254/ | server_url_refused |
 
+  Scenario: A URL committed while the tools were discovered wins over the slower change
+    Given an MCP server "slow" that answers its tool list after 2000 ms with the tools "search"
+    And an MCP server "fast" with the tools "search"
+    When "alice" starts PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "*" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "{slow}" } } }
+      """
+    And the MCP server "slow" has received a request
+    And "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "*" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "{fast}" } } }
+      """
+    Then the response status is 200
+    And the request I started answers 412
+    When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    Then the response value "/data/attributes/url" is "{fast}"
+    And the outbox holds 1 event "mcp_gateway.server_updated" of "acme"
+
+  Scenario Outline: An invalid URL is refused
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "<url>" } } }
+      """
+    Then the response status is 400
+    And the response value "/errors/0/source/pointer" is "/data/attributes/url"
+    And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
+
+    Examples:
+      | url                  |
+      | not a url            |
+      | {jira}?token=secret  |
+
   Scenario: A change based on an old version is refused
     Given "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """

@@ -23,6 +23,13 @@ Given(
 );
 
 Given(
+  "an MCP server {string} that answers its tool list after {int} ms with the tools {string}",
+  async function (this: GatewayWorld, name: string, delayMs: number, tools: string) {
+    await startMcpServer(this, name, { tools: stubToolsOf(tools), listDelayMs: delayMs });
+  },
+);
+
+Given(
   "an MCP server {string} with the tool:",
   async function (this: GatewayWorld, name: string, definition: string) {
     await startMcpServer(this, name, {

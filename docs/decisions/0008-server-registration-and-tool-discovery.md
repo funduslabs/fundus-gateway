@@ -57,7 +57,7 @@ these questions open:
    The whole discovery has one deadline, `upstream.discoveryTimeout`
    (25 s), below the platform proxy's timeout, so the caller gets the
    gateway's answer. A definition PostgreSQL cannot store as listed (an
-   upstream name above 512 bytes, a NUL character) fails the discovery
+   upstream name above 512 bytes, a NUL character or an unpaired surrogate) fails the discovery
    before the transaction, and a failed query leaves the transaction
    without its bound parameters, so upstream content never reaches a log.
    The URL has no user info, query or fragment: it is shown to every

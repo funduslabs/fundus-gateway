@@ -95,7 +95,10 @@ export async function updateServer(
     assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(locked)) });
     // `If-Match: *` matches any version, so the changes are taken again from the locked row.
     const locking = requestedChangesOf(locked, input.document.data.attributes);
-    if (locking.changes.url !== requested.changes.url) {
+    if (
+      locking.changes.url !== requested.changes.url ||
+      (discovery !== undefined && locked.url !== current.url)
+    ) {
       // The URL changed meanwhile: the discovery (or its absence) no longer fits this request.
       throw new FundusError("precondition_failed", "The server changed while its tools were discovered.", {
         status: 412,

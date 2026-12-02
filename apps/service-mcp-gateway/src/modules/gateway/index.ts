@@ -1,4 +1,5 @@
 export { gatewaysDocumentSchema } from "./schemas/gatewaysDocumentSchema.ts";
 export { provisionGateway } from "./services/provisionGateway.ts";
+export { recordGatewayZedToken } from "./services/recordGatewayZedToken.ts";
 export { requireProvisionedGateway } from "./services/requireProvisionedGateway.ts";
 export { storeGatewayZedToken } from "./services/storeGatewayZedToken.ts";

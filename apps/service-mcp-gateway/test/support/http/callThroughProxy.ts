@@ -1,4 +1,4 @@
-import { interpolate, sendHttpRequest } from "@funduslabs/testing";
+import { type HttpExchange, interpolate, sendHttpRequest } from "@funduslabs/testing";
 import { recordApiCall } from "../../coverage/recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { ProxyCallInput } from "../interfaces/ProxyCallInput.ts";
@@ -8,9 +8,9 @@ import { requirePrincipal } from "../requirePrincipal.ts";
  * Sends a request of a principal through the fake platform's proxy, like
  * `"alice" calls … on "mcp-gateway"` of `@funduslabs/testing`, with headers
  * of its own (the proxy forwards them), records it for the API coverage
- * gate unless the fake platform answered itself, and keeps the exchange.
+ * gate unless the fake platform answered itself, and returns the exchange.
  */
-export async function callThroughProxy(world: GatewayWorld, input: ProxyCallInput): Promise<void> {
+export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInput): Promise<HttpExchange> {
   const { fakePlatform } = world;
   const principal = requirePrincipal(world, input.name);
   const path = interpolate(input.path, world.values);
@@ -39,5 +39,10 @@ export async function callThroughProxy(world: GatewayWorld, input: ProxyCallInpu
           status: response.status,
         })
       : undefined;
-  world.exchanges.push({ request, response, ...(operation === undefined ? {} : { operation }) });
+  return { request, response, ...(operation === undefined ? {} : { operation }) };
+}
+
+/** Sends a request like `sendThroughProxy` and keeps the exchange as the scenario's last one. */
+export async function callThroughProxy(world: GatewayWorld, input: ProxyCallInput): Promise<void> {
+  world.exchanges.push(await sendThroughProxy(world, input));
 }

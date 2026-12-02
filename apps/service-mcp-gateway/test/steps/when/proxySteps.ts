@@ -1,7 +1,7 @@
 import { When } from "@cucumber/cucumber";
 import { interpolate } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
-import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
+import { callThroughProxy, sendThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireProductSlug } from "../../support/requireProductSlug.ts";
 
 When(
@@ -45,5 +45,24 @@ When(
     const path = interpolate(link, this.values);
     if (!path.startsWith(`${prefix}/`)) throw new Error(`The link ${path} is not below ${prefix}.`);
     await callThroughProxy(this, { name, method: "GET", path: path.slice(prefix.length) });
+  },
+);
+
+When(
+  "{string} starts {word} {string} on {string} with the header {string} {string} and:",
+  function (
+    this: GatewayWorld,
+    name: string,
+    method: string,
+    path: string,
+    product: string,
+    header: string,
+    value: string,
+    body: string,
+  ) {
+    requireProductSlug(this, product);
+    this.backgroundRequests.push(
+      sendThroughProxy(this, { name, method, path, headers: { [header]: value }, body }),
+    );
   },
 );

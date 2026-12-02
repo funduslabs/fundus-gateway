@@ -4,14 +4,17 @@ import { asc, desc, sql, type SQL } from "drizzle-orm";
 import type { SortConditions } from "./interfaces/SortConditions.ts";
 import { keysetCondition } from "./keysetCondition.ts";
 
+/** A timestamp as cursors hold it: UTC with milliseconds and a four-digit year. */
+const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
+
 /**
  * A timestamp of a cursor, as `readListPage` encodes it (ISO 8601 in UTC
  * with milliseconds), checked before PostgreSQL casts it: a value it cannot
  * cast (year 0) is a `400` for the cursor, not a failed query.
  */
 function timestampOf(value: string | undefined): string {
-  const time = value === undefined ? Number.NaN : Date.parse(value);
-  if (Number.isNaN(time) || new Date(time).toISOString() !== value || new Date(time).getUTCFullYear() < 1) {
+  const time = value === undefined || !CURSOR_TIME.test(value) ? Number.NaN : Date.parse(value);
+  if (Number.isNaN(time) || new Date(time).toISOString() !== value || value?.startsWith("0000") === true) {
     throw new FundusError("invalid_request", "The page cursor is not one the gateway made.", { status: 400 });
   }
   return value;

@@ -59,7 +59,7 @@ Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamServer`,
 
 ## The stub MCP server
 
-`startStubMcpServer({ tools, pageSize, requiredToken, listError })` from
+`startStubMcpServer({ tools, pageSize, requiredToken, listError, listDelayMs })` from
 `@funduslabs/mcp-gateway-upstream/testing` serves `tools/list` (paged) and
 `tools/call` on `http://127.0.0.1:<port>/mcp`. Each tool's answer is
 configurable (`StubAnswer`): a result or JSON-RPC error, JSON or an event

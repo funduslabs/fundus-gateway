@@ -14,8 +14,9 @@ export const serverFieldSchemas = {
   url: z
     .url()
     .max(2048)
+    // Only a URL that parses is checked here; `.url()` reports one that does not.
     .refine(
-      (url) => new URL(url).search === "",
+      (url) => !URL.canParse(url) || !url.includes("?"),
       "Must not have a query; credentials are configured separately.",
     ),
 };
