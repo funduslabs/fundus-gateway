@@ -1,6 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { serversDefinitionCheck, serversServer, serversTool } from "../../servers/index.ts";
+import {
+  serverCredentialOf,
+  serversDefinitionCheck,
+  serversServer,
+  serversTool,
+} from "../../servers/index.ts";
 import { virtualServersTool } from "../../virtual_servers/index.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 
@@ -9,7 +14,7 @@ import type { CallableTool } from "../interfaces/CallableTool.ts";
  * exposed name, as `tools/call` resolves it through the stored mapping
  * (ADR 0002 §3.4): the selection (`toolId`, and the server it was selected
  * from) and, while its tool is still stored, the tool with its pin, its
- * server's status, URL and credential mode and the time of the server's
+ * server's status, URL, credential mode and configured credential and the time of the server's
  * last full listing. `undefined` when the virtual server selects no tool of
  * that name.
  */
@@ -37,6 +42,9 @@ export async function findSelectedTool(
       serverStatus: serversServer.status,
       serverUrl: serversServer.url,
       credentialMode: serversServer.credentialMode,
+      credentialReference: serversServer.credentialReference,
+      credentialInjection: serversServer.credentialInjection,
+      credentialHeaderName: serversServer.credentialHeaderName,
       checkedAt: serversDefinitionCheck.checkedAt,
     })
     .from(virtualServersTool)
@@ -100,6 +108,7 @@ export async function findSelectedTool(
           serverStatus,
           serverUrl,
           credentialMode,
+          credential: serverCredentialOf(row),
           checkedAt: row.checkedAt,
         }
       : undefined,

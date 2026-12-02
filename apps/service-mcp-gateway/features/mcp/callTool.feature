@@ -344,3 +344,76 @@ Feature: Call a tool of a virtual server
         | { "$async": true, "type": "object", "properties": { "x": { "type": "string" } } }        |
         | { "type": "object", "properties": { "x": { "$ref": "https://example.com/x.json" } } }   |
         | { "type": "object", "properties": { "x": { "type": "number", "x-mcp-header": "X" } } }  |
+
+  Rule: A server's shared credential is resolved for the call and sent instead of the client's token
+
+    Background:
+      Given an MCP server "vault" with the tools "read"
+      And "alice" registered the MCP server "vault" with the credential mode "secret_reference" as "vaultServer"
+      And "alice" calls GET "/v1/servers/{vaultServer}/tools" on "mcp-gateway"
+      And I remember the response value "/data/0/id" as "vaultRead"
+      And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+        """
+        { "data": { "type": "virtual-servers", "attributes": {
+          "name": "Secrets desk", "slug": "secrets", "tools": [ { "toolId": "{vaultRead}" } ] } } }
+        """
+      And "alice" granted the permission "bobRead" with:
+        """
+        { "data": { "type": "permissions",
+          "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+          "relationships": { "tool": { "data": { "type": "tools", "id": "{vaultRead}" } } } } }
+        """
+      And the outbox of "acme" delivered everything
+      And "alice" calls GET "/v1/servers/{vaultServer}/credentials" on "mcp-gateway"
+      And I remember the response header "etag" as "vaultEtag"
+
+    Scenario: The upstream server receives the resolved credential, never the client's token
+      Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": {
+          "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        """
+      When "bob" calls the MCP tool "vault__read" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+      Then the response status is 200
+      And the event stream's last message has the value "complete" at "/result/resultType"
+      And the last call to the MCP server "vault" has the header "Authorization" "Bearer token-of-vault"
+      And the last call to the MCP server "vault" has no header "Cookie"
+      And the gateway's log does not contain "token-of-vault"
+      And no response of the scenario contains "token-of-vault"
+      And no event or message of the outbox contains "token-of-vault"
+
+    Scenario: A credential in a named header replaces nothing the gateway sends
+      Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": {
+          "reference": "azkv://fundus-test/vault-token", "injection": "header", "headerName": "X-API-Key" } } }
+        """
+      When "bob" calls the MCP tool "vault__read" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+      Then the response status is 200
+      And the event stream's last message has the value "complete" at "/result/resultType"
+      And the last call to the MCP server "vault" has the header "X-API-Key" "token-of-vault"
+      And the last call to the MCP server "vault" has the header "Mcp-Name" "read"
+      And the last call to the MCP server "vault" has no header "Authorization"
+
+    Scenario: A server whose credential is not configured is refused with a next step
+      When "bob" calls the MCP tool "vault__read" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+      Then the response status is 200
+      And the response matches the documented schema
+      And the response value "/error/code" is "-31004"
+      And the response value "/error/data/reason" is "credential_unavailable"
+      And the response value "/error/message" matches "ask an administrator to check the server's credential configuration"
+      And the MCP server "vault" received no call
+
+    Scenario: A secret that no longer resolves is refused without calling the server
+      Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": {
+          "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        """
+      And the secret of the server "vaultServer" was removed from its vault
+      When "bob" calls the MCP tool "vault__read" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+      Then the response status is 200
+      And the response value "/error/code" is "-31004"
+      And the response value "/error/data/reason" is "credential_unavailable"
+      And the response value "/error/message" matches "secret_not_found"
+      And the MCP server "vault" received no call

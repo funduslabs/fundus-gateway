@@ -1,3 +1,5 @@
+export type { ServerCredential } from "./interfaces/ServerCredential.ts";
+export { serverCredentialOf } from "./mappers/serverCredentialOf.ts";
 export { findServer } from "./repositories/findServer.ts";
 export { findTool } from "./repositories/findTool.ts";
 export { findToolReferences } from "./repositories/findToolReferences.ts";
@@ -16,6 +18,7 @@ export { serversUpdateDocumentSchema } from "./schemas/serversUpdateDocumentSche
 export { toolsListDocumentSchema } from "./schemas/toolsListDocumentSchema.ts";
 export { applyRecommendedPermissions } from "./services/applyRecommendedPermissions.ts";
 export { decideApprovalRequest } from "./services/decideApprovalRequest.ts";
+export { credentialHeadersOf as serverCredentialHeadersOf } from "./services/credentialHeadersOf.ts";
 export { getServer } from "./services/getServer.ts";
 export { getServerCredentials } from "./services/getServerCredentials.ts";
 export { listRecommendedPermissions } from "./services/listRecommendedPermissions.ts";

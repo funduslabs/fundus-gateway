@@ -95,13 +95,14 @@ and how a provider failure reaches the client.
    with `credentialKind` `shared` (or `none` once the reference is
    removed), and nothing else. The product owner may decide otherwise
    later.
-8. **Calls.** The `tools/call` path (ADR 0002 §2.6, FUN-75) injects the
-   credential at its credential step. A server without a configured
-   reference, or whose reference does not resolve, answers `-31004` with
-   `data.reason` `credential_unavailable` and a message telling the client
-   to ask an administrator to check the server's credential; the audit
-   records the failure. The client's `Authorization` header is never
-   forwarded.
+8. **Calls.** The `tools/call` path (ADR 0017 §2) resolves the credential
+   at its credential step for that call only and sends it as configured;
+   the client's `Authorization` header and cookies are never forwarded. A
+   server without a configured reference, or whose reference does not
+   resolve, answers `-31004` with `data.reason` `credential_unavailable`
+   and a message naming the provider's code and telling the client to ask
+   an administrator to check the server's credential; the upstream server
+   is not called. The audit records the refusal with the call (FUN-78).
 9. **Providers from `fundus.config.yaml`.** `secrets` of the gateway's
    section lists the providers; FUN-81 adds `vault` and `azkv`. Until
    then, and for development, tests and installations without a vault,

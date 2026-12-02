@@ -1,7 +1,7 @@
 import { strictEqual } from "node:assert/strict";
 import { Given } from "@cucumber/cucumber";
 import type { StubAnswer } from "@funduslabs/mcp-gateway-upstream/testing";
-import { requireLastExchange } from "@funduslabs/testing";
+import { requireLastExchange, useDatabase } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireMcpServer } from "../../support/requireMcpServer.ts";
@@ -200,5 +200,18 @@ Given(
   "an MCP server {string} that wants the token {string} and has the tools {string}",
   async function (this: GatewayWorld, name: string, token: string, tools: string) {
     await startMcpServer(this, name, { tools: stubToolsOf(tools), requiredToken: token });
+  },
+);
+
+Given(
+  "the secret of the server {string} was removed from its vault",
+  async function (this: GatewayWorld, valueName: string) {
+    // The test provider cannot change at runtime: the stored reference now names a secret it does not hold.
+    await useDatabase(
+      this.environment.postgres.url,
+      (sql) => sql`
+        update mcp_gateway.servers_server set credential_reference = 'vault://secret/mcp/removed#token'
+        where id = ${this.values.get(valueName) ?? ""}`,
+    );
   },
 );

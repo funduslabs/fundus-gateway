@@ -114,3 +114,15 @@ Then(
     strictEqual(carrying.length, 0, `${carrying.length} requests to ${name} carried ${header}.`);
   },
 );
+
+Then(
+  "the MCP server {string} receives a request with the header {string} {string}",
+  async function (this: GatewayWorld, name: string, header: string, value: string) {
+    const server = requireMcpServer(this, name);
+    await waitUntil(
+      () =>
+        server.requests.some((request) => request.headers[header.toLowerCase()] === value) ? true : undefined,
+      { timeoutMs: 10_000, description: `a request to the MCP server ${name} with ${header}` },
+    );
+  },
+);
