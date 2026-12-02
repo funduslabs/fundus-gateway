@@ -34,6 +34,9 @@ const count = z.int().min(0);
 
 const serverData = z.strictObject({ serverId });
 
+/** The tenant's gateway was provisioned: its id is the event's `tenantId`, so `data` is empty. */
+const gatewayProvisionedData = z.strictObject({});
+
 /** The old and the new value of a setting. */
 function changeOf<TValue extends z.ZodType>(value: TValue) {
   return z.strictObject({ from: value, to: value });
@@ -502,6 +505,7 @@ function callDeniedData<TMethod extends string, TItem extends ItemType, TPermiss
 
 /** `data` schema of every event type, keyed by the type without the prefix. */
 export const eventDataSchemas = {
+  gateway_provisioned: gatewayProvisionedData,
   server_registered: serverData,
   server_updated: serverUpdatedData,
   server_credentials_changed: serverCredentialsChangedData,

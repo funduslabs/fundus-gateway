@@ -9,7 +9,10 @@ export function createDatabaseReadinessCheck(
   return {
     name: "postgres:connection",
     check: async () => {
-      await withTimeout(context.database`select 1`.execute(), context.config.durations.readinessTimeout);
+      await withTimeout(
+        context.database.$client`select 1`.execute(),
+        context.config.durations.readinessTimeout,
+      );
     },
   };
 }

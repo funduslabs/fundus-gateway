@@ -34,6 +34,7 @@ type ShortType = keyof typeof eventDataSchemas;
 
 /** Actors and audience of every event type, keyed by the type without the prefix. */
 const DEFINITIONS: Record<ShortType, Omit<EventDefinition, "data">> = {
+  gateway_provisioned: { actors: ADMINISTRATOR, audience: MANAGERS },
   server_registered: { actors: ADMINISTRATOR, audience: SERVER_READERS },
   server_updated: { actors: ADMINISTRATOR, audience: SERVER_READERS },
   server_credentials_changed: { actors: ADMINISTRATOR, audience: SERVER_READERS },

@@ -278,6 +278,92 @@
         "x-fundus-events": []
       }
     },
+    "/v1/gateway": {
+      "post": {
+        "tags": ["gateway"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Provisioned",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": ["type", "id", "attributes"],
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "gateways"
+                        },
+                        "id": {
+                          "$ref": "#/components/schemas/Id"
+                        },
+                        "attributes": {
+                          "type": "object",
+                          "required": ["createdAt"],
+                          "properties": {
+                            "createdAt": {
+                              "$ref": "#/components/schemas/Timestamp"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "The tenant's gateway is provisioned already (`code`: `gateway_exists`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "provisionGateway",
+        "summary": "Provision the tenant's gateway",
+        "description": "Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on (ADR 0001 §2). Emits `mcp_gateway.gateway_provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": ["mcp_gateway.gateway_provisioned"]
+      }
+    },
     "/v1/me": {
       "get": {
         "tags": ["me"],
@@ -494,6 +580,16 @@
     "responses": {
       "BadRequest": {
         "description": "Invalid query parameters, headers or document (`code`: `invalid_request`).",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The caller lacks the tenant-wide permission the operation needs (`code`: `permission_missing`); nothing is hidden by it, so it is not a 404.",
         "content": {
           "application/vnd.api+json": {
             "schema": {

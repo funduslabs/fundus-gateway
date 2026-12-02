@@ -36,6 +36,7 @@ const call = { auditRecordId, virtualServerId, durationMs: 12 };
 
 /** At least one valid `data` per event type; the type makes sure none is missing. */
 const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } = {
+  "mcp_gateway.gateway_provisioned": [{}],
   "mcp_gateway.server_registered": [{ serverId }],
   "mcp_gateway.server_updated": [
     { serverId, changedFields: ["url", "displayName"] },
