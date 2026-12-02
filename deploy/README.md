@@ -222,8 +222,13 @@ themselves. It needs `pnpm install` done and the bundle's ports free
 (`FUNDUS_PORT` must stay 3000: the gateway reaches the platform at
 `fundus.localhost:3000` inside the bundle). Clean up with
 `COMPOSE_FILE=compose.yaml:e2e/compose.yaml COMPOSE_PROJECT_NAME=fundus-mcp-gateway-e2e docker compose down -v`.
-The scenario tagged `@pending` (`E2E_PROFILE=pending e2e/run.sh`) waits for the platform to accept the wildcard subjects of a server's approval;
-the feature says why.
+`features/serverApproval.feature` registers a server from the template
+`stub-desk` (`e2e/templates/`), which points at a second stub whose tool
+the suite changes through a control port, and checks the re-approval with
+its diff. The scenarios tagged `@pending` (`E2E_PROFILE=pending e2e/run.sh`),
+the grant of a tool and the decision on a re-approval, wait for the
+platform to accept the wildcard subjects of a server's approval; the
+features say why.
 
 ## Benchmark
 
