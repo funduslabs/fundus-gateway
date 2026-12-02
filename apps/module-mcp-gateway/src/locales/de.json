@@ -63,7 +63,10 @@
         "server_discovery_pending": "Server wartet auf Erkennung",
         "server_pending_approval": "Server wartet auf Freigabe",
         "server_rejected": "Server abgelehnt",
-        "server_blocked": "Server gesperrt"
+        "server_blocked": "Server gesperrt",
+        "tool_pending_approval": "Definition wartet auf Freigabe",
+        "tool_changed": "Geänderte Definition wartet auf erneute Freigabe",
+        "tool_rejected": "Definition abgelehnt"
       },
       "new": {
         "title": "Neuer virtueller Server",
@@ -113,7 +116,9 @@
         "deleteFailedTitle": "Der virtuelle Server wurde nicht gelöscht",
         "deleteCancel": "Abbrechen",
         "deleteConfirm": "Virtuellen Server löschen",
-        "deleted": "{{name}} gelöscht"
+        "deleted": "{{name}} gelöscht",
+        "copied": "MCP-URL kopiert",
+        "copyFailed": "Die MCP-URL konnte nicht kopiert werden. Markieren und kopieren Sie sie selbst."
       },
       "form": {
         "detailsTitle": "Name und URL",
@@ -164,8 +169,11 @@
         "errorUnknown": "Versuchen Sie es gleich noch einmal. Wenn das Problem bleibt, bitten Sie Ihre Administration, den Gateway-Dienst zu prüfen.",
         "create": "Virtuellen Server erstellen",
         "save": "Änderungen speichern",
-        "cancel": "Abbrechen"
-      }
+        "cancel": "Abbrechen",
+        "pickGone": "Nicht mehr auswählbar: Der Server wurde gesperrt oder entfernt oder bietet das Tool nicht mehr an",
+        "removeGone": "Entfernen Sie vor dem Speichern die Tools, die nicht mehr auswählbar sind."
+      },
+      "retry": "Erneut versuchen"
     },
     "access": {
       "title": "Zugriff",

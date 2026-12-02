@@ -67,13 +67,6 @@ function VirtualServerList() {
 
   const columns = listColumns(i18n, path, serverName);
 
-  if (virtualServers.isError) {
-    return (
-      <Alert tone="danger" role="alert" title={i18n.t(`${LIST}.loadFailedTitle`)}>
-        {i18n.t(`${LIST}.loadFailedDescription`)}
-      </Alert>
-    );
-  }
   const page = virtualServers.data;
   if (page !== undefined && page.items.length === 0 && query === "" && after === undefined) {
     return (
@@ -91,6 +84,7 @@ function VirtualServerList() {
         <Input
           type="search"
           value={search}
+          maxLength={100}
           onChange={(event) => {
             setSearch(event.target.value);
             setCursors([undefined]);
@@ -98,14 +92,29 @@ function VirtualServerList() {
           leading={<NavigationIcon name="search" />}
         />
       </Field>
-      <DataTable
-        columns={columns}
-        rows={page?.items ?? []}
-        getRowId={(row) => row.id}
-        caption={i18n.t(`${LIST}.title`)}
-        loading={virtualServers.isPending}
-        emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
-      />
+      {virtualServers.isError ? (
+        <Alert
+          tone="danger"
+          role="alert"
+          title={i18n.t(`${LIST}.loadFailedTitle`)}
+          actions={
+            <Button variant="secondary" onClick={() => void virtualServers.refetch()}>
+              {i18n.t(`${LIST}.retry`)}
+            </Button>
+          }
+        >
+          {i18n.t(`${LIST}.loadFailedDescription`)}
+        </Alert>
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={page?.items ?? []}
+          getRowId={(row) => row.id}
+          caption={i18n.t(`${LIST}.title`)}
+          loading={virtualServers.isPending}
+          emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
+        />
+      )}
       {cursors.length === 1 && page?.after === undefined ? null : (
         <nav aria-label={i18n.t(`${LIST}.pages`)}>
           <Button

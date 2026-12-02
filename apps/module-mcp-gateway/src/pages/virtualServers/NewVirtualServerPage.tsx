@@ -2,7 +2,7 @@ import { useMcpGatewayClient, mcpGatewayQueryKey } from "@funduslabs/mcp-gateway
 import { usePlatform } from "@funduslabs/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
@@ -27,8 +27,8 @@ export default function NewVirtualServerPage() {
 
 /**
  * The form and its save: `POST /v1/virtual-servers` with an
- * `Idempotency-Key` per attempt, so a retried request creates once; then
- * the new virtual server's page.
+ * `Idempotency-Key` per set of values, so a retried request creates once;
+ * then the new virtual server's page.
  */
 function CreateVirtualServer() {
   const { i18n, notifications } = usePlatform();
@@ -36,19 +36,22 @@ function CreateVirtualServer() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const path = useConsolePath();
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  // The last attempt: the same values are sent again with the same key, so a create whose answer
+  // was lost answers like the first time instead of `virtual_server_slug_taken`; other values get a new key.
+  const lastAttempt = useRef<{ readonly payload: string; readonly key: string } | undefined>(undefined);
   const create = useMutation({
-    mutationFn: (values: VirtualServerFormValues) =>
-      client.virtualServers.create(
-        {
-          name: values.name,
-          slug: values.slug,
-          description: values.description,
-          tools: values.toolIds.map((toolId) => ({ toolId })),
-        },
-        { idempotencyKey },
-      ),
-    onError: () => setIdempotencyKey(crypto.randomUUID()),
+    mutationFn: (values: VirtualServerFormValues) => {
+      const creation = {
+        name: values.name,
+        slug: values.slug,
+        description: values.description,
+        tools: values.toolIds.map((toolId) => ({ toolId })),
+      };
+      const payload = JSON.stringify(creation);
+      if (lastAttempt.current?.payload !== payload)
+        lastAttempt.current = { payload, key: crypto.randomUUID() };
+      return client.virtualServers.create(creation, { idempotencyKey: lastAttempt.current.key });
+    },
     onSuccess: async (virtualServer) => {
       queryClient.setQueryData(
         mcpGatewayQueryKey(scope, "virtual-servers", "get", virtualServer.id),

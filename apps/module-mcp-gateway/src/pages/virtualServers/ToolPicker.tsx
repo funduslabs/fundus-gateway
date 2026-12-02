@@ -52,6 +52,10 @@ export function ToolPicker({ servers, unavailable, selected, onToggle }: ToolPic
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
+          // Enter searches; it does not save the form around the picker.
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.preventDefault();
+          }}
           leading={<NavigationIcon name="search" />}
         />
       </Field>

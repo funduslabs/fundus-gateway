@@ -94,7 +94,7 @@ function selected(selectedTool: FixtureTool, available: boolean): VirtualServer[
 /**
  * A tenant with two approved servers (Jira, Confluence), a blocked one and
  * one waiting for approval, and a virtual server that still selects a tool
- * of the blocked server.
+ * of the blocked server and one whose changed definition awaits re-approval.
  */
 export const gatewayFixtures: GatewayFixtures = {
   servers: [jira, confluence, crm, tickets],
@@ -110,6 +110,7 @@ export const gatewayFixtures: GatewayFixtures = {
         selected(tools[1], true),
         selected(tools[3], true),
         selected(tools[5], false),
+        selected(tools[7], true),
       ],
       createdAt,
       updatedAt: "2026-11-20T14:30:00.000Z",

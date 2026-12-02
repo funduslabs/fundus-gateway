@@ -14,10 +14,12 @@ import {
   AlertDialogTrigger,
   Button,
   Code,
-  CodeBlock,
+  CopyButton,
   DataTable,
   type DataTableColumn,
   DescriptionList,
+  Field,
+  Input,
   Link,
   PageSection,
   Spinner,
@@ -31,7 +33,7 @@ import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { unavailabilityOf } from "./toolAvailability.ts";
-import { useAllServers } from "./useServerDirectory.ts";
+import { useAllServers, useSelectableTools } from "./useServerDirectory.ts";
 import { VirtualServerMissing } from "./VirtualServerMissing.tsx";
 import { mcpUrlOf } from "./virtualServerRules.ts";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
@@ -109,17 +111,28 @@ function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: st
 
 function ConnectSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
   const { i18n } = usePlatform();
+  const url = mcpUrlOf(window.location.origin, virtualServer.slug);
   return (
     <PageSection
       title={i18n.t(`${DETAIL}.connectTitle`)}
       description={i18n.t(`${DETAIL}.connectDescription`)}
     >
-      <CodeBlock
-        code={mcpUrlOf(window.location.origin, virtualServer.slug)}
-        copyable
-        copyLabel={i18n.t(`${DETAIL}.copyUrl`)}
-        aria-label={i18n.t(`${DETAIL}.mcpUrl`)}
-      />
+      <Field label={i18n.t(`${DETAIL}.mcpUrl`)}>
+        <Input
+          readOnly
+          value={url}
+          spellCheck={false}
+          onFocus={(event) => event.target.select()}
+          trailing={
+            <CopyButton
+              value={url}
+              label={i18n.t(`${DETAIL}.copyUrl`)}
+              copiedLabel={i18n.t(`${DETAIL}.copied`)}
+              failedLabel={i18n.t(`${DETAIL}.copyFailed`)}
+            />
+          }
+        />
+      </Field>
     </PageSection>
   );
 }
@@ -135,10 +148,15 @@ interface ToolRow {
 function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
   const { i18n } = usePlatform();
   const servers = useAllServers();
+  // The definitions' approval (ADR 0013): a tool whose definition is not approved is not served either.
+  const selectable = useSelectableTools(servers.data ?? []);
+  const toolStatus = new Map(
+    selectable.servers.flatMap(({ tools }) => tools.map((tool) => [tool.id, tool.status] as const)),
+  );
   const rows: ToolRow[] = virtualServer.tools.map((tool) => ({
     tool,
     serverName: servers.data?.find((server) => server.id === tool.serverId)?.name ?? "",
-    unavailable: unavailabilityOf(tool, servers.data ?? [], i18n),
+    unavailable: unavailabilityOf(tool, servers.data ?? [], i18n, toolStatus.get(tool.toolId)),
   }));
   const unavailableCount = rows.filter((row) => row.unavailable !== undefined).length;
   const columns = toolColumns(i18n);
@@ -157,7 +175,7 @@ function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer
         rows={rows}
         getRowId={(row) => row.tool.toolId}
         caption={i18n.t(`${DETAIL}.toolsCaption`)}
-        loading={servers.isPending}
+        loading={servers.isPending || selectable.isPending}
         emptyState={<Text tone="muted">{i18n.t(`${DETAIL}.noTools`)}</Text>}
       />
     </PageSection>
@@ -216,23 +234,26 @@ function PropertiesSection({ virtualServer }: { readonly virtualServer: VirtualS
  * URL, with the `ETag` it was read with; the dialog stays open while the
  * request runs and says when it failed.
  */
-function DeleteVirtualServer({ virtualServer }: { readonly virtualServer: VersionedVirtualServer }) {
+function DeleteVirtualServer({ virtualServer: current }: { readonly virtualServer: VersionedVirtualServer }) {
   const { i18n, notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const path = useConsolePath();
-  const [open, setOpen] = useState(false);
+  // The version the dialog was opened for: a refetch while it is open must not change what is deleted.
+  const [confirming, setConfirming] = useState<VersionedVirtualServer | undefined>(undefined);
+  const virtualServer = confirming ?? current;
   const remove = useMutation({
-    mutationFn: () => client.virtualServers.delete(virtualServer.id, { ifMatch: virtualServer.etag }),
-    onSuccess: async () => {
-      setOpen(false);
+    mutationFn: (target: VersionedVirtualServer) =>
+      client.virtualServers.delete(target.id, { ifMatch: target.etag }),
+    onSuccess: async (_, target) => {
+      setConfirming(undefined);
       queryClient.removeQueries({
-        queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "get", virtualServer.id),
+        queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "get", target.id),
       });
       await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "page") });
       notifications.toast({
-        title: i18n.t(`${DETAIL}.deleted`, { name: virtualServer.name }),
+        title: i18n.t(`${DETAIL}.deleted`, { name: target.name }),
         tone: "success",
       });
       await navigate({ to: path(consoleAreas.virtualServers) });
@@ -240,10 +261,12 @@ function DeleteVirtualServer({ virtualServer }: { readonly virtualServer: Versio
   });
   return (
     <AlertDialog
-      open={open}
+      open={confirming !== undefined}
       onOpenChange={(next) => {
-        if (!remove.isPending) setOpen(next);
-        if (!next) remove.reset();
+        // While the request runs the dialog stays as it is.
+        if (remove.isPending) return;
+        remove.reset();
+        setConfirming(next ? current : undefined);
       }}
     >
       <AlertDialogTrigger asChild>
@@ -271,7 +294,7 @@ function DeleteVirtualServer({ virtualServer }: { readonly virtualServer: Versio
           <AlertDialogCancel disabled={remove.isPending}>
             {i18n.t(`${DETAIL}.deleteCancel`)}
           </AlertDialogCancel>
-          <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
+          <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate(virtualServer)}>
             {i18n.t(`${DETAIL}.deleteConfirm`)}
           </Button>
         </AlertDialogFooter>

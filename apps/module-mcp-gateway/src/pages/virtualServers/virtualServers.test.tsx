@@ -43,8 +43,9 @@ describe("virtual servers in the console", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Sales Assistant" })).toBeDefined();
     expect(
-      await screen.findByText(`${window.location.origin}/api/mcp-gateway/mcp/sales-assistant`),
+      await screen.findByDisplayValue(`${window.location.origin}/api/mcp-gateway/mcp/sales-assistant`),
     ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Copy the MCP URL" })).toBeDefined();
     expect(router.state.location.pathname).toBe(`/mcp-gateway/virtual-servers/${fixtureId("vsr", 101)}`);
     const created = test.requests.find((request) => request.method === "POST");
     expect(created?.headers.get("idempotency-key")).toMatch(/^[0-9a-f-]{36}$/u);
@@ -60,8 +61,43 @@ describe("virtual servers in the console", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create virtual server" }));
 
     expect(await screen.findByText("Enter a name.")).toBeDefined();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Name/u)));
     expect(screen.getByText(/^Use lower-case letters, digits and dashes/u)).toBeDefined();
     expect(test.requests.filter((request) => request.method !== "GET")).toEqual([]);
+  });
+
+  it("keeps a picked tool whose server is blocked meanwhile visible until it is removed", async () => {
+    let jiraBlocked = false;
+    const gateway = fakeGateway();
+    const { test } = openConsole("/virtual-servers/new", {
+      permissions: [permissions.manageServers],
+      fetch: async (request) => {
+        const answer = await gateway(request);
+        if (!jiraBlocked || !new URL(request.url).pathname.endsWith("/v1/servers")) return answer;
+        const body = (await answer.json()) as { data: { attributes: { prefix: string; status: string } }[] };
+        for (const server of body.data)
+          if (server.attributes.prefix === "jira") server.attributes.status = "blocked";
+        return Response.json(body);
+      },
+    });
+    fireEvent.change(await screen.findByLabelText(/^Name/u), { target: { value: "Support" } });
+    fireEvent.click(
+      within(await screen.findByRole("group", { name: "Jira" })).getByRole("checkbox", { name: "get_issue" }),
+    );
+
+    jiraBlocked = true;
+    act(() => void test.emit({ type: "mcp_gateway.server_blocked" }));
+    const gone = await screen.findByRole("group", { name: "No longer available" }, { timeout: 3000 });
+    expect(within(gone).getByText(/its server was blocked or removed/u)).toBeDefined();
+    expect(screen.queryByRole("group", { name: "Jira" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Create virtual server" }));
+    expect(
+      await screen.findByText("Remove the tools that are no longer selectable before saving."),
+    ).toBeDefined();
+    expect(test.requests.filter((request) => request.method === "POST")).toEqual([]);
+
+    fireEvent.click(within(gone).getByRole("checkbox", { name: "get_issue" }));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "No longer available" })).toBeNull());
   });
 
   it("says when the URL name is taken", async () => {
@@ -78,7 +114,7 @@ describe("virtual servers in the console", () => {
 
     const table = await screen.findByRole("table", { name: "Virtual servers" });
     const support = (await within(table).findByRole("link", { name: "Support desk" })).closest("tr")!;
-    expect(within(support).getByText("4 tools")).toBeDefined();
+    expect(within(support).getByText("5 tools")).toBeDefined();
     expect(within(support).getByText("1 unavailable")).toBeDefined();
     expect(await within(support).findByText("Jira, Confluence, Legacy CRM")).toBeDefined();
   });
@@ -89,7 +125,9 @@ describe("virtual servers in the console", () => {
     const tools = await screen.findByRole("table", { name: "Tools of the virtual server" });
     const crm = (await within(tools).findByText("crm__find_customer")).closest("tr")!;
     expect(await within(crm).findByText("Server blocked")).toBeDefined();
-    expect(screen.getByText("1 tool is unavailable")).toBeDefined();
+    const pages = within(tools).getByText("confluence__update_page").closest("tr")!;
+    expect(await within(pages).findByText("Changed definition awaits re-approval")).toBeDefined();
+    expect(screen.getByText("2 tools are unavailable")).toBeDefined();
     expect(screen.getByRole("link", { name: "Manage tool permissions in Access" }).getAttribute("href")).toBe(
       "/mcp-gateway/access",
     );

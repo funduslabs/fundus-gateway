@@ -63,7 +63,10 @@
         "server_discovery_pending": "Server awaits discovery",
         "server_pending_approval": "Server awaits approval",
         "server_rejected": "Server rejected",
-        "server_blocked": "Server blocked"
+        "server_blocked": "Server blocked",
+        "tool_pending_approval": "Definition awaits approval",
+        "tool_changed": "Changed definition awaits re-approval",
+        "tool_rejected": "Definition rejected"
       },
       "new": {
         "title": "New virtual server",
@@ -113,7 +116,9 @@
         "deleteFailedTitle": "The virtual server was not deleted",
         "deleteCancel": "Cancel",
         "deleteConfirm": "Delete virtual server",
-        "deleted": "{{name}} deleted"
+        "deleted": "{{name}} deleted",
+        "copied": "MCP URL copied",
+        "copyFailed": "The MCP URL could not be copied. Select it and copy it yourself."
       },
       "form": {
         "detailsTitle": "Name and URL",
@@ -164,8 +169,11 @@
         "errorUnknown": "Try again in a moment. If this persists, ask your administrator to check the gateway service.",
         "create": "Create virtual server",
         "save": "Save changes",
-        "cancel": "Cancel"
-      }
+        "cancel": "Cancel",
+        "pickGone": "No longer selectable: its server was blocked or removed, or no longer lists it",
+        "removeGone": "Remove the tools that are no longer selectable before saving."
+      },
+      "retry": "Try again"
     },
     "access": {
       "title": "Access",
