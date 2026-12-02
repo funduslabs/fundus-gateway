@@ -1,5 +1,5 @@
 # Values of the fundus-mcp-gateway chart. README.md describes every key; ADR
-# 0008 the decisions behind them. The defaults are for production with the
+# 0018 the decisions behind them. The defaults are for production with the
 # release name `fundus`: the operator brings PostgreSQL, Valkey and a Secret
 # with the gateway's secrets, and those of the platform (fundus-platform's
 # README). ci/evaluation-values.yaml runs everything in the cluster instead.
