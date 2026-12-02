@@ -67,6 +67,13 @@ fundus-platform:
             # From Vault, through the CSI driver's volume.
             ownerUrl: ${file:/etc/fundus-secrets/database-owner-url}
             poolSize: 20
+          # With tenancy multi, one pseudonym key per tenant (ADR 0022 §3);
+          # each further tenant adds an entry and a variable in extraEnv.
+          audit:
+            pseudonymKeys:
+              - version: 1
+                key: ${env:MCP_GATEWAY_PSEUDONYM_KEY_V1}
+                tenantIds: [ten_00000000000000000000000000]
           durations:
             idempotencyRetention: 12h
           telemetry:

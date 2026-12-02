@@ -183,7 +183,7 @@ null when this chart cannot see the section (fundus-platform off here).
 
 {{/* Names of the environment variables the gateway container gets from this chart. */}}
 {{- define "fundus-mcp-gateway.envNames" -}}
-{{- $names := list "PORT" "FUNDUS_CONFIG" "MCP_GATEWAY_PLATFORM_SECRET" "MCP_GATEWAY_DATABASE_URL" "MCP_GATEWAY_DATABASE_OWNER_URL" "MCP_GATEWAY_VALKEY_URL" }}
+{{- $names := list "PORT" "FUNDUS_CONFIG" "MCP_GATEWAY_PLATFORM_SECRET" "MCP_GATEWAY_DATABASE_URL" "MCP_GATEWAY_DATABASE_OWNER_URL" "MCP_GATEWAY_VALKEY_URL" "MCP_GATEWAY_PSEUDONYM_KEY_V1" "MCP_GATEWAY_JOURNAL_URL" "MCP_GATEWAY_JOURNAL_OWNER_URL" }}
 {{- range .Values.extraEnv }}
 {{- $names = append $names .name }}
 {{- end }}
@@ -212,7 +212,12 @@ the ones it reads.
   "database.url" (dig "database" "url" "" $section)
   "database.ownerUrl" (dig "database" "ownerUrl" "" $section)
   "valkey.url" (dig "valkey" "url" "" $section)
+  "audit.erasureJournal.url" (dig "audit" "erasureJournal" "url" "" $section)
+  "audit.erasureJournal.ownerUrl" (dig "audit" "erasureJournal" "ownerUrl" "" $section)
 }}
+{{- range $index, $entry := dig "audit" "pseudonymKeys" list $section }}
+{{- $_ := set $secrets (printf "audit.pseudonymKeys.%d.key" $index) (dig "key" "" $entry) }}
+{{- end }}
 {{- range $header, $value := dig "telemetry" "otlp" "headers" dict $section }}
 {{- $_ := set $secrets (printf "telemetry.otlp.headers.%s" $header) $value }}
 {{- end }}
@@ -326,14 +331,25 @@ for PostgreSQL first.
 */}}
 {{- define "fundus-mcp-gateway.databaseScript" -}}
 until pg_isready --quiet; do sleep 2; done
-psql --no-psqlrc --set ON_ERROR_STOP=1 --set owner_password="$OWNER_PASSWORD" --set app_password="$APP_PASSWORD" <<'SQL'
+psql --no-psqlrc --set ON_ERROR_STOP=1 --set owner_password="$OWNER_PASSWORD" --set app_password="$APP_PASSWORD" \
+  --set journal_owner_password="$JOURNAL_OWNER_PASSWORD" --set journal_app_password="$JOURNAL_APP_PASSWORD" <<'SQL'
 select format('create role %I login nosuperuser nocreatedb nocreaterole nobypassrls', name)
-  from unnest(array['mcp_gateway_owner', 'mcp_gateway_app']) as name
+  from unnest(array['mcp_gateway_owner', 'mcp_gateway_app', 'mcp_gateway_journal_owner', 'mcp_gateway_journal_app']) as name
   where not exists (select from pg_roles where rolname = name) \gexec
 alter role mcp_gateway_owner with login nosuperuser nocreatedb nocreaterole nobypassrls password :'owner_password';
 alter role mcp_gateway_app with login nosuperuser nocreatedb nocreaterole nobypassrls password :'app_password';
 grant connect on database fundus to mcp_gateway_owner, mcp_gateway_app;
 grant create on database fundus to mcp_gateway_owner;
+-- The erasure journal of the audit log, a database of its own (ADR 0022 §3).
+alter role mcp_gateway_journal_owner with login nosuperuser nocreatedb nocreaterole nobypassrls password :'journal_owner_password';
+alter role mcp_gateway_journal_app with login nosuperuser nocreatedb nocreaterole nobypassrls password :'journal_app_password';
+select 'create database mcp_gateway_journal'
+  where not exists (select from pg_database where datname = 'mcp_gateway_journal') \gexec
+revoke connect, temporary on database mcp_gateway_journal from public;
+grant connect on database mcp_gateway_journal to mcp_gateway_journal_owner, mcp_gateway_journal_app;
+grant create on database mcp_gateway_journal to mcp_gateway_journal_owner;
+\connect mcp_gateway_journal
+revoke create on schema public from public;
 SQL
 {{- end }}
 
@@ -373,6 +389,12 @@ spec:
         - name: APP_PASSWORD
           valueFrom:
             secretKeyRef: { name: {{ .secret | quote }}, key: database-app-password }
+        - name: JOURNAL_OWNER_PASSWORD
+          valueFrom:
+            secretKeyRef: { name: {{ .secret | quote }}, key: journal-owner-password }
+        - name: JOURNAL_APP_PASSWORD
+          valueFrom:
+            secretKeyRef: { name: {{ .secret | quote }}, key: journal-app-password }
       securityContext:
         {{- toYaml .root.Values.securityContext | nindent 8 }}
 {{- end }}

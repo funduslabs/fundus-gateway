@@ -7,6 +7,9 @@
   (list "MCP_GATEWAY_DATABASE_URL" "database-url")
   (list "MCP_GATEWAY_DATABASE_OWNER_URL" "database-owner-url")
   (list "MCP_GATEWAY_VALKEY_URL" "valkey-url")
+  (list "MCP_GATEWAY_PSEUDONYM_KEY_V1" "pseudonym-key-v1")
+  (list "MCP_GATEWAY_JOURNAL_URL" "journal-url")
+  (list "MCP_GATEWAY_JOURNAL_OWNER_URL" "journal-owner-url")
 }}
 # service-mcp-gateway (ADR 0007): stateless replicas that share PostgreSQL
 # and Valkey and apply the migrations once under an advisory lock.

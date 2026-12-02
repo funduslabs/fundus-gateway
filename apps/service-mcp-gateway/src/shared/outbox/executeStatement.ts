@@ -1,14 +1,13 @@
-import type { OutboxStatement } from "@funduslabs/events-server";
 import { type SQL, sql } from "drizzle-orm";
 import type { GatewayTransaction } from "../database/interfaces/GatewayTransaction.ts";
 
 /**
- * Runs a statement of the outbox (`$1`, `$2`, … placeholders) in an open
- * Drizzle transaction and returns its rows.
+ * Runs a statement of the outbox or of the pseudonymisation (`$1`, `$2`, …
+ * placeholders) in an open Drizzle transaction and returns its rows.
  */
 export async function executeStatement<TRow>(
   database: GatewayTransaction,
-  statement: OutboxStatement,
+  statement: { readonly text: string; readonly values: readonly unknown[] },
 ): Promise<readonly TRow[]> {
   const chunks: SQL[] = statement.text
     .split(/\$(\d+)/u)

@@ -3,6 +3,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { assertApplicationRole } from "../database/assertApplicationRole.ts";
 import { migrateDatabase } from "../database/migrateDatabase.ts";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import { assertErasureJournal } from "../pseudonyms/assertErasureJournal.ts";
+import { migrateErasureJournal } from "../pseudonyms/migrateErasureJournal.ts";
 import type { RunningApplication } from "./interfaces/RunningApplication.ts";
 
 /** First pause before the migrations are tried again, in milliseconds; doubled up to the maximum. */
@@ -12,8 +14,8 @@ const FIRST_RETRY_MS = 500;
 const MAX_RETRY_MS = 30_000;
 
 /**
- * Starts what runs beside the HTTP server: migrates the database and checks
- * the application role, tried again with growing pauses until it succeeds
+ * Starts what runs beside the HTTP server: migrates the database and the
+ * erasure journal and checks the application role, tried again with growing pauses until it succeeds
  * (PostgreSQL may come up after the service), then starts this replica's
  * outbox dispatcher and the modules' background workers (`workers`, such
  * as the definition checker of ADR 0013 §4). The server answers meanwhile; `/health/ready` fails
@@ -47,6 +49,8 @@ async function migrateUntilDone(context: ApplicationContext, signal: AbortSignal
   while (!signal.aborted) {
     try {
       await migrateDatabase({ config: context.config, signal });
+      const journal = await migrateErasureJournal({ config: context.config, signal });
+      await assertErasureJournal(context.erasureJournalDatabase, journal);
       await assertApplicationRole(context);
       context.start.databaseReady = true;
       context.logger.info("database migrated");

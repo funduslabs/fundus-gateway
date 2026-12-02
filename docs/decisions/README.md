@@ -31,6 +31,7 @@ Context, Decision, Consequences, Alternatives considered.
 | [0019](./0019-server-credentials.md)                                 | Server credentials and secret references                    | accepted |
 | [0020](./0020-call-path-authorisation.md)                            | Authorisation in the call path                              | accepted |
 | [0021](./0021-client-setup-and-sign-in-end-to-end.md)                | Client setup of a virtual server and the end-to-end sign-in | accepted |
+| [0022](./0022-audit-write-path.md)                                   | The audit write path of a tool call                         | accepted |
 
 The MCP sign-in at the platform (OAuth with PKCE) is the platform's
 (`fundusstack`); [0021](./0021-client-setup-and-sign-in-end-to-end.md) proves it end to end with the gateway.

@@ -10,7 +10,10 @@ import { protectedHostsOf } from "./protectedHostsOf.ts";
  * for the first resolution.
  */
 export function createUpstream(
-  input: Pick<ApplicationContext, "config" | "logger" | "build" | "database" | "valkey">,
+  input: Pick<
+    ApplicationContext,
+    "config" | "logger" | "build" | "database" | "valkey" | "erasureJournalDatabase"
+  >,
 ): Pick<ApplicationContext, "upstream" | "upstreamGuard"> {
   const { upstream } = input.config;
   let client: UpstreamClient | undefined;

@@ -24,8 +24,11 @@ defineContractSteps({
       url: postgres.url,
       applicationUrl: postgresUrl({ endpoint: postgres, role: postgres.application }),
       schema: "mcp_gateway",
-      // Drizzle's records of the applied migrations belong to no tenant.
-      globalTables: ["__drizzle_migrations"],
+      // Drizzle's records of the applied migrations belong to no tenant. The key versions of
+      // @funduslabs/pseudonymization are one row per tenant, keyed on tenant_id alone (its upsert
+      // needs that key), with forced row-level security from the package; the contract asks for
+      // composite keys, so it is listed here until the contract accepts a key that is tenant_id.
+      globalTables: ["__drizzle_migrations", "audit_pseudonym_key"],
     };
   },
   outbox: (world) => ({

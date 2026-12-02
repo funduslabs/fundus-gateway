@@ -56,6 +56,7 @@ async function startWithConfig(
   const name = `invalid-config-${world.replicas.length + 1}`;
   const configFile = writeTestConfig({
     postgres: environment.postgres,
+    journal: environment.journal,
     valkey: environment.valkey,
     fakePlatform: environment.fakePlatform,
     directory: environment.runDirectory,

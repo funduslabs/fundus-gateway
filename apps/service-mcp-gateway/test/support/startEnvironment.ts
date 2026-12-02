@@ -1,5 +1,6 @@
 import { manifest } from "@funduslabs/mcp-gateway-contracts";
 import {
+  createServiceDatabase,
   findFreePort,
   saveOpenApiDocument,
   startFakePlatform,
@@ -18,7 +19,7 @@ import { testClientSecret } from "./testClientSecret.ts";
 
 /**
  * Starts everything a test run needs: PostgreSQL with the gateway's
- * database and roles, Valkey, the fake platform with its own SpiceDB and
+ * database and roles and the erasure journal's, Valkey, the fake platform with its own SpiceDB and
  * the gateway's manifest, then the gateway as a real process with a
  * generated test `fundus.config.yaml`, its Prometheus endpoint on a free
  * port. It waits until the gateway is
@@ -35,8 +36,13 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     startFakePlatform({ manifest, clientSecret: testClientSecret }),
   ]);
   const prometheusPort = await findFreePort();
+  const journal = await createServiceDatabase({
+    url: postgres.endpoint.url,
+    database: "mcp_gateway_journal",
+  });
   const configFile = writeTestConfig({
     postgres: postgres.endpoint,
+    journal,
     valkey: valkey.endpoint,
     fakePlatform,
     directory: runDirectory,
@@ -49,6 +55,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
   await saveOpenApiDocument({ port: service.port, coverageDirectory });
   return {
     postgres: postgres.endpoint,
+    journal,
     valkey: valkey.endpoint,
     containers: [postgres.container, valkey.container],
     fakePlatform,

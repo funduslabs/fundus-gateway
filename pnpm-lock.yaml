@@ -48,6 +48,9 @@ catalogs:
     '@funduslabs/platform-sdk':
       specifier: ^0.2.0
       version: 0.2.0
+    '@funduslabs/pseudonymization':
+      specifier: ^0.1.1
+      version: 0.1.1
     '@funduslabs/secrets':
       specifier: ^0.3.1
       version: 0.3.1
@@ -320,6 +323,9 @@ importers:
       '@funduslabs/platform-sdk':
         specifier: 'catalog:'
         version: 0.2.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+      '@funduslabs/pseudonymization':
+        specifier: 'catalog:'
+        version: 0.1.1
       '@funduslabs/secrets':
         specifier: 'catalog:'
         version: 0.3.1
@@ -1386,6 +1392,9 @@ packages:
         optional: true
       react:
         optional: true
+
+  '@funduslabs/pseudonymization@0.1.1':
+    resolution: {integrity: sha512-iVUTrEK+rr9jEKrZBwPKs5SZNNp7QpMRWlkbEb7u1crJlMy0IOCjop3toBwatTgJ6NYh3YTl45HW9Kt3KHszrw==, tarball: https://npm.pkg.github.com/download/@funduslabs/pseudonymization/0.1.1/8d169fae5f70f5570b3949e608839c6d2d0dbf13}
 
   '@funduslabs/secrets@0.3.1':
     resolution: {integrity: sha512-ELNRNVSYXThIO805PnE4RV456nqdwwRykqlPpux0kGoF0etIhn5YE/32CMNri6FrWEa3zlD9sEP6o6Btczlg5w==, tarball: https://npm.pkg.github.com/download/@funduslabs/secrets/0.3.1/9f16acf31dcb9fbe3b152f78d8d123b7d55a1786}
@@ -6894,6 +6903,12 @@ snapshots:
     optionalDependencies:
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
+
+  '@funduslabs/pseudonymization@0.1.1':
+    dependencies:
+      '@funduslabs/approvals': 0.1.0
+      '@funduslabs/core': 0.1.1
+      '@funduslabs/secrets': 0.3.1
 
   '@funduslabs/secrets@0.3.1':
     dependencies:
