@@ -18,6 +18,7 @@
     "@funduslabs/core": "catalog:",
     "@funduslabs/manifest": "catalog:",
     "@funduslabs/mcp-gateway-contracts": "workspace:*",
+    "@funduslabs/mcp-gateway-upstream": "workspace:*",
     "@funduslabs/platform-sdk": "catalog:",
     "@funduslabs/server": "catalog:",
     "iovalkey": "catalog:",

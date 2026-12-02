@@ -1,0 +1,10 @@
+import { resourceMetadata } from "./resourceMetadata.ts";
+
+/**
+ * The Protected Resource Metadata URL an upstream server named in its
+ * `401` challenge (RFC 9728), for the per-person OAuth flow; `undefined`
+ * for any other error. It is upstream-controlled: never log it.
+ */
+export function resourceMetadataOf(error: unknown): string | undefined {
+  return typeof error === "object" && error !== null ? resourceMetadata.get(error) : undefined;
+}

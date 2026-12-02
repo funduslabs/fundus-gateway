@@ -61,7 +61,7 @@ src/
   config/                       the products.mcp-gateway section
   http/                         route middleware, request context
   modules/<module>/             services, mappers, schemas, interfaces, index.ts
-  shared/                       application context, database pool, Valkey, readiness
+  shared/                       application context, database pool, Valkey, readiness, upstream client
 test/
   support/ steps/{given,when,then}/ coverage/
 ```
@@ -93,7 +93,24 @@ products:
       readinessTimeout: 2s
       idempotencyRetention: 24h
     telemetry: {} # otlp and prometheus, see @funduslabs/server
+    upstream: # requests to upstream MCP servers (ADR 0002 §6, §7; ADR 0005)
+      allowHttp: false # http upstream URLs; https only otherwise
+      allowLoopback: false # development and tests only
+      timeout: 60s # per upstream request; a server may get up to maxTimeout
+      maxTimeout: 60s
+      responseSizeLimit: 10485760 # bytes, received and decoded
+      maxResponseSizeLimit: 10485760
+      protectedHosts: [] # e.g. SpiceDB; database, Valkey and the platform are always protected
+      addressRefresh: 1m # protected hosts are resolved again this often
+      nat64Prefixes: [] # network-specific NAT64 /96 prefixes, checked as the IPv4 they carry
 ```
+
+Upstream requests never reach link-local addresses with the cloud metadata
+endpoints, loopback or the unspecified addresses, nor the gateway's own
+database, Valkey, platform and `protectedHosts`; every address is checked
+on the connection that dials it (`@funduslabs/server`'s address guard).
+Private networks are reachable: restricting them is the job of the
+installation's firewalls.
 
 The platform serves its JWKS only on its base host and its tenant hosts, so
 `platform.url` must reach it under the name of `baseUrl` (for example

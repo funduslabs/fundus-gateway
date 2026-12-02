@@ -9,6 +9,7 @@ import { createDatabasePool } from "./database/createDatabasePool.ts";
 import type { ApplicationContext } from "./interfaces/ApplicationContext.ts";
 import { createDatabaseReadinessCheck } from "./startup/createDatabaseReadinessCheck.ts";
 import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck.ts";
+import { createUpstream } from "./upstream/createUpstream.ts";
 
 /** Name of the deployable in `/version`, logs, traces and metrics. */
 const SERVICE_NAME = "service-mcp-gateway";
@@ -19,9 +20,10 @@ const SERVICE_NAME = "service-mcp-gateway";
  * verifier of the platform JWT (JWKS of the configured platform, audience
  * `mcp-gateway`), the product credentials for background calls to the
  * platform, the database pool, the Valkey connection with the shared
- * `Idempotency-Key` store, and the readiness checks of PostgreSQL and
- * Valkey. Nothing connects yet: the pool on its first query, Valkey in the
- * background.
+ * `Idempotency-Key` store, the readiness checks of PostgreSQL and Valkey,
+ * and the client for upstream MCP servers with its address guard. Nothing
+ * connects yet: the pool on its first query, Valkey in the background; the
+ * guard starts resolving the gateway's own hosts.
  */
 export function createApplicationContext(): ApplicationContext {
   const config = loadGatewayConfig();
@@ -55,6 +57,7 @@ export function createApplicationContext(): ApplicationContext {
     database,
     valkey,
     idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
+    ...createUpstream({ config, logger, build, database, valkey }),
     readinessChecks: [
       createDatabaseReadinessCheck({ database, config }),
       createValkeyReadinessCheck({ valkey, config }),

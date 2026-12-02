@@ -14,3 +14,17 @@ Feature: The gateway refuses an invalid configuration
       | Valkey     | valkey   | redis:gateway:not-to-be-logged@valkey:6379            |
       | Valkey     | valkey   | redis:/gateway:not-to-be-logged@valkey:6379           |
       | database   | database | postgres:gateway:not-to-be-logged@database/gateway    |
+
+  Scenario Outline: An invalid upstream setting stops the start
+    When a gateway starts with the upstream settings '<settings>'
+    Then that gateway does not start
+    And its log names the problem "products.mcp-gateway.upstream.<key>"
+
+    Examples:
+      | settings                                                     | key               |
+      | {"timeout": "2m", "maxTimeout": "1m"}                        | timeout           |
+      | {"responseSizeLimit": 2048, "maxResponseSizeLimit": 1024}    | responseSizeLimit |
+      | {"timeout": "0s"}                                            | timeout           |
+      | {"addressRefresh": "30d"}                                    | addressRefresh    |
+      | {"nat64Prefixes": ["64:ff9b::/64"]}                          | nat64Prefixes     |
+      | {"nat64Prefixes": [":::/96"]}                                | nat64Prefixes     |

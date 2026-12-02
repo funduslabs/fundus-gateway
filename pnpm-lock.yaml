@@ -22,11 +22,11 @@ catalogs:
       specifier: ^0.1.0
       version: 0.1.0
     '@funduslabs/config':
-      specifier: ^0.1.0
-      version: 0.1.0
+      specifier: ^0.1.1
+      version: 0.1.1
     '@funduslabs/core':
-      specifier: ^0.1.0
-      version: 0.1.0
+      specifier: ^0.1.1
+      version: 0.1.1
     '@funduslabs/manifest':
       specifier: ^0.2.0
       version: 0.2.0
@@ -34,8 +34,8 @@ catalogs:
       specifier: ^0.2.0
       version: 0.2.0
     '@funduslabs/server':
-      specifier: ^0.2.0
-      version: 0.2.0
+      specifier: ^0.4.0
+      version: 0.4.0
     '@funduslabs/testing':
       specifier: ^0.2.0
       version: 0.2.0
@@ -139,22 +139,25 @@ importers:
     dependencies:
       '@funduslabs/config':
         specifier: 'catalog:'
-        version: 0.1.0
+        version: 0.1.1
       '@funduslabs/core':
         specifier: 'catalog:'
-        version: 0.1.0
+        version: 0.1.1
       '@funduslabs/manifest':
         specifier: 'catalog:'
         version: 0.2.0
       '@funduslabs/mcp-gateway-contracts':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-contracts
+      '@funduslabs/mcp-gateway-upstream':
+        specifier: workspace:*
+        version: link:../../packages/mcp-gateway-upstream
       '@funduslabs/platform-sdk':
         specifier: 'catalog:'
         version: 0.2.0(@tanstack/react-query@5.108.4(react@19.3.1))(react@19.3.1)
       '@funduslabs/server':
         specifier: 'catalog:'
-        version: 0.2.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+        version: 0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       iovalkey:
         specifier: 'catalog:'
         version: 0.4.0
@@ -194,7 +197,7 @@ importers:
     dependencies:
       '@funduslabs/core':
         specifier: 'catalog:'
-        version: 0.1.0
+        version: 0.1.1
       '@funduslabs/manifest':
         specifier: 'catalog:'
         version: 0.2.0
@@ -220,6 +223,31 @@ importers:
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/mcp-gateway-upstream:
+    dependencies:
+      '@funduslabs/core':
+        specifier: 'catalog:'
+        version: 0.1.1
+      '@funduslabs/server':
+        specifier: 'catalog:'
+        version: 0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@funduslabs/tsconfig':
+        specifier: 'catalog:'
+        version: 0.1.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -476,11 +504,11 @@ packages:
   '@funduslabs/authz@0.1.0':
     resolution: {integrity: sha512-22RSKq4Vb6rDXIjTFLZwV0AcR5Cth9ffI+ESE308yMv6moeA7aoL8A73/xgnkuSzJQ6tseqhQB0uKInG7uDMUA==, tarball: https://npm.pkg.github.com/download/@funduslabs/authz/0.1.0/b2f894c8b23d45c39156d1a75e2a75a4827e5bcb}
 
-  '@funduslabs/config@0.1.0':
-    resolution: {integrity: sha512-PPsMoDhBsC4XTEaDfvWKl4TV2hndOZ61T+jQv3ZmRtYZqJ+v1yzTzCDPYP1CC/Mzkz4GzZDIASyMgYhM5oRssw==, tarball: https://npm.pkg.github.com/download/@funduslabs/config/0.1.0/586f0f396763f7d174f34cafeb0e216b14f8c76f}
+  '@funduslabs/config@0.1.1':
+    resolution: {integrity: sha512-KrjOQk40IwcoWm9c+kMgTKuACJAWSMSjbY6QrEuU2ZUrd6J+qNU2S5g0RMSew149hY1vcV/g/yjXlnUnmsRM+g==, tarball: https://npm.pkg.github.com/download/@funduslabs/config/0.1.1/4c2f48bc9454cad521838fc53acc9853aa9457b5}
 
-  '@funduslabs/core@0.1.0':
-    resolution: {integrity: sha512-MPA3qn0p/jJwf8k1BXVVJCxFpKF39RgkSZ/PAEnmreXM+2/k1J5WLA0pl6uQRTFLjU6sKjPb4NTieJy/dbj07g==, tarball: https://npm.pkg.github.com/download/@funduslabs/core/0.1.0/3c20adfb18640c7e6c67fc0a58aa986b3ac9548b}
+  '@funduslabs/core@0.1.1':
+    resolution: {integrity: sha512-XtYVFbBx+0//hJLI9MnMXJ3NG3/gyjPsPRjTdcV13/F1jTUitgoSqfNn8R4xMP1pZCQPe6aiDHhwvJB5jsAGeg==, tarball: https://npm.pkg.github.com/download/@funduslabs/core/0.1.1/f03a904120942c760636836bb4ed37ae230bef8a}
 
   '@funduslabs/manifest@0.2.0':
     resolution: {integrity: sha512-99JN71uk9rfj8nyDiE3rBTthiIWliam1gWP16LTFKvUnbY+VMq77OkV0urkK7mEMgowDhxSEFfMSU/Ca26T8lg==, tarball: https://npm.pkg.github.com/download/@funduslabs/manifest/0.2.0/3e9c9d8201344c3b7e2411e5653de901ca069beb}
@@ -490,14 +518,9 @@ packages:
     peerDependencies:
       '@tanstack/react-query': ^5.100.0
       react: ^19.0.0
-    peerDependenciesMeta:
-      '@tanstack/react-query':
-        optional: true
-      react:
-        optional: true
 
-  '@funduslabs/server@0.2.0':
-    resolution: {integrity: sha512-heO72lfgKn9ThqYFM6NFMNobT/rL4LGHuLMq7d0+ZpY0x6X2Lc7uuFqmAobBvLa0yIiM0z259KMPHy4NNjlYJQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/server/0.2.0/29b04c9d0934722342ef7c5ee7d63638ce6eb8b3}
+  '@funduslabs/server@0.4.0':
+    resolution: {integrity: sha512-P+q/h49MEfbkUOXmifvdoyv++FAPPUiFAK500boXoQfftKC7MvlF8kk7uvX1nyW79CAJOH/Cq8tD9QSaG0qVOA==, tarball: https://npm.pkg.github.com/download/@funduslabs/server/0.4.0/5b51c9a0a8f6efbc0b40c9e37b42da99ca802718}
 
   '@funduslabs/testing@0.2.0':
     resolution: {integrity: sha512-CeRxJ5ERSLtJVvHGSMCt6hkxf+1dYZGRkg/qRtY7AMYRcqzXO2sVkDeCB0/SVdSThlegFtiiN9UqCEMGdSc1UQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/testing/0.2.0/dacfc94b1e008ac4ec176997e7d6bf410453a936}
@@ -3426,33 +3449,32 @@ snapshots:
 
   '@funduslabs/authz@0.1.0': {}
 
-  '@funduslabs/config@0.1.0':
+  '@funduslabs/config@0.1.1':
     dependencies:
-      '@funduslabs/core': 0.1.0
+      '@funduslabs/core': 0.1.1
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@funduslabs/core@0.1.0':
+  '@funduslabs/core@0.1.1':
     dependencies:
       zod: 4.6.7
 
   '@funduslabs/manifest@0.2.0':
     dependencies:
-      '@funduslabs/core': 0.1.0
+      '@funduslabs/core': 0.1.1
       zod: 4.6.7
 
   '@funduslabs/platform-sdk@0.2.0(@tanstack/react-query@5.108.4(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@funduslabs/core': 0.1.0
-      openapi-fetch: 0.17.0
-    optionalDependencies:
+      '@funduslabs/core': 0.1.1
       '@tanstack/react-query': 5.108.4(react@19.3.1)
+      openapi-fetch: 0.17.0
       react: 19.3.1
 
-  '@funduslabs/server@0.2.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
+  '@funduslabs/server@0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
     dependencies:
-      '@funduslabs/config': 0.1.0
-      '@funduslabs/core': 0.1.0
+      '@funduslabs/config': 0.1.1
+      '@funduslabs/core': 0.1.1
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/exporter-metrics-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/exporter-prometheus': 0.301.2(@opentelemetry/api@1.10.0)
@@ -3471,7 +3493,7 @@ snapshots:
     dependencies:
       '@cucumber/cucumber': 13.3.0
       '@funduslabs/authz': 0.1.0
-      '@funduslabs/core': 0.1.0
+      '@funduslabs/core': 0.1.1
       '@funduslabs/manifest': 0.2.0
       jose: 6.2.19
       postgres: 4.2.0
@@ -3956,14 +3978,12 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tanstack/query-core@5.108.4':
-    optional: true
+  '@tanstack/query-core@5.108.4': {}
 
   '@tanstack/react-query@5.108.4(react@19.3.1)':
     dependencies:
       '@tanstack/query-core': 5.108.4
       react: 19.3.1
-    optional: true
 
   '@teppeis/multimaps@3.0.0': {}
 
@@ -5063,8 +5083,7 @@ snapshots:
 
   quansync@1.0.0: {}
 
-  react@19.3.1:
-    optional: true
+  react@19.3.1: {}
 
   read-package-up@12.0.0:
     dependencies:

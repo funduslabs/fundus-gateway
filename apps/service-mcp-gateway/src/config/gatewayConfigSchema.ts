@@ -1,6 +1,16 @@
+import { isIP } from "node:net";
 import { durationSchema } from "@funduslabs/config";
 import { telemetryConfigSchema } from "@funduslabs/server";
 import { z } from "zod";
+
+/** A duration a Node.js timer can hold: at least 1 ms and at most about 24.8 days. */
+const timerDurationSchema = durationSchema.pipe(
+  z
+    .number()
+    .int()
+    .min(1, "Must be at least 1ms.")
+    .max(2 ** 31 - 1, "Must be at most 24d."),
+);
 
 /**
  * zod schema of the gateway's own section, `products.mcp-gateway` of
@@ -60,6 +70,68 @@ export const gatewayConfigSchema = z.object({
       idempotencyRetention: durationSchema.prefault("24h"),
     })
     .prefault({}),
+  /**
+   * Requests to upstream MCP servers (ADR 0002 §6, §7). A server's own
+   * timeout and response size limit default to `timeout` and
+   * `responseSizeLimit` and are capped at the two maxima.
+   */
+  upstream: z
+    .object({
+      /** Allows `http` upstream URLs; only `https` otherwise. */
+      allowHttp: z.boolean().default(false),
+      /**
+       * Allows upstream servers on loopback, for development and tests where
+       * everything runs on one host; the gateway's own infrastructure on
+       * loopback is then reachable as well. Never in production.
+       */
+      allowLoopback: z.boolean().default(false),
+      /** Timeout of one upstream request, until its answer is complete. */
+      timeout: timerDurationSchema.prefault("60s"),
+      /** The longest timeout a server may be given. */
+      maxTimeout: timerDurationSchema.prefault("60s"),
+      /** Most bytes of one upstream answer, received and decoded. */
+      responseSizeLimit: z
+        .int()
+        .positive()
+        .default(10 * 1024 * 1024),
+      /** The largest response size limit a server may be given. */
+      maxResponseSizeLimit: z
+        .int()
+        .positive()
+        .default(10 * 1024 * 1024),
+      /**
+       * Further hosts of the installation upstream requests must never reach
+       * (for example SpiceDB), next to the database, Valkey and the platform,
+       * which are always protected.
+       */
+      protectedHosts: z.array(z.string().min(1)).default([]),
+      /** How often the protected hosts are resolved again. */
+      addressRefresh: timerDurationSchema.prefault("1m"),
+      /**
+       * Network-specific NAT64 prefixes of the installation as `/96`
+       * networks; an address in one is checked as the IPv4 address it
+       * carries, like the well-known prefix `64:ff9b::/96`.
+       */
+      nat64Prefixes: z
+        .array(
+          z
+            .string()
+            .refine(
+              (prefix) => prefix.endsWith("/96") && isIP(prefix.slice(0, -3)) === 6,
+              "Must be an IPv6 /96 prefix.",
+            ),
+        )
+        .default([]),
+    })
+    .prefault({})
+    .refine((upstream) => upstream.timeout <= upstream.maxTimeout, {
+      path: ["timeout"],
+      message: "Must not exceed maxTimeout.",
+    })
+    .refine((upstream) => upstream.responseSizeLimit <= upstream.maxResponseSizeLimit, {
+      path: ["responseSizeLimit"],
+      message: "Must not exceed maxResponseSizeLimit.",
+    }),
   /** Traces and metrics (ADR G-0011 §10): OTLP export and the Prometheus endpoint, each off until configured. */
   telemetry: telemetryConfigSchema,
 });
