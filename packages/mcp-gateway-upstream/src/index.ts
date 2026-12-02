@@ -5,6 +5,7 @@
  */
 export { createUpstreamClient } from "./createUpstreamClient.ts";
 export { protocolVersion } from "./protocolVersion.ts";
+export { resourceMetadataOf } from "./resourceMetadataOf.ts";
 export { upstreamErrorCodes } from "./upstreamErrorCodes.ts";
 export type { ClientInfo } from "./interfaces/ClientInfo.ts";
 export type { JsonRpcError } from "./interfaces/JsonRpcError.ts";

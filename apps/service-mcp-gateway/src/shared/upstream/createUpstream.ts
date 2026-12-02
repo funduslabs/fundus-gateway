@@ -1,4 +1,4 @@
-import { createUpstreamClient } from "@funduslabs/mcp-gateway-upstream";
+import { createUpstreamClient, type UpstreamClient } from "@funduslabs/mcp-gateway-upstream";
 import { createProtectedAddressGuard } from "@funduslabs/server";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { protectedHostsOf } from "./protectedHostsOf.ts";
@@ -10,11 +10,12 @@ import { protectedHostsOf } from "./protectedHostsOf.ts";
  * for the first resolution.
  */
 export function createUpstream(
-  input: Pick<ApplicationContext, "config" | "logger" | "build">,
+  input: Pick<ApplicationContext, "config" | "logger" | "build" | "database" | "valkey">,
 ): Pick<ApplicationContext, "upstream" | "upstreamGuard"> {
   const { upstream } = input.config;
+  let client: UpstreamClient | undefined;
   const upstreamGuard = createProtectedAddressGuard({
-    protectedHosts: protectedHostsOf(input.config),
+    protectedHosts: protectedHostsOf(input),
     allowLoopback: upstream.allowLoopback,
     nat64Prefixes: upstream.nat64Prefixes,
     refreshIntervalMs: upstream.addressRefresh,
@@ -26,16 +27,20 @@ export function createUpstream(
     },
     onChanged: (addresses) => {
       input.logger.info("protected addresses changed", { count: addresses.length });
+      // Connections opened under the old addresses must not outlive them.
+      client?.refreshConnections().catch((error: unknown) => {
+        input.logger.warn("upstream connections not refreshed", {
+          reason: error instanceof Error ? error.message : String(error),
+        });
+      });
     },
   });
-  return {
-    upstreamGuard,
-    upstream: createUpstreamClient({
-      guard: (signal) => upstreamGuard.current(signal),
-      allowHttp: upstream.allowHttp,
-      clientInfo: { name: "fundus-mcp-gateway", version: input.build.version },
-      defaults: { timeoutMs: upstream.timeout, maxResponseBytes: upstream.responseSizeLimit },
-      maxima: { timeoutMs: upstream.maxTimeout, maxResponseBytes: upstream.maxResponseSizeLimit },
-    }),
-  };
+  client = createUpstreamClient({
+    guard: (signal) => upstreamGuard.current(signal),
+    allowHttp: upstream.allowHttp,
+    clientInfo: { name: "fundus-mcp-gateway", version: input.build.version },
+    defaults: { timeoutMs: upstream.timeout, maxResponseBytes: upstream.responseSizeLimit },
+    maxima: { timeoutMs: upstream.maxTimeout, maxResponseBytes: upstream.maxResponseSizeLimit },
+  });
+  return { upstreamGuard, upstream: client };
 }

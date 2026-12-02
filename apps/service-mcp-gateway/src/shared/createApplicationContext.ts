@@ -57,7 +57,7 @@ export function createApplicationContext(): ApplicationContext {
     database,
     valkey,
     idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
-    ...createUpstream({ config, logger, build }),
+    ...createUpstream({ config, logger, build, database, valkey }),
     readinessChecks: [
       createDatabaseReadinessCheck({ database, config }),
       createValkeyReadinessCheck({ valkey, config }),

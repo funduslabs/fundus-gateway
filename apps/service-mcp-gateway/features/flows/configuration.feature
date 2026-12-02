@@ -27,3 +27,4 @@ Feature: The gateway refuses an invalid configuration
       | {"timeout": "0s"}                                            | timeout           |
       | {"addressRefresh": "30d"}                                    | addressRefresh    |
       | {"nat64Prefixes": ["64:ff9b::/64"]}                          | nat64Prefixes     |
+      | {"nat64Prefixes": [":::/96"]}                                | nat64Prefixes     |

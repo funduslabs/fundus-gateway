@@ -6,6 +6,7 @@ import { isFundusError } from "@funduslabs/core";
 import type { ExchangeInput } from "./interfaces/ExchangeInput.ts";
 import type { UpstreamOutcome } from "./interfaces/UpstreamOutcome.ts";
 import { readSseData } from "./readSseData.ts";
+import { resourceMetadata } from "./resourceMetadata.ts";
 import { jsonRpcResponseSchema } from "./schemas/jsonRpcResponseSchema.ts";
 import { upstreamError } from "./upstreamError.ts";
 
@@ -70,6 +71,7 @@ async function follow(input: ExchangeInput, body: string, signal: AbortSignal): 
     if (
       (status !== 307 && status !== 308) ||
       target === null ||
+      target.protocol !== input.url.protocol ||
       target.origin !== input.url.origin ||
       target.username !== "" ||
       target.password !== "" ||
@@ -123,12 +125,18 @@ async function answerOf(
   if (status === 401) {
     response.destroy();
     const challenge = response.headers["www-authenticate"] ?? "";
-    const resourceMetadata = RESOURCE_METADATA.exec(challenge)?.[1];
-    throw upstreamError(
-      "upstream_unauthorized",
-      "The upstream server asks for a credential.",
-      resourceMetadata === undefined ? {} : { resourceMetadata },
-    );
+    const metadataUrl = URL.parse(RESOURCE_METADATA.exec(challenge)?.[1] ?? "");
+    const error = upstreamError("upstream_unauthorized", "The upstream server asks for a credential.");
+    // Upstream-controlled, so kept beside the error and never in its details (`resourceMetadataOf`).
+    if (
+      metadataUrl !== null &&
+      (metadataUrl.protocol === "https:" || metadataUrl.protocol === "http:") &&
+      metadataUrl.username === "" &&
+      metadataUrl.password === ""
+    ) {
+      resourceMetadata.set(error, metadataUrl.href);
+    }
+    throw error;
   }
   if (succeeded && type === "text/event-stream") return await fromStream(input, response, signal);
   if (type === "application/json") {
@@ -165,9 +173,12 @@ async function fromStream(
       } catch {
         throw upstreamError("upstream_protocol_error", "The upstream server sent an event that is not JSON.");
       }
-      if (!isObject(message)) continue;
-      if (message["method"] === "notifications/progress") {
-        relayProgress(input, message["params"]);
+      if (!isObject(message) || message["jsonrpc"] !== "2.0") continue;
+      if ("method" in message) {
+        // A notification has no id; a request from the server is not part of this transport version and is dropped.
+        if (message["method"] === "notifications/progress" && !("id" in message)) {
+          relayProgress(input, message["params"]);
+        }
         continue;
       }
       if (!("result" in message) && !("error" in message)) continue;
@@ -204,7 +215,7 @@ function outcomeOf(text: string, id: string, allowNullId: boolean): UpstreamOutc
   } catch {
     return undefined;
   }
-  if (!isObject(parsed) || "result" in parsed === "error" in parsed) return undefined;
+  if (!isObject(parsed) || "method" in parsed || "result" in parsed === "error" in parsed) return undefined;
   const response = jsonRpcResponseSchema.safeParse(parsed);
   if (!response.success) return undefined;
   if ("result" in response.data)
@@ -228,32 +239,42 @@ async function* decodedBody(input: ExchangeInput, response: IncomingMessage): As
           ? createBrotliDecompress()
           : undefined;
   if (decoder === undefined && encoding !== "identity" && encoding !== "") {
-    throw upstreamError(
-      "upstream_protocol_error",
-      `The upstream server used the unknown encoding ${encoding}.`,
-    );
+    throw upstreamError("upstream_protocol_error", "The upstream server used an unknown content encoding.");
   }
   const limit = input.limits.maxResponseBytes;
-  const decodedLimit = Math.min(limit, input.budgetBytes ?? limit);
+  const { budget } = input;
+  // Without a decoder the received bytes are the decoded ones, so both budgets apply to them.
+  const receivedLimit = Math.min(
+    limit,
+    budget?.remaining.received ?? limit,
+    decoder === undefined ? (budget?.remaining.decoded ?? limit) : limit,
+  );
+  const received = countBytes(input, receivedLimit, (bytes) => {
+    if (budget !== undefined) budget.used.received += bytes;
+  })(response);
   if (decoder === undefined) {
-    yield* countBytes(input, decodedLimit, input.usage)(response);
+    for await (const chunk of received) {
+      if (budget !== undefined) budget.used.decoded += chunk.length;
+      yield chunk;
+    }
     return;
   }
-  const received = countBytes(input, limit)(response);
-  yield* countBytes(input, decodedLimit, input.usage)(pipeline(received, decoder, () => {}));
+  yield* countBytes(input, Math.min(limit, budget?.remaining.decoded ?? limit), (bytes) => {
+    if (budget !== undefined) budget.used.decoded += bytes;
+  })(pipeline(received, decoder, () => {}));
 }
 
-/** A stream stage that fails after `maxBytes`, adding what passes to `usage`. */
+/** A stream stage that fails after `maxBytes`, reporting every chunk's size to `counted`. */
 function countBytes(
   input: ExchangeInput,
   maxBytes: number,
-  usage?: { bytes: number },
+  counted: (bytes: number) => void,
 ): (source: AsyncIterable<Buffer>) => AsyncGenerator<Buffer> {
   return async function* count(source) {
     let total = 0;
     for await (const chunk of source) {
       total += chunk.length;
-      if (usage !== undefined) usage.bytes += chunk.length;
+      counted(chunk.length);
       if (total > maxBytes) {
         throw upstreamError(
           "upstream_response_too_large",

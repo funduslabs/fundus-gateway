@@ -5,6 +5,7 @@ import type { AddressGuard } from "@funduslabs/server";
 import { buildUpstreamHeaders } from "./buildUpstreamHeaders.ts";
 import { checkUpstreamUrl } from "./checkUpstreamUrl.ts";
 import { exchangeJsonRpc } from "./exchangeJsonRpc.ts";
+import type { ExchangeBudget } from "./interfaces/ExchangeBudget.ts";
 import type { ToolCall } from "./interfaces/ToolCall.ts";
 import type { UpstreamClient } from "./interfaces/UpstreamClient.ts";
 import type { UpstreamClientInput } from "./interfaces/UpstreamClientInput.ts";
@@ -37,31 +38,42 @@ interface Pools {
 export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient {
   const maxPages = input.maxPages ?? 100;
   for (const limits of [input.defaults, input.maxima]) assertLimits(limits);
+  const closing = new AbortController();
+  const retired = new Set<Agent>();
   let pools: Pools | undefined;
 
+  const switchTo = (guard: AddressGuard): Pools => {
+    if (pools?.guard === guard) return pools;
+    if (pools !== undefined) retire(pools, guard, retired);
+    pools = { guard, byScope: new Map() };
+    return pools;
+  };
+
   const agentOf = (guard: AddressGuard, scope: string, protocol: string): Agent => {
-    if (pools?.guard !== guard) {
-      if (pools !== undefined) retire(pools);
-      pools = { guard, byScope: new Map() };
-    }
-    let agents = pools.byScope.get(scope);
+    if (closing.signal.aborted) throw upstreamError("upstream_cancelled", "The upstream client is closed.");
+    const current = switchTo(guard);
+    let agents = current.byScope.get(scope);
     if (agents === undefined) {
       agents = {
         http: guard.createAgent({ protocol: "http:", keepAlive: true }),
         https: guard.createAgent({ protocol: "https:", keepAlive: true }),
       };
-      pools.byScope.set(scope, agents);
+      current.byScope.set(scope, agents);
     }
     return protocol === "https:" ? agents.https : agents.http;
   };
 
-  const limitsOf = (server: UpstreamServer): UpstreamLimits => ({
-    timeoutMs: Math.min(server.limits?.timeoutMs ?? input.defaults.timeoutMs, input.maxima.timeoutMs),
-    maxResponseBytes: Math.min(
-      server.limits?.maxResponseBytes ?? input.defaults.maxResponseBytes,
-      input.maxima.maxResponseBytes,
-    ),
-  });
+  const limitsOf = (server: UpstreamServer): UpstreamLimits => {
+    const limits = {
+      timeoutMs: Math.min(server.limits?.timeoutMs ?? input.defaults.timeoutMs, input.maxima.timeoutMs),
+      maxResponseBytes: Math.min(
+        server.limits?.maxResponseBytes ?? input.defaults.maxResponseBytes,
+        input.maxima.maxResponseBytes,
+      ),
+    };
+    assertLimits(limits);
+    return limits;
+  };
 
   const meta = (call?: ToolCall): Record<string, unknown> => ({
     "io.modelcontextprotocol/protocolVersion": protocolVersion,
@@ -76,9 +88,10 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
     params: Record<string, unknown>,
     options: UpstreamRequestOptions,
     call?: ToolCall,
-    budget?: { readonly remaining: number; readonly usage: { bytes: number } },
+    budget?: ExchangeBudget,
   ): Promise<UpstreamOutcome> => {
     const url = checkUpstreamUrl(server.url, input.allowHttp === true);
+    const limits = limitsOf(server);
     const headers = buildUpstreamHeaders({
       method,
       ...(call === undefined ? {} : { name: call.name }),
@@ -86,17 +99,20 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
       ...(options.headers === undefined ? {} : { credentialHeaders: options.headers }),
       ...(options.trace === undefined ? {} : { trace: options.trace }),
     });
+    // Closing the client cancels every request it still runs.
+    const signal =
+      options.signal === undefined ? closing.signal : AbortSignal.any([options.signal, closing.signal]);
     return await exchangeJsonRpc({
       url,
-      connectionOf: async (protocol, signal) => {
-        const guard = await input.guard(signal);
+      connectionOf: async (protocol, hopSignal) => {
+        const guard = await input.guard(hopSignal);
         return { guard, agent: agentOf(guard, server.connectionScope, protocol) };
       },
       headers,
       message: { id: randomUUID(), method, params },
-      limits: limitsOf(server),
-      ...(budget === undefined ? {} : { budgetBytes: budget.remaining, usage: budget.usage }),
-      ...(options.signal === undefined ? {} : { signal: options.signal }),
+      limits,
+      signal,
+      ...(budget === undefined ? {} : { budget }),
       ...(call?.progressToken === undefined ? {} : { progressToken: call.progressToken }),
       ...(call?.onProgress === undefined ? {} : { onProgress: call.onProgress }),
     });
@@ -108,9 +124,9 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
       const names = new Set<string>();
       const cursors = new Set<string>();
       let cursor: string | undefined;
-      // Every page counts against one response size limit, so a long list cannot exhaust memory page by page.
-      const usage = { bytes: 0 };
+      // Every page counts against one response size limit, received and decoded, so a long list cannot exhaust memory.
       const limit = limitsOf(server).maxResponseBytes;
+      const used = { received: 0, decoded: 0 };
       for (let page = 0; page < maxPages; page += 1) {
         const outcome = await exchange(
           server,
@@ -118,7 +134,7 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
           { ...(cursor === undefined ? {} : { cursor }), _meta: meta() },
           options,
           undefined,
-          { remaining: limit - usage.bytes, usage },
+          { remaining: { received: limit - used.received, decoded: limit - used.decoded }, used },
         );
         if (outcome.error !== undefined) {
           // The upstream message is not kept: it may repeat a rejected credential.
@@ -132,18 +148,16 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
         }
         for (const tool of result.data.tools) {
           if (names.has(tool.name)) {
-            throw upstreamError(
-              "upstream_protocol_error",
-              `The upstream server lists the tool ${tool.name} twice.`,
-            );
+            throw upstreamError("upstream_protocol_error", "The upstream server lists a tool twice.");
           }
           names.add(tool.name);
           tools.push(tool);
         }
         cursor = result.data.nextCursor;
         if (cursor === undefined) return tools;
-        if (cursors.has(cursor))
+        if (cursors.has(cursor)) {
           throw upstreamError("upstream_protocol_error", "The upstream server repeats a cursor.");
+        }
         cursors.add(cursor);
       }
       throw upstreamError(
@@ -163,23 +177,51 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
       return await exchange(server, "tools/call", params, options, call);
     },
 
+    async refreshConnections() {
+      if (closing.signal.aborted) return;
+      switchTo(await input.guard(closing.signal));
+    },
+
     close() {
+      closing.abort(new Error("The upstream client is closed."));
       for (const { http, https } of pools?.byScope.values() ?? []) {
         http.destroy();
         https.destroy();
       }
+      for (const agent of retired) agent.destroy();
+      retired.clear();
       pools = undefined;
     },
   };
 }
 
-/** Stops pooling on a guard's agents: idle sockets close now, busy ones when their request ends. */
-function retire(old: Pools): void {
+/**
+ * Stops pooling on the agents of a superseded guard. Idle sockets close
+ * now, busy ones when their request ends. A socket still connecting may be
+ * resolving under the old guard, and an open one may reach an address the
+ * new guard refuses; both are closed at once.
+ */
+function retire(old: Pools, guard: AddressGuard, retired: Set<Agent>): void {
   for (const { http, https } of old.byScope.values()) {
     for (const agent of [http, https]) {
       agent.on("free", (socket: Socket) => socket.destroy());
       for (const sockets of Object.values(agent.freeSockets))
         for (const socket of sockets ?? []) socket.destroy();
+      for (const sockets of Object.values(agent.sockets)) {
+        for (const socket of sockets ?? []) {
+          const address = socket.remoteAddress;
+          if (socket.connecting || address === undefined || guard.isForbidden(address)) socket.destroy();
+        }
+      }
+      if (Object.keys(agent.sockets).length === 0) {
+        agent.destroy();
+        continue;
+      }
+      // Kept for `close` until its last busy socket is free.
+      retired.add(agent);
+      agent.on("free", () => {
+        if (Object.keys(agent.sockets).length === 0) retired.delete(agent);
+      });
     }
   }
 }

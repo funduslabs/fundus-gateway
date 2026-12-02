@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { durationSchema } from "@funduslabs/config";
 import { telemetryConfigSchema } from "@funduslabs/server";
 import { z } from "zod";
@@ -112,7 +113,14 @@ export const gatewayConfigSchema = z.object({
        * carries, like the well-known prefix `64:ff9b::/96`.
        */
       nat64Prefixes: z
-        .array(z.string().regex(/^[0-9a-fA-F:]+\/96$/u, "Must be an IPv6 /96 prefix."))
+        .array(
+          z
+            .string()
+            .refine(
+              (prefix) => prefix.endsWith("/96") && isIP(prefix.slice(0, -3)) === 6,
+              "Must be an IPv6 /96 prefix.",
+            ),
+        )
         .default([]),
     })
     .prefault({})

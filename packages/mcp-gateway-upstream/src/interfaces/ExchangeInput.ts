@@ -1,3 +1,4 @@
+import type { ExchangeBudget } from "./ExchangeBudget.ts";
 import type { UpstreamConnection } from "./UpstreamConnection.ts";
 import type { UpstreamLimits } from "./UpstreamLimits.ts";
 
@@ -17,10 +18,8 @@ export interface ExchangeInput {
   };
   /** Limits of this request. */
   readonly limits: UpstreamLimits;
-  /** Most decoded bytes this request may still read, when less than `limits.maxResponseBytes` (a list's budget). */
-  readonly budgetBytes?: number;
-  /** Counts the decoded bytes read, for a list's budget. */
-  readonly usage?: { bytes: number };
+  /** A list's budget across its pages, next to `limits.maxResponseBytes` of this request. */
+  readonly budget?: ExchangeBudget;
   /** The caller's cancellation. */
   readonly signal?: AbortSignal;
   /** The request's progress token; only progress for it is relayed. */

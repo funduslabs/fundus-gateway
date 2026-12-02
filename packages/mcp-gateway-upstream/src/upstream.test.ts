@@ -1,9 +1,10 @@
 import { isFundusError } from "@funduslabs/core";
-import { type AddressGuard, createProtectedAddressGuard } from "@funduslabs/server";
+import { type AddressGuard, createAddressGuard, createProtectedAddressGuard } from "@funduslabs/server";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   createUpstreamClient,
   protocolVersion,
+  resourceMetadataOf,
   type UpstreamClient,
   type UpstreamClientInput,
   upstreamErrorCodes,
@@ -242,6 +243,15 @@ describe("event streams", () => {
           frames: [`data: {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"x"}}\n\n`],
         }),
         tool("other_id", { frames: [`data: {"jsonrpc":"2.0","id":"other","result":{}}\n\n`] }),
+        tool("cr_only", { frames: [`data: ${result("cr")}\r\r`] }),
+        tool("bad_envelopes", {
+          frames: [
+            `data: {"jsonrpc":"2.0","id":5,"method":"notifications/progress","params":{"progressToken":"t","progress":1}}\n\n`,
+            `data: {"method":"notifications/progress","params":{"progressToken":"t","progress":2}}\n\n`,
+            `data: {"jsonrpc":"2.0","method":"x","id":{id},"result":{"early":true}}\n\n`,
+            `data: ${result("last")}\n\n`,
+          ],
+        }),
         tool("progress_then_result", {
           frames: [
             `data: {"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"t","progress":1}}\n\ndata: ${result("done")}\n\n`,
@@ -261,6 +271,23 @@ describe("event streams", () => {
       { type: "text", text: "grüße" },
     ]);
     expect((await client.callTool(at(stub.url), { name: "utf8" })).result).toEqual({ text: "ä" });
+  });
+
+  it("ends a line at a lone CR at once", async () => {
+    expect((await client.callTool(at(stub.url), { name: "cr_only" })).result?.["content"]).toEqual([
+      { type: "text", text: "cr" },
+    ]);
+  });
+
+  it("relays only JSON-RPC notifications as progress and completes only on a response", async () => {
+    const progress: unknown[] = [];
+    const outcome = await client.callTool(at(stub.url), {
+      name: "bad_envelopes",
+      progressToken: "t",
+      onProgress: (params) => progress.push(params),
+    });
+    expect(progress).toEqual([]);
+    expect(outcome.result?.["content"]).toEqual([{ type: "text", text: "last" }]);
   });
 
   it("discards an event the stream ends without a blank line", async () => {
@@ -326,6 +353,17 @@ describe("limits", () => {
     );
     expect(failure).toEqual({ code: upstreamErrorCodes.timedOut, details: { timeoutMs: 100 } });
     await settle();
+    client.close();
+  });
+
+  it("refuses a server's limits that are no valid numbers", async () => {
+    const client = clientWith();
+    await expect(
+      client.callTool(at(stub.url, { limits: { maxResponseBytes: Number.NaN } }), { name: "large" }),
+    ).rejects.toThrow(RangeError);
+    await expect(
+      client.callTool(at(stub.url, { limits: { timeoutMs: Number.NaN } }), { name: "large" }),
+    ).rejects.toThrow(RangeError);
     client.close();
   });
 
@@ -416,10 +454,12 @@ describe("credentials", () => {
 
   it("names the Protected Resource Metadata of a server that asks for a credential", async () => {
     const failure = await failureOf(clientWith().listTools(at(stub.url)));
-    expect(failure).toEqual({
-      code: upstreamErrorCodes.unauthorized,
-      details: { resourceMetadata: stub.resourceMetadataUrl },
-    });
+    expect(failure).toEqual({ code: upstreamErrorCodes.unauthorized, details: {} });
+    const error = await clientWith()
+      .listTools(at(stub.url))
+      .catch((caught: unknown) => caught);
+    expect(resourceMetadataOf(error)).toBe(stub.resourceMetadataUrl);
+    expect(resourceMetadataOf(new Error("other"))).toBeUndefined();
     const metadata = (await (await fetch(stub.resourceMetadataUrl)).json()) as Record<string, unknown>;
     expect(metadata["resource"]).toBe(stub.url);
   });
@@ -441,6 +481,37 @@ describe("connection pools", () => {
     expect(ports[0]).toBe(ports[1]);
     expect(ports[2]).toBe(ports[3]);
     expect(ports[2]).not.toBe(ports[0]);
+    client.close();
+    await stub.close();
+  });
+});
+
+describe("closing and guard changes", () => {
+  it("cancels running requests on close and refuses later ones", async () => {
+    const stub = await startStubMcpServer({ tools: [tool("slow", { delayMs: 1_000 })] });
+    const client = clientWith();
+    const running = client.callTool(at(stub.url), { name: "slow" });
+    await settle();
+    client.close();
+    expect((await failureOf(running)).code).toBe(upstreamErrorCodes.cancelled);
+    expect((await failureOf(client.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.cancelled);
+    await stub.close();
+  });
+
+  it("drops pooled connections when the guard changes", async () => {
+    const stub = await startStubMcpServer({ tools: [tool("search")] });
+    const open = createAddressGuard({ allowLoopback: true });
+    const closed = createAddressGuard({ allowLoopback: true, forbidden: ["127.0.0.1"] });
+    let current = open;
+    const client = clientWith({ guard: () => Promise.resolve(current) });
+    await client.listTools(at(stub.url));
+    current = closed;
+    await client.refreshConnections();
+    expect((await failureOf(client.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.addressForbidden);
+    current = open;
+    await client.listTools(at(stub.url));
+    const ports = stub.requests.map((request) => request.remotePort);
+    expect(ports[1]).not.toBe(ports[0]);
     client.close();
     await stub.close();
   });
@@ -475,6 +546,7 @@ describe("redirects", () => {
       { status: 302, location: "/mcp", count: 1 },
       { status: 307, location: "http://localhost:1/mcp", count: 1 },
       { status: 307, location: `http://user:pass@${origin.host}/mcp`, count: 1 },
+      { status: 307, location: `blob:${origin.origin}/mcp`, count: 1 },
       { status: 307, location: "/mcp", count: 4 },
     ];
     for (const redirect of cases) {

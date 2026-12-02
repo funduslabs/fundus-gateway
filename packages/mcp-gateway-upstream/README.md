@@ -7,12 +7,13 @@ runs against ([ADR 0002](../../docs/decisions/0002-mcp-proxy-design.md)
 §6, §7; [ADR 0004](../../docs/decisions/0004-upstream-client-package-and-address-guard.md)).
 The service creates both at start (`application.upstream`).
 
-| Export                 | Purpose                                                                                                    |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `createUpstreamClient` | `UpstreamClient`: `listTools` (every page, fresh), `callTool` (one round, JSON or event stream), `close`   |
-| `createUpstreamGuard`  | `UpstreamGuard`: the address guard with the gateway's own hosts, resolved at start and periodically        |
-| `upstreamErrorCodes`   | Codes of the `FundusError`s the client fails with (`upstream_timed_out`, `upstream_response_too_large`, …) |
-| `protocolVersion`      | `2026-07-28`, the only version spoken upstream                                                             |
+| Export                 | Purpose                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `createUpstreamClient` | `UpstreamClient`: `listTools` (every page, fresh), `callTool` (one round, JSON or event stream), `refreshConnections`, `close` |
+| `createUpstreamGuard`  | `UpstreamGuard`: the address guard with the gateway's own hosts, resolved at start and periodically                            |
+| `resourceMetadataOf`   | The Protected Resource Metadata URL of an `upstream_unauthorized` error (kept out of its details: upstream-controlled)         |
+| `upstreamErrorCodes`   | Codes of the `FundusError`s the client fails with (`upstream_timed_out`, `upstream_response_too_large`, …)                     |
+| `protocolVersion`      | `2026-07-28`, the only version spoken upstream                                                                                 |
 
 Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamServer`,
 `UpstreamLimits`, `UpstreamRequestOptions`, `ToolCall`, `UpstreamOutcome`,
@@ -47,7 +48,10 @@ Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamServer`,
   server's own origin without user info, at most 3 times, their bodies
   unread. `https` only, unless `allowHttp`. Pooled connections are kept per
   `connectionScope` of the server (the tenant) and dropped when the guard
-  changes.
+  changes: `refreshConnections` takes the new guard at once (the service
+  calls it when the protected addresses change), closing pooled sockets,
+  sockets still connecting and sockets to an address the new guard
+  refuses. `close` cancels every running request and refuses later ones.
 - **`listTools`** fetches every page afresh (no cache, ADR 0002 §4.2), all
   pages within one response size limit; more than `maxPages` pages (100), a
   repeated cursor or a tool listed twice is `upstream_protocol_error`, and a

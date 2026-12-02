@@ -18,6 +18,13 @@ export interface UpstreamClient {
     call: ToolCall,
     options?: UpstreamRequestOptions,
   ): Promise<UpstreamOutcome>;
-  /** Closes the pooled connections. */
+  /**
+   * Takes the current address guard now instead of at the next request:
+   * pooled connections of the old guard are dropped, connections still
+   * resolving or reaching an address the new guard refuses are closed.
+   * Call it when the protected addresses changed.
+   */
+  refreshConnections(): Promise<void>;
+  /** Cancels every running request and closes every connection; later requests fail. */
   close(): void;
 }

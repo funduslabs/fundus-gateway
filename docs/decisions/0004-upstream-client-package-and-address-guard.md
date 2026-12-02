@@ -44,8 +44,9 @@ Three questions were left open:
    metadata endpoints, loopback, `0.0.0.0/8` and `::`; IPv4 written as IPv6
    (mapped, IPv4-compatible, the NAT64 well-known prefix and the
    installation's `upstream.nat64Prefixes`) counts as IPv4. The gateway
-   adds the addresses of its database (the hosts the driver connects to,
-   `host` parameters and `PGHOST` included), Valkey, the platform where it
+   adds the addresses of its database and Valkey (the hosts their drivers
+   connect to, from the parsed options, so `host` parameters and `PGHOST`
+   count), the platform where it
    reaches its API (`platform.url`, else `platform.baseUrl`) and
    `upstream.protectedHosts`.
 4. **Protected hosts are resolved at start and every `addressRefresh`**
@@ -54,8 +55,10 @@ Three questions were left open:
    until every protected host has been resolved once, upstream requests fail
    with `upstream_guard_unavailable` instead of going out unchecked, and the
    wait counts against the request's timeout. The guard is asked again
-   before every redirect hop. A change creates a new guard, and the client
-   drops its pooled connections.
+   before every redirect hop. A change creates a new guard; the client then
+   drops its pooled connections at once and closes connections still
+   resolving or reaching an address the new guard refuses. A protected host
+   known by its NAT64 address is refused over IPv4 as well.
 5. **Connections are pooled per connection scope** (the tenant): a
    connection is never reused for another tenant's request, so a
    connection-affine proxy in front of an upstream server cannot carry one
@@ -73,8 +76,10 @@ Three questions were left open:
 8. **Failures are `FundusError`s with `upstream_*` codes**; the MCP endpoint
    maps them to JSON-RPC codes (`-32005`, `-32006`, ADR 0002 §9). A `tools/list`
    of more than 100 pages, a repeated cursor or a tool listed twice is a
-   protocol error. Details never hold the upstream server's error message,
-   which may repeat a rejected credential.
+   protocol error. Details never hold upstream-controlled text (error
+   messages, tool names, encodings), which may repeat a rejected credential;
+   the Protected Resource Metadata URL of a `401` is handed over beside the
+   error (`resourceMetadataOf`), not in its details.
 
 ## Consequences
 
