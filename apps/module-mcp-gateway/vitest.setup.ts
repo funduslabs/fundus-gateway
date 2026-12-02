@@ -6,3 +6,10 @@ setProjectAnnotations(preview);
 
 // jsdom has no scrolling; the router restores the scroll position on navigation.
 window.scrollTo = () => {};
+
+// jsdom has no layout; Radix measures some controls (the checkbox) with it.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

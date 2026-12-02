@@ -1,7 +1,8 @@
 import type { Platform } from "@funduslabs/module-sdk";
 import { type CreateTestPlatformOptions, TestPlatformProvider } from "@funduslabs/module-sdk/testing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import de from "../locales/de.json";
 import en from "../locales/en.json";
 
@@ -11,17 +12,34 @@ export type ConsoleTestProviderProps = Omit<CreateTestPlatformOptions, "translat
   readonly children?: ReactNode;
 };
 
+/** The children of the provider, which the router's only route renders. */
+const PageContext = createContext<ReactNode>(null);
+
+/** The router's only route: whatever the provider wraps. */
+function RenderPage() {
+  return <>{useContext(PageContext)}</>;
+}
+
 /**
  * What the host gives a console page, for tests and stories: a query
- * client and the platform object of the product `mcp-gateway` with the
- * console's English and German texts.
+ * client, the platform object of the product `mcp-gateway` with the
+ * console's English and German texts, and a router, so links render; a
+ * followed link changes nothing but the router's memory history.
  */
 export function ConsoleTestProvider({ children, ...options }: ConsoleTestProviderProps) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+  const [router] = useState(() =>
+    createRouter({
+      routeTree: createRootRoute({ component: RenderPage, notFoundComponent: RenderPage }),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    }),
+  );
   return (
     <QueryClientProvider client={queryClient}>
       <TestPlatformProvider {...options} product={{ slug: "mcp-gateway" }} translations={{ en, de }}>
-        {children}
+        <PageContext.Provider value={children}>
+          <RouterProvider router={router} />
+        </PageContext.Provider>
       </TestPlatformProvider>
     </QueryClientProvider>
   );

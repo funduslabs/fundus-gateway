@@ -33,19 +33,20 @@ provides them, and the module talks to the platform only through
 | `src/console/`      | Areas, the page frame, the gateway client scope, realtime refresh                |
 | `src/pages/<area>/` | One page per area, with its stories                                              |
 | `src/locales/`      | `en.json`, `de.json`: the i18n namespace `mcp-gateway`                           |
-| `src/testing/`      | The test platform and gateway answers for tests and stories                      |
+| `src/testing/`      | The test platform, `openConsole` and a fake gateway for tests and stories        |
 | `.storybook/`       | Storybook: every story renders inside the test platform                          |
 
 ## The areas
 
-| Area           | Path                       | Permission (hides only)      |
-| -------------- | -------------------------- | ---------------------------- |
-| Overview       | `/mcp-gateway`             |                              |
-| Catalog        | `/mcp-gateway/catalog`     |                              |
-| My connections | `/mcp-gateway/connections` |                              |
-| Servers        | `/mcp-gateway/servers`     | `mcp_gateway.manage_servers` |
-| Access         | `/mcp-gateway/access`      | `mcp_gateway.manage_servers` |
-| Audit          | `/mcp-gateway/audit`       | `mcp_gateway.read_audit`     |
+| Area            | Path                           | Permission (hides only)      |
+| --------------- | ------------------------------ | ---------------------------- |
+| Overview        | `/mcp-gateway`                 |                              |
+| Catalog         | `/mcp-gateway/catalog`         |                              |
+| My connections  | `/mcp-gateway/connections`     |                              |
+| Servers         | `/mcp-gateway/servers`         | `mcp_gateway.manage_servers` |
+| Virtual servers | `/mcp-gateway/virtual-servers` | `mcp_gateway.manage_servers` |
+| Access          | `/mcp-gateway/access`          | `mcp_gateway.manage_servers` |
+| Audit           | `/mcp-gateway/audit`           | `mcp_gateway.read_audit`     |
 
 The sidebar entries are the manifest's `navigation` in
 `@funduslabs/mcp-gateway-contracts` (the host draws them before it loads the
@@ -53,6 +54,21 @@ remote); `src/console/consoleAreas.ts` lists the same ids, paths and
 permissions, and a test keeps both equal. Without an area's permission its
 page says so instead of showing content. Permissions only hide: the service
 enforces every one.
+
+## Virtual servers
+
+`src/pages/virtualServers/` builds virtual servers on `/v1/virtual-servers`
+(ADR 0012): the list (name, tools, servers, last change; a search over
+name, URL name and description), a form to create and edit (name, URL name
+proposed from the name and fixed once created, description, tools of
+approved servers grouped by server with a search) that shows the names
+clients see and refuses colliding ones before saving, and a detail page
+with the MCP URL `https://<tenant-host>/api/mcp-gateway/mcp/<slug>`, the
+tools with the status of their servers (a tool of a blocked, rejected or
+removed server is unavailable), a link to the permissions and deletion
+after a confirmation. Changes are sent with the `ETag` they were read
+with, so another person's change is not overwritten (`412`). The list shows
+the last change; the last call follows once the audit log records calls.
 
 ## Adding a page
 
@@ -70,7 +86,9 @@ enforces every one.
    `context.queryClient`. Every `mcp_gateway.*` event refetches the
    gateway's queries (`useGatewayEvents`); events are never read as data.
 5. Stories next to the page; parameters `platform` set permissions,
-   language and `fetch` (`gatewayFetch()` answers like the gateway).
+   language and `fetch` (`gatewayFetch()` answers `/v1/me` like the
+   gateway, `fakeGateway()` also servers, tools and virtual servers, with
+   the service's rules). Stories render inside a router, so links work.
 6. A changeset for `@funduslabs/mcp-gateway-contracts` (at least a
    patch): the module is served under the manifest's version, and files
    below one version never change (ADR G-0016 §3.2).
