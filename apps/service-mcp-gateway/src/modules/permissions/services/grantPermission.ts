@@ -18,7 +18,7 @@ import type { permissionsCreateDocumentSchema } from "../schemas/permissionsCrea
 import { subjectNotFound } from "../subjectNotFound.ts";
 import { applyGrantRelationships } from "./applyGrantRelationships.ts";
 import { isSubjectInTenant } from "./isSubjectInTenant.ts";
-import { queueGrantWrite } from "./queueGrantChange.ts";
+import { queueGrantWrites } from "./queueGrantChange.ts";
 import { resolveGrantTarget } from "./resolveGrantTarget.ts";
 
 /**
@@ -68,7 +68,7 @@ export async function grantPermission(
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: grantEventDataOf(row),
     });
-    return { row, messageIds: await queueGrantWrite(outbox, row) };
+    return { row, messageIds: await queueGrantWrites(outbox, [row]) };
   }).catch((error: unknown) => {
     if (isUniqueViolation(error, "permissions_grant_relationship")) throw permissionExists();
     // The server or tool was removed meanwhile.

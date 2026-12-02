@@ -6,15 +6,14 @@ import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermiss
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import type { Grantee } from "../interfaces/Grantee.ts";
+import type { GrantTools } from "../interfaces/GrantTools.ts";
 import type { ToolGrant } from "../interfaces/ToolGrant.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import type { recommendedPermissionApplicationsDocumentSchema } from "../schemas/recommendedPermissionApplicationsDocumentSchema.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { assertGranteesInTenant } from "./assertGranteesInTenant.ts";
-import { grantToolPermissions } from "./grantToolPermissions.ts";
 import { recommendationsEtagOf } from "./recommendationsEtagOf.ts";
 import { recommendationsOfServer } from "./recommendationsOfServer.ts";
 
@@ -39,7 +38,8 @@ function conflict(code: string, detail: string): FundusError {
  * `server_without_template`, one whose tools are not discovered yet `409`
  * `server_tools_not_discovered`; an unknown recommendation is `400`. In one
  * tenant transaction each tool of each accepted recommendation is granted
- * to each chosen grantee (`grantToolPermissions`); tools the server does
+ * to each chosen grantee with `grantTools` of the module `permissions`, which
+ * stores them as grants; tools the server does
  * not list are left out. Nothing is usable before approval, since
  * `tool#call` needs the tool to be available.
  */
@@ -49,6 +49,7 @@ export async function applyRecommendedPermissions(
     readonly serverId: string;
     readonly ifMatch: string;
     readonly document: z.output<typeof recommendedPermissionApplicationsDocumentSchema>;
+    readonly grantTools: GrantTools;
   },
 ): Promise<OperationResult> {
   const { serverId } = input;
@@ -125,8 +126,7 @@ export async function applyRecommendedPermissions(
         ],
       });
     }
-    return grantToolPermissions(outboxTransactionOf(transaction), {
-      tenantId: caller.tenantId,
+    return input.grantTools(transaction, {
       serverId,
       actor: { type: caller.principal.type, id: caller.principal.id },
       grants: [...grants.values()],

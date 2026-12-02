@@ -103,6 +103,14 @@ change. FUN-71 builds the API. These questions were open:
    Only the status of a grant changes, so its `ETag` changes when it
    becomes `revoking`: a repeated revocation sends the current one.
 
+10. **Grants made by another module** go through the same records. The
+    recommended permissions of a template (ADR 0010 §8) are granted with
+    `recordToolGrants` of this module, which the route passes to the
+    module `servers` as a callback, so neither module imports the other
+    both ways: in the caller's transaction, each new grant is stored with
+    its event and one relationship write is queued; a grant that exists
+    already (also one being revoked) is left as it is.
+
 ## Consequences
 
 - A grant has an id, a creation time, an actor in its event and a tenant

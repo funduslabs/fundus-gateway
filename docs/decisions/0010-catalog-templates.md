@@ -108,17 +108,17 @@ applied while the permissions API (FUN-71) is built in parallel.
    one `mcp_gateway.permission_granted` per grant with a fresh `pgr_` id.
    FUN-71 replaces that one function with its grant service, which also
    stores each grant as a `permissions` resource that can be listed and
-   revoked.
+   revoked. (Done with FUN-71: the route passes `recordToolGrants` of the
+   module `permissions` to the service as `grantTools`, ADR 0011 §10; a
+   grant that exists already is left as it is.)
 
 ## Consequences
 
 - A vendor template is one data file plus its features; it needs no code.
 - The console (FUN-93) can offer a template, ask for its variables in
   either language, and show and apply its recommendations.
-- Until FUN-71 is merged and the seam replaced, grants applied from a
-  template exist only as relationships: they work and are in the events,
-  but the API cannot list or revoke them one by one; removing the server
-  removes them (ADR 0008 §7). Follow-up for FUN-71.
+- Grants applied from a template are `permissions` resources since
+  FUN-71 (ADR 0011 §10): listed and revoked one by one like every grant.
 - Decisions taken as the more restrictive option and open to revision:
   reading templates needs `manage_servers`; template variables are
   restricted to letters, digits, `.` and `-`; applying needs `If-Match`

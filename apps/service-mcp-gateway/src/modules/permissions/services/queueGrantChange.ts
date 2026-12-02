@@ -5,18 +5,30 @@ import type { GrantRow } from "../interfaces/GrantRow.ts";
 import { grantRelationshipOf } from "../mappers/grantRelationshipOf.ts";
 import { grantRecordType } from "../permissionConstants.ts";
 
+/** Updates per relationship write, below the platform's 1000 per batch. */
+const BATCH_SIZE = 500;
+
 /**
- * Queues the write of a grant's relationship (`touch`) in its transaction's
- * outbox (ADR 0001 §8) and returns the message ids. It is queued with the
- * grant's server, which stores the ZedToken with the server and the
- * tenant's gateway; a tool's token is its server's (ADR 0008 §9).
+ * Queues the writes of grants' relationships (`touch`) of one server in
+ * their transaction's outbox (ADR 0001 §8), at most 500 per message, and
+ * returns the message ids. They are queued with the grants' server, which
+ * stores the ZedToken with the server and the tenant's gateway; a tool's
+ * token is its server's (ADR 0008 §9).
  */
-export async function queueGrantWrite(outbox: OutboxTransaction, grant: GrantRow): Promise<string[]> {
-  const id = await gatewayOutbox.enqueueRelationshipWrite(outbox, {
-    updates: [{ operation: "touch", relationship: grantRelationshipOf(grant) }],
-    resource: `${schemaTypes.server}:${grant.serverId}`,
-  });
-  return id === undefined ? [] : [id];
+export async function queueGrantWrites(
+  outbox: OutboxTransaction,
+  grants: readonly GrantRow[],
+): Promise<string[]> {
+  const ids: string[] = [];
+  for (let start = 0; start < grants.length; start += BATCH_SIZE) {
+    const batch = grants.slice(start, start + BATCH_SIZE);
+    const id = await gatewayOutbox.enqueueRelationshipWrite(outbox, {
+      updates: batch.map((grant) => ({ operation: "touch", relationship: grantRelationshipOf(grant) })),
+      resource: `${schemaTypes.server}:${batch[0]?.serverId ?? ""}`,
+    });
+    if (id !== undefined) ids.push(id);
+  }
+  return ids;
 }
 
 /**

@@ -10,6 +10,7 @@ export { checkToolPermission } from "./services/checkToolPermission.ts";
 export { getPermission } from "./services/getPermission.ts";
 export { grantPermission } from "./services/grantPermission.ts";
 export { listPermissions } from "./services/listPermissions.ts";
+export { recordToolGrants } from "./services/recordToolGrants.ts";
 export { revokePermission } from "./services/revokePermission.ts";
 export { storeGrantZedToken } from "./services/storeGrantZedToken.ts";
 export { grantRecordType } from "./permissionConstants.ts";

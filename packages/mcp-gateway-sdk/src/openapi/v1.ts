@@ -184,6 +184,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the permissions
+     * @description The tenant's grants: of a server (with its tools), of a tool, or of a user, service account or team. A subject filter lists the grants to that subject directly; whether a person may call a tool through their teams answers `checkToolPermission`. Readable with `mcp_gateway.manage_servers`; without it the list is empty. Default order: oldest first.
+     */
+    get: operations["listPermissions"];
+    put?: never;
+    /**
+     * Grant a permission
+     * @description Grants a user, service account or team access to a server or to one tool of it (ADR 0001 §4, §5): a relationship in SpiceDB, shown as a resource. On a server, `access` is `tools` (every approved tool, also tools added later), `prompts`, `resources` or `sampling`; on a tool it is `tools`. A team grant reaches the team's members, with `includeSubteams` those of its subteams too. Needs `mcp_gateway/server#manage` on the server; a server or tool that is missing, of another tenant or not manageable is `404`. The subject must belong to the organization (`422` `subject_not_found`); the same grant exists once (`409` `permission_exists`). The answer comes once SpiceDB has applied the grant and its ZedToken is stored, so the next check sees it; when SpiceDB cannot apply it now, the grant is stored and applied later, and the answer is `503` `relationships_not_applied`. A grant gives nothing on a tool or server that is not approved or is stopped.
+     */
+    post: operations["grantPermission"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/permissions/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a permission
+     * @description One grant with its strong `ETag`, which `revokePermission` needs. Readable with `mcp_gateway.manage_servers`; a grant that is missing, of another tenant or not readable is `404`.
+     */
+    get: operations["getPermission"];
+    put?: never;
+    post?: never;
+    /**
+     * Revoke a permission
+     * @description Revokes a grant: its relationship is deleted from SpiceDB, also when the subject has left the organization meanwhile. Needs `mcp_gateway/server#manage` on its server; a grant that is missing, of another tenant or on a server the caller does not manage is `404`. The grant is `revoking` until SpiceDB confirmed the deletion, then it is gone. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the revoked relationship no longer counts on the next check; access through another grant, or observe mode, stays. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the grant stays `revoking` and the gateway keeps applying the deletion; revoking it again (with its current `ETag`) queues the deletion again. Emits `mcp_gateway.permission_revoked` once.
+     */
+    delete: operations["revokePermission"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/servers": {
     parameters: {
       query?: never;
@@ -328,6 +376,26 @@ export interface paths {
      * @description One catalog template (ADR 0010). Needs `mcp_gateway.manage_servers`; an id the catalog does not have is `404`.
      */
     get: operations["getTemplate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tools/{id}/permission-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Check whether a person may call a tool
+     * @description Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#admit`, which observe mode widens), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; a tool that is missing, of another tenant or not readable is `404`. A subject outside the organization is allowed nothing.
+     */
+    get: operations["checkToolPermission"];
     put?: never;
     post?: never;
     delete?: never;
@@ -486,6 +554,92 @@ export interface components {
     LocalizedText: {
       en: string;
       de: string;
+    };
+    /** @description Who receives the grant (ADR 0001 §5): a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else. */
+    PermissionSubject: {
+      /** @enum {string} */
+      type: "user" | "service_account" | "team";
+      /** @description A user id (`usr_…`), service account id (`sac_…`) or team id (`tea_…`). */
+      id: string;
+      /** @default false */
+      includeSubteams: boolean;
+    };
+    /** @description A grant: a relationship in SpiceDB, shown as a resource. Creating one grants, deleting one revokes; a grant is never changed. */
+    Permissions: {
+      /** @constant */
+      type: "permissions";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["PermissionsAttributes"];
+      relationships: {
+        /** @description The server granted on, or the server of the tool granted on. */
+        server: {
+          data: {
+            /** @constant */
+            type: "servers";
+            id: components["schemas"]["Id"];
+          };
+        };
+        /** @description The tool granted on; `null` for a server. */
+        tool: {
+          data: {
+            /** @constant */
+            type: "tools";
+            id: components["schemas"]["Id"];
+          } | null;
+        };
+      };
+    };
+    PermissionsAttributes: {
+      /**
+       * @description What the grant gives: on a server, its approved tools (also those added later), prompts, resources, or answering its sampling requests; on a tool, calling it (`tools`).
+       * @enum {string}
+       */
+      access: "tools" | "prompts" | "resources" | "sampling";
+      subject: components["schemas"]["PermissionSubject"];
+      /**
+       * @description `active`, or `revoking` from a revocation until SpiceDB confirmed the deletion of the relationship; the grant then disappears. A grant that stays `revoking` is revoked again with its current `ETag`.
+       * @enum {string}
+       */
+      readonly status: "active" | "revoking";
+      createdAt: components["schemas"]["Timestamp"];
+    };
+    PermissionsCreateDocument: {
+      data: {
+        /** @constant */
+        type: "permissions";
+        attributes: {
+          /**
+           * @description `tools` only for a grant on a tool.
+           * @enum {string}
+           */
+          access: "tools" | "prompts" | "resources" | "sampling";
+          subject: components["schemas"]["PermissionSubject"];
+        };
+        /** @description Exactly one of `server` and `tool`: what the grant is on. */
+        relationships: {
+          server?: {
+            data: {
+              /** @constant */
+              type: "servers";
+              id: components["schemas"]["Id"];
+            };
+          };
+          tool?: {
+            data: {
+              /** @constant */
+              type: "tools";
+              id: components["schemas"]["Id"];
+            };
+          };
+        };
+      };
+    };
+    PermissionsDocument: {
+      data: components["schemas"]["Permissions"];
+    };
+    PermissionsListDocument: {
+      data: components["schemas"]["Permissions"][];
+      links: components["schemas"]["ListLinks"];
     };
     RecommendedPermissionApplicationsDocument: {
       data: {
@@ -723,6 +877,40 @@ export interface components {
     };
     /** Format: date-time */
     Timestamp: string;
+    ToolPermissionChecksDocument: {
+      data: {
+        /** @constant */
+        type: "tool-permission-checks";
+        /** @description `<tool id>:<subject id>`; the answer is computed, not stored. */
+        id: string;
+        attributes: {
+          subject: {
+            /** @enum {string} */
+            type: "user" | "service_account";
+            id: string;
+          };
+          /** @description What the gateway enforces for a `tools/call` (`tool#admit`): `call`, or the tool available while its server is in observe mode. */
+          allowed: boolean;
+          /** @description Granted and available (`tool#call`). */
+          call: boolean;
+          /** @description Holds a grant on the tool or on its server's tools, directly or through a team. */
+          granted: boolean;
+          /** @description The tool is approved and neither it nor its server is stopped, and the subject is admitted (`tool#available`). */
+          available: boolean;
+          /** @description May use the gateway (`mcp_gateway.use`) and is not stopped as a person (`gateway#admitted`). */
+          admitted: boolean;
+        };
+        relationships: {
+          tool: {
+            data: {
+              /** @constant */
+              type: "tools";
+              id: components["schemas"]["Id"];
+            };
+          };
+        };
+      };
+    };
     Tools: {
       /** @constant */
       type: "tools";
@@ -812,6 +1000,15 @@ export interface components {
     };
     /** @description `If-Match` is missing (`code`: `precondition_required`). */
     PreconditionRequired: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+      };
+    };
+    /** @description The change is stored and its event emitted, but SpiceDB has not applied it yet (`code`: `relationships_not_applied`); the gateway keeps applying it. Read the grant or check the access again before relying on it: a grant is listed although it may not hold yet (granting it again is a `409`), a revoked grant stays `revoking` until the deletion is applied (revoking it again queues the deletion again). */
+    RelationshipsNotApplied: {
       headers: {
         [name: string]: unknown;
       };
@@ -1186,6 +1383,140 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
     };
   };
+  listPermissions: {
+    parameters: {
+      query?: {
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Comma-separated server ids: grants on the server and on its tools. */
+        "filter[server]"?: string;
+        /** @description Comma-separated tool ids. */
+        "filter[tool]"?: string;
+        /** @description Comma-separated user, service account or team ids: grants to them directly. */
+        "filter[subject]"?: string;
+        /** @description Comma-separated accesses (`tools`, `prompts`, `resources`, `sampling`). */
+        "filter[access]"?: string;
+        /** @description Comma-separated, `-` for descending. Fields: `createdAt`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["PermissionsListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  grantPermission: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["PermissionsCreateDocument"];
+      };
+    };
+    responses: {
+      /** @description Granted and in effect */
+      201: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["PermissionsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      /** @description The same access is granted to the same subject on the same object already (`code`: `permission_exists`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description The user, service account or team is no member of the organization (`code`: `subject_not_found`). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      503: components["responses"]["RelationshipsNotApplied"];
+    };
+  };
+  getPermission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["PermissionsDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  revokePermission: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: components["responses"]["NoContent"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      412: components["responses"]["PreconditionFailed"];
+      428: components["responses"]["PreconditionRequired"];
+      503: components["responses"]["RelationshipsNotApplied"];
+    };
+  };
   listServers: {
     parameters: {
       query?: {
@@ -1518,6 +1849,36 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  checkToolPermission: {
+    parameters: {
+      query: {
+        /** @description Whether the subject is a user or a service account. */
+        subjectType: "user" | "service_account";
+        /** @description The user (`usr_…`) or service account (`sac_…`). */
+        subjectId: string;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ToolPermissionChecksDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
     };
   };
