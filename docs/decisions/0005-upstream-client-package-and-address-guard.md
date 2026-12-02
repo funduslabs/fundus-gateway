@@ -1,4 +1,4 @@
-# 0004: Upstream client package and address guard
+# 0005: Upstream client package and address guard
 
 - Status: accepted
 - Date: 2026-12-02

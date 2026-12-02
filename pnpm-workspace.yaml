@@ -11,8 +11,8 @@ catalog:
   "@commitlint/config-conventional": ^21.2.4
   "@cucumber/cucumber": ^13.3.0
   "@funduslabs/authz": ^0.1.0
-  "@funduslabs/config": ^0.1.0
-  "@funduslabs/core": ^0.1.0
+  "@funduslabs/config": ^0.1.1
+  "@funduslabs/core": ^0.1.1
   "@funduslabs/manifest": ^0.2.0
   "@funduslabs/platform-sdk": ^0.2.0
   "@funduslabs/server": ^0.4.0

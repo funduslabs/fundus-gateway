@@ -93,7 +93,7 @@ products:
       readinessTimeout: 2s
       idempotencyRetention: 24h
     telemetry: {} # otlp and prometheus, see @funduslabs/server
-    upstream: # requests to upstream MCP servers (ADR 0002 §6, §7; ADR 0004)
+    upstream: # requests to upstream MCP servers (ADR 0002 §6, §7; ADR 0005)
       allowHttp: false # http upstream URLs; https only otherwise
       allowLoopback: false # development and tests only
       timeout: 60s # per upstream request; a server may get up to maxTimeout

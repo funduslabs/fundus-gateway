@@ -133,7 +133,7 @@ audiences in the contracts package):
 | `apps/service-mcp-gateway`       | API and MCP proxy in one service, shipped together with the module as one image             |
 | `packages/mcp-gateway-contracts` | `@funduslabs/mcp-gateway-contracts`: manifest, events, ID prefixes, SpiceDB fragment, slots |
 | `packages/mcp-gateway-sdk`       | `@funduslabs/mcp-gateway-sdk`, API client                                                   |
-| `packages/mcp-gateway-upstream`  | Internal: client for upstream MCP servers and the stub MCP server for tests (ADR 0004)      |
+| `packages/mcp-gateway-upstream`  | Internal: client for upstream MCP servers and the stub MCP server for tests (ADR 0005)      |
 | `deploy/`                        | Open-source bundle: platform images plus the gateway image                                  |
 | `bench/proxy-latency`            | Throwaway latency benchmark of the call path (spike FUN-47), outside the workspace packages |
 
@@ -149,7 +149,7 @@ what the record holds, how it is pseudonymised, re-identified and deleted is
 The MCP endpoint, names, pinning, upstream address checks, limits and error
 mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md);
 the upstream client and its address guard by
-[ADR 0004](./docs/decisions/0004-upstream-client-package-and-address-guard.md).
+[ADR 0005](./docs/decisions/0005-upstream-client-package-and-address-guard.md).
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
 500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
 that includes event delivery. The spike FUN-47

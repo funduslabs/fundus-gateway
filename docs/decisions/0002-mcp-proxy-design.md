@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-01
 - Builds on: [G-0011](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0011-reference-architecture.md) (§2, §7, §8), [G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) (§1.6, §4, §7), [G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md), [G-0014](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0014-event-type-names.md), [ADR 0001](./0001-access-model-and-spicedb-schema.md) (permissions, observe mode, kill switch, ZedTokens)
-- Amended by: [ADR 0003](./0003-audit-record-pseudonymisation-and-reidentification.md) (§5.5: input requests are recorded by type, mode and disposition only), [ADR 0004](./0004-upstream-client-package-and-address-guard.md) (§6.4: the address guard is `createAddressGuard` of `@funduslabs/server`)
+- Amended by: [ADR 0003](./0003-audit-record-pseudonymisation-and-reidentification.md) (§5.5: input requests are recorded by type, mode and disposition only), [ADR 0005](./0005-upstream-client-package-and-address-guard.md) (§6.4: the address guard is `createAddressGuard` of `@funduslabs/server`)
 - Amends: [ADR 0001](./0001-access-model-and-spicedb-schema.md) §3 (a refused `tools/call` names what is missing instead of looking like an unknown tool, section 9; `subscriptions/listen` for clients is not offered in the first release, section 2.5)
 
 ## Context

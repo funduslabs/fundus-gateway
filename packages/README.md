@@ -10,7 +10,7 @@ npm, ADR G-0015):
 - `mcp-gateway-sdk` (published): API client.
 - `mcp-gateway-domain` (internal, not published): domain logic.
 - `mcp-gateway-upstream` (internal, not published): the client for upstream
-  MCP servers and the stub MCP server for tests (ADR 0004).
+  MCP servers and the stub MCP server for tests (ADR 0005).
 
 Same package layout as in `fundusstack` (`exports` → `src`,
 `publishConfig.exports` → `dist`, tsdown, Vitest); `tsconfig.json` extends

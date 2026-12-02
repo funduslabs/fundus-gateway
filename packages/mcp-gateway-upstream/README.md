@@ -4,7 +4,7 @@ Internal package (not published) of the MCP Gateway: the client for
 upstream MCP servers, MCP 2026-07-28 over Streamable HTTP to remote
 servers, and the stub MCP server every test that reaches an upstream server
 runs against ([ADR 0002](../../docs/decisions/0002-mcp-proxy-design.md)
-§6, §7; [ADR 0004](../../docs/decisions/0004-upstream-client-package-and-address-guard.md)).
+§6, §7; [ADR 0005](../../docs/decisions/0005-upstream-client-package-and-address-guard.md)).
 The service creates both at start (`application.upstream`).
 
 | Export                 | Purpose                                                                                                                        |
