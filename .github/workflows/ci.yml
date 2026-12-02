@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,7 +64,7 @@ jobs:
   # (ADR 0007): the image is built from this checkout and scanned, then the
   # platform and two gateway replicas must become healthy.
   bundle:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
     defaults:
       run:
         working-directory: deploy
@@ -145,7 +145,7 @@ jobs:
   # (deploy/first-run.sh) inside, before and after an upgrade to three
   # replicas.
   chart:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
     env:
       CHART: deploy/charts/fundus-mcp-gateway
     steps:
