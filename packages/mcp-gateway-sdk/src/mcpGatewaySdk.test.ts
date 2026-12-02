@@ -1637,6 +1637,198 @@ describe("approvals", () => {
   });
 });
 
+describe("reidentifications", () => {
+  /** The paths of the reidentifications resource. */
+  const REIDENTIFICATIONS = "/api/mcp-gateway/v1/reidentifications";
+  const REIDENTIFICATION_ID = "rid_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const REIDENTIFICATION = `${REIDENTIFICATIONS}/${REIDENTIFICATION_ID}`;
+  const RECORD_ID = "aud_01kbx2b7a0q9m4ngr5y8h3c6zt";
+
+  /** A `reidentifications` resource object as the gateway answers it. */
+  const REIDENTIFICATION_RESOURCE = {
+    type: "reidentifications",
+    id: REIDENTIFICATION_ID,
+    attributes: {
+      status: "approved",
+      closeReason: null,
+      pseudonym: "psn_01kbx2b7a0q9m4ngr5y8h3c6zt",
+      reason: "Suspected data exfiltration through the ticket search.",
+      requester: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      decision: {
+        approver: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zw" },
+        outcome: "approved",
+        comment: "Documented in the incident ticket.",
+        decidedAt: "2026-12-02T09:00:00.000Z",
+      },
+      createdAt: "2026-12-02T08:00:00.000Z",
+      approvedAt: "2026-12-02T09:00:00.000Z",
+      revealedAt: null,
+      closedAt: null,
+      expiresAt: "2026-12-03T09:00:00.000Z",
+    },
+    relationships: { auditRecords: { data: [{ type: "audit-records", id: RECORD_ID }] } },
+  };
+
+  it("reads a page with the filter, and every re-identification with its cited records", async () => {
+    gateway.answer(REIDENTIFICATIONS, () => ({
+      status: 200,
+      body: { data: [REIDENTIFICATION_RESOURCE], links: { next: null, prev: null } },
+    }));
+
+    const page = await serversClient().reidentifications.page({ filter: { status: ["approved"] } });
+
+    expect(page.items[0]).toMatchObject({
+      id: REIDENTIFICATION_ID,
+      status: "approved",
+      auditRecordIds: [RECORD_ID],
+    });
+    expect(page.items[0]).not.toHaveProperty("relationships");
+    expect(gateway.requests[0]?.url.searchParams.get("filter[status]")).toBe("approved");
+  });
+
+  it("requests a re-identification of cited records with a reason", async () => {
+    gateway.answer(REIDENTIFICATIONS, () => ({
+      status: 201,
+      body: {
+        data: {
+          ...REIDENTIFICATION_RESOURCE,
+          attributes: {
+            ...REIDENTIFICATION_RESOURCE.attributes,
+            status: "requested",
+            decision: null,
+            approvedAt: null,
+          },
+        },
+      },
+    }));
+
+    const requested = await serversClient().reidentifications.request({
+      auditRecordIds: [RECORD_ID],
+      reason: "Suspected data exfiltration through the ticket search.",
+    });
+
+    expect(requested.status).toBe("requested");
+    const [request] = gateway.requests;
+    expect(request?.headers["idempotency-key"]).toBeUndefined();
+    expect(JSON.parse(request?.body ?? "")).toEqual({
+      data: {
+        type: "reidentifications",
+        attributes: { reason: "Suspected data exfiltration through the ticket search." },
+        relationships: { auditRecords: { data: [{ type: "audit-records", id: RECORD_ID }] } },
+      },
+    });
+  });
+
+  it("approves and rejects with a comment in meta", async () => {
+    gateway.answer(`${REIDENTIFICATION}/approve`, () => ({
+      status: 200,
+      body: { data: REIDENTIFICATION_RESOURCE },
+    }));
+    gateway.answer(`${REIDENTIFICATION}/reject`, () => ({
+      status: 200,
+      body: { data: REIDENTIFICATION_RESOURCE },
+    }));
+
+    await serversClient().reidentifications.approve(REIDENTIFICATION_ID, { reason: "Documented." });
+    await serversClient().reidentifications.reject(REIDENTIFICATION_ID, { reason: "No occasion." });
+
+    const [approval, rejection] = gateway.requests;
+    expect(approval?.headers["content-type"]).toBe("application/vnd.api+json");
+    expect(JSON.parse(approval?.body ?? "")).toEqual({ meta: { reason: "Documented." } });
+    expect(JSON.parse(rejection?.body ?? "")).toEqual({ meta: { reason: "No occasion." } });
+  });
+
+  it("reveals the identity from meta", async () => {
+    const identity = {
+      userId: "usr_01kbx2b7a0q9m4ngr5y8h3c6zx",
+      displayName: null,
+      clients: [{ auditRecordId: RECORD_ID, clientId: null, clientName: null }],
+    };
+    gateway.answer(`${REIDENTIFICATION}/reveal`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...REIDENTIFICATION_RESOURCE,
+          attributes: { ...REIDENTIFICATION_RESOURCE.attributes, status: "revealed" },
+        },
+        meta: { identity },
+      },
+    }));
+
+    const revealed = await serversClient().reidentifications.reveal(REIDENTIFICATION_ID);
+
+    expect(revealed.reidentification.status).toBe("revealed");
+    expect(revealed.identity).toEqual(identity);
+  });
+
+  it.each([
+    ["no identity", {}],
+    ["a null identity", { meta: { identity: null } }],
+    [
+      "a null client",
+      {
+        meta: { identity: { userId: "usr_01kbx2b7a0q9m4ngr5y8h3c6zx", displayName: null, clients: [null] } },
+      },
+    ],
+  ])("refuses a reveal's answer with %s", async (_case, extra) => {
+    gateway.answer(`${REIDENTIFICATION}/reveal`, () => ({
+      status: 200,
+      body: { data: REIDENTIFICATION_RESOURCE, ...extra },
+    }));
+
+    const error = await rejectionOf(serversClient().reidentifications.reveal(REIDENTIFICATION_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("fails with the gateway's error when the identity was revealed already", async () => {
+    gateway.answer(`${REIDENTIFICATION}/reveal`, () => ({
+      status: 409,
+      body: { errors: [{ status: "409", code: "already_revealed", title: "Conflict" }] },
+    }));
+
+    const error = await rejectionOf(serversClient().reidentifications.reveal(REIDENTIFICATION_ID));
+
+    expect([error.code, error.status]).toEqual(["already_revealed", 409]);
+  });
+
+  it("refuses a re-identification with a null cited record", async () => {
+    gateway.answer(REIDENTIFICATION, () => ({
+      status: 200,
+      body: {
+        data: { ...REIDENTIFICATION_RESOURCE, relationships: { auditRecords: { data: [null] } } },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().reidentifications.get(REIDENTIFICATION_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses a re-identification whose status it does not know", async () => {
+    gateway.answer(REIDENTIFICATION, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...REIDENTIFICATION_RESOURCE,
+          attributes: { ...REIDENTIFICATION_RESOURCE.attributes, status: "pending" },
+        },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().reidentifications.get(REIDENTIFICATION_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("refuses an id that is not a re-identification's before anything is sent", async () => {
+    const error = await rejectionOf(serversClient().reidentifications.reveal(RECORD_ID));
+
+    expect(error.code).toBe("bad_request");
+    expect(gateway.requests).toEqual([]);
+  });
+});
+
 describe("permissions", () => {
   /** The paths of the permissions resource. */
   const PERMISSIONS = "/api/mcp-gateway/v1/permissions";

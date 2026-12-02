@@ -1,0 +1,56 @@
+import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { gatewayActor } from "../../../shared/gatewayActor.ts";
+import { expireApproval, withdrawApproval } from "../../approvals/index.ts";
+import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
+import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
+import {
+  openReidentificationStatuses,
+  type reidentificationCloseReasons,
+} from "../reidentificationConstants.ts";
+import { updateReidentification } from "../repositories/updateReidentification.ts";
+import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
+
+/**
+ * Closes an open re-identification the caller locked, as the gateway, with
+ * `mcp_gateway.reidentification_closed` (ADR 0003 §3.4, §3.6). A request
+ * still waiting for its decision closes its approval request too: expired
+ * once past its expiry (also when the person was erased meanwhile),
+ * withdrawn otherwise; an approved one stays
+ * approved, and `@funduslabs/pseudonymization` refuses it after the window
+ * anyway. Returns `undefined` when it was not open any more.
+ */
+export async function closeReidentification(
+  transaction: TenantTransaction,
+  input: {
+    readonly view: ReidentificationView;
+    readonly reason: (typeof reidentificationCloseReasons)[number];
+  },
+): Promise<ReidentificationRow | undefined> {
+  const { reidentification, approval } = input.view;
+  if (approval.status === "pending") {
+    // Past its expiry the approvals package only lets the request expire, whatever the
+    // re-identification's own close reason is.
+    // One time for the check and the transition, so the expiry cannot pass between them.
+    const now = new Date();
+    const expired = approval.expiresAt !== null && approval.expiresAt.getTime() <= now.getTime();
+    if (expired) await expireApproval(transaction, { row: approval, actor: gatewayActor, now });
+    else {
+      await withdrawApproval(transaction, {
+        row: approval,
+        actor: gatewayActor,
+        reason: `The re-identification was closed (${input.reason}).`,
+        now,
+      });
+    }
+  }
+  const row = await updateReidentification(transaction, {
+    reidentificationId: reidentification.id,
+    from: openReidentificationStatuses,
+    changes: { status: "closed", closeReason: input.reason, closedAt: new Date() },
+    dueAt: null,
+  });
+  if (row !== undefined) {
+    await emitReidentificationEvent(transaction, { change: "closed", row, actor: gatewayActor });
+  }
+  return row;
+}

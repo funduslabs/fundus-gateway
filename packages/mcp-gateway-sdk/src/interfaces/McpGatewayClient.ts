@@ -6,6 +6,7 @@ import type { GatewayResource } from "./GatewayResource.ts";
 import type { KillSwitchesResource } from "./KillSwitchesResource.ts";
 import type { MeResource } from "./MeResource.ts";
 import type { PermissionsResource } from "./PermissionsResource.ts";
+import type { ReidentificationsResource } from "./ReidentificationsResource.ts";
 import type { ServersResource } from "./ServersResource.ts";
 import type { TemplatesResource } from "./TemplatesResource.ts";
 import type { VirtualServersResource } from "./VirtualServersResource.ts";
@@ -37,4 +38,6 @@ export interface McpGatewayClient {
   readonly connections: ConnectionsResource;
   /** The pseudonymised audit log of the caller's tenant: what enforcement would have blocked in observe mode. */
   readonly audit: AuditResource;
+  /** The four-eyes re-identifications of pseudonyms in the audit log of the caller's tenant. */
+  readonly reidentifications: ReidentificationsResource;
 }

@@ -1,0 +1,34 @@
+import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { Reidentification } from "./Reidentification.ts";
+import type { ReidentificationDecisionOptions } from "./ReidentificationDecisionOptions.ts";
+import type { ReidentificationFilter } from "./ReidentificationFilter.ts";
+import type { ReidentificationRequest } from "./ReidentificationRequest.ts";
+import type { RevealedReidentification } from "./RevealedReidentification.ts";
+
+/**
+ * The tenant's four-eyes re-identifications of pseudonyms in the audit log,
+ * `/v1/reidentifications` (ADR 0003 §3): every step needs a person with
+ * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`. `list` and
+ * `page` take `{ filter?, sort?, pageSize? }`; sort field `createdAt`,
+ * newest first by default.
+ */
+export interface ReidentificationsResource extends ListOperations<
+  SortedListInput<ReidentificationFilter>,
+  Reidentification
+> {
+  /**
+   * `POST /v1/reidentifications`: asks who is behind the pseudonym of the
+   * cited records. No `Idempotency-Key`: after a lost answer, a retry is
+   * `409` `reidentification_open` while the request waits for its decision;
+   * the request is in the list.
+   */
+  readonly request: (request: ReidentificationRequest, options?: RequestOptions) => Promise<Reidentification>;
+  /** `GET /v1/reidentifications/{id}`: one request, without the identity; `404` when it is missing or not readable. */
+  readonly get: (id: string, options?: RequestOptions) => Promise<Reidentification>;
+  /** `POST /v1/reidentifications/{id}/approve`: approves it as the second person, with a comment. */
+  readonly approve: (id: string, options: ReidentificationDecisionOptions) => Promise<Reidentification>;
+  /** `POST /v1/reidentifications/{id}/reject`: rejects it as the second person, with a comment. */
+  readonly reject: (id: string, options: ReidentificationDecisionOptions) => Promise<Reidentification>;
+  /** `POST /v1/reidentifications/{id}/reveal`: the requester sees the identity, once; `409` after that. */
+  readonly reveal: (id: string, options?: RequestOptions) => Promise<RevealedReidentification>;
+}

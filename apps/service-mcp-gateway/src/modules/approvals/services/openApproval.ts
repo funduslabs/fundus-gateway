@@ -23,6 +23,7 @@ export async function openApproval(
     requester: { type: input.requester.type, id: input.requester.id },
     reason: input.reason,
     policy: input.policy,
+    ...(input.expiresAt === undefined ? {} : { expiresAt: input.expiresAt }),
   });
   if (!created.ok) throw new Error(`The approval was not created: ${created.error.message}`);
   return insertApproval(transaction, {

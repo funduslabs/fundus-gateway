@@ -20,6 +20,8 @@ import {
   useServerCredentials,
   useServers,
   useRecommendedPermissions,
+  useReidentification,
+  useReidentifications,
   useServerTools,
   useTemplate,
   useTemplates,
@@ -383,6 +385,87 @@ describe("approval hooks", () => {
 
     expect(result.current.data).toMatchObject({ status: "pending", reason: "The server was registered." });
     expect(requests[0]?.pathname).toBe("/api/mcp-gateway/v1/approvals/apv_01kbx2b7a0q9m4ngr5y8h3c6zt");
+  });
+});
+
+describe("re-identification hooks", () => {
+  /** A `reidentifications` resource object as the gateway answers it. */
+  const REIDENTIFICATION = {
+    type: "reidentifications",
+    id: "rid_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    attributes: {
+      status: "requested",
+      closeReason: null,
+      pseudonym: "psn_01kbx2b7a0q9m4ngr5y8h3c6zt",
+      reason: "Suspected data exfiltration through the ticket search.",
+      requester: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      decision: null,
+      createdAt: "2026-12-02T08:00:00.000Z",
+      approvedAt: null,
+      revealedAt: null,
+      closedAt: null,
+      expiresAt: "2026-12-09T08:00:00.000Z",
+    },
+    relationships: {
+      auditRecords: { data: [{ type: "audit-records", id: "aud_01kbx2b7a0q9m4ngr5y8h3c6zt" }] },
+    },
+  };
+
+  /** Renders the hooks under a client whose `fetch` answers the reidentifications resource. */
+  function reidentificationsSetup(): {
+    wrapper: (props: { children: ReactNode }) => ReactNode;
+    requests: URL[];
+  } {
+    const requests: URL[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) => {
+        const url = new URL(request.url);
+        requests.push(url);
+        if (url.pathname === "/api/mcp-gateway/v1/reidentifications") {
+          return Response.json({ data: [REIDENTIFICATION], links: { next: null, prev: null } });
+        }
+        return Response.json({ data: REIDENTIFICATION });
+      }),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    return { wrapper, requests };
+  }
+
+  it("reads a page of the requested re-identifications", async () => {
+    const { wrapper, requests } = reidentificationsSetup();
+    const { result } = renderHook(() => useReidentifications({ filter: { status: ["requested"] } }), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.items.map((item) => item.auditRecordIds)).toEqual([
+      ["aud_01kbx2b7a0q9m4ngr5y8h3c6zt"],
+    ]);
+    expect(requests[0]?.searchParams.get("filter[status]")).toBe("requested");
+  });
+
+  it("reads one re-identification", async () => {
+    const { wrapper, requests } = reidentificationsSetup();
+    const { result } = renderHook(() => useReidentification("rid_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toMatchObject({ status: "requested", decision: null });
+    expect(requests[0]?.pathname).toBe(
+      "/api/mcp-gateway/v1/reidentifications/rid_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    );
   });
 });
 

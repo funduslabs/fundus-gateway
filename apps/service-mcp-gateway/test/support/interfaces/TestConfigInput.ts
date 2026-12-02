@@ -29,6 +29,8 @@ export interface TestConfigInput {
   readonly templates?: readonly unknown[];
   /** Port of the Prometheus endpoint on loopback; none when absent. */
   readonly prometheusPort?: number;
+  /** Settings of `audit.reidentification`, next to the test's sweep interval, e.g. `restoredAt`. */
+  readonly reidentification?: Readonly<Record<string, unknown>>;
   /** A dependency the process is pointed away from, for a replica that shows its outage. */
   readonly unreachable?: UnreachableDependency;
 }

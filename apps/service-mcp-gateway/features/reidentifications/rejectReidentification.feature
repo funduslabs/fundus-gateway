@@ -1,0 +1,97 @@
+Feature: Reject a re-identification
+  A second person with `mcp_gateway.reidentify_audit` and
+  `mcp_gateway.read_audit` rejects a re-identification with a comment
+  (ADR 0003 §3.2). A rejection is final; nobody sees the identity.
+
+  Background:
+    Given the organization "acme" holds a license of "mcp-gateway"
+    And "alice" is a user of "acme"
+    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "carol" is a user of "acme"
+    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp_gateway.reidentify_audit"
+    And "carol" holds the permission "mcp_gateway.read_audit"
+    And "dave" is a user of "acme"
+    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp_gateway.reidentify_audit"
+    And "dave" holds the permission "mcp_gateway.read_audit"
+    And "erin" is a user of "acme"
+    And "erin" holds the permission "mcp_gateway.use"
+    And "erin" holds the permission "mcp_gateway.read_audit"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And an MCP server "jira" with the tools "search"
+    And "alice" registered the MCP server "jira" as "jiraServer"
+    And "alice" calls GET "/v1/servers/{jiraServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "jiraSearch"
+    And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": {
+        "name": "Support desk", "slug": "support", "tools": [ { "toolId": "{jiraSearch}" } ] } } }
+      """
+    And "alice" granted the permission "bobSearch" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
+      """
+    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{"query": "q3 numbers"}'
+    And the audit record of "acme" names "bob" by a pseudonym I remember as "bobPseudonym"
+    And I remember the latest audit record of "acme" as "bobCall"
+    And "carol" requested the re-identification "request" of the audit record "bobCall"
+
+  Scenario: A second person rejects the request
+    When "dave" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "The occasion does not justify it." } }
+      """
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/data/attributes/status" is "rejected"
+    And the response value "/data/attributes/decision/outcome" is "rejected"
+    And the response value "/data/attributes/decision/comment" is "The occasion does not justify it."
+    And the response value "/data/attributes/expiresAt" is "null"
+    And the platform received the event "mcp_gateway.reidentification_rejected" with:
+      """
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{dave}" },
+        "data": { "reidentificationId": "{request}" } }
+      """
+    And no event of "acme" in the outbox holds "does not justify"
+    When "carol" calls POST "/v1/reidentifications/{request}/reveal" on "mcp-gateway"
+    Then the response status is 409
+    And the response value "/errors/0/code" is "reidentification_not_approved"
+
+  Scenario: The requester cannot reject their own request
+    When "carol" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "Withdrawn." } }
+      """
+    Then the response status is 409
+    And the response value "/errors/0/code" is "approver_is_requester"
+    And the response matches the documented schema
+
+  Scenario: A rejection without a comment is refused
+    When "dave" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
+      """
+      { "meta": {} }
+      """
+    Then the response status is 400
+    And the response value "/errors/0/code" is "invalid_request"
+    And the response matches the documented schema
+
+  Scenario: Reading the audit log alone is not enough to reject
+    When "erin" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "No." } }
+      """
+    Then the response status is 404
+    And the response value "/errors/0/code" is "not_found"
+    And the response matches the documented schema
+
+  Scenario: Without a product JWT the gateway answers 401
+    When I call POST "/v1/reidentifications/{request}/reject" on the gateway
+    Then the response status is 401
+    And the response matches the documented schema

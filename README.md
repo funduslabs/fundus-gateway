@@ -156,7 +156,10 @@ what the record holds, how it is pseudonymised, re-identified and deleted is
 [ADR 0003](./docs/decisions/0003-audit-record-pseudonymisation-and-reidentification.md),
 how a call writes it (an `in_flight` record before the forward, keys and the
 erasure journal of the pseudonymisation) is
-[ADR 0022](./docs/decisions/0022-audit-write-path.md).
+[ADR 0022](./docs/decisions/0022-audit-write-path.md), and the four-eyes
+re-identification (request, approval by a second person, one reveal to the
+requester, closing by a sweeper) is
+[ADR 0027](./docs/decisions/0027-reidentification-workflow.md).
 The MCP endpoint, names, pinning, upstream address checks, limits and error
 mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md);
 the upstream client and its address guard by

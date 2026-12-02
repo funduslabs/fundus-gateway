@@ -19,6 +19,7 @@ export function approvalRequestOf(row: ApprovalRow): ApprovalRequest {
     status: row.status as ApprovalRequest["status"],
     decisions: row.decisions,
     createdAt: row.createdAt.toISOString(),
+    ...(row.expiresAt === null ? {} : { expiresAt: row.expiresAt.toISOString() }),
     ...(row.closedAt === null ? {} : { closedAt: row.closedAt.toISOString() }),
     ...(row.closedByType === null || row.closedById === null
       ? {}

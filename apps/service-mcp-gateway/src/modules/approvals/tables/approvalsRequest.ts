@@ -9,6 +9,8 @@ import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
  * An approval request of `@funduslabs/approvals` (ADR 0009): a subject of
  * the gateway, who asked and why, the policy it follows and every decision.
  * It stays after its subject is removed, as the record of who decided what.
+ * Requests about a pseudonym belong to a re-identification (ADR 0003 §3)
+ * and are read only through it, never through `/v1/approvals`.
  */
 export const approvalsRequest = mcpGatewaySchema.table(
   "approvals_request",
@@ -17,7 +19,7 @@ export const approvalsRequest = mcpGatewaySchema.table(
     tenantId: text("tenant_id").notNull(),
     /** `apv_…`. */
     id: text("id").notNull(),
-    /** The type of the resource to approve: `servers` or `tools`. */
+    /** The type of the resource to approve: `servers`, `tools` or `pseudonym` (a re-identification, ADR 0003 §3). */
     subjectType: text("subject_type").notNull(),
     /** The id of the resource to approve. */
     subjectId: text("subject_id").notNull(),
@@ -39,6 +41,8 @@ export const approvalsRequest = mcpGatewaySchema.table(
     warnings: jsonb("warnings").$type<string[]>().notNull(),
     /** When the request was created. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    /** When a pending request expires; `null` for requests that wait until decided. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
     /** When the request reached a final status. */
     closedAt: timestamp("closed_at", { withTimezone: true }),
     /** Who closed it: the approver, the rejecter or whoever withdrew it. */
@@ -57,7 +61,7 @@ export const approvalsRequest = mcpGatewaySchema.table(
       .on(table.tenantId, table.subjectType, table.subjectId)
       .where(sql`status = 'pending'`),
     index("approvals_request_created").on(table.tenantId, table.createdAt, table.id),
-    check("approvals_request_subject_type", sql`subject_type in ('servers', 'tools')`),
+    check("approvals_request_subject_type", sql`subject_type in ('servers', 'tools', 'pseudonym')`),
     check(
       "approvals_request_status",
       sql`status in ('pending', 'approved', 'rejected', 'withdrawn', 'expired')`,

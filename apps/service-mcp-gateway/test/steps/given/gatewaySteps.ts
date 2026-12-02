@@ -33,6 +33,33 @@ Given("a second gateway", { timeout: 120_000 }, async function (this: GatewayWor
 });
 
 Given(
+  "a second gateway recording a database restore now",
+  { timeout: 120_000 },
+  async function (this: GatewayWorld) {
+    const { environment } = this;
+    const name = `restored-${this.replicas.length + 1}`;
+    const configFile = writeTestConfig({
+      postgres: environment.postgres,
+      valkey: environment.valkey,
+      fakePlatform: environment.fakePlatform,
+      journal: environment.journal,
+      directory: environment.runDirectory,
+      name,
+      reidentification: { restoredAt: new Date().toISOString() },
+    });
+    const replica = await startGateway({
+      port: await findFreePort(),
+      configFile,
+      runDirectory: environment.runDirectory,
+      v8CoverageDirectory: environment.v8CoverageDirectory,
+      name,
+    });
+    this.replicas.push(replica);
+    await waitForReadiness(replica.port);
+  },
+);
+
+Given(
   "a second gateway that cannot reach the {word}",
   { timeout: 60_000 },
   async function (this: GatewayWorld, dependency: string) {

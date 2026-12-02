@@ -4,7 +4,10 @@ import type { approvalDefinitionChanges } from "../approvalConstants.ts";
  * What an approval request approves, as it was when the request was
  * created: a server, or one tool definition.
  */
-export type ApprovalSnapshot = ServerApprovalSnapshot | ToolApprovalSnapshot;
+export type ApprovalSnapshot =
+  | ServerApprovalSnapshot
+  | ToolApprovalSnapshot
+  | ReidentificationApprovalSnapshot;
 
 /** A server's request: its URL, how it reaches its target system and the tools its discovery listed. */
 export interface ServerApprovalSnapshot {
@@ -41,6 +44,15 @@ export interface ToolApprovalSnapshot {
   readonly current: ApprovalSnapshotDefinition;
   /** Top-level members whose value differs between `previous` and `current`, by name. */
   readonly changedFields: readonly string[];
+}
+
+/**
+ * A re-identification's request (ADR 0003 §3.1): the audit records it
+ * cites as the occasion the approver judges. The pseudonym is the subject.
+ */
+interface ReidentificationApprovalSnapshot {
+  /** `aud_…`, as cited. */
+  readonly auditRecordIds: readonly string[];
 }
 
 /** One tool an approval covers. */
