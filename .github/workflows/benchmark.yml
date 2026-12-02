@@ -1,0 +1,152 @@
+name: Benchmark
+
+# The benchmark of the call path (ADR 0024, deploy/README.md "Benchmark"):
+# the bundle with the gateway image of main, tools/call at 500 calls/s
+# against one instance and 1,000 against two, every call's event to a
+# tenant webhook. Fails when the added latency or the event delivery misses
+# the target. It takes a runner for about 7 minutes, so it never runs on
+# pull requests: on main every weekday night, skipped when a scheduled run
+# already finished every scenario for the commit, and on demand.
+on:
+  schedule:
+    - cron: "17 3 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      rate:
+        description: Calls per second against one gateway instance (twice that against two); below 500 is a diagnosis, not the target
+        default: "500"
+      duration:
+        description: Seconds measured per scenario
+        default: "30"
+
+permissions:
+  contents: read
+  packages: read
+  # Earlier runs and their results, for the skip and the trend.
+  actions: read
+
+jobs:
+  benchmark:
+    # The target needs a larger runner than the standard one (ADR 0024 §6):
+    # the repository variable BENCHMARK_RUNNER names its label, x64 or ARM.
+    runs-on: ${{ vars.BENCHMARK_RUNNER || 'blacksmith-2vcpu-ubuntu-2404-arm' }}
+    timeout-minutes: 30
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: benchmark
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: deploy
+    env:
+      RESULTS: ${{ github.workspace }}/benchmark-results
+      COMPOSE_FILE: compose.yaml:e2e/benchmark/compose.yaml
+      COMPOSE_PROJECT_NAME: fundus-mcp-gateway-benchmark
+    steps:
+      # A scheduled run that finished every scenario for this commit, whatever
+      # its verdict, left the artifact benchmark-complete.
+      - name: Skip when this commit was benchmarked
+        id: changed
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          measured=""
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            for run in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow benchmark.yml --branch main --event schedule \
+              --commit "$GITHUB_SHA" --status completed --limit 20 --json databaseId --jq '.[].databaseId'); do
+              complete=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+                --jq '[.artifacts[] | select(.name == "benchmark-complete" and (.expired | not))] | length')
+              if [ "$complete" -gt 0 ]; then measured=$run; break; fi
+            done
+          fi
+          if [ -n "$measured" ]; then
+            echo "Commit $GITHUB_SHA was benchmarked by run $measured." >> "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - if: steps.changed.outputs.run == 'true'
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@funduslabs"
+      - if: steps.changed.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile --filter @funduslabs/mcp-gateway-e2e
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+      # The load generator, pinned by version and checksum, for the runner's architecture.
+      - name: Install oha
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          case "$RUNNER_ARCH" in
+            X64) build=amd64 sum=86ab7fa2c1df23b3bbc53b73561ffa44a7a38ca08f0e10351df9522a5c4c3c61 ;;
+            ARM64) build=arm64 sum=72d5bf4575cede9f9277f93f097b904f893b0f0cd4d92f0869439b05e1403731 ;;
+            *) echo "No oha build for $RUNNER_ARCH." >&2; exit 1 ;;
+          esac
+          curl -fsSL -o "$RUNNER_TEMP/oha" "https://github.com/hatoo/oha/releases/download/v1.15.0/oha-linux-$build"
+          echo "$sum  $RUNNER_TEMP/oha" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/oha"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # The image fundus-platform is private on ghcr.io (ADR G-0015).
+      - if: steps.changed.outputs.run == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - if: steps.changed.outputs.run == 'true'
+        run: ./generate-env.sh
+      # The token reaches the image build as a secret only (deploy/compose.yaml).
+      - name: Build the image
+        if: steps.changed.outputs.run == 'true'
+        run: FUNDUS_MCP_GATEWAY_IMAGE=fundus-mcp-gateway:benchmark docker compose build mcp-gateway
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - name: Benchmark
+        if: steps.changed.outputs.run == 'true'
+        run: e2e/benchmark.sh --no-build
+        env:
+          BENCH_RATE: ${{ inputs.rate || '500' }}
+          BENCH_DURATION: ${{ inputs.duration || '30' }}
+          BENCH_RESULTS_DIR: ${{ env.RESULTS }}
+          BENCH_RUNNER: ${{ vars.BENCHMARK_RUNNER || 'blacksmith-2vcpu-ubuntu-2404-arm' }}
+      # The results of the last runs on main, for the trend.
+      - name: Trend
+        if: always() && steps.changed.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat "$RESULTS/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow benchmark.yml --branch main --status completed \
+            --limit 30 --json databaseId --jq '.[].databaseId' | while read -r run; do
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name benchmark-results --dir "$RUNNER_TEMP/earlier/$run" 2> /dev/null || true
+          done
+          node e2e/benchmark/trend.ts "$RUNNER_TEMP/earlier" "$RESULTS/results.json" >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-results
+          path: benchmark-results
+          retention-days: 90
+          if-no-files-found: ignore
+      - if: always() && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-complete
+          path: benchmark-results/complete
+          retention-days: 90
+          if-no-files-found: ignore
+      - name: Logs
+        if: failure() && steps.changed.outputs.run == 'true'
+        run: docker compose logs --no-color --tail 300
+      - if: always() && steps.changed.outputs.run == 'true'
+        run: docker compose down -v

@@ -128,17 +128,17 @@ audiences in the contracts package):
 
 ## Architecture (proposed)
 
-| Path                               | What                                                                                                                              |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/module-mcp-gateway`          | Console: overview, catalog, servers, virtual servers, access, audit, my connections (Module Federation remote)                    |
-| `apps/service-mcp-gateway`         | API and MCP proxy in one service, shipped together with the module as one image                                                   |
-| `packages/mcp-gateway-contracts`   | `@funduslabs/mcp-gateway-contracts`: manifest, events, ID prefixes, SpiceDB fragment, slots                                       |
-| `packages/mcp-gateway-sdk`         | `@funduslabs/mcp-gateway-sdk`, API client                                                                                         |
-| `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers and the stub MCP server for tests (ADR 0005)                                            |
-| `deploy/`                          | Open-source bundle: the platform image and two gateway replicas ([README](./deploy/README.md))                                    |
-| `deploy/charts/fundus-mcp-gateway` | Helm chart on top of `fundus-platform` ([README](./deploy/charts/fundus-mcp-gateway/README.md))                                   |
-| `deploy/e2e`                       | End-to-end sign-in of an MCP client against the bundle ([ADR 0021](./docs/decisions/0021-client-setup-and-sign-in-end-to-end.md)) |
-| `bench/proxy-latency`              | Throwaway latency benchmark of the call path (spike FUN-47), outside the workspace packages                                       |
+| Path                               | What                                                                                                                                                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/module-mcp-gateway`          | Console: overview, catalog, servers, virtual servers, access, audit, my connections (Module Federation remote)                                                                                                                        |
+| `apps/service-mcp-gateway`         | API and MCP proxy in one service, shipped together with the module as one image                                                                                                                                                       |
+| `packages/mcp-gateway-contracts`   | `@funduslabs/mcp-gateway-contracts`: manifest, events, ID prefixes, SpiceDB fragment, slots                                                                                                                                           |
+| `packages/mcp-gateway-sdk`         | `@funduslabs/mcp-gateway-sdk`, API client                                                                                                                                                                                             |
+| `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers and the stub MCP server for tests (ADR 0005)                                                                                                                                                |
+| `deploy/`                          | Open-source bundle: the platform image and two gateway replicas ([README](./deploy/README.md))                                                                                                                                        |
+| `deploy/charts/fundus-mcp-gateway` | Helm chart on top of `fundus-platform` ([README](./deploy/charts/fundus-mcp-gateway/README.md))                                                                                                                                       |
+| `deploy/e2e`                       | End-to-end sign-in of an MCP client against the bundle ([ADR 0021](./docs/decisions/0021-client-setup-and-sign-in-end-to-end.md)) and the benchmark of the call path ([ADR 0024](./docs/decisions/0024-call-path-benchmark-in-ci.md)) |
+| `bench/proxy-latency`              | Report and results of the latency spike FUN-47 (its harness was replaced by the benchmark)                                                                                                                                            |
 
 The console is a remote of the platform host: the platform loads it below
 `/mcp-gateway` for users with `mcp_gateway.use` and draws its navigation
@@ -163,7 +163,8 @@ the upstream client and its address guard by
 [ADR 0005](./docs/decisions/0005-upstream-client-package-and-address-guard.md).
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
 500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
-that includes event delivery. The spike FUN-47
+that includes event delivery ([ADR 0024](./docs/decisions/0024-call-path-benchmark-in-ci.md),
+[deploy/README.md](./deploy/README.md#benchmark)). The spike FUN-47
 ([report](./bench/proxy-latency/REPORT.md)) found what the target needs:
 batched event delivery, SpiceDB on its own PostgreSQL and platform capacity
 of about 5 ms CPU per checked call
