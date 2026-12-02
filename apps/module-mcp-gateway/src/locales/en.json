@@ -133,14 +133,16 @@
           "rejectedTitle": "Rejected: no agent can call its tools",
           "rejectedDescription": "The activity shows why. Fix what the approver named and register the server again with a new prefix, or ask the approver to reconsider.",
           "rejectedAction": "See why",
-          "changedTitle_one": "{{count}} tool changed its definition",
-          "changedTitle_other": "{{count}} tools changed their definitions",
-          "changedApprover": "Changed tools are withheld until their new definitions are approved. Review the changes in Approvals.",
-          "changedDescription": "Changed tools are withheld until an approver approves their new definitions; the other tools stay available.",
+          "changedTitle_one": "{{count}} tool waits for approval of its definition",
+          "changedTitle_other": "{{count}} tools wait for approval of their definitions",
+          "changedApprover": "Changed and newly listed tools are withheld until their definitions are approved; the other tools stay available. Review them in Approvals.",
+          "changedDescription": "Changed and newly listed tools are withheld until an approver approves their definitions; the other tools stay available.",
           "changedAction": "Review the changes",
           "approvedTitle": "Approved: its tools are available",
           "approvedDescription": "Bundle its tools in a virtual server and grant them to the people who need them.",
-          "approvedAction": "New virtual server"
+          "approvedAction": "New virtual server",
+          "toolsUnknownTitle": "Whether every tool is available cannot be checked",
+          "toolsUnknownDescription": "The tools of the server cannot be loaded. Try again; until then, do not assume every tool is available."
         }
       },
       "tools": {
@@ -459,7 +461,8 @@
           "approval_closed": "The request was closed in the meantime, for example because the server changed again. The page shows where it stands now.",
           "approval_already_decided": "You decided this request already. The page shows your decision.",
           "approval_expired": "The request expired. A new one is opened when the server is checked again.",
-          "approver_is_requester": "You asked for this approval, and its policy needs another person to decide. Ask another approver."
+          "approver_is_requester": "You asked for this approval, and its policy needs another person to decide. Ask another approver.",
+          "tool_schema_too_large": "A tool's schema is too large for the gateway to pin. Reject the request and ask the server's vendor to shorten the schema."
         },
         "errorReason": "This decision needs a reason. Enter one and try again.",
         "errorForbidden": "Your role does not allow approving. Ask someone who may approve MCP servers.",

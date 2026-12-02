@@ -66,6 +66,11 @@ export function ServerStatusAction({ server: current }: { readonly server: Versi
         tone: "success",
       });
     },
+    // Another change won: read the server again, so the dialog opened next is for its new version.
+    onError: (error) => {
+      if (isFundusError(error) && (error.status === 412 || error.status === 409))
+        void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
+    },
   });
   if (!granted.has(permissions.approveServers)) return null;
   if (current.status !== "approved" && current.status !== "blocked") return null;

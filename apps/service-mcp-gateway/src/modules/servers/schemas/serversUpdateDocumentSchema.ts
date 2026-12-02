@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isUnstorableText } from "../../../shared/text/isUnstorableText.ts";
 import { settableServerStatuses } from "../serverConstants.ts";
 import { serverFieldSchemas } from "./serverFieldSchemas.ts";
 import { serverIdSchema } from "./serverIdSchema.ts";
@@ -22,7 +23,13 @@ export const serversUpdateDocumentSchema = z.strictObject({
         url: serverFieldSchemas.url.optional(),
         owner: serverOwnerSchema.optional(),
         status: z.enum(settableServerStatuses).optional(),
-        reason: z.string().trim().min(1).max(500).optional(),
+        reason: z
+          .string()
+          .trim()
+          .min(1)
+          .max(500)
+          .refine((reason) => !isUnstorableText(reason), "Must not contain characters that cannot be stored.")
+          .optional(),
       })
       .refine(
         ({ reason: _reason, ...attributes }) =>

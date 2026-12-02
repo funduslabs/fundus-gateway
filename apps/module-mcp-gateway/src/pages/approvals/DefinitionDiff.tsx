@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@funduslabs/ui";
-import type { MemberChange } from "./definitionDiff.ts";
+import { type MemberChange, visibleText } from "./definitionDiff.ts";
 
 /** Texts of `pages.approvals.diff`. */
 const DIFF = "pages.approvals.diff";
@@ -19,7 +19,8 @@ const DIFF = "pages.approvals.diff";
 /**
  * The changes of a tool definition, one table per changed member: removed
  * lines and added ones are named in words, not only by colour, so a screen
- * reader and a colour-blind approver read the same diff.
+ * reader and a colour-blind approver read the same diff. Spaces keep their
+ * width and invisible characters are shown (`visibleText`).
  */
 export function DefinitionDiff({ changes }: { readonly changes: readonly MemberChange[] }) {
   const { i18n } = usePlatform();
@@ -57,9 +58,10 @@ export function DefinitionDiff({ changes }: { readonly changes: readonly MemberC
                     )}
                   </TableCell>
                   <TableCell>
-                    <Code>
+                    {/* Spaces are kept as they are: they belong to the definition. */}
+                    <Code style={{ whiteSpace: "pre-wrap" }}>
                       {line.kind === "removed" ? "- " : line.kind === "added" ? "+ " : "  "}
-                      {line.text}
+                      {visibleText(line.text)}
                     </Code>
                   </TableCell>
                 </TableRow>

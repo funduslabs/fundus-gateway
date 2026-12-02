@@ -15,6 +15,15 @@ export function useAllServers(): UseQueryResult<readonly Server[]> {
   });
 }
 
+/** Every tool of one server, by name, as its last discovery or check listed them. */
+export function useAllServerTools(serverId: string): UseQueryResult<readonly Tool[]> {
+  const { client, ...scope } = useMcpGatewayClient();
+  return useQuery({
+    queryKey: mcpGatewayQueryKey(scope, "servers", "tools", serverId, "all"),
+    queryFn: () => collect(client.servers.tools(serverId).list({ sort: "name", pageSize: PAGE_SIZE })),
+  });
+}
+
 /** The tools of one server, as its last discovery found them. */
 export interface ServerTools {
   readonly server: Server;
@@ -41,7 +50,7 @@ export function useSelectableTools(servers: readonly Server[]): SelectableTools 
   const results = useQueries({
     queries: approved.map((server) => ({
       queryKey: mcpGatewayQueryKey(scope, "servers", "tools", server.id, "all"),
-      queryFn: () => collect(client.servers.tools(server.id).list({ pageSize: PAGE_SIZE })),
+      queryFn: () => collect(client.servers.tools(server.id).list({ sort: "name", pageSize: PAGE_SIZE })),
     })),
   });
   return {

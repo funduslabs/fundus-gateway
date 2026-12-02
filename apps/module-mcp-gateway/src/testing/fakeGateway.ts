@@ -78,7 +78,16 @@ export type FakeGateway = NonNullable<CreateTestPlatformOptions["fetch"]> & {
  * replays). Registered servers list the tool `search`. Anything else is
  * answered by `gatewayFetch`.
  */
-export function fakeGateway(fixtures: GatewayFixtures = gatewayFixtures): FakeGateway {
+export function fakeGateway(
+  fixtures: GatewayFixtures = gatewayFixtures,
+  options: {
+    /**
+     * Whether the registering session holds `approve_servers`: then the
+     * service approves a registration at once, by its requester (ADR 0009 §2).
+     */
+    readonly registrantMayApprove?: boolean;
+  } = {},
+): FakeGateway {
   const servers = new Map(fixtures.servers.map((server) => [server.id, server]));
   const tools = new Map<string, FixtureTool>(fixtures.tools.map((tool) => [tool.id, tool]));
   const virtualServers = new Map(
@@ -86,6 +95,19 @@ export function fakeGateway(fixtures: GatewayFixtures = gatewayFixtures): FakeGa
   );
   const approvals = new Map(fixtures.approvals.map((approval) => [approval.id, approval]));
   const credentials = new Map<string, ServerCredentials>();
+  // The definition each tool's pin is the hash of, once approved.
+  const pinned = new Map(
+    fixtures.tools.flatMap((tool) =>
+      tool.approvedDefinitionHash === null
+        ? []
+        : [
+            [
+              tool.id,
+              { definition: definitionOf(tool), definitionHash: tool.approvedDefinitionHash },
+            ] as const,
+          ],
+    ),
+  );
   const versions = new Map<string, number>();
   let created = 100;
   // Answers of creates by `Idempotency-Key`, with the body they answered.
@@ -276,6 +298,7 @@ export function fakeGateway(fixtures: GatewayFixtures = gatewayFixtures): FakeGa
       withdrawalReason: null,
     };
     approvals.set(approval.id, approval);
+    if (options.registrantMayApprove === true) decide(approval, "approved", undefined);
   };
 
   /** `POST /v1/approvals/{id}/approve|reject`: decides it and what it is about. */
@@ -308,16 +331,18 @@ export function fakeGateway(fixtures: GatewayFixtures = gatewayFixtures): FakeGa
       const server = servers.get(approval.subject.id);
       if (server !== undefined) setServer({ ...server, status: outcome });
       for (const tool of tools.values())
-        if (tool.serverId === approval.subject.id && outcome === "approved")
+        if (tool.serverId === approval.subject.id && outcome === "approved") {
           tools.set(tool.id, {
             ...tool,
             status: "approved",
             approvedDefinitionHash: tool.definitionHash,
             approvedAt: now(),
           });
+          pinned.set(tool.id, { definition: definitionOf(tool), definitionHash: tool.definitionHash });
+        }
     } else {
       const tool = tools.get(approval.subject.id);
-      if (tool !== undefined)
+      if (tool !== undefined) {
         tools.set(tool.id, {
           ...tool,
           status: outcome,
@@ -325,6 +350,9 @@ export function fakeGateway(fixtures: GatewayFixtures = gatewayFixtures): FakeGa
             ? { approvedDefinitionHash: tool.definitionHash, approvedAt: now() }
             : {}),
         });
+        if (outcome === "approved")
+          pinned.set(tool.id, { definition: definitionOf(tool), definitionHash: tool.definitionHash });
+      }
     }
     return document({ data: approvalResource(decided) });
   };
@@ -339,10 +367,24 @@ export function fakeGateway(fixtures: GatewayFixtures = gatewayFixtures): FakeGa
       ...tool,
       description,
       status: "changed",
-      definitionHash: "b".repeat(64),
+      definitionHash: [...description]
+        .reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) % 1e15, 7)
+        .toString(16)
+        .padStart(64, "b"),
       updatedAt: now(),
     };
     tools.set(tool.id, changed);
+    // A newer definition withdraws the request of the one before (ADR 0013 §3).
+    for (const open of approvals.values())
+      if (open.subject.id === tool.id && open.status === "pending")
+        approvals.set(open.id, {
+          ...open,
+          status: "withdrawn",
+          closedAt: now(),
+          closedBy: { type: "system", id: "fundus-mcp-gateway" },
+          withdrawalReason: "A newer definition of the tool replaces it.",
+        });
+    const pin = pinned.get(tool.id) ?? null;
     const approval: Approval = {
       id: nextId("apv"),
       subject: { type: "tools", id: tool.id },
@@ -354,10 +396,10 @@ export function fakeGateway(fixtures: GatewayFixtures = gatewayFixtures): FakeGa
       snapshot: {
         serverId: server.id,
         tool: { id: tool.id, name: tool.name, exposedName: tool.exposedName },
-        change: "changed",
-        previous: { definition: definitionOf(tool), definitionHash: tool.definitionHash },
+        change: pin === null ? "added" : "changed",
+        previous: pin,
         current: { definition: definitionOf(changed), definitionHash: changed.definitionHash },
-        changedFields: ["description"],
+        changedFields: pin === null ? [] : ["description"],
       },
       warnings: [],
       decisions: [],

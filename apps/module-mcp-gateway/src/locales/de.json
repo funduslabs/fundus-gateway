@@ -195,14 +195,16 @@
           "rejectedTitle": "Abgelehnt: Kein Agent kann seine Tools aufrufen",
           "rejectedDescription": "Die Aktivität zeigt, warum. Beheben Sie, was genannt wurde, und registrieren Sie den Server mit neuem Präfix erneut, oder bitten Sie um eine neue Prüfung.",
           "rejectedAction": "Grund ansehen",
-          "changedTitle_one": "{{count}} Tool hat seine Definition geändert",
-          "changedTitle_other": "{{count}} Tools haben ihre Definitionen geändert",
-          "changedApprover": "Geänderte Tools werden zurückgehalten, bis ihre neuen Definitionen freigegeben sind. Prüfen Sie die Änderungen unter Freigaben.",
-          "changedDescription": "Geänderte Tools werden zurückgehalten, bis eine freigebende Person die neuen Definitionen freigibt; die anderen Tools bleiben verfügbar.",
+          "changedTitle_one": "{{count}} Tool wartet auf die Freigabe seiner Definition",
+          "changedTitle_other": "{{count}} Tools warten auf die Freigabe ihrer Definitionen",
+          "changedApprover": "Geänderte und neu gelistete Tools werden zurückgehalten, bis ihre Definitionen freigegeben sind; die anderen Tools bleiben verfügbar. Prüfen Sie sie unter Freigaben.",
+          "changedDescription": "Geänderte und neu gelistete Tools werden zurückgehalten, bis eine freigebende Person ihre Definitionen freigibt; die anderen Tools bleiben verfügbar.",
           "changedAction": "Änderungen prüfen",
           "approvedTitle": "Freigegeben: Seine Tools sind verfügbar",
           "approvedDescription": "Bündeln Sie seine Tools in einem virtuellen Server und gewähren Sie sie den Personen, die sie brauchen.",
-          "approvedAction": "Neuer virtueller Server"
+          "approvedAction": "Neuer virtueller Server",
+          "toolsUnknownTitle": "Ob alle Tools verfügbar sind, lässt sich nicht prüfen",
+          "toolsUnknownDescription": "Die Tools des Servers können nicht geladen werden. Versuchen Sie es erneut; bis dahin gehen Sie nicht davon aus, dass alle Tools verfügbar sind."
         }
       },
       "tools": {
@@ -459,7 +461,8 @@
           "approval_closed": "Die Anfrage wurde inzwischen geschlossen, zum Beispiel weil sich der Server erneut geändert hat. Die Seite zeigt den aktuellen Stand.",
           "approval_already_decided": "Sie haben diese Anfrage bereits entschieden. Die Seite zeigt Ihre Entscheidung.",
           "approval_expired": "Die Anfrage ist abgelaufen. Eine neue wird geöffnet, wenn der Server erneut geprüft wird.",
-          "approver_is_requester": "Sie haben diese Freigabe angefragt, und ihre Regel verlangt eine andere Person. Bitten Sie eine andere freigebende Person."
+          "approver_is_requester": "Sie haben diese Freigabe angefragt, und ihre Regel verlangt eine andere Person. Bitten Sie eine andere freigebende Person.",
+          "tool_schema_too_large": "Das Schema eines Tools ist zu groß zum Festschreiben. Lehnen Sie die Anfrage ab und bitten Sie den Hersteller des Servers, das Schema zu kürzen."
         },
         "errorReason": "Diese Entscheidung braucht eine Begründung. Geben Sie eine ein und versuchen Sie es erneut.",
         "errorForbidden": "Ihre Rolle erlaubt keine Freigaben. Bitten Sie jemanden, der MCP-Server freigeben darf.",

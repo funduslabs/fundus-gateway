@@ -34,6 +34,11 @@ export const WithoutApproval: Story = {
   parameters: { platform: { permissions: [permissions.manageServers], fetch: fakeGateway() } },
 };
 
+/** An approver who may not manage servers: block and approvals, no credentials or virtual servers. */
+export const ApproverOnly: Story = {
+  parameters: { platform: { permissions: [permissions.approveServers], fetch: fakeGateway() } },
+};
+
 export const Missing: Story = { args: { serverId: fixtureId("srv", 99) } };
 
 export const German: Story = {

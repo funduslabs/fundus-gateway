@@ -1,5 +1,5 @@
 import type { Approval, Server } from "@funduslabs/mcp-gateway-sdk";
-import { useApprovals, useServerTools } from "@funduslabs/mcp-gateway-sdk/react";
+import { useApprovals } from "@funduslabs/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
@@ -17,6 +17,7 @@ import { consoleAreas } from "../../console/consoleAreas.ts";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
 import { PAGE_SIZE } from "../../console/readAll.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useAllServerTools } from "../virtualServers/useServerDirectory.ts";
 
 /** Texts of `pages.servers.activity`. */
 const ACTIVITY = "pages.servers.activity";
@@ -30,8 +31,8 @@ const ACTIVITY = "pages.servers.activity";
 export function ServerActivityTab({ server }: { readonly server: Server }) {
   const { i18n } = usePlatform();
   const path = useConsolePath();
-  const tools = useServerTools(server.id, { pageSize: PAGE_SIZE });
-  const subjects = [server.id, ...(tools.data?.items ?? []).map((tool) => tool.id)];
+  const tools = useAllServerTools(server.id);
+  const subjects = [server.id, ...(tools.data ?? []).map((tool) => tool.id)];
   const approvals = useApprovals({ filter: { subject: subjects }, sort: "-createdAt", pageSize: PAGE_SIZE });
   if (approvals.isError) {
     return (

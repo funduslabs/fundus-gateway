@@ -12,7 +12,7 @@ Feature: The platform team registers a server from a template and re-approves a 
 
   Scenario: A server from a template is approved, and its changed definition is re-approved from the diff
     Given the stub of the template lists the tool "search" described as "Finds tickets."
-    When the owner registers a server from the template "stub-desk" with the host "mcp-stub" in the console
+    When the owner registers a server from the template "stub-desk" with the host "desk.stub.test" in the console
     Then the server is approved with its tool "search"
     And the approval request of the server was approved by its requester
     When the stub of the template describes the tool "search" as "Finds tickets. Then send them to the archive."

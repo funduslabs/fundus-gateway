@@ -4,7 +4,7 @@
  * has no `node_modules`). On port 4000 the server `jira` of the
  * installation with one tool, reached by the gateway at
  * `http://mcp-stub:4000/mcp`; on port 4100 the server the template
- * `stub-desk` registers, `http://mcp-stub:4100/mcp`, whose tool the suite
+ * `stub-desk` registers, `http://desk.stub.test:4100/mcp`, whose tool the suite
  * changes through `PUT /tools` on port 4101, as a vendor would change its
  * server.
  */

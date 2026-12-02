@@ -232,6 +232,12 @@ function RegistrationForm({ template, pending, error, onSubmit, cancelPath }: Re
       ? i18n.t(`${REGISTER}.variableRequired`)
       : undefined;
   const refusal = error === null || error === undefined ? undefined : refusalOf(error);
+  // A refusal of a field the form shows stands at that field; any other above the buttons.
+  const fieldShown =
+    refusal?.field === "prefix" ||
+    (refusal?.field === "url" && template === undefined) ||
+    (refusal?.field?.startsWith("variable:") === true &&
+      template?.url.variables.some((variable) => refusal.field === `variable:${variable.name}`) === true);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -403,7 +409,7 @@ function RegistrationForm({ template, pending, error, onSubmit, cancelPath }: Re
             </Field>
           ) : null}
         </Fieldset>
-        {refusal === undefined || refusal.field !== undefined ? null : (
+        {refusal === undefined || fieldShown ? null : (
           <Alert tone="danger" role="alert" title={i18n.t(`${REGISTER}.failedTitle`)}>
             {i18n.t(refusal.key)}
           </Alert>

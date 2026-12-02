@@ -14,9 +14,12 @@
     "variables": [
       {
         "name": "host",
-        "label": { "en": "Host", "de": "Host" },
-        "pattern": "mcp-stub",
-        "example": "mcp-stub"
+        "label": {
+          "en": "Host",
+          "de": "Host"
+        },
+        "pattern": "desk\\.stub\\.test",
+        "example": "desk.stub.test"
       }
     ]
   },

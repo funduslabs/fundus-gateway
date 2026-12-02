@@ -4,10 +4,30 @@ export interface DiffLine {
   readonly text: string;
 }
 
-/** The lines of a definition member as people read them: text as it is, anything else as indented JSON. */
-export function linesOf(value: unknown): string[] {
+/**
+ * The lines of a definition member as people read them: text as it is when
+ * `asText`, anything else as indented JSON, so a type change (`"true"` to
+ * `true`) shows.
+ */
+export function linesOf(value: unknown, asText = typeof value === "string"): string[] {
   if (value === undefined) return [];
-  return (typeof value === "string" ? value : JSON.stringify(value, null, 2)).split("\n");
+  return (asText && typeof value === "string" ? value : JSON.stringify(value, null, 2)).split("\n");
+}
+
+/** Characters a reader would not see: controls, format characters and unusual spaces. */
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/gu;
+
+/**
+ * A line with what a reader would not see made visible, since a definition
+ * that differs only there is a different definition (ADR 0013): a tab as
+ * `→`, trailing spaces as `·`, any other invisible character as `\u{…}`.
+ */
+export function visibleText(line: string): string {
+  const shown = line.replaceAll(INVISIBLE, (character) =>
+    character === "\t" ? "→" : `\\u{${character.codePointAt(0)!.toString(16).padStart(4, "0")}}`,
+  );
+  const trailing = /[ ]+$/u.exec(shown)?.[0].length ?? 0;
+  return trailing === 0 ? shown : shown.slice(0, -trailing) + "·".repeat(trailing);
 }
 
 /**
@@ -79,8 +99,11 @@ export function definitionChanges(
   const members = previous === null ? Object.keys(current) : changedFields;
   return members
     .toSorted((left, right) => rank(left) - rank(right) || left.localeCompare(right))
-    .map((member) => ({
-      member,
-      lines: diffLines(linesOf(previous?.[member]), linesOf(current[member])),
-    }));
+    .map((member) => {
+      const before = previous?.[member];
+      const after = current[member];
+      // Text only while both sides are text; otherwise JSON on both sides, so the types show.
+      const asText = [before, after].every((value) => value === undefined || typeof value === "string");
+      return { member, lines: diffLines(linesOf(before, asText), linesOf(after, asText)) };
+    });
 }

@@ -8,7 +8,9 @@ export function ApprovalSubject({ approval }: { readonly approval: Approval }) {
   const { i18n } = usePlatform();
   const servers = useAllServers();
   if ("tool" in approval.snapshot) return <Code>{approval.snapshot.tool.exposedName}</Code>;
-  const server = servers.data?.find((candidate) => candidate.id === approval.subject.id);
+  // "Removed" only once the servers are read and it is not among them; until then its id.
+  if (servers.data === undefined) return <Code>{approval.subject.id}</Code>;
+  const server = servers.data.find((candidate) => candidate.id === approval.subject.id);
   return <>{server?.name ?? i18n.t("pages.approvals.serverRemoved")}</>;
 }
 

@@ -1,6 +1,6 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Server, Tool } from "@funduslabs/mcp-gateway-sdk";
-import { useApprovals, useServerTools } from "@funduslabs/mcp-gateway-sdk/react";
+import { useApprovals } from "@funduslabs/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Accordion,
@@ -20,8 +20,8 @@ import {
 } from "@funduslabs/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
-import { PAGE_SIZE } from "../../console/readAll.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useAllServerTools } from "../virtualServers/useServerDirectory.ts";
 
 /** Texts of `pages.servers.tools`. */
 const TOOLS = "pages.servers.tools";
@@ -42,7 +42,7 @@ const toolTone = {
  */
 export function ServerToolsTab({ server }: { readonly server: Server }) {
   const { i18n } = usePlatform();
-  const tools = useServerTools(server.id, { pageSize: PAGE_SIZE });
+  const tools = useAllServerTools(server.id);
   if (tools.data === undefined) {
     if (tools.isError) {
       return (
@@ -65,15 +65,15 @@ export function ServerToolsTab({ server }: { readonly server: Server }) {
   return (
     <PageSection
       title={i18n.t(`${TOOLS}.title`)}
-      description={i18n.t(`${TOOLS}.description`, { count: tools.data.items.length })}
+      description={i18n.t(`${TOOLS}.description`, { count: tools.data.length })}
     >
-      {tools.data.items.length === 0 ? (
+      {tools.data.length === 0 ? (
         <Text tone="muted">
           {i18n.t(server.discoveredAt === null ? `${TOOLS}.notDiscovered` : `${TOOLS}.none`)}
         </Text>
       ) : (
         <Accordion type="multiple">
-          {tools.data.items.map((tool) => (
+          {tools.data.map((tool) => (
             <AccordionItem key={tool.id} value={tool.id}>
               <AccordionTrigger>
                 <Code>{tool.exposedName}</Code>{" "}

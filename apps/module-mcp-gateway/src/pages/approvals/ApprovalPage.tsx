@@ -32,7 +32,7 @@ import {
 } from "@funduslabs/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useParams } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
@@ -305,6 +305,21 @@ function HistorySection({ approval }: { readonly approval: Approval }) {
   );
 }
 
+/**
+ * Gives the focus back after the decision dialog closed: to the button that
+ * opened it, or, once a decision removed the buttons, to the page's heading.
+ */
+function focusAfterDialog(opener: HTMLButtonElement | null): void {
+  if (opener?.isConnected === true) {
+    opener.focus();
+    return;
+  }
+  const heading = document.querySelector("h1");
+  if (heading === null) return;
+  heading.setAttribute("tabindex", "-1");
+  heading.focus();
+}
+
 /** The message of a refused decision, naming the next step. */
 function refusalKeyOf(error: unknown): string {
   if (!isFundusError(error)) return `${DETAIL}.errorUnknown`;
@@ -312,7 +327,8 @@ function refusalKeyOf(error: unknown): string {
     error.code === "approval_closed" ||
     error.code === "approval_already_decided" ||
     error.code === "approval_expired" ||
-    error.code === "approver_is_requester"
+    error.code === "approver_is_requester" ||
+    error.code === "tool_schema_too_large"
   )
     return `${DETAIL}.error.${error.code}`;
   if (error.status === 400) return `${DETAIL}.errorReason`;
@@ -331,6 +347,8 @@ function Decision({ approval }: { readonly approval: Approval }) {
   const queryClient = useQueryClient();
   const path = useConsolePath();
   const [outcome, setOutcome] = useState<"approve" | "reject" | undefined>(undefined);
+  // The button that opened the dialog, which gets the focus back when it closes (Radix restores it only to a trigger).
+  const opener = useRef<HTMLButtonElement | null>(null);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const decide = useMutation({
@@ -385,7 +403,8 @@ function Decision({ approval }: { readonly approval: Approval }) {
       : approval.policy.decisionReason === "always";
   const reasonError =
     submitted && reasonRequired && reason.trim() === "" ? i18n.t(`${DETAIL}.reasonRequired`) : undefined;
-  const open = (kind: "approve" | "reject") => {
+  const open = (kind: "approve" | "reject", button: HTMLButtonElement) => {
+    opener.current = button;
     decide.reset();
     setReason("");
     setSubmitted(false);
@@ -404,10 +423,10 @@ function Decision({ approval }: { readonly approval: Approval }) {
         title={i18n.t(`${DETAIL}.pendingTitle`)}
         actions={
           <>
-            <Button variant="primary" onClick={() => open("approve")}>
+            <Button variant="primary" onClick={(event) => open("approve", event.currentTarget)}>
               {i18n.t(`${DETAIL}.approve`)}
             </Button>{" "}
-            <Button variant="danger" onClick={() => open("reject")}>
+            <Button variant="danger" onClick={(event) => open("reject", event.currentTarget)}>
               {i18n.t(`${DETAIL}.reject`)}
             </Button>
           </>
@@ -428,7 +447,14 @@ function Decision({ approval }: { readonly approval: Approval }) {
           if (!next) setOutcome(undefined);
         }}
       >
-        <DialogContent closeLabel={i18n.t(`${DETAIL}.close`)}>
+        <DialogContent
+          closeLabel={i18n.t(`${DETAIL}.close`)}
+          onCloseAutoFocus={(event) => {
+            // After a decision the buttons are gone; then the focus goes to the page's heading.
+            event.preventDefault();
+            focusAfterDialog(opener.current);
+          }}
+        >
           <form onSubmit={submit} noValidate>
             <DialogHeader>
               <DialogTitle>{i18n.t(`${DETAIL}.${outcome ?? "approve"}Title`)}</DialogTitle>

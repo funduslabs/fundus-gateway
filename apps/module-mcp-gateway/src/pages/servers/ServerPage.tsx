@@ -1,7 +1,7 @@
 import { isFundusError } from "@funduslabs/core";
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Server } from "@funduslabs/mcp-gateway-sdk";
-import { useApprovals, useServer, useServerTools } from "@funduslabs/mcp-gateway-sdk/react";
+import { useApprovals, useServer } from "@funduslabs/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
@@ -18,8 +18,8 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
-import { PAGE_SIZE } from "../../console/readAll.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useAllServerTools } from "../virtualServers/useServerDirectory.ts";
 import { ServerActivityTab } from "./ServerActivityTab.tsx";
 import { ServerCredentialsTab } from "./ServerCredentialsTab.tsx";
 import { ServerOverviewTab } from "./ServerOverviewTab.tsx";
@@ -36,6 +36,9 @@ const DETAIL = "pages.servers.detail";
 const tabs = ["overview", "tools", "credentials", "virtualServers", "activity"] as const;
 type ServerTab = (typeof tabs)[number];
 
+/** The tabs only people who manage servers see; the service refuses the others their reads. */
+const managerTabs: readonly ServerTab[] = ["credentials", "virtualServers"];
+
 /** `/mcp-gateway/servers/$serverId`. */
 export default function ServerRoute() {
   const { serverId = "" } = useParams({ strict: false });
@@ -46,13 +49,16 @@ export default function ServerRoute() {
  * One server: what it is and where it stands, with the next step to take,
  * and in tabs its overview, its tools with their pinned definitions, its
  * credential configuration (never a value), the virtual servers that use
- * it and its approval history. Approvers block and unblock it here.
+ * it and its approval history. Approvers block and unblock it here; they
+ * may open the page without managing servers, which hides what only
+ * managers may read.
  */
 export function ServerPage({ serverId }: { readonly serverId: string }) {
   const { i18n } = usePlatform();
   return (
     <ConsolePage
       area={consoleAreas.servers}
+      anyPermission={[permissions.manageServers, permissions.approveServers]}
       textKey="servers"
       title={<ServerTitle serverId={serverId} />}
       description={i18n.t(`${DETAIL}.description`)}
@@ -79,7 +85,10 @@ function ServerActions({ serverId }: { readonly serverId: string }) {
 }
 
 function ServerDetail({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const { i18n, permissions: granted } = usePlatform();
+  const visible = granted.has(permissions.manageServers)
+    ? tabs
+    : tabs.filter((name) => !managerTabs.includes(name));
   const server = useServer(serverId);
   const [tab, setTab] = useState<ServerTab>("overview");
   // A failed refetch keeps showing what was read; only a first read that fails replaces it.
@@ -95,7 +104,7 @@ function ServerDetail({ serverId }: { readonly serverId: string }) {
       <NextStep server={server.data} onOpenTab={setTab} />
       <Tabs value={tab} onValueChange={(value) => setTab(value as ServerTab)}>
         <TabsList aria-label={i18n.t(`${DETAIL}.tabs`)}>
-          {tabs.map((name) => (
+          {visible.map((name) => (
             <TabsTrigger key={name} value={name}>
               {i18n.t(`${DETAIL}.tab.${name}`)}
             </TabsTrigger>
@@ -107,12 +116,16 @@ function ServerDetail({ serverId }: { readonly serverId: string }) {
         <TabsContent value="tools">
           <ServerToolsTab server={server.data} />
         </TabsContent>
-        <TabsContent value="credentials">
-          <ServerCredentialsTab server={server.data} />
-        </TabsContent>
-        <TabsContent value="virtualServers">
-          <ServerVirtualServersTab server={server.data} />
-        </TabsContent>
+        {visible.includes("credentials") ? (
+          <TabsContent value="credentials">
+            <ServerCredentialsTab server={server.data} />
+          </TabsContent>
+        ) : null}
+        {visible.includes("virtualServers") ? (
+          <TabsContent value="virtualServers">
+            <ServerVirtualServersTab server={server.data} />
+          </TabsContent>
+        ) : null}
         <TabsContent value="activity">
           <ServerActivityTab server={server.data} />
         </TabsContent>
@@ -136,10 +149,14 @@ function NextStep({
   const { i18n, permissions: granted } = usePlatform();
   const path = useConsolePath();
   const mayApprove = granted.has(permissions.approveServers);
+  const mayManage = granted.has(permissions.manageServers);
   const pending = useApprovals({ filter: { subject: [server.id], status: ["pending"] } });
-  const tools = useServerTools(server.id, { pageSize: PAGE_SIZE });
+  const tools = useAllServerTools(server.id);
   const approval = pending.data?.items[0];
-  const changed = (tools.data?.items ?? []).filter((tool) => tool.status === "changed").length;
+  // Changed definitions and tools added since the approval both wait for an approver.
+  const waiting = (tools.data ?? []).filter(
+    (tool) => tool.status === "changed" || tool.status === "pending_approval",
+  ).length;
   const text = (key: string, values?: Readonly<Record<string, string | number>>) =>
     i18n.t(`${DETAIL}.next.${key}`, values);
 
@@ -149,9 +166,11 @@ function NextStep({
         tone="warning"
         title={text("configureCredentialsTitle")}
         actions={
-          <Button variant="secondary" onClick={() => onOpenTab("credentials")}>
-            {text("configureCredentialsAction")}
-          </Button>
+          mayManage ? (
+            <Button variant="secondary" onClick={() => onOpenTab("credentials")}>
+              {text("configureCredentialsAction")}
+            </Button>
+          ) : undefined
         }
       >
         {text("configureCredentialsDescription")}
@@ -174,7 +193,7 @@ function NextStep({
     return (
       <Alert
         tone="warning"
-        title={text("pendingApprovalTitle", { count: tools.data?.items.length ?? 0 })}
+        title={text("pendingApprovalTitle", { count: tools.data?.length ?? 0 })}
         actions={
           mayApprove && approval !== undefined ? (
             <Button asChild variant="primary">
@@ -211,11 +230,29 @@ function NextStep({
       </Alert>
     );
   }
-  if (changed > 0) {
+  // No all-clear before every tool's definition is known to be approved.
+  if (tools.isError) {
     return (
       <Alert
         tone="warning"
-        title={text("changedTitle", { count: changed })}
+        role="alert"
+        title={text("toolsUnknownTitle")}
+        actions={
+          <Button variant="secondary" onClick={() => void tools.refetch()}>
+            {i18n.t("pages.servers.retry")}
+          </Button>
+        }
+      >
+        {text("toolsUnknownDescription")}
+      </Alert>
+    );
+  }
+  if (tools.data === undefined) return <Spinner label={i18n.t("pages.servers.tools.loading")} />;
+  if (waiting > 0) {
+    return (
+      <Alert
+        tone="warning"
+        title={text("changedTitle", { count: waiting })}
         actions={
           mayApprove ? (
             <Button asChild variant="primary">
@@ -233,9 +270,11 @@ function NextStep({
       tone="success"
       title={text("approvedTitle")}
       actions={
-        <Button asChild variant="secondary">
-          <Link to={path(consoleAreas.virtualServers, "new")}>{text("approvedAction")}</Link>
-        </Button>
+        mayManage ? (
+          <Button asChild variant="secondary">
+            <Link to={path(consoleAreas.virtualServers, "new")}>{text("approvedAction")}</Link>
+          </Button>
+        ) : undefined
       }
     >
       {text("approvedDescription")}

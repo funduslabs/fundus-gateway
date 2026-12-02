@@ -34,7 +34,10 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
-    networks: [upstream]
+    networks:
+      upstream:
+        # The template `stub-desk` needs a dotted host name.
+        aliases: [desk.stub.test]
 
   # The tenant webhook's endpoint of the first run (first-run.sh), at a
   # fixed address: the platform posts to private addresses only when

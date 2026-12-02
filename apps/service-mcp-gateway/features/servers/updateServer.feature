@@ -359,18 +359,23 @@ Feature: Update a server
       | { "status": "pending_approval" }            |
       | { "status": "blocked", "name": "Blocked" }  |
 
-  Scenario Outline: A reason without a status or out of bounds is refused
-    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+  Scenario Outline: A reason without a status, out of bounds or unstorable is refused
+    Given "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp_gateway.approve_servers"
+    When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": <attributes> } }
       """
     Then the response status is 400
     And the response value "/errors/0/source/pointer" is "/data/attributes/reason"
+    And the outbox holds 0 events "mcp_gateway.server_blocked" of "acme"
 
     Examples:
       | attributes                                   |
       | { "name": "Jira", "reason": "Renamed." }     |
       | { "status": "blocked", "reason": "   " }     |
+      | { "status": "blocked", "reason": "a\u0000b" } |
 
   Scenario: An administrator who may not approve cannot block a server
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:

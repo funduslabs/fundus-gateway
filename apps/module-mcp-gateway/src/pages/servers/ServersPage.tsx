@@ -1,5 +1,5 @@
 import type { Server } from "@funduslabs/mcp-gateway-sdk";
-import { useServers, useServerTools } from "@funduslabs/mcp-gateway-sdk/react";
+import { useServers } from "@funduslabs/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
@@ -22,8 +22,8 @@ import { useDeferredValue, useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
-import { PAGE_SIZE } from "../../console/readAll.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useAllServerTools } from "../virtualServers/useServerDirectory.ts";
 import { ServerStatus } from "./ServerStatus.tsx";
 import { serverStatusFilters, type ServerStatusFilter } from "./serverStatus.ts";
 
@@ -172,16 +172,10 @@ function ServerList() {
 /** The number of tools the server's last discovery found. */
 function ToolCount({ server }: { readonly server: Server }) {
   const { i18n } = usePlatform();
-  const tools = useServerTools(server.id, { pageSize: PAGE_SIZE });
+  const tools = useAllServerTools(server.id);
   if (server.discoveredAt === null) return <Text tone="muted">{i18n.t(`${LIST}.notDiscovered`)}</Text>;
   if (tools.data === undefined) return null;
-  const count = tools.data.items.length;
-  return (
-    <>
-      {i18n.t(`${LIST}.toolCount`, { count })}
-      {tools.data.after === undefined ? "" : "+"}
-    </>
-  );
+  return <>{i18n.t(`${LIST}.toolCount`, { count: tools.data.length })}</>;
 }
 
 /** The columns of the list: name and prefix, status, owner, tools, last discovery. */

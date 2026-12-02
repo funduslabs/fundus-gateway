@@ -164,6 +164,13 @@ function CredentialsForm({
       await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "approvals") });
       notifications.toast({ title: i18n.t(`${CREDENTIALS}.saved`), tone: "success" });
     },
+    // Another change won: read the configuration again.
+    onError: (error) => {
+      if (isFundusError(error) && error.status === 412)
+        void queryClient.invalidateQueries({
+          queryKey: mcpGatewayQueryKey(scope, "servers", "credentials", server.id),
+        });
+    },
   });
   if (!granted.has(permissions.manageServers)) return null;
   const referenceError =

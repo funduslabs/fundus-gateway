@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { definitionChanges, diffLines, linesOf } from "./definitionDiff.ts";
+import { definitionChanges, diffLines, linesOf, visibleText } from "./definitionDiff.ts";
 
 describe("diffLines", () => {
   it("keeps common lines and marks removed and added ones", () => {
@@ -59,5 +59,28 @@ describe("definitionChanges", () => {
 
   it("reads a missing member as no lines", () => {
     expect(linesOf(undefined)).toEqual([]);
+  });
+});
+
+describe("a change only a careful reader would see", () => {
+  it("shows a changed type of a member", () => {
+    const [change] = definitionChanges({ annotations: "true" }, { annotations: true }, ["annotations"]);
+    expect(change!.lines).toEqual([
+      { kind: "removed", text: '"true"' },
+      { kind: "added", text: "true" },
+    ]);
+  });
+
+  it("makes tabs, trailing spaces and invisible characters visible", () => {
+    expect(visibleText("a\tb  ")).toBe("a→b··");
+    expect(visibleText("ok\u200bnow")).toBe("ok\\u{200b}now");
+    expect(visibleText("no\u00a0break")).toBe("no\\u{00a0}break");
+    const [change] = definitionChanges({ description: "Find it." }, { description: "Find it.\u200b" }, [
+      "description",
+    ]);
+    expect(change!.lines.map((line) => [line.kind, visibleText(line.text)])).toEqual([
+      ["removed", "Find it."],
+      ["added", "Find it.\\u{200b}"],
+    ]);
   });
 });
