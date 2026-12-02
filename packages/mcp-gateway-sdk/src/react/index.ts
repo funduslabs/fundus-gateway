@@ -10,3 +10,6 @@ export { McpGatewayClientProvider } from "./McpGatewayClientProvider.ts";
 export { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 export { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
 export { useMe } from "./useMe.ts";
+export { useServer } from "./useServer.ts";
+export { useServers } from "./useServers.ts";
+export { useServerTools } from "./useServerTools.ts";

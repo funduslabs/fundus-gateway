@@ -1,0 +1,40 @@
+import type { ToolResource } from "../interfaces/ToolResource.ts";
+import type { ToolRow } from "../interfaces/ToolRow.ts";
+
+/** A string member of a definition, `null` when it is missing or no string. */
+function textOf(definition: Readonly<Record<string, unknown>>, member: string): string | null {
+  const value = definition[member];
+  return typeof value === "string" ? value : null;
+}
+
+/** An object member of a definition, `null` when it is missing or no object. */
+function objectOf(
+  definition: Readonly<Record<string, unknown>>,
+  member: string,
+): Record<string, unknown> | null {
+  const value = definition[member];
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/** Turns a tool row into its `tools` resource: the listed definition's fields and the exposed name. */
+export function toolResourceOf(row: ToolRow): ToolResource {
+  const { definition } = row;
+  return {
+    type: "tools",
+    id: row.id,
+    attributes: {
+      name: row.name,
+      exposedName: row.exposedName,
+      title: textOf(definition, "title"),
+      description: textOf(definition, "description"),
+      inputSchema: objectOf(definition, "inputSchema") ?? {},
+      outputSchema: objectOf(definition, "outputSchema"),
+      annotations: objectOf(definition, "annotations"),
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    },
+    relationships: { server: { data: { type: "servers", id: row.serverId } } },
+  };
+}

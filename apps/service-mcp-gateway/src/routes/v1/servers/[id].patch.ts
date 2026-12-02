@@ -1,0 +1,86 @@
+import {
+  jsonApiMediaType,
+  readValidatedHeaders,
+  readValidatedPath,
+  readValidatedRequestBody,
+} from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  ifMatchHeadersSchema,
+  serverPathSchema,
+  serversDocumentSchema,
+  serversUpdateDocumentSchema,
+  updateServer,
+} from "../../../modules/servers/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "updateServer",
+    tags: ["servers"],
+    summary: "Update a server",
+    description:
+      "Changes the name, description, owner or URL of a server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) and needs approval again, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/IfMatch" }],
+    requestBody: {
+      required: true,
+      content: {
+        "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ServersUpdateDocument" } },
+      },
+    },
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ServersDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "404": { $ref: "#/components/responses/NotFound" },
+      "412": { $ref: "#/components/responses/PreconditionFailed" },
+      "422": {
+        description:
+          "The document names another server (`code`: `validation_failed`), the gateway may not call the new URL (`server_url_refused`), or the server at it did not list its tools (`discovery_failed`).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
+      "428": { $ref: "#/components/responses/PreconditionRequired" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+    "x-fundus-events": ["mcp_gateway.server_updated"],
+  },
+});
+
+/** `PATCH /v1/servers/{id}`: Update a server. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("updateServer"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: serversDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, serverPathSchema);
+    const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
+    const document = await readValidatedRequestBody(event, {
+      contentType: jsonApiMediaType,
+      schema: serversUpdateDocumentSchema,
+    });
+    return updateServer(readRequestContext(event), {
+      serverId: path.id,
+      ifMatch: headers["if-match"],
+      document,
+    });
+  },
+});

@@ -4,7 +4,15 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { createMcpGatewayClient, moduleFetch } from "../index.ts";
-import { McpGatewayClientProvider, mcpGatewayQueryKey, useMcpGatewayClient, useMe } from "./index.ts";
+import {
+  McpGatewayClientProvider,
+  mcpGatewayQueryKey,
+  useMcpGatewayClient,
+  useMe,
+  useServer,
+  useServers,
+  useServerTools,
+} from "./index.ts";
 
 /** Renders the hooks under a fresh query client and a client whose `fetch` is an in-memory gateway. */
 function setup(
@@ -108,5 +116,95 @@ describe("@funduslabs/mcp-gateway-sdk/react", () => {
         transport: moduleFetch(async () => new Response()),
       }),
     ).toThrow(expect.objectContaining({ code: "forbidden" }));
+  });
+});
+
+describe("server hooks", () => {
+  /** A `servers` resource object as the gateway answers it. */
+  const SERVER = {
+    type: "servers",
+    id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    attributes: {
+      name: "Jira",
+      description: "",
+      url: "https://jira.example.com/mcp",
+      prefix: "jira",
+      owner: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      credentialMode: "oauth_per_person",
+      status: "discovery_pending",
+      discoveryNextStep: "connect_account",
+      discoveredAt: null,
+      createdAt: "2026-12-02T08:00:00.000Z",
+      updatedAt: "2026-12-02T08:00:00.000Z",
+    },
+  };
+
+  /** Renders the hooks under a client whose `fetch` answers the servers resource. */
+  function serversSetup(): { wrapper: (props: { children: ReactNode }) => ReactNode; requests: URL[] } {
+    const requests: URL[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) => {
+        const url = new URL(request.url);
+        requests.push(url);
+        if (url.pathname === "/api/mcp-gateway/v1/servers") {
+          return Response.json({ data: [SERVER], links: { next: null, prev: null } });
+        }
+        if (url.pathname.endsWith("/tools")) {
+          return Response.json({
+            data: [],
+            links: { next: "/api/mcp-gateway/v1/servers/srv_1/tools?page%5Bafter%5D=next-page", prev: null },
+          });
+        }
+        return Response.json({ data: SERVER }, { headers: { etag: '"v1"' } });
+      }),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    return { wrapper, requests };
+  }
+
+  it("reads a page of the servers with its filter", async () => {
+    const { wrapper, requests } = serversSetup();
+    const { result } = renderHook(() => useServers({ filter: { status: ["discovery_pending"] } }), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.items.map((server) => server.discoveryNextStep)).toEqual(["connect_account"]);
+    expect(requests[0]?.searchParams.get("filter[status]")).toBe("discovery_pending");
+  });
+
+  it("reads a page of the tools of a server with its cursor", async () => {
+    const { wrapper, requests } = serversSetup();
+    const { result } = renderHook(
+      () => useServerTools("srv_01kbx2b7a0q9m4ngr5y8h3c6zt", { after: "this-page", sort: "name" }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toEqual({ items: [], after: "next-page" });
+    expect(requests[0]?.pathname).toBe("/api/mcp-gateway/v1/servers/srv_01kbx2b7a0q9m4ngr5y8h3c6zt/tools");
+    expect(requests[0]?.searchParams.get("page[after]")).toBe("this-page");
+  });
+
+  it("reads one server with its ETag", async () => {
+    const { wrapper } = serversSetup();
+    const { result } = renderHook(() => useServer("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toMatchObject({ prefix: "jira", etag: '"v1"' });
   });
 });

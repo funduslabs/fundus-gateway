@@ -7,6 +7,7 @@ import type { McpGatewayClient } from "./interfaces/McpGatewayClient.ts";
 import type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.ts";
 import type { paths } from "./openapi/v1.ts";
 import { createMeResource } from "./me/createMeResource.ts";
+import { createServersResource } from "./servers/createServersResource.ts";
 
 /**
  * Creates a client of the gateway API with the transport chosen here
@@ -23,5 +24,9 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     ...(input.fetch === undefined ? {} : { fetch: input.fetch }),
   });
   const api = createClient<paths>({ baseUrl: `${origin}${apiBasePath}`, fetch });
-  return { me: createMeResource(api), gateway: createGatewayResource(api) };
+  return {
+    me: createMeResource(api),
+    gateway: createGatewayResource(api),
+    servers: createServersResource(api),
+  };
 }

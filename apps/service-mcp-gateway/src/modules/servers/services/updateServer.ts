@@ -1,0 +1,152 @@
+import { FundusError } from "@funduslabs/core";
+import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import {
+  assertDocumentId,
+  assertIfMatch,
+  computeEtag,
+  createResourceResult,
+  type OperationResult,
+} from "@funduslabs/server";
+import type { z } from "zod";
+import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
+import { notFoundError } from "../../../shared/access/notFoundError.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import type { Discovery } from "../interfaces/Discovery.ts";
+import type { ServerChanges } from "../interfaces/ServerChanges.ts";
+import { serverResourceOf } from "../mappers/serverResourceOf.ts";
+import { deleteTools } from "../repositories/deleteTools.ts";
+import { findServer } from "../repositories/findServer.ts";
+import { findServerTools } from "../repositories/findServerTools.ts";
+import { insertTools } from "../repositories/insertTools.ts";
+import { updateServerRow } from "../repositories/updateServerRow.ts";
+import { updateToolDefinition } from "../repositories/updateToolDefinition.ts";
+import type { serversUpdateDocumentSchema } from "../schemas/serversUpdateDocumentSchema.ts";
+import type { credentialModes } from "../serverConstants.ts";
+import { applyRelationships } from "./applyRelationships.ts";
+import { creationUpdatesOf } from "./creationUpdatesOf.ts";
+import { discoverTools } from "./discoverTools.ts";
+import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { requestedChangesOf } from "./requestedChangesOf.ts";
+import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
+
+/** The status, next step and discovery time a new discovery gives a server. */
+function discoveredStateOf(discovery: Discovery): ServerChanges {
+  return discovery.kind === "discovered"
+    ? { status: "pending_approval", discoveryNextStep: null, discoveredAt: new Date() }
+    : { status: "discovery_pending", discoveryNextStep: discovery.nextStep, discoveredAt: null };
+}
+
+/**
+ * `updateServer`: changes the name, description, owner or URL of a server
+ * with `If-Match`. Needs `mcp_gateway/server#manage`; a server that is
+ * missing, of another tenant or not manageable by the caller is `404`. A
+ * new URL is a new definition (ADR 0001 §4): the tools are discovered again
+ * at it first (`422` as at registration), the server goes back to
+ * `pending_approval` (or `discovery_pending`) and its approval is withdrawn
+ * in SpiceDB, and the stored tools follow the new list by name. Emits
+ * `mcp_gateway.server_updated` with the changed attributes, nothing when
+ * nothing changed.
+ */
+export async function updateServer(
+  context: RequestContext,
+  input: {
+    readonly serverId: string;
+    readonly ifMatch: string;
+    readonly document: z.output<typeof serversUpdateDocumentSchema>;
+  },
+): Promise<OperationResult> {
+  const { serverId } = input;
+  assertDocumentId({ documentId: input.document.data.id, resourceId: serverId });
+  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw notFoundError("The server");
+  }
+  const current = await withTenantTransaction(context, (transaction) =>
+    findServer(transaction, { serverId }),
+  );
+  if (current === undefined) throw notFoundError("The server");
+  assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) });
+  const requested = requestedChangesOf(current, input.document.data.attributes);
+  if (requested.changedFields.length === 0) {
+    return createResourceResult({ status: 200, resource: serverResourceOf(current) });
+  }
+  // The upstream server is asked before the transaction, which then only writes.
+  const discovery =
+    requested.changes.url === undefined
+      ? undefined
+      : await discoverTools(context, {
+          url: requested.changes.url,
+          credentialMode: current.credentialMode as (typeof credentialModes)[number],
+        });
+  // The discovery may take long; a permission revoked meanwhile must not let the change through.
+  if (
+    discovery !== undefined &&
+    !(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))
+  ) {
+    throw notFoundError("The server");
+  }
+  const { caller } = context;
+  const updated = await withTenantTransaction(context, async (transaction) => {
+    const locked = await findServer(transaction, { serverId, lock: true });
+    if (locked === undefined) return undefined;
+    // Another change committed while the tools were discovered: this one is based on an old version.
+    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(locked)) });
+    // `If-Match: *` matches any version, so the changes are taken again from the locked row.
+    const locking = requestedChangesOf(locked, input.document.data.attributes);
+    if (
+      locking.changes.url !== requested.changes.url ||
+      (discovery !== undefined && locked.url !== current.url)
+    ) {
+      // The URL changed meanwhile: the discovery (or its absence) no longer fits this request.
+      throw new FundusError("precondition_failed", "The server changed while its tools were discovered.", {
+        status: 412,
+      });
+    }
+    if (locking.changedFields.length === 0) return { row: locked, messageIds: [] };
+    const snapshot =
+      discovery === undefined
+        ? undefined
+        : toolSnapshotChangesOf(
+            locked,
+            await findServerTools(transaction, serverId),
+            discovery.kind === "discovered" ? discovery.tools : [],
+          );
+    if (snapshot !== undefined) {
+      await deleteTools(
+        transaction,
+        snapshot.removed.map((tool) => tool.id),
+      );
+      for (const tool of snapshot.kept) await updateToolDefinition(transaction, tool);
+      await insertTools(transaction, snapshot.added);
+    }
+    const row = await updateServerRow(transaction, {
+      serverId,
+      changes: { ...locking.changes, ...(discovery === undefined ? {} : discoveredStateOf(discovery)) },
+    });
+    const outbox = outboxTransactionOf(transaction);
+    await gatewayOutbox.emitEvent(outbox, {
+      type: `${eventPrefix}.server_updated`,
+      actor: { type: caller.principal.type, id: caller.principal.id },
+      data: { serverId, changedFields: locking.changedFields },
+    });
+    const messageIds = await queueRelationshipChanges(outbox, {
+      tenantId: caller.tenantId,
+      serverId,
+      writes: creationUpdatesOf({
+        tenantId: caller.tenantId,
+        serverId,
+        withServer: false,
+        toolIds: snapshot?.added.map((tool) => tool.id) ?? [],
+      }),
+      removedToolIds: snapshot?.removed.map((tool) => tool.id) ?? [],
+      serverRemoved: false,
+      approvalWithdrawn: discovery !== undefined,
+    });
+    return { row, messageIds };
+  });
+  if (updated === undefined) throw notFoundError("The server");
+  await applyRelationships(context, updated.messageIds);
+  return createResourceResult({ status: 200, resource: serverResourceOf(updated.row) });
+}

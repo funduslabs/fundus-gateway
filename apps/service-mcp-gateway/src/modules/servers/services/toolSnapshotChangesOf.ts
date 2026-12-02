@@ -1,0 +1,33 @@
+import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
+import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { ToolSnapshotChanges } from "../interfaces/ToolSnapshotChanges.ts";
+import { newToolsOf } from "./newToolsOf.ts";
+
+/**
+ * How the stored tools of a server follow a new discovery, matched by
+ * upstream name: a tool listed again keeps its id and stored exposed name
+ * (ADR 0002 §3.4) and takes the new definition, a new one is added, one no
+ * longer listed is removed.
+ */
+export function toolSnapshotChangesOf(
+  server: { readonly id: string; readonly prefix: string },
+  stored: readonly ToolRow[],
+  discovered: readonly UpstreamTool[],
+): ToolSnapshotChanges {
+  const byName = new Map(stored.map((tool) => [tool.name, tool]));
+  const listed = new Set(discovered.map((tool) => tool.name));
+  const kept = discovered.flatMap((tool) => {
+    const row = byName.get(tool.name);
+    return row === undefined ? [] : [{ id: row.id, exposedName: row.exposedName, definition: tool }];
+  });
+  const taken = new Set(kept.map((tool) => tool.exposedName));
+  return {
+    added: newToolsOf(
+      server,
+      discovered.filter((tool) => !byName.has(tool.name)),
+      taken,
+    ),
+    kept: kept.map(({ id, definition }) => ({ id, definition })),
+    removed: stored.filter((tool) => !listed.has(tool.name)),
+  };
+}

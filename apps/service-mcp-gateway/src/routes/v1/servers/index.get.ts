@@ -1,0 +1,81 @@
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  listServers,
+  listServersQuerySchema,
+  serversListDocumentSchema,
+} from "../../../modules/servers/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "listServers",
+    tags: ["servers"],
+    summary: "List the servers",
+    description:
+      "The tenant's registered servers. Readable with any console permission (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers` or `mcp_gateway.use_kill_switch`); without one the list is empty. Default order: oldest first.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      { $ref: "#/components/parameters/PageSize" },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
+      {
+        name: "filter[status]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated statuses (`discovery_pending`, `pending_approval`); any of them matches.",
+      },
+      {
+        name: "filter[owner]",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated user or team ids; any of them matches.",
+      },
+      {
+        name: "filter[search]",
+        in: "query",
+        schema: { type: "string", maxLength: 100 },
+        description: "Text found, ignoring case, in the name, description or prefix.",
+      },
+      {
+        name: "sort",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated, `-` for descending. Fields: `createdAt`, `name`.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ServersListDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission":
+      "mcp_gateway.manage_servers, mcp_gateway.approve_servers or mcp_gateway.use_kill_switch",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/servers`: List the servers. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("listServers"),
+    operationResponses({ "200": { contentType: jsonApiMediaType, schema: serversListDocumentSchema } }),
+  ],
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: listServersQuerySchema });
+    return listServers(readRequestContext(event), query);
+  },
+});

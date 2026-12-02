@@ -79,7 +79,10 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     ) {
       return json(response, 400, rpcError(id, -32020, "Header mismatch."));
     }
-    if (method === "tools/list") return listTools(response, id, params);
+    if (method === "tools/list") {
+      if (input.listDelayMs !== undefined) await delay(input.listDelayMs);
+      return listTools(response, id, params);
+    }
     if (method === "tools/call") {
       if (decodeHeaderValue(request.headers["mcp-name"]) !== params["name"]) {
         return json(response, 400, rpcError(id, -32020, "Header mismatch."));

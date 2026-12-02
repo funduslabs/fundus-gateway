@@ -1,0 +1,18 @@
+import { z } from "zod";
+import { credentialModes, discoveryNextSteps, serverStatuses } from "../serverConstants.ts";
+import { serverOwnerSchema } from "./serverOwnerSchema.ts";
+
+/** zod twin of `ServersAttributes`: a server as the gateway answers it. */
+export const serversAttributesSchema = z.strictObject({
+  name: z.string(),
+  description: z.string(),
+  url: z.string(),
+  prefix: z.string(),
+  owner: serverOwnerSchema,
+  credentialMode: z.enum(credentialModes),
+  status: z.enum(serverStatuses),
+  discoveryNextStep: z.enum(discoveryNextSteps).nullable(),
+  discoveredAt: z.iso.datetime({ offset: true }).nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});

@@ -1,0 +1,79 @@
+import { jsonApiMediaType, readValidatedRequestBody } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, idempotency, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  registerServer,
+  serversCreateDocumentSchema,
+  serversDocumentSchema,
+} from "../../../modules/servers/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "registerServer",
+    tags: ["servers"],
+    summary: "Register a remote MCP server",
+    description:
+      "Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of ADR 0002 §6.4, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). Nothing of a new server is available before an approver approves it.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }],
+    requestBody: {
+      required: true,
+      content: {
+        "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ServersCreateDocument" } },
+      },
+    },
+    responses: {
+      "201": {
+        description: "Registered",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ServersDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
+      "409": {
+        description:
+          "The tenant's gateway is not provisioned (`code`: `gateway_not_provisioned`), or another server of the tenant has the prefix (`server_prefix_taken`).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
+      "422": {
+        description:
+          "The gateway may not call the URL (`code`: `server_url_refused`), or the server did not list its tools (`discovery_failed`); `detail` names the upstream client's code.",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-events": ["mcp_gateway.server_registered"],
+  },
+});
+
+/** `POST /v1/servers`: Register a remote MCP server. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("registerServer"),
+    idempotency(),
+    operationResponses({
+      "201": { contentType: jsonApiMediaType, schema: serversDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: async (event) => {
+    const document = await readValidatedRequestBody(event, {
+      contentType: jsonApiMediaType,
+      schema: serversCreateDocumentSchema,
+    });
+    return registerServer(readRequestContext(event), document);
+  },
+});

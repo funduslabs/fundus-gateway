@@ -1,0 +1,239 @@
+import { defineHandler, defineRouteMeta } from "nitro";
+import { answerNotFound } from "../../http/answerNotFound.ts";
+
+// The OpenAPI components only the operations of the module `servers` use
+// (see `components.get.ts`); zod twins in `src/modules/servers/schemas/`.
+defineRouteMeta({
+  openAPI: {
+    tags: ["internal"],
+    summary: "Carrier of the OpenAPI components of the module servers; always 404",
+    $global: {
+      components: {
+        schemas: {
+          ServerOwner: {
+            type: "object",
+            description: "The user or team of the platform responsible for the server.",
+            required: ["type", "id"],
+            properties: {
+              type: { type: "string", enum: ["user", "team"] },
+              id: {
+                type: "string",
+                description: "A user id (`usr_…`) for `user`, a team id (`tea_…`) for `team`.",
+                pattern: "^(usr|tea)_[0-9a-hjkmnp-tv-z]{26}$",
+              },
+            },
+          },
+          ServersAttributes: {
+            type: "object",
+            required: [
+              "name",
+              "description",
+              "url",
+              "prefix",
+              "owner",
+              "credentialMode",
+              "status",
+              "discoveryNextStep",
+              "discoveredAt",
+              "createdAt",
+              "updatedAt",
+            ],
+            properties: {
+              name: { type: "string", minLength: 1, maxLength: 100 },
+              description: { type: "string", maxLength: 1000 },
+              url: {
+                type: "string",
+                format: "uri",
+                maxLength: 2048,
+                description:
+                  "The MCP endpoint (MCP 2026-07-28 over Streamable HTTP). `https`; `http` only when the operator allows it. No user info, query or fragment: credentials are configured separately, never part of the URL. Changing it is a new definition: the server is discovered and approved again.",
+              },
+              prefix: {
+                type: "string",
+                pattern: "^[a-z][a-z0-9-]{0,19}$",
+                description:
+                  "Prefix of the names clients see (`<prefix>__<tool>`), unique in the tenant and immutable (ADR 0002 §3.2).",
+              },
+              owner: { $ref: "#/components/schemas/ServerOwner" },
+              credentialMode: {
+                type: "string",
+                enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
+                description:
+                  "How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, or OAuth per person. Set at registration; configured by the credentials operations.",
+              },
+              status: {
+                type: "string",
+                enum: ["discovery_pending", "pending_approval"],
+                readOnly: true,
+                description:
+                  "`discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides. Nothing of a server is available before it is approved.",
+              },
+              discoveryNextStep: {
+                type: ["string", "null"],
+                enum: ["connect_account", "configure_credentials", null],
+                readOnly: true,
+                description:
+                  "What lets a pending discovery run: the registering person connects their account (`oauth_per_person`), or an administrator configures the server's credential. `null` unless the status is `discovery_pending`.",
+              },
+              discoveredAt: {
+                anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }],
+                readOnly: true,
+                description: "When the tools were last discovered.",
+              },
+              createdAt: { $ref: "#/components/schemas/Timestamp", readOnly: true },
+              updatedAt: { $ref: "#/components/schemas/Timestamp", readOnly: true },
+            },
+          },
+          Servers: {
+            type: "object",
+            required: ["type", "id", "attributes"],
+            properties: {
+              type: { type: "string", const: "servers" },
+              id: { $ref: "#/components/schemas/Id" },
+              attributes: { $ref: "#/components/schemas/ServersAttributes" },
+            },
+          },
+          ServersDocument: {
+            type: "object",
+            required: ["data"],
+            properties: { data: { $ref: "#/components/schemas/Servers" } },
+          },
+          ServersListDocument: {
+            type: "object",
+            required: ["data", "links"],
+            properties: {
+              data: { type: "array", items: { $ref: "#/components/schemas/Servers" } },
+              links: { $ref: "#/components/schemas/ListLinks" },
+            },
+          },
+          ServersCreateDocument: {
+            type: "object",
+            required: ["data"],
+            properties: {
+              data: {
+                type: "object",
+                required: ["type", "attributes"],
+                properties: {
+                  type: { type: "string", const: "servers" },
+                  attributes: {
+                    type: "object",
+                    required: ["name", "url", "prefix", "owner", "credentialMode"],
+                    additionalProperties: false,
+                    properties: {
+                      name: { type: "string", minLength: 1, maxLength: 100 },
+                      description: { type: "string", maxLength: 1000, description: "Empty when left out." },
+                      url: { type: "string", format: "uri", maxLength: 2048 },
+                      prefix: { type: "string", pattern: "^[a-z][a-z0-9-]{0,19}$" },
+                      owner: { $ref: "#/components/schemas/ServerOwner" },
+                      credentialMode: {
+                        type: "string",
+                        enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          ServersUpdateDocument: {
+            type: "object",
+            required: ["data"],
+            properties: {
+              data: {
+                type: "object",
+                required: ["type", "id", "attributes"],
+                properties: {
+                  type: { type: "string", const: "servers" },
+                  id: { $ref: "#/components/schemas/Id" },
+                  attributes: {
+                    type: "object",
+                    description:
+                      "The attributes to change. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted.",
+                    additionalProperties: false,
+                    properties: {
+                      name: { type: "string", minLength: 1, maxLength: 100 },
+                      description: { type: "string", maxLength: 1000 },
+                      url: { type: "string", format: "uri", maxLength: 2048 },
+                      owner: { $ref: "#/components/schemas/ServerOwner" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          ToolsAttributes: {
+            type: "object",
+            required: [
+              "name",
+              "exposedName",
+              "title",
+              "description",
+              "inputSchema",
+              "outputSchema",
+              "annotations",
+              "createdAt",
+              "updatedAt",
+            ],
+            properties: {
+              name: { type: "string", description: "The tool's name at the server." },
+              exposedName: {
+                type: "string",
+                maxLength: 64,
+                pattern: "^[a-zA-Z0-9_-]+$",
+                description:
+                  "The name clients see: `<prefix>__<name>`, or a derived name that fits (ADR 0002 §3.3). It never changes once stored.",
+              },
+              title: { type: ["string", "null"] },
+              description: { type: ["string", "null"] },
+              inputSchema: { type: "object", description: "The JSON Schema of the arguments, as listed." },
+              outputSchema: { type: ["object", "null"] },
+              annotations: { type: ["object", "null"] },
+              createdAt: { $ref: "#/components/schemas/Timestamp" },
+              updatedAt: { $ref: "#/components/schemas/Timestamp" },
+            },
+          },
+          Tools: {
+            type: "object",
+            required: ["type", "id", "attributes", "relationships"],
+            properties: {
+              type: { type: "string", const: "tools" },
+              id: { $ref: "#/components/schemas/Id" },
+              attributes: { $ref: "#/components/schemas/ToolsAttributes" },
+              relationships: {
+                type: "object",
+                required: ["server"],
+                properties: {
+                  server: {
+                    type: "object",
+                    required: ["data"],
+                    properties: {
+                      data: {
+                        type: "object",
+                        required: ["type", "id"],
+                        properties: {
+                          type: { type: "string", const: "servers" },
+                          id: { $ref: "#/components/schemas/Id" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          ToolsListDocument: {
+            type: "object",
+            required: ["data", "links"],
+            properties: {
+              data: { type: "array", items: { $ref: "#/components/schemas/Tools" } },
+              links: { $ref: "#/components/schemas/ListLinks" },
+            },
+          },
+        },
+      },
+    },
+  },
+});
+
+/** Answers like an unknown path: this route only carries the components above. */
+export default defineHandler(answerNotFound);

@@ -346,6 +346,14 @@ describe("limits", () => {
     client.close();
   });
 
+  it("times out a tool list that answers too late", async () => {
+    const slow = await startStubMcpServer({ tools: [tool("search")], listDelayMs: 1_000 });
+    const client = clientWith({ defaults: { timeoutMs: 100, maxResponseBytes: 64_000 } });
+    expect((await failureOf(client.listTools(at(slow.url)))).code).toBe(upstreamErrorCodes.timedOut);
+    client.close();
+    await slow.close();
+  });
+
   it("caps a server's own limits at the operator's maximum", async () => {
     const client = clientWith({ maxima: { timeoutMs: 100, maxResponseBytes: 128_000 } });
     const failure = await failureOf(

@@ -115,6 +115,13 @@ export const gatewayConfigSchema = z.object({
       timeout: timerDurationSchema.prefault("60s"),
       /** The longest timeout a server may be given. */
       maxTimeout: timerDurationSchema.prefault("60s"),
+      /**
+       * Deadline of the upstream part of a tool discovery (every page of
+       * `tools/list`) when a server is registered or its URL changes. Keep it
+       * a few seconds below the platform proxy's timeout, which also covers
+       * the permission checks, the write and the relationship writes.
+       */
+      discoveryTimeout: timerDurationSchema.prefault("25s"),
       /** Most bytes of one upstream answer, received and decoded. */
       responseSizeLimit: z
         .int()

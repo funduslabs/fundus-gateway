@@ -1,0 +1,206 @@
+Feature: Update a server
+  The name, description, owner and URL of a server change with `If-Match`.
+  A new URL is a new definition (ADR 0001 §4): the tools are discovered
+  again at it, the server needs approval again, and the stored tools follow
+  the new list by name, so a tool listed again keeps its id and exposed
+  name (ADR 0002 §3.4). Changing a server needs `mcp_gateway/server#manage`.
+
+  Background:
+    Given the organization "acme" holds a license of "mcp-gateway"
+    And "alice" is a user of "acme"
+    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And an MCP server "jira" with the tools "search, create_issue"
+    And "alice" registered the MCP server "jira" as "server"
+
+  Scenario: An administrator renames a server and hands it to a team
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": {
+        "name": "Jira Cloud", "owner": { "type": "team", "id": "tea_0000000000000000000000001x" } } } }
+      """
+    Then the response status is 200
+    And the response content type is "application/vnd.api+json"
+    And the response matches the documented schema
+    And the response value "/data/attributes/name" is "Jira Cloud"
+    And the response value "/data/attributes/owner/type" is "team"
+    And the response value "/data/attributes/status" is "pending_approval"
+    And I remember the response header "etag" as "renamedEtag"
+    And the value "renamedEtag" differs from the value "serverEtag"
+    And the platform received the event "mcp_gateway.server_updated" with:
+      """
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}", "changedFields": ["name", "owner"] } }
+      """
+    And the MCP server "jira" received 1 request
+
+  Scenario: A new URL discovers the tools again and the stored tools follow by name
+    Given "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "createIssue"
+    And I remember the response value "/data/1/id" as "search"
+    And the relationship "mcp_gateway/server:{server}#approved@user:*" exists
+    And an MCP server "jira2" with the tools "search, archive" described as "Moved to the new URL."
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "{jira2}" } } }
+      """
+    Then the response status is 200
+    And the response value "/data/attributes/url" is "{jira2}"
+    And the response value "/data/attributes/status" is "pending_approval"
+    And the platform received the event "mcp_gateway.server_updated" with:
+      """
+      { "data": { "serverId": "{server}", "changedFields": ["url"] } }
+      """
+    And the MCP server "jira2" received 1 request
+    When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
+    Then the response lists 2 resources
+    And the response value "/data/0/attributes/exposedName" is "jira__archive"
+    And the response value "/data/1/id" is "{search}"
+    And the response value "/data/1/attributes/exposedName" is "jira__search"
+    And the response value "/data/1/attributes/description" is "Moved to the new URL."
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+    And I remember the response value "/data/0/id" as "archive"
+    And SpiceDB has the relationship "mcp_gateway/tool:{archive}#server@mcp_gateway/server:{server}"
+    And SpiceDB has the relationship "mcp_gateway/tool:{search}#server@mcp_gateway/server:{server}"
+    And SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#server@mcp_gateway/server:{server}"
+    And SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#tenant@tenant:{acme}"
+
+  Scenario: A new URL whose server wants a credential leaves the server waiting for its discovery
+    Given an MCP server "vault" that wants a token and has the tools "read"
+    And "alice" calls POST "/v1/servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Vault", "url": "{jira}", "prefix": "vault",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "secret_reference" } } }
+      """
+    And I remember the response value "/data/id" as "vaultServer"
+    And I remember the response header "etag" as "vaultEtag"
+    When "alice" calls PATCH "/v1/servers/{vaultServer}" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{vaultServer}", "attributes": { "url": "{vault}" } } }
+      """
+    Then the response status is 200
+    And the response value "/data/attributes/status" is "discovery_pending"
+    And the response value "/data/attributes/discoveryNextStep" is "configure_credentials"
+    When "alice" calls GET "/v1/servers/{vaultServer}/tools" on "mcp-gateway"
+    Then the response lists 0 resources
+
+  Scenario: Nothing changes when the document holds the current values
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "prefix": "jira" } } }
+      """
+    Then the response status is 400
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "name": "The jira server", "url": "{jira}" } } }
+      """
+    Then the response status is 200
+    And the response header "etag" is "{serverEtag}"
+    And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
+    And the MCP server "jira" received 1 request
+
+  Scenario Outline: A URL the server cannot be discovered at changes nothing
+    Given an MCP server "vault" that wants a token and has the tools "read"
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "<url>" } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "<code>"
+    And the response matches the documented schema
+    And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
+    When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    Then the response header "etag" is "{serverEtag}"
+
+    Examples:
+      | url                     | code               |
+      | {vault}                 | discovery_failed   |
+      | http://127.0.0.1:1/mcp  | discovery_failed   |
+      | http://169.254.169.254/ | server_url_refused |
+
+  Scenario: A URL committed while the tools were discovered wins over the slower change
+    Given an MCP server "slow" that answers its tool list after 2000 ms with the tools "search"
+    And an MCP server "fast" with the tools "search"
+    When "alice" starts PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "*" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "{slow}" } } }
+      """
+    And the MCP server "slow" has received a request
+    And "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "*" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "{fast}" } } }
+      """
+    Then the response status is 200
+    And the request I started answers 412
+    When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    Then the response value "/data/attributes/url" is "{fast}"
+    And the outbox holds 1 event "mcp_gateway.server_updated" of "acme"
+
+  Scenario Outline: An invalid URL is refused
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "url": "<url>" } } }
+      """
+    Then the response status is 400
+    And the response value "/errors/0/source/pointer" is "/data/attributes/url"
+    And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
+
+    Examples:
+      | url                  |
+      | not a url            |
+      | {jira}?token=secret  |
+
+  Scenario: A change based on an old version is refused
+    Given "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "description": "First" } } }
+      """
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "description": "Second" } } }
+      """
+    Then the response status is 412
+    And the response value "/errors/0/code" is "precondition_failed"
+    And the response matches the documented schema
+    And the outbox holds 1 event "mcp_gateway.server_updated" of "acme"
+
+  Scenario: A change without If-Match is refused
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with:
+      """
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "name": "Jira" } } }
+      """
+    Then the response status is 428
+    And the response value "/errors/0/code" is "precondition_required"
+    And the response matches the documented schema
+
+  Scenario: A document that names another server is refused
+    When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "srv_00000000000000000000000000", "attributes": { "name": "Jira" } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "validation_failed"
+
+  Scenario Outline: A server that does not exist or may not be changed is not found
+    Given "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp_gateway.approve_servers"
+    When "<caller>" calls PATCH "/v1/servers/<id>" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "<id>", "attributes": { "name": "Jira" } } }
+      """
+    Then the response status is 404
+    And the response value "/errors/0/code" is "not_found"
+    And the response matches the documented schema
+    And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
+
+    Examples:
+      | caller | id                             |
+      | alice  | srv_00000000000000000000000000 |
+      | bob    | {server}                       |
+
+  Scenario: Without a product JWT the gateway answers 401
+    When I call PATCH "/v1/servers/{server}" on the gateway
+    Then the response status is 401
+    And the response matches the documented schema

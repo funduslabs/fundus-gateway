@@ -1,5 +1,6 @@
 import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
 import { storeGatewayZedToken } from "./modules/gateway/index.ts";
+import { storeServerZedToken } from "./modules/servers/index.ts";
 import type { ZedTokenStores } from "./shared/outbox/interfaces/ZedTokenStores.ts";
 
 /**
@@ -9,4 +10,5 @@ import type { ZedTokenStores } from "./shared/outbox/interfaces/ZedTokenStores.t
  */
 export const zedTokenStores: ZedTokenStores = {
   [schemaTypes.gateway]: storeGatewayZedToken,
+  [schemaTypes.server]: storeServerZedToken,
 };

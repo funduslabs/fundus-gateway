@@ -7,13 +7,14 @@ import type {
   HttpExchange,
   ServiceProcess,
 } from "@funduslabs/testing";
+import type { StubMcpServer } from "@funduslabs/mcp-gateway-upstream/testing";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import { testEnvironment } from "./testEnvironment.ts";
 
 /**
  * The world of one scenario: what it sent and received, the values it
  * remembered, the organisations and principals it created at the fake
- * platform, and the extra gateway processes it started. Cucumber requires
+ * platform, the stub MCP servers and the extra gateway processes it started. Cucumber requires
  * a class for it.
  */
 export class GatewayWorld extends World implements FakePlatformWorld {
@@ -31,6 +32,8 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   readonly replicas: ServiceProcess[] = [];
   /** The log of a gateway process that did not start, with the reason it gave. */
   failedStart: string | undefined;
+  /** The stub MCP servers of the scenario by name; closed after it. */
+  readonly mcpServers = new Map<string, StubMcpServer>();
   /** The gateway process the scenario's direct requests go to: the shared one unless a step started another. */
   target: ServiceProcess | undefined;
 
