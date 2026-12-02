@@ -15,6 +15,7 @@ Given("a second gateway", { timeout: 60_000 }, async function (this: GatewayWorl
     postgres: environment.postgres,
     valkey: environment.valkey,
     fakePlatform: environment.fakePlatform,
+    journal: environment.journal,
     directory: environment.runDirectory,
     name,
   });

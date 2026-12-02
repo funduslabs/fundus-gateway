@@ -11,7 +11,7 @@
   [docs/api.md](../api.md) rule 6
 - Amends: [ADR 0010](./0010-catalog-templates.md) §2 (a template may
   describe the server's tools in both languages)
-- Amended by: [ADR 0021](./0021-kill-switch.md) §10 (a stopped tool is left out)
+- Amended by: [ADR 0023](./0023-kill-switch.md) §10 (a stopped tool is left out)
 
 ## Context
 
@@ -122,7 +122,7 @@ connections are stored (FUN-82).
 - FUN-82 replaces the fixed `missing` with a lookup of the caller's
   connection. A tool stopped by a kill switch, on its own or with its
   server, is left out of the catalog since FUN-80 stores kill switches
-  ([ADR 0021](./0021-kill-switch.md) §10), as docs/api.md rule 6 asks.
+  ([ADR 0023](./0023-kill-switch.md) §10), as docs/api.md rule 6 asks.
 - The caller's platform client calls the configured platform URL, like
   every caller-scoped check of the gateway; how that reaches a tenant host
   in a multi-tenant installation is the shared client's concern, not the

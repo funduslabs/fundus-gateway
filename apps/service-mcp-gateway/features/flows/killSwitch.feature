@@ -5,7 +5,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
   instance of the gateway; a stopped tool or server is refused from
   PostgreSQL even before SpiceDB applied it. A refused call names the kill
   switch (`-31003`, reason `stopped`), not a missing permission, and says
-  nothing of its scope or reason (ADR 0001 §6, ADR 0002 §9, ADR 0021).
+  nothing of its scope or reason (ADR 0001 §6, ADR 0002 §9, ADR 0023).
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

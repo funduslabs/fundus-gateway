@@ -5,7 +5,7 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 import { serversServer, serversTool } from "../../servers/index.ts";
 
 /**
- * A kill switch (ADR 0001 §6, ADR 0021): the record of the `blocked`
+ * A kill switch (ADR 0001 §6, ADR 0023): the record of the `blocked`
  * relationships the gateway wrote into SpiceDB on a server, a tool or the
  * tenant's gateway for a person, with who triggered and released it, when
  * and why. It stops its target from its trigger until SpiceDB confirmed

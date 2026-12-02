@@ -4,7 +4,7 @@ import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 
 /**
  * Whether a kill switch stops a tool or its server, as a condition on the
- * outer query's columns (ADR 0021): one of the same tenant on the server,
+ * outer query's columns (ADR 0023): one of the same tenant on the server,
  * or on the tool, that is active or whose release SpiceDB has not
  * confirmed yet. PostgreSQL holds it from the trigger's commit, before
  * the outbox applies the relationship, so the call path refuses a stopped

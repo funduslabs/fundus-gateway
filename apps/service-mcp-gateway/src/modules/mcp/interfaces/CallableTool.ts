@@ -16,7 +16,7 @@ export interface CallableTool {
   readonly approvedDefinitionHash: string | null;
   /** When the pinned definition was approved; a new approval of the same definition changes it. */
   readonly approvedAt: Date | null;
-  /** Whether a kill switch stops the tool or its server, from its trigger until SpiceDB confirmed its release (ADR 0021). */
+  /** Whether a kill switch stops the tool or its server, from its trigger until SpiceDB confirmed its release (ADR 0023). */
   readonly stopped: boolean;
   /** The server's status; only `approved` is available (ADR 0009). */
   readonly serverStatus: string;

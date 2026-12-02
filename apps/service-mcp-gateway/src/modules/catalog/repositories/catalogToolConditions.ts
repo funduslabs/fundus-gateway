@@ -23,7 +23,7 @@ export const catalogToolJoin = {
  * Which selected tools are in the catalog (ADR 0014 §2): only approved
  * tools, or tools whose changed definition awaits approval, of an
  * `approved` server; a blocked, rejected or removed server shows nothing,
- * and neither does a tool or server stopped by a kill switch (ADR 0021).
+ * and neither does a tool or server stopped by a kill switch (ADR 0023).
  */
 export const catalogToolCondition: SQL = and(
   eq(serversServer.status, "approved"),

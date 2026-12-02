@@ -124,6 +124,52 @@ Feature: Every tool call leaves one audit record and one event
       """
     And the audit records and the events of "acme" never name "bob"
 
+  Scenario: A call to a tool stopped by its kill switch is recorded as stopped, without the kill switch's reason
+    Given "kim" is a user of "acme"
+    And "kim" holds the permission "mcp_gateway.use"
+    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" triggered the kill switch "searchSwitch" with:
+      """
+      { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Leaks confidential tickets." },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
+      """
+    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    Then the response value "/error/code" is "-31003"
+    And the audit record of "acme" has:
+      """
+      { "state": "final", "serverId": "{jiraServer}", "itemId": "{jiraSearch}", "decision": "denied",
+        "reason": "stopped", "permission": "mcp_gateway/tool#call", "outcome": "denied", "errorCode": -31003 }
+      """
+    And the outbox holds 1 event "mcp_gateway.tool_denied" of "acme"
+    And the platform received the event "mcp_gateway.tool_denied" with:
+      """
+      { "data": { "serverId": "{jiraServer}", "itemId": "{jiraSearch}", "decision": "denied", "reason": "stopped",
+        "permission": "mcp_gateway/tool#call", "errorCode": -31003 } }
+      """
+    And the audit records and the events of "acme" never hold "Leaks confidential tickets"
+    And the audit records and the events of "acme" never name "bob"
+    And the MCP server "jira" received no call
+
+  Scenario: A call of a person stopped through the kill-switch API is recorded as refused at admission
+    Given "kim" is a user of "acme"
+    And "kim" holds the permission "mcp_gateway.use"
+    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" triggered the kill switch "bobSwitch" with:
+      """
+      { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Runaway agent on his token.",
+        "person": { "type": "user", "id": "{bob}" } } } }
+      """
+    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    Then the response value "/error/code" is "-31003"
+    And the audit record of "acme" has:
+      """
+      { "state": "final", "itemId": "{jiraSearch}", "decision": "denied", "reason": "stopped",
+        "permission": "mcp_gateway/gateway#admitted", "outcome": "denied", "errorCode": -31003 }
+      """
+    And the outbox holds 1 event "mcp_gateway.tool_denied" of "acme"
+    And the audit records and the events of "acme" never hold "Runaway agent"
+    And the audit records and the events of "acme" never name "bob"
+
   Scenario: Arguments outside the input schema are a refused call, without the arguments
     Given an MCP server "crm" with the tool:
       """

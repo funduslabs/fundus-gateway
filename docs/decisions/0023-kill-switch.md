@@ -1,4 +1,4 @@
-# 0021: The kill switch
+# 0023: The kill switch
 
 - Status: accepted
 - Date: 2026-12-02
@@ -8,6 +8,7 @@
   [ADR 0011](./0011-tool-permissions-as-grant-records.md),
   [ADR 0014](./0014-catalog-api.md),
   [ADR 0020](./0020-call-path-authorisation.md),
+  [ADR 0022](./0022-audit-write-path.md),
   [docs/api.md](../api.md) rules 2, 4, 6 and 7
 - Amends: [docs/api.md](../api.md) rule 7 (releasing does not delete the
   resource), rule 6 and [ADR 0014](./0014-catalog-api.md) (a stopped tool is
@@ -115,9 +116,12 @@ questions were open:
    audit records the kill-switch reason" can mean within ADR 0003: neither
    the reason text nor the scope of the kill switch is recorded with a call,
    since a person kill switch would mark that person's pseudonym. Who
-   stopped what, when and why is read from the kill-switch API. The audit
-   path itself is FUN-78's; the call path hands it the decision `denied`
-   with reason `stopped`.
+   stopped what, when and why is read from the kill-switch API. The call
+   path hands the audit write path of
+   [ADR 0022](./0022-audit-write-path.md) the decision `denied` with reason
+   `stopped` and the permission `mcp_gateway/tool#call` for a stopped tool
+   or server, `mcp_gateway/gateway#admitted` for a stopped person, so every
+   refusal leaves one record and one `mcp_gateway.tool_denied`.
 9. **Kill switches go with their server or tool.** The table references
    both with cascading foreign keys, like grants (ADR 0011 §7): removing a
    server, or a tool its server no longer lists, removes their kill

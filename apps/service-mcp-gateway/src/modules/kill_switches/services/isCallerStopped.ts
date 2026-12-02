@@ -3,7 +3,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { isPersonStopped } from "../repositories/isPersonStopped.ts";
 
 /**
- * Whether a person kill switch stops the caller, from PostgreSQL (ADR 0021
+ * Whether a person kill switch stops the caller, from PostgreSQL (ADR 0023
  * §7): from the commit of its trigger, before SpiceDB applied it, until
  * SpiceDB confirmed its release. The MCP endpoint asks it next to
  * `gateway#admitted`, so a stop held up in the outbox, or a newer stop an

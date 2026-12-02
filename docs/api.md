@@ -227,7 +227,7 @@ Rules that hold across the table:
    configuration or the audit. FUN-114's "only the tools the caller may
    call" is replaced by this (it remains as `filter[usable]=true`).
    A tool stopped by a kill switch, on its own or with its server, is left
-   out ([ADR 0021](./decisions/0021-kill-switch.md) §10). `tools/list` on the
+   out ([ADR 0023](./decisions/0023-kill-switch.md) §10). `tools/list` on the
    MCP endpoint stays filtered (ADR 0001 §3). The
    operations, reasons and descriptions:
    [ADR 0014](./decisions/0014-catalog-api.md).
@@ -237,7 +237,7 @@ Rules that hold across the table:
    `person`, later `prompt`; ADR 0001 §6) and a reason; releasing is the
    command `POST /v1/kill-switches/{id}/release` with a reason, and the kill
    switch stays as the record of a past stop
-   ([ADR 0021](./decisions/0021-kill-switch.md)). Creating and revoking a
+   ([ADR 0023](./decisions/0023-kill-switch.md)). Creating and revoking a
    grant, and triggering and releasing a kill switch, return only after the
    SpiceDB write is applied and its ZedToken stored (ADR 0001 §6). Observe mode is an
    attribute of the server, changed only with `approve_servers`
@@ -262,7 +262,7 @@ Rules that hold across the table:
    virtual servers: [ADR 0012](./decisions/0012-virtual-servers.md);
    pinned tool definitions and their re-approval: [ADR 0013](./decisions/0013-tool-definition-pinning.md);
    server credentials and secret references: [ADR 0019](./decisions/0019-server-credentials.md);
-   kill switches: [ADR 0021](./decisions/0021-kill-switch.md). Whether
+   kill switches: [ADR 0023](./decisions/0023-kill-switch.md). Whether
    a person reads their own audit records without `read_audit` is decided
    by [ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md) §4:
    they do not, `read_audit` is required for every audit read.
