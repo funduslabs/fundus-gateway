@@ -16,7 +16,7 @@
         "test/coverage/*.ts",
         "scripts/*.ts"
       ],
-      "ignoreDependencies": ["@funduslabs/module-mcp-gateway"]
+      "ignoreDependencies": ["@funduslabs/module-mcp-gateway", "ajv"]
     },
     "packages/mcp-gateway-sdk": {
       "ignore": ["src/openapi/v1.ts"]

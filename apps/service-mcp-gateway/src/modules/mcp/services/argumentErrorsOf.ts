@@ -58,12 +58,20 @@ export async function argumentErrorsOf(
         resolve(undefined);
       }, DEADLINE_MS);
       entry.pending.set(id, { resolve, reject, timer });
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker thread, not a window
       entry.worker.postMessage({ id, hash: pin.hash, schema: schemaOf(pin.inputSchema), args });
     },
   );
   if (answer === undefined) return { timedOut: true };
   if (answer.unusable !== undefined) return { unusable: answer.unusable };
   return { paths: answer.paths ?? [] };
+}
+
+/** Ends every worker of the pool, at shutdown; a later validation starts new ones. */
+export async function stopArgumentValidators(): Promise<void> {
+  const running = workers.filter((entry) => entry !== undefined);
+  workers.fill(undefined);
+  await Promise.allSettled(running.map((entry) => entry.worker.terminate()));
 }
 
 /** Starts the worker of a slot. */
