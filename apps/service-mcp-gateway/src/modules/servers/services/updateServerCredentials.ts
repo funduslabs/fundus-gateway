@@ -89,6 +89,8 @@ function assertResolvable(context: RequestContext, mode: string, reference: stri
  * written (`422` as at registration, also when the server refuses the
  * credential): its tools are stored, it becomes `pending_approval` with an
  * approval request and its definition checks start, as at registration.
+ * Otherwise a definition check in flight, which listed with the old
+ * credential, is taken over and the server is checked again right away.
  * Changing the configuration needs no new approval: the approver approved
  * the mode, which stays (ADR 0018 §7). Emits
  * `mcp_gateway.server_credentials_changed` with how the target system is
@@ -156,9 +158,11 @@ export async function updateServerCredentials(
     if (locked === undefined) return undefined;
     // Another change committed meanwhile: this one is based on an old version.
     assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverCredentialsResourceOf(locked)) });
-    if (discovery !== undefined && (locked.url !== current.url || !waitsForCredential(locked))) {
-      // The tools were discovered for a server that is no longer waiting at that URL.
-      throw new FundusError("precondition_failed", "The server changed while its tools were discovered.", {
+    // `If-Match: *` matches any version, so what was decided outside the lock is decided again.
+    if (sameCredential(serverCredentialOf(locked), requested)) return { row: locked, messageIds: [] };
+    if (locked.url !== current.url || waitsForCredential(locked) !== waitsForCredential(current)) {
+      // Whether and where the server is discovered no longer fits this request.
+      throw new FundusError("precondition_failed", "The server changed while its credential was checked.", {
         status: 412,
       });
     }
@@ -187,6 +191,10 @@ export async function updateServerCredentials(
         policy: serverApprovalPolicy,
         ...approvalSnapshotOf(row, tools),
       });
+    }
+    if (discovery?.kind !== "discovered") {
+      // A check in flight listed with the old credential: this takes its claim over and checks again now.
+      await scheduleDefinitionCheck(transaction, { serverId, intervalMs: 0 });
     }
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.server_credentials_changed`,

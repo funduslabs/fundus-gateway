@@ -754,6 +754,36 @@ describe("servers", () => {
     });
   });
 
+  it("removes the credential configuration of a server with reference null", async () => {
+    gateway.answer(`${SERVER}/credentials`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CREDENTIALS_RESOURCE,
+          attributes: {
+            mode: "secret_reference",
+            reference: null,
+            injection: null,
+            headerName: null,
+            updatedAt: null,
+          },
+        },
+      },
+      headers: { etag: '"c3"' },
+    }));
+
+    const credentials = await serversClient().servers.updateCredentials(
+      SERVER_ID,
+      { reference: null },
+      { ifMatch: '"c2"' },
+    );
+
+    expect(credentials.reference).toBeNull();
+    expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
+      data: { type: "server-credentials", id: SERVER_ID, attributes: { reference: null } },
+    });
+  });
+
   it("does not type a header injection without its header name", () => {
     // @ts-expect-error A header injection names its header.
     const missing: ServerCredentialsChanges = {

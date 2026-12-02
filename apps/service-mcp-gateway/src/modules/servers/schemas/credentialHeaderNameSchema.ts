@@ -6,6 +6,8 @@ import { z } from "zod";
  * value sent as it is (`token …`, `Basic …`).
  */
 const RESERVED = new Set([
+  // No header, and a property of every object the headers are collected in.
+  "__proto__",
   "accept",
   "accept-encoding",
   "connection",

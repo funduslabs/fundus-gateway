@@ -298,20 +298,55 @@ defineRouteMeta({
                   type: { type: "string", const: "server-credentials" },
                   id: { $ref: "#/components/schemas/Id", description: "The server's id." },
                   attributes: {
-                    type: "object",
                     description:
-                      "The whole configuration: a `reference` with its `injection` (and `headerName` exactly for `header`), or `reference: null` alone, which removes it.",
-                    required: ["reference"],
-                    additionalProperties: false,
-                    properties: {
-                      reference: { type: ["string", "null"], maxLength: 1024 },
-                      injection: { type: "string", enum: ["authorization_bearer", "header"] },
-                      headerName: { type: "string", maxLength: 64, pattern: "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$" },
-                    },
+                      "The whole configuration: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it.",
+                    oneOf: [
+                      {
+                        type: "object",
+                        title: "ServerCredentialBearer",
+                        required: ["reference", "injection"],
+                        additionalProperties: false,
+                        properties: {
+                          reference: { $ref: "#/components/schemas/SecretReference" },
+                          injection: { type: "string", const: "authorization_bearer" },
+                        },
+                      },
+                      {
+                        type: "object",
+                        title: "ServerCredentialHeader",
+                        required: ["reference", "injection", "headerName"],
+                        additionalProperties: false,
+                        properties: {
+                          reference: { $ref: "#/components/schemas/SecretReference" },
+                          injection: { type: "string", const: "header" },
+                          headerName: {
+                            type: "string",
+                            maxLength: 64,
+                            pattern: "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$",
+                            description:
+                              "Not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`.",
+                          },
+                        },
+                      },
+                      {
+                        type: "object",
+                        title: "ServerCredentialRemoval",
+                        required: ["reference"],
+                        additionalProperties: false,
+                        properties: { reference: { type: ["string", "null"], enum: [null] } },
+                      },
+                    ],
                   },
                 },
               },
             },
+          },
+          SecretReference: {
+            type: "string",
+            maxLength: 1024,
+            pattern: "^(vault|azkv)://",
+            description:
+              "A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`.",
           },
           ToolsAttributes: {
             type: "object",

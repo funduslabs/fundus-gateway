@@ -56,9 +56,9 @@ Feature: Configure the credential of a server
     And no response of the scenario contains "token-of-vault"
     And no event or message of the outbox contains "token-of-vault"
 
-  Scenario: The credential is sent in a named header, also to a new URL
-    Given an MCP server "jira" with the tools "search"
-    And an MCP server "jiranext" with the tools "search"
+  Scenario: The credential is sent in a named header
+    Given "alice" holds the permission "mcp_gateway.approve_servers"
+    And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" with the credential mode "secret_reference" as "jiraServer"
     And "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
     And I remember the response header "etag" as "jiraEtag"
@@ -70,15 +70,35 @@ Feature: Configure the credential of a server
     Then the response status is 200
     And the response value "/data/attributes/injection" is "header"
     And the response value "/data/attributes/headerName" is "X-API-Key"
+    And the MCP server "jira" receives a request with the header "X-API-Key" "token-of-jira"
+    And no request of the MCP server "jira" carried the header "Authorization"
+    And the gateway's log does not contain "token-of-jira"
+    And no response of the scenario contains "token-of-jira"
+
+  Scenario: A new URL never receives the credential configured for the old one
+    Given an MCP server "jira" with the tools "search"
+    And an MCP server "jiranext" with the tools "search"
+    And "alice" registered the MCP server "jira" with the credential mode "secret_reference" as "jiraServer"
+    And "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
+    And I remember the response header "etag" as "jiraEtag"
+    And "alice" calls PATCH "/v1/servers/{jiraServer}/credentials" on "mcp-gateway" with the header "If-Match" "{jiraEtag}" and:
+      """
+      { "data": { "type": "server-credentials", "id": "{jiraServer}", "attributes": {
+        "reference": "vault://secret/mcp/jira#token", "injection": "authorization_bearer" } } }
+      """
     When "alice" calls PATCH "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}" and:
       """
       { "data": { "type": "servers", "id": "{jiraServer}", "attributes": { "url": "{jiranext}" } } }
       """
     Then the response status is 200
-    And the last request of the MCP server "jiranext" carried the header "X-API-Key" with "token-of-jira"
+    And the MCP server "jiranext" received 1 request
     And no request of the MCP server "jiranext" carried the header "Authorization"
-    And the gateway's log does not contain "token-of-jira"
-    And no response of the scenario contains "token-of-jira"
+    And the platform received the event "mcp_gateway.server_credentials_changed" with:
+      """
+      { "data": { "serverId": "{jiraServer}", "credentialKind": "none" } }
+      """
+    When "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
+    Then the response value "/data/attributes/reference" is "null"
 
   Scenario: The definition checks of an approved server send its credential
     Given "alice" holds the permission "mcp_gateway.approve_servers"

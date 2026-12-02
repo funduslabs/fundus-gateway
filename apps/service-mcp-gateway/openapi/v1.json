@@ -1734,7 +1734,7 @@
         },
         "operationId": "updateServer",
         "summary": "Update a server",
-        "description": "Changes the name, description, owner or URL of a server, or blocks and unblocks it. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`.",
+        "description": "Changes the name, description, owner or URL of a server, or blocks and unblocks it. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -1766,6 +1766,7 @@
         "x-fundus-permission": "mcp_gateway.manage_servers (server#manage); status: mcp_gateway.approve_servers (server#approve)",
         "x-fundus-events": [
           "mcp_gateway.server_updated",
+          "mcp_gateway.server_credentials_changed",
           "mcp_gateway.server_blocked",
           "mcp_gateway.server_unblocked"
         ]
@@ -3994,6 +3995,12 @@
           }
         }
       },
+      "SecretReference": {
+        "type": "string",
+        "maxLength": 1024,
+        "pattern": "^(vault|azkv)://",
+        "description": "A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`."
+      },
       "ServerCredentials": {
         "type": "object",
         "required": ["type", "id", "attributes"],
@@ -4076,25 +4083,57 @@
                 "description": "The server's id."
               },
               "attributes": {
-                "type": "object",
-                "description": "The whole configuration: a `reference` with its `injection` (and `headerName` exactly for `header`), or `reference: null` alone, which removes it.",
-                "required": ["reference"],
-                "additionalProperties": false,
-                "properties": {
-                  "reference": {
-                    "type": ["string", "null"],
-                    "maxLength": 1024
+                "description": "The whole configuration: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it.",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "title": "ServerCredentialBearer",
+                    "required": ["reference", "injection"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "reference": {
+                        "$ref": "#/components/schemas/SecretReference"
+                      },
+                      "injection": {
+                        "type": "string",
+                        "const": "authorization_bearer"
+                      }
+                    }
                   },
-                  "injection": {
-                    "type": "string",
-                    "enum": ["authorization_bearer", "header"]
+                  {
+                    "type": "object",
+                    "title": "ServerCredentialHeader",
+                    "required": ["reference", "injection", "headerName"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "reference": {
+                        "$ref": "#/components/schemas/SecretReference"
+                      },
+                      "injection": {
+                        "type": "string",
+                        "const": "header"
+                      },
+                      "headerName": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$",
+                        "description": "Not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`."
+                      }
+                    }
                   },
-                  "headerName": {
-                    "type": "string",
-                    "maxLength": 64,
-                    "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+                  {
+                    "type": "object",
+                    "title": "ServerCredentialRemoval",
+                    "required": ["reference"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "reference": {
+                        "type": ["string", "null"],
+                        "enum": [null]
+                      }
+                    }
                   }
-                }
+                ]
               }
             }
           }

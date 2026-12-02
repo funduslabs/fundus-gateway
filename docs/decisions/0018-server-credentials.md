@@ -54,10 +54,10 @@ and how a provider failure reaches the client.
    own scheme. Headers the gateway generates or that steer the connection
    (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, `Mcp-*`,
    `Proxy-*`, …) are refused, as the upstream client refuses them again.
-4. **Resolved per upstream request, never kept.** The gateway resolves the
-   reference for the server's tenant right before each upstream request
-   (discovery, definition check, call) and passes the value only as that
-   request's headers. It is never stored, logged, answered, put in an
+4. **Resolved per upstream operation, never kept.** The gateway resolves
+   the reference for the server's tenant right before each upstream
+   operation (a discovery or definition check with all its pages, a call)
+   and passes the value only as that operation's request headers. It is never stored, logged, answered, put in an
    event or exported. A value no header can carry (control characters,
    line breaks) is refused. A reference that does not resolve is
    `credential_unavailable`, naming only the provider's code
@@ -73,10 +73,17 @@ and how a provider failure reaches the client.
    `422` as at registration, and `discovery_failed` with
    `credential_rejected` when the server answers `401` to the configured
    credential. A successful discovery stores the tools, opens an approval
-   request (reason "The server's credential was configured.", no
-   self-approval) and starts the definition checks; the server becomes
-   `pending_approval`. A new URL is discovered with the configured
-   credential, and every definition check sends it.
+   request (reason "The server's credential was configured.") and starts
+   the definition checks; the server becomes `pending_approval`. Unlike a
+   registration, the configuring principal's approval is not recorded
+   automatically; deciding the request follows the approval policy. Every
+   definition check sends the credential; a configuration change takes
+   over a check in flight, which listed with the old credential, and
+   checks again right away. A new URL is discovered without a credential
+   and removes the configuration (with
+   `mcp_gateway.server_credentials_changed`, `none`): a credential is
+   configured for one target system and never follows a URL edit to
+   another origin.
 6. **Readable only with `server#manage`.** A reference names where a secret
    of the target system lies. Approvers and kill-switch holders read
    servers without it; whoever may change the server reads and changes its
@@ -106,10 +113,14 @@ and how a provider failure reaches the client.
 
 ## Consequences
 
-- The platform team configures a credential once per server; clients and
-  upstream servers never see one, and the stub MCP server proves in the
-  features that the resolved value arrives and the client's token does
-  not.
+- The platform team configures a credential once per server. Clients
+  never see it; the server's upstream receives only its own target
+  credential on each request, never the client's token, as the stub MCP
+  server proves in the features.
+- Whoever holds `server#manage` decides which tenant secret a server's
+  URL receives. Binding a secret to the origins it may be sent to is a
+  provider concern (Vault policies per tenant and path with FUN-81; an
+  `origins` list for `static` entries if needed), not enforced here.
 - Every upstream request resolves its secret. With `static` that costs
   nothing; FUN-81 caches Vault and Azure Key Vault answers and dynamic
   secret leases within their expiry.

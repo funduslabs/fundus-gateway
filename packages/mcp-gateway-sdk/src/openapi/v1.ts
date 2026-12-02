@@ -339,7 +339,7 @@ export interface paths {
     head?: never;
     /**
      * Update a server
-     * @description Changes the name, description, owner or URL of a server, or blocks and unblocks it. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`.
+     * @description Changes the name, description, owner or URL of a server, or blocks and unblocks it. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`.
      */
     patch: operations["updateServer"];
     trace?: never;
@@ -957,6 +957,8 @@ export interface components {
       type: string;
       id: string;
     };
+    /** @description A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`. */
+    SecretReference: string;
     ServerCredentials: {
       /** @constant */
       type: "server-credentials";
@@ -991,13 +993,24 @@ export interface components {
         type: "server-credentials";
         /** @description The server's id. */
         id: components["schemas"]["Id"];
-        /** @description The whole configuration: a `reference` with its `injection` (and `headerName` exactly for `header`), or `reference: null` alone, which removes it. */
-        attributes: {
-          reference: string | null;
-          /** @enum {string} */
-          injection?: "authorization_bearer" | "header";
-          headerName?: string;
-        };
+        /** @description The whole configuration: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. */
+        attributes:
+          | {
+              reference: components["schemas"]["SecretReference"];
+              /** @constant */
+              injection: "authorization_bearer";
+            }
+          | {
+              reference: components["schemas"]["SecretReference"];
+              /** @constant */
+              injection: "header";
+              /** @description Not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`. */
+              headerName: string;
+            }
+          | {
+              /** @enum {string|null} */
+              reference: null;
+            };
       };
     };
     /** @description The user or team of the platform responsible for the server. */

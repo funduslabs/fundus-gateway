@@ -1,6 +1,7 @@
 import { jsonApiAccept, listQuery, signalOption } from "@funduslabs/api-client";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
+import type { components } from "../openapi/v1.ts";
 import type { ServersResource } from "../interfaces/ServersResource.ts";
 import { readVersionedServer } from "./readVersionedServer.ts";
 import { readVersionedServerCredentials } from "./readVersionedServerCredentials.ts";
@@ -8,6 +9,9 @@ import { requireServerId } from "./requireServerId.ts";
 import { toRecommendedPermission } from "./toRecommendedPermission.ts";
 import { toServer } from "./toServer.ts";
 import { toTool } from "./toTool.ts";
+
+/** The body of `PATCH /v1/servers/{id}/credentials`. */
+type ServerCredentialsUpdateDocument = components["schemas"]["ServerCredentialsUpdateDocument"];
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/servers";
@@ -89,7 +93,10 @@ export function createServersResource(api: GatewayApi): ServersResource {
           api.PATCH("/v1/servers/{id}/credentials", {
             params: { path: { id: requireServerId(id) }, header: { "If-Match": options.ifMatch } },
             headers: JSON_API_WRITE,
-            body: { data: { type: "server-credentials", id, attributes: { ...changes } } },
+            // openapi-fetch drops the `null`-only alternative (removal) from the body type; the document's own type keeps it.
+            body: {
+              data: { type: "server-credentials", id, attributes: { ...changes } },
+            } satisfies ServerCredentialsUpdateDocument as never,
             ...signalOption(options.signal),
           }),
         "PATCH /v1/servers/{id}/credentials",
