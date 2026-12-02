@@ -3,12 +3,13 @@ import { findFreePort } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import type { UnreachableDependency } from "../../support/interfaces/UnreachableDependency.ts";
 import { startGateway } from "../../support/service/startGateway.ts";
+import { waitForReadiness } from "../../support/service/waitForReadiness.ts";
 import { writeTestConfig } from "../../support/service/writeTestConfig.ts";
 
 /** The dependencies a second gateway can be cut off from. */
 const DEPENDENCIES: readonly UnreachableDependency[] = ["platform", "database", "valkey"];
 
-Given("a second gateway", { timeout: 60_000 }, async function (this: GatewayWorld) {
+Given("a second gateway", { timeout: 120_000 }, async function (this: GatewayWorld) {
   const { environment } = this;
   const name = `replica-${this.replicas.length + 1}`;
   const configFile = writeTestConfig({
@@ -19,15 +20,16 @@ Given("a second gateway", { timeout: 60_000 }, async function (this: GatewayWorl
     directory: environment.runDirectory,
     name,
   });
-  this.replicas.push(
-    await startGateway({
-      port: await findFreePort(),
-      configFile,
-      runDirectory: environment.runDirectory,
-      v8CoverageDirectory: environment.v8CoverageDirectory,
-      name,
-    }),
-  );
+  const replica = await startGateway({
+    port: await findFreePort(),
+    configFile,
+    runDirectory: environment.runDirectory,
+    v8CoverageDirectory: environment.v8CoverageDirectory,
+    name,
+  });
+  this.replicas.push(replica);
+  // A replica serves the scenario only once it reached PostgreSQL and migrated, like the shared one.
+  await waitForReadiness(replica.port);
 });
 
 Given(
