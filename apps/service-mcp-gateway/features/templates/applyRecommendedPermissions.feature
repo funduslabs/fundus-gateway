@@ -44,6 +44,29 @@ Feature: Apply the recommended permissions of a server
         "subjectType": "user", "subjectId": "{bob}", "includeSubteams": false } }
       """
 
+  Scenario: Applied recommendations are grants that are listed, revoked and not granted twice
+    Given "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
+      """
+      { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [
+        { "recommendation": "read", "grantees": [ { "type": "user", "id": "{bob}" } ] } ] } } }
+      """
+    When "alice" calls GET "/v1/permissions?filter[subject]={bob}" on "mcp-gateway"
+    Then the response lists 2 resources
+    And I remember the response value "/data/0/id" as "grant"
+    When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
+      """
+      { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [
+        { "recommendation": "read", "grantees": [ { "type": "user", "id": "{bob}" } ] } ] } } }
+      """
+    Then the response status is 204
+    And the outbox holds 2 events "mcp_gateway.permission_granted" of "acme"
+    When "alice" calls GET "/v1/permissions/{grant}" on "mcp-gateway"
+    And I remember the response header "ETag" as "grantEtag"
+    And "alice" calls DELETE "/v1/permissions/{grant}" on "mcp-gateway" with the header "If-Match" "{grantEtag}"
+    Then the response status is 204
+    When "alice" calls GET "/v1/permissions?filter[subject]={bob}" on "mcp-gateway"
+    Then the response lists 1 resource
+
   Scenario: Only the accepted recommendations are granted
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """

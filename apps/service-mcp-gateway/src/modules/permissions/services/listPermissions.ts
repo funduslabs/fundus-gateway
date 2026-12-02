@@ -1,0 +1,62 @@
+import {
+  createCollectionDocument,
+  type OperationResult,
+  parseFilters,
+  readListPage,
+  rejectUndeclared,
+} from "@funduslabs/server";
+import type { z } from "zod";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { permissionResourceOf } from "../mappers/permissionResourceOf.ts";
+import { permissionSortValueOf } from "../mappers/permissionSortValueOf.ts";
+import { accesses } from "../permissionConstants.ts";
+import { listGrantRows } from "../repositories/listGrantRows.ts";
+import type { listPermissionsQuerySchema } from "../schemas/listPermissionsQuerySchema.ts";
+import { canReadPermissions } from "./canReadPermissions.ts";
+
+/**
+ * `listPermissions`: a page of the tenant's grants, filtered by server
+ * (with its tools), tool, subject and access; by default oldest first.
+ * Without `mcp_gateway.manage_servers` the list is empty (docs/api.md
+ * rule 4). A subject filter lists direct grants; what a person may do
+ * through their teams is `checkToolPermission`'s answer.
+ */
+export async function listPermissions(
+  context: RequestContext,
+  query: z.output<typeof listPermissionsQuerySchema>,
+): Promise<OperationResult> {
+  const filters = parseFilters(query);
+  const accessFilter = filters["access"] ?? [];
+  rejectUndeclared("filter[access]", accessFilter, accesses);
+  const permitted = await canReadPermissions(context);
+  const page = await withTenantTransaction(context, (transaction) =>
+    readListPage({
+      query,
+      sortable: ["createdAt"],
+      defaultSort: [{ field: "createdAt", direction: "ascending" }],
+      timestampFields: ["createdAt"],
+      readRows: async (request) =>
+        permitted
+          ? listGrantRows(transaction, {
+              ...request,
+              serverIds: filters["server"] ?? [],
+              toolIds: filters["tool"] ?? [],
+              subjectIds: filters["subject"] ?? [],
+              accesses: accessFilter,
+            })
+          : [],
+      valueOf: permissionSortValueOf,
+    }),
+  );
+  return {
+    status: 200,
+    document: createCollectionDocument({
+      resources: page.rows.map(permissionResourceOf),
+      url: publicUrlOf(context.url),
+      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
+      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+    }),
+  };
+}

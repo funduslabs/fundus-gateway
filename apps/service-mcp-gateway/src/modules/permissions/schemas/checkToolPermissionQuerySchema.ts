@@ -1,0 +1,16 @@
+import { z } from "zod";
+import { callerTypes } from "../permissionConstants.ts";
+
+/** Query parameters of `checkToolPermission`: the person or agent asked about. */
+export const checkToolPermissionQuerySchema = z
+  .object({ subjectType: z.enum(callerTypes), subjectId: z.string() })
+  .superRefine((query, context) => {
+    const prefix = query.subjectType === "user" ? "usr" : "sac";
+    if (!new RegExp(`^${prefix}_[0-9a-hjkmnp-tv-z]{26}$`, "u").test(query.subjectId)) {
+      context.addIssue({
+        code: "custom",
+        path: ["subjectId"],
+        message: `Must be the id of a ${query.subjectType}.`,
+      });
+    }
+  });

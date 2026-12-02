@@ -20,6 +20,7 @@ Context, Decision, Consequences, Alternatives considered.
 | [0008](./0008-server-registration-and-tool-discovery.md)             | Server registration and the first tool discovery        | accepted |
 | [0009](./0009-server-approval-and-status.md)                         | Server approval and server status                       | accepted |
 | [0010](./0010-catalog-templates.md)                                  | Catalog templates                                       | accepted |
+| [0011](./0011-tool-permissions-as-grant-records.md)                  | Tool permissions as grant records                       | accepted |
 
 Next up, each before its code: the MCP sign-in flow at the platform (OAuth
 with PKCE, resulting in personal access tokens; part of the identity

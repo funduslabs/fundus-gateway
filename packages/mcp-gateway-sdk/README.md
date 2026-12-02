@@ -12,15 +12,15 @@ core of [`@funduslabs/api-client`](https://github.com/funduslabs/fundusstack/tre
 `FundusError`s. This package holds only what is the gateway's: its origin,
 transports, resources and hooks.
 
-| Export                              | Purpose                                                                                                       |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates }` |
-| `moduleFetch`                       | Transport of the console in the browser (from `@funduslabs/api-client`)                                       |
-| `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform                     |
-| `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`                                  |
-| `paths`, `components`, `operations` | The generated OpenAPI types                                                                                   |
-| `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                              |
-| `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                                    |
+| Export                              | Purpose                                                                                                                    |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates, permissions }` |
+| `moduleFetch`                       | Transport of the console in the browser (from `@funduslabs/api-client`)                                                    |
+| `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform                                  |
+| `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`                                               |
+| `paths`, `components`, `operations` | The generated OpenAPI types                                                                                                |
+| `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                                           |
+| `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                                                 |
 
 The sub-path `@funduslabs/mcp-gateway-sdk/react` holds the TanStack Query
 hooks (see [React hooks](#react-hooks)).
@@ -87,10 +87,16 @@ the same pull request (`docs/api.md` §4).
 | `servers.recommendedPermissions(id)`                                            | `GET /v1/servers/{id}/recommended-permissions`: the recommendations of the server's catalog template, resolved against its tools                                                                                                                                                       |
 | `servers.applyRecommendedPermissions(id, grants, { ifMatch, idempotencyKey? })` | `POST /v1/servers/{id}/apply-recommended-permissions` with the `etag` of `recommendedPermissions`: grants the accepted recommendations to the chosen users and teams; `412` when they changed, `422` `grantee_unknown`, `409` `server_without_template`, `server_tools_not_discovered` |
 | `templates.list()`, `templates.get(id)`                                         | `GET /v1/templates`, `GET /v1/templates/{id}`: the catalog templates (`manage_servers`); register from one with `servers.register({ owner, template: { id, variables } })`                                                                                                             |
+| `permissions.list(input?)`, `permissions.page(input?)`                          | `GET /v1/permissions`: the tenant's grants; `filter` `{ server?, tool?, subject?, access? }`, `sort` `createdAt`                                                                                                                                                                       |
+| `permissions.grant(grant, { idempotencyKey? })`                                 | `POST /v1/permissions`: grants `{ access, subject, serverId }` or `{ access: "tools", subject, toolId }`; resolves once in effect; `409` `permission_exists`, `422` `subject_not_found`, `503` `relationships_not_applied`                                                             |
+| `permissions.get(id)`                                                           | `GET /v1/permissions/{id}`: one grant with its `etag`                                                                                                                                                                                                                                  |
+| `permissions.revoke(id, { ifMatch })`                                           | `DELETE /v1/permissions/{id}`: revokes the grant (`revoking` until SpiceDB confirmed it); resolves once the revoked relationship no longer counts                                                                                                                                      |
+| `permissions.checkTool(toolId, { type, id })`                                   | `GET /v1/tools/{id}/permission-check`: whether a user or service account may call the tool now (`allowed`), and why not                                                                                                                                                                |
 
 Reads take `{ signal }` to abort the request. Every attribute a caller
 decides on is checked (the caller's principal and tenant, a server's owner,
-status and times); an answer without them is a malformed answer.
+status and times, a grant's access, subject and server, every answer of a
+check); an answer without them is a malformed answer.
 
 Lists use `listOperations` of `@funduslabs/api-client`, as in the platform
 SDK: `list(input?)` iterates over every page, `page(input?)` reads one page
@@ -157,6 +163,9 @@ function Whoami() {
 | `useApproval(id)`                                                       | One approval request                         |
 | `useRecommendedPermissions(id)`                                         | The recommended permissions of a server      |
 | `useTemplates()`, `useTemplate(id)`                                     | The catalog templates, one template          |
+| `usePermissions(input?)`                                                | One page of the grants                       |
+| `usePermission(id)`                                                     | One grant with its `etag`                    |
+| `useToolPermissionCheck(toolId, subject)`                               | Whether the subject may call the tool now    |
 | `McpGatewayClientProvider`, `useMcpGatewayClient`, `mcpGatewayQueryKey` | Client and tenant for the hooks, query keys  |
 
 Every query key starts with `["fundus-mcp-gateway", tenantId, principalId]`:

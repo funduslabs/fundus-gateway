@@ -1,3 +1,5 @@
+export { findServer } from "./repositories/findServer.ts";
+export { findTool } from "./repositories/findTool.ts";
 export { ifMatchHeadersSchema } from "./schemas/ifMatchHeadersSchema.ts";
 export { listServerToolsQuerySchema } from "./schemas/listServerToolsQuerySchema.ts";
 export { listServersQuerySchema } from "./schemas/listServersQuerySchema.ts";
@@ -15,7 +17,10 @@ export { getServer } from "./services/getServer.ts";
 export { listRecommendedPermissions } from "./services/listRecommendedPermissions.ts";
 export { listServers } from "./services/listServers.ts";
 export { listServerTools } from "./services/listServerTools.ts";
+export { recordServerZedToken } from "./services/recordServerZedToken.ts";
 export { registerServer } from "./services/registerServer.ts";
 export { removeServer } from "./services/removeServer.ts";
 export { storeServerZedToken } from "./services/storeServerZedToken.ts";
 export { updateServer } from "./services/updateServer.ts";
+export { serversServer } from "./tables/serversServer.ts";
+export { serversTool } from "./tables/serversTool.ts";

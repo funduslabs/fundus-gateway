@@ -12,6 +12,7 @@ import {
   operationResponses,
 } from "../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../http/readRequestContext.ts";
+import { recordToolGrants } from "../../../../modules/permissions/index.ts";
 import {
   applyRecommendedPermissions,
   ifMatchHeadersSchema,
@@ -92,6 +93,7 @@ export default defineHandler({
       serverId: path.id,
       ifMatch: headers["if-match"],
       document,
+      grantTools: recordToolGrants,
     });
   },
 });

@@ -1,0 +1,54 @@
+import { jsonApiMediaType, readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  getPermission,
+  permissionPathSchema,
+  permissionsDocumentSchema,
+} from "../../../modules/permissions/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getPermission",
+    tags: ["permissions"],
+    summary: "Get a permission",
+    description:
+      "One grant with its strong `ETag`, which `revokePermission` needs. Readable with `mcp_gateway.manage_servers`; a grant that is missing, of another tenant or not readable is `404`.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [{ $ref: "#/components/parameters/Id" }],
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/PermissionsDocument" } },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "404": { $ref: "#/components/responses/NotFound" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/permissions/{id}`: Get a permission. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getPermission"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: permissionsDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, permissionPathSchema);
+    return getPermission(readRequestContext(event), path.id);
+  },
+});

@@ -1,6 +1,7 @@
 import type { ApprovalsResource } from "./ApprovalsResource.ts";
 import type { GatewayResource } from "./GatewayResource.ts";
 import type { MeResource } from "./MeResource.ts";
+import type { PermissionsResource } from "./PermissionsResource.ts";
 import type { ServersResource } from "./ServersResource.ts";
 import type { TemplatesResource } from "./TemplatesResource.ts";
 
@@ -19,4 +20,6 @@ export interface McpGatewayClient {
   readonly approvals: ApprovalsResource;
   /** The catalog templates servers are registered from. */
   readonly templates: TemplatesResource;
+  /** The grants of the caller's tenant and the check of a person's access to a tool. */
+  readonly permissions: PermissionsResource;
 }

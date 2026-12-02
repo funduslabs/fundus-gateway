@@ -743,6 +743,303 @@
         "x-fundus-events": []
       }
     },
+    "/v1/permissions": {
+      "get": {
+        "tags": ["permissions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          },
+          {
+            "name": "filter[server]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated server ids: grants on the server and on its tools."
+          },
+          {
+            "name": "filter[tool]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated tool ids."
+          },
+          {
+            "name": "filter[subject]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated user, service account or team ids: grants to them directly."
+          },
+          {
+            "name": "filter[access]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated accesses (`tools`, `prompts`, `resources`, `sampling`)."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated, `-` for descending. Fields: `createdAt`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionsListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "listPermissions",
+        "summary": "List the permissions",
+        "description": "The tenant's grants: of a server (with its tools), of a tool, or of a user, service account or team. A subject filter lists the grants to that subject directly; whether a person may call a tool through their teams answers `checkToolPermission`. Readable with `mcp_gateway.manage_servers`; without it the list is empty. Default order: oldest first.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": []
+      },
+      "post": {
+        "tags": ["permissions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Granted and in effect",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionsDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The same access is granted to the same subject on the same object already (`code`: `permission_exists`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The user, service account or team is no member of the organization (`code`: `subject_not_found`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/RelationshipsNotApplied"
+          }
+        },
+        "operationId": "grantPermission",
+        "summary": "Grant a permission",
+        "description": "Grants a user, service account or team access to a server or to one tool of it (ADR 0001 §4, §5): a relationship in SpiceDB, shown as a resource. On a server, `access` is `tools` (every approved tool, also tools added later), `prompts`, `resources` or `sampling`; on a tool it is `tools`. A team grant reaches the team's members, with `includeSubteams` those of its subteams too. Needs `mcp_gateway/server#manage` on the server; a server or tool that is missing, of another tenant or not manageable is `404`. The subject must belong to the organization (`422` `subject_not_found`); the same grant exists once (`409` `permission_exists`). The answer comes once SpiceDB has applied the grant and its ZedToken is stored, so the next check sees it; when SpiceDB cannot apply it now, the grant is stored and applied later, and the answer is `503` `relationships_not_applied`. A grant gives nothing on a tool or server that is not approved or is stopped.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionsCreateDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+        "x-fundus-events": ["mcp_gateway.permission_granted"]
+      }
+    },
+    "/v1/permissions/{id}": {
+      "delete": {
+        "tags": ["permissions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/NoContent"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          },
+          "503": {
+            "$ref": "#/components/responses/RelationshipsNotApplied"
+          }
+        },
+        "operationId": "revokePermission",
+        "summary": "Revoke a permission",
+        "description": "Revokes a grant: its relationship is deleted from SpiceDB, also when the subject has left the organization meanwhile. Needs `mcp_gateway/server#manage` on its server; a grant that is missing, of another tenant or on a server the caller does not manage is `404`. The grant is `revoking` until SpiceDB confirmed the deletion, then it is gone. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the revoked relationship no longer counts on the next check; access through another grant, or observe mode, stays. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the grant stays `revoking` and the gateway keeps applying the deletion; revoking it again (with its current `ETag`) queues the deletion again. Emits `mcp_gateway.permission_revoked` once.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+        "x-fundus-events": ["mcp_gateway.permission_revoked"]
+      },
+      "get": {
+        "tags": ["permissions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionsDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getPermission",
+        "summary": "Get a permission",
+        "description": "One grant with its strong `ETag`, which `revokePermission` needs. Readable with `mcp_gateway.manage_servers`; a grant that is missing, of another tenant or not readable is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": []
+      }
+    },
     "/v1/servers": {
       "get": {
         "tags": ["servers"],
@@ -1457,6 +1754,80 @@
         "x-fundus-events": []
       }
     },
+    "/v1/tools/{id}/permission-check": {
+      "get": {
+        "tags": ["permissions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "name": "subjectType",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["user", "service_account"]
+            },
+            "description": "Whether the subject is a user or a service account."
+          },
+          {
+            "name": "subjectId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(usr|sac)_[0-9a-hjkmnp-tv-z]{26}$"
+            },
+            "description": "The user (`usr_…`) or service account (`sac_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionChecksDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "checkToolPermission",
+        "summary": "Check whether a person may call a tool",
+        "description": "Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#admit`, which observe mode widens), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; a tool that is missing, of another tenant or not readable is `404`. A subject outside the organization is allowed nothing.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": []
+      }
+    },
     "/version": {
       "get": {
         "tags": ["system"],
@@ -1641,6 +2012,16 @@
       },
       "PreconditionRequired": {
         "description": "`If-Match` is missing (`code`: `precondition_required`).",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument"
+            }
+          }
+        }
+      },
+      "RelationshipsNotApplied": {
+        "description": "The change is stored and its event emitted, but SpiceDB has not applied it yet (`code`: `relationships_not_applied`); the gateway keeps applying it. Read the grant or check the access again before relying on it: a grant is listed although it may not hold yet (granting it again is a `409`), a revoked grant stays `revoking` until the deletion is applied (revoking it again queues the deletion again).",
         "content": {
           "application/vnd.api+json": {
             "schema": {
@@ -2022,6 +2403,222 @@
           },
           "de": {
             "type": "string"
+          }
+        }
+      },
+      "PermissionSubject": {
+        "type": "object",
+        "description": "Who receives the grant (ADR 0001 §5): a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else.",
+        "required": ["type", "id"],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["user", "service_account", "team"]
+          },
+          "id": {
+            "type": "string",
+            "description": "A user id (`usr_…`), service account id (`sac_…`) or team id (`tea_…`).",
+            "pattern": "^(usr|sac|tea)_[0-9a-hjkmnp-tv-z]{26}$"
+          },
+          "includeSubteams": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "Permissions": {
+        "type": "object",
+        "description": "A grant: a relationship in SpiceDB, shown as a resource. Creating one grants, deleting one revokes; a grant is never changed.",
+        "required": ["type", "id", "attributes", "relationships"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "permissions"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/PermissionsAttributes"
+          },
+          "relationships": {
+            "type": "object",
+            "required": ["server", "tool"],
+            "properties": {
+              "server": {
+                "type": "object",
+                "required": ["data"],
+                "description": "The server granted on, or the server of the tool granted on.",
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "required": ["type", "id"],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "servers"
+                      },
+                      "id": {
+                        "$ref": "#/components/schemas/Id"
+                      }
+                    }
+                  }
+                }
+              },
+              "tool": {
+                "type": "object",
+                "required": ["data"],
+                "description": "The tool granted on; `null` for a server.",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "tools"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "PermissionsAttributes": {
+        "type": "object",
+        "required": ["access", "subject", "status", "createdAt"],
+        "properties": {
+          "access": {
+            "type": "string",
+            "enum": ["tools", "prompts", "resources", "sampling"],
+            "description": "What the grant gives: on a server, its approved tools (also those added later), prompts, resources, or answering its sampling requests; on a tool, calling it (`tools`)."
+          },
+          "subject": {
+            "$ref": "#/components/schemas/PermissionSubject"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "revoking"],
+            "readOnly": true,
+            "description": "`active`, or `revoking` from a revocation until SpiceDB confirmed the deletion of the relationship; the grant then disappears. A grant that stays `revoking` is revoked again with its current `ETag`."
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          }
+        }
+      },
+      "PermissionsCreateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "attributes", "relationships"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "permissions"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["access", "subject"],
+                "additionalProperties": false,
+                "properties": {
+                  "access": {
+                    "type": "string",
+                    "enum": ["tools", "prompts", "resources", "sampling"],
+                    "description": "`tools` only for a grant on a tool."
+                  },
+                  "subject": {
+                    "$ref": "#/components/schemas/PermissionSubject"
+                  }
+                }
+              },
+              "relationships": {
+                "type": "object",
+                "description": "Exactly one of `server` and `tool`: what the grant is on.",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "maxProperties": 1,
+                "properties": {
+                  "server": {
+                    "type": "object",
+                    "required": ["data"],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "servers"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "tool": {
+                    "type": "object",
+                    "required": ["data"],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "tools"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "PermissionsDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Permissions"
+          }
+        }
+      },
+      "PermissionsListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permissions"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
           }
         }
       },
@@ -2693,6 +3290,90 @@
       "Timestamp": {
         "type": "string",
         "format": "date-time"
+      },
+      "ToolPermissionChecksDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "id", "attributes", "relationships"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "tool-permission-checks"
+              },
+              "id": {
+                "type": "string",
+                "description": "`<tool id>:<subject id>`; the answer is computed, not stored."
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["subject", "allowed", "call", "granted", "available", "admitted"],
+                "properties": {
+                  "subject": {
+                    "type": "object",
+                    "required": ["type", "id"],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": ["user", "service_account"]
+                      },
+                      "id": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "allowed": {
+                    "type": "boolean",
+                    "description": "What the gateway enforces for a `tools/call` (`tool#admit`): `call`, or the tool available while its server is in observe mode."
+                  },
+                  "call": {
+                    "type": "boolean",
+                    "description": "Granted and available (`tool#call`)."
+                  },
+                  "granted": {
+                    "type": "boolean",
+                    "description": "Holds a grant on the tool or on its server's tools, directly or through a team."
+                  },
+                  "available": {
+                    "type": "boolean",
+                    "description": "The tool is approved and neither it nor its server is stopped, and the subject is admitted (`tool#available`)."
+                  },
+                  "admitted": {
+                    "type": "boolean",
+                    "description": "May use the gateway (`mcp_gateway.use`) and is not stopped as a person (`gateway#admitted`)."
+                  }
+                }
+              },
+              "relationships": {
+                "type": "object",
+                "required": ["tool"],
+                "properties": {
+                  "tool": {
+                    "type": "object",
+                    "required": ["data"],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "tools"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       },
       "Tools": {
         "type": "object",
