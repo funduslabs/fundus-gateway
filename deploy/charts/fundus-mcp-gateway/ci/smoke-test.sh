@@ -78,7 +78,9 @@ for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.i
     echo "$pod does not serve the console module $version." >&2
     exit 1
   }
-  run wget -q -O /dev/null "$base/api/platform/v1/auth/oauth/jwks" || {
+  jwks() { run wget -q -T 5 -O /dev/null "$base/api/platform/v1/auth/oauth/jwks"; }
+  retry 60 jwks || {
+    jwks || true
     echo "$pod does not reach the platform's JWKS at $base." >&2
     exit 1
   }
