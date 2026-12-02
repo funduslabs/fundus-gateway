@@ -88,3 +88,19 @@ Feature: Tenants stay apart in the gateway's data
     And the outbox holds 0 events "mcp_gateway.server_approved" of "globex"
     And the outbox holds 0 events "mcp_gateway.server_rejected" of "globex"
     And SpiceDB has no relationship "mcp_gateway/server:{globexServer}#approved@user:*"
+
+  Scenario: One tenant's recommended permissions are neither read nor applied by another
+    Given an MCP server "tracker" with the tools "search"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" registered the MCP server "tracker" from the template "stub-tracker" as "globexServer"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    When "alice" calls GET "/v1/servers/{globexServer}/recommended-permissions" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls POST "/v1/servers/{globexServer}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{globexServerEtag}" and:
+      """
+      { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [
+        { "recommendation": "read", "grantees": [ { "type": "user", "id": "{alice}" } ] } ] } } }
+      """
+    Then the resource of the other organization is not found
+    And the outbox holds 0 events "mcp_gateway.permission_granted" of "globex"
+    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"

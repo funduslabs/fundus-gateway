@@ -28,3 +28,36 @@ Feature: The gateway refuses an invalid configuration
       | {"addressRefresh": "30d"}                                    | addressRefresh    |
       | {"nat64Prefixes": ["64:ff9b::/64"]}                          | nat64Prefixes     |
       | {"nat64Prefixes": [":::/96"]}                                | nat64Prefixes     |
+
+  Scenario: An invalid catalog template stops the start
+    When a gateway starts with the template:
+      """
+      { "id": "broken", "version": 1, "vendor": "Stub Labs", "name": "Broken",
+        "description": { "en": "Broken.", "de": "Kaputt." }, "checkedAt": "2026-12-01",
+        "transport": "streamable_http",
+        "url": { "pattern": "https://{site}.example.com/mcp?token=1", "variables": [] },
+        "credentialMode": "oauth_per_person", "oauth": null, "suggestedPrefix": "broken",
+        "recommendedPermissions": [] }
+      """
+    Then that gateway does not start
+    And its log names the problem "url.pattern"
+    And its log names the problem "oauth"
+
+  Scenario: Two templates with the same id stop the start
+    When a gateway starts with two templates of the id "stub-copy"
+    Then that gateway does not start
+    And its log names the problem "repeats the id stub-copy"
+
+  Scenario: A template with a placeholder in its path stops the start
+    When a gateway starts with the template:
+      """
+      { "id": "path-placeholder", "version": 1, "vendor": "Stub Labs", "name": "Path",
+        "description": { "en": "Path.", "de": "Pfad." }, "checkedAt": "2026-12-01",
+        "transport": "streamable_http",
+        "url": { "pattern": "https://mcp.example.com/{tenant}/mcp",
+          "variables": [ { "name": "tenant", "label": { "en": "Tenant", "de": "Mandant" }, "pattern": "[a-z]+", "example": "acme" } ] },
+        "credentialMode": "none", "oauth": null, "suggestedPrefix": "path", "recommendedPermissions": [] }
+      """
+    Then that gateway does not start
+    And its log names the problem "only in the host and port"
+

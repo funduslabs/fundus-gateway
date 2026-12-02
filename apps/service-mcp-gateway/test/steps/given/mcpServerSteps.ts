@@ -87,3 +87,36 @@ Given(
     this.values.set(`${valueName}Etag`, response.headers["etag"] ?? "");
   },
 );
+
+Given(
+  "{string} registered the MCP server {string} from the template {string} as {string}",
+  async function (
+    this: GatewayWorld,
+    principal: string,
+    server: string,
+    template: string,
+    valueName: string,
+  ) {
+    const owner = requirePrincipal(this, principal);
+    await callThroughProxy(this, {
+      name: principal,
+      method: "POST",
+      path: "/v1/servers",
+      body: JSON.stringify({
+        data: {
+          type: "servers",
+          attributes: {
+            prefix: server,
+            owner: { type: "user", id: owner.id },
+            template: { id: template, variables: { port: new URL(requireMcpServer(this, server).url).port } },
+          },
+        },
+      }),
+    });
+    const { response } = requireLastExchange(this);
+    strictEqual(response.status, 201, `Registering ${server} answered ${response.status}: ${response.text}`);
+    const { data } = response.json as { data: { id: string } };
+    this.values.set(valueName, data.id);
+    this.values.set(`${valueName}Etag`, response.headers["etag"] ?? "");
+  },
+);

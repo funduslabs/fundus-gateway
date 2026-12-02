@@ -9,6 +9,7 @@ import type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.t
 import type { paths } from "./openapi/v1.ts";
 import { createMeResource } from "./me/createMeResource.ts";
 import { createServersResource } from "./servers/createServersResource.ts";
+import { createTemplatesResource } from "./templates/createTemplatesResource.ts";
 
 /**
  * Creates a client of the gateway API with the transport chosen here
@@ -30,5 +31,6 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     gateway: createGatewayResource(api),
     servers: createServersResource(api),
     approvals: createApprovalsResource(api),
+    templates: createTemplatesResource(api),
   };
 }

@@ -1,4 +1,7 @@
 import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ApplyRecommendedPermissionsOptions } from "./ApplyRecommendedPermissionsOptions.ts";
+import type { RecommendedPermissions } from "./RecommendedPermissions.ts";
+import type { RecommendedPermissionGrant } from "./RecommendedPermissionGrant.ts";
 import type { RegisterServerOptions } from "./RegisterServerOptions.ts";
 import type { ServerChanges } from "./ServerChanges.ts";
 import type { ServerFilter } from "./ServerFilter.ts";
@@ -16,7 +19,7 @@ import type { VersionedServer } from "./VersionedServer.ts";
  */
 export interface ServersResource extends ListOperations<SortedListInput<ServerFilter>, Server> {
   /**
-   * `POST /v1/servers`: registers a server and discovers its tools;
+   * `POST /v1/servers`: registers a server, from a catalog template or not, and discovers its tools;
    * `409` `gateway_not_provisioned` or `server_prefix_taken`, `422`
    * `server_url_refused` or `discovery_failed`.
    */
@@ -41,4 +44,19 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
   readonly remove: (id: string, options: ServerWriteOptions) => Promise<void>;
   /** `GET /v1/servers/{id}/tools`: its tools as the last discovery found them, by name; sort field `name`. */
   readonly tools: (id: string) => ListOperations<ToolListInput, Tool>;
+  /**
+   * `GET /v1/servers/{id}/recommended-permissions`: the recommendations of
+   * the server's catalog template, resolved against its tools; empty without a template.
+   */
+  readonly recommendedPermissions: (id: string, options?: RequestOptions) => Promise<RecommendedPermissions>;
+  /**
+   * `POST /v1/servers/{id}/apply-recommended-permissions`: grants the
+   * accepted recommendations to the users and teams chosen for each, with
+   * the `etag` of `recommendedPermissions` as `ifMatch`; `422` `grantee_unknown`, `409` `server_without_template` or `server_tools_not_discovered`.
+   */
+  readonly applyRecommendedPermissions: (
+    id: string,
+    grants: readonly RecommendedPermissionGrant[],
+    options: ApplyRecommendedPermissionsOptions,
+  ) => Promise<void>;
 }

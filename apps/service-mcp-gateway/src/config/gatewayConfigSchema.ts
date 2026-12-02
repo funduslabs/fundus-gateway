@@ -165,6 +165,13 @@ export const gatewayConfigSchema = z.object({
       path: ["responseSizeLimit"],
       message: "Must not exceed maxResponseSizeLimit.",
     }),
+  /** The catalog templates (ADR 0010 §3). */
+  templates: z
+    .object({
+      /** JSON files with one template each, added to the shipped ones: the installation's own MCP servers. */
+      files: z.array(z.string().min(1)).default([]),
+    })
+    .prefault({}),
   /** Traces and metrics (ADR G-0011 §10): OTLP export and the Prometheus endpoint, each off until configured. */
   telemetry: telemetryConfigSchema,
 });

@@ -2,6 +2,7 @@ import type { ApprovalsResource } from "./ApprovalsResource.ts";
 import type { GatewayResource } from "./GatewayResource.ts";
 import type { MeResource } from "./MeResource.ts";
 import type { ServersResource } from "./ServersResource.ts";
+import type { TemplatesResource } from "./TemplatesResource.ts";
 
 /**
  * The client of the gateway API. Feature work adds one resource per
@@ -16,4 +17,6 @@ export interface McpGatewayClient {
   readonly servers: ServersResource;
   /** The approval requests of the caller's tenant. */
   readonly approvals: ApprovalsResource;
+  /** The catalog templates servers are registered from. */
+  readonly templates: TemplatesResource;
 }

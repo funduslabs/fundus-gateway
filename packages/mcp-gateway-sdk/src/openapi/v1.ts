@@ -236,6 +236,46 @@ export interface paths {
     patch: operations["updateServer"];
     trace?: never;
   };
+  "/v1/servers/{id}/apply-recommended-permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply recommended permissions of a server
+     * @description Grants the recommended permissions of the server's template that the administrator accepts, as one confirmed action: for each accepted recommendation, `call` on each of its tools the server lists, to each user and team chosen for it. `If-Match` must be the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so the confirmation refers to the recommendations the administrator saw; a changed server, catalog or tool list is a `412`. Every grantee must be a user or team of the organisation (`422` `grantee_unknown`), checked before anything is written; at most 500 grants, written atomically. The `everyone` audience is a hint: grants go to the users and teams given, never to the whole tenant. Grants may be applied before approval; nothing is usable until the server and its tools are approved. Emits one `mcp_gateway.permission_granted` per grant. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     */
+    post: operations["applyRecommendedPermissions"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/servers/{id}/recommended-permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the recommended permissions of a server
+     * @description The recommended permissions of the catalog template the server was registered from, in the template's current version, resolved against the server's tools by their upstream names: the tools found and the names the server does not list. The strong `ETag` covers the server's version and the recommendations as resolved; `applyRecommendedPermissions` needs it as `If-Match`. Empty for a server without a template, or whose template is no longer in the catalog. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     */
+    get: operations["listRecommendedPermissions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/servers/{id}/tools": {
     parameters: {
       query?: never;
@@ -248,6 +288,46 @@ export interface paths {
      * @description The tools of a server as its last discovery found them: each definition as the server listed it (name, title, description, input and output schema, annotations) and the name clients see. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`. Default order: by name.
      */
     get: operations["listServerTools"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the catalog templates
+     * @description The catalog templates of the installation (ADR 0010): those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. The whole catalog, ordered by vendor and name. Needs `mcp_gateway.manage_servers`.
+     */
+    get: operations["listTemplates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/templates/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a catalog template
+     * @description One catalog template (ADR 0010). Needs `mcp_gateway.manage_servers`; an id the catalog does not have is `404`.
+     */
+    get: operations["getTemplate"];
     put?: never;
     post?: never;
     delete?: never;
@@ -387,12 +467,65 @@ export interface components {
     ErrorDocument: {
       errors: components["schemas"]["Error"][];
     };
+    /** @description A user, or a team with or without the members of its subteams. */
+    Grantee: {
+      /** @enum {string} */
+      type: "user" | "team";
+      id: string;
+      /** @description Teams only: the grant reaches the members of its subteams too; `false` when left out. */
+      includeSubteams?: boolean;
+    };
     /** @description Prefixed, globally unique id (createId). */
     Id: string;
     ListLinks: {
       self?: string;
       prev?: string | null;
       next?: string | null;
+    };
+    /** @description A text of the catalog in English and German. */
+    LocalizedText: {
+      en: string;
+      de: string;
+    };
+    RecommendedPermissionApplicationsDocument: {
+      data: {
+        /** @constant */
+        type: "recommended-permission-applications";
+        attributes: {
+          /** @description The accepted recommendations, each at most once, with whom to grant them. */
+          grants: {
+            recommendation: string;
+            grantees: components["schemas"]["Grantee"][];
+          }[];
+        };
+      };
+    };
+    RecommendedPermissions: {
+      /** @constant */
+      type: "recommended-permissions";
+      /** @description `<serverId>.<recommendation>`: unique across servers. */
+      id: string;
+      attributes: {
+        /** @description The recommendation's id in the template, as `applyRecommendedPermissions` names it. */
+        recommendation: string;
+        templateId: string;
+        templateVersion: number;
+        /** @enum {string} */
+        audience: "everyone" | "selected_teams";
+        description: components["schemas"]["LocalizedText"];
+        /** @description The server's tools the recommendation names. */
+        tools: {
+          id: components["schemas"]["Id"];
+          name: string;
+          exposedName: string;
+        }[];
+        /** @description Tool names of the recommendation the server does not list; nothing is granted for them. */
+        missingTools: string[];
+      };
+    };
+    RecommendedPermissionsListDocument: {
+      data: components["schemas"]["RecommendedPermissions"][];
+      links: components["schemas"]["ListLinks"];
     };
     RejectApprovalDocument: {
       meta: {
@@ -409,6 +542,36 @@ export interface components {
       type: "user" | "team";
       /** @description A user id (`usr_…`) for `user`, a team id (`tea_…`) for `team`. */
       id: string;
+    };
+    /** @description A server given directly. */
+    ServerRegistrationAttributes: {
+      name: string;
+      /** @description Empty when left out. */
+      description?: string;
+      /** Format: uri */
+      url: string;
+      prefix: string;
+      owner: components["schemas"]["ServerOwner"];
+      /** @enum {string} */
+      credentialMode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
+    };
+    /** @description A server registered from a catalog template (ADR 0010 §5); `url` and `credentialMode` come from the template and are not accepted. */
+    ServerTemplateRegistrationAttributes: {
+      /** @description The template's name when left out. */
+      name?: string;
+      /** @description The template's English description when left out. */
+      description?: string;
+      /** @description The template's suggested prefix when left out. */
+      prefix?: string;
+      owner: components["schemas"]["ServerOwner"];
+      /** @description The template's id and a value for each of its URL variables. */
+      template: {
+        id: string;
+        /** @description The values of the template's URL variables, by name. */
+        variables?: {
+          [key: string]: string;
+        };
+      };
     };
     Servers: {
       /** @constant */
@@ -444,6 +607,11 @@ export interface components {
       readonly discoveryNextStep: "connect_account" | "configure_credentials" | null;
       /** @description When the tools were last discovered. */
       readonly discoveredAt: components["schemas"]["Timestamp"] | null;
+      /** @description The catalog template and its version the server was registered from; `null` without one. */
+      readonly template: {
+        id: string;
+        version: number;
+      } | null;
       readonly createdAt: components["schemas"]["Timestamp"];
       readonly updatedAt: components["schemas"]["Timestamp"];
     };
@@ -451,17 +619,10 @@ export interface components {
       data: {
         /** @constant */
         type: "servers";
-        attributes: {
-          name: string;
-          /** @description Empty when left out. */
-          description?: string;
-          /** Format: uri */
-          url: string;
-          prefix: string;
-          owner: components["schemas"]["ServerOwner"];
-          /** @enum {string} */
-          credentialMode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
-        };
+        /** @description Either a server given directly (`name`, `url`, `prefix`, `credentialMode`), or one registered from a catalog `template`, which gives `url` and `credentialMode` and the defaults of `name`, `description` (English) and `prefix`. */
+        attributes:
+          | components["schemas"]["ServerRegistrationAttributes"]
+          | components["schemas"]["ServerTemplateRegistrationAttributes"];
       };
     };
     ServersDocument: {
@@ -493,6 +654,72 @@ export interface components {
               status: "approved" | "blocked";
             };
       };
+    };
+    Templates: {
+      /** @constant */
+      type: "templates";
+      /** @description Stable kebab-case id of the template. */
+      id: string;
+      attributes: components["schemas"]["TemplatesAttributes"];
+    };
+    TemplatesAttributes: {
+      /** @description Raised with every change of the template; a server stores the version it was registered from. */
+      version: number;
+      vendor: string;
+      /** @description The name a server registered from the template gets by default. */
+      name: string;
+      description: components["schemas"]["LocalizedText"];
+      /**
+       * Format: date
+       * @description When the vendor data was last checked.
+       */
+      checkedAt: string;
+      /** @enum {string} */
+      transport: "streamable_http";
+      url: {
+        /** @description The MCP endpoint with `{name}` placeholders for the tenant-specific parts, only in the host and port, e.g. `https://{site}.example.com/mcp`. */
+        pattern: string;
+        variables: {
+          name: string;
+          label: components["schemas"]["LocalizedText"];
+          /** @description A regular expression the whole value must match; values hold only letters, digits, `.` and `-` besides. */
+          pattern: string;
+          example: string;
+        }[];
+      };
+      /** @enum {string} */
+      credentialMode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
+      /** @description The OAuth setup; set exactly when the credential mode is `oauth_per_person`. */
+      oauth: {
+        authorizationServer: {
+          /** @enum {string} */
+          discovery: "protected_resource_metadata" | "issuer";
+          /** @description With `issuer`: the authorization server, with the URL's placeholders. */
+          issuer?: string;
+        };
+        /** @enum {string} */
+        clientRegistration: "dynamic" | "client_id_metadata_document" | "pre_registered";
+        scopes: string[];
+      } | null;
+      suggestedPrefix: string;
+      recommendedPermissions: {
+        id: string;
+        /**
+         * @description For whom the tools are meant; the administrator picks the users and teams.
+         * @enum {string}
+         */
+        audience: "everyone" | "selected_teams";
+        /** @description Upstream tool names. */
+        tools: string[];
+        description: components["schemas"]["LocalizedText"];
+      }[];
+    };
+    TemplatesDocument: {
+      data: components["schemas"]["Templates"];
+    };
+    TemplatesListDocument: {
+      data: components["schemas"]["Templates"][];
+      links: components["schemas"]["ListLinks"];
     };
     /** Format: date-time */
     Timestamp: string;
@@ -1142,6 +1369,76 @@ export interface operations {
       428: components["responses"]["PreconditionRequired"];
     };
   };
+  applyRecommendedPermissions: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["RecommendedPermissionApplicationsDocument"];
+      };
+    };
+    responses: {
+      204: components["responses"]["NoContent"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      /** @description The server has no template with recommended permissions (`code`: `server_without_template`), or its tools are not discovered yet (`server_tools_not_discovered`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      412: components["responses"]["PreconditionFailed"];
+      /** @description A grantee is not a user or team of the organisation (`code`: `grantee_unknown`); `source.pointer` names it. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listRecommendedPermissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["RecommendedPermissionsListDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
   listServerTools: {
     parameters: {
       query?: {
@@ -1172,6 +1469,55 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listTemplates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["TemplatesListDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  getTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The template's id. */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["TemplatesDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };

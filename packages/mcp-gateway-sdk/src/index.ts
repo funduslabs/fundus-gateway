@@ -16,6 +16,7 @@ export type {
   SortedListInput,
 } from "@funduslabs/api-client";
 export { createMcpGatewayClient } from "./createMcpGatewayClient.ts";
+export type { ApplyRecommendedPermissionsOptions } from "./interfaces/ApplyRecommendedPermissionsOptions.ts";
 export type { Approval } from "./interfaces/Approval.ts";
 export type { ApprovalDecisionOptions } from "./interfaces/ApprovalDecisionOptions.ts";
 export type { ApprovalFilter } from "./interfaces/ApprovalFilter.ts";
@@ -30,6 +31,9 @@ export type { McpGatewayClient } from "./interfaces/McpGatewayClient.ts";
 export type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.ts";
 export type { MeResource } from "./interfaces/MeResource.ts";
 export type { ProvisionGatewayOptions } from "./interfaces/ProvisionGatewayOptions.ts";
+export type { RecommendedPermission } from "./interfaces/RecommendedPermission.ts";
+export type { RecommendedPermissionGrant } from "./interfaces/RecommendedPermissionGrant.ts";
+export type { RecommendedPermissions } from "./interfaces/RecommendedPermissions.ts";
 export type { RegisterServerOptions } from "./interfaces/RegisterServerOptions.ts";
 export type { Server } from "./interfaces/Server.ts";
 export type { ServerChanges } from "./interfaces/ServerChanges.ts";
@@ -37,6 +41,8 @@ export type { ServerFilter } from "./interfaces/ServerFilter.ts";
 export type { ServerRegistration } from "./interfaces/ServerRegistration.ts";
 export type { ServersResource } from "./interfaces/ServersResource.ts";
 export type { ServerWriteOptions } from "./interfaces/ServerWriteOptions.ts";
+export type { Template } from "./interfaces/Template.ts";
+export type { TemplatesResource } from "./interfaces/TemplatesResource.ts";
 export type { Tool } from "./interfaces/Tool.ts";
 export type { ToolListInput } from "./interfaces/ToolListInput.ts";
 export type { VersionedServer } from "./interfaces/VersionedServer.ts";
