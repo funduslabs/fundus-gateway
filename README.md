@@ -137,7 +137,7 @@ audiences in the contracts package):
 | `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers and the stub MCP server for tests (ADR 0005)                                            |
 | `deploy/`                          | Open-source bundle: the platform image and two gateway replicas ([README](./deploy/README.md))                                    |
 | `deploy/charts/fundus-mcp-gateway` | Helm chart on top of `fundus-platform` ([README](./deploy/charts/fundus-mcp-gateway/README.md))                                   |
-| `deploy/e2e`                       | End-to-end sign-in of an MCP client against the bundle ([ADR 0020](./docs/decisions/0020-client-setup-and-sign-in-end-to-end.md)) |
+| `deploy/e2e`                       | End-to-end sign-in of an MCP client against the bundle ([ADR 0021](./docs/decisions/0021-client-setup-and-sign-in-end-to-end.md)) |
 | `bench/proxy-latency`              | Throwaway latency benchmark of the call path (spike FUN-47), outside the workspace packages                                       |
 
 The console is a remote of the platform host: the platform loads it below

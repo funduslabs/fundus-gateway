@@ -1,7 +1,7 @@
 Feature: Get the client setup of a virtual server
   "Connect" in Claude, Cursor or VS Code: the MCP URL of a virtual server
   at the tenant origin and, per client, the configuration, a command and
-  an install link where the client has one (ADR 0020). Nothing in it is
+  an install link where the client has one (ADR 0021). Nothing in it is
   secret: the client finds the authorization server through the `401` of
   the MCP URL. Any holder of `mcp_gateway.use` reads it for every virtual
   server the catalog shows; any other virtual server is `404`.

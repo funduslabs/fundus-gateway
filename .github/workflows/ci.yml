@@ -93,7 +93,7 @@ jobs:
         run: docker compose logs --no-color
       - if: always()
         run: docker compose down -v
-      # The end-to-end sign-in of an MCP client (ADR 0020) on the same image,
+      # The end-to-end sign-in of an MCP client (ADR 0021) on the same image,
       # in a bundle of its own with the stub upstream server (e2e/run.sh).
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

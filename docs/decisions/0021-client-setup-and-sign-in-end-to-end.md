@@ -1,4 +1,4 @@
-# 0020: Client setup of a virtual server and the end-to-end sign-in
+# 0021: Client setup of a virtual server and the end-to-end sign-in
 
 - Status: accepted
 - Date: 2026-12-02
@@ -35,21 +35,23 @@ platform of the features.
    can connect first and ask for access after; anything else is `404`. It
    asks SpiceDB nothing, changes nothing and emits no event. The SDK has
    `catalog.clientSetup(id)` and `useClientSetup(id)`.
-2. **The MCP URL is absolute.** It is `/api/mcp-gateway/mcp/{slug}` at the
-   origin of `X-Forwarded-Proto` and `X-Forwarded-Host`, which the
-   platform proxy always sets from the URL it served and never takes from
-   the client; the `Origin` check of ADR 0015 §3.6 reads the same origin
-   (`forwardedOriginOf`), which accepts only one `http` or `https` origin
-   (no list, path or user info). In multi-tenant mode it is the URL the
-   platform resolved the tenant from; in single mode it equals the
-   platform's `baseUrl` as long as a TLS-terminating ingress in front of
-   the platform passes the scheme on (`http.trustedProxies`), which the
-   platform's own OAuth resource needs as well. Deep links and commands need the full URL, so
-   the relative `mcpPath` of ADR 0014 stays for the catalog and the setup
-   carries `mcpUrl`. Without those headers the gateway was reached around
-   the proxy, and the operation fails as a server error. The SDK refuses a
-   setup whose `mcpUrl` is not at the origin it called, or whose install
-   link opens another application.
+2. **The MCP URL is absolute**, `/api/mcp-gateway/mcp/{slug}` at the
+   origin the platform names as the tenant's OAuth issuer and resource
+   (`tenantIssuerOf` of service-platform), so the URL a client starts from
+   is the resource it gets a token for (`tenantOriginOf`): in `single`
+   mode the origin of `platform.baseUrl`, whatever scheme a
+   TLS-terminating ingress leaves the platform with; in `multi` mode the
+   origin the platform proxy forwards (`X-Forwarded-Proto`,
+   `X-Forwarded-Host`), which it builds from the URL it served, as its
+   issuer does. The `Origin` check of ADR 0015 §3.6 reads the forwarded
+   origin with the same parser (`forwardedOriginOf`), which accepts only
+   one `http` or `https` origin (no list, path or user info). Deep links
+   and commands need the full URL, so the relative `mcpPath` of ADR 0014
+   stays for the catalog and the setup carries `mcpUrl`. Without a
+   forwarded origin in `multi` mode the gateway was reached around the
+   proxy, and the operation fails as a server error. The SDK rebuilds the
+   clients from the slug and `mcpUrl` and refuses a setup that differs, or
+   whose `mcpUrl` is not at the origin it called.
 3. **The clients.** Each entry has `configPath`, `config`, `command` and
    `installUrl` (`null` where the client has none); the virtual server's
    slug names the server in every client:
@@ -104,7 +106,9 @@ platform of the features.
   platform that the features cannot see; it is to be fixed in fundusstack
   (or by a gateway relation without wildcards) before the first release.
 - Manual checks with the current Claude, Cursor and VS Code apps are not
-  automated; they are documented in FUN-88.
+  automated and still open; their date, versions and outcome go to FUN-88.
+  Whether a client connects also depends on its support of MCP 2026-07-28
+  (ADR 0015).
 
 ## Alternatives considered
 

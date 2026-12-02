@@ -413,7 +413,7 @@ Then(
       requireValue(requireClient(this, name).accessToken, "The access token"),
     );
     strictEqual(response.status, 401, response.text);
-    challengedMetadataOf(response.headers["www-authenticate"]);
+    strictEqual(challengedMetadataOf(response.headers["www-authenticate"]), this.resourceMetadataUrlOf());
   },
 );
 

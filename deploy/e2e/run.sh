@@ -3,8 +3,8 @@
 # stub upstream server: writes the gateway's configuration with
 # `upstream.allowHttp`, starts the bundle from empty volumes unless
 # `E2E_KEEP_RUNNING` names a running one, waits until it is healthy and
-# runs the Cucumber features. `--no-build` and other arguments go to
-# `docker compose up`.
+# runs the Cucumber features (`E2E_PROFILE=pending` for the pending
+# scenario). `--no-build` and other arguments go to `docker compose up`.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -28,4 +28,4 @@ if [ -z "${E2E_KEEP_RUNNING:-}" ]; then
   docker compose up -d "$@"
 fi
 ./check-health.sh
-pnpm --filter @funduslabs/mcp-gateway-e2e test:e2e
+pnpm --filter @funduslabs/mcp-gateway-e2e test:e2e --profile "${E2E_PROFILE:-default}"

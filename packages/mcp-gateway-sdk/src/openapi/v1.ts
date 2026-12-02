@@ -213,7 +213,7 @@ export interface paths {
     };
     /**
      * Get the client setup of a virtual server
-     * @description How MCP clients connect to a virtual server of the catalog: its MCP URL at the tenant origin and, for Claude, Cursor, VS Code and any other client, a configuration, a command and an install link where the client has one (ADR 0020). It holds no secret: a client finds the platform's authorization server through the `401` of the MCP URL, registers itself and signs the person in. Readable by every holder of `mcp_gateway.use` for every virtual server the catalog shows; any other is `404`.
+     * @description How MCP clients connect to a virtual server of the catalog: its MCP URL at the tenant origin and, for Claude, Cursor, VS Code and any other client, a configuration, a command and an install link where the client has one (ADR 0021). It holds no secret: a client finds the platform's authorization server through the `401` of the MCP URL, registers itself and signs the person in. Readable by every holder of `mcp_gateway.use` for every virtual server the catalog shows; any other is `404`.
      */
     get: operations["getClientSetup"];
     put?: never;

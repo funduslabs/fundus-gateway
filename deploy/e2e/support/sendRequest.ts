@@ -1,6 +1,7 @@
 import { lookup as dnsLookup } from "node:dns";
 import { request } from "node:http";
 import type { LookupFunction } from "node:net";
+import { environment } from "./environment.ts";
 import type { HttpRequest } from "./interfaces/HttpRequest.ts";
 import type { HttpResponse } from "./interfaces/HttpResponse.ts";
 
@@ -25,12 +26,17 @@ const lookup: LookupFunction = (hostname, options, callback) => {
 };
 
 /**
- * Sends one HTTP request to the bundle and reads the whole response.
+ * Sends one HTTP request to the bundle, and only there, and reads the
+ * whole response.
  * Redirects are returned, never followed, so the steps see every hop of
  * the OAuth flow as a client and its browser would.
  */
 export function sendRequest(input: HttpRequest): Promise<HttpResponse> {
   const url = new URL(input.url);
+  // Cookies, codes, verifiers and tokens go to the bundle only, wherever a server's metadata points.
+  if (url.origin !== new URL(environment.baseUrl).origin) {
+    return Promise.reject(new Error(`${url.origin} is not the bundle's origin; the request was not sent.`));
+  }
   const headers: Record<string, string> = { ...input.headers };
   const cookie = input.jar?.header();
   if (cookie !== undefined) headers["cookie"] = cookie;

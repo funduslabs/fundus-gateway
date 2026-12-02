@@ -33,4 +33,11 @@ export class E2eWorld extends World {
   /** The consent the browser was sent to. */
   authorizationId?: string;
   lastResponse?: HttpResponse;
+
+  /** The Protected Resource Metadata URL of the MCP URL (RFC 9728 §3.1). */
+  resourceMetadataUrlOf(): string {
+    if (this.mcpUrl === undefined) throw new Error("The MCP URL is not known yet in this scenario.");
+    const url = new URL(this.mcpUrl);
+    return `${url.origin}/.well-known/oauth-protected-resource${url.pathname}`;
+  }
 }

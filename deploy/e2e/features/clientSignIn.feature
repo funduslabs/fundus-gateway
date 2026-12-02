@@ -1,6 +1,6 @@
 Feature: An MCP client connects to a virtual server and signs the person in
   "Connect" in Claude, Cursor or VS Code, end to end against the real
-  platform and gateway images of the bundle (ADR 0020): the client starts
+  platform and gateway images of the bundle (ADR 0021): the client starts
   from the MCP URL of the client setup, which holds no secret, finds the
   platform's authorization server through the gateway's `401`, registers
   itself (RFC 7591), sends the person's browser through sign-in and consent
@@ -47,6 +47,7 @@ Feature: An MCP client connects to a virtual server and signs the person in
 
   Scenario: Revoking the application in the platform stops the client
     Given "Claude" signed the person in
+    And "Claude" lists the tools of the virtual server at the MCP URL
     When the person revokes the application of "Claude" in the platform
     Then the MCP URL refuses the token of "Claude" with a new challenge
     And the platform refuses the refresh token of "Claude"
@@ -58,7 +59,7 @@ Feature: An MCP client connects to a virtual server and signs the person in
   # service-platform 0.2.1) refuses wildcard subjects with `400`, while the
   # fake platform of `@funduslabs/testing` accepts them. The outbox keeps
   # retrying the write. Until fundusstack accepts them, the grant answers `404` and
-  # `tools/list` stays empty. Run it with `-p pending`.
+  # `tools/list` stays empty. Run it with `E2E_PROFILE=pending e2e/run.sh`.
   @pending
   Scenario: The tools the person was granted are listed
     Given "Claude" signed the person in
