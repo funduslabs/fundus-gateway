@@ -20,7 +20,8 @@ import { testClientSecret } from "./testClientSecret.ts";
  * Starts everything a test run needs: PostgreSQL with the gateway's
  * database and roles, Valkey, the fake platform with its own SpiceDB and
  * the gateway's manifest, then the gateway as a real process with a
- * generated test `fundus.config.yaml`. It waits until the gateway is
+ * generated test `fundus.config.yaml`, its Prometheus endpoint on a free
+ * port. It waits until the gateway is
  * ready, points the fake platform's proxy at it and saves its
  * `/_openapi.json` for the API coverage gate.
  */
@@ -33,11 +34,13 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     startValkey(),
     startFakePlatform({ manifest, clientSecret: testClientSecret }),
   ]);
+  const prometheusPort = await findFreePort();
   const configFile = writeTestConfig({
     postgres: postgres.endpoint,
     valkey: valkey.endpoint,
     fakePlatform,
     directory: runDirectory,
+    prometheusPort,
   });
   const port = await findFreePort();
   const service = await startGateway({ port, configFile, runDirectory, v8CoverageDirectory });
@@ -50,6 +53,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     containers: [postgres.container, valkey.container],
     fakePlatform,
     service,
+    prometheusUrl: `http://127.0.0.1:${prometheusPort}/metrics`,
     runDirectory,
     v8CoverageDirectory,
   };

@@ -55,7 +55,10 @@ JWT, `Origin` against the forwarded tenant origin (route middleware
 `mcp.requestBodyLimit`, one JSON-RPC message), `MCP-Protocol-Version`, the
 headers compared with the body, `_meta`, the method, the virtual server by
 slug in the caller's tenant, `gateway#admitted`, then the method's handler
-in `mcpMethods`. Handlers get an `McpRequestContext`: the caller, the virtual
+in `mcpMethods`; `tools/list` and `tools/call` ask `gateway#admitted` in
+their own one evaluation (`evaluateForCaller`,
+[ADR 0020](../../docs/decisions/0020-call-path-authorisation.md)), timed
+in `mcp_gateway.authz.duration`, uncached and fully consistent. Handlers get an `McpRequestContext`: the caller, the virtual
 server, the client (`act` and its declared info and capabilities), the
 `Mcp-Param-*` headers and the message. Served today: `server/discover`,
 `tools/list`, which lists the approved, pinned definitions from PostgreSQL
@@ -70,7 +73,9 @@ requests are timed per server with `measureUpstream`
 resolves the exposed name among the virtual server's selected tools,
 reads the tool and its server (`findCallableTool` of the servers module)
 and refuses unavailable ones (`toolRefusalOf`), then runs the call path in
-its fixed order, one function per step: `authorizeToolCall` (`tool#admit`),
+its fixed order, one function per step: `authorizeToolCall` (one
+evaluation of `gateway#admitted`, `tool#admit` and `tool#call`; the
+decision `allowed`, `observed` or `denied` goes to the audit seam),
 `paramHeadersOf` and `argumentErrorsOf` (the pinned input schema, Ajv in
 worker threads with a one-second deadline),
 `credentialHeadersOf`, the forward through `application.upstream`, and

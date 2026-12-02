@@ -18,7 +18,8 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
  * (the stub MCP server) with a call timeout of 3 s, and a heartbeat on
  * forwarded MCP streams every 200 ms. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
- * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. The catalog
+ * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings, `prometheusPort`
+ * opens the Prometheus endpoint on loopback. The catalog
  * templates (`templates`, else the test templates) are written as files next to it. The test secret
  * provider answers `testSecrets`, or the entries of `secrets`. Returns the file's path.
  */
@@ -54,6 +55,9 @@ export function writeTestConfig(input: TestConfigInput): string {
         mcp: { streamHeartbeat: "200ms" },
         templates: { files: templateFiles },
         secrets: { static: input.secrets?.static ?? testSecrets },
+        ...(input.prometheusPort === undefined
+          ? {}
+          : { telemetry: { prometheus: { port: input.prometheusPort } } }),
       },
     },
   };

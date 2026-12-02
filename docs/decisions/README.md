@@ -29,6 +29,7 @@ Context, Decision, Consequences, Alternatives considered.
 | [0017](./0017-tool-call-forwarding.md)                               | Forwarding `tools/call` to the upstream server          | accepted |
 | [0018](./0018-helm-chart.md)                                         | The Helm chart fundus-mcp-gateway                       | accepted |
 | [0019](./0019-server-credentials.md)                                 | Server credentials and secret references                | accepted |
+| [0020](./0020-call-path-authorisation.md)                            | Authorisation in the call path                          | accepted |
 
 Next up, each before its code: the MCP sign-in flow at the platform (OAuth
 with PKCE, resulting in personal access tokens; part of the identity

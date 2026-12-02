@@ -21,6 +21,8 @@ export interface TestEnvironment {
   readonly fakePlatform: FakePlatform;
   /** The gateway under test. */
   readonly service: ServiceProcess;
+  /** The metrics of the gateway under test, in the Prometheus text format. */
+  readonly prometheusUrl: string;
   /** Folder of the run's files (configurations, logs). */
   readonly runDirectory: string;
   /** Folder where the service processes write V8 coverage. */

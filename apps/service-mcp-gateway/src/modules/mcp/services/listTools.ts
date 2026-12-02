@@ -1,23 +1,23 @@
-import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
+import { mcpErrorCodes, schemaTypes } from "@funduslabs/mcp-gateway-contracts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { discoveryTtlMs, metaKeys, toolsPageBytes } from "../mcpConstants.ts";
 import { findListedTools } from "../repositories/findListedTools.ts";
-import { admittedToolsOf } from "./admittedToolsOf.ts";
+import { admitCaller } from "./admitCaller.ts";
+import { admissionRefusalOf } from "./admissionRefusalOf.ts";
+import { evaluateForCaller } from "./evaluateForCaller.ts";
 import { toolsCursorOf, toolsCursorPosition } from "./toolsCursor.ts";
 
 /** Members of a listed definition that are cache hints of the upstream list, not part of the tool (ADR 0013 §1). */
 const CACHE_HINTS: readonly string[] = ["ttlMs", "cacheScope"];
 
 /** `-32602` for a cursor this gateway did not issue. */
-const INVALID_CURSOR: { readonly error: JsonRpcErrorObject } = {
-  error: {
-    code: mcpErrorCodes.invalidParams,
-    message: "The cursor is not one this gateway issued; ask for the list without a cursor.",
-    data: { reason: "invalid_cursor" },
-  },
+const INVALID_CURSOR: JsonRpcErrorObject = {
+  code: mcpErrorCodes.invalidParams,
+  message: "The cursor is not one this gateway issued; ask for the list without a cursor.",
+  data: { reason: "invalid_cursor" },
 };
 
 /**
@@ -26,6 +26,11 @@ const INVALID_CURSOR: { readonly error: JsonRpcErrorObject } = {
  * upstream list (ADR 0002 §4.2, ADR 0016). Listed are the selected tools
  * whose pinned definition is approved, of `approved` servers, that the
  * caller is admitted to (`tool#admit`), under their stored exposed names;
+ * `tool#admit` of every tool after the cursor and `gateway#admitted` are
+ * one evaluation for the caller (`evaluateForCaller`), uncached and fully
+ * consistent (ADR 0001 §3, ADR 0016), so a list of a virtual server costs
+ * one request to the authorisation API however many tools it selects, up
+ * to 499;
  * a tool whose changed definition awaits approval is withheld (ADR 0013).
  * A server whose last successful definition check is older than two
  * check intervals cannot vouch for its definitions (§4.4): its tools are
@@ -43,7 +48,8 @@ export async function listTools(
 ): Promise<{ readonly result: Readonly<Record<string, unknown>> } | { readonly error: JsonRpcErrorObject }> {
   const cursor = context.message.params["cursor"];
   const after = cursor === undefined ? undefined : toolsCursorPosition(cursor);
-  if (after === null) return INVALID_CURSOR;
+  if (after === null)
+    return { error: (await admitCaller(context, context.message.method)) ?? INVALID_CURSOR };
   const intervalMs = context.config.definitionChecks.interval;
   const rows = await withTenantTransaction(context, (transaction) =>
     findListedTools(transaction, { virtualServerId: context.virtualServer.id, staleAfterMs: 2 * intervalMs }),
@@ -57,10 +63,13 @@ export async function listTools(
   const remaining = rows
     .filter((row) => after === undefined || row.exposedName > after)
     .toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1));
-  const admitted = await admittedToolsOf(
+  const evaluated = remaining.filter((row) => row.servingForMs > 0).map((row) => row.toolId);
+  const evaluation = await evaluateForCaller(
     context,
-    remaining.filter((row) => row.servingForMs > 0).map((row) => row.toolId),
+    evaluated.map((toolId) => ({ resource: `${schemaTypes.tool}:${toolId}`, permission: "admit" })),
   );
+  if (!evaluation.admitted) return { error: await admissionRefusalOf(context, context.message.method) };
+  const admitted = new Set(evaluated.filter((_, index) => evaluation.results[index] === true));
   const page: ListedToolRow[] = [];
   let bytes = 0;
   let more = false;
