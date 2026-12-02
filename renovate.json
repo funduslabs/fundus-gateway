@@ -12,5 +12,20 @@
   "lockFileMaintenance": {
     "enabled": true,
     "automerge": true
-  }
+  },
+  "packageRules": [
+    {
+      "description": "The console's shared singletons follow the oldest platform the manifest admits (ADR G-0016 \u00a75): update them by hand with requiredPlatformVersion.",
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@tanstack/react-router",
+        "@tanstack/react-query",
+        "@funduslabs/ui",
+        "@funduslabs/module-sdk"
+      ],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "automerge": false
+    }
+  ]
 }

@@ -5,6 +5,10 @@ packages:
 # One version per dependency across this repository, aligned with fundusstack.
 # Packages reference these with "catalog:". Add an entry together with its first user.
 # @funduslabs/* are the published fundusstack packages (ADR G-0005, G-0015).
+# The singletons the platform host shares with the console (react, react-dom,
+# TanStack Router and Query, @funduslabs/ui, @funduslabs/module-sdk) stay at
+# the versions of the oldest platform the manifest's requiredPlatformVersion
+# admits: the remote requires ^ the version it is built with (ADR G-0016 §5).
 catalog:
   "@changesets/cli": ^3.0.3
   "@commitlint/cli": ^21.2.4
@@ -16,7 +20,7 @@ catalog:
   "@funduslabs/config": ^0.1.1
   "@funduslabs/core": ^0.1.1
   "@funduslabs/manifest": ^0.2.0
-  "@funduslabs/module-sdk": ^0.2.1
+  "@funduslabs/module-sdk": 0.2.0
   "@funduslabs/platform-sdk": ^0.2.0
   "@funduslabs/server": ^0.4.0
   "@funduslabs/testing": ^0.2.0

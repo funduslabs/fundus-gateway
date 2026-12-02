@@ -1,5 +1,5 @@
 {
   "extends": "@funduslabs/tsconfig/app.json",
-  "compilerOptions": { "types": ["@rsbuild/core/types", "vite/client"] },
+  "compilerOptions": { "types": ["@rsbuild/core/types", "vite/client", "node"] },
   "include": ["src", ".storybook", "*.config.ts", "*.setup.ts"]
 }

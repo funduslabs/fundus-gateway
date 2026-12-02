@@ -12,6 +12,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import de from "./locales/de.json";
 import en from "./locales/en.json";
+import { eventRefetchDelayMs } from "./console/useGatewayEvents.ts";
 import routes from "./routes.tsx";
 import { gatewayFetch } from "./testing/gatewayFetch.ts";
 
@@ -44,7 +45,7 @@ function openConsole(
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return test;
+  return { test, queryClient };
 }
 
 describe("./routes", () => {
@@ -68,7 +69,7 @@ describe("./routes", () => {
   });
 
   it.each(["/servers", "/access", "/audit"])("explains %s to a user without its permission", async (path) => {
-    const test = openConsole(path);
+    const { test } = openConsole(path);
 
     expect(await screen.findByText("You cannot open this area")).toBeDefined();
     expect(test.requests).toEqual([]);
@@ -80,17 +81,24 @@ describe("./routes", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Meine Verbindungen" })).toBeDefined();
   });
 
-  it("reads the gateway through the platform's fetch and refetches on gateway events", async () => {
-    const test = openConsole("");
+  it("reads the gateway through the platform's fetch and refetches once per burst of gateway events", async () => {
+    const { test, queryClient } = openConsole("");
 
     expect(await screen.findByText("The gateway is connected")).toBeDefined();
     const meUrl = `${window.location.origin}/api/mcp-gateway/v1/me`;
     expect(test.requests.map((request) => request.url)).toEqual([meUrl]);
+    const otherSession = ["fundus-mcp-gateway", "ten_other", "usr_other", "me", "get"];
+    queryClient.setQueryData(otherSession, { id: "usr_other" });
 
     act(() => void test.emit({ type: "platform.user_invited" }));
-    act(() => void test.emit({ type: "mcp_gateway.server_approved", data: { serverId: "srv_1" } }));
+    act(() => {
+      for (let call = 0; call < 20; call += 1) test.emit({ type: "mcp_gateway.tool_called" });
+    });
 
     await waitFor(() => expect(test.requests.map((request) => request.url)).toEqual([meUrl, meUrl]));
+    await new Promise((resolve) => setTimeout(resolve, eventRefetchDelayMs * 2));
+    expect(test.requests).toHaveLength(2);
+    expect(queryClient.getQueryState(otherSession)?.isInvalidated).toBe(false);
   });
 
   it("says when the gateway cannot be reached", async () => {

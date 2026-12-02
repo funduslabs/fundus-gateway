@@ -71,6 +71,17 @@ enforces every one.
    gateway's queries (`useGatewayEvents`); events are never read as data.
 5. Stories next to the page; parameters `platform` set permissions,
    language and `fetch` (`gatewayFetch()` answers like the gateway).
+6. A changeset for `@funduslabs/mcp-gateway-contracts` (at least a
+   patch): the module is served under the manifest's version, and files
+   below one version never change (ADR G-0016 §3.2).
+
+## Shared singletons
+
+The remote requires `^` the version of each shared singleton it is built
+with, so it is built with the versions the oldest platform in
+`requiredPlatformVersion` provides (`src/sharedSingletons.test.ts` lists
+them; Renovate does not automerge them). Raising one goes together with
+raising `requiredPlatformVersion` to the platform minor that provides it.
 
 ## Development
 
