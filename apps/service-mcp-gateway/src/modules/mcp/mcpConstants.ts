@@ -1,0 +1,36 @@
+import { protocolVersion } from "@funduslabs/mcp-gateway-upstream";
+
+/** The protocol versions the endpoint accepts: only MCP 2026-07-28 (ADR 0002 §2.1). */
+export const supportedProtocolVersions: readonly string[] = [protocolVersion];
+
+/** The `_meta` keys of MCP 2026-07-28 the endpoint reads and writes. */
+export const metaKeys = {
+  protocolVersion: "io.modelcontextprotocol/protocolVersion",
+  clientCapabilities: "io.modelcontextprotocol/clientCapabilities",
+  clientInfo: "io.modelcontextprotocol/clientInfo",
+  serverInfo: "io.modelcontextprotocol/serverInfo",
+} as const;
+
+/** The methods whose item `Mcp-Name` repeats, and the parameter it mirrors. */
+export const namedMethods: Readonly<Record<string, "name" | "uri">> = {
+  "tools/call": "name",
+  "prompts/get": "name",
+  "resources/read": "uri",
+};
+
+/**
+ * The notifications a client may send: MCP 2026-07-28 defines only
+ * `notifications/cancelled`, which over Streamable HTTP has no effect
+ * (closing the stream cancels); it is accepted with `202`.
+ */
+export const acceptedNotifications: readonly string[] = ["notifications/cancelled"];
+
+/**
+ * `ttlMs` of `server/discover`, capped at the interval of the definition
+ * checks, so a client never keeps capabilities longer than a change takes
+ * to be detected (ADR 0002 §4.5).
+ */
+export const discoveryTtlMs = 60_000;
+
+/** `name` of the gateway in `serverInfo`. */
+export const serverName = "fundus-mcp-gateway";

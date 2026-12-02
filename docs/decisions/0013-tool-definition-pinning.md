@@ -7,6 +7,7 @@
   [ADR 0006](./0006-data-layer-and-outbox.md),
   [ADR 0008](./0008-server-registration-and-tool-discovery.md),
   [ADR 0009](./0009-server-approval-and-status.md)
+- Amended by: [ADR 0015](./0015-mcp-endpoint.md) (the withheld-item error is `-31002`)
 - Amends: [ADR 0002](./0002-mcp-proxy-design.md) §2.6 (step 6), §4.2 and
   its consequences (a changed definition withholds that tool, not its
   server); [ADR 0001](./0001-access-model-and-spicedb-schema.md) §3 (the
@@ -139,7 +140,7 @@ happens to a call in flight when its tool changes.
 5. **A call in flight when its tool changes** (open question 2) is not
    completed: before the proxy passes a tool result to the client, it reads
    the tool's status again; a tool that is no longer `approved` gets its
-   upstream request closed and the client an error (`-32002`, the
+   upstream request closed and the client an error (`-31002`, the
    withheld-item error of ADR 0002 §9), recorded as such in the audit. The
    call may already have acted on the target system, which cannot be
    undone. But its result came from a server whose behaviour changed after

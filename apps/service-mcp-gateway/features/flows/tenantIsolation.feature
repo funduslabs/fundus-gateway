@@ -227,3 +227,16 @@ Feature: Tenants stay apart in the gateway's data
     Then the response lists 0 resources
     When "alice" calls GET "/v1/catalog/virtual-servers/{globexVirtualServer}" on "mcp-gateway"
     Then the resource of the other organization is not found
+
+  Scenario: One tenant's virtual server is not reached through the MCP endpoint by another
+    Given "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Globex desk", "slug": "globex-desk" } } }
+      """
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    When "erin" sends the MCP request "server/discover" to "/mcp/globex-desk" on "mcp-gateway"
+    Then the response status is 200
+    When "alice" sends the MCP request "server/discover" to "/mcp/globex-desk" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    And the response value "/error/data/reason" is "not_found"

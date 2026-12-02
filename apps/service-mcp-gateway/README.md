@@ -42,6 +42,24 @@ from it (`readRequestContext(event).caller`). Public operations (health,
 version, manifest) authenticate nothing. Permissions are checked in the
 services through the platform's authorisation API, never in middleware.
 
+## The MCP endpoint
+
+`POST /mcp/{virtualServer}` (`src/routes/mcp/[virtualServer].post.ts`,
+module `mcp`) speaks MCP 2026-07-28 over Streamable HTTP
+([ADR 0002](../../docs/decisions/0002-mcp-proxy-design.md),
+[ADR 0015](../../docs/decisions/0015-mcp-endpoint.md)). Its first route
+middleware, `jsonRpcErrors()`, has the `errorHandler` write every error of
+the route as a JSON-RPC error with the request's id. In order: the product
+JWT, `Origin` against the forwarded tenant origin, `Accept` with both media
+types, `MCP-Protocol-Version` and `Mcp-Method` (early rejects), the body
+(at most `mcp.requestBodyLimit`, one JSON-RPC message), the headers
+compared with it, `_meta`, the method, the virtual server by slug in the
+caller's tenant, `gateway#admitted`, then the method's handler in
+`mcpMethods`. Handlers get an `McpRequestContext`: the caller, the virtual
+server, the client (`act` and its declared info and capabilities) and the
+message. Served today: `server/discover`; a notification
+`notifications/cancelled` is accepted with `202`.
+
 ## Adding an operation
 
 Follow docs/api.md §4: the zod schemas in `src/modules/<module>/schemas/`,
@@ -127,6 +145,8 @@ products:
       protectedHosts: [] # e.g. SpiceDB; database, Valkey and the platform are always protected
       addressRefresh: 1m # protected hosts are resolved again this often
       nat64Prefixes: [] # network-specific NAT64 /96 prefixes, checked as the IPv4 they carry
+    mcp: # the MCP endpoint /mcp/{virtualServer} (ADR 0002, ADR 0015)
+      requestBodyLimit: 1048576 # bytes of one request body; 413 above it
     templates: # catalog templates (ADR 0010)
       files: [] # JSON files with one template each, next to the shipped ones: the installation's own MCP servers
 ```

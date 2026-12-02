@@ -1,0 +1,73 @@
+import { resolveVirtualServer } from "../../virtual_servers/index.ts";
+import { notFoundError } from "../../../shared/access/notFoundError.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import type { McpHeaders } from "../interfaces/McpHeaders.ts";
+import type { McpMessage } from "../interfaces/McpMessage.ts";
+import type { McpReply } from "../interfaces/McpReply.ts";
+import { acceptedNotifications, metaKeys, serverName } from "../mcpConstants.ts";
+import { methodNotFound } from "../methodNotFound.ts";
+import { admitCaller } from "./admitCaller.ts";
+import { checkMcpHeaders } from "./checkMcpHeaders.ts";
+import { mcpMethods } from "./mcpMethods.ts";
+import { readRequestMeta } from "./readRequestMeta.ts";
+
+/**
+ * Answers one MCP message to a virtual server, after the product JWT and
+ * the protocol headers were read, in the order of ADR 0002 §2.6: headers
+ * compared with the body, `_meta` read, the method looked up (`404`
+ * `-32601`), the virtual server resolved in the caller's tenant (`404`,
+ * the same for one of another tenant), `gateway#admitted` checked, then
+ * the method's handler. A notification is accepted (`202`) once the
+ * virtual server is known. The principal and the client (`act`) come from
+ * the JWT only.
+ */
+export async function answerMcpMessage(
+  context: RequestContext,
+  input: { readonly slug: string; readonly headers: McpHeaders; readonly message: McpMessage },
+): Promise<McpReply> {
+  const { headers, message } = input;
+  checkMcpHeaders(headers, message);
+  if (message.id === undefined) {
+    if (!acceptedNotifications.includes(message.method)) throw methodNotFound();
+    if ((await resolveVirtualServer(context, input.slug)) === undefined)
+      throw notFoundError("The virtual server");
+    return { kind: "accepted" };
+  }
+  const meta = readRequestMeta(headers, message);
+  const handler = Object.hasOwn(mcpMethods, message.method) ? mcpMethods[message.method] : undefined;
+  if (handler === undefined) throw methodNotFound();
+  const virtualServer = await resolveVirtualServer(context, input.slug);
+  if (virtualServer === undefined) throw notFoundError("The virtual server");
+  const { id } = message;
+  const refusal = await admitCaller(context);
+  if (refusal !== undefined) return { kind: "response", response: { jsonrpc: "2.0", id, error: refusal } };
+  const clientInfo = meta[metaKeys.clientInfo];
+  const answer = await handler({
+    ...context,
+    virtualServer,
+    message: { id, method: message.method, params: message.params },
+    client: {
+      ...(context.caller.actingClientId === undefined
+        ? {}
+        : { applicationId: context.caller.actingClientId }),
+      ...(clientInfo === undefined ? {} : { info: clientInfo }),
+      capabilities: meta[metaKeys.clientCapabilities],
+    },
+    protocolVersion: headers.protocolVersion,
+  });
+  if ("error" in answer) return { kind: "response", response: { jsonrpc: "2.0", id, error: answer.error } };
+  const serverInfo = {
+    name: serverName,
+    title: virtualServer.attributes.name,
+    version: context.build.version,
+  };
+  const resultMeta = (answer.result["_meta"] ?? {}) as Readonly<Record<string, unknown>>;
+  return {
+    kind: "response",
+    response: {
+      jsonrpc: "2.0",
+      id,
+      result: { ...answer.result, _meta: { ...resultMeta, [metaKeys.serverInfo]: serverInfo } },
+    },
+  };
+}

@@ -14,6 +14,7 @@ export type { McpGatewayEventType } from "./interfaces/McpGatewayEventType.ts";
 export type { ServerDetailTabsProps } from "./interfaces/ServerDetailTabsProps.ts";
 export { manifest } from "./manifest.ts";
 export { manifestPath } from "./manifestPath.ts";
+export { mcpErrorCodes } from "./mcpErrorCodes.ts";
 export { objectPermissions } from "./objectPermissions.ts";
 export { permissions } from "./permissions.ts";
 export { schemaFragment } from "./schemaFragment.ts";

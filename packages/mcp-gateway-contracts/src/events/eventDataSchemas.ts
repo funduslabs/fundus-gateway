@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { idPrefixes } from "../idPrefixes.ts";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { objectPermissions } from "../objectPermissions.ts";
 import { idSchema } from "./idSchema.ts";
 
@@ -282,15 +283,15 @@ const REFUSAL_REASONS = [
   "input_refused",
 ] as const;
 
-/** The JSON-RPC code a refusal answers with (ADR 0003 §1, ADR 0002 §9). */
+/** The JSON-RPC code a refusal answers with (ADR 0003 §1, ADR 0002 §9, ADR 0015). */
 const REFUSAL_CODES: Record<(typeof REFUSAL_REASONS)[number], number> = {
-  permission_missing: -32001,
-  awaiting_approval: -32002,
-  stopped: -32003,
-  connection_missing: -32004,
-  server_unchecked: -32005,
-  invalid_request: -32602,
-  input_refused: -32007,
+  permission_missing: mcpErrorCodes.permissionMissing,
+  awaiting_approval: mcpErrorCodes.awaitingApproval,
+  stopped: mcpErrorCodes.stopped,
+  connection_missing: mcpErrorCodes.connectionMissing,
+  server_unchecked: mcpErrorCodes.upstreamUnavailable,
+  invalid_request: mcpErrorCodes.invalidParams,
+  input_refused: mcpErrorCodes.inputRefused,
 };
 
 /** The exposed name of a tool or prompt (`jira__create_issue`). */

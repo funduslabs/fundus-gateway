@@ -11,6 +11,7 @@ import {
   idPrefixes,
   manifest,
   manifestPath,
+  mcpErrorCodes,
   objectPermissions,
   permissions,
   schemaFragment,
@@ -101,6 +102,39 @@ describe("events", () => {
   it("derive the prefix from the slug", () => {
     expect(eventPrefix).toBe(slug.replaceAll("-", "_"));
     expect(eventSource).toBe(`fundus-${slug}`);
+  });
+});
+
+describe("mcpErrorCodes", () => {
+  const gatewayCodes = [
+    mcpErrorCodes.permissionMissing,
+    mcpErrorCodes.awaitingApproval,
+    mcpErrorCodes.stopped,
+    mcpErrorCodes.connectionMissing,
+    mcpErrorCodes.upstreamUnavailable,
+    mcpErrorCodes.responseTooLarge,
+    mcpErrorCodes.inputRefused,
+  ];
+
+  it("uses the codes MCP 2026-07-28 defines with their meaning", () => {
+    expect([
+      mcpErrorCodes.headerMismatch,
+      mcpErrorCodes.missingRequiredClientCapability,
+      mcpErrorCodes.unsupportedProtocolVersion,
+    ]).toEqual([-32020, -32021, -32022]);
+  });
+
+  it("allocates the gateway's own codes outside the JSON-RPC reserved range", () => {
+    for (const code of gatewayCodes) expect(code < -32768 || code > -32000).toBe(true);
+  });
+
+  it("never emits a code MCP reserves from earlier versions", () => {
+    expect(Object.values(mcpErrorCodes)).not.toContain(-32002);
+    expect(Object.values(mcpErrorCodes)).not.toContain(-32042);
+  });
+
+  it("gives every situation its own code", () => {
+    expect(new Set(Object.values(mcpErrorCodes)).size).toBe(Object.values(mcpErrorCodes).length);
   });
 });
 

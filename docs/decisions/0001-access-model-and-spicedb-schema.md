@@ -7,7 +7,8 @@
   [G-0014](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0014-event-type-names.md)
 - Amended by: [ADR 0002](./0002-mcp-proxy-design.md) (§3: a refused `tools/call` names what is missing; `subscriptions/listen` for clients is deferred),
   [ADR 0009](./0009-server-approval-and-status.md) (§4: a changed definition no longer blocks the whole server; changes are approved per tool and prompt, FUN-72),
-  [ADR 0013](./0013-tool-definition-pinning.md) (§3: the proxy reads the pin of each tool, not a server-wide re-approval state)
+  [ADR 0013](./0013-tool-definition-pinning.md) (§3: the proxy reads the pin of each tool, not a server-wide re-approval state),
+  [ADR 0015](./0015-mcp-endpoint.md) (§3, §5: `ping` is no method of MCP 2026-07-28)
 
 ## Context
 
@@ -199,7 +200,7 @@ from tenant-filtered PostgreSQL records. Only then are they evaluated
 
 | MCP request                                                     | Checked permission                                                                                                                            |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| every request, including `server/discover` and `ping`           | `gateway#admitted` (has `mcp_gateway.use`, not stopped)                                                                                       |
+| every request, including `server/discover`                      | `gateway#admitted` (has `mcp_gateway.use`, not stopped)                                                                                       |
 | `tools/call`                                                    | `tool#admit` enforced; `tool#call` evaluated in the same batch for the audit record                                                           |
 | `tools/list`                                                    | the virtual server's tools for which `tool#admit` holds                                                                                       |
 | `prompts/get`, `prompts/list`                                   | `prompt#get`                                                                                                                                  |
@@ -323,7 +324,7 @@ request:
 | a person (user or account) | `gateway:<tenant id>#blocked@user:<id>` or `@service_account:<id>` |
 
 A stopped person can make no request through the gateway, not even
-`server/discover` or `ping`. This holds whatever they were granted, and in
+`server/discover`. This holds whatever they were granted, and in
 observe mode too. Example:
 `gateway:ten_a#blocked@service_account:sac_report_bot` stops that agent.
 `tool#call` and `tool#admit` both deny it on every tool, observed or not.

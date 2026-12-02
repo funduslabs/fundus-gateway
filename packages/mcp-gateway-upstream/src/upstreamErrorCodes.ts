@@ -1,7 +1,7 @@
 /**
  * Codes of the `FundusError`s the upstream client fails with. The MCP
- * endpoint maps them to JSON-RPC codes (ADR 0002 §9): `-32005` for an
- * upstream that did not answer, `-32006` for a response that was too large.
+ * endpoint maps them to JSON-RPC codes (ADR 0002 §9, ADR 0015): `-31005` for an
+ * upstream that did not answer, `-31006` for a response that was too large.
  */
 export const upstreamErrorCodes = {
   /** The URL is not `https` (or `http` without the operator's consent), or holds user info or a fragment. */

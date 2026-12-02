@@ -64,6 +64,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/mcp/{virtualServer}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send an MCP message to a virtual server
+     * @description The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API (G-0012 §1.6, ADR 0002). The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp_gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request (ADR 0001 §3). Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover` is served; every other method answers `404` `-32601` until it is built. A virtual server of another tenant is `404` like an unknown one.
+     */
+    post: operations["callMcp"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/approvals": {
     parameters: {
       query?: never;
@@ -722,6 +742,19 @@ export interface components {
     };
     /** @description Prefixed, globally unique id (createId). */
     Id: string;
+    JsonRpcError: {
+      /** @description A code of `mcpErrorCodes` (`@funduslabs/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`, ADR 0002 §9 as amended by ADR 0014). */
+      code: number;
+      /** @description What happened and what the person can do next. */
+      message: string;
+      data?: {
+        /** @example header_mismatch */
+        reason: string;
+        url?: string;
+      };
+    };
+    /** @description The id of a JSON-RPC request; never null. */
+    JsonRpcId: string | number;
     ListLinks: {
       self?: string;
       prev?: string | null;
@@ -732,6 +765,39 @@ export interface components {
       en: string;
       de: string;
     };
+    /** @description A refused request as a JSON-RPC error response; `id` is the request's once its body was read, `null` before. */
+    McpErrorResponse: {
+      /** @constant */
+      jsonrpc: "2.0";
+      id: components["schemas"]["JsonRpcId"] | null;
+      error: components["schemas"]["JsonRpcError"];
+    };
+    /** @description One JSON-RPC request (with `id`) or notification (without), never a batch or a response. A request's `params._meta` holds `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities`. */
+    McpMessage: {
+      /** @constant */
+      jsonrpc: "2.0";
+      id?: components["schemas"]["JsonRpcId"];
+      /** @example server/discover */
+      method: string;
+      params?: Record<string, unknown>;
+    };
+    /** @description The JSON-RPC response to the request: a result with `resultType` and the gateway as `_meta["io.modelcontextprotocol/serverInfo"]`, or an error about the item or the call. */
+    McpResponse:
+      | {
+          /** @constant */
+          jsonrpc: "2.0";
+          id: components["schemas"]["JsonRpcId"];
+          result: {
+            /** @enum {string} */
+            resultType: "complete" | "input_required";
+          };
+        }
+      | {
+          /** @constant */
+          jsonrpc: "2.0";
+          id: components["schemas"]["JsonRpcId"];
+          error: components["schemas"]["JsonRpcError"];
+        };
     /** @description Who receives the grant (ADR 0001 §5): a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else. */
     PermissionSubject: {
       /** @enum {string} */
@@ -1436,6 +1502,106 @@ export interface operations {
               }[];
             };
           };
+        };
+      };
+    };
+  };
+  callMcp: {
+    parameters: {
+      query?: never;
+      header: {
+        "MCP-Protocol-Version": "2026-07-28";
+        /** @description Repeats `method`; required on requests. */
+        "Mcp-Method"?: string;
+        /** @description Repeats `params.name` or `params.uri` of `tools/call`, `prompts/get` and `resources/read`; `=?base64?…?=` for values that are not plain ASCII. */
+        "Mcp-Name"?: string;
+        /** @description Lists `application/json` and `text/event-stream`. */
+        Accept: string;
+        /** @description When sent, the tenant origin. */
+        Origin?: string;
+      };
+      path: {
+        /** @description The slug of the virtual server. */
+        virtualServer: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["McpMessage"];
+      };
+    };
+    responses: {
+      /** @description The JSON-RPC response to a request, its result or a JSON-RPC error about the item or the call; as JSON, or as an event stream when the client weights `text/event-stream` higher. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["McpResponse"];
+          "text/event-stream": string;
+        };
+      };
+      /** @description A notification, accepted; no body. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not JSON (`-32700`), not one JSON-RPC request or notification (`-32600`), a protocol header missing or not matching the body (`-32020`), an unsupported protocol version (`-32022`, `data.supported`), or a request without the `_meta` MCP requires (`-32602`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["McpErrorResponse"];
+        };
+      };
+      /** @description No valid product JWT (`data.reason`: `unauthenticated`). Callers at the tenant origin get the platform's 401 with the OAuth challenge before the request reaches the gateway. */
+      401: {
+        headers: {
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["McpErrorResponse"];
+        };
+      };
+      /** @description An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["McpErrorResponse"];
+        };
+      };
+      /** @description An unknown virtual server, or one of another tenant (`-32600`, `data.reason`: `not_found`); a method the gateway does not serve (`-32601`). */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["McpErrorResponse"];
+        };
+      };
+      /** @description `Accept` does not list both `application/json` and `text/event-stream`, as MCP requires (`-32600`, `data.reason`: `not_acceptable`). */
+      406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["McpErrorResponse"];
+        };
+      };
+      /** @description A request body above `mcp.requestBodyLimit` (`-32600`, `data.reason`: `request_too_large`). */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["McpErrorResponse"];
         };
       };
     };

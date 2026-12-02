@@ -1,0 +1,155 @@
+import { readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { z } from "zod";
+import { authenticatedOperation, operationResponses } from "../../http/middlewares/index.ts";
+import { jsonRpcErrors, rememberJsonRpcId } from "../../http/middlewares/jsonRpcErrors.ts";
+import { readLimitedBody } from "../../http/readLimitedBody.ts";
+import { readRequestContext } from "../../http/readRequestContext.ts";
+import { writeMcpReply } from "../../http/writeMcpReply.ts";
+import {
+  answerMcpMessage,
+  checkTenantOrigin,
+  mcpResponseSchema,
+  negotiateMcpResponse,
+  parseMcpMessage,
+  readMcpHeaders,
+} from "../../modules/mcp/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "callMcp",
+    tags: ["mcp"],
+    summary: "Send an MCP message to a virtual server",
+    description:
+      "The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API (G-0012 §1.6, ADR 0002). The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp_gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request (ADR 0001 §3). Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover` is served; every other method answers `404` `-32601` until it is built. A virtual server of another tenant is `404` like an unknown one.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      {
+        name: "virtualServer",
+        in: "path",
+        required: true,
+        description: "The slug of the virtual server.",
+        schema: { type: "string", pattern: "^[a-z][a-z0-9-]{0,62}$" },
+      },
+      {
+        name: "MCP-Protocol-Version",
+        in: "header",
+        required: true,
+        schema: { type: "string", const: "2026-07-28" },
+      },
+      {
+        name: "Mcp-Method",
+        in: "header",
+        description: "Repeats `method`; required on requests.",
+        schema: { type: "string" },
+      },
+      {
+        name: "Mcp-Name",
+        in: "header",
+        description:
+          "Repeats `params.name` or `params.uri` of `tools/call`, `prompts/get` and `resources/read`; `=?base64?…?=` for values that are not plain ASCII.",
+        schema: { type: "string" },
+      },
+      {
+        name: "Accept",
+        in: "header",
+        required: true,
+        description: "Lists `application/json` and `text/event-stream`.",
+        schema: { type: "string", examples: ["application/json, text/event-stream"] },
+      },
+      {
+        name: "Origin",
+        in: "header",
+        description: "When sent, the tenant origin.",
+        schema: { type: "string" },
+      },
+    ],
+    requestBody: {
+      required: true,
+      content: { "application/json": { schema: { $ref: "#/components/schemas/McpMessage" } } },
+    },
+    responses: {
+      "200": {
+        description:
+          "The JSON-RPC response to a request, its result or a JSON-RPC error about the item or the call; as JSON, or as an event stream when the client weights `text/event-stream` higher.",
+        content: {
+          "application/json": { schema: { $ref: "#/components/schemas/McpResponse" } },
+          "text/event-stream": {
+            schema: { type: "string", description: "Server-sent events whose `data` are JSON-RPC messages." },
+          },
+        },
+      },
+      "202": { description: "A notification, accepted; no body." },
+      "400": {
+        description:
+          "Not JSON (`-32700`), not one JSON-RPC request or notification (`-32600`), a protocol header missing or not matching the body (`-32020`), an unsupported protocol version (`-32022`, `data.supported`), or a request without the `_meta` MCP requires (`-32602`).",
+        content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
+      },
+      "401": {
+        description:
+          "No valid product JWT (`data.reason`: `unauthenticated`). Callers at the tenant origin get the platform's 401 with the OAuth challenge before the request reaches the gateway.",
+        headers: { "WWW-Authenticate": { schema: { type: "string", examples: ["Bearer"] } } },
+        content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
+      },
+      "403": {
+        description:
+          "An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`).",
+        content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
+      },
+      "404": {
+        description:
+          "An unknown virtual server, or one of another tenant (`-32600`, `data.reason`: `not_found`); a method the gateway does not serve (`-32601`).",
+        content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
+      },
+      "406": {
+        description:
+          "`Accept` does not list both `application/json` and `text/event-stream`, as MCP requires (`-32600`, `data.reason`: `not_acceptable`).",
+        content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
+      },
+      "413": {
+        description:
+          "A request body above `mcp.requestBodyLimit` (`-32600`, `data.reason`: `request_too_large`).",
+        content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
+      },
+    },
+    security: [{ bearerToken: [] }, { oauth: [] }],
+    "x-fundus-permission": "mcp_gateway.use; per item ADR 0001 §3",
+    "x-fundus-events": [],
+  },
+});
+
+/** Path parameter of the endpoint; an unknown or malformed slug is a `404` of the virtual server. */
+const pathSchema = z.object({ virtualServer: z.string() });
+
+/** `POST /mcp/{virtualServer}`: Send an MCP message to a virtual server. */
+export default defineHandler({
+  middleware: [
+    jsonRpcErrors(),
+    ...authenticatedOperation("callMcp"),
+    operationResponses({
+      "200": { contentType: "application/json", schema: mcpResponseSchema },
+      "202": {},
+    }),
+  ],
+  handler: async (event) => {
+    const context = readRequestContext(event);
+    const { headers } = event.req;
+    checkTenantOrigin(headers);
+    const format = negotiateMcpResponse(headers.get("accept"));
+    const mcpHeaders = readMcpHeaders(headers);
+    const body = await readLimitedBody(event.req, {
+      contentType: "application/json",
+      limit: context.config.mcp.requestBodyLimit,
+    });
+    const message = parseMcpMessage(body);
+    rememberJsonRpcId(event, message.id);
+    const { virtualServer } = await readValidatedPath(event, pathSchema);
+    const reply = await answerMcpMessage(context, { slug: virtualServer, headers: mcpHeaders, message });
+    return writeMcpReply(reply, format);
+  },
+});
