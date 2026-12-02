@@ -1,0 +1,50 @@
+{
+  "console": {
+    "loading": "Loading the page",
+    "forbiddenTitle": "You cannot open this area",
+    "forbiddenDescription": "Your role does not include the permission this area needs. Ask an administrator of your organization to grant it."
+  },
+  "pages": {
+    "overview": {
+      "title": "Overview",
+      "description": "What happens between AI agents and your internal systems.",
+      "statusChecking": "Checking the connection to the gateway",
+      "statusConnectedTitle": "The gateway is connected",
+      "statusConnectedDescription": "The gateway answers for your session.",
+      "statusUnavailableTitle": "The gateway cannot be reached",
+      "statusUnavailableDescription": "Reload the page in a moment. If this persists, ask your administrator to check the gateway service.",
+      "emptyTitle": "Answers to your questions will appear here",
+      "emptyDescription": "What was blocked, which clients access which systems and what is waiting for you."
+    },
+    "catalog": {
+      "title": "Catalog",
+      "description": "Find the MCP tools you may use and connect your client.",
+      "emptyTitle": "No tools in the catalog yet",
+      "emptyDescription": "Approved virtual servers and their tools will be listed here."
+    },
+    "connections": {
+      "title": "My connections",
+      "description": "The accounts the gateway holds for you in target systems.",
+      "emptyTitle": "No connections yet",
+      "emptyDescription": "When you connect your account to a target system, it appears here and you can revoke it."
+    },
+    "servers": {
+      "title": "Servers",
+      "description": "Register MCP servers, approve them and review changed tool definitions.",
+      "emptyTitle": "No servers registered yet",
+      "emptyDescription": "Registered servers and pending approvals will be listed here."
+    },
+    "access": {
+      "title": "Access",
+      "description": "Decide who may call which tool, observe before enforcing and stop access immediately.",
+      "emptyTitle": "No permissions granted yet",
+      "emptyDescription": "Tool permissions, observe mode and active kill switches will be shown here."
+    },
+    "audit": {
+      "title": "Audit",
+      "description": "Every call through the gateway, pseudonymised by default.",
+      "emptyTitle": "No calls recorded yet",
+      "emptyDescription": "Calls and denials will be listed here, with export and four-eyes re-identification."
+    }
+  }
+}

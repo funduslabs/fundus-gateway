@@ -1,0 +1,50 @@
+{
+  "console": {
+    "loading": "Die Seite wird geladen",
+    "forbiddenTitle": "Sie können diesen Bereich nicht öffnen",
+    "forbiddenDescription": "Ihre Rolle enthält die Berechtigung nicht, die dieser Bereich braucht. Bitten Sie die Administration Ihrer Organisation, sie zu vergeben."
+  },
+  "pages": {
+    "overview": {
+      "title": "Übersicht",
+      "description": "Was zwischen KI-Agenten und Ihren internen Systemen geschieht.",
+      "statusChecking": "Die Verbindung zum Gateway wird geprüft",
+      "statusConnectedTitle": "Das Gateway ist verbunden",
+      "statusConnectedDescription": "Das Gateway antwortet für Ihre Sitzung.",
+      "statusUnavailableTitle": "Das Gateway ist nicht erreichbar",
+      "statusUnavailableDescription": "Laden Sie die Seite gleich neu. Wenn das Problem bleibt, bitten Sie Ihre Administration, den Gateway-Dienst zu prüfen.",
+      "emptyTitle": "Hier erscheinen Antworten auf Ihre Fragen",
+      "emptyDescription": "Was blockiert wurde, welche Clients auf welche Systeme zugreifen und was auf Sie wartet."
+    },
+    "catalog": {
+      "title": "Katalog",
+      "description": "Finden Sie die MCP-Tools, die Sie nutzen dürfen, und verbinden Sie Ihren Client.",
+      "emptyTitle": "Noch keine Tools im Katalog",
+      "emptyDescription": "Freigegebene virtuelle Server und ihre Tools werden hier aufgeführt."
+    },
+    "connections": {
+      "title": "Meine Verbindungen",
+      "description": "Die Konten, die das Gateway für Sie in Zielsystemen hält.",
+      "emptyTitle": "Noch keine Verbindungen",
+      "emptyDescription": "Wenn Sie Ihr Konto mit einem Zielsystem verbinden, erscheint es hier und Sie können es widerrufen."
+    },
+    "servers": {
+      "title": "Server",
+      "description": "MCP-Server registrieren, freigeben und geänderte Tool-Definitionen prüfen.",
+      "emptyTitle": "Noch keine Server registriert",
+      "emptyDescription": "Registrierte Server und offene Freigaben werden hier aufgeführt."
+    },
+    "access": {
+      "title": "Zugriff",
+      "description": "Festlegen, wer welches Tool aufrufen darf, vor dem Durchsetzen beobachten und Zugriffe sofort stoppen.",
+      "emptyTitle": "Noch keine Berechtigungen vergeben",
+      "emptyDescription": "Tool-Berechtigungen, Beobachtungsmodus und aktive Notabschaltungen werden hier angezeigt."
+    },
+    "audit": {
+      "title": "Audit",
+      "description": "Jeder Aufruf über das Gateway, standardmäßig pseudonymisiert.",
+      "emptyTitle": "Noch keine Aufrufe aufgezeichnet",
+      "emptyDescription": "Aufrufe und Ablehnungen werden hier aufgeführt, mit Export und Re-Identifizierung nach dem Vier-Augen-Prinzip."
+    }
+  }
+}

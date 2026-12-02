@@ -18,6 +18,14 @@ Every request reaches the service through the platform proxy, which strips
 `/fundus-manifest.json` at the service address directly; Nitro serves the
 OpenAPI document at `/_openapi.json`.
 
+The console module (`apps/module-mcp-gateway`) is part of the build: Nitro
+copies its `dist/` into `.output/public/` and serves it below
+`/module/<version>/`, `<version>` being the manifest's (ADR G-0016 §3.2),
+with `ETag` and `Last-Modified`. The platform fetches these files without
+credentials and serves them to browsers; they are not operations of the
+API. `pnpm build` fails when the module has not been built, or was built
+for another version (Turborepo builds it first).
+
 | Order | Where                       | What                                                                                                   |
 | ----- | --------------------------- | ------------------------------------------------------------------------------------------------------ |
 | 1     | `src/middleware/01.*`       | Request id and trace context (`X-Request-Id`, `traceresponse`, the request's span)                     |

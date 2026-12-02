@@ -37,8 +37,28 @@ describe("manifest", () => {
     expect(manifest).toMatchObject({ id: "mcp-gateway", version: packageJson.version });
   });
 
-  it("names the platform versions it works with", () => {
-    expect(manifest.requiredPlatformVersion).toBe("^0.0");
+  it("names the platform versions it works with: the minor its console is built against", () => {
+    expect(manifest.requiredPlatformVersion).toBe("^0.2");
+  });
+
+  it("lists the console's areas in the navigation, in English and German", () => {
+    expect(
+      manifest.navigation.map((entry) => [
+        entry.id,
+        entry.path,
+        "permission" in entry ? entry.permission : undefined,
+      ]),
+    ).toEqual([
+      ["overview", "/", undefined],
+      ["catalog", "/catalog", undefined],
+      ["connections", "/connections", undefined],
+      ["servers", "/servers", "manage_servers"],
+      ["access", "/access", "manage_servers"],
+      ["audit", "/audit", "read_audit"],
+    ]);
+    for (const entry of manifest.navigation) {
+      expect(Object.keys(entry.label)).toEqual(["en", "de"]);
+    }
   });
 
   it("declares the tenant-wide permissions of ADR 0001 in English and German", () => {

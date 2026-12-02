@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@cucumber/cucumber": "catalog:",
+    "@funduslabs/module-mcp-gateway": "workspace:*",
     "@funduslabs/testing": "catalog:",
     "@funduslabs/tsconfig": "catalog:",
     "@types/node": "catalog:",
