@@ -1,0 +1,86 @@
+# A production-like install: external PostgreSQL, SpiceDB and Valkey, the
+# operator's Secrets, `multi` mode behind an Ingress with TLS, three
+# replicas spread over nodes, Prometheus allowed to scrape, and a secret
+# file from a CSI driver. CI lints it and validates its manifests against
+# the kind cluster's API server (`kubectl apply --dry-run=server`); it is
+# not installed.
+replicaCount: 3
+podAntiAffinity: hard
+imagePullSecrets:
+  - name: ghcr
+secrets:
+  existingSecret: fundus-mcp-gateway
+networkPolicy:
+  metricsFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+extraEnv:
+  - name: MCP_GATEWAY_OTLP_AUTHORIZATION
+    valueFrom:
+      secretKeyRef:
+        name: fundus-otlp
+        key: authorization
+extraVolumes:
+  - name: vault
+    csi:
+      driver: secrets-store.csi.k8s.io
+      readOnly: true
+      volumeAttributes:
+        secretProviderClass: fundus-mcp-gateway
+extraVolumeMounts:
+  - name: vault
+    mountPath: /etc/fundus-secrets
+    readOnly: true
+fundus-platform:
+  replicaCount: 3
+  imagePullSecrets:
+    - name: ghcr
+  secrets:
+    existingSecret: fundus-platform
+  ingress:
+    enabled: true
+    className: nginx
+    tls:
+      enabled: true
+      secretName: fundus-tls
+  config:
+    platform:
+      tenancy:
+        mode: multi
+      baseDomain: fundus.example.com
+      operators:
+        - operator@example.com
+      spiceDb:
+        url: http://spicedb.authz.svc:8443
+      mail:
+        from: Fundus <no-reply@example.com>
+        smtp:
+          host: smtp.example.com
+    sections:
+      products:
+        mcp-gateway:
+          platform:
+            tenancy: multi
+            baseUrl: https://fundus.example.com
+          database:
+            # From Vault, through the CSI driver's volume.
+            ownerUrl: ${file:/etc/fundus-secrets/database-owner-url}
+            poolSize: 20
+          durations:
+            idempotencyRetention: 12h
+          telemetry:
+            otlp:
+              endpoint: https://otel.example.com
+              headers:
+                authorization: ${env:MCP_GATEWAY_OTLP_AUTHORIZATION}
+          upstream:
+            timeout: 30s
+            protectedHosts:
+              - kubernetes.default.svc
+              - spicedb.authz.svc
+              - fundus-fundus-platform
+              - fundus-fundus-platform-metrics
+              - fundus-fundus-mcp-gateway
+              - fundus-fundus-mcp-gateway-replicas
+              - fundus-fundus-mcp-gateway-metrics

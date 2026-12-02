@@ -27,7 +27,7 @@ Layout and naming follow ADR G-0008, ADR G-0011 and `fundusstack/docs/convention
 | `apps/module-mcp-gateway`     | Frontend: Module Federation remote loaded by the platform                         |
 | `apps/service-mcp-gateway`    | Backend: API and MCP proxy; built into the one image with the module (ADR G-0011) |
 | `packages/mcp-gateway-<part>` | `contracts` and `sdk` (published), `domain` (internal)                            |
-| `deploy/`                     | Open-source bundle: platform images plus the gateway image                        |
+| `deploy/`                     | Open-source bundle: platform images plus the gateway image; `charts/`: Helm chart |
 | `docs/decisions/`             | Product ADRs                                                                      |
 | `docs/api.md`                 | Gateway API: resource model, tags, permissions per resource (ADR G-0013)          |
 

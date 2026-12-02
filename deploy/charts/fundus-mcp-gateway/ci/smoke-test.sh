@@ -1,0 +1,182 @@
+#!/bin/sh
+# Checks an evaluation install of the chart with fundus-platform (CI runs it
+# on kind after ci/split-horizon-dns.sh and `helm install -f
+# ci/evaluation-values.yaml`): every platform and gateway replica is ready;
+# every gateway replica is ready, serves its manifest and console module,
+# reaches the platform's JWKS under the base URL's name and serves /metrics;
+# only the platform reaches the gateway (NetworkPolicy, where enforced); and
+# the platform has registered the gateway. Then the tenant is set up, and
+# the gateway's MCP endpoint must answer 401 with its sign-in challenge
+# through the platform; `helm test` checks the same.
+#
+# The tenant: when FIRST_RUN_SCRIPT names an executable, it runs with the
+# port-forwards open: the scripted first run up to a protected tool call
+# (FUN-107), the same as on the compose bundle. It gets FUNDUS_BASE_URL (the
+# tenant, http://fundus.localhost:3000), FUNDUS_CONNECT_TO (curl's
+# `--connect-to` for that host and port), MAILPIT_URL and OPERATOR_EMAIL, and
+# exits non-zero on failure. Without it, the operator creates the tenant
+# itself if it does not exist yet: sign-in code from Mailpit, an
+# authenticator app enrolled with the TOTP secret (RFC 6238).
+#
+# Arguments: the release name (default `fundus`). KUBECTL_NAMESPACE sets the
+# namespace; PLATFORM_PORT (3000) and MAILPIT_PORT (8025) the local ports of
+# the port-forwards. Needs kubectl, helm, curl, jq and python3.
+set -eu
+
+release=${1:-fundus}
+namespace=${KUBECTL_NAMESPACE:-default}
+platform="$release-fundus-platform"
+gateway="$release-fundus-mcp-gateway"
+base="http://fundus.localhost:3000"
+operator="operator@example.com"
+platform_port=${PLATFORM_PORT:-3000}
+mailpit_port=${MAILPIT_PORT:-8025}
+mailpit="http://localhost:$mailpit_port"
+# The platform answers on its base host only: requests to $base go to the
+# port-forward.
+connect_to="fundus.localhost:3000:127.0.0.1:$platform_port"
+fcurl() { curl --connect-to "$connect_to" "$@"; }
+k() { kubectl --namespace "$namespace" "$@"; }
+
+# Polls a command once a second until it succeeds or the seconds run out.
+retry() {
+  seconds=$1
+  shift
+  while ! "$@" > /dev/null 2>&1; do
+    seconds=$((seconds - 1))
+    if [ "$seconds" -le 0 ]; then return 1; fi
+    sleep 1
+  done
+}
+
+# At least two replicas, and all of them ready.
+all_ready() {
+  replicas=$(k get deployment "$1" -o jsonpath='{.spec.replicas}')
+  ready=$(k get deployment "$1" -o jsonpath='{.status.readyReplicas}')
+  [ "$replicas" -ge 2 ] && [ "${ready:-0}" = "$replicas" ]
+}
+for deployment in "$platform" "$gateway"; do
+  echo "Waiting for every replica of $deployment"
+  retry 180 all_ready "$deployment" || {
+    echo "Not every replica of $deployment is ready (at least 2 expected)." >&2
+    exit 1
+  }
+done
+
+echo "Waiting for the platform to register the gateway"
+registered() {
+  [ "$(k exec "$platform-postgresql-0" -- psql -U postgres -d fundus -tAc \
+    "select status from platform.registry_product where slug = 'mcp-gateway'")" = available ]
+}
+retry 150 registered || { echo "The platform did not register the gateway as available." >&2; exit 1; }
+
+for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=fundus-mcp-gateway,app.kubernetes.io/component=gateway" -o name); do
+  run() { k exec "$pod" -c gateway -- "$@"; }
+  run wget -q -O /dev/null http://127.0.0.1:3000/health/ready || { echo "$pod is not ready." >&2; exit 1; }
+  version=$(run wget -q -O - http://127.0.0.1:3000/fundus-manifest.json | jq -er .version)
+  run wget -q -O /dev/null "http://127.0.0.1:3000/module/$version/mf-manifest.json" || {
+    echo "$pod does not serve the console module $version." >&2
+    exit 1
+  }
+  run wget -q -O /dev/null "$base/api/platform/v1/auth/oauth/jwks" || {
+    echo "$pod does not reach the platform's JWKS at $base." >&2
+    exit 1
+  }
+  run wget -q -O /dev/null http://127.0.0.1:9464/metrics || { echo "$pod serves no /metrics." >&2; exit 1; }
+  echo "$pod serves $(run wget -q -O - http://127.0.0.1:3000/version)"
+done
+
+tmp=$(mktemp -d)
+k port-forward "service/$platform" "$platform_port:3000" > "$tmp/forward.log" 2>&1 &
+forwards=$!
+k port-forward "deployment/$platform-mailpit" "$mailpit_port:8025" >> "$tmp/forward.log" 2>&1 &
+forwards="$forwards $!"
+# shellcheck disable=SC2086
+trap 'kill $forwards 2> /dev/null || true; rm -r "$tmp"' EXIT
+echo "Waiting for $base/health/ready"
+retry 60 fcurl -sf "$base/health/ready" || {
+  echo "The platform is not ready at $base." >&2
+  cat "$tmp/forward.log" >&2
+  exit 1
+}
+
+# Only the platform's pods reach the gateway: any other pod times out where
+# the network plugin enforces NetworkPolicy (kind's does).
+if k run "$release-smoke-probe" --rm -i --quiet --restart=Never --image=busybox:1.37.0 \
+  -- wget -q -T 5 -O /dev/null "http://$gateway:3000/health/live" > /dev/null 2>&1; then
+  echo "A pod that is not the platform reached the gateway." >&2
+  exit 1
+fi
+echo "Only the platform reaches the gateway."
+
+# Without a token, through the platform: 401 with the challenge that leads
+# MCP clients to the protected resource metadata (RFC 9728). The platform
+# answers 404 until the tenant exists (single mode: one tenant).
+resource="$base/api/mcp-gateway/mcp/smoke"
+mcp_status() {
+  fcurl -s -o /dev/null -D "$tmp/mcp" -w '%{http_code}' -X POST -H "content-type: application/json" \
+    -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$resource"
+}
+
+if [ -n "${FIRST_RUN_SCRIPT:-}" ]; then
+  echo "Running $FIRST_RUN_SCRIPT"
+  FUNDUS_BASE_URL=$base FUNDUS_CONNECT_TO=$connect_to MAILPIT_URL=$mailpit OPERATOR_EMAIL=$operator "$FIRST_RUN_SCRIPT"
+elif [ "$(mcp_status)" = 404 ]; then
+  echo "Creating the tenant as $operator"
+  api="$base/api/platform/v1"
+  jsonapi="content-type: application/vnd.api+json"
+  # The platform's cookies are Secure, which curl does not keep from http
+  # but on `localhost`: they are kept and sent by hand.
+  touch "$tmp/cookies"
+  operator_post() {
+    status=$(fcurl -s -o "$tmp/body" -D "$tmp/headers" -w '%{http_code}' -H "$jsonapi" \
+      -H "cookie: $(paste -sd ';' "$tmp/cookies")" "$api/$1" -d "$2")
+    sed -n 's/^[Ss]et-[Cc]ookie: *\([^;]*\).*/\1/p' "$tmp/headers" | while IFS= read -r cookie; do
+      grep -v "^${cookie%%=*}=" "$tmp/cookies" > "$tmp/kept" || true
+      { cat "$tmp/kept"; echo "$cookie"; } > "$tmp/cookies"
+    done
+    case "$status" in
+      2??) cat "$tmp/body" ;;
+      *) echo "POST $1 answered $status: $(cat "$tmp/body")" >&2 && return 1 ;;
+    esac
+  }
+  codes() {
+    curl -sf "$mailpit/api/v1/search?query=to:$operator%20subject:%22Your%20sign-in%20code%22" | jq -r .messages_count
+  }
+  retry 30 curl -sf "$mailpit/livez" || { echo "Mailpit is not reachable." >&2; exit 1; }
+  before=$(codes)
+  sign_in=$(operator_post auth/sign-ins \
+    "{\"data\":{\"type\":\"sign-ins\",\"attributes\":{\"email\":\"$operator\",\"principalType\":\"operator\"}}}" |
+    jq -er .data.id)
+  has_new_code() { [ "$(codes)" -gt "$before" ]; }
+  retry 30 has_new_code || { echo "No sign-in code arrived in Mailpit." >&2; exit 1; }
+  message=$(curl -sf "$mailpit/api/v1/search?query=to:$operator%20subject:%22Your%20sign-in%20code%22&limit=1" | jq -er '.messages[0].ID')
+  code=$(curl -sf "$mailpit/api/v1/message/$message" | jq -r .Text | grep -oE '[0-9]{6}' | head -1)
+  operator_post "auth/sign-ins/$sign_in/verify-email-code" \
+    "{\"data\":{\"type\":\"sign-in-codes\",\"attributes\":{\"code\":\"$code\"}}}" > /dev/null
+  # Operators enrol an authenticator app at their first sign-in; its codes
+  # are computed from the secret of the otpauth:// URI (RFC 6238).
+  otpauth=$(operator_post "auth/sign-ins/$sign_in/enroll-mfa" '{"data":{"type":"mfa-factors","attributes":{"name":"Smoke test"}}}' |
+    jq -er .meta.secret)
+  totp=$(python3 -c '
+import base64, hashlib, hmac, struct, sys, time, urllib.parse
+uri = urllib.parse.urlparse(sys.argv[1])
+secret = urllib.parse.parse_qs(uri.query)["secret"][0] if uri.scheme == "otpauth" else sys.argv[1]
+key = base64.b32decode(secret.upper() + "=" * (-len(secret) % 8))
+digest = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
+offset = digest[-1] & 15
+print("%06d" % ((struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF) % 1000000))
+' "$otpauth")
+  operator_post "auth/sign-ins/$sign_in/verify-mfa" "{\"data\":{\"type\":\"mfa-codes\",\"attributes\":{\"code\":\"$totp\"}}}" > /dev/null
+  operator_post tenants \
+    '{"data":{"type":"tenants","attributes":{"name":"Smoke test","slug":"smoke","ownerEmail":"owner@example.com"}}}' > /dev/null
+fi
+
+status=$(mcp_status)
+if [ "$status" != 401 ] || ! grep -qi "^www-authenticate: Bearer .*resource_metadata=\"$base/.well-known/oauth-protected-resource/api/mcp-gateway/mcp/smoke\"" "$tmp/mcp"; then
+  echo "The MCP endpoint without a token answered $status:" >&2
+  cat "$tmp/mcp" >&2
+  exit 1
+fi
+echo "The MCP endpoint answers 401 with its sign-in challenge."
+helm test "$release" --namespace "$namespace"
