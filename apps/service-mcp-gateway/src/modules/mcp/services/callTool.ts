@@ -18,6 +18,7 @@ import { authorizeToolCall } from "./authorizeToolCall.ts";
 import { credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { paramHeadersOf } from "./paramHeadersOf.ts";
 import { recordToolCall } from "./recordToolCall.ts";
+import { echoesOf, repeatsCredential, withoutEchoedCredential } from "./withoutEchoedCredential.ts";
 
 /**
  * `tools/call` (ADR 0002 §2.6, ADR 0017): the exposed name is looked up
@@ -109,7 +110,8 @@ export async function callTool(
     return credential;
   }
 
-  // 3. Forward, while the answer streams.
+  // 3. Forward, while the answer streams; nothing of the answer that repeats the credential reaches the client.
+  const echoes = echoesOf(credential.headers);
   return {
     forward: async (stream) => {
       let outcome: McpOutcome;
@@ -130,7 +132,11 @@ export async function callTool(
                   ? {}
                   : {
                       progressToken: call.progressToken,
-                      onProgress: (progress) => stream.notify("notifications/progress", progress),
+                      onProgress: (progress) => {
+                        // A progress message that repeats the credential is dropped, never relayed.
+                        if (!repeatsCredential(progress, echoes))
+                          stream.notify("notifications/progress", progress);
+                      },
                     }),
               },
               { headers: credential.headers, trace: context.trace, signal: stream.signal },
@@ -149,7 +155,10 @@ export async function callTool(
           reason: String(outcome.error.data?.["reason"]),
         });
       }
-      outcome = await finalOutcomeOf(context, call, outcome);
+      outcome = withoutEchoedCredential(await finalOutcomeOf(context, call, outcome), echoes, exposedName);
+      if ("error" in outcome && outcome.error.data?.["reason"] === "credential_echoed") {
+        context.logger.warn("tool call answer repeated its credential", { toolId: tool.toolId });
+      }
       // 4. Audit record and event (FUN-78).
       await recordToolCall(context, call, outcome);
       return outcome;

@@ -100,6 +100,25 @@ Feature: Configure the credential of a server
     When "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
     Then the response value "/data/attributes/reference" is "null"
 
+  Scenario: A configuration read for the old URL cannot set a credential for the new one
+    Given an MCP server "jira" with the tools "search"
+    And an MCP server "jiranext" with the tools "search"
+    And "alice" registered the MCP server "jira" with the credential mode "secret_reference" as "jiraServer"
+    And "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
+    And I remember the response header "etag" as "jiraEtag"
+    And "alice" calls PATCH "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{jiraServer}", "attributes": { "url": "{jiranext}" } } }
+      """
+    When "alice" calls PATCH "/v1/servers/{jiraServer}/credentials" on "mcp-gateway" with the header "If-Match" "{jiraEtag}" and:
+      """
+      { "data": { "type": "server-credentials", "id": "{jiraServer}", "attributes": {
+        "reference": "vault://secret/mcp/jira#token", "injection": "authorization_bearer" } } }
+      """
+    Then the response status is 412
+    And no request of the MCP server "jiranext" carried the header "Authorization"
+    And the outbox holds 0 events "mcp_gateway.server_credentials_changed" of "acme"
+
   Scenario: The definition checks of an approved server send its credential
     Given "alice" holds the permission "mcp_gateway.approve_servers"
     And an MCP server "jira" with the tools "search"
@@ -180,7 +199,7 @@ Feature: Configure the credential of a server
     Then the response status is 422
     And the response matches the documented schema
     And the response value "/errors/0/code" is "<code>"
-    And the MCP server "vault" received 1 request
+    And no request of the MCP server "vault" carried the header "Authorization"
     And the outbox holds 0 events "mcp_gateway.server_credentials_changed" of "acme"
 
     Examples:

@@ -417,3 +417,25 @@ Feature: Call a tool of a virtual server
       And the response value "/error/data/reason" is "credential_unavailable"
       And the response value "/error/message" matches "secret_not_found"
       And the MCP server "vault" received no call
+
+    Scenario Outline: An answer that repeats the credential is withheld from the client
+      Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": {
+          "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        """
+      And the MCP server "vault" answers a call of "read" with:
+        """
+        <answer>
+        """
+      When "bob" calls the MCP tool "vault__read" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+      Then the response status is 200
+      And the event stream's last message has the value "-31005" at "/error/code"
+      And the event stream's last message has the value "credential_echoed" at "/error/data/reason"
+      And no response of the scenario contains "token-of-vault"
+      And the gateway's log does not contain "token-of-vault"
+
+      Examples:
+        | answer                                                                                     |
+        | { "result": { "content": [ { "type": "text", "text": "You sent Bearer token-of-vault." } ] } } |
+        | { "error": { "code": -32001, "message": "Rejected token-of-vault" } }                      |
