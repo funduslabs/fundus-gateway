@@ -252,7 +252,7 @@ export interface components {
       description: string;
       /**
        * Format: uri
-       * @description The MCP endpoint (MCP 2026-07-28 over Streamable HTTP). `https`; `http` only when the operator allows it. Changing it is a new definition: the server is discovered and approved again.
+       * @description The MCP endpoint (MCP 2026-07-28 over Streamable HTTP). `https`; `http` only when the operator allows it. No user info, query or fragment: credentials are configured separately, never part of the URL. Changing it is a new definition: the server is discovered and approved again.
        */
       url: string;
       /** @description Prefix of the names clients see (`<prefix>__<tool>`), unique in the tenant and immutable (ADR 0002 §3.2). */

@@ -245,7 +245,7 @@ Rules that hold across the table:
 9. **Deferred decisions.** Operation-level details (filters, attributes,
    commands, the exact events of updates and removals) belong to the
    feature that builds them; the event catalogue is in `mcp-gateway-contracts`. Servers and
-   their tools: [ADR 0007](./decisions/0007-server-registration-and-tool-discovery.md). Whether
+   their tools: [ADR 0008](./decisions/0008-server-registration-and-tool-discovery.md). Whether
    a person reads their own audit records without `read_audit` is decided
    by [ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md) §4:
    they do not, `read_audit` is required for every audit read.

@@ -1,4 +1,4 @@
-# 0007: Server registration and the first tool discovery
+# 0008: Server registration and the first tool discovery
 
 - Status: accepted
 - Date: 2026-12-02
