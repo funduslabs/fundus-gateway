@@ -11,8 +11,9 @@ import { slug } from "./slug.ts";
  * The service serves this object at `/fundus-manifest.json`, so the
  * published contracts and the served manifest are the same. `version` is
  * this package's version, the one slot fills of other products target. It
- * declares the tenant-wide permissions of ADR 0001 §1, the SpiceDB schema
- * fragment of ADR 0001 §2 and every event type of the event catalogue.
+ * declares the console's navigation, the tenant-wide permissions of ADR 0001
+ * §1, the SpiceDB schema fragment of ADR 0001 §2 and every event type of
+ * the event catalogue.
  */
 export const manifest = defineManifest({
   manifestVersion: 1,
@@ -23,9 +24,42 @@ export const manifest = defineManifest({
     de: "Jeden Zugriff von KI-Agenten auf interne Systeme über MCP freigeben, steuern und nachweisen.",
   },
   version: packageJson.version,
-  requiredPlatformVersion: "^0.0",
+  requiredPlatformVersion: "^0.2",
   eventPrefix,
   module: { entry: "/mf-manifest.json" },
+  // The console's areas (`module-mcp-gateway`); each `permission` only hides
+  // the entry, the service enforces it.
+  navigation: [
+    { id: "overview", label: { en: "Overview", de: "Übersicht" }, path: "/", icon: "layout-dashboard" },
+    { id: "catalog", label: { en: "Catalog", de: "Katalog" }, path: "/catalog", icon: "book-open" },
+    {
+      id: "connections",
+      label: { en: "My connections", de: "Meine Verbindungen" },
+      path: "/connections",
+      icon: "plug",
+    },
+    {
+      id: "servers",
+      label: { en: "Servers", de: "Server" },
+      path: "/servers",
+      icon: "server",
+      permission: "manage_servers",
+    },
+    {
+      id: "access",
+      label: { en: "Access", de: "Zugriff" },
+      path: "/access",
+      icon: "shield-check",
+      permission: "manage_servers",
+    },
+    {
+      id: "audit",
+      label: { en: "Audit", de: "Audit" },
+      path: "/audit",
+      icon: "scroll-text",
+      permission: "read_audit",
+    },
+  ],
   permissions: [
     {
       name: "manage_servers",

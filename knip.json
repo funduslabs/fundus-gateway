@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": ["bench/**"],
   "workspaces": {
+    "apps/module-mcp-gateway": {
+      "entry": ["src/routes.tsx", "src/**/*.test.{ts,tsx}", "src/**/*.stories.tsx", ".storybook/*.{ts,tsx}"]
+    },
     "apps/service-mcp-gateway": {
       "entry": [
         "src/plugin.ts",
@@ -12,7 +15,8 @@
         "test/steps/**/*.ts",
         "test/coverage/*.ts",
         "scripts/*.ts"
-      ]
+      ],
+      "ignoreDependencies": ["@funduslabs/module-mcp-gateway"]
     },
     "packages/mcp-gateway-sdk": {
       "ignore": ["src/openapi/v1.ts"]

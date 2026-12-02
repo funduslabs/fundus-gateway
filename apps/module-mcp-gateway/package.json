@@ -1,0 +1,43 @@
+{
+  "name": "@funduslabs/module-mcp-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The console of the Fundus MCP Gateway: the Module Federation remote fundus_mcp_gateway that the platform host loads below /mcp-gateway.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "rsbuild dev",
+    "build": "rsbuild build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "storybook": "storybook dev --port 6007",
+    "build-storybook": "storybook build"
+  },
+  "dependencies": {
+    "@funduslabs/mcp-gateway-contracts": "workspace:*",
+    "@funduslabs/mcp-gateway-sdk": "workspace:*",
+    "@funduslabs/module-sdk": "catalog:",
+    "@funduslabs/ui": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@funduslabs/build": "catalog:",
+    "@funduslabs/tsconfig": "catalog:",
+    "@rsbuild/core": "catalog:",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/react-vite": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "axe-core": "catalog:",
+    "jsdom": "catalog:",
+    "storybook": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

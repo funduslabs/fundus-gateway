@@ -1,0 +1,46 @@
+import { defineRoutes } from "@funduslabs/module-sdk";
+import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { consoleAreas } from "./console/consoleAreas.ts";
+import { RoutePending } from "./console/RoutePending.tsx";
+import en from "./locales/en.json";
+
+/**
+ * `./routes` of the remote `fundus_mcp_gateway` (ADR G-0016 §4): one lazy
+ * page per console area below `/mcp-gateway`, the English texts inline and
+ * the German ones loaded lazily. Importing it has no side effects; pages
+ * and their data load when they are opened. A feature adds its page here,
+ * its area to `consoleAreas` and its entry to the manifest's navigation.
+ */
+export default defineRoutes(
+  (parentRoute) => {
+    const page = (path: string, component: ReturnType<typeof lazyRouteComponent>) =>
+      createRoute({ getParentRoute: () => parentRoute, path, component, pendingComponent: RoutePending });
+    return [
+      page(
+        consoleAreas.overview.path,
+        lazyRouteComponent(() => import("./pages/overview/OverviewPage.tsx")),
+      ),
+      page(
+        consoleAreas.catalog.path,
+        lazyRouteComponent(() => import("./pages/catalog/CatalogPage.tsx")),
+      ),
+      page(
+        consoleAreas.connections.path,
+        lazyRouteComponent(() => import("./pages/connections/ConnectionsPage.tsx")),
+      ),
+      page(
+        consoleAreas.servers.path,
+        lazyRouteComponent(() => import("./pages/servers/ServersPage.tsx")),
+      ),
+      page(
+        consoleAreas.access.path,
+        lazyRouteComponent(() => import("./pages/access/AccessPage.tsx")),
+      ),
+      page(
+        consoleAreas.audit.path,
+        lazyRouteComponent(() => import("./pages/audit/AuditPage.tsx")),
+      ),
+    ];
+  },
+  { translations: { en, de: () => import("./locales/de.json") } },
+);

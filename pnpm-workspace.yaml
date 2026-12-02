@@ -5,6 +5,10 @@ packages:
 # One version per dependency across this repository, aligned with fundusstack.
 # Packages reference these with "catalog:". Add an entry together with its first user.
 # @funduslabs/* are the published fundusstack packages (ADR G-0005, G-0015).
+# The singletons the platform host shares with the console (react, react-dom,
+# TanStack Router and Query, @funduslabs/ui, @funduslabs/module-sdk) stay at
+# the versions of the oldest platform the manifest's requiredPlatformVersion
+# admits: the remote requires ^ the version it is built with (ADR G-0016 §5).
 catalog:
   "@changesets/cli": ^3.0.3
   "@commitlint/cli": ^21.2.4
@@ -12,17 +16,26 @@ catalog:
   "@cucumber/cucumber": ^13.3.0
   "@funduslabs/api-client": ^0.1.0
   "@funduslabs/authz": ^0.1.0
+  "@funduslabs/build": ^0.1.1
   "@funduslabs/config": ^0.1.1
   "@funduslabs/core": ^0.1.1
   "@funduslabs/manifest": ^0.2.0
+  "@funduslabs/module-sdk": 0.2.0
   "@funduslabs/platform-sdk": ^0.2.0
   "@funduslabs/server": ^0.4.0
   "@funduslabs/testing": ^0.2.0
   "@funduslabs/tsconfig": ^0.1.0
+  "@funduslabs/ui": ^1.1.0
+  "@rsbuild/core": ^2.3.5
+  "@storybook/addon-a11y": ^10.6.9
+  "@storybook/react-vite": ^10.6.9
   "@tanstack/react-query": ^5.107.2
+  "@tanstack/react-router": ^1.170.46
   "@testing-library/react": ^16.3.3
   "@types/node": ^26.6.11
   "@types/react": ^19.3.3
+  "@types/react-dom": ^19.3.0
+  axe-core: ^4.14.1
   c8: ^12.0.0
   husky: ^9.1.7
   iovalkey: ^0.4.0
@@ -39,8 +52,10 @@ catalog:
   react: ^19.3.1
   react-dom: ^19.3.1
   sherif: ^1.13.0
+  storybook: ^10.6.9
   tsdown: ^0.23.7
   turbo: ^2.11.13
   typescript: ^7.0.2
+  vite: ^8.4.0
   vitest: ^5.1.2
   zod: ^4.6.7

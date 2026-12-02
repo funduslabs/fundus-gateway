@@ -1,4 +1,32 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { manifest } from "@funduslabs/mcp-gateway-contracts";
 import { defineConfig } from "nitro";
+
+/**
+ * The console module's build (`module-mcp-gateway`, a dev dependency, so
+ * Turborepo builds it first). The image serves it below
+ * `/module/<version>/`, `<version>` being the manifest's; the platform
+ * fetches it there and serves it to browsers below
+ * `/_modules/mcp-gateway/<version>/` (ADR G-0011 §2.1, G-0016 §3.2).
+ */
+const moduleDist = join(import.meta.dirname, "node_modules/@funduslabs/module-mcp-gateway/dist");
+
+/** Fails the build without the module, or with one built for another version. */
+function checkedModuleDist(): string {
+  const remoteManifest = join(moduleDist, "mf-manifest.json");
+  if (!existsSync(remoteManifest)) {
+    throw new Error(`${remoteManifest} is missing: build @funduslabs/module-mcp-gateway first.`);
+  }
+  const { metaData } = JSON.parse(readFileSync(remoteManifest, "utf8")) as {
+    metaData: { publicPath: string };
+  };
+  const publicPath = `/_modules/${manifest.id}/${manifest.version}/`;
+  if (metaData.publicPath !== publicPath) {
+    throw new Error(`The module was built for ${metaData.publicPath}, not ${publicPath}: build it again.`);
+  }
+  return moduleDist;
+}
 
 export default defineConfig({
   // File routing: `src/routes/` (one file per operation) and `src/middleware/`
@@ -10,7 +38,9 @@ export default defineConfig({
   ignore: ["modules/**", "plugins/**", "tasks/**", "api/**"],
   // No custom server entry: Nitro's own serves the routes.
   serverEntry: false,
-  noPublicDir: true,
+  // The only public assets: the module's files, unchanged for a version;
+  // ETag and Last-Modified let the platform revalidate them.
+  publicAssets: [{ baseURL: `/module/${manifest.version}`, dir: checkedModuleDist() }],
   sourcemap: true,
   plugins: ["./src/plugin.ts"],
   // Errors of file routes and middleware as JSON:API error documents.
