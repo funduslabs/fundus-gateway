@@ -6,8 +6,9 @@
   [ADR 0012](./0012-virtual-servers.md),
   [G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) §1.6, §4, §7,
   [G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md)
-- Amends: [ADR 0002](./0002-mcp-proxy-design.md) §1.3, §2.1, §2.5, §9
-  (error codes, `ping`, a request without `_meta`, `406`),
+- Amends: [ADR 0002](./0002-mcp-proxy-design.md) §1.3, §2.1, §2.2, §2.5, §9
+  (error codes, `ping`, a request without `_meta`, `406`, headers checked
+  after the body is parsed),
   [ADR 0001](./0001-access-model-and-spicedb-schema.md) §3, §5 (`ping`),
   [ADR 0003](./0003-audit-record-pseudonymisation-and-reidentification.md) §1 and
   [ADR 0005](./0005-upstream-client-package-and-address-guard.md) (the codes they name)
@@ -81,7 +82,9 @@ The implementation also needed decisions ADR 0002 leaves open.
 3. **Notifications.** The only client notification of 2026-07-28 is
    `notifications/cancelled`, which over Streamable HTTP has no effect
    (closing the stream cancels). It is accepted with `202` once the
-   virtual server is known; any other notification is `404` `-32601`.
+   virtual server is known and `gateway#admitted` holds; a refused one has
+   no id to answer and is `403` with the refusal's code. Any other
+   notification is `404` `-32601`.
    The specification leaves the headers of a notification open, so
    `Mcp-Method` is compared when sent and not required;
    `MCP-Protocol-Version` is required on every POST, as the transport says.
@@ -103,43 +106,54 @@ The implementation also needed decisions ADR 0002 leaves open.
    the route, a `401` of the product authentication included, as a
    JSON-RPC error response with the status and headers the shared error
    handler chose, and the request's id once the body was read (`null`
-   before). JSON-RPC is MCP's only use in the stack, so this stays in the
-   gateway instead of becoming an error format of `@funduslabs/server`.
-2. **The virtual server** is resolved by its slug in the caller's tenant.
+   before). A server error (`5xx`) says only that the gateway could not
+   answer, with its `reason`; the cause is logged, never sent. JSON-RPC is
+   MCP's only use in the stack, so this stays in the gateway instead of
+   becoming an error format of `@funduslabs/server`.
+2. **Order of the checks.** The product JWT, then `Origin` (route
+   middleware, before even `Accept`), then `Accept`, the body (limit, one
+   JSON-RPC message with a string or integer id, UTF-8), then the protocol
+   headers. This replaces the early header rejection of ADR 0002 §2.2:
+   reading a body of at most the limit costs little, and a refusal can then
+   answer the request's id, which a client needs to match it. An
+   `Mcp-Method` that names a method the gateway does not serve but differs
+   from the body is therefore a header mismatch (`-32020`), not `-32601`.
+3. **The virtual server** is resolved by its slug in the caller's tenant.
    A malformed slug, an unknown one, one of another tenant and every slug
    of a tenant that has not provisioned its gateway are the same `404`
    (`-32600`, `not_found`). A virtual server is no access boundary (ADR
    0012 §6), so any admitted person of the tenant reaches it.
-3. **`gateway#admitted`** is checked on every request after the virtual
-   server. When SpiceDB refuses, a second check chooses the message: without
+4. **`gateway#admitted`** is checked on every request, notifications
+   included, after the virtual server. When SpiceDB refuses, a second check chooses the message: without
    `mcp_gateway.use` `-31001` naming it (a direct call or a permission
    revoked after the platform proxy checked it), otherwise `-31003`
    without reason or scope. Both are `200` JSON-RPC errors (ADR 0002 §1.3).
-4. **Principal and client** are taken from the product JWT only: tenant
+5. **Principal and client** are taken from the product JWT only: tenant
    and principal, and the OAuth application in `act`, kept with the
    client's declared `clientInfo` and capabilities in the context method
    handlers get. Nothing in the body or headers names who calls.
-5. **`Origin`** is compared with the origin the platform proxy forwarded
-   the request from (`X-Forwarded-Proto` and `X-Forwarded-Host`, which it
-   always sets); without them no `Origin` is accepted (`403`, `-32600`,
+6. **`Origin`**, when sent, must be exactly the serialised origin the
+   platform proxy forwarded the request from (`X-Forwarded-Proto` and
+   `X-Forwarded-Host`, which it always sets): no path, no second value, not
+   `null`. Without those headers no `Origin` is accepted (`403`, `-32600`,
    `origin_forbidden`).
-6. **The body limit** is `mcp.requestBodyLimit` in `fundus.config.yaml`,
+7. **The body limit** is `mcp.requestBodyLimit` in `fundus.config.yaml`,
    1 MiB by default. It is enforced on the declared length and on the
    bytes received, so a larger body is never held in full (`413`).
-7. **`server/discover`** announces only item types the virtual server
+8. **`server/discover`** announces only item types the virtual server
    contains and the endpoint serves: tools once `tools/list` is served and
    one of its tools is available; prompts, resources and `completions` once
    the gateway stores them. No `listChanged`, since `subscriptions/listen`
    is not offered. `ttlMs` is 60 seconds, at most the interval of the definition checks, and
    `cacheScope` is `private` (ADR 0002 §4.5). The virtual server's
    description is its `instructions`.
-8. **Methods not built yet** answer `404` `-32601` like unsupported ones,
+9. **Methods not built yet** answer `404` `-32601` like unsupported ones,
    and `server/discover` does not announce them; each joins the method
    table when its work lands. `Mcp-Param-*` headers are compared by
    `tools/call`, which knows the pinned input schema (FUN-75).
-9. **Declared events.** `callMcp` declares `x-fundus-events: []` until the
-   call events of ADR 0002 §8 are emitted (FUN-75); the contract gate
-   requires every declared event to be written.
+10. **Declared events.** `callMcp` declares `x-fundus-events: []` until the
+    call events of ADR 0002 §8 are emitted (FUN-75); the contract gate
+    requires every declared event to be written.
 
 ## Consequences
 

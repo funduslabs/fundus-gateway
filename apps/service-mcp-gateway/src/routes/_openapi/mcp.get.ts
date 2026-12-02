@@ -12,8 +12,8 @@ defineRouteMeta({
       components: {
         schemas: {
           JsonRpcId: {
-            oneOf: [{ type: "string" }, { type: "number" }],
-            description: "The id of a JSON-RPC request; never null.",
+            oneOf: [{ type: "string" }, { type: "integer" }],
+            description: "The id of a JSON-RPC request; never null or fractional.",
           },
           McpMessage: {
             type: "object",

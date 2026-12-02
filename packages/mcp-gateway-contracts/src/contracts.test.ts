@@ -124,6 +124,26 @@ describe("mcpErrorCodes", () => {
     ]).toEqual([-32020, -32021, -32022]);
   });
 
+  it("keeps the codes of ADR 0014", () => {
+    expect(mcpErrorCodes).toEqual({
+      parseError: -32700,
+      invalidRequest: -32600,
+      methodNotFound: -32601,
+      invalidParams: -32602,
+      internalError: -32603,
+      headerMismatch: -32020,
+      missingRequiredClientCapability: -32021,
+      unsupportedProtocolVersion: -32022,
+      permissionMissing: -31001,
+      awaitingApproval: -31002,
+      stopped: -31003,
+      connectionMissing: -31004,
+      upstreamUnavailable: -31005,
+      responseTooLarge: -31006,
+      inputRefused: -31007,
+    });
+  });
+
   it("allocates the gateway's own codes outside the JSON-RPC reserved range", () => {
     for (const code of gatewayCodes) expect(code < -32768 || code > -32000).toBe(true);
   });

@@ -3,12 +3,12 @@ import { defineHandler, defineRouteMeta } from "nitro";
 import { z } from "zod";
 import { authenticatedOperation, operationResponses } from "../../http/middlewares/index.ts";
 import { jsonRpcErrors, rememberJsonRpcId } from "../../http/middlewares/jsonRpcErrors.ts";
+import { tenantOrigin } from "../../http/middlewares/tenantOrigin.ts";
 import { readLimitedBody } from "../../http/readLimitedBody.ts";
 import { readRequestContext } from "../../http/readRequestContext.ts";
 import { writeMcpReply } from "../../http/writeMcpReply.ts";
 import {
   answerMcpMessage,
-  checkTenantOrigin,
   mcpResponseSchema,
   negotiateMcpResponse,
   parseMcpMessage,
@@ -98,7 +98,7 @@ defineRouteMeta({
       },
       "403": {
         description:
-          "An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`).",
+          "An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`); a notification of a person who is not admitted (`-31001` or `-31003`).",
         content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
       },
       "404": {
@@ -131,6 +131,7 @@ export default defineHandler({
   middleware: [
     jsonRpcErrors(),
     ...authenticatedOperation("callMcp"),
+    tenantOrigin(),
     operationResponses({
       "200": { contentType: "application/json", schema: mcpResponseSchema },
       "202": {},
@@ -139,15 +140,14 @@ export default defineHandler({
   handler: async (event) => {
     const context = readRequestContext(event);
     const { headers } = event.req;
-    checkTenantOrigin(headers);
     const format = negotiateMcpResponse(headers.get("accept"));
-    const mcpHeaders = readMcpHeaders(headers);
     const body = await readLimitedBody(event.req, {
       contentType: "application/json",
       limit: context.config.mcp.requestBodyLimit,
     });
     const message = parseMcpMessage(body);
     rememberJsonRpcId(event, message.id);
+    const mcpHeaders = readMcpHeaders(headers);
     const { virtualServer } = await readValidatedPath(event, pathSchema);
     const reply = await answerMcpMessage(context, { slug: virtualServer, headers: mcpHeaders, message });
     return writeMcpReply(reply, format);

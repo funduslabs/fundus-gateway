@@ -8,7 +8,14 @@ describe("header values", () => {
   });
 
   it("round-trips values that need Base64", () => {
-    for (const value of ["Grüße", " padded ", "=?base64?looks-encoded?=", "line\nbreak", ""]) {
+    for (const value of [
+      "Grüße",
+      " padded ",
+      "=?base64?looks-encoded?=",
+      "=?base64?abc",
+      "line\nbreak",
+      "",
+    ]) {
       expect(decodeHeaderValue(encodeHeaderValue(value))).toBe(value);
     }
   });
@@ -18,7 +25,15 @@ describe("header values", () => {
   });
 
   it("keeps a value that only starts like an encoded one", () => {
-    expect(decodeHeaderValue("=?base64?not base64?=")).toBe("=?base64?not base64?=");
+    expect(decodeHeaderValue("=?base64?abc")).toBe("=?base64?abc");
+  });
+
+  it("matches nothing when an encoded value is not Base64", () => {
+    expect(decodeHeaderValue("=?base64?not base64?=")).toBeUndefined();
+  });
+
+  it("keeps a leading byte order mark", () => {
+    expect(decodeHeaderValue(encodeHeaderValue("\uFEFFname"))).toBe("\uFEFFname");
   });
 
   it("matches nothing when the encoded bytes are not UTF-8", () => {

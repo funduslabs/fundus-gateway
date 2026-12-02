@@ -385,7 +385,7 @@
             }
           },
           "403": {
-            "description": "An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`).",
+            "description": "An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`); a notification of a person who is not admitted (`-31001` or `-31003`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3342,10 +3342,10 @@
             "type": "string"
           },
           {
-            "type": "number"
+            "type": "integer"
           }
         ],
-        "description": "The id of a JSON-RPC request; never null."
+        "description": "The id of a JSON-RPC request; never null or fractional."
       },
       "ListLinks": {
         "type": "object",

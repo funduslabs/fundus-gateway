@@ -50,12 +50,12 @@ module `mcp`) speaks MCP 2026-07-28 over Streamable HTTP
 [ADR 0015](../../docs/decisions/0015-mcp-endpoint.md)). Its first route
 middleware, `jsonRpcErrors()`, has the `errorHandler` write every error of
 the route as a JSON-RPC error with the request's id. In order: the product
-JWT, `Origin` against the forwarded tenant origin, `Accept` with both media
-types, `MCP-Protocol-Version` and `Mcp-Method` (early rejects), the body
-(at most `mcp.requestBodyLimit`, one JSON-RPC message), the headers
-compared with it, `_meta`, the method, the virtual server by slug in the
-caller's tenant, `gateway#admitted`, then the method's handler in
-`mcpMethods`. Handlers get an `McpRequestContext`: the caller, the virtual
+JWT, `Origin` against the forwarded tenant origin (route middleware
+`tenantOrigin()`), `Accept` with both media types, the body (at most
+`mcp.requestBodyLimit`, one JSON-RPC message), `MCP-Protocol-Version`, the
+headers compared with the body, `_meta`, the method, the virtual server by
+slug in the caller's tenant, `gateway#admitted`, then the method's handler
+in `mcpMethods`. Handlers get an `McpRequestContext`: the caller, the virtual
 server, the client (`act` and its declared info and capabilities) and the
 message. Served today: `server/discover`; a notification
 `notifications/cancelled` is accepted with `202`.

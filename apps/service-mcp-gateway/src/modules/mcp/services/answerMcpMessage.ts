@@ -6,6 +6,7 @@ import type { McpMessage } from "../interfaces/McpMessage.ts";
 import type { McpReply } from "../interfaces/McpReply.ts";
 import { acceptedNotifications, metaKeys, serverName } from "../mcpConstants.ts";
 import { methodNotFound } from "../methodNotFound.ts";
+import { notificationRefused } from "../notificationRefused.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { checkMcpHeaders } from "./checkMcpHeaders.ts";
 import { mcpMethods } from "./mcpMethods.ts";
@@ -18,7 +19,8 @@ import { readRequestMeta } from "./readRequestMeta.ts";
  * `-32601`), the virtual server resolved in the caller's tenant (`404`,
  * the same for one of another tenant), `gateway#admitted` checked, then
  * the method's handler. A notification is accepted (`202`) once the
- * virtual server is known. The principal and the client (`act`) come from
+ * virtual server is known and the caller admitted; a refused one has no
+ * id to answer, so it is `403` with the refusal. The principal and the client (`act`) come from
  * the JWT only.
  */
 export async function answerMcpMessage(
@@ -31,6 +33,8 @@ export async function answerMcpMessage(
     if (!acceptedNotifications.includes(message.method)) throw methodNotFound();
     if ((await resolveVirtualServer(context, input.slug)) === undefined)
       throw notFoundError("The virtual server");
+    const refusal = await admitCaller(context);
+    if (refusal !== undefined) throw notificationRefused(refusal);
     return { kind: "accepted" };
   }
   const meta = readRequestMeta(headers, message);

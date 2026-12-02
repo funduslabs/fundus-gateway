@@ -240,3 +240,21 @@ Feature: Tenants stay apart in the gateway's data
     When "alice" sends the MCP request "server/discover" to "/mcp/globex-desk" on "mcp-gateway"
     Then the resource of the other organization is not found
     And the response value "/error/data/reason" is "not_found"
+
+  Scenario: Two tenants each reach their own virtual server under the same slug
+    Given "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Globex desk", "slug": "desk", "description": "Globex" } } }
+      """
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Acme desk", "slug": "desk", "description": "Acme" } } }
+      """
+    When "alice" sends the MCP request "server/discover" to "/mcp/desk" on "mcp-gateway"
+    Then the response value "/result/instructions" is "Acme"
+    And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/title" is "Acme desk"
+    When "erin" sends the MCP request "server/discover" to "/mcp/desk" on "mcp-gateway"
+    Then the response value "/result/instructions" is "Globex"
+    And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/title" is "Globex desk"

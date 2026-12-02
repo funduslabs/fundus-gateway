@@ -6,7 +6,8 @@ import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
  * The JSON-RPC error of a request the MCP endpoint refused (ADR 0002 §1.4):
  * the code and `data` an `mcpError` carries, else `-32600` for a refusal
  * (`401`, `406`, `413`, `415`, a `404` of the virtual server) and `-32603`
- * for a server error; `data.reason` is the `FundusError` code. `thrown` is
+ * for a server error, whose message says nothing about the cause (it is
+ * logged); `data.reason` is the `FundusError` code. `thrown` is
  * what the route threw, possibly wrapped by h3; anything but a
  * `FundusError` is an internal error and says nothing about itself.
  */
@@ -15,7 +16,7 @@ export function jsonRpcErrorOf(thrown: unknown, status: number): JsonRpcErrorObj
   if (error === undefined || status >= 500) {
     return {
       code: mcpErrorCodes.internalError,
-      message: error === undefined ? "Internal error." : error.message,
+      message: "The MCP gateway could not answer; try again later.",
       data: { reason: error?.code ?? "internal" },
     };
   }

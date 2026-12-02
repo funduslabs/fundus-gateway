@@ -43,6 +43,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/result/cacheScope" is "private"
     And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/name" is "fundus-mcp-gateway"
     And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/title" is "Support desk"
+    And the response has the value "/result/_meta/io.modelcontextprotocol~1serverInfo/version"
 
   Scenario: Discovery announces only what the endpoint serves
     When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway"
@@ -104,6 +105,7 @@ Feature: The MCP endpoint of a virtual server
       | { "jsonrpc": "2.0", "id": null, "method": "server/discover" }           |
       | { "jsonrpc": "1.0", "id": 1, "method": "server/discover" }              |
       | { "jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": [] } |
+      | { "jsonrpc": "2.0", "id": 1.5, "method": "server/discover" }            |
 
   Scenario: A request without Mcp-Method is a header mismatch
     When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" without the header "Mcp-Method"
@@ -122,10 +124,16 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-32020"
     And the response value "/error/data/reason" is "header_mismatch"
 
+  Scenario: Mcp-Method that names a method the gateway does not serve is still a header mismatch
+    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Mcp-Method" "tools/list"
+    Then the response status is 400
+    And the response value "/id" is "1"
+    And the response value "/error/code" is "-32020"
+
   Scenario: A request without MCP-Protocol-Version is a header mismatch
     When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" without the header "MCP-Protocol-Version"
     Then the response status is 400
-    And the response value "/id" is "null"
+    And the response value "/id" is "1"
     And the response value "/error/code" is "-32020"
     And the response value "/error/data/header" is "MCP-Protocol-Version"
 
@@ -133,6 +141,7 @@ Feature: The MCP endpoint of a virtual server
     When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25"
     Then the response status is 400
     And the response matches the documented schema
+    And the response value "/id" is "1"
     And the response value "/error/code" is "-32022"
     And the response value "/error/data/supported" is "[\"2026-07-28\"]"
     And the response value "/error/data/requested" is "2025-11-25"
@@ -185,6 +194,24 @@ Feature: The MCP endpoint of a virtual server
     And the response matches the documented schema
     And the response value "/error/data/reason" is "origin_forbidden"
 
+  Scenario Outline: An Origin that is not exactly the tenant origin is forbidden
+    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Origin" "<origin>"
+    Then the response status is 403
+    And the response value "/error/data/reason" is "origin_forbidden"
+
+    Examples:
+      | origin                                    |
+      | {tenantOrigin}/path                       |
+      | {tenantOrigin}, https://attacker.example |
+      | null                                      |
+
+  Scenario: The Origin is checked before anything else of the request
+    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway" with the header "Origin" "https://attacker.example":
+      """
+      not even JSON
+      """
+    Then the response status is 403
+
   Scenario: A request from the tenant origin is served
     When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Origin" "{tenantOrigin}"
     Then the response status is 200
@@ -210,6 +237,17 @@ Feature: The MCP endpoint of a virtual server
     And the response matches the documented schema
     And the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
+
+  Scenario: A notification of a person stopped by the kill switch is refused
+    Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
+    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway":
+      """
+      { "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": 1 } }
+      """
+    Then the response status is 403
+    And the response matches the documented schema
+    And the response value "/id" is "null"
+    And the response value "/error/code" is "-31003"
 
   Scenario: A person without mcp_gateway.use is told which permission is missing
     Given "carol" is a user of "acme"

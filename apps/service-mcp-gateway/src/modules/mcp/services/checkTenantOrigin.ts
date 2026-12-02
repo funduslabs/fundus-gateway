@@ -15,7 +15,8 @@ export function checkTenantOrigin(headers: Headers): void {
   const proto = headers.get("x-forwarded-proto");
   const host = headers.get("x-forwarded-host");
   const tenantOrigin = proto === null || host === null ? undefined : originOf(`${proto}://${host}`);
-  if (tenantOrigin !== undefined && originOf(origin) === tenantOrigin) return;
+  // The whole header must be the serialised tenant origin: no path, no second value.
+  if (tenantOrigin !== undefined && origin.toLowerCase() === tenantOrigin) return;
   throw mcpError({
     status: 403,
     code: mcpErrorCodes.invalidRequest,

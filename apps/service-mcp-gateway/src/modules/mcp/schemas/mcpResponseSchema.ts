@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** A JSON-RPC id of a response to a request. */
-const id = z.union([z.string(), z.number()]);
+const id = z.union([z.string(), z.int()]);
 
 /**
  * The `200` answer of the MCP endpoint (`McpResponse` in the OpenAPI

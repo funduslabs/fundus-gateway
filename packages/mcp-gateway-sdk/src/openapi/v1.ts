@@ -753,7 +753,7 @@ export interface components {
         url?: string;
       };
     };
-    /** @description The id of a JSON-RPC request; never null. */
+    /** @description The id of a JSON-RPC request; never null or fractional. */
     JsonRpcId: string | number;
     ListLinks: {
       self?: string;
@@ -1568,7 +1568,7 @@ export interface operations {
           "application/json": components["schemas"]["McpErrorResponse"];
         };
       };
-      /** @description An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`). */
+      /** @description An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`); a notification of a person who is not admitted (`-31001` or `-31003`). */
       403: {
         headers: {
           [name: string]: unknown;
