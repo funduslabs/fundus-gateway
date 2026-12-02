@@ -13,6 +13,9 @@
         "test/coverage/*.ts",
         "scripts/*.ts"
       ]
+    },
+    "packages/mcp-gateway-sdk": {
+      "ignore": ["src/openapi/v1.ts"]
     }
   }
 }
