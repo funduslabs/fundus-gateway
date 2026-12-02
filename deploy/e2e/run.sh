@@ -1,9 +1,9 @@
 #!/bin/sh
-# Runs the end-to-end sign-in suite (README.md) against the bundle with the
-# stub upstream server and the webhook receiver, or with
-# `E2E_SUITE=first-run` the scripted first run (first-run.sh): writes the
-# installation's configuration with `upstream.allowHttp` and
-# `webhooks.allowHttp`, starts the bundle from empty volumes unless
+# Runs the end-to-end suite (README.md) against the bundle with the stub
+# upstream servers and the webhook receiver, or with `E2E_SUITE=first-run`
+# the scripted first run (first-run.sh): writes the installation's
+# configuration with `upstream.allowHttp`, `webhooks.allowHttp`, the
+# template `stub-desk` and fast definition checks, starts the bundle from empty volumes unless
 # `E2E_KEEP_RUNNING` names a running one, waits until it is healthy and
 # runs the Cucumber features (`E2E_PROFILE=pending` for the pending
 # scenario) or the first run. Both create the one tenant, so each needs a
@@ -17,10 +17,11 @@ export COMPOSE_FILE=compose.yaml:e2e/compose.yaml
 # volumes, which must never be those of the bundle you run.
 export COMPOSE_PROJECT_NAME=fundus-mcp-gateway-e2e
 
-# The bundle's configuration, with plain HTTP allowed for the stub and the
-# webhook receiver (its fixed address in e2e/compose.yaml) only here.
+# The bundle's configuration, with plain HTTP allowed for the stubs and the
+# webhook receiver (its fixed address in e2e/compose.yaml), the template of
+# the second stub and definition checks every two seconds, only here.
 mkdir -p e2e/.generated
-for section in '^    upstream:$' '^  webhooks:$'; do
+for section in '^    upstream:$' '^  webhooks:$' '^  mcp-gateway:$'; do
   grep -q "$section" fundus.config.yaml || {
     echo "fundus.config.yaml has no section matching $section." >&2
     exit 1
@@ -30,7 +31,12 @@ sed -e 's/^    upstream:$/    upstream:\
       allowHttp: true/' -e 's/^  webhooks:$/  webhooks:\
     allowHttp: true\
     allowedPrivateAddresses:\
-      - 10.89.252.10/' fundus.config.yaml > e2e/.generated/fundus.config.yaml
+      - 10.89.252.10/' -e 's|^  mcp-gateway:$|  mcp-gateway:\
+    templates:\
+      files: [/etc/fundus/templates/stub-desk.json]\
+    definitionChecks:\
+      interval: 2s\
+      poll: 1s|' fundus.config.yaml > e2e/.generated/fundus.config.yaml
 
 [ -e .env ] || ./generate-env.sh
 if [ -z "${E2E_KEEP_RUNNING:-}" ]; then

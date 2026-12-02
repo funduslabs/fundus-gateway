@@ -1,10 +1,12 @@
-# Added to the bundle for the end-to-end sign-in suite and the scripted
-# first run (README.md): `COMPOSE_FILE=compose.yaml:e2e/compose.yaml` from
-# `deploy/`. It adds the stub upstream MCP server in a network of its own
-# with the gateway and a webhook receiver in a network of its own with the
+# Added to the bundle for the end-to-end suite and the scripted first run
+# (README.md): `COMPOSE_FILE=compose.yaml:e2e/compose.yaml` from `deploy/`.
+# It adds the stub upstream MCP servers in a network of its own with the
+# gateway, with the port that changes the template stub's tools published
+# on 127.0.0.1, and a webhook receiver in a network of its own with the
 # platform, and mounts the bundle's configuration with
-# `upstream.allowHttp` and `webhooks.allowHttp`, which `e2e/run.sh` writes,
-# because both speak plain HTTP. Paths are relative to `deploy/`.
+# `upstream.allowHttp`, `webhooks.allowHttp`, the template `stub-desk` and
+# fast definition checks, which `e2e/run.sh` writes, because all speak
+# plain HTTP. Paths are relative to `deploy/`.
 services:
   mcp-stub:
     image: node:24.11.1-alpine
@@ -17,6 +19,8 @@ services:
     volumes:
       - ../packages/mcp-gateway-upstream:/repo/packages/mcp-gateway-upstream:ro
       - ./e2e/stub:/repo/deploy/e2e/stub:ro
+    ports:
+      - "127.0.0.1:${E2E_STUB_CONTROL_PORT:-4101}:4101"
     healthcheck:
       test:
         [
@@ -65,6 +69,7 @@ services:
   mcp-gateway:
     volumes:
       - ./e2e/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+      - ./e2e/templates:/etc/fundus/templates:ro
     depends_on:
       mcp-stub:
         condition: service_healthy
