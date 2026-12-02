@@ -162,3 +162,71 @@ jobs:
             --tag "$IMAGE:${{ steps.version.outputs.minor }}" \
             --tag "$IMAGE:latest" \
             "$IMAGE:${{ steps.version.outputs.version }}"
+
+  # The chart fundus-mcp-gateway (ADR 0018): published with the image of the
+  # same version, as an OCI artifact next to fundus-platform's chart, private
+  # like the image.
+  gateway-chart:
+    needs: gateway-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRY: ghcr.io
+      REPOSITORY: funduslabs/charts/fundus-mcp-gateway
+      CHART: deploy/charts/fundus-mcp-gateway
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Runs scripts/syncChartVersion.ts.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Find the version to publish
+        id: version
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(jq -r .version apps/service-mcp-gateway/package.json)
+          if [ "$version" = "0.0.0" ]; then
+            echo "service-mcp-gateway has no version yet."
+            exit 0
+          fi
+          # version and appVersion (scripts/syncChartVersion.ts).
+          node scripts/syncChartVersion.ts --check
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Like the image: 200 is published, 404 with MANIFEST_UNKNOWN or
+          # NAME_UNKNOWN is absent, anything else stops the job, so a
+          # published version is never pushed again.
+          token=$(curl -sf -u "${{ github.actor }}:$TOKEN" \
+            "https://$REGISTRY/token?service=$REGISTRY&scope=repository:$REPOSITORY:pull" | jq -er .token)
+          status=$(curl -s -o lookup.json -w '%{http_code}' -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+            "https://$REGISTRY/v2/$REPOSITORY/manifests/$version")
+          if [ "$status" = 200 ]; then
+            echo "oci://$REGISTRY/$REPOSITORY:$version is published already."
+          elif [ "$status" = 404 ] && jq -e '[.errors[].code] | any(. == "MANIFEST_UNKNOWN" or . == "NAME_UNKNOWN")' lookup.json > /dev/null; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Could not look up oci://$REGISTRY/$REPOSITORY:$version (HTTP $status): $(cat lookup.json)" >&2
+            exit 1
+          fi
+      - if: steps.version.outputs.publish == 'true'
+        uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+        with:
+          version: v4.3.1
+      # The dependency fundus-platform is read with the read-only token (a
+      # package of fundusstack); the chart is pushed with GITHUB_TOKEN.
+      - name: Package and push the version
+        if: steps.version.outputs.publish == 'true'
+        env:
+          READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$READ_TOKEN" | helm registry login "$REGISTRY" --username "${{ github.actor }}" --password-stdin
+          helm dependency build "$CHART"
+          helm package "$CHART" --destination dist
+          echo "$TOKEN" | helm registry login "$REGISTRY" --username "${{ github.actor }}" --password-stdin
+          helm push "dist/fundus-mcp-gateway-${{ steps.version.outputs.version }}.tgz" "oci://$REGISTRY/funduslabs/charts"

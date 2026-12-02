@@ -1,0 +1,6 @@
+dependencies:
+- name: fundus-platform
+  repository: oci://ghcr.io/funduslabs/charts
+  version: 0.2.1
+digest: sha256:b6ec0c8bf4c8f20eda84ac824fe5c0f6572e0e668114bdc23b1d9eb6c5284c4c
+generated: "2026-12-02T20:02:15.210596+01:00"

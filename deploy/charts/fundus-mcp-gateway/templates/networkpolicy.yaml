@@ -1,0 +1,52 @@
+{{- if .Values.networkPolicy.enabled }}
+# The gateway is reachable only through the platform (ADR G-0011 §6.7): its
+# port admits the platform's pods only, its metrics port only
+# networkPolicy.metricsFrom. Enforced where the network plugin supports it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "fundus-mcp-gateway.fullname" . }}
+  labels:
+    {{- include "fundus-mcp-gateway.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 6 }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "fundus-mcp-gateway.platformPodLabels" . | nindent 14 }}
+      ports:
+        - port: http
+    {{- if and .Values.metrics.enabled .Values.networkPolicy.metricsFrom }}
+    - from:
+        {{- toYaml .Values.networkPolicy.metricsFrom | nindent 8 }}
+      ports:
+        - port: metrics
+    {{- end }}
+{{- if .Values.valkey.enabled }}
+{{- $ctx := dict "root" . "component" "valkey" }}
+---
+# The gateway's Valkey admits the gateway only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "valkey") }}
+  labels:
+    {{- include "fundus-mcp-gateway.componentLabels" $ctx | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "fundus-mcp-gateway.componentSelectorLabels" $ctx | nindent 6 }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 14 }}
+      ports:
+        - port: valkey
+{{- end }}
+{{- end }}

@@ -1,0 +1,220 @@
+# Values of the fundus-mcp-gateway chart. README.md describes every key; ADR
+# 0018 the decisions behind them. The defaults are for production with the
+# release name `fundus`: the operator brings PostgreSQL, Valkey and a Secret
+# with the gateway's secrets, and those of the platform (fundus-platform's
+# README). ci/evaluation-values.yaml runs everything in the cluster instead.
+
+# Overrides the chart name in resource names.
+nameOverride: ""
+# Overrides `<release>-fundus-mcp-gateway` as the name of the gateway's resources.
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/funduslabs/fundus-mcp-gateway
+  # Defaults to the chart's appVersion.
+  tag: ""
+  # `sha256:…`; when set, the image is pulled by digest.
+  digest: ""
+  pullPolicy: IfNotPresent
+# The image is private until the move to public registries (ADR 0007, G-0015):
+# a docker-registry Secret for ghcr.io with a token that has `read:packages`.
+imagePullSecrets: []
+
+# Several replicas by default (ADR G-0011 §2.3); the gateway is stateless.
+replicaCount: 2
+
+secrets:
+  # Secret with the gateway's secrets by key (README: Secrets). Required
+  # unless `generate` is on.
+  existingSecret: ""
+  # Evaluation only: the chart creates the Secret with random values, keeps
+  # them on upgrades and creates the gateway's roles in the platform's
+  # bundled PostgreSQL. Needs fundus-platform's bundled PostgreSQL and
+  # `valkey.enabled`.
+  generate: false
+
+# Extra environment of the gateway containers, e.g. secrets referenced in its
+# section of fundus.config.yaml as `${env:NAME}`:
+#   - name: MCP_GATEWAY_OTLP_TOKEN
+#     valueFrom:
+#       secretKeyRef: { name: otlp, key: token }
+extraEnv: []
+extraEnvFrom: []
+# Extra volumes, e.g. Secrets mounted as files (a Vault or Azure Key Vault
+# CSI driver) and referenced as `${file:/path}`.
+extraVolumes: []
+extraVolumeMounts: []
+
+# The gateway's API, MCP endpoint and console module, reached by the
+# platform only (networkPolicy). Always ClusterIP: the platform is the one
+# entry point (ADR G-0011 §6.7).
+service:
+  port: 3000
+
+# The Prometheus endpoint `GET /metrics` on a port of its own (the section's
+# `telemetry.prometheus` must match). It has no authentication: it listens
+# on the pod's addresses, behind a ClusterIP Service `<fullname>-metrics`.
+metrics:
+  enabled: true
+  port: 9464
+  serviceMonitor:
+    # Needs the Prometheus Operator's CRDs.
+    enabled: false
+    interval: 30s
+    labels: {}
+
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
+# Replicas on different nodes: `soft` (preferred), `hard` (required), or
+# `none`. `affinity` replaces it when set.
+podAntiAffinity: soft
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+# E.g. the annotations of a Vault Agent injector.
+podAnnotations: {}
+# With fundus-platform off here (a bundle that has it once): a checksum of
+# the installation's fundus.config.yaml, which the bundle passes so that a
+# changed configuration rolls the gateway's replicas.
+configChecksum: ""
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
+
+# The gateway is ready once migrated and connected to PostgreSQL and Valkey
+# (/health/ready); /health/live checks only the process.
+startupProbe:
+  httpGet:
+    path: /health/live
+    port: http
+  periodSeconds: 2
+  failureThreshold: 30
+livenessProbe:
+  httpGet:
+    path: /health/live
+    port: http
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+readinessProbe:
+  httpGet:
+    path: /health/ready
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""
+terminationGracePeriodSeconds: 30
+
+# A NetworkPolicy that admits only the platform's pods to the gateway's
+# port (ADR G-0011 §6.7), and only `metricsFrom` to its metrics port;
+# enforced where the network plugin supports it.
+networkPolicy:
+  enabled: true
+  # The platform's pods; derived from fundus-platform when empty.
+  platformPodLabels: {}
+  # NetworkPolicy peers that may scrape /metrics, e.g. Prometheus:
+  #   - namespaceSelector:
+  #       matchLabels: { kubernetes.io/metadata.name: monitoring }
+  metricsFrom: []
+
+# Evaluation only: the gateway's own Valkey for `Idempotency-Key` records,
+# one instance with a password, without persistence. Production
+# installations bring their own (README: External services).
+valkey:
+  enabled: false
+  image:
+    repository: valkey/valkey
+    tag: 9.2.1-alpine
+  resources: {}
+
+# Evaluation only: the image of the Job that creates the gateway's roles in
+# the platform's bundled PostgreSQL, and of the gateway's wait for them.
+databaseInit:
+  image:
+    repository: postgres
+    tag: 18.7-alpine
+
+# The fundus-platform chart (its README describes every key). Values are
+# not templated: names below are those of the release `fundus`; set them
+# for yours (the chart fails to render when they do not match).
+fundus-platform:
+  enabled: true
+  # The gateway's registration with the platform (ADR G-0011 §3.4).
+  products:
+    mcp-gateway:
+      # This chart's Service.
+      origin: http://fundus-fundus-mcp-gateway:3000
+      # The secret of the gateway's client credentials grant; the same
+      # value as `platform-client-secret` of the gateway's Secret.
+      secretRef:
+        name: fundus-mcp-gateway
+        key: platform-client-secret
+      plans:
+        - id: self-hosted
+          name: Self-hosted
+  config:
+    sections:
+      products:
+        # The gateway's section of fundus.config.yaml
+        # (apps/service-mcp-gateway/README.md, "Configuration"). The
+        # references below are the variables of the gateway's Deployment.
+        mcp-gateway:
+          logLevel: info
+          platform:
+            # The platform's tenancy.mode.
+            tenancy: single
+            # The platform's baseUrl (single mode) or base host (multi
+            # mode), which the gateway must reach from inside the cluster
+            # (README: Platform address).
+            baseUrl: ""
+            clientSecret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
+          database:
+            url: ${env:MCP_GATEWAY_DATABASE_URL}
+            ownerUrl: ${env:MCP_GATEWAY_DATABASE_OWNER_URL}
+          valkey:
+            url: ${env:MCP_GATEWAY_VALKEY_URL}
+          telemetry:
+            prometheus:
+              host: 0.0.0.0
+              port: 9464
+          upstream:
+            # The installation's own services, next to the database, Valkey
+            # and the platform, which the gateway always protects: upstream
+            # MCP servers are never reached there.
+            protectedHosts:
+              - kubernetes.default.svc
+              - fundus-fundus-platform
+              - fundus-fundus-platform-metrics
+              - fundus-fundus-mcp-gateway
+              - fundus-fundus-mcp-gateway-replicas
+              - fundus-fundus-mcp-gateway-platform-replicas
+              - fundus-fundus-mcp-gateway-metrics

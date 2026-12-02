@@ -1,0 +1,55 @@
+# Evaluation install of the platform and the gateway, used by CI on kind
+# (ci/smoke-test.sh) for the release `fundus`: everything in the cluster,
+# generated secrets, one tenant on http://fundus.localhost:3000, which the
+# cluster's DNS answers with the platform's Service (ci/split-horizon-dns.sh)
+# and the host with a port-forward.
+secrets:
+  generate: true
+valkey:
+  enabled: true
+fundus-platform:
+  config:
+    platform:
+      baseUrl: http://fundus.localhost:3000
+      operators:
+        - operator@example.com
+      mail:
+        from: Fundus <no-reply@example.com>
+    sections:
+      products:
+        mcp-gateway:
+          platform:
+            baseUrl: http://fundus.localhost:3000
+          upstream:
+            protectedHosts:
+              - kubernetes.default.svc
+              - fundus-fundus-platform
+              - fundus-fundus-platform-metrics
+              - fundus-fundus-platform-postgresql
+              - fundus-fundus-platform-spicedb
+              - fundus-fundus-platform-valkey
+              - fundus-fundus-platform-mailpit
+              - fundus-fundus-mcp-gateway
+              - fundus-fundus-mcp-gateway-replicas
+              - fundus-fundus-mcp-gateway-platform-replicas
+              - fundus-fundus-mcp-gateway-metrics
+              - fundus-fundus-mcp-gateway-valkey
+  products:
+    mcp-gateway:
+      secretRef:
+        name: fundus-fundus-mcp-gateway-secrets
+        key: platform-client-secret
+  secrets:
+    generate: true
+  postgresql:
+    enabled: true
+    # The gateway's pods and its database Job.
+    clientPodLabels:
+      app.kubernetes.io/name: fundus-mcp-gateway
+      app.kubernetes.io/instance: fundus
+  spicedb:
+    enabled: true
+  valkey:
+    enabled: true
+  mailpit:
+    enabled: true

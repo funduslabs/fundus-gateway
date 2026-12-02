@@ -1,0 +1,185 @@
+{{- include "fundus-mcp-gateway.validate" . }}
+{{- $secret := include "fundus-mcp-gateway.secretName" . }}
+{{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
+{{- $referenced := include "fundus-mcp-gateway.referencedEnv" . | fromJsonArray }}
+{{- $secretEnv := list
+  (list "MCP_GATEWAY_PLATFORM_SECRET" "platform-client-secret")
+  (list "MCP_GATEWAY_DATABASE_URL" "database-url")
+  (list "MCP_GATEWAY_DATABASE_OWNER_URL" "database-owner-url")
+  (list "MCP_GATEWAY_VALKEY_URL" "valkey-url")
+}}
+# service-mcp-gateway (ADR 0007): stateless replicas that share PostgreSQL
+# and Valkey and apply the migrations once under an advisory lock.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "fundus-mcp-gateway.fullname" . }}
+  labels:
+    {{- include "fundus-mcp-gateway.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  {{- if eq .Values.podAntiAffinity "hard" }}
+  # One replica per node: a surge replica would find no node while every
+  # eligible node holds one, so an old replica goes first.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # A changed configuration rolls the replicas (fundus-platform rolls
+        # its own on the same change). A bundle that has the platform once
+        # passes its checksum as configChecksum.
+        {{- if dig "enabled" false $platform }}
+        checksum/config: {{ dig "config" dict $platform | toJson | sha256sum }}
+        {{- else if .Values.configChecksum }}
+        checksum/config: {{ .Values.configChecksum | quote }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "fundus-mcp-gateway.serviceAccountName" . }}
+      # The gateway never calls the Kubernetes API.
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if include "fundus-mcp-gateway.bundledDatabase" . }}
+      # Evaluation: waits until the database Job has created the gateway's
+      # roles, instead of restarting until then.
+      initContainers:
+        - name: wait-for-database
+          image: {{ printf "%s:%s" .Values.databaseInit.image.repository .Values.databaseInit.image.tag }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - until psql "$MCP_GATEWAY_DATABASE_OWNER_URL" --no-psqlrc --quiet --command 'select 1' > /dev/null; do sleep 2; done
+          env:
+            - name: MCP_GATEWAY_DATABASE_OWNER_URL
+              valueFrom:
+                secretKeyRef: { name: {{ $secret | quote }}, key: database-owner-url }
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+      {{- end }}
+      containers:
+        - name: gateway
+          image: {{ include "fundus-mcp-gateway.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
+            {{- end }}
+          env:
+            - name: PORT
+              value: "3000"
+            - name: FUNDUS_CONFIG
+              value: /etc/fundus/fundus.config.yaml
+            # Referenced by products.mcp-gateway of fundus.config.yaml
+            # (README: Secrets); a key the section takes elsewhere (e.g. as
+            # a file from Vault) is not read from the Secret.
+            {{- range $secretEnv }}
+            {{- if or (not (dig "enabled" false $platform)) (has (index . 0) $referenced) }}
+            - name: {{ index . 0 }}
+              valueFrom:
+                secretKeyRef: { name: {{ $secret | quote }}, key: {{ index . 1 }} }
+            {{- end }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.extraEnvFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/fundus
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        # The installation's one fundus.config.yaml, rendered by fundus-platform.
+        - name: config
+          configMap:
+            name: {{ include "fundus-mcp-gateway.configMapName" . }}
+        - name: tmp
+          emptyDir: {}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- if .Values.affinity }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
+      {{- else if eq .Values.podAntiAffinity "soft" }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 20 }}
+      {{- else if eq .Values.podAntiAffinity "hard" }}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 18 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

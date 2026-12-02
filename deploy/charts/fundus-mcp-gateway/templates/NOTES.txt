@@ -1,0 +1,19 @@
+The MCP Gateway runs as {{ .Values.replicaCount }} replicas of {{ include "fundus-mcp-gateway.image" . }}
+behind the Service {{ include "fundus-mcp-gateway.fullname" . }}, which only the platform reaches.
+
+{{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
+{{- if dig "enabled" false $platform }}
+
+Through the platform:
+  console   <tenant origin>/mcp-gateway
+  API       <tenant origin>/api/mcp-gateway/v1/…
+  MCP       <tenant origin>/api/mcp-gateway/mcp/<virtual server>
+
+The platform registers the gateway once it has read its manifest; `helm test {{ .Release.Name }}`
+checks that its MCP endpoint answers 401 with the sign-in challenge.
+{{- end }}
+{{- if .Values.secrets.generate }}
+
+Evaluation: the Secret {{ include "fundus-mcp-gateway.secretName" . }} outlives `helm uninstall`, like
+PostgreSQL's volume, which holds the gateway's roles (README: Evaluation).
+{{- end }}

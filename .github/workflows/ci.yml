@@ -93,3 +93,98 @@ jobs:
         run: docker compose logs --no-color
       - if: always()
         run: docker compose down -v
+
+  # The Helm chart fundus-mcp-gateway (ADR 0018): its version follows the
+  # service, it lints and renders a valid gateway section with every values
+  # file in ci/, its production-like manifests pass the API server, and an
+  # evaluation install with fundus-platform on kind, with the image built
+  # from this checkout, passes ci/smoke-test.sh before and after an upgrade
+  # to three replicas.
+  chart:
+    runs-on: ubuntu-latest
+    env:
+      CHART: deploy/charts/fundus-mcp-gateway
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@funduslabs"
+      - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - name: Chart version follows service-mcp-gateway
+        run: node scripts/syncChartVersion.ts --check
+      - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+        with:
+          version: v4.3.1
+      # The chart fundus-platform is private on ghcr.io (ADR G-0015): the
+      # read-only token pulls it.
+      - name: Fetch fundus-platform
+        env:
+          TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: |
+          echo "$TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
+          helm dependency build "$CHART"
+      # Lints the chart and checks the gateway's section of the
+      # fundus.config.yaml it renders against the gateway's schema, with the
+      # variables its Deployment sets, for every values file in ci/.
+      - name: Lint
+        run: |
+          for values in "$CHART"/ci/*-values.yaml; do
+            helm lint --strict "$CHART" --values "$values"
+            config="$RUNNER_TEMP/$(basename "$values" -values.yaml).config.yaml"
+            helm template fundus "$CHART" --values "$values" --show-only charts/fundus-platform/templates/configmap.yaml |
+              yq '.data["fundus.config.yaml"] | from_yaml | {"products": .products}' > "$config"
+            env=$(helm template fundus "$CHART" --values "$values" --show-only templates/deployment.yaml |
+              yq '[.spec.template.spec.containers[0].env[].name] | join(",")')
+            pnpm --filter @funduslabs/service-mcp-gateway config:check "$config" "$env"
+          done
+      - name: Build the image
+        run: docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - uses: helm/kind-action@1544676c07bb3570fcb70166beaa07c4528fd4aa # v1.15.1
+        with:
+          cluster_name: fundus
+      - run: kind load docker-image fundus-mcp-gateway:ci --name fundus
+      # The cluster pulls the platform image itself, with the read-only
+      # token: `kind load` cannot import a multi-platform image pulled into
+      # Docker's containerd store.
+      - name: Pull secret for ghcr.io
+        env:
+          TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: |
+          kubectl create secret docker-registry ghcr --docker-server=ghcr.io \
+            --docker-username="${{ github.actor }}" --docker-password="$TOKEN"
+      - name: Validate the production-like manifests
+        run: helm template fundus "$CHART" --values "$CHART/ci/production-values.yaml" | kubectl apply --dry-run=server -f -
+      - run: '"$CHART/ci/split-horizon-dns.sh" fundus.localhost fundus-fundus-platform'
+      - name: Install
+        run: |
+          helm install fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
+            --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
+            --set 'fundus-platform.imagePullSecrets[0].name=ghcr' --wait --timeout 8m
+      # The first run of FUN-107, once it exists, runs inside the smoke test.
+      - name: Smoke test
+        run: |
+          if [ -x deploy/first-run.sh ]; then export FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh"; fi
+          "$CHART/ci/smoke-test.sh" fundus
+      # The generated secrets are kept, so new replicas still reach
+      # PostgreSQL with the passwords of its roles.
+      - name: Upgrade to three replicas
+        run: |
+          helm upgrade fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
+            --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
+            --set 'fundus-platform.imagePullSecrets[0].name=ghcr' --set replicaCount=3 --wait --timeout 6m
+      - run: '"$CHART/ci/smoke-test.sh" fundus'
+      - name: State and logs
+        if: failure()
+        run: |
+          kubectl get all,pvc,networkpolicy,events
+          kubectl logs --all-containers --prefix --tail=200 -l app.kubernetes.io/instance=fundus
