@@ -75,8 +75,10 @@ const variants = new Set<Variant>(["passthrough", "authz", "audit", "outbox", "a
 /** Step durations in milliseconds, per variant and step. */
 const timings = new Map<string, number[]>();
 let errors = 0;
-/** Events committed to the outbox since the last reset, for reconciling delivery. */
-let eventsWritten = 0;
+/** Ids of the events committed since the last reset, for reconciling delivery (`GET /bench/events`). */
+let eventIds: string[] = [];
+/** Calls being handled right now; the run waits for zero before it resets. */
+let inFlight = 0;
 let lastError = "";
 
 function record(variant: string, step: string, ms: number): void {
@@ -174,9 +176,12 @@ async function toolsCall(request: IncomingMessage, response: ServerResponse): Pr
     return { status: answer.status, body: Buffer.from(await answer.arrayBuffer()) };
   });
   const upstreamMs = Math.round(performance.now() - upstreamStart);
+  // Set inside the transaction; recorded only once it committed.
+  let pendingEvent: string | undefined;
   if (variant === "audit" || variant === "outbox" || variant === "adr") {
     await timed(variant, "auditCommit", () =>
       inTenant(tenantId, async (tx) => {
+        pendingEvent = undefined;
         if (variant === "adr") {
           await tx`
             update mcp_gateway.audit_record
@@ -190,7 +195,7 @@ async function toolsCall(request: IncomingMessage, response: ServerResponse): Pr
               'completed', ${startedAt}, now(), ${upstreamMs})`;
         }
         if (variant !== "audit") {
-          await outbox.emitEvent(
+          const event = await outbox.emitEvent(
             { tenantId, execute: (statement) => tx.unsafe(statement.text, [...statement.values]) as never },
             {
               type: settings.eventType,
@@ -198,10 +203,11 @@ async function toolsCall(request: IncomingMessage, response: ServerResponse): Pr
               data: { auditRecordId: auditId, virtualServer: settings.virtualServer, tool: settings.toolId },
             },
           );
+          pendingEvent = event.id;
         }
       }),
     );
-    if (variant !== "audit") eventsWritten += 1;
+    if (pendingEvent !== undefined) eventIds.push(pendingEvent);
   }
   record(variant, "gatewayTotal", performance.now() - total);
   response.writeHead(upstream.status, {
@@ -209,6 +215,16 @@ async function toolsCall(request: IncomingMessage, response: ServerResponse): Pr
     "content-length": upstream.body.byteLength,
   });
   response.end(upstream.body);
+}
+
+/** `toolsCall`, counted in `inFlight` while it runs. */
+async function countedCall(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  inFlight += 1;
+  try {
+    await toolsCall(request, response);
+  } finally {
+    inFlight -= 1;
+  }
 }
 
 function percentiles(list: readonly number[]): Record<string, number> {
@@ -228,14 +244,15 @@ async function stats(url: URL, response: ServerResponse): Promise<void> {
   const body = JSON.stringify({
     steps,
     errors,
-    eventsWritten,
+    eventsWritten: eventIds.length,
+    inFlight,
     lastError,
     outbox: Object.fromEntries(outboxRows.map((row) => [row.status, row.count])),
   });
   if (url.searchParams.has("reset")) {
     timings.clear();
     errors = 0;
-    eventsWritten = 0;
+    eventIds = [];
     lastError = "";
   }
   response.writeHead(200, { "content-type": "application/json" }).end(body);
@@ -248,11 +265,17 @@ const server = createServer((request, response) => {
       ? Promise.resolve(
           void response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(manifest)),
         )
-      : request.method === "GET" && url.pathname === "/bench/stats"
-        ? stats(url, response)
-        : request.method === "POST" && url.pathname.startsWith("/mcp/")
-          ? toolsCall(request, response)
-          : Promise.resolve(void response.writeHead(404).end());
+      : request.method === "GET" && url.pathname === "/bench/events"
+        ? Promise.resolve(
+            void response
+              .writeHead(200, { "content-type": "application/json" })
+              .end(JSON.stringify(eventIds)),
+          )
+        : request.method === "GET" && url.pathname === "/bench/stats"
+          ? stats(url, response)
+          : request.method === "POST" && url.pathname.startsWith("/mcp/")
+            ? countedCall(request, response)
+            : Promise.resolve(void response.writeHead(404).end());
   work.catch((error: unknown) => {
     errors += 1;
     lastError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);

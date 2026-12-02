@@ -99,17 +99,23 @@ the least reliable figure.
 - **CPU per call.**
   - Runs 3–4 measure process CPU from just before the load starts to just
     after it ends, and divide by the calls the stand-in finished (aborted
-    client requests included, since the servers still did the work).
+    client requests included, since the servers still did the work). The
+    completion count and the SQL counters were still read a moment later
+    than the CPU times; the harness now reads all three at the same moment.
   - Runs 1–2 started the window a few milliseconds after the load and ended
     it after one more `docker stats` sample (up to ~2 s of a 60 s window).
-    They also divided by oha's rate, which counts aborted calls. Their CPU
-    per call is therefore accurate to within a few per cent and slightly
-    high.
+    They also divided by oha's rate, which counts aborted calls (at most 64
+    per window). The windows of runs 1–2 therefore differ from those of
+    runs 3–4 by a few seconds.
   - The capacity figures below are estimates for planning, not
     measurements to size an installation with.
 - **Event delivery.**
-  - Runs 3–4 count the events the stand-in committed and reconcile them with
-    the receiver.
+  - Runs 3–4 compare the number of events the stand-in committed with the
+    number of distinct ids the receiver got. Matching counts do not prove
+    that every id arrived (one missing and one stray event would cancel
+    out). The harness now reconciles the ids themselves (`missing`,
+    `unexpected`) and waits for calls still in flight before a reset;
+    runs 3–4 predate that.
   - Run 1 compared deliveries with HTTP answers instead. Calls that oha
     aborted still committed their event, which is why run 1's `adr` at 500/s
     shows 4,930 deliveries for 4,904 answers.
@@ -151,16 +157,18 @@ At 100/s in runs 3 and 4 (load 17–62), the added latency was:
 
 ### Where the time goes inside the gateway stand-in (ms, p50 / p95)
 
-| Step                                 | run 3, 100/s, SpiceDB own cluster | run 4, 100/s, shared cluster | run 1, 250/s      |
-| ------------------------------------ | --------------------------------- | ---------------------------- | ----------------- |
-| JWT verification (JWKS cached)       | 0.2 / 0.8–0.9                     | 0.2–0.3 / 1.1–1.8            | 0.3–0.8 / 1.2–3.3 |
-| `POST /authz/evaluations` (3 checks) | 16–18 / 52–61                     | 12–35 / 82–180               | 102–165 / 200–251 |
-| audit attempt row (`adr` only)       | –                                 | –                            | 12 / 29           |
-| forward to the upstream              | 0.5 / 1.3–1.7                     | 0.5–0.6 / 1.8–2.7            | 0.5–1.0 / 1.4–4.1 |
-| commit: audit row                    | 4.0 / 14                          | 5.5 / 19                     | 8.1 / 21          |
-| commit: audit row + outbox row       | 6.4 / 18                          | 8.5 / 22                     | 16 / 41           |
+| Step                                 | run 3, 100/s, own cluster (`audit`, `outbox`) | run 4, 100/s, shared cluster | run 1, 250/s      |
+| ------------------------------------ | --------------------------------------------- | ---------------------------- | ----------------- |
+| JWT verification (JWKS cached)       | 0.2 / 0.8–0.9                                 | 0.2–0.3 / 1.1–1.8            | 0.3–0.8 / 1.2–3.3 |
+| `POST /authz/evaluations` (3 checks) | 16–18 / 52–61                                 | 12–35 / 82–180               | 102–165 / 200–251 |
+| audit attempt row (`adr` only)       | –                                             | –                            | 12 / 29           |
+| forward to the upstream              | 0.5 / 1.3–1.7                                 | 0.5–0.6 / 1.8–2.7            | 0.5–1.0 / 1.4–4.1 |
+| commit: audit row                    | 4.0 / 14                                      | 5.5 / 19                     | 8.1 / 21          |
+| commit: audit row + outbox row       | 6.4 / 18                                      | 8.5 / 22                     | 16 / 41           |
 
-The authorisation round trip dominates the gateway's share. JWT verification
+Run 3's `authz` scenario is left out of its column: the evaluation took
+95 / 550 ms there during a load spike. The authorisation round trip
+dominates the gateway's share. JWT verification
 and forwarding are negligible. The outbox row adds about half to the commit
 time: one more `insert` of a JSON payload in the same transaction. The order
 of ADR 0002 §8 (`adr`: an attempt row before forwarding, then the final state
@@ -226,16 +234,18 @@ Each `outbox` and `adr` call commits one event, which then takes this path:
 | Run, rate                        | events             | delivered | duplicates | lag p50 / p95 | delivered ÷ (window + drain) |
 | -------------------------------- | ------------------ | --------- | ---------- | ------------- | ---------------------------- |
 | 3, `outbox` 100/s (30 s + 58 s)  | 2,999 committed    | 2,999     | 0          | 36 s / 56 s   | 34/s                         |
-| 4, `outbox` 100/s (30 s + 60 s)  | 2,997 committed    | 2,997     | 0          | 36 s / 59 s   | 33/s                         |
+| 4, `outbox` 100/s (30 s + 68 s)  | 2,997 committed    | 2,997     | 0          | 36 s / 59 s   | 30/s                         |
 | 1, `outbox` 100/s (60 s + 180 s) | 4,675 HTTP answers | 4,176     | 0          | 147 s / 188 s | 17/s                         |
 | 1, `outbox` 500/s (60 s + 180 s) | 9,815 HTTP answers | 5,378     | 0          | 114 s / 198 s | 22/s                         |
 
-In runs 3–4 every committed event arrived exactly once, but up to a minute
-late.
+In runs 3–4 the counts matched and no id arrived twice, but events arrived
+up to a minute late.
 
 Observed throughput in this setup was about **20–35 events/s**, whatever the
-offered rate. The platform's own outbox and webhook queues stayed small (at
-most 28 left), so the gateway's dispatcher is the bottleneck. It delivers one
+offered rate. When the drain wait ended in run 1, the backlog sat in the
+gateway's outbox (520–4,429 messages), while the platform's outbox and
+webhook queues held at most 28. That points at the gateway's dispatcher as
+the bottleneck. It delivers one
 message at a time, and each message costs:
 
 - a lease confirmation;
@@ -286,10 +296,13 @@ whether lag grows during a run, so FUN-92 needs lag and backlog over time.
    | SpiceDB CPU per call                          | 4.0 ms                     | 10.3–11.8 ms                        |
    | PostgreSQL CPU per `audit` call, all clusters | 4.5 ms                     | 10.4 ms                             |
 
-   SpiceDB needs its own cluster. Something always writes on the call path,
-   so `full` consistency always costs extra, and the ZedToken switch planned
-   in ADR 0001 §8 matters for the target too. FUN-92 should record SpiceDB's
-   cache hit rates to confirm the mechanism directly.
+   SpiceDB needs its own cluster. Cache misses are the likely mechanism,
+   and FUN-92 should record SpiceDB's cache hit rates to confirm it. Whether
+   `full` consistency still costs too much once SpiceDB has its own cluster
+   was not measured. So the ZedToken switch of ADR 0001 §8 may matter for the
+   target, and FUN-92 should measure it. The switch keeps ADR 0001's
+   prerequisite: the platform must apply freshness for its own membership
+   writes first.
 
 4. **Token lookup, license and tenant per call** are cheap in PostgreSQL
    (0.02–0.04 ms each), but each costs a round trip and work in Node. Two
@@ -321,15 +334,15 @@ scale out with replicas.
 
 Before the call path counts as on target, these changes are needed:
 
-| #   | Change                                                                                                                               | Where                                                                                    | Needed for                              |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------- |
-| 1   | Batch event intake (`POST /events` with many events), and a dispatcher that delivers batches concurrently; validated in FUN-92       | platform API (global ADR amending G-0012 §5.3), `@funduslabs/events-server`, then FUN-78 | the target including event delivery     |
-| 2   | SpiceDB on its own PostgreSQL cluster in the deploy bundle and in FUN-92                                                             | `deploy/`, FUN-92                                                                        | stable check cost under writes          |
-| 3   | Fewer statements per proxied call: one query for token, user and license, and the tenant kept in memory for a short time             | `service-platform`                                                                       | platform CPU per call                   |
-| 4   | Sizing guidance, confirmed by FUN-92: about 5 ms of platform CPU per checked call, with platform replicas scaling with the call rate | `deploy/`, README                                                                        | 500 calls/s per gateway instance        |
-| 5   | Wildcard subjects in `PATCH /authz/relationships` for relations that the fragment declares with wildcards                            | `service-platform`                                                                       | ADR 0001 as written (FUN-73 and later)  |
-| 6   | Switch the call path to ZedTokens (`atLeastAsFresh`) as ADR 0001 §8 plans, then measure again                                        | fundusstack, then the gateway                                                            | the target with writes on the call path |
-| 7   | FUN-92 on a dedicated runner, recording per scenario the items listed below                                                          | FUN-92 (may start from this harness)                                                     | the gate                                |
+| #   | Change                                                                                                                                                                             | Where                                                                                    | Needed for                             |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------- |
+| 1   | Batch event intake (`POST /events` with many events), and a dispatcher that delivers batches concurrently; validated in FUN-92                                                     | platform API (global ADR amending G-0012 §5.3), `@funduslabs/events-server`, then FUN-78 | the target including event delivery    |
+| 2   | SpiceDB on its own PostgreSQL cluster in the deploy bundle and in FUN-92                                                                                                           | `deploy/`, FUN-92                                                                        | stable check cost under writes         |
+| 3   | Fewer statements per proxied call: one query for token, user and license, and the tenant kept in memory for a short time                                                           | `service-platform`                                                                       | platform CPU per call                  |
+| 4   | Sizing guidance, confirmed by FUN-92: about 5 ms of platform CPU per checked call, with platform replicas scaling with the call rate                                               | `deploy/`, README                                                                        | 500 calls/s per gateway instance       |
+| 5   | Wildcard subjects in `PATCH /authz/relationships` for relations that the fragment declares with wildcards                                                                          | `service-platform`                                                                       | ADR 0001 as written (FUN-73 and later) |
+| 6   | Measure `full` against ZedTokens (`atLeastAsFresh`) with SpiceDB on its own cluster; switch as ADR 0001 §8 plans once the platform applies freshness for its own membership writes | FUN-92, fundusstack, then the gateway                                                    | knowing whether `full` fits the target |
+| 7   | FUN-92 on a dedicated runner, recording per scenario the items listed below                                                                                                        | FUN-92 (may start from this harness)                                                     | the gate                               |
 
 For change 7, FUN-92 should record per scenario:
 

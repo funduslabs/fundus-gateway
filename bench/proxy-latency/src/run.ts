@@ -178,8 +178,13 @@ interface Usage {
  * just before the load starts to just after it ends (read before waiting
  * for the sampler, so its last round is not counted), peak RSS, and
  * `docker stats` of the containers (instantaneous, so the least exact).
+ * `atEnd` reads the servers' counters at the same moment as the CPU
+ * times, so CPU, completions and SQL statements cover the same window.
  */
-async function sampled<T>(work: () => Promise<T>): Promise<{ result: T; usage: Usage }> {
+async function sampled<T, E>(
+  work: () => Promise<T>,
+  atEnd: () => Promise<E>,
+): Promise<{ result: T; end: E; usage: Usage }> {
   const pids = children
     .filter(({ child }) => child.pid !== undefined)
     .map(({ name, child }) => ({ name, pid: child.pid! }));
@@ -215,11 +220,12 @@ async function sampled<T>(work: () => Promise<T>): Promise<{ result: T; usage: U
     }
   })();
   const result = await running;
-  const after = await Promise.all(
-    pids.map(async ({ name, pid }) => ({ name, usage: await processUsage(pid) })),
-  );
-  const seconds = (Date.now() - startedAt) / 1000;
   state.done = true;
+  const [after, end] = await Promise.all([
+    Promise.all(pids.map(async ({ name, pid }) => ({ name, usage: await processUsage(pid) }))),
+    atEnd(),
+  ]);
+  const seconds = (Date.now() - startedAt) / 1000;
   await sampler;
   const cpuSeconds: Record<string, number> = {};
   const cpuPercent: Record<string, number> = {};
@@ -236,6 +242,7 @@ async function sampled<T>(work: () => Promise<T>): Promise<{ result: T; usage: U
   }
   return {
     result,
+    end,
     usage: { windowSeconds: Math.round(seconds * 10) / 10, cpuSeconds, cpuPercent, maxRssMb, containers },
   };
 }
@@ -439,9 +446,19 @@ for (const rate of rates)
     await resetStatements();
     const loadBefore = loadavg().map((value) => Math.round(value * 10) / 10);
     console.log(`measuring ${scenario.name} (${duration} at ${rate}/s, load ${loadBefore.join(" ")})`);
-    const { result, usage } = await sampled(() => oha(scenario, installation.token, duration, rate));
+    const { result, end, usage } = await sampled(
+      () => oha(scenario, installation.token, duration, rate),
+      async () => {
+        const [gatewayStats, statementsRaw, callsByDatabase] = await Promise.all([
+          getJson(`${settings.gatewayUrl}/bench/stats`),
+          topStatements(1),
+          statementsPerRequest(1),
+        ]);
+        return { gatewayStats, statementsRaw, callsByDatabase };
+      },
+    );
     const loadAfter = loadavg().map((value) => Math.round(value * 10) / 10);
-    const gateway = await getJson(`${settings.gatewayUrl}/bench/stats`);
+    const gateway = end.gatewayStats;
     // Calls the servers finished in the window: the stand-in's completions
     // (aborted client requests included, they still did the work), or the
     // 2xx answers for `direct`. CPU and SQL per call divide by this count.
@@ -453,8 +470,14 @@ for (const rate of rates)
     )?.[1]?.count as number | undefined;
     const calls = scenario.direct === true ? served : (completed ?? served);
     const aborted = Object.values(result.errors).reduce((sum, count) => sum + count, 0);
-    const statements = await topStatements(calls);
-    const perRequest = await statementsPerRequest(calls);
+    const perCall = (count: number): number => (calls === 0 ? 0 : Math.round((count / calls) * 100) / 100);
+    const statements = (end.statementsRaw as { calls: number }[]).map((row) => ({
+      ...row,
+      perRequest: perCall(row.calls),
+    }));
+    const perRequest = Object.fromEntries(
+      Object.entries(end.callsByDatabase).map(([database, count]) => [database, perCall(count)]),
+    );
     const cpuMsPerCall = Object.fromEntries(
       Object.entries(usage.cpuSeconds).map(([name, value]) => [
         name,
@@ -466,9 +489,13 @@ for (const rate of rates)
       const drainStart = Date.now();
       const quiet = await waitForQuiet(Number(process.env.BENCH_DRAIN_MS ?? 180_000));
       await sleep(2_000);
-      const written = (await getJson(`${settings.gatewayUrl}/bench/stats`)).eventsWritten as number;
+      const written = (await getJson(`${settings.gatewayUrl}/bench/events`)) as string[];
+      const received = new Set((await getJson(`${settings.receiverUrl}/ids`)) as string[]);
+      const committed = new Set(written);
       delivery = {
-        eventsWritten: written,
+        eventsWritten: written.length,
+        missing: written.filter((id) => !received.has(id)).length,
+        unexpected: [...received].filter((id) => !committed.has(id)).length,
         ...(await getJson(`${settings.receiverUrl}/stats`)),
         drainAfterLoadMs: Date.now() - drainStart,
         ...quiet,
@@ -518,12 +545,16 @@ async function backlog(): Promise<{
 }
 
 /**
- * Waits until every queue is empty, so a scenario does not pay for the
+ * Waits until the gateway handles no call and every queue is empty, so a scenario does not pay for the
  * previous one. After `timeoutMs` the rest is deleted, and the result says
  * how much was left.
  */
 async function waitForQuiet(timeoutMs: number): Promise<{ drained: boolean; purged?: unknown }> {
   const deadline = Date.now() + timeoutMs;
+  // Calls still being handled can commit events after the queues looked empty.
+  while (Date.now() < deadline && (await getJson(`${settings.gatewayUrl}/bench/stats`)).inFlight > 0) {
+    await sleep(100);
+  }
   while (Date.now() < deadline) {
     const left = await backlog();
     if (left.gatewayOutbox + left.platformOutbox + left.webhookDeliveries === 0) return { drained: true };

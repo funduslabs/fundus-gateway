@@ -63,10 +63,12 @@ robust. It found:
    of two or more cores. The platform reduces its
    statements per proxied call (one query for token, user and license, the
    tenant kept in memory briefly), tracked in fundusstack.
-5. **Consistency stays `full` until ZedTokens are available** (ADR 0001
-   §8). Because the call path always writes, the switch to `atLeastAsFresh`
-   is part of reaching the target, not only an optimisation; the benchmark
-   is repeated after it.
+5. **Consistency stays `full`** as ADR 0001 §8 decides, including that
+   rule's prerequisite for switching to ZedTokens: the platform must apply
+   freshness for its own membership writes. The spike did not measure
+   whether `full` fits the target once SpiceDB has its own cluster. FUN-92
+   measures `full` against `atLeastAsFresh`, and the result decides how
+   urgent the switch is.
 6. **Wildcard subjects** in `PATCH /authz/relationships` for relations a
    product fragment declares with wildcards are a prerequisite of ADR 0001
    and are requested from fundusstack; ADR 0001 is not changed.

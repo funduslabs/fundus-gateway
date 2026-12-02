@@ -5,7 +5,8 @@ import { settings } from "./settings.ts";
  * The tenant's webhook receiver: records, for every delivered event of the
  * benchmark's type, how long after `occurredAt` it arrived. `GET /stats`
  * returns the count and the lag percentiles, `?reset` clears them. The
- * signature is not verified: the receiver only measures.
+ * signature is not verified: the receiver only measures. `GET /ids` lists
+ * the ids received, for reconciling them with the ids the gateway committed.
  */
 const lags: number[] = [];
 const seen = new Set<string>();
@@ -13,6 +14,11 @@ let duplicates = 0;
 
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? "/", settings.receiverUrl);
+  if (request.method === "GET" && url.pathname === "/ids") {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify([...seen]));
+    return;
+  }
   if (request.method === "GET" && url.pathname === "/stats") {
     const sorted = lags.toSorted((a, b) => a - b);
     const at = (q: number): number | null =>
