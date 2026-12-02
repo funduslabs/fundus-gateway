@@ -3,7 +3,8 @@ import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
-import type { McpReply } from "../interfaces/McpReply.ts";
+import type { McpOutcome } from "../interfaces/McpOutcome.ts";
+import type { McpReply, McpResponse } from "../interfaces/McpReply.ts";
 import { acceptedNotifications, metaKeys, serverName } from "../mcpConstants.ts";
 import { methodNotFound } from "../methodNotFound.ts";
 import { notificationRefused } from "../notificationRefused.ts";
@@ -18,7 +19,8 @@ import { readRequestMeta } from "./readRequestMeta.ts";
  * compared with the body, `_meta` read, the method looked up (`404`
  * `-32601`), the virtual server resolved in the caller's tenant (`404`,
  * the same for one of another tenant), `gateway#admitted` checked, then
- * the method's handler. A notification is accepted (`202`) once the
+ * the method's handler. A request the handler forwards upstream is
+ * answered on an event stream whose last message is its response. A notification is accepted (`202`) once the
  * virtual server is known and the caller admitted; a refused one has no
  * id to answer, so it is `403` with the refusal. The principal and the client (`act`) come from
  * the JWT only.
@@ -58,20 +60,30 @@ export async function answerMcpMessage(
       capabilities: meta[metaKeys.clientCapabilities],
     },
     protocolVersion: headers.protocolVersion,
+    paramHeaders: headers.params,
   });
-  if ("error" in answer) return { kind: "response", response: { jsonrpc: "2.0", id, error: answer.error } };
   const serverInfo = {
     name: serverName,
     title: virtualServer.attributes.name,
     version: context.build.version,
   };
-  const resultMeta = (answer.result["_meta"] ?? {}) as Readonly<Record<string, unknown>>;
-  return {
-    kind: "response",
-    response: {
+  const responseOf = (outcome: McpOutcome): McpResponse => {
+    if ("error" in outcome) return { jsonrpc: "2.0", id, error: outcome.error };
+    // An upstream result's `_meta` is passed on, unless it is no object.
+    const given = outcome.result["_meta"];
+    const resultMeta =
+      typeof given === "object" && given !== null && !Array.isArray(given)
+        ? (given as Readonly<Record<string, unknown>>)
+        : {};
+    return {
       jsonrpc: "2.0",
       id,
-      result: { ...answer.result, _meta: { ...resultMeta, [metaKeys.serverInfo]: serverInfo } },
-    },
+      result: { ...outcome.result, _meta: { ...resultMeta, [metaKeys.serverInfo]: serverInfo } },
+    };
   };
+  if ("forward" in answer) {
+    const { forward } = answer;
+    return { kind: "stream", id, run: async (stream) => responseOf(await forward(stream)) };
+  }
+  return { kind: "response", response: responseOf(answer) };
 }

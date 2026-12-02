@@ -21,7 +21,7 @@ defineRouteMeta({
     tags: ["mcp"],
     summary: "Send an MCP message to a virtual server",
     description:
-      "The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API (G-0012 §1.6, ADR 0002). The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp_gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request (ADR 0001 §3). Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover` and `tools/list` (the approved, pinned tool definitions, ADR 0016) are served; every other method answers `404` `-32601` until it is built. A virtual server of another tenant is `404` like an unknown one.",
+      "The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API (G-0012 §1.6, ADR 0002). The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp_gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request (ADR 0001 §3). Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover`, `tools/list` (the approved, pinned tool definitions, ADR 0016) and `tools/call` are served; every other method answers `404` `-32601` until it is built. `tools/call` forwards the call to the tool's upstream server once the tool is available, its `Mcp-Param-*` headers and arguments match the pinned input schema, and answers on an event stream that begins at once, carries keep-alive comments and relayed progress, and ends with the response; closing it cancels the upstream call (ADR 0017). A virtual server of another tenant is `404` like an unknown one.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -76,7 +76,7 @@ defineRouteMeta({
     responses: {
       "200": {
         description:
-          "The JSON-RPC response to a request, its result or a JSON-RPC error about the item or the call; as JSON, or as an event stream when the client weights `text/event-stream` higher.",
+          "The JSON-RPC response to a request, its result or a JSON-RPC error about the item or the call; as JSON, or as an event stream when the client weights `text/event-stream` higher. A forwarded `tools/call` is always an event stream: keep-alive comments and `notifications/progress` before the response, which is a tool result, the upstream server's JSON-RPC error (`data.reason` `upstream_error`) or the gateway's (`-31005`, `-31006`, `-31007`, `-31002` for a tool changed during the call).",
         content: {
           "application/json": { schema: { $ref: "#/components/schemas/McpResponse" } },
           "text/event-stream": {
@@ -150,6 +150,10 @@ export default defineHandler({
     const mcpHeaders = readMcpHeaders(headers, message);
     const { virtualServer } = await readValidatedPath(event, pathSchema);
     const reply = await answerMcpMessage(context, { slug: virtualServer, headers: mcpHeaders, message });
-    return writeMcpReply(reply, format);
+    return writeMcpReply(reply, format, {
+      signal: event.req.signal,
+      heartbeatMs: context.config.mcp.streamHeartbeat,
+      logger: context.logger,
+    });
   },
 });

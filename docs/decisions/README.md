@@ -26,6 +26,7 @@ Context, Decision, Consequences, Alternatives considered.
 | [0014](./0014-catalog-api.md)                                        | Catalog API for business users                          | accepted |
 | [0015](./0015-mcp-endpoint.md)                                       | The MCP endpoint and its conformance to MCP 2026-07-28  | accepted |
 | [0016](./0016-tools-list.md)                                         | `tools/list` of a virtual server                        | accepted |
+| [0017](./0017-tool-call-forwarding.md)                               | Forwarding `tools/call` to the upstream server          | accepted |
 
 Next up, each before its code: the MCP sign-in flow at the platform (OAuth
 with PKCE, resulting in personal access tokens; part of the identity

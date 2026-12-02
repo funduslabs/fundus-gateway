@@ -24,6 +24,7 @@
     "@funduslabs/mcp-gateway-upstream": "workspace:*",
     "@funduslabs/platform-sdk": "catalog:",
     "@funduslabs/server": "catalog:",
+    "ajv": "catalog:",
     "canonicalize": "catalog:",
     "drizzle-orm": "catalog:",
     "iovalkey": "catalog:",

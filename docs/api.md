@@ -297,8 +297,10 @@ JSON-RPC error objects with the codes of `mcpErrorCodes`
 ([ADR 0015](./decisions/0015-mcp-endpoint.md)) and `data.reason`;
 `x-fundus-permission: mcp_gateway.use` with the per-item checks of ADR 0001
 §3 inside the request; `x-fundus-events` listing the call events of ADR 0002
-§8 once they are emitted (FUN-75), empty until then. `GET` and `DELETE` on
+§8 once they are emitted (FUN-78), empty until then. `GET` and `DELETE` on
 the path answer Nitro's `405`. Built: the protocol checks, the virtual
 server, `gateway#admitted` and `server/discover` (FUN-73); `tools/list`
-(FUN-74, [ADR 0016](./decisions/0016-tools-list.md)); `tools/call` (FUN-75)
-joins the method table.
+(FUN-74, [ADR 0016](./decisions/0016-tools-list.md)); `tools/call` (FUN-75,
+[ADR 0017](./decisions/0017-tool-call-forwarding.md)), which always answers
+a forwarded call as an event stream. Prompts, resources and completion
+join the method table with their own work.

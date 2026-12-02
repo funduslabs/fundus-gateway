@@ -87,6 +87,9 @@ catalogs:
     '@types/react-dom':
       specifier: ^19.3.0
       version: 19.3.0
+    ajv:
+      specifier: ^8.20.0
+      version: 8.20.0
     axe-core:
       specifier: ^4.14.1
       version: 4.14.1
@@ -317,6 +320,9 @@ importers:
       '@funduslabs/server':
         specifier: 'catalog:'
         version: 0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+      ajv:
+        specifier: 'catalog:'
+        version: 8.20.0
       canonicalize:
         specifier: 'catalog:'
         version: 5.1.0

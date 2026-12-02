@@ -1,0 +1,107 @@
+import { and, eq } from "drizzle-orm";
+import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { serversDefinitionCheck, serversServer, serversTool } from "../../servers/index.ts";
+import { virtualServersTool } from "../../virtual_servers/index.ts";
+import type { CallableTool } from "../interfaces/CallableTool.ts";
+
+/**
+ * The tool a virtual server of the transaction's tenant selects under an
+ * exposed name, as `tools/call` resolves it through the stored mapping
+ * (ADR 0002 §3.4): the selection (`toolId`, and the server it was selected
+ * from) and, while its tool is still stored, the tool with its pin, its
+ * server's status, URL and credential mode and the time of the server's
+ * last full listing. `undefined` when the virtual server selects no tool of
+ * that name.
+ */
+export async function findSelectedTool(
+  transaction: TenantTransaction,
+  input: { readonly virtualServerId: string; readonly exposedName: string },
+): Promise<
+  | {
+      readonly selected: { readonly toolId: string; readonly serverId: string };
+      readonly tool: CallableTool | undefined;
+    }
+  | undefined
+> {
+  const [row] = await transaction.database
+    .select({
+      selectedToolId: virtualServersTool.toolId,
+      selectedServerId: virtualServersTool.serverId,
+      toolId: serversTool.id,
+      serverId: serversTool.serverId,
+      name: serversTool.name,
+      status: serversTool.status,
+      approvedDefinition: serversTool.approvedDefinition,
+      approvedDefinitionHash: serversTool.approvedDefinitionHash,
+      approvedAt: serversTool.approvedAt,
+      serverStatus: serversServer.status,
+      serverUrl: serversServer.url,
+      credentialMode: serversServer.credentialMode,
+      checkedAt: serversDefinitionCheck.checkedAt,
+    })
+    .from(virtualServersTool)
+    .leftJoin(
+      serversTool,
+      and(
+        eq(serversTool.tenantId, virtualServersTool.tenantId),
+        eq(serversTool.id, virtualServersTool.toolId),
+      ),
+    )
+    .leftJoin(
+      serversServer,
+      and(eq(serversServer.tenantId, serversTool.tenantId), eq(serversServer.id, serversTool.serverId)),
+    )
+    .leftJoin(
+      serversDefinitionCheck,
+      and(
+        eq(serversDefinitionCheck.tenantId, serversTool.tenantId),
+        eq(serversDefinitionCheck.serverId, serversTool.serverId),
+      ),
+    )
+    .where(
+      and(
+        eq(virtualServersTool.tenantId, transaction.tenantId),
+        eq(virtualServersTool.virtualServerId, input.virtualServerId),
+        eq(virtualServersTool.exposedName, input.exposedName),
+      ),
+    )
+    .limit(1);
+  if (row === undefined) return undefined;
+  const {
+    selectedToolId,
+    selectedServerId,
+    toolId,
+    serverId,
+    name,
+    status,
+    serverStatus,
+    serverUrl,
+    credentialMode,
+  } = row;
+  const stored =
+    toolId !== null &&
+    serverId !== null &&
+    name !== null &&
+    status !== null &&
+    serverStatus !== null &&
+    serverUrl !== null &&
+    credentialMode !== null;
+  return {
+    selected: { toolId: selectedToolId, serverId: selectedServerId },
+    tool: stored
+      ? {
+          toolId,
+          serverId,
+          name,
+          status,
+          approvedDefinition: row.approvedDefinition,
+          approvedDefinitionHash: row.approvedDefinitionHash,
+          approvedAt: row.approvedAt,
+          serverStatus,
+          serverUrl,
+          credentialMode,
+          checkedAt: row.checkedAt,
+        }
+      : undefined,
+  };
+}

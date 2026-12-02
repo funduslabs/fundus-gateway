@@ -1,0 +1,25 @@
+/** A stored tool with what a `tools/call` needs of it and of its server (ADR 0002 §2.6 step 6). */
+export interface CallableTool {
+  /** `tol_…`. */
+  readonly toolId: string;
+  /** The server that serves it. */
+  readonly serverId: string;
+  /** The tool's name at the server. */
+  readonly name: string;
+  /** `pending_approval`, `approved`, `changed` or `rejected` (ADR 0013 §2); only `approved` is served. */
+  readonly status: string;
+  /** The pinned definition; `null` until one is approved. */
+  readonly approvedDefinition: Readonly<Record<string, unknown>> | null;
+  /** The pinned hash; `null` until a definition is approved. */
+  readonly approvedDefinitionHash: string | null;
+  /** When the pinned definition was approved; a new approval of the same definition changes it. */
+  readonly approvedAt: Date | null;
+  /** The server's status; only `approved` is available (ADR 0009). */
+  readonly serverStatus: string;
+  /** The server's MCP endpoint. */
+  readonly serverUrl: string;
+  /** How the target system is reached (`credentialModes`). */
+  readonly credentialMode: string;
+  /** When the server's tools were last listed in full; `null` before the first listing (ADR 0002 §4.4). */
+  readonly checkedAt: Date | null;
+}

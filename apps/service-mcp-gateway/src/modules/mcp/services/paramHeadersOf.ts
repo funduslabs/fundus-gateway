@@ -1,0 +1,166 @@
+import { FundusError } from "@funduslabs/core";
+import { headerMismatch } from "../headerMismatch.ts";
+
+/** An HTTP token (RFC 9110 §5.1), the characters a header name may have. */
+const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
+
+/** The types an annotated argument may have (MCP 2026-07-28: not `number`). */
+const HEADER_TYPES: readonly unknown[] = ["string", "integer", "boolean"];
+
+/** Keywords whose value maps names to subschemas. */
+const SCHEMA_MAPS = new Set(["properties", "patternProperties", "$defs", "definitions", "dependentSchemas"]);
+
+/**
+ * Keywords whose value is a subschema or a list of them; instance data
+ * (`const`, `enum`, `default`, `examples`) is never mistaken for a schema.
+ */
+const SCHEMA_KEYWORDS = new Set([
+  "additionalProperties",
+  "items",
+  "prefixItems",
+  "additionalItems",
+  "contains",
+  "not",
+  "if",
+  "then",
+  "else",
+  "allOf",
+  "anyOf",
+  "oneOf",
+  "propertyNames",
+  "unevaluatedItems",
+  "unevaluatedProperties",
+  "contentSchema",
+]);
+
+/** One `x-mcp-header` annotation: the header name and the chain of `properties` keys to its argument. */
+interface Annotation {
+  readonly name: string;
+  readonly path: readonly string[];
+  readonly type: "string" | "integer" | "boolean";
+}
+
+/**
+ * Compares the `Mcp-Param-*` headers of a `tools/call` with the arguments
+ * the pinned input schema annotates with `x-mcp-header`, as MCP 2026-07-28
+ * defines (ADR 0002 §2.2, §2.3, ADR 0017 §3.4), and returns the headers to
+ * send upstream, by annotated name. An annotation sits on a property
+ * reached from the root through `properties` keys only, nested ones
+ * included. An argument with a value (not `null`) must be repeated by its
+ * header: a string as it is, an integer in decimal (compared as a number),
+ * a boolean as `true` or `false`. A missing or differing header, a header
+ * for an absent argument, or one for no annotation is a mismatch (`400`
+ * `-32020`). The check runs whether or not argument validation is on. A
+ * definition whose annotations break the rules (no header name, repeated
+ * in another case, outside a `properties` chain, on a type other than
+ * string, integer or boolean) admits no call: it fails with
+ * `tool_header_annotation_invalid`, since it should not have been approved.
+ */
+export function paramHeadersOf(
+  inputSchema: unknown,
+  args: Readonly<Record<string, unknown>>,
+  sent: Readonly<Record<string, string | null>>,
+): Record<string, string> {
+  const annotations = annotationsOf(inputSchema);
+  // Without a prototype: a header named `__proto__` is a header like any other.
+  const headers: Record<string, string> = Object.create(null) as Record<string, string>;
+  const expected = new Set<string>();
+  for (const annotation of annotations) {
+    const key = annotation.name.toLowerCase();
+    expected.add(key);
+    const value = valueAt(args, annotation.path);
+    const header = Object.hasOwn(sent, key) ? sent[key] : undefined;
+    if (value === undefined || value === null) {
+      if (header !== undefined) throw mismatch(annotation.name, "its argument is absent");
+      continue;
+    }
+    const text = textOf(value, annotation.type);
+    if (header === undefined || header === null || !matches(header, value, text)) {
+      throw mismatch(annotation.name, "it must repeat its argument of the body");
+    }
+    headers[annotation.name] = text ?? header;
+  }
+  for (const key of Object.keys(sent)) {
+    if (!expected.has(key)) throw mismatch(key, "it mirrors no argument of the tool");
+  }
+  return headers;
+}
+
+/** The annotations of an input schema; fails on any that break the rules of MCP 2026-07-28. */
+function annotationsOf(inputSchema: unknown): Annotation[] {
+  const annotations: Annotation[] = [];
+  const names = new Set<string>();
+  const visit = (node: unknown, path: readonly string[] | undefined): void => {
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item, undefined);
+      return;
+    }
+    if (typeof node !== "object" || node === null) return;
+    const schema = node as Readonly<Record<string, unknown>>;
+    if (Object.hasOwn(schema, "x-mcp-header")) {
+      const name = schema["x-mcp-header"];
+      const type = schema["type"];
+      if (
+        path === undefined ||
+        path.length === 0 ||
+        typeof name !== "string" ||
+        !TOKEN.test(name) ||
+        names.has(name.toLowerCase()) ||
+        !HEADER_TYPES.includes(type)
+      ) {
+        throw new FundusError(
+          "tool_header_annotation_invalid",
+          "The pinned input schema has an x-mcp-header annotation MCP does not allow.",
+          { status: 500 },
+        );
+      }
+      names.add(name.toLowerCase());
+      annotations.push({ name, path, type: type as Annotation["type"] });
+    }
+    for (const [keyword, child] of Object.entries(schema)) {
+      if (typeof child !== "object" || child === null) continue;
+      if (SCHEMA_MAPS.has(keyword) && !Array.isArray(child)) {
+        for (const [property, subschema] of Object.entries(child as Record<string, unknown>)) {
+          // Only a chain of `properties` keys keeps an annotation reachable.
+          visit(subschema, keyword === "properties" && path !== undefined ? [...path, property] : undefined);
+        }
+      } else if (SCHEMA_KEYWORDS.has(keyword)) {
+        visit(child, undefined);
+      }
+    }
+  };
+  visit(inputSchema, []);
+  return annotations;
+}
+
+/** The argument at a chain of property names; `undefined` when a step is missing. */
+function valueAt(args: Readonly<Record<string, unknown>>, path: readonly string[]): unknown {
+  let value: unknown = args;
+  for (const property of path) {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+    const object = value as Readonly<Record<string, unknown>>;
+    if (!Object.hasOwn(object, property)) return undefined;
+    value = object[property];
+  }
+  return value;
+}
+
+/** The header text of an argument of the annotated type; `undefined` for a value of another type. */
+function textOf(value: unknown, type: Annotation["type"]): string | undefined {
+  if (type === "string" && typeof value === "string") return value;
+  if (type === "boolean" && typeof value === "boolean") return String(value);
+  if (type === "integer" && typeof value === "number" && Number.isSafeInteger(value)) return String(value);
+  return undefined;
+}
+
+/** Whether a header repeats its argument: integers compare as numbers (`42.0` is `42`). */
+function matches(header: string, value: unknown, text: string | undefined): boolean {
+  if (text === undefined) return false;
+  if (typeof value === "number") return header.trim() !== "" && Number(header) === value;
+  return header === text;
+}
+
+/** `400` `-32020` naming an `Mcp-Param-*` header. */
+function mismatch(name: string, why: string): FundusError {
+  return headerMismatch(`Mcp-Param-${name}`, `Mcp-Param-${name} does not fit the call: ${why}.`);
+}

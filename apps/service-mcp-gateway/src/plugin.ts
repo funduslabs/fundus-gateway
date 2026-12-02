@@ -1,6 +1,7 @@
 import { definePlugin, type H3Event } from "nitro";
 import { APPLICATION_CONTEXT_KEY } from "./applicationContextKey.ts";
 import { createApplicationContext } from "./shared/createApplicationContext.ts";
+import { stopArgumentValidators } from "./modules/mcp/index.ts";
 import { startDefinitionChecks } from "./modules/servers/index.ts";
 import { startApplication } from "./shared/startup/startApplication.ts";
 import { zedTokenStores } from "./zedTokenStores.ts";
@@ -10,7 +11,7 @@ import { zedTokenStores } from "./zedTokenStores.ts";
  * start with the modules' ZedToken stores, migrates the database and then
  * starts the outbox dispatcher and the definition checker in the background, attaches the context to
  * every request event and, on shutdown, stops the dispatcher, the upstream
- * client and its address guard, closes the database pool and the Valkey
+ * client and its address guard, the argument validator's workers, closes the database pool and the Valkey
  * connection and flushes traces and metrics last.
  */
 export default definePlugin((nitroApp) => {
@@ -25,6 +26,7 @@ export default definePlugin((nitroApp) => {
     application.logger.info("service stopping");
     application.upstreamGuard.close();
     application.upstream.close();
+    await stopArgumentValidators();
     try {
       await running.stop();
       await Promise.allSettled([application.database.$client.end({ timeout: 5 }), application.valkey.quit()]);

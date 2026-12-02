@@ -42,6 +42,9 @@ export default defineConfig({
   // ETag and Last-Modified let the platform revalidate them.
   publicAssets: [{ baseURL: `/module/${manifest.version}`, dir: checkedModuleDist() }],
   sourcemap: true,
+  // Loaded by the argument validator's worker threads at run time (ADR 0017 §3), not imported, so
+  // it is traced into `.output/server/node_modules` instead of bundled.
+  traceDeps: ["ajv"],
   plugins: ["./src/plugin.ts"],
   // Errors of file routes and middleware as JSON:API error documents.
   errorHandler: "./src/errorHandler.ts",

@@ -143,3 +143,102 @@ When(
     await sendMcpMessage(this, { name, path, body: mcpRequestOf(method, { cursor }) });
   },
 );
+
+When(
+  "{string} calls the MCP tool {string} at {string} on {string} with the arguments {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    tool: string,
+    path: string,
+    product: string,
+    args: string,
+  ) {
+    requireProductSlug(this, product);
+    await sendMcpMessage(this, { name, path, body: toolCallOf(tool, args) });
+  },
+);
+
+When(
+  "{string} calls the MCP tool {string} at {string} on {string} with the arguments {string} and the progress token {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    tool: string,
+    path: string,
+    product: string,
+    args: string,
+    progressToken: string,
+  ) {
+    requireProductSlug(this, product);
+    await sendMcpMessage(this, { name, path, body: toolCallOf(tool, args, { progressToken }) });
+  },
+);
+
+When(
+  "{string} calls the MCP tool {string} at {string} on {string} with the arguments {string} and the header {string} {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    tool: string,
+    path: string,
+    product: string,
+    args: string,
+    header: string,
+    value: string,
+  ) {
+    requireProductSlug(this, product);
+    await sendMcpMessage(this, { name, path, body: toolCallOf(tool, args), headers: { [header]: value } });
+  },
+);
+
+When(
+  "{string} calls the MCP tool {string} at {string} on {string} with the arguments {string} and the headers {string} {string} and {string} {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    tool: string,
+    path: string,
+    product: string,
+    args: string,
+    header: string,
+    value: string,
+    otherHeader: string,
+    otherValue: string,
+  ) {
+    requireProductSlug(this, product);
+    await sendMcpMessage(this, {
+      name,
+      path,
+      body: toolCallOf(tool, args),
+      headers: { [header]: value, [otherHeader]: otherValue },
+    });
+  },
+);
+
+When(
+  "{string} starts calling the MCP tool {string} at {string} on {string}",
+  function (this: GatewayWorld, name: string, tool: string, path: string, product: string) {
+    requireProductSlug(this, product);
+    const client = new AbortController();
+    const done = sendMcpMessage(this, { name, path, body: toolCallOf(tool, "{}"), signal: client.signal });
+    this.backgroundCalls.push({ client, done });
+  },
+);
+
+When("the client of the call in the background goes away", function (this: GatewayWorld) {
+  for (const call of this.backgroundCalls) call.client.abort();
+});
+
+When(
+  "the call in the background has been answered",
+  { timeout: 15_000 },
+  async function (this: GatewayWorld) {
+    await Promise.all(this.backgroundCalls.map((call) => call.done));
+  },
+);
+
+/** A `tools/call` of the exposed name with the arguments as JSON, and further `_meta`. */
+function toolCallOf(tool: string, args: string, meta: Readonly<Record<string, unknown>> = {}): string {
+  return mcpRequestOf("tools/call", { name: tool, arguments: JSON.parse(args) as unknown }, meta);
+}

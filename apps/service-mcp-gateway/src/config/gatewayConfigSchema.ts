@@ -189,6 +189,12 @@ export const gatewayConfigSchema = z.object({
         .int()
         .positive()
         .default(1024 * 1024),
+      /**
+       * How often a forwarded request's event stream carries a comment while
+       * it waits for the upstream server; below the platform proxy's idle
+       * timeout (ADR 0017).
+       */
+      streamHeartbeat: timerDurationSchema.prefault("15s"),
     })
     .prefault({}),
   /** The catalog templates (ADR 0010 §3). */
