@@ -1,15 +1,41 @@
 import type { ReadinessCheck } from "@funduslabs/server";
+import type { Valkey } from "iovalkey";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { withTimeout } from "./withTimeout.ts";
 
-/** Readiness of Valkey: it answers `PING`. */
+/**
+ * Pings Valkey once the connection is ready, within `timeoutMs`. Commands
+ * fail at once while it is not (no offline queue), so the check waits for a
+ * connection that is still being made, e.g. right after start, and removes
+ * its listener when it ends, so probes during an outage leave none behind.
+ */
+async function pingWhenReady(valkey: Valkey, timeoutMs: number): Promise<void> {
+  let onReady: (() => void) | undefined;
+  const ready =
+    valkey.status === "ready"
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          onReady = resolve;
+          valkey.once("ready", onReady);
+        });
+  try {
+    await withTimeout(
+      ready.then(() => valkey.ping()),
+      timeoutMs,
+    );
+  } finally {
+    if (onReady !== undefined) valkey.removeListener("ready", onReady);
+  }
+}
+
+/** Readiness of Valkey: it is connected and answers `PING`. */
 export function createValkeyReadinessCheck(
   context: Pick<ApplicationContext, "valkey" | "config">,
 ): ReadinessCheck {
   return {
     name: "valkey:connection",
     check: async () => {
-      await withTimeout(context.valkey.ping(), context.config.durations.readinessTimeout);
+      await pingWhenReady(context.valkey, context.config.durations.readinessTimeout);
     },
   };
 }

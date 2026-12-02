@@ -5,9 +5,9 @@ import { startGateway } from "../../support/service/startGateway.ts";
 import { writeTestConfig } from "../../support/service/writeTestConfig.ts";
 
 When(
-  "a gateway starts with the Valkey URL {string}",
+  /^a gateway starts with the (Valkey|database) URL "([^"]*)"$/,
   { timeout: 60_000 },
-  async function (this: GatewayWorld, valkeyUrl: string) {
+  async function (this: GatewayWorld, dependency: string, url: string) {
     const { environment } = this;
     const name = `invalid-config-${this.replicas.length + 1}`;
     const configFile = writeTestConfig({
@@ -16,7 +16,7 @@ When(
       fakePlatform: environment.fakePlatform,
       directory: environment.runDirectory,
       name,
-      valkeyUrl,
+      ...(dependency === "Valkey" ? { valkeyUrl: url } : { databaseUrl: url }),
     });
     try {
       const replica = await startGateway({

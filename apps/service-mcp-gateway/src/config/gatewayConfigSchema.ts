@@ -7,8 +7,9 @@ import { z } from "zod";
  * `fundus.config.yaml` (ADR G-0011 §3). The connections to the platform,
  * PostgreSQL and Valkey have no default. Secrets (the product credential,
  * passwords in connection URLs) are references such as `${env:NAME}`,
- * never literal values. Connection URLs are checked here, so a malformed
- * one fails with a message that never repeats the URL and its password.
+ * never literal values. Connection URLs are checked here and again where
+ * their driver parses them, so a malformed one fails with a message that
+ * never repeats the URL and its password.
  */
 export const gatewayConfigSchema = z.object({
   /** Minimum level of the JSON log lines. */
@@ -32,14 +33,14 @@ export const gatewayConfigSchema = z.object({
   /** PostgreSQL: the gateway's schema `mcp_gateway`. */
   database: z.object({
     /** Connection URL of the application role: no owner of the tables, no `BYPASSRLS`. */
-    url: z.url({ protocol: /^postgres(?:ql)?$/u, error: "Must be a postgres:// URL." }),
+    url: z.string().regex(/^postgres(?:ql)?:\/\/./u, "Must be a postgres:// URL."),
     /** Maximum number of connections of the application role. */
     poolSize: z.number().int().positive().default(10),
   }),
   /** Valkey, shared by every replica: `Idempotency-Key` records. */
   valkey: z.object({
     /** Connection URL, `redis://[user:password@]host:port[/db]`; a reference such as `${env:NAME}` when it holds a password. */
-    url: z.url({ protocol: /^rediss?$/u, error: "Must be a redis:// or rediss:// URL." }),
+    url: z.string().regex(/^rediss?:\/\/[^/]/u, "Must be a redis:// or rediss:// URL with a host."),
   }),
   /** HTTP behaviour of the routes and the error handler. */
   http: z
