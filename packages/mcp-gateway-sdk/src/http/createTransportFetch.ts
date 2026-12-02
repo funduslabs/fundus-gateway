@@ -12,7 +12,7 @@ const TOKEN = /^[\x21-\x7e]+$/u;
  * origin; anything else is refused before it is sent. With `moduleFetch`
  * the request goes through the module's `fetch`, which carries the
  * session; with `bearerToken` it carries `Authorization: Bearer` with the
- * transport's current token.
+ * transport's current token and never with the browser's cookies.
  */
 export function createTransportFetch(input: TransportFetchInput): FetchFunction {
   const { origin, transport } = input;
@@ -35,7 +35,8 @@ export function createTransportFetch(input: TransportFetchInput): FetchFunction 
     requireOrigin(request);
     const headers = new Headers(request.headers);
     headers.set("authorization", `Bearer ${await tokenOf(transport)}`);
-    return send(new Request(request, { headers }));
+    // Only the token authenticates: a session cookie of the same origin would win at the proxy.
+    return send(new Request(request, { headers, credentials: "omit" }));
   };
 }
 

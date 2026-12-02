@@ -51,7 +51,9 @@ const gateway = createMcpGatewayClient({
   platform's `fetch`, which carries the session; the module never sees a
   token (ADR G-0011). `tenantUrl` must be the origin the page runs on;
   another origin is refused when the client is created.
-- **Bearer token:** sent as `Authorization: Bearer` with every request.
+- **Bearer token:** sent as `Authorization: Bearer` with every request,
+  never with the browser's cookies (`credentials: "omit"`), so in a page
+  the token, not a session of the same origin, decides who calls.
   `bearerToken(() => token)` reads a token that changes before every
   request. A token is sent over HTTPS only, or over HTTP to `localhost`,
   `127.0.0.1` and `[::1]` for local development; a token that is empty or
@@ -69,7 +71,8 @@ service adds its resource here in the same pull request (`docs/api.md` §4).
 | ---------- | -------------------------------------------------------------------------- |
 | `me.get()` | `GET /v1/me`: the caller as the gateway sees it (`id`, tenant, acting app) |
 
-Reads take `{ signal }` to abort the request.
+Reads take `{ signal }` to abort the request. Every attribute of the
+caller is checked; an answer without them is a malformed answer.
 
 Lists are read the same way in every resource, as in the platform SDK:
 `list(input?)` is an async iterable over every page, `page(input?)` reads
@@ -90,7 +93,8 @@ error and the HTTP status; `details.errors` holds every error in the shape
 `Retry-After`. An error answer without a document gets its code from the
 status (`401` `unauthenticated`, `404` `not_found`, …). In the browser the
 platform's `fetch` throws error answers as `FundusError` itself; they pass
-through unchanged. A gateway that cannot be reached or answers with a
+through unchanged (`usePlatform().fetch` keeps no `Retry-After` yet, so
+`details.retryAfter` is missing there). A gateway that cannot be reached or answers with a
 redirect is `unavailable` (`503`); a success answer that is not the
 documented body is `internal` (`502`).
 
@@ -135,5 +139,8 @@ answers depend on the principal's permissions, so cached answers never
 cross tenants or principals. When the session changes, pass the new
 principal (and remove the old principal's queries,
 `queryClient.removeQueries({ queryKey: mcpGatewayQueryKey(oldScope) })`).
+`useMe` fails with `unauthenticated` when the gateway answers for another
+principal or tenant than the provider's (the session changed while the
+request ran), so that answer never enters the cache under the old key.
 Queries pass TanStack's `signal`, so a cancelled query aborts its request.
 Errors are the `FundusError`s of the client.

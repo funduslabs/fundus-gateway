@@ -56,13 +56,11 @@ const CALLER_DOCUMENT = {
   },
 };
 
-let gateway: StubGateway;
-let server: Server;
-
-beforeEach(async () => {
+/** Starts a local HTTP stub and returns it with its server. */
+async function startStub(): Promise<{ stub: StubGateway; server: Server }> {
   const handlers = new Map<string, (request: StubRequest) => StubAnswer>();
   const requests: StubRequest[] = [];
-  server = createServer((incoming: IncomingMessage, outgoing: ServerResponse) => {
+  const server = createServer((incoming: IncomingMessage, outgoing: ServerResponse) => {
     const request: StubRequest = {
       method: incoming.method ?? "GET",
       url: new URL(incoming.url ?? "/", "http://stub"),
@@ -79,11 +77,23 @@ beforeEach(async () => {
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  gateway = { url, requests, answer: (path, handler) => handlers.set(path, handler) };
+  return { stub: { url, requests, answer: (path, handler) => handlers.set(path, handler) }, server };
+}
+
+/** The tenant origin under test. */
+let gateway: StubGateway;
+/** Another origin, where a followed redirect would arrive. */
+let destination: StubGateway;
+let servers: Server[];
+
+beforeEach(async () => {
+  const started = [await startStub(), await startStub()];
+  [gateway, destination] = started.map(({ stub }) => stub) as [StubGateway, StubGateway];
+  servers = started.map(({ server }) => server);
 });
 
 afterEach(async () => {
-  await new Promise((resolve) => server.close(resolve));
+  await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
 });
 
 /** The error a promise rejects with. */
@@ -110,6 +120,24 @@ describe("createMcpGatewayClient with a bearer token", () => {
     expect(request?.url.pathname).toBe(ME);
     expect(request?.headers.authorization).toBe("Bearer fpat_secret");
     expect(request?.headers.accept).toBe("application/vnd.api+json");
+  });
+
+  it("sends the token without the browser's cookies, so only the token authenticates", async () => {
+    const sent: Request[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: "https://acme.example.com",
+      transport: bearerToken("fpat_secret"),
+      fetch: async (request) => {
+        sent.push(request);
+        return Response.json(CALLER_DOCUMENT);
+      },
+    });
+
+    await client.me.get();
+
+    expect(sent[0]?.credentials).toBe("omit");
+    expect(sent[0]?.redirect).toBe("error");
+    expect(sent[0]?.headers.get("authorization")).toBe("Bearer fpat_secret");
   });
 
   it("reads a token function before every request", async () => {
@@ -183,21 +211,38 @@ describe("createMcpGatewayClient with a bearer token", () => {
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
     gateway.answer(ME, () => ({ status: 200, body: { data: { ...CALLER_DOCUMENT.data, type: "users" } } }));
     const wrongType = await rejectionOf(client.me.get());
+    gateway.answer(ME, () => ({ status: 200, body: { data: { ...CALLER_DOCUMENT.data, attributes: {} } } }));
+    const noAttributes = await rejectionOf(client.me.get());
+    gateway.answer(ME, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CALLER_DOCUMENT.data,
+          attributes: { ...CALLER_DOCUMENT.data.attributes, principalType: "admin" },
+        },
+      },
+    }));
+    const wrongPrincipalType = await rejectionOf(client.me.get());
     gateway.answer(ME, () => ({ status: 200, body: "<html>proxy</html>" }));
     const notJson = await rejectionOf(client.me.get());
 
     expect([wrongType.code, wrongType.status]).toEqual(["internal", 502]);
     expect([notJson.code, notJson.status]).toEqual(["internal", 502]);
+    expect([noAttributes.code, wrongPrincipalType.code]).toEqual(["internal", "internal"]);
   });
 
-  it("does not follow a redirect, which would carry the token elsewhere", async () => {
-    gateway.answer(ME, () => ({ status: 302, headers: { location: "https://elsewhere.example/steal" } }));
+  it.each([
+    ["another origin", (): string => `${destination.url}/steal`],
+    ["the same origin", (): string => "/api/mcp-gateway/v1/elsewhere"],
+  ])("does not follow a redirect to %s, which would carry the token along", async (_, location) => {
+    gateway.answer(ME, () => ({ status: 302, headers: { location: location() } }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
     const error = await rejectionOf(client.me.get());
 
     expect([error.code, error.status]).toEqual(["unavailable", 503]);
-    expect(gateway.requests).toHaveLength(1);
+    expect(gateway.requests.map((request) => request.url.pathname)).toEqual([ME]);
+    expect(destination.requests).toHaveLength(0);
   });
 
   it("fails with unavailable when the tenant origin cannot be reached", async () => {
@@ -229,6 +274,20 @@ describe("createMcpGatewayClient with a bearer token", () => {
     expect(() => createMcpGatewayClient({ tenantUrl, transport: bearerToken("fpat_secret") })).toThrow(
       expect.objectContaining({ code: "bad_request" }),
     );
+  });
+
+  it("does not repeat a refused tenant URL, which may hold a secret", () => {
+    let message = "";
+    try {
+      createMcpGatewayClient({
+        tenantUrl: "https://user:hunter2@acme.example.com/?token=abc",
+        transport: bearerToken("fpat_secret"),
+      });
+    } catch (error) {
+      message = String(error);
+    }
+
+    expect(message).not.toMatch(/hunter2|token=abc/u);
   });
 
   it("refuses a request for another origin than the client's", async () => {

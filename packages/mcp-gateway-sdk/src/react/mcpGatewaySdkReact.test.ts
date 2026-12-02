@@ -7,7 +7,10 @@ import { createMcpGatewayClient, moduleFetch } from "../index.ts";
 import { McpGatewayClientProvider, mcpGatewayQueryKey, useMcpGatewayClient, useMe } from "./index.ts";
 
 /** Renders the hooks under a fresh query client and a client whose `fetch` is an in-memory gateway. */
-function setup(principalId = "usr_1"): {
+function setup(
+  principalId = "usr_1",
+  answeredPrincipalId = principalId,
+): {
   wrapper: (props: { children: ReactNode }) => ReactNode;
   requests: URL[];
   queryClient: QueryClient;
@@ -23,7 +26,7 @@ function setup(principalId = "usr_1"): {
         ? Response.json({
             data: {
               type: "callers",
-              id: principalId,
+              id: answeredPrincipalId,
               attributes: { tenantId: "ten_A1", principalType: "user", actingClientId: null },
             },
           })
@@ -64,6 +67,18 @@ describe("@funduslabs/mcp-gateway-sdk/react", () => {
     const key = mcpGatewayQueryKey({ tenantId: "ten_A1", principalId: "usr_2" }, "me", "get");
     expect(key).toEqual(["fundus-mcp-gateway", "ten_A1", "usr_2", "me", "get"]);
     expect(queryClient.getQueryData(key)).toMatchObject({ id: "usr_2" });
+    expect(
+      queryClient.getQueryData(mcpGatewayQueryKey({ tenantId: "ten_A1", principalId: "usr_1" }, "me", "get")),
+    ).toBeUndefined();
+  });
+
+  it("refuses an answer for another principal instead of caching it under the provider's key", async () => {
+    const { wrapper, queryClient } = setup("usr_1", "usr_2");
+    const { result } = renderHook(() => useMe(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(result.current.error).toMatchObject({ code: "unauthenticated" });
     expect(
       queryClient.getQueryData(mcpGatewayQueryKey({ tenantId: "ten_A1", principalId: "usr_1" }, "me", "get")),
     ).toBeUndefined();

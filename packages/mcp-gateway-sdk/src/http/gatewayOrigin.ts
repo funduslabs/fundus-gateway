@@ -22,9 +22,10 @@ export function gatewayOrigin(tenantUrl: string, transport: GatewayTransport): s
     url.search !== "" ||
     url.hash !== ""
   ) {
+    // The input is not repeated: it may hold user info or a token in its query.
     throw new FundusError(
       "bad_request",
-      `The tenant URL ${JSON.stringify(tenantUrl)} is not an origin such as https://acme.example.com.`,
+      "The tenant URL is not an origin without path, query or user info, such as https://acme.example.com.",
     );
   }
   if ("fetch" in transport) {

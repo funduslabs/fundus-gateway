@@ -187,7 +187,8 @@ uses a local build of a stack package; commit only published versions.
 
 ### Releases
 
-Published packages (`@funduslabs/mcp-gateway-contracts`) are released like
+Published packages (`@funduslabs/mcp-gateway-contracts`,
+`@funduslabs/mcp-gateway-sdk`) are released like
 the ones of `fundusstack`: every change adds a changeset (`pnpm changeset`).
 On every push to `main`, `.github/workflows/release.yml` runs the CI checks,
 publishes every package whose version is not in the registry yet
