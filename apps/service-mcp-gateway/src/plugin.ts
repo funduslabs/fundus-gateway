@@ -4,8 +4,9 @@ import { createApplicationContext } from "./shared/createApplicationContext.ts";
 
 /**
  * The one Nitro plugin of the service: creates the application context at
- * start, attaches it to every request event and, on shutdown, closes the
- * database pool and the Valkey connection and flushes traces and metrics
+ * start, attaches it to every request event and, on shutdown, stops the
+ * upstream client and its address guard, closes the database pool and the
+ * Valkey connection and flushes traces and metrics
  * last. Background workers (the outbox dispatcher) start and stop here too.
  */
 export default definePlugin((nitroApp) => {
@@ -17,6 +18,8 @@ export default definePlugin((nitroApp) => {
   });
   nitroApp.hooks.hook("close", async () => {
     application.logger.info("service stopping");
+    application.upstreamGuard.close();
+    application.upstream.close();
     try {
       await Promise.allSettled([application.database.end({ timeout: 5 }), application.valkey.quit()]);
     } finally {

@@ -1,3 +1,4 @@
+import type { UpstreamClient, UpstreamGuard } from "@funduslabs/mcp-gateway-upstream";
 import type { ProductCredentials } from "@funduslabs/platform-sdk";
 import type { HttpApplication, PlatformJwtVerifier, ServerApplication, Telemetry } from "@funduslabs/server";
 import type { Valkey } from "iovalkey";
@@ -25,4 +26,8 @@ export interface ApplicationContext
   readonly database: Sql;
   /** The Valkey connection for state every replica shares (`Idempotency-Key` records). */
   readonly valkey: Valkey;
+  /** The client for upstream MCP servers (ADR 0002 §6, §7). */
+  readonly upstream: UpstreamClient;
+  /** The address guard of upstream connections, with the gateway's own infrastructure resolved. */
+  readonly upstreamGuard: UpstreamGuard;
 }

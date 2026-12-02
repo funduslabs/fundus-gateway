@@ -10,9 +10,10 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
  * Writes the `fundus.config.yaml` of a gateway process: the fake platform
  * as its platform (mode `single`), the application role of the test
  * PostgreSQL, the test Valkey, response validation on and a short
- * readiness timeout. The client secret is a reference, as in production.
+ * readiness timeout, and upstream MCP servers on loopback over `http`
+ * (the stub MCP server). The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
- * on; `databaseUrl` and `valkeyUrl` replace those URLs. Returns the file's path.
+ * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. Returns the file's path.
  */
 export function writeTestConfig(input: TestConfigInput): string {
   const config = {
@@ -29,6 +30,7 @@ export function writeTestConfig(input: TestConfigInput): string {
         valkey: { url: valkeyUrlOf(input) },
         http: { validateResponses: true },
         durations: { readinessTimeout: "1s" },
+        upstream: { allowHttp: true, allowLoopback: true, ...input.upstream },
       },
     },
   };

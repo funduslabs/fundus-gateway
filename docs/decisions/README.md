@@ -14,6 +14,7 @@ Context, Decision, Consequences, Alternatives considered.
 | [0002](./0002-mcp-proxy-design.md)                                   | MCP proxy design                                     | accepted |
 | [0003](./0003-audit-record-pseudonymisation-and-reidentification.md) | Audit record, pseudonymisation and re-identification | accepted |
 | [0004](./0004-call-path-capacity-and-event-delivery.md)              | Call path capacity and event delivery                | proposed |
+| [0004](./0004-upstream-client-package-and-address-guard.md)          | Upstream client package and address guard            | accepted |
 
 Next up, each before its code: the MCP sign-in flow at the platform (OAuth
 with PKCE, resulting in personal access tokens; part of the identity

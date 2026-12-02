@@ -17,6 +17,8 @@ export interface TestConfigInput {
   readonly valkeyUrl?: string;
   /** Another database URL, e.g. a malformed one. */
   readonly databaseUrl?: string;
+  /** Settings of `upstream`, e.g. an invalid limit. */
+  readonly upstream?: Readonly<Record<string, unknown>>;
   /** A dependency the process is pointed away from, for a replica that shows its outage. */
   readonly unreachable?: UnreachableDependency;
 }

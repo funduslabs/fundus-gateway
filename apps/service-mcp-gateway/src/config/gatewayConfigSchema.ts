@@ -60,6 +60,53 @@ export const gatewayConfigSchema = z.object({
       idempotencyRetention: durationSchema.prefault("24h"),
     })
     .prefault({}),
+  /**
+   * Requests to upstream MCP servers (ADR 0002 §6, §7). A server's own
+   * timeout and response size limit default to `timeout` and
+   * `responseSizeLimit` and are capped at the two maxima.
+   */
+  upstream: z
+    .object({
+      /** Allows `http` upstream URLs; only `https` otherwise. */
+      allowHttp: z.boolean().default(false),
+      /**
+       * Allows upstream servers on loopback, for development and tests where
+       * everything runs on one host; the gateway's own infrastructure on
+       * loopback is then reachable as well. Never in production.
+       */
+      allowLoopback: z.boolean().default(false),
+      /** Timeout of one upstream request, until its answer is complete. */
+      timeout: durationSchema.prefault("60s"),
+      /** The longest timeout a server may be given. */
+      maxTimeout: durationSchema.prefault("60s"),
+      /** Most bytes of one upstream answer, received and decoded. */
+      responseSizeLimit: z
+        .int()
+        .positive()
+        .default(10 * 1024 * 1024),
+      /** The largest response size limit a server may be given. */
+      maxResponseSizeLimit: z
+        .int()
+        .positive()
+        .default(10 * 1024 * 1024),
+      /**
+       * Further hosts of the installation upstream requests must never reach
+       * (for example SpiceDB), next to the database, Valkey and the platform,
+       * which are always protected.
+       */
+      protectedHosts: z.array(z.string().min(1)).default([]),
+      /** How often the protected hosts are resolved again. */
+      addressRefresh: durationSchema.prefault("1m"),
+    })
+    .prefault({})
+    .refine((upstream) => upstream.timeout <= upstream.maxTimeout, {
+      path: ["timeout"],
+      message: "Must not exceed maxTimeout.",
+    })
+    .refine((upstream) => upstream.responseSizeLimit <= upstream.maxResponseSizeLimit, {
+      path: ["responseSizeLimit"],
+      message: "Must not exceed maxResponseSizeLimit.",
+    }),
   /** Traces and metrics (ADR G-0011 §10): OTLP export and the Prometheus endpoint, each off until configured. */
   telemetry: telemetryConfigSchema,
 });

@@ -149,6 +149,9 @@ importers:
       '@funduslabs/mcp-gateway-contracts':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-contracts
+      '@funduslabs/mcp-gateway-upstream':
+        specifier: workspace:*
+        version: link:../../packages/mcp-gateway-upstream
       '@funduslabs/platform-sdk':
         specifier: 'catalog:'
         version: 0.2.0(@tanstack/react-query@5.108.4(react@19.3.1))(react@19.3.1)
@@ -220,6 +223,31 @@ importers:
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/mcp-gateway-upstream:
+    dependencies:
+      '@funduslabs/core':
+        specifier: 'catalog:'
+        version: 0.1.0
+      '@funduslabs/server':
+        specifier: 'catalog:'
+        version: 0.2.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@funduslabs/tsconfig':
+        specifier: 'catalog:'
+        version: 0.1.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
