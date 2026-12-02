@@ -1,8 +1,8 @@
 Feature: Tenants stay apart in the gateway's data
   Every row carries its tenant, keys start with it and row-level security
   admits only the tenant of the transaction, which comes from the product
-  JWT alone (ADR G-0011 §7.4). One tenant's gateway neither blocks nor
-  reveals another's.
+  JWT alone (ADR G-0011 §7.4). One tenant's gateway, servers and tools
+  neither block nor reveal another's: they are not found across tenants.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
@@ -24,3 +24,39 @@ Feature: Tenants stay apart in the gateway's data
     And SpiceDB has the relationship "mcp_gateway/gateway:{globex}#tenant@tenant:{globex}"
     And the outbox holds 1 event "mcp_gateway.gateway_provisioned" of "globex"
     And the outbox holds 1 event "mcp_gateway.gateway_provisioned" of "acme"
+
+  Scenario: One tenant's servers and tools are not found by another
+    Given an MCP server "jira" with the tools "search"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" registered the MCP server "jira" as "globexServer"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    When "alice" calls GET "/v1/servers/{globexServer}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls GET "/v1/servers/{globexServer}/tools" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls PATCH "/v1/servers/{globexServer}" on "mcp-gateway" with the header "If-Match" "{globexServerEtag}" and:
+      """
+      { "data": { "type": "servers", "id": "{globexServer}", "attributes": { "name": "Taken over" } } }
+      """
+    Then the resource of the other organization is not found
+    When "alice" calls DELETE "/v1/servers/{globexServer}" on "mcp-gateway" with the header "If-Match" "{globexServerEtag}"
+    Then the resource of the other organization is not found
+    When "alice" calls GET "/v1/servers" on "mcp-gateway"
+    Then the response lists nothing of the other organization
+    And the outbox holds 0 events "mcp_gateway.server_updated" of "globex"
+    And the outbox holds 0 events "mcp_gateway.server_removed" of "globex"
+
+  Scenario: Two tenants each register a server with the same prefix
+    Given an MCP server "jira" with the tools "search"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "alice" registered the MCP server "jira" as "acmeServer"
+    And "erin" registered the MCP server "jira" as "globexServer"
+    When "alice" calls GET "/v1/servers/{acmeServer}/tools" on "mcp-gateway"
+    Then the response value "/data/0/attributes/exposedName" is "jira__search"
+    And I remember the response value "/data/0/id" as "acmeTool"
+    When "erin" calls GET "/v1/servers/{globexServer}/tools" on "mcp-gateway"
+    Then the response value "/data/0/attributes/exposedName" is "jira__search"
+    And I remember the response value "/data/0/id" as "globexTool"
+    And SpiceDB has the relationship "mcp_gateway/tool:{globexTool}#tenant@tenant:{globex}"
+    And SpiceDB has no relationship "mcp_gateway/tool:{acmeTool}#tenant@tenant:{globex}"

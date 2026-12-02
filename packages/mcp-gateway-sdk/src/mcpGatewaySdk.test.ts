@@ -374,3 +374,206 @@ describe("gateway", () => {
     expect([error.code, error.status]).toEqual(["internal", 502]);
   });
 });
+
+/** A client of the stub gateway with a bearer token. */
+function serversClient(): ReturnType<typeof createMcpGatewayClient> {
+  return createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+}
+
+describe("servers", () => {
+  /** The paths of the servers resource. */
+  const SERVERS = "/api/mcp-gateway/v1/servers";
+  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const SERVER = `${SERVERS}/${SERVER_ID}`;
+
+  /** A `servers` resource object as the gateway answers it. */
+  const SERVER_RESOURCE = {
+    type: "servers",
+    id: SERVER_ID,
+    attributes: {
+      name: "Jira",
+      description: "",
+      url: "https://jira.example.com/mcp",
+      prefix: "jira",
+      owner: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      credentialMode: "none",
+      status: "pending_approval",
+      discoveryNextStep: null,
+      discoveredAt: "2026-12-02T08:00:00.000Z",
+      createdAt: "2026-12-02T08:00:00.000Z",
+      updatedAt: "2026-12-02T08:00:00.000Z",
+    },
+  };
+
+  it("registers a server with an Idempotency-Key and returns it with its ETag", async () => {
+    gateway.answer(SERVERS, () => ({
+      status: 201,
+      body: { data: SERVER_RESOURCE },
+      headers: { etag: '"v1"' },
+    }));
+
+    const server = await serversClient().servers.register(
+      {
+        name: "Jira",
+        url: "https://jira.example.com/mcp",
+        prefix: "jira",
+        owner: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+        credentialMode: "none",
+      },
+      { idempotencyKey: "register-jira" },
+    );
+
+    expect(server).toMatchObject({ id: SERVER_ID, prefix: "jira", status: "pending_approval", etag: '"v1"' });
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("POST");
+    expect(request?.headers["idempotency-key"]).toBe("register-jira");
+    expect(request?.headers["content-type"]).toBe("application/vnd.api+json");
+  });
+
+  it("reads a page with the filter, sort and size, and the cursor of the next one", async () => {
+    gateway.answer(SERVERS, () => ({
+      status: 200,
+      body: {
+        data: [SERVER_RESOURCE],
+        links: { next: `${SERVERS}?page%5Bafter%5D=cursor-2`, prev: null },
+      },
+    }));
+
+    const page = await serversClient().servers.page({
+      filter: { status: ["pending_approval", "discovery_pending"], search: "jira" },
+      sort: "-name",
+      pageSize: 10,
+    });
+
+    expect(page.items.map((server) => server.id)).toEqual([SERVER_ID]);
+    expect(page.after).toBe("cursor-2");
+    const query = gateway.requests[0]?.url.searchParams;
+    expect(query?.get("filter[status]")).toBe("pending_approval,discovery_pending");
+    expect(query?.get("filter[search]")).toBe("jira");
+    expect(query?.get("sort")).toBe("-name");
+    expect(query?.get("page[size]")).toBe("10");
+  });
+
+  it("reads one server with its ETag", async () => {
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: { data: SERVER_RESOURCE },
+      headers: { etag: '"v1"' },
+    }));
+
+    const server = await serversClient().servers.get(SERVER_ID);
+
+    expect(server.etag).toBe('"v1"');
+    expect(server.owner).toEqual({ type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" });
+  });
+
+  it("refuses a server answered without an ETag", async () => {
+    gateway.answer(SERVER, () => ({ status: 200, body: { data: SERVER_RESOURCE } }));
+
+    const error = await rejectionOf(serversClient().servers.get(SERVER_ID));
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+
+  it("refuses a server whose status it does not know", async () => {
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: { data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, status: "gone" } } },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.get(SERVER_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("updates a server with If-Match and the changed attributes only", async () => {
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: { data: SERVER_RESOURCE },
+      headers: { etag: '"v2"' },
+    }));
+
+    const server = await serversClient().servers.update(SERVER_ID, { name: "Jira" }, { ifMatch: '"v1"' });
+
+    expect(server.etag).toBe('"v2"');
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("PATCH");
+    expect(request?.headers["if-match"]).toBe('"v1"');
+    expect(request?.headers["content-type"]).toBe("application/vnd.api+json");
+  });
+
+  it("removes a server with If-Match", async () => {
+    gateway.answer(SERVER, () => ({ status: 204 }));
+
+    await serversClient().servers.remove(SERVER_ID, { ifMatch: '"v1"' });
+
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("DELETE");
+    expect(request?.headers["if-match"]).toBe('"v1"');
+  });
+
+  it("fails with the gateway's error when a removal is based on an old version", async () => {
+    gateway.answer(SERVER, () => ({
+      status: 412,
+      body: { errors: [{ status: "412", code: "precondition_failed", title: "Precondition Failed" }] },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.remove(SERVER_ID, { ifMatch: '"v0"' }));
+
+    expect([error.code, error.status]).toEqual(["precondition_failed", 412]);
+  });
+
+  it("lists the tools of a server", async () => {
+    gateway.answer(`${SERVER}/tools`, () => ({
+      status: 200,
+      body: {
+        data: [
+          {
+            type: "tools",
+            id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            attributes: {
+              name: "search",
+              exposedName: "jira__search",
+              title: null,
+              description: "Searches issues.",
+              inputSchema: { type: "object" },
+              outputSchema: null,
+              annotations: null,
+              createdAt: "2026-12-02T08:00:00.000Z",
+              updatedAt: "2026-12-02T08:00:00.000Z",
+            },
+            relationships: { server: { data: { type: "servers", id: SERVER_ID } } },
+          },
+        ],
+        links: { next: null, prev: null },
+      },
+    }));
+
+    const tools = [];
+    for await (const tool of serversClient().servers.tools(SERVER_ID).list({ sort: "name" }))
+      tools.push(tool);
+
+    expect(tools).toEqual([
+      {
+        id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+        name: "search",
+        exposedName: "jira__search",
+        title: null,
+        description: "Searches issues.",
+        inputSchema: { type: "object" },
+        outputSchema: null,
+        annotations: null,
+        createdAt: "2026-12-02T08:00:00.000Z",
+        updatedAt: "2026-12-02T08:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("refuses an id that is not a server's before anything is sent", async () => {
+    const error = await rejectionOf(serversClient().servers.get("../me"));
+
+    expect(error.code).toBe("bad_request");
+    expect(gateway.requests).toEqual([]);
+  });
+});

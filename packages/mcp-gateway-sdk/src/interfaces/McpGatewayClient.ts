@@ -1,5 +1,6 @@
 import type { GatewayResource } from "./GatewayResource.ts";
 import type { MeResource } from "./MeResource.ts";
+import type { ServersResource } from "./ServersResource.ts";
 
 /**
  * The client of the gateway API. Feature work adds one resource per
@@ -10,4 +11,6 @@ export interface McpGatewayClient {
   readonly me: MeResource;
   /** The gateway of the caller's tenant. */
   readonly gateway: GatewayResource;
+  /** The registered MCP servers of the caller's tenant and their tools. */
+  readonly servers: ServersResource;
 }

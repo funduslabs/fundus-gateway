@@ -1,0 +1,48 @@
+import type { OutboxTransaction } from "@funduslabs/events-server";
+import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
+import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
+import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
+
+/** Updates per relationship write, below the platform's 1000 per batch. */
+const BATCH_SIZE = 500;
+
+/**
+ * Queues the relationship changes of a server's state change in its
+ * transaction's outbox, in order (ADR 0001 §8), and returns the message
+ * ids for `applyQueuedRelationships`: the writes (with the server, which
+ * stores their ZedToken), then the deletion of every relationship of each
+ * removed tool and, for a removed server, of the server; deletions store
+ * their ZedToken with the tenant's gateway, since their objects are gone.
+ */
+export async function queueRelationshipChanges(
+  outbox: OutboxTransaction,
+  input: {
+    readonly tenantId: string;
+    readonly serverId: string;
+    readonly writes: readonly RelationshipUpdate[];
+    readonly removedToolIds: readonly string[];
+    readonly serverRemoved: boolean;
+    readonly approvalWithdrawn: boolean;
+  },
+): Promise<string[]> {
+  const ids: string[] = [];
+  const gateway = `${schemaTypes.gateway}:${input.tenantId}`;
+  const remove = async (filter: Record<string, string>): Promise<void> => {
+    ids.push(await gatewayOutbox.enqueueRelationshipDelete(outbox, { filter, resource: gateway }));
+  };
+  for (let start = 0; start < input.writes.length; start += BATCH_SIZE) {
+    const id = await gatewayOutbox.enqueueRelationshipWrite(outbox, {
+      updates: input.writes.slice(start, start + BATCH_SIZE),
+      resource: `${schemaTypes.server}:${input.serverId}`,
+    });
+    if (id !== undefined) ids.push(id);
+  }
+  if (input.approvalWithdrawn) {
+    await remove({ resourceType: schemaTypes.server, resourceId: input.serverId, relation: "approved" });
+  }
+  for (const toolId of input.removedToolIds) {
+    await remove({ resourceType: schemaTypes.tool, resourceId: toolId });
+  }
+  if (input.serverRemoved) await remove({ resourceType: schemaTypes.server, resourceId: input.serverId });
+  return ids;
+}

@@ -7,7 +7,14 @@
  * React hooks: `@funduslabs/mcp-gateway-sdk/react`.
  */
 export { moduleFetch } from "@funduslabs/api-client";
-export type { FetchFunction, ModuleFetchTransport, RequestOptions } from "@funduslabs/api-client";
+export type {
+  FetchFunction,
+  ListOperations,
+  ModuleFetchTransport,
+  RequestOptions,
+  ResourcePage,
+  SortedListInput,
+} from "@funduslabs/api-client";
 export { createMcpGatewayClient } from "./createMcpGatewayClient.ts";
 export type { BearerTokenTransport } from "./interfaces/BearerTokenTransport.ts";
 export type { Caller } from "./interfaces/Caller.ts";
@@ -18,5 +25,15 @@ export type { McpGatewayClient } from "./interfaces/McpGatewayClient.ts";
 export type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.ts";
 export type { MeResource } from "./interfaces/MeResource.ts";
 export type { ProvisionGatewayOptions } from "./interfaces/ProvisionGatewayOptions.ts";
+export type { RegisterServerOptions } from "./interfaces/RegisterServerOptions.ts";
+export type { Server } from "./interfaces/Server.ts";
+export type { ServerChanges } from "./interfaces/ServerChanges.ts";
+export type { ServerFilter } from "./interfaces/ServerFilter.ts";
+export type { ServerRegistration } from "./interfaces/ServerRegistration.ts";
+export type { ServersResource } from "./interfaces/ServersResource.ts";
+export type { ServerWriteOptions } from "./interfaces/ServerWriteOptions.ts";
+export type { Tool } from "./interfaces/Tool.ts";
+export type { ToolListInput } from "./interfaces/ToolListInput.ts";
+export type { VersionedServer } from "./interfaces/VersionedServer.ts";
 export type { components, operations, paths } from "./openapi/v1.ts";
 export { bearerToken } from "./transports/bearerToken.ts";

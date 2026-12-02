@@ -1,0 +1,45 @@
+import { createCollectionDocument, type OperationResult, readListPage } from "@funduslabs/server";
+import type { z } from "zod";
+import { notFoundError } from "../../../shared/access/notFoundError.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { toolResourceOf } from "../mappers/toolResourceOf.ts";
+import { toolSortValueOf } from "../mappers/toolSortValueOf.ts";
+import { findServer } from "../repositories/findServer.ts";
+import { listToolRows } from "../repositories/listToolRows.ts";
+import type { listServerToolsQuerySchema } from "../schemas/listServerToolsQuerySchema.ts";
+import { canReadServers } from "./canReadServers.ts";
+
+/**
+ * `listServerTools`: a page of the tools of one server as its last
+ * discovery found them, by name. A server that is missing, of another
+ * tenant or not readable by the caller is `404`, like `getServer`.
+ */
+export async function listServerTools(
+  context: RequestContext,
+  input: { readonly serverId: string; readonly query: z.output<typeof listServerToolsQuerySchema> },
+): Promise<OperationResult> {
+  if (!(await canReadServers(context))) throw notFoundError("The server");
+  const page = await withTenantTransaction(context, async (transaction) => {
+    if ((await findServer(transaction, { serverId: input.serverId })) === undefined) return undefined;
+    return readListPage({
+      query: input.query,
+      sortable: ["name"],
+      defaultSort: [{ field: "name", direction: "ascending" }],
+      timestampFields: [],
+      readRows: (request) => listToolRows(transaction, { ...request, serverId: input.serverId }),
+      valueOf: toolSortValueOf,
+    });
+  });
+  if (page === undefined) throw notFoundError("The server");
+  return {
+    status: 200,
+    document: createCollectionDocument({
+      resources: page.rows.map(toolResourceOf),
+      url: publicUrlOf(context.url),
+      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
+      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+    }),
+  };
+}

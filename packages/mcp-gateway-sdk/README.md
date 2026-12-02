@@ -14,12 +14,12 @@ transports, resources and hooks.
 
 | Export                              | Purpose                                                                                   |
 | ----------------------------------- | ----------------------------------------------------------------------------------------- |
-| `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, … }`                  |
+| `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers }`   |
 | `moduleFetch`                       | Transport of the console in the browser (from `@funduslabs/api-client`)                   |
 | `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform |
 | `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`              |
 | `paths`, `components`, `operations` | The generated OpenAPI types                                                               |
-| `Caller`, …                         | Domain types of the resources: the `id` and the attributes, flat                          |
+| `Caller`, `Server`, `Tool`, …       | Domain types of the resources: the `id` and the attributes, flat                          |
 | `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                |
 
 The sub-path `@funduslabs/mcp-gateway-sdk/react` holds the TanStack Query
@@ -67,22 +67,33 @@ const gateway = createMcpGatewayClient({
 
 ## Resources
 
-The baseline holds one resource. Each feature that adds operations to the
-service adds its resource here in the same pull request (`docs/api.md` §4).
+Each feature that adds operations to the service adds its resource here in
+the same pull request (`docs/api.md` §4).
 
-| Call                                     | Operation                                                                                                      |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `me.get()`                               | `GET /v1/me`: the caller as the gateway sees it (`id`, tenant, acting app)                                     |
-| `gateway.provision({ idempotencyKey? })` | `POST /v1/gateway`: provisions the tenant's gateway (`manage_servers`); `409` `gateway_exists` when it has one |
+| Call                                                  | Operation                                                                                                                                                              |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `me.get()`                                            | `GET /v1/me`: the caller as the gateway sees it (`id`, tenant, acting app)                                                                                             |
+| `gateway.provision({ idempotencyKey? })`              | `POST /v1/gateway`: provisions the tenant's gateway (`manage_servers`); `409` `gateway_exists` when it has one                                                         |
+| `servers.list(input?)`, `servers.page(input?)`        | `GET /v1/servers`: the tenant's servers; `filter` `{ status?, owner?, search? }`, `sort` `createdAt`, `name`                                                           |
+| `servers.register(registration, { idempotencyKey? })` | `POST /v1/servers`: registers a server and discovers its tools; `409` `gateway_not_provisioned`, `server_prefix_taken`; `422` `server_url_refused`, `discovery_failed` |
+| `servers.get(id)`                                     | `GET /v1/servers/{id}`: one server with its `etag`                                                                                                                     |
+| `servers.update(id, changes, { ifMatch })`            | `PATCH /v1/servers/{id}`: name, description, owner or URL; a new URL discovers the tools again and needs approval again                                                |
+| `servers.remove(id, { ifMatch })`                     | `DELETE /v1/servers/{id}`: removes the server with its tools                                                                                                           |
+| `servers.tools(id).list(input?)`, `.page(input?)`     | `GET /v1/servers/{id}/tools`: the tools as the last discovery found them, `sort` `name`                                                                                |
 
-Reads take `{ signal }` to abort the request. Every attribute of the
-caller is checked; an answer without them is a malformed answer.
+Reads take `{ signal }` to abort the request. Every attribute a caller
+decides on is checked (the caller's principal and tenant, a server's owner,
+status and times); an answer without them is a malformed answer.
 
-Lists will be built with `listOperations` of `@funduslabs/api-client`, as
-in the platform SDK: `list(input?)` iterates over every page, `page(input?)`
-reads one page and returns `{ items, after }`; `input` is
-`{ filter?, sort?, pageSize? }` (`listQuery`, `filterQuery`). The first
-list arrives with the first list operation of the service.
+Lists use `listOperations` of `@funduslabs/api-client`, as in the platform
+SDK: `list(input?)` iterates over every page, `page(input?)` reads one page
+and returns `{ items, after }`; `input` is `{ filter?, sort?, pageSize? }`
+(and `after` for `page`).
+
+Changes use optimistic concurrency: `get`, `register` and `update` return
+the server with its `etag`, and `update` and `remove` send it back as
+`ifMatch` (`412` `precondition_failed` when the server changed since). A
+malformed server id is refused (`bad_request`) before anything is sent.
 
 ## Errors
 
@@ -129,10 +140,13 @@ function Whoami() {
 }
 ```
 
-| Hook                                                                    | Reads                                       |
-| ----------------------------------------------------------------------- | ------------------------------------------- |
-| `useMe`                                                                 | The caller                                  |
-| `McpGatewayClientProvider`, `useMcpGatewayClient`, `mcpGatewayQueryKey` | Client and tenant for the hooks, query keys |
+| Hook                                                                    | Reads                                        |
+| ----------------------------------------------------------------------- | -------------------------------------------- |
+| `useMe`                                                                 | The caller                                   |
+| `useServers(input?)`                                                    | One page of the servers (`{ items, after }`) |
+| `useServer(id)`                                                         | One server with its `etag`                   |
+| `useServerTools(id, input?)`                                            | One page of the tools of a server            |
+| `McpGatewayClientProvider`, `useMcpGatewayClient`, `mcpGatewayQueryKey` | Client and tenant for the hooks, query keys  |
 
 Every query key starts with `["fundus-mcp-gateway", tenantId, principalId]`:
 answers depend on the principal's permissions, so cached answers never

@@ -3,7 +3,7 @@
   "info": {
     "title": "Fundus MCP Gateway API",
     "version": "1.0.0",
-    "description": "The API of the Fundus MCP Gateway: servers, their tools and prompts, virtual servers, approvals, permissions, kill switches, connections and the audit log. JSON:API 1.1 (ADR G-0012) except the MCP endpoint `/mcp/{virtualServer}`, which speaks MCP 2026-07-28 over Streamable HTTP; its errors after the request reached the gateway are JSON-RPC errors. Every request reaches the gateway through the platform proxy, which authenticates the caller's platform credential, may answer `401`, `403`, `404` and `429` itself, and forwards a product JWT; the tenant is the one in that token. SpiceDB decides access through the platform's authorisation API, and a missing or denied resource is a `404`. A `400` `invalid_request` lists one error object per problem, with `source.parameter`, `source.header` or `source.pointer`. Statuses every operation can answer are not repeated per operation: `405` for another method of a known path, `406` when `Accept` rules out the response media type, `415` for a request body of another media type, `503` `platform_unavailable` for an operation that needs a product JWT while the platform's signing keys cannot be read, `503` `database_unavailable` for an operation that reads or writes data before the gateway has migrated its database, and, for requests with `Idempotency-Key`, `409` `idempotency_key_in_use` while the first request runs and `422` `idempotency_key_reused` for a key used with another request."
+    "description": "The API of the Fundus MCP Gateway: servers, their tools and prompts, virtual servers, approvals, permissions, kill switches, connections and the audit log. JSON:API 1.1 (ADR G-0012) except the MCP endpoint `/mcp/{virtualServer}`, which speaks MCP 2026-07-28 over Streamable HTTP; its errors after the request reached the gateway are JSON-RPC errors. Every request reaches the gateway through the platform proxy, which authenticates the caller's platform credential, may answer `401`, `403`, `404` and `429` itself, and forwards a product JWT; the tenant is the one in that token. SpiceDB decides access through the platform's authorisation API, and a missing or denied resource is a `404`. A `400` `invalid_request` lists one error object per problem, with `source.parameter`, `source.header` or `source.pointer`. Statuses every operation can answer are not repeated per operation: `405` for another method of a known path, `406` when `Accept` rules out the response media type, `415` for a request body of another media type, `503` `platform_unavailable` for an operation that needs a product JWT while the platform's signing keys cannot be read, `503` `database_unavailable` for an operation that reads or writes data before the gateway has migrated its database, `503` `upstream_guard_unavailable` for an operation that calls an upstream MCP server before the gateway has resolved the addresses of its own infrastructure, and, for requests with `Idempotency-Key`, `409` `idempotency_key_in_use` while the first request runs and `422` `idempotency_key_reused` for a key used with another request."
   },
   "servers": [
     {
@@ -454,6 +454,447 @@
         "x-fundus-events": []
       }
     },
+    "/v1/servers": {
+      "get": {
+        "tags": ["servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          },
+          {
+            "name": "filter[status]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated statuses (`discovery_pending`, `pending_approval`); any of them matches."
+          },
+          {
+            "name": "filter[owner]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated user or team ids; any of them matches."
+          },
+          {
+            "name": "filter[search]",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Text found, ignoring case, in the name, description or prefix."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated, `-` for descending. Fields: `createdAt`, `name`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServersListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "listServers",
+        "summary": "List the servers",
+        "description": "The tenant's registered servers. Readable with any console permission (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers` or `mcp_gateway.use_kill_switch`); without one the list is empty. Default order: oldest first.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers, mcp_gateway.approve_servers or mcp_gateway.use_kill_switch",
+        "x-fundus-events": []
+      },
+      "post": {
+        "tags": ["servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServersDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "The tenant's gateway is not provisioned (`code`: `gateway_not_provisioned`), or another server of the tenant has the prefix (`server_prefix_taken`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The gateway may not call the URL (`code`: `server_url_refused`), or the server did not list its tools (`discovery_failed`); `detail` names the upstream client's code.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "registerServer",
+        "summary": "Register a remote MCP server",
+        "description": "Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of ADR 0002 §6.4, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). Nothing of a new server is available before an approver approves it.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServersCreateDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers",
+        "x-fundus-events": ["mcp_gateway.server_registered"]
+      }
+    },
+    "/v1/servers/{id}": {
+      "delete": {
+        "tags": ["servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/NoContent"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "operationId": "removeServer",
+        "summary": "Remove a server",
+        "description": "Removes a server with its tools and every relationship of them in SpiceDB, grants and states included. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.server_removed`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+        "x-fundus-events": ["mcp_gateway.server_removed"]
+      },
+      "get": {
+        "tags": ["servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServersDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getServer",
+        "summary": "Get a server",
+        "description": "One registered server with its strong `ETag`, which `updateServer` and `removeServer` need. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers, mcp_gateway.approve_servers or mcp_gateway.use_kill_switch",
+        "x-fundus-events": []
+      },
+      "patch": {
+        "tags": ["servers"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServersDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "description": "The document names another server (`code`: `validation_failed`), the gateway may not call the new URL (`server_url_refused`), or the server at it did not list its tools (`discovery_failed`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "operationId": "updateServer",
+        "summary": "Update a server",
+        "description": "Changes the name, description, owner or URL of a server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) and needs approval again, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServersUpdateDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+        "x-fundus-events": ["mcp_gateway.server_updated"]
+      }
+    },
+    "/v1/servers/{id}/tools": {
+      "get": {
+        "tags": ["tools"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated, `-` for descending. Fields: `name`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolsListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "listServerTools",
+        "summary": "List the tools of a server",
+        "description": "The tools of a server as its last discovery found them: each definition as the server listed it (name, title, description, input and output schema, annotations) and the name clients see. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`. Default order: by name.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.manage_servers, mcp_gateway.approve_servers or mcp_gateway.use_kill_switch",
+        "x-fundus-events": []
+      }
+    },
     "/version": {
       "get": {
         "tags": ["system"],
@@ -745,9 +1186,339 @@
           }
         }
       },
+      "ServerOwner": {
+        "type": "object",
+        "description": "The user or team of the platform responsible for the server.",
+        "required": ["type", "id"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["user", "team"]
+          },
+          "id": {
+            "type": "string",
+            "description": "A user id (`usr_…`) for `user`, a team id (`tea_…`) for `team`.",
+            "pattern": "^(usr|tea)_[0-9a-hjkmnp-tv-z]{26}$"
+          }
+        }
+      },
+      "Servers": {
+        "type": "object",
+        "required": ["type", "id", "attributes"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "servers"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/ServersAttributes"
+          }
+        }
+      },
+      "ServersAttributes": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "url",
+          "prefix",
+          "owner",
+          "credentialMode",
+          "status",
+          "discoveryNextStep",
+          "discoveredAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "The MCP endpoint (MCP 2026-07-28 over Streamable HTTP). `https`; `http` only when the operator allows it. Changing it is a new definition: the server is discovered and approved again."
+          },
+          "prefix": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,19}$",
+            "description": "Prefix of the names clients see (`<prefix>__<tool>`), unique in the tenant and immutable (ADR 0002 §3.2)."
+          },
+          "owner": {
+            "$ref": "#/components/schemas/ServerOwner"
+          },
+          "credentialMode": {
+            "type": "string",
+            "enum": ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
+            "description": "How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, or OAuth per person. Set at registration; configured by the credentials operations."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["discovery_pending", "pending_approval"],
+            "readOnly": true,
+            "description": "`discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides. Nothing of a server is available before it is approved."
+          },
+          "discoveryNextStep": {
+            "type": ["string", "null"],
+            "enum": ["connect_account", "configure_credentials", null],
+            "readOnly": true,
+            "description": "What lets a pending discovery run: the registering person connects their account (`oauth_per_person`), or an administrator configures the server's credential. `null` unless the status is `discovery_pending`."
+          },
+          "discoveredAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "description": "When the tools were last discovered."
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Timestamp",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/Timestamp",
+            "readOnly": true
+          }
+        }
+      },
+      "ServersCreateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "attributes"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "servers"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["name", "url", "prefix", "owner", "credentialMode"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Empty when left out."
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2048
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,19}$"
+                  },
+                  "owner": {
+                    "$ref": "#/components/schemas/ServerOwner"
+                  },
+                  "credentialMode": {
+                    "type": "string",
+                    "enum": ["none", "secret_reference", "dynamic_secret", "oauth_per_person"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ServersDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Servers"
+          }
+        }
+      },
+      "ServersListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Servers"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
+      "ServersUpdateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "id", "attributes"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "servers"
+              },
+              "id": {
+                "$ref": "#/components/schemas/Id"
+              },
+              "attributes": {
+                "type": "object",
+                "description": "The attributes to change. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted.",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2048
+                  },
+                  "owner": {
+                    "$ref": "#/components/schemas/ServerOwner"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "Timestamp": {
         "type": "string",
         "format": "date-time"
+      },
+      "Tools": {
+        "type": "object",
+        "required": ["type", "id", "attributes", "relationships"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tools"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/ToolsAttributes"
+          },
+          "relationships": {
+            "type": "object",
+            "required": ["server"],
+            "properties": {
+              "server": {
+                "type": "object",
+                "required": ["data"],
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "required": ["type", "id"],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "servers"
+                      },
+                      "id": {
+                        "$ref": "#/components/schemas/Id"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ToolsAttributes": {
+        "type": "object",
+        "required": [
+          "name",
+          "exposedName",
+          "title",
+          "description",
+          "inputSchema",
+          "outputSchema",
+          "annotations",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The tool's name at the server."
+          },
+          "exposedName": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "The name clients see: `<prefix>__<name>`, or a derived name that fits (ADR 0002 §3.3). It never changes once stored."
+          },
+          "title": {
+            "type": ["string", "null"]
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "inputSchema": {
+            "type": "object",
+            "description": "The JSON Schema of the arguments, as listed."
+          },
+          "outputSchema": {
+            "type": ["object", "null"]
+          },
+          "annotations": {
+            "type": ["object", "null"]
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          }
+        }
+      },
+      "ToolsListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tools"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
       }
     },
     "securitySchemes": {

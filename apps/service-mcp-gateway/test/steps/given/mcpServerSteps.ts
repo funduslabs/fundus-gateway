@@ -1,0 +1,75 @@
+import { strictEqual } from "node:assert/strict";
+import { Given } from "@cucumber/cucumber";
+import { requireLastExchange } from "@funduslabs/testing";
+import type { GatewayWorld } from "../../support/GatewayWorld.ts";
+import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
+import { requireMcpServer } from "../../support/requireMcpServer.ts";
+import { requirePrincipal } from "../../support/requirePrincipal.ts";
+import { startMcpServer } from "../../support/startMcpServer.ts";
+import { stubToolsOf } from "../../support/stubToolsOf.ts";
+
+Given(
+  "an MCP server {string} with the tools {string}",
+  async function (this: GatewayWorld, name: string, tools: string) {
+    await startMcpServer(this, name, { tools: stubToolsOf(tools) });
+  },
+);
+
+Given(
+  "an MCP server {string} with the tool:",
+  async function (this: GatewayWorld, name: string, definition: string) {
+    await startMcpServer(this, name, {
+      tools: [{ definition: JSON.parse(definition) as { name: string } }],
+    });
+  },
+);
+
+Given(
+  "an MCP server {string} that wants a token and has the tools {string}",
+  async function (this: GatewayWorld, name: string, tools: string) {
+    await startMcpServer(this, name, { tools: stubToolsOf(tools), requiredToken: `token-of-${name}` });
+  },
+);
+
+Given(
+  "an MCP server {string} that refuses to list its tools",
+  async function (this: GatewayWorld, name: string) {
+    await startMcpServer(this, name, { listError: { code: -32603, message: "Internal error" } });
+  },
+);
+
+Given(
+  "the MCP server {string} now lists the tools {string}",
+  function (this: GatewayWorld, name: string, tools: string) {
+    requireMcpServer(this, name).setTools(stubToolsOf(tools));
+  },
+);
+
+Given(
+  "{string} registered the MCP server {string} as {string}",
+  async function (this: GatewayWorld, principal: string, server: string, valueName: string) {
+    const owner = requirePrincipal(this, principal);
+    await callThroughProxy(this, {
+      name: principal,
+      method: "POST",
+      path: "/v1/servers",
+      body: JSON.stringify({
+        data: {
+          type: "servers",
+          attributes: {
+            name: `The ${server} server`,
+            url: requireMcpServer(this, server).url,
+            prefix: server,
+            owner: { type: "user", id: owner.id },
+            credentialMode: "none",
+          },
+        },
+      }),
+    });
+    const { response } = requireLastExchange(this);
+    strictEqual(response.status, 201, `Registering ${server} answered ${response.status}: ${response.text}`);
+    const { data } = response.json as { data: { id: string } };
+    this.values.set(valueName, data.id);
+    this.values.set(`${valueName}Etag`, response.headers["etag"] ?? "");
+  },
+);

@@ -1,0 +1,60 @@
+import {
+  createCollectionDocument,
+  type OperationResult,
+  parseFilters,
+  readListPage,
+  rejectUndeclared,
+} from "@funduslabs/server";
+import type { z } from "zod";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { serverResourceOf } from "../mappers/serverResourceOf.ts";
+import { serverSortValueOf } from "../mappers/serverSortValueOf.ts";
+import { listServerRows } from "../repositories/listServerRows.ts";
+import type { listServersQuerySchema } from "../schemas/listServersQuerySchema.ts";
+import { serverStatuses } from "../serverConstants.ts";
+import { canReadServers } from "./canReadServers.ts";
+
+/**
+ * `listServers`: a page of the tenant's servers, filtered by status, owner
+ * and a search in name, description and prefix; by default oldest first.
+ * Without a console permission the list is empty (docs/api.md rule 4).
+ */
+export async function listServers(
+  context: RequestContext,
+  query: z.output<typeof listServersQuerySchema>,
+): Promise<OperationResult> {
+  const filters = parseFilters(query);
+  const statuses = filters["status"] ?? [];
+  rejectUndeclared("filter[status]", statuses, serverStatuses);
+  const search = query["filter[search]"]?.trim();
+  const permitted = await canReadServers(context);
+  const page = await withTenantTransaction(context, (transaction) =>
+    readListPage({
+      query,
+      sortable: ["createdAt", "name"],
+      defaultSort: [{ field: "createdAt", direction: "ascending" }],
+      timestampFields: ["createdAt"],
+      readRows: async (request) =>
+        permitted
+          ? listServerRows(transaction, {
+              ...request,
+              statuses,
+              ownerIds: filters["owner"] ?? [],
+              search: search === "" ? undefined : search,
+            })
+          : [],
+      valueOf: serverSortValueOf,
+    }),
+  );
+  return {
+    status: 200,
+    document: createCollectionDocument({
+      resources: page.rows.map(serverResourceOf),
+      url: publicUrlOf(context.url),
+      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
+      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+    }),
+  };
+}

@@ -182,7 +182,12 @@ configuration, and the platform is the fake platform of
 `@funduslabs/testing` with its own SpiceDB. Scenarios call the service
 through the fake platform's proxy (`"alice" calls GET "/v1/me" on
 "mcp-gateway"`) or directly with a product JWT it mints. Steps never import
-`src/`. After the run, the API coverage gate fails unless every documented
+`src/`. Scenarios that reach an upstream MCP server start the stub MCP
+server of `@funduslabs/mcp-gateway-upstream/testing` on loopback (`Given an
+MCP server "jira" with the tools "search"`, its URL as `{jira}`); requests
+with headers of their own (`If-Match`, `Idempotency-Key`) go through the
+fake platform's proxy with `… with the header "If-Match" "{serverEtag}"`.
+After the run, the API coverage gate fails unless every documented
 status of every operation was answered, and `c8` reports the line coverage
 of the service processes in `coverage/lines/`.
 

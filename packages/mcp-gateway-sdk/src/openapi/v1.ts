@@ -104,6 +104,78 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/servers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the servers
+     * @description The tenant's registered servers. Readable with any console permission (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers` or `mcp_gateway.use_kill_switch`); without one the list is empty. Default order: oldest first.
+     */
+    get: operations["listServers"];
+    put?: never;
+    /**
+     * Register a remote MCP server
+     * @description Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of ADR 0002 §6.4, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). Nothing of a new server is available before an approver approves it.
+     */
+    post: operations["registerServer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/servers/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a server
+     * @description One registered server with its strong `ETag`, which `updateServer` and `removeServer` need. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`.
+     */
+    get: operations["getServer"];
+    put?: never;
+    post?: never;
+    /**
+     * Remove a server
+     * @description Removes a server with its tools and every relationship of them in SpiceDB, grants and states included. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.server_removed`.
+     */
+    delete: operations["removeServer"];
+    options?: never;
+    head?: never;
+    /**
+     * Update a server
+     * @description Changes the name, description, owner or URL of a server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) and needs approval again, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed.
+     */
+    patch: operations["updateServer"];
+    trace?: never;
+  };
+  "/v1/servers/{id}/tools": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the tools of a server
+     * @description The tools of a server as its last discovery found them: each definition as the server listed it (name, title, description, input and output schema, annotations) and the name clients see. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`. Default order: by name.
+     */
+    get: operations["listServerTools"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/version": {
     parameters: {
       query?: never;
@@ -162,8 +234,124 @@ export interface components {
       type: string;
       id: string;
     };
+    /** @description The user or team of the platform responsible for the server. */
+    ServerOwner: {
+      /** @enum {string} */
+      type: "user" | "team";
+      /** @description A user id (`usr_…`) for `user`, a team id (`tea_…`) for `team`. */
+      id: string;
+    };
+    Servers: {
+      /** @constant */
+      type: "servers";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["ServersAttributes"];
+    };
+    ServersAttributes: {
+      name: string;
+      description: string;
+      /**
+       * Format: uri
+       * @description The MCP endpoint (MCP 2026-07-28 over Streamable HTTP). `https`; `http` only when the operator allows it. Changing it is a new definition: the server is discovered and approved again.
+       */
+      url: string;
+      /** @description Prefix of the names clients see (`<prefix>__<tool>`), unique in the tenant and immutable (ADR 0002 §3.2). */
+      prefix: string;
+      owner: components["schemas"]["ServerOwner"];
+      /**
+       * @description How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, or OAuth per person. Set at registration; configured by the credentials operations.
+       * @enum {string}
+       */
+      credentialMode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
+      /**
+       * @description `discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides. Nothing of a server is available before it is approved.
+       * @enum {string}
+       */
+      readonly status: "discovery_pending" | "pending_approval";
+      /**
+       * @description What lets a pending discovery run: the registering person connects their account (`oauth_per_person`), or an administrator configures the server's credential. `null` unless the status is `discovery_pending`.
+       * @enum {string|null}
+       */
+      readonly discoveryNextStep: "connect_account" | "configure_credentials" | null;
+      /** @description When the tools were last discovered. */
+      readonly discoveredAt: components["schemas"]["Timestamp"] | null;
+      readonly createdAt: components["schemas"]["Timestamp"];
+      readonly updatedAt: components["schemas"]["Timestamp"];
+    };
+    ServersCreateDocument: {
+      data: {
+        /** @constant */
+        type: "servers";
+        attributes: {
+          name: string;
+          /** @description Empty when left out. */
+          description?: string;
+          /** Format: uri */
+          url: string;
+          prefix: string;
+          owner: components["schemas"]["ServerOwner"];
+          /** @enum {string} */
+          credentialMode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
+        };
+      };
+    };
+    ServersDocument: {
+      data: components["schemas"]["Servers"];
+    };
+    ServersListDocument: {
+      data: components["schemas"]["Servers"][];
+      links: components["schemas"]["ListLinks"];
+    };
+    ServersUpdateDocument: {
+      data: {
+        /** @constant */
+        type: "servers";
+        id: components["schemas"]["Id"];
+        /** @description The attributes to change. `prefix` is immutable and `credentialMode` is changed by the credentials operations, so neither is accepted. */
+        attributes: {
+          name?: string;
+          description?: string;
+          /** Format: uri */
+          url?: string;
+          owner?: components["schemas"]["ServerOwner"];
+        };
+      };
+    };
     /** Format: date-time */
     Timestamp: string;
+    Tools: {
+      /** @constant */
+      type: "tools";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["ToolsAttributes"];
+      relationships: {
+        server: {
+          data: {
+            /** @constant */
+            type: "servers";
+            id: components["schemas"]["Id"];
+          };
+        };
+      };
+    };
+    ToolsAttributes: {
+      /** @description The tool's name at the server. */
+      name: string;
+      /** @description The name clients see: `<prefix>__<name>`, or a derived name that fits (ADR 0002 §3.3). It never changes once stored. */
+      exposedName: string;
+      title: string | null;
+      description: string | null;
+      /** @description The JSON Schema of the arguments, as listed. */
+      inputSchema: Record<string, unknown>;
+      outputSchema: Record<string, unknown> | null;
+      annotations: Record<string, unknown> | null;
+      createdAt: components["schemas"]["Timestamp"];
+      updatedAt: components["schemas"]["Timestamp"];
+    };
+    ToolsListDocument: {
+      data: components["schemas"]["Tools"][];
+      links: components["schemas"]["ListLinks"];
+    };
   };
   responses: {
     /** @description Invalid query parameters, headers or document (`code`: `invalid_request`). */
@@ -460,6 +648,213 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+    };
+  };
+  listServers: {
+    parameters: {
+      query?: {
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Comma-separated statuses (`discovery_pending`, `pending_approval`); any of them matches. */
+        "filter[status]"?: string;
+        /** @description Comma-separated user or team ids; any of them matches. */
+        "filter[owner]"?: string;
+        /** @description Text found, ignoring case, in the name, description or prefix. */
+        "filter[search]"?: string;
+        /** @description Comma-separated, `-` for descending. Fields: `createdAt`, `name`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ServersListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  registerServer: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ServersCreateDocument"];
+      };
+    };
+    responses: {
+      /** @description Registered */
+      201: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ServersDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      /** @description The tenant's gateway is not provisioned (`code`: `gateway_not_provisioned`), or another server of the tenant has the prefix (`server_prefix_taken`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description The gateway may not call the URL (`code`: `server_url_refused`), or the server did not list its tools (`discovery_failed`); `detail` names the upstream client's code. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+    };
+  };
+  getServer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ServersDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  removeServer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: components["responses"]["NoContent"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      412: components["responses"]["PreconditionFailed"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  updateServer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ServersUpdateDocument"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ServersDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      412: components["responses"]["PreconditionFailed"];
+      /** @description The document names another server (`code`: `validation_failed`), the gateway may not call the new URL (`server_url_refused`), or the server at it did not list its tools (`discovery_failed`). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listServerTools: {
+    parameters: {
+      query?: {
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Comma-separated, `-` for descending. Fields: `name`. */
+        sort?: string;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ToolsListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
     };
   };
   getVersion: {

@@ -1,0 +1,57 @@
+import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
+import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
+import { notFoundError } from "../../../shared/access/notFoundError.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { serverResourceOf } from "../mappers/serverResourceOf.ts";
+import { deleteServerRow } from "../repositories/deleteServerRow.ts";
+import { findServer } from "../repositories/findServer.ts";
+import { findServerTools } from "../repositories/findServerTools.ts";
+import { applyRelationships } from "./applyRelationships.ts";
+import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+
+/**
+ * `removeServer`: removes a server and its tools with `If-Match`. Needs
+ * `mcp_gateway/server#manage`; a server that is missing, of another tenant
+ * or not manageable by the caller is `404`. In one tenant transaction the
+ * rows go, `mcp_gateway.server_removed` is emitted and every relationship
+ * of its tools and of the server is queued for deletion, grants and
+ * states included, so nothing of it stays in SpiceDB.
+ */
+export async function removeServer(
+  context: RequestContext,
+  input: { readonly serverId: string; readonly ifMatch: string },
+): Promise<OperationResult> {
+  const { serverId } = input;
+  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw notFoundError("The server");
+  }
+  const { caller } = context;
+  const messageIds = await withTenantTransaction(context, async (transaction) => {
+    const current = await findServer(transaction, { serverId, lock: true });
+    if (current === undefined) return undefined;
+    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) });
+    const tools = await findServerTools(transaction, serverId);
+    await deleteServerRow(transaction, serverId);
+    const outbox = outboxTransactionOf(transaction);
+    await gatewayOutbox.emitEvent(outbox, {
+      type: `${eventPrefix}.server_removed`,
+      actor: { type: caller.principal.type, id: caller.principal.id },
+      data: { serverId },
+    });
+    return queueRelationshipChanges(outbox, {
+      tenantId: caller.tenantId,
+      serverId,
+      writes: [],
+      removedToolIds: tools.map((tool) => tool.id),
+      serverRemoved: true,
+      approvalWithdrawn: false,
+    });
+  });
+  if (messageIds === undefined) throw notFoundError("The server");
+  await applyRelationships(context, messageIds);
+  return { status: 204 };
+}

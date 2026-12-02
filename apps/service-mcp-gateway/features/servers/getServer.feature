@@ -1,0 +1,49 @@
+Feature: Get a server
+  One server with its strong `ETag`, which a change of it must send back
+  as `If-Match`. A server that is missing, of another tenant or not
+  readable by the caller is `404`, so nothing about it is revealed.
+
+  Background:
+    Given the organization "acme" holds a license of "mcp-gateway"
+    And "alice" is a user of "acme"
+    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And an MCP server "jira" with the tools "search"
+    And "alice" registered the MCP server "jira" as "server"
+
+  Scenario: An administrator reads a server
+    When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    Then the response status is 200
+    And the response content type is "application/vnd.api+json"
+    And the response header "etag" is "{serverEtag}"
+    And the response matches the documented schema
+    And the response value "/data/id" is "{server}"
+    And the response value "/data/attributes/url" is "{jira}"
+    And the response value "/data/attributes/credentialMode" is "none"
+
+  Scenario: Whoever may stop servers reads them too
+    Given "kim" is a user of "acme"
+    And "kim" holds the permission "mcp_gateway.use"
+    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    When "kim" calls GET "/v1/servers/{server}" on "mcp-gateway"
+    Then the response status is 200
+
+  Scenario Outline: A server that does not exist or may not be read is not found
+    Given "dave" is a user of "acme"
+    And "dave" holds the permission "mcp_gateway.use"
+    When "<caller>" calls GET "/v1/servers/<id>" on "mcp-gateway"
+    Then the response status is 404
+    And the response value "/errors/0/code" is "not_found"
+    And the response matches the documented schema
+
+    Examples:
+      | caller | id                             |
+      | alice  | srv_00000000000000000000000000 |
+      | alice  | not-a-server-id                |
+      | dave   | {server}                       |
+
+  Scenario: Without a product JWT the gateway answers 401
+    When I call GET "/v1/servers/{server}" on the gateway
+    Then the response status is 401
+    And the response matches the documented schema

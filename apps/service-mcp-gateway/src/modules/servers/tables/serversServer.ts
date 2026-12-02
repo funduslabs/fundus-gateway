@@ -1,0 +1,63 @@
+import { sql } from "drizzle-orm";
+import { check, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+
+/**
+ * A remote MCP server registered in the gateway, like its SpiceDB object
+ * `mcp_gateway/server:<id>` (ADR 0001 §2). Its tools are `servers_tool`.
+ */
+export const serversServer = mcpGatewaySchema.table(
+  "servers_server",
+  {
+    /** The tenant the row belongs to. */
+    tenantId: text("tenant_id").notNull(),
+    /** `srv_…`. */
+    id: text("id").notNull(),
+    /** Display name. */
+    name: text("name").notNull(),
+    /** What the server offers; empty when none was given. */
+    description: text("description").notNull().default(""),
+    /** The MCP endpoint (Streamable HTTP). */
+    url: text("url").notNull(),
+    /** Prefix of the exposed names of its tools and prompts, unique per tenant and immutable (ADR 0002 §3.2). */
+    prefix: text("prefix").notNull(),
+    /** Who is responsible for the server: `user` or `team`. */
+    ownerType: text("owner_type").notNull(),
+    /** The owning user (`usr_…`) or team (`tea_…`) of the platform. */
+    ownerId: text("owner_id").notNull(),
+    /** How the target system is reached; configured by the credentials work. */
+    credentialMode: text("credential_mode").notNull(),
+    /** `discovery_pending` until its tools are discovered, then `pending_approval`. */
+    status: text("status").notNull(),
+    /** What lets a pending discovery run, while the status is `discovery_pending`. */
+    discoveryNextStep: text("discovery_next_step"),
+    /** When the tools were last discovered. */
+    discoveredAt: timestamp("discovered_at", { withTimezone: true }),
+    /** `user` or `service_account` that registered the server, whose connection an `oauth_per_person` discovery uses. */
+    registeredByType: text("registered_by_type").notNull(),
+    /** The registering principal's id. */
+    registeredById: text("registered_by_id").notNull(),
+    /** ZedToken of the last relationship write of the server object (ADR G-0011 §7.4.9). */
+    zedToken: text("zed_token"),
+    /** When the server was registered. */
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When the row last changed. */
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    uniqueIndex("servers_server_prefix").on(table.tenantId, table.prefix),
+    check("servers_server_owner_type", sql`owner_type in ('user', 'team')`),
+    check(
+      "servers_server_credential_mode",
+      sql`credential_mode in ('none', 'secret_reference', 'dynamic_secret', 'oauth_per_person')`,
+    ),
+    check("servers_server_status", sql`status in ('discovery_pending', 'pending_approval')`),
+    check(
+      "servers_server_discovery_next_step",
+      sql`(status = 'discovery_pending') = (discovery_next_step is not null)`,
+    ),
+    tenantIsolationPolicy(),
+  ],
+);
