@@ -1,9 +1,14 @@
 import { deepStrictEqual, match, ok } from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ScenarioResult } from "./measure.ts";
-import { type Criteria, verdictsOf } from "./report.ts";
+import { type Criteria, outcomeOf, verdictsOf } from "./report.ts";
 
-const criteria: Criteria = { thresholds: { p95: 20, p99: 50 }, duration: 30, deliveryBound: 60 };
+const criteria: Criteria = {
+  thresholds: { p95: 20, p99: 50 },
+  duration: 30,
+  deliveryBound: 60,
+  connections: 64,
+};
 
 /** A scenario that holds: 500/s for 30 s, all `200`, with `latencyMs` as given. */
 function scenarioOf(
@@ -21,6 +26,7 @@ function scenarioOf(
       errors: {},
     },
     calls: 15_000,
+    callsByInstance: {},
     cpuMsPerCall: {},
     statementsPerCall: {},
     spiceDbCache: {},
@@ -43,10 +49,22 @@ const delivered = {
   duplicatesAtPlatform: 0,
   delivered: 15_000,
   missing: 0,
+  late: 0,
   duplicates: 0,
   lagMs: { p50: 10, p95: 20, p99: 30, max: 40 },
   completeAfterSeconds: 2,
 };
+
+/** `delivered` for `count` calls, every one recorded and delivered. */
+function recorded(count: number): typeof delivered {
+  return {
+    ...delivered,
+    audited: count,
+    outcomes: { "allowed/succeeded": count },
+    atPlatform: count,
+    delivered: count,
+  };
+}
 
 const direct = scenarioOf({ name: "direct", path: "direct" });
 
@@ -102,7 +120,14 @@ describe("verdictsOf", () => {
     match(failures.join("\n"), /466\.7 answers\/s of 500\/s/u);
   });
 
-  it("fails when answered calls and succeeded records differ, or events are missing or twice", () => {
+  it("tolerates calls straddling the window, one per connection, but not more", () => {
+    const within = recorded(15_064);
+    deepStrictEqual(failuresOf({ delivery: within }), []);
+    const beyond = recorded(15_065);
+    match(failuresOf({ delivery: beyond }).join("\n"), /15000 calls answered, 15065 recorded as succeeded/u);
+  });
+
+  it("fails when records are not succeeded, or events are missing or twice", () => {
     const failures = failuresOf({
       delivery: {
         ...delivered,
@@ -116,32 +141,52 @@ describe("verdictsOf", () => {
       },
     }).join("\n");
     match(failures, /calls not recorded as succeeded/u);
-    match(failures, /15000 calls answered, 14999 recorded as succeeded/u);
     match(failures, /1 events not at the platform/u);
     match(failures, /1 events received twice by the platform/u);
-    match(failures, /2 of 15000 events not delivered within 60 s/u);
+    match(failures, /2 of 15000 events never delivered/u);
     match(failures, /1 events delivered twice/u);
   });
 
-  it("fails when the last event arrived after the bound", () => {
+  it("fails when an event arrived after the bound", () => {
     match(
-      failuresOf({ delivery: { ...delivered, completeAfterSeconds: 61 } }).join("\n"),
-      /not delivered within 60 s/u,
+      failuresOf({ delivery: { ...delivered, late: 1, completeAfterSeconds: 60.049 } }).join("\n"),
+      /1 of 15000 events delivered later than 60 s after the window/u,
     );
   });
 
   it("fails when the backlog grew during the window or was not sampled", () => {
     const growing = direct.backlog.map((sample) => ({ ...sample, gatewayOutbox: sample.second * 100 }));
     match(failuresOf({ backlog: growing }).join("\n"), /the event backlog grew by 3000/u);
-    match(failuresOf({ backlog: direct.backlog.slice(0, 3) }).join("\n"), /3 backlog samples in the window/u);
+    match(failuresOf({ backlog: direct.backlog.slice(0, 3) }).join("\n"), /3 backlog samples, not covering/u);
+    // Enough samples, but only from the first half of the window.
+    match(
+      failuresOf({ backlog: direct.backlog.slice(0, 16) }).join("\n"),
+      /16 backlog samples, not covering/u,
+    );
   });
 
-  it("fails the horizontal check when one instance took no calls", () => {
+  it("fails the horizontal check unless both instances answered calls", () => {
     const twice = scenarioOf({ name: "direct x2", path: "direct", instances: 2 });
-    const failures = failuresOf(
-      { instances: 2, cpuMsPerCall: { "mcp-gateway": 2, "mcp-gateway/1": 2 } },
-      twice,
-    ).join("\n");
-    match(failures, /not every gateway instance took calls/u);
+    const busy = { "mcp-gateway/1": 15_000, "mcp-gateway/2": 15_000 };
+    deepStrictEqual(failuresOf({ instances: 2, callsByInstance: busy }, twice), []);
+    const idle = { "mcp-gateway/1": 30_000, "mcp-gateway/2": 0 };
+    match(
+      failuresOf({ instances: 2, callsByInstance: idle }, twice).join("\n"),
+      /not every gateway instance/u,
+    );
+    match(
+      failuresOf({ instances: 2, callsByInstance: { "mcp-gateway/1": 30_000 } }, twice).join("\n"),
+      /not every gateway instance/u,
+    );
+  });
+});
+
+describe("outcomeOf", () => {
+  const passed = [{ scenario: "tools/call", addedMs: { p50: 1, p95: 1, p99: 1 }, failures: [] }];
+  it("says nothing about the target for an incomplete run or another rate", () => {
+    deepStrictEqual(outcomeOf(passed, { rate: 500, aborted: "boom" }), "incomplete run");
+    deepStrictEqual(outcomeOf([], { rate: 500 }), "incomplete run");
+    deepStrictEqual(outcomeOf(passed, { rate: 100 }), "diagnosis at 100 calls/s, not the target's 500");
+    deepStrictEqual(outcomeOf(passed, { rate: 500 }), "target met");
   });
 });

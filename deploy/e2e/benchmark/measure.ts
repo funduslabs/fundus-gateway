@@ -3,10 +3,10 @@ import type { Sql } from "postgres";
 import {
   type BacklogSample,
   backlogOf,
+  callsByInstance,
   cpuByService,
   deltaOf,
   receiverLags,
-  receiverStats,
   resetReceiver,
   spiceDbCacheCounters,
   statementsByRole,
@@ -23,8 +23,10 @@ interface DeliveryResult {
   readonly atPlatform: number;
   readonly duplicatesAtPlatform: number;
   readonly delivered: number;
-  /** Audit records whose event never reached the receiver within the bound. */
+  /** Audit records whose event never reached the receiver, or later than the bound after the window. */
   readonly missing: number;
+  readonly late: number;
+  /** Audit records whose event reached the receiver more than once, by the time the queues drained. */
   readonly duplicates: number;
   /** From `occurredAt` to the receiver, for the window's events that arrived. */
   readonly lagMs: {
@@ -33,7 +35,7 @@ interface DeliveryResult {
     readonly p99: number | null;
     readonly max: number | null;
   };
-  /** Seconds after the window until the last event arrived, or `null` if not all arrived. */
+  /** Seconds (unrounded) after the window until the last event arrived, or `null` if not all arrived. */
   readonly completeAfterSeconds: number | null;
 }
 
@@ -47,6 +49,8 @@ export interface ScenarioResult {
   readonly load: LoadResult;
   /** Calls the servers handled: answered and aborted. */
   readonly calls: number;
+  /** MCP requests each gateway instance answered in the window (`mcp-gateway/<index>`). */
+  readonly callsByInstance: Readonly<Record<string, number>>;
   /** CPU milliseconds per call, by Compose service. */
   readonly cpuMsPerCall: Readonly<Record<string, number>>;
   /** SQL statements per call, by database role, on the bundle's cluster and on SpiceDB's. */
@@ -97,10 +101,16 @@ async function databaseNow(database: Sql): Promise<Date> {
   return row.now;
 }
 
+/** The calls of a window: its audit records and how they ended. */
+interface WindowCalls {
+  readonly ids: readonly string[];
+  readonly outcomes: Readonly<Record<string, number>>;
+}
+
 /**
  * Waits for every call of the window to be recorded, then until the
  * receiver got the event of every audit record of the window or the
- * delivery bound passed, and reconciles the ids.
+ * delivery bound passed.
  */
 async function awaitDelivery(
   database: Sql,
@@ -110,7 +120,7 @@ async function awaitDelivery(
     readonly ended: number;
     readonly virtualServerId: string;
   },
-): Promise<DeliveryResult> {
+): Promise<WindowCalls> {
   const { from, to, virtualServerId } = window;
   const settle = Date.now() + 15_000;
   while (Date.now() < settle) {
@@ -125,29 +135,42 @@ async function awaitDelivery(
     select id, decision, outcome from mcp_gateway.audit_record
     where virtual_server_id = ${virtualServerId} and method = 'tools/call'
       and started_at >= ${from} and started_at <= ${to}`;
-  const ids = records.map(({ id }) => id);
   const outcomes: Record<string, number> = {};
   for (const { decision, outcome } of records) {
     const key = `${decision}/${outcome ?? "in_flight"}`;
     outcomes[key] = (outcomes[key] ?? 0) + 1;
   }
+  const ids = records.map(({ id }) => id);
   // Polls a little past the bound: the arrival times, not the poll, decide whether delivery was in time.
   const deadline = window.ended + settings.deliveryBound * 1000 + 5000;
-  let lags = await receiverLags();
-  while (!ids.every((id) => id in lags) && Date.now() < deadline) {
+  for (;;) {
+    const lags = await receiverLags();
+    if (ids.every((id) => id in lags) || Date.now() > deadline) break;
     await delay(1000);
-    lags = await receiverLags();
   }
+  return { ids, outcomes };
+}
+
+/**
+ * Reconciles the window's audit records with the platform's received
+ * events and the receiver's deliveries once the queues drained, so late
+ * retries count: each id once at the platform, at the receiver by the
+ * receiver's own arrival time within the bound, and never twice.
+ */
+async function reconcileDelivery(database: Sql, calls: WindowCalls, ended: number): Promise<DeliveryResult> {
+  const { ids, outcomes } = calls;
   const [platform] = await database<{ distinct: number; all: number }[]>`
     select count(distinct payload->'data'->>'auditRecordId')::int as distinct, count(*)::int as all
     from platform.events_received_event
     where product = 'mcp-gateway' and payload->'data'->>'auditRecordId' = any(${ids})`;
+  const lags = await receiverLags();
   const arrivals = ids.flatMap((id) => {
     const arrival = lags[id];
     return arrival === undefined ? [] : [arrival];
   });
+  const bound = ended + settings.deliveryBound * 1000;
   const sorted = arrivals.map(({ lag }) => lag).toSorted((a, b) => a - b);
-  const lastArrival = Math.max(window.ended, ...arrivals.map(({ at }) => at));
+  const lastArrival = Math.max(ended, ...arrivals.map(({ at }) => at));
   return {
     audited: ids.length,
     outcomes,
@@ -155,16 +178,15 @@ async function awaitDelivery(
     duplicatesAtPlatform: (platform?.all ?? 0) - (platform?.distinct ?? 0),
     delivered: arrivals.length,
     missing: ids.length - arrivals.length,
-    // Read again once the queues drained (`measure`).
-    duplicates: 0,
+    late: arrivals.filter(({ at }) => at > bound).length,
+    duplicates: arrivals.filter(({ count }) => count > 1).length,
     lagMs: {
       p50: quantile(sorted, 0.5),
       p95: quantile(sorted, 0.95),
       p99: quantile(sorted, 0.99),
       max: quantile(sorted, 1),
     },
-    completeAfterSeconds:
-      arrivals.length === ids.length ? Math.round((lastArrival - window.ended) / 100) / 10 : null,
+    completeAfterSeconds: arrivals.length === ids.length ? (lastArrival - ended) / 1000 : null,
   };
 }
 
@@ -219,6 +241,7 @@ export async function measure(input: {
     databaseNow(database),
   ]);
   const startedAt = Date.now();
+  const windowStart = new Date(startedAt);
   const sampling = new AbortController();
   const backlog = sampleBacklog(database, startedAt, sampling.signal);
   const load = await loadTest({
@@ -228,6 +251,7 @@ export async function measure(input: {
     ...input.request,
   });
   const windowEnded = Date.now();
+  const served = input.path === "gateway" ? await callsByInstance(windowStart, new Date(windowEnded)) : {};
   const [cpuAfter, statementsAfter, spiceDbStatementsAfter, cacheAfter, to] = await Promise.all([
     cpuByService(),
     statementsByRole(database),
@@ -241,9 +265,8 @@ export async function measure(input: {
   sampling.abort();
   const calls = Object.values(load.statuses).reduce((sum, count) => sum + count, 0) + load.aborted;
   const drained = await drain(database);
-  // Duplicates once the queues drained: a retried delivery arrives late.
   const delivery =
-    awaited === undefined ? undefined : { ...awaited, duplicates: (await receiverStats()).duplicates };
+    awaited === undefined ? undefined : await reconcileDelivery(database, awaited, windowEnded);
   return {
     name: input.name,
     method: input.method,
@@ -251,6 +274,7 @@ export async function measure(input: {
     instances: input.instances,
     load,
     calls,
+    callsByInstance: served,
     cpuMsPerCall: perCall(deltaOf(cpuBefore, cpuAfter), calls),
     statementsPerCall: {
       ...perCall(deltaOf(statementsBefore, statementsAfter), calls),

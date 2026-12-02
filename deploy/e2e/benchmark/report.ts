@@ -15,6 +15,8 @@ export interface Criteria {
   /** Seconds of the measured window and of the delivery bound after it. */
   readonly duration: number;
   readonly deliveryBound: number;
+  /** Connections of the load generator: calls that may straddle a window's boundaries. */
+  readonly connections: number;
 }
 
 const round = (value: number): number => Math.round(value * 10) / 10;
@@ -74,39 +76,46 @@ export function verdictsOf(results: readonly ScenarioResult[], criteria: Criteri
         failures.push(`added p95 ${round(addedMs.p95)} ms, not below ${criteria.thresholds.p95} ms`);
       if (!(addedMs.p99 < criteria.thresholds.p99))
         failures.push(`added p99 ${round(addedMs.p99)} ms, not below ${criteria.thresholds.p99} ms`);
-      // Each instance of the horizontal check does at least half its share of the gateway's work.
-      const instances = Object.entries(result.cpuMsPerCall).filter(([key]) => key.startsWith("mcp-gateway/"));
-      const gateway = result.cpuMsPerCall["mcp-gateway"] ?? 0;
+      // Each instance of the horizontal check answered at least half its share of the calls.
+      const served = Object.values(result.callsByInstance);
+      const total = served.reduce((sum, count) => sum + count, 0);
       if (
         result.instances > 1 &&
-        instances.filter(([, cpu]) => cpu >= gateway / (2 * result.instances)).length < result.instances
+        (served.length < result.instances || served.some((count) => count < total / (2 * result.instances)))
       )
-        failures.push(
-          `not every gateway instance took calls: ${JSON.stringify(Object.fromEntries(instances))}`,
-        );
+        failures.push(`not every gateway instance took calls: ${JSON.stringify(result.callsByInstance)}`);
       const delivery = result.delivery;
       if (delivery !== undefined) {
         const succeeded = delivery.outcomes["allowed/succeeded"] ?? 0;
         const cancelled = delivery.outcomes["allowed/cancelled"] ?? 0;
         if (succeeded + cancelled !== delivery.audited || cancelled > result.load.aborted)
           failures.push(`calls not recorded as succeeded: ${JSON.stringify(delivery.outcomes)}`);
+        // Up to one call per connection can straddle each end of the window (oha has no request ids).
         const answered = result.load.statuses["200"] ?? 0;
-        if (succeeded !== answered)
+        if (Math.abs(succeeded - answered) > criteria.connections)
           failures.push(`${answered} calls answered, ${succeeded} recorded as succeeded`);
         if (delivery.atPlatform !== delivery.audited)
           failures.push(`${delivery.audited - delivery.atPlatform} events not at the platform`);
         if (delivery.duplicatesAtPlatform > 0)
           failures.push(`${delivery.duplicatesAtPlatform} events received twice by the platform`);
-        if (delivery.completeAfterSeconds === null || delivery.completeAfterSeconds > criteria.deliveryBound)
+        if (delivery.missing > 0)
+          failures.push(`${delivery.missing} of ${delivery.audited} events never delivered`);
+        if (delivery.late > 0)
           failures.push(
-            `${delivery.missing} of ${delivery.audited} events not delivered within ${criteria.deliveryBound} s`,
+            `${delivery.late} of ${delivery.audited} events delivered later than ${criteria.deliveryBound} s after the window`,
           );
         if (delivery.duplicates > 0) failures.push(`${delivery.duplicates} events delivered twice`);
         const inWindow = result.backlog.filter((sample) => sample.second <= criteria.duration);
         const first = inWindow[0];
         const last = inWindow.at(-1);
-        if (first === undefined || last === undefined || inWindow.length < criteria.duration / 2)
-          failures.push(`${inWindow.length} backlog samples in the window`);
+        if (
+          first === undefined ||
+          last === undefined ||
+          inWindow.length < criteria.duration / 2 ||
+          first.second > 2 ||
+          last.second < criteria.duration - 2
+        )
+          failures.push(`${inWindow.length} backlog samples, not covering the window`);
         else if (queued(last) - queued(first) > Math.max(2 * succeededRateOf(result, criteria.duration), 50))
           failures.push(`the event backlog grew by ${queued(last) - queued(first)} during the window`);
       }
@@ -121,6 +130,20 @@ export function verdictsOf(results: readonly ScenarioResult[], criteria: Criteri
 const cell = (value: number | null | undefined): string =>
   value === null || value === undefined ? "–" : String(round(value));
 
+/** The rate of the target: a run at another rate is a diagnosis. */
+const TARGET_RATE = 500;
+
+/** What a run says about the target: met or missed, or nothing (an incomplete run, another rate). */
+export function outcomeOf(
+  verdicts: readonly Verdict[],
+  run: { readonly rate: number; readonly aborted?: string },
+): string {
+  if (run.aborted !== undefined) return "incomplete run";
+  if (run.rate !== TARGET_RATE) return `diagnosis at ${run.rate} calls/s, not the target's ${TARGET_RATE}`;
+  if (verdicts.length === 0) return "incomplete run";
+  return verdicts.every((verdict) => verdict.failures.length === 0) ? "target met" : "target missed";
+}
+
 /** The results as Markdown: the job summary in CI and `summary.md` next to `results.json`. */
 export function summaryOf(input: {
   readonly results: readonly ScenarioResult[];
@@ -129,13 +152,14 @@ export function summaryOf(input: {
   readonly settings: Criteria & {
     readonly rate: number;
     readonly warmup: number;
-    readonly connections: number;
   };
+  /** Why the run ended before every scenario, if it did. */
+  readonly aborted?: string;
 }): string {
   const { results, verdicts, settings } = input;
-  const passed = verdicts.every((verdict) => verdict.failures.length === 0);
   const lines = [
-    `## Call path benchmark: ${passed ? "target met" : "target missed"}`,
+    `## Call path benchmark: ${outcomeOf(verdicts, { rate: settings.rate, ...(input.aborted === undefined ? {} : { aborted: input.aborted }) })}`,
+    ...(input.aborted === undefined ? [] : ["", `The run ended early: ${input.aborted}`]),
     "",
     `Target: added latency < ${settings.thresholds.p95} ms p95 and < ${settings.thresholds.p99} ms p99 at ` +
       `${settings.rate} calls/s per gateway instance, every event delivered within ${settings.deliveryBound} s ` +

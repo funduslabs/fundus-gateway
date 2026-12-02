@@ -60,6 +60,30 @@ export async function cpuByService(): Promise<Record<string, number>> {
   return totals;
 }
 
+/**
+ * MCP requests each gateway instance answered between `since` and `until`,
+ * from its access log (`mcp-gateway/<index>`): the horizontal check
+ * proves both instances served calls.
+ */
+export async function callsByInstance(since: Date, until: Date): Promise<Record<string, number>> {
+  const lines = (await compose("ps", "--format", "{{.ID}} {{.Name}}", "mcp-gateway")).trim().split("\n");
+  const counts: Record<string, number> = {};
+  await Promise.all(
+    lines.map(async (line) => {
+      const [id = "", name = ""] = line.split(" ");
+      const { stdout, stderr } = await run(
+        "docker",
+        ["logs", "--since", since.toISOString(), "--until", until.toISOString(), id],
+        { maxBuffer: 512 * 1024 * 1024 },
+      );
+      counts[`mcp-gateway/${name.split("-").at(-1)}`] = `${stdout}\n${stderr}`
+        .split("\n")
+        .filter((entry) => entry.includes('"operationId":"callMcp"')).length;
+    }),
+  );
+  return counts;
+}
+
 /** Statements run by each database role so far (`pg_stat_statements`). */
 export async function statementsByRole(database: Sql): Promise<Record<string, number>> {
   const rows = await database<{ role: string; calls: string }[]>`
@@ -125,20 +149,20 @@ export async function backlogOf(database: Sql, second: number): Promise<BacklogS
 }
 
 /** What the webhook receiver counted since its last reset. */
-export async function receiverStats(): Promise<{ readonly delivered: number; readonly duplicates: number }> {
+async function receiverStats(): Promise<{ readonly delivered: number; readonly duplicates: number }> {
   return (await (await fetch(`${settings.receiverUrl}/stats`)).json()) as {
     delivered: number;
     duplicates: number;
   };
 }
 
-/** By audit record id: how long after `occurredAt` the event arrived at the receiver, and when (epoch milliseconds). */
+/** By audit record id: how long after `occurredAt` the event first arrived at the receiver, when (epoch milliseconds), and how often. */
 export async function receiverLags(): Promise<
-  Readonly<Record<string, { readonly lag: number; readonly at: number }>>
+  Readonly<Record<string, { readonly lag: number; readonly at: number; readonly count: number }>>
 > {
   return (await (await fetch(`${settings.receiverUrl}/lags`)).json()) as Record<
     string,
-    { lag: number; at: number }
+    { lag: number; at: number; count: number }
   >;
 }
 

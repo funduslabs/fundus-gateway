@@ -255,8 +255,8 @@ counters and the queues between a call and its webhook (the gateway's
 outbox, the platform's outbox and its webhook deliveries) every second.
 A scenario fails when its added p95 or p99 is not below the thresholds, on
 an answer other than `200`, when fewer answers than the rate arrive, when
-its baseline is not valid, when an instance of the horizontal check sat
-idle, when the queues grew during the window (delivery does not keep up),
+its baseline is not valid, when an instance of the horizontal check
+answered too few of the calls, when the queues grew during the window (delivery does not keep up),
 or when a call has no succeeded audit record or its event did not reach
 the platform once and the receiver within `BENCH_DELIVERY_BOUND` seconds
 after the window. ADR 0024 §3 lists every check; `pnpm test` runs their
@@ -302,7 +302,7 @@ relationship changes to SpiceDB itself and marks them processed in the
 gateway's outbox: test setup only, the measured call path is unchanged.
 
 CI runs it in the workflow `Benchmark` on main, every weekday night (skipped
-when a scheduled run already benchmarked the commit) and on demand (`gh workflow run benchmark.yml`,
+when a scheduled run already finished every scenario for the commit) and on demand (`gh workflow run benchmark.yml`,
 inputs `rate` and `duration`), never on pull requests. The job summary
 shows the results and the trend of the last ten runs; `results.json` and
 `summary.md` are kept as the artifact `benchmark-results` for 90 days. The

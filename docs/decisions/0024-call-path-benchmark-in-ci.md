@@ -57,20 +57,26 @@ main at the target, or the gap and the follow-up documented.
    `200`; fewer than 98 % of the offered rate answered `200` per second
    (aborted calls do not count); a baseline that is not itself a valid
    measurement by the same rules; in the horizontal check, an instance
-   with less than half its share of the gateway's CPU. For `tools/call`
-   also: answered calls and succeeded audit records of the virtual server
-   that differ in number (a call the load generator gave up is `cancelled`,
-   ADR 0022 §1.3, and may not exceed the aborted calls); an audit record
-   whose event the platform did not receive exactly once, or whose event
-   reached the receiver later than `BENCH_DELIVERY_BOUND` (60 s) after the
-   window by the receiver's own arrival time, reconciled by the audit
-   record id the event carries; a duplicate at the receiver, counted once
-   the queues drained; and queues that grew during the window by more than
-   two seconds of calls, or were not sampled, so delivery that does not
+   that answered less than half its share of the MCP requests (counted in
+   each instance's access log). For `tools/call` also: answered calls and
+   succeeded audit records of the virtual server that differ by more than
+   the load generator's connections (oha has no request ids, so up to one
+   call per connection can straddle each end of the window; a call it gave
+   up is `cancelled`, ADR 0022 §1.3, and may not exceed the aborted calls);
+   once the queues drained, reconciled by the audit record id each event
+   carries: an event the platform did not receive exactly once, an event
+   that never reached the receiver or reached it, by the receiver's own
+   unrounded arrival time, later than `BENCH_DELIVERY_BOUND` (60 s) after
+   the window, an event delivered twice; and queues that grew during the
+   window by more than two seconds of calls, or whose samples do not cover
+   the window from its first to its last seconds, so delivery that does not
    keep up fails even when it drains later (ADR 0004 §7). The verdicts
    have fixture tests (`benchmark/report.test.ts`, run by `pnpm test`).
    Queues that do not drain after a scenario are left as they are and
-   reported; the next scenario's checks are relative to its start.
+   reported; the next scenario's checks are relative to its start. The
+   summary says "target met" or "target missed" only for a run that
+   finished every scenario at 500 calls/s; a run that ended early is
+   "incomplete", a run at another rate a "diagnosis".
 4. **What the benchmark configures beyond the bundle**, each to measure the
    call path rather than a limit of one client:
    - plain HTTP to the stub and the receiver (`upstream.allowHttp`,
@@ -85,12 +91,13 @@ main at the target, or the gap and the follow-up documented.
      any other reason fails the run. Test setup only, before any load; it
      goes when the platform accepts wildcard subjects.
 5. **When it runs.** Only on main: every weekday night (skipped when a
-   scheduled run already left results for the commit) and on demand with
+   scheduled run finished every scenario for the commit, whatever its
+   verdict: it left the artifact `benchmark-complete`) and on demand with
    rate and duration as inputs (a lower rate is a diagnosis, not the
    target); never on pull requests. A run takes about 7 minutes of a
    runner and tears the bundle down at the end. Results and a summary are the job summary and the artifact
    `benchmark-results` (90 days); the trend of the last ten results,
-   with the statements and CPU per `tools/call`, is built from those
+   with their outcome and the statements and CPU per `tools/call`, is built from those
    artifacts in the job summary. The workflow is separate from
    `CI`, so a missed target does not block a release.
 6. **The runner is a repository variable.** `BENCHMARK_RUNNER` names a

@@ -6,7 +6,7 @@ name: Benchmark
 # tenant webhook. Fails when the added latency or the event delivery misses
 # the target. It takes a runner for about 7 minutes, so it never runs on
 # pull requests: on main every weekday night, skipped when a scheduled run
-# already left results for the commit, and on demand.
+# already finished every scenario for the commit, and on demand.
 on:
   schedule:
     - cron: "17 3 * * 1-5"
@@ -43,22 +43,25 @@ jobs:
       COMPOSE_FILE: compose.yaml:e2e/benchmark/compose.yaml
       COMPOSE_PROJECT_NAME: fundus-mcp-gateway-benchmark
     steps:
-      # A scheduled run that left results for this commit, whatever its verdict.
+      # A scheduled run that finished every scenario for this commit, whatever
+      # its verdict, left the artifact benchmark-complete.
       - name: Skip when this commit was benchmarked
         id: changed
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow benchmark.yml --branch main --event schedule \
-            --commit "$GITHUB_SHA" --status completed --limit 1 --json databaseId --jq '.[0].databaseId // ""')
-          artifacts=0
-          if [ -n "$run" ]; then
-            artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
-              --jq '[.artifacts[] | select(.name == "benchmark-results")] | length')
+          measured=""
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            for run in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow benchmark.yml --branch main --event schedule \
+              --commit "$GITHUB_SHA" --status completed --limit 20 --json databaseId --jq '.[].databaseId'); do
+              complete=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+                --jq '[.artifacts[] | select(.name == "benchmark-complete" and (.expired | not))] | length')
+              if [ "$complete" -gt 0 ]; then measured=$run; break; fi
+            done
           fi
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$artifacts" -gt 0 ]; then
-            echo "Commit $GITHUB_SHA was benchmarked by run $run." >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$measured" ]; then
+            echo "Commit $GITHUB_SHA was benchmarked by run $measured." >> "$GITHUB_STEP_SUMMARY"
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -133,6 +136,13 @@ jobs:
         with:
           name: benchmark-results
           path: benchmark-results
+          retention-days: 90
+          if-no-files-found: ignore
+      - if: always() && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-complete
+          path: benchmark-results/complete
           retention-days: 90
           if-no-files-found: ignore
       - name: Logs

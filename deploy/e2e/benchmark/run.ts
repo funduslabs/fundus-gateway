@@ -249,8 +249,16 @@ writeFileSync(
   join(settings.resultsDir, "results.json"),
   `${JSON.stringify({ at: new Date().toISOString(), environment, verdicts, results }, null, 2)}\n`,
 );
-const summary = summaryOf({ results, verdicts, environment, settings });
+const summary = summaryOf({
+  results,
+  verdicts,
+  environment,
+  settings,
+  ...(aborted === undefined ? {} : { aborted }),
+});
 writeFileSync(join(settings.resultsDir, "summary.md"), summary);
 console.log(summary);
 console.log(`Results in ${settings.resultsDir}`);
+// A complete run leaves a marker, so the nightly run skips a commit it measured whatever the verdict.
+if (aborted === undefined) writeFileSync(join(settings.resultsDir, "complete"), `${settings.rate}\n`);
 if (aborted !== undefined || verdicts.some((verdict) => verdict.failures.length > 0)) process.exitCode = 1;

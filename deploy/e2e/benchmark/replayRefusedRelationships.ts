@@ -66,10 +66,11 @@ function onlyWildcards(updates: readonly RelationshipUpdate[] | undefined): bool
  * (ADR 0021 §6): the platform refuses the wildcard subjects
  * (`mcp_gateway/server#approved@user:*`) a server's approval writes, and
  * the refused message holds up the gateway's outbox. Until the platform
- * accepts them, the benchmark takes each such refused message of the
- * benchmark's one tenant (claimed with a lease, so the dispatcher leaves
+ * accepts them, the benchmark takes the oldest pending relationship change
+ * of its one tenant when it is such a refusal (claimed with a lease and an
+ * attempt, so the dispatcher leaves it and a stale dispatcher cannot finish
  * it), writes its changes to SpiceDB itself, as the platform would, and
- * marks it processed; then waits until the gateway's outbox holds no
+ * marks it processed if the claim still holds; then waits until the gateway's outbox holds no
  * relationship change. Any other refusal fails the run. Only test setup:
  * the call path the benchmark measures is unchanged.
  */
@@ -82,16 +83,20 @@ export async function replayRefusedRelationships(database: Sql, tenantId: string
       where tenant_id = ${tenantId} and status = 'pending' and payload->>'kind' <> 'event'
       order by position`;
     if (pending.length === 0) return replayed;
+    // Only the tenant's oldest pending change, so no later write overtakes it; the claim
+    // counts as an attempt, as the dispatcher's do, and the final update requires it.
     const [claimed] = await database<
-      { id: string; lastError: string; payload: { updates?: RelationshipUpdate[] } }[]
+      { id: string; attempts: number; lastError: string; payload: { updates?: RelationshipUpdate[] } }[]
     >`
-      update mcp_gateway.outbox_message set locked_until = now() + interval '5 minutes'
+      update mcp_gateway.outbox_message
+      set locked_until = now() + interval '5 minutes', attempts = attempts + 1
       where (tenant_id, id) = (
-        select tenant_id, id from mcp_gateway.outbox_message
-        where tenant_id = ${tenantId} and status = 'pending' and payload->>'kind' = 'relationshipWrite'
-          and last_error is not null and (locked_until is null or locked_until < now())
-        order by position limit 1 for update skip locked)
-      returning id, last_error as "lastError", payload`;
+          select tenant_id, id from mcp_gateway.outbox_message
+          where tenant_id = ${tenantId} and status = 'pending' and payload->>'kind' <> 'event'
+          order by position limit 1)
+        and payload->>'kind' = 'relationshipWrite' and last_error is not null
+        and (locked_until is null or locked_until < now())
+      returning id, attempts, last_error as "lastError", payload`;
     if (claimed !== undefined) {
       if (!claimed.lastError.includes(WILDCARD_REFUSAL) || !onlyWildcards(claimed.payload.updates)) {
         throw new Error(
@@ -101,8 +106,10 @@ export async function replayRefusedRelationships(database: Sql, tenantId: string
       await writeToSpiceDb(claimed.payload.updates ?? []);
       const done = await database`
         update mcp_gateway.outbox_message set status = 'processed', processed_at = now(), locked_until = null
-        where tenant_id = ${tenantId} and id = ${claimed.id} and status = 'pending'`;
-      replayed += done.count;
+        where tenant_id = ${tenantId} and id = ${claimed.id} and status = 'pending'
+          and attempts = ${claimed.attempts}`;
+      if (done.count !== 1) throw new Error(`The claim of outbox message ${claimed.id} was lost.`);
+      replayed += 1;
       continue;
     }
     if (Date.now() > deadline) {

@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ScenarioResult } from "./measure.ts";
-import type { Verdict } from "./report.ts";
+import { outcomeOf, type Verdict } from "./report.ts";
 
 interface Results {
   readonly at: string;
@@ -16,6 +16,7 @@ interface Results {
     readonly commit?: string;
     readonly runner?: string;
     readonly settings?: { readonly rate?: number };
+    readonly aborted?: string;
   };
   readonly verdicts: readonly Verdict[];
   readonly results: readonly ScenarioResult[];
@@ -65,12 +66,14 @@ console.log(
     "Added latency p95 / p99 in ms (✗: a check failed), when the last event of the window arrived, and per " +
       "`tools/call` the SQL statements of gateway / platform · their CPU ms (a regression signal on any runner).",
     "",
-    "| When | Commit | Runner | Rate | tools/list | tools/call | tools/call x2 | Delivery | Delivery x2 | Cost per tools/call |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| When | Commit | Runner | Rate | Outcome | tools/list | tools/call | tools/call x2 | Delivery | Delivery x2 | Cost per tools/call |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...runs.map(
       (run) =>
         `| ${run.at.slice(0, 16).replace("T", " ")} | ${(run.environment.commit ?? "local").slice(0, 7)} | ` +
-        `${run.environment.runner ?? "–"} | ${run.environment.settings?.rate ?? "–"} | ${addedOf(run, "tools/list")} | ` +
+        `${run.environment.runner ?? "–"} | ${run.environment.settings?.rate ?? "–"} | ` +
+        `${outcomeOf(run.verdicts, { rate: run.environment.settings?.rate ?? 0, ...(run.environment.aborted === undefined ? {} : { aborted: run.environment.aborted }) })} | ` +
+        `${addedOf(run, "tools/list")} | ` +
         `${addedOf(run, "tools/call")} | ${addedOf(run, "tools/call x2")} | ${deliveryOf(run, "tools/call")} | ` +
         `${deliveryOf(run, "tools/call x2")} | ${costOf(run)} |`,
     ),
