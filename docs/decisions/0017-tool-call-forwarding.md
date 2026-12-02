@@ -62,7 +62,7 @@ Each step can end the call; the order is fixed:
 3. **Credential** (`credentialHeadersOf`): the target system's credential
    as upstream headers. A server with credential mode `none` gets none;
    `secret_reference` and `dynamic_secret` get their resolved secret
-   reference (ADR 0018 §8, `-31004` `credential_unavailable` when it is
+   reference (ADR 0019 §8, `-31004` `credential_unavailable` when it is
    missing or does not resolve); `oauth_per_person` is refused with
    `-31004` `connection_missing` until FUN-82.
 4. **Forward** through `application.upstream.callTool`: the upstream name,

@@ -3,7 +3,7 @@ Feature: Configure the credential of a server
   keeps a secret reference to a vault, never a value, resolves it with the
   secret providers of its configuration for every upstream request and
   sends the credential as `Authorization: Bearer` or in a named header
-  (ADR 0018). The value appears in no response, log, event or stored
+  (ADR 0019). The value appears in no response, log, event or stored
   record, and the client's own token never reaches the server. A server
   that waited for its credential is discovered with it.
 

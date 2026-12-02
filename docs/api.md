@@ -206,7 +206,7 @@ Rules that hold across the table:
    target; approvals with `manage_servers` or `approve_servers`; virtual
    servers, permissions and templates with `manage_servers` only; a
    server's credential configuration only with `server#manage`, since its
-   secret reference says where a secret lies (ADR 0018 §6). These
+   secret reference says where a secret lies (ADR 0019 §6). These
    reads never contain secret values (rule 5). This is the restrictive
    choice and can be revisited, by amending this page, when the console
    needs more.
@@ -258,7 +258,7 @@ Rules that hold across the table:
    grants and the effective check: [ADR 0011](./decisions/0011-tool-permissions-as-grant-records.md);
    virtual servers: [ADR 0012](./decisions/0012-virtual-servers.md);
    pinned tool definitions and their re-approval: [ADR 0013](./decisions/0013-tool-definition-pinning.md);
-   server credentials and secret references: [ADR 0018](./decisions/0018-server-credentials.md). Whether
+   server credentials and secret references: [ADR 0019](./decisions/0019-server-credentials.md). Whether
    a person reads their own audit records without `read_audit` is decided
    by [ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md) §4:
    they do not, `read_audit` is required for every audit read.

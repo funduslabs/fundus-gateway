@@ -15,7 +15,7 @@ function credentialUnavailable(exposedName: string, cause: string): JsonRpcError
 }
 
 /**
- * Step 2 of the call path (ADR 0017 §2, ADR 0018 §8): the credential of the
+ * Step 2 of the call path (ADR 0017 §2, ADR 0019 §8): the credential of the
  * target system as upstream headers, never the client's (ADR 0002 §6.3). A
  * server reached without a credential (`none`) gets none. The secret
  * reference of a `secret_reference` or `dynamic_secret` server is resolved

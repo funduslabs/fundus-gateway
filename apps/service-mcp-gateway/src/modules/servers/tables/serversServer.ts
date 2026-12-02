@@ -27,7 +27,7 @@ export const serversServer = mcpGatewaySchema.table(
     ownerType: text("owner_type").notNull(),
     /** The owning user (`usr_…`) or team (`tea_…`) of the platform. */
     ownerId: text("owner_id").notNull(),
-    /** How the target system is reached; set at registration (ADR 0018 §1). */
+    /** How the target system is reached; set at registration (ADR 0019 §1). */
     credentialMode: text("credential_mode").notNull(),
     /**
      * The secret reference (`vault://…`, `azkv://…`) of a `secret_reference`

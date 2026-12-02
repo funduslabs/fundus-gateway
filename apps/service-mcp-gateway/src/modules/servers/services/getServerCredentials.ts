@@ -10,7 +10,7 @@ import { findServer } from "../repositories/findServer.ts";
 /**
  * `getServerCredentials`: the credential configuration of a server with its
  * strong `ETag`. Only for those who may change it
- * (`mcp_gateway/server#manage`, ADR 0018 §6): the reference names where a
+ * (`mcp_gateway/server#manage`, ADR 0019 §6): the reference names where a
  * secret of the target system lies. Missing, of another tenant or not
  * manageable it is `404`.
  */

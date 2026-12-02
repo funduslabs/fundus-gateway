@@ -21,7 +21,7 @@ const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
  * fresh `tools/list` of every page, nothing cached, timed per server
  * (`measureUpstream`), within
  * `upstream.discoveryTimeout`, over a connection of the server's tenant and
- * with its configured credential, resolved for this check (ADR 0018 §5),
+ * with its configured credential, resolved for this check (ADR 0019 §5),
  * then, in one transaction of that tenant with the server locked, the
  * changes `followToolDefinitions` makes, the time of the check and the
  * next one. Nothing is applied or rescheduled once another claim or a new

@@ -4,7 +4,7 @@ import { createStaticSecretProviders } from "./createStaticSecretProviders.ts";
 
 /**
  * The secret resolver of the gateway, from the providers configured in
- * `secrets` (ADR 0018), and the schemes they resolve. Resolved values are
+ * `secrets` (ADR 0019), and the schemes they resolve. Resolved values are
  * held only by the request that asked for them.
  */
 export function createGatewaySecrets(config: GatewayConfig): {

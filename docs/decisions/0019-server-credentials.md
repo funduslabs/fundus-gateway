@@ -1,4 +1,4 @@
-# 0018: Server credentials and secret references
+# 0019: Server credentials and secret references
 
 - Status: accepted
 - Date: 2026-12-02

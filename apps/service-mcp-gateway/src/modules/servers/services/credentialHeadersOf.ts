@@ -8,7 +8,7 @@ const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
 
 /**
  * Resolves a server's credential for one upstream request and returns it
- * as the headers to send (ADR 0018 §3, §4): `Authorization: Bearer
+ * as the headers to send (ADR 0019 §3, §4): `Authorization: Bearer
  * <value>`, or the value in its named header. The value is resolved for
  * the server's tenant each time and lives only in the returned headers;
  * it is never logged, stored or answered. A reference that does not

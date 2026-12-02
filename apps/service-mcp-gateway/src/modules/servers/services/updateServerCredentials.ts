@@ -60,7 +60,7 @@ function waitsForCredential(row: ServerRow): boolean {
 
 /**
  * Checks that a provider resolves the reference's scheme and that a
- * dynamic secret is one of Vault (ADR 0018 §2); `422`
+ * dynamic secret is one of Vault (ADR 0019 §2); `422`
  * `secret_provider_missing` otherwise.
  */
 function assertResolvable(context: RequestContext, mode: string, reference: string): void {
@@ -79,7 +79,7 @@ function assertResolvable(context: RequestContext, mode: string, reference: stri
 /**
  * `updateServerCredentials`: sets or removes the credential configuration
  * of a `secret_reference` or `dynamic_secret` server with `If-Match` (ADR
- * 0018): the secret reference, never a value, and how the resolved value
+ * 0019): the secret reference, never a value, and how the resolved value
  * is sent. Needs `mcp_gateway/server#manage`; missing, of another tenant or
  * not manageable it is `404`, another mode `409`
  * `credentials_not_configurable`. A new reference must resolve now for the
@@ -92,7 +92,7 @@ function assertResolvable(context: RequestContext, mode: string, reference: stri
  * Otherwise a definition check in flight, which listed with the old
  * credential, is taken over and the server is checked again right away.
  * Changing the configuration needs no new approval: the approver approved
- * the mode, which stays (ADR 0018 §7). Emits
+ * the mode, which stays (ADR 0019 §7). Emits
  * `mcp_gateway.server_credentials_changed` with how the target system is
  * reached from now on (`shared`, or `none` once the reference is removed);
  * nothing when nothing changed.

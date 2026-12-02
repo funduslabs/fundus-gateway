@@ -2,7 +2,7 @@ import { FundusError } from "@funduslabs/core";
 
 /**
  * `422` `credential_unavailable`: the server's secret reference did not
- * resolve to a credential (ADR 0018 §4). The detail names only the
+ * resolve to a credential (ADR 0019 §4). The detail names only the
  * provider's code (`secret_not_found`, `secret_provider_missing`,
  * `credential_invalid`, …), never the value or what the provider said.
  */

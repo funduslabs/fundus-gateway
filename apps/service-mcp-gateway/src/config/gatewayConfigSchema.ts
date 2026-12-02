@@ -208,7 +208,7 @@ const gatewayConfigFieldsSchema = z.object({
     .prefault({}),
   /**
    * The providers that resolve the secret references of server credentials
-   * (ADR 0018). Vault and Azure Key Vault join with FUN-81; until then the
+   * (ADR 0019). Vault and Azure Key Vault join with FUN-81; until then the
    * only provider is `static`.
    */
   secrets: z

@@ -39,11 +39,11 @@ export const discoveryNextSteps = ["connect_account", "configure_credentials"] a
  */
 export const toolStatuses = ["pending_approval", "approved", "changed", "rejected"] as const;
 
-/** The credential modes whose credential is a secret reference configured on the server (ADR 0018 §2). */
+/** The credential modes whose credential is a secret reference configured on the server (ADR 0019 §2). */
 export const referencedCredentialModes: readonly string[] = ["secret_reference", "dynamic_secret"];
 
 /**
- * How a resolved credential is sent upstream (ADR 0018 §3):
+ * How a resolved credential is sent upstream (ADR 0019 §3):
  * `Authorization: Bearer <value>`, or the value as it is in a named header.
  */
 export const credentialInjections = ["authorization_bearer", "header"] as const;

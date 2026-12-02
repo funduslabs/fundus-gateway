@@ -15,7 +15,7 @@ const REFUSED_URL: readonly string[] = [upstreamErrorCodes.urlRefused, upstreamE
  * every page of a fresh `tools/list`, over a connection of the caller's
  * tenant, with the address checks of ADR 0002 §6.4, within one deadline
  * (`upstream.discoveryTimeout`), with the server's credential when one is
- * configured (ADR 0018 §5). A server that answers `401` without one waits
+ * configured (ADR 0019 §5). A server that answers `401` without one waits
  * for the credential its mode needs (`discovery_pending`); for `none`, and
  * when it refuses the configured credential, that is a failure. A URL the
  * gateway may not call is `422` `server_url_refused`, any other failure
