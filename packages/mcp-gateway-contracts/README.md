@@ -16,7 +16,7 @@ contracts and the running gateway never differ.
 | `objectPermissions`     | Its per-object permissions, `mcp_gateway/<definition>#<permission>`                                                 |
 | `eventPrefix`           | `mcp_gateway`: every event type is `mcp_gateway.<snake_resource>_<past_tense>` (ADR G-0014)                         |
 | `eventSource`           | `fundus-mcp-gateway`: the `source` of every `FundusEvent` the gateway emits                                         |
-| `eventCatalogue`        | Every event type with the zod schema of its `data`, its kind of actor and its audience (below)                      |
+| `eventCatalogue`        | Every event type with the zod schema of its `data`, its actors and its audience (below)                             |
 | `eventTypes`            | The keys of `eventCatalogue`; the manifest's `events`                                                               |
 | `eventSchema`           | zod schema of a whole gateway `FundusEvent`: envelope, actor, `data` and `audience` per type                        |
 | `eventAudienceOf`       | The `audience` of an event type in a tenant                                                                         |
@@ -76,69 +76,82 @@ Every state change of the gateway emits exactly one event of
 (ADR G-0012 §9.1); every schema is strict. Parse an event with `eventSchema`
 before enqueuing it; set `audience` with `eventAudienceOf`.
 
-**Actor.** _Accountable_ events carry the real actor: a user (`usr_…`), a
-service account (`sac_…`), or the gateway (`system`, `service`), never a
-pseudonym (ADR 0003 §2.3). _Pseudonymous_ events are usage: a user is
-`{ type: "user", id: "psn_…", pseudonymous: true }` without a display name,
-a service account is its `sac_…` id (ADR 0003 §2.4, §2.5).
+**Actor**, by id only, never with a display name (`eventSchema` rejects
+one): _user_ is a real user (`usr_…`) and _account_ a service account
+(`sac_…`) acting administratively (ADR 0003 §2.3); _pseudonym_ is usage by a
+user, `{ type: "user", id: "psn_…", pseudonymous: true }` (ADR 0003 §2.4,
+§2.5); _gateway_ is `{ type: "system", id: "fundus-mcp-gateway" }`: a
+definition check, the erasure of a user (FUN-89), closing, retention and
+purge. Re-identifications are requested, decided and revealed only by
+users (api.md rule 8). The `act` claim of a service account's token (ADR
+0003 §2.5) is not carried until `Actor` of `@funduslabs/core` has a field
+for it.
 
 **Audience** (ADR G-0012 §9.2): `permission` entries on `tenant:<tenantId>`,
-never a `user` entry. _Server readers_ are the holders of `manage_servers`,
-`approve_servers` or `use_kill_switch` (api.md rule 4).
+never a `user` entry, required on every event. _Server readers_ are the
+holders of `manage_servers`, `approve_servers` or `use_kill_switch`;
+_approval readers_ those of `manage_servers` or `approve_servers` (api.md
+rule 4).
 
-| Event type                                | `data`                                                                                                              | Actor        | Audience           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------ |
-| `mcp_gateway.server_registered`           | `serverId`                                                                                                          | accountable  | server readers     |
-| `mcp_gateway.server_updated`              | `serverId`, `changedFields` (attribute names, never values)                                                         | accountable  | server readers     |
-| `mcp_gateway.server_credentials_changed`  | `serverId`, `credentialKind` (`personal`, `shared`, `none`); never a secret or reference                            | accountable  | server readers     |
-| `mcp_gateway.server_removed`              | `serverId`                                                                                                          | accountable  | server readers     |
-| `mcp_gateway.server_approved`             | `serverId`, `approvalId?`, `selfApproved`                                                                           | accountable  | server readers     |
-| `mcp_gateway.server_rejected`             | `serverId`, `approvalId?`                                                                                           | accountable  | server readers     |
-| `mcp_gateway.server_blocked`              | `serverId` (status `blocked`, FUN-69; the kill switch is separate)                                                  | accountable  | server readers     |
-| `mcp_gateway.server_unblocked`            | `serverId`                                                                                                          | accountable  | server readers     |
-| `mcp_gateway.server_observe_mode_changed` | `serverId`, `observed`                                                                                              | accountable  | server readers     |
-| `mcp_gateway.tool_definition_changed`     | `serverId`, `toolId`, `change` (`added`, `changed`, `removed`), `definitionHash` unless removed                     | accountable  | server readers     |
-| `mcp_gateway.tool_approved`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | accountable  | server readers     |
-| `mcp_gateway.tool_rejected`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | accountable  | server readers     |
-| `mcp_gateway.prompt_definition_changed`   | as `tool_definition_changed`, with `promptId`                                                                       | accountable  | server readers     |
-| `mcp_gateway.prompt_approved`             | as `tool_approved`, with `promptId`                                                                                 | accountable  | server readers     |
-| `mcp_gateway.prompt_rejected`             | as `tool_rejected`, with `promptId`                                                                                 | accountable  | server readers     |
-| `mcp_gateway.virtual_server_created`      | `virtualServerId`                                                                                                   | accountable  | `manage_servers`   |
-| `mcp_gateway.virtual_server_updated`      | `virtualServerId`, `changedFields`                                                                                  | accountable  | `manage_servers`   |
-| `mcp_gateway.virtual_server_deleted`      | `virtualServerId`                                                                                                   | accountable  | `manage_servers`   |
-| `mcp_gateway.permission_granted`          | `permissionId`, `serverId`, `objectType`, `objectId`, `access`, `subjectType`, `subjectId`, `includeSubteams`       | accountable  | `manage_servers`   |
-| `mcp_gateway.permission_revoked`          | as `permission_granted`                                                                                             | accountable  | `manage_servers`   |
-| `mcp_gateway.kill_switch_triggered`       | `killSwitchId`, `scope` (`server`, `tool`, `prompt`, `person`), the stopped item's ids; never the person, no reason | accountable  | `use_kill_switch`  |
-| `mcp_gateway.kill_switch_released`        | as `kill_switch_triggered`                                                                                          | accountable  | `use_kill_switch`  |
-| `mcp_gateway.connection_created`          | `serverId`; never the connection's id                                                                               | pseudonymous | `read_audit`       |
-| `mcp_gateway.connection_revoked`          | `serverId`                                                                                                          | pseudonymous | `read_audit`       |
-| `mcp_gateway.audit_records_exported`      | `format` (`json`, `ocsf`), `from`, `to`, `recordCount`; no other filters                                            | accountable  | `read_audit`       |
-| `mcp_gateway.audit_records_expired`       | `cutoff`, `recordCount`, `reidentificationCount`, `pseudonymCount`                                                  | accountable  | `read_audit`       |
-| `mcp_gateway.tenant_data_purged`          | `dataRetainedUntil` of the license (ADR 0003 §5.3)                                                                  | accountable  | `read_audit`       |
-| `mcp_gateway.reidentification_requested`  | `reidentificationId`, `approvalId`                                                                                  | accountable  | `reidentify_audit` |
-| `mcp_gateway.reidentification_approved`   | `reidentificationId`, `approvalId`                                                                                  | accountable  | `reidentify_audit` |
-| `mcp_gateway.reidentification_rejected`   | `reidentificationId`, `approvalId`                                                                                  | accountable  | `reidentify_audit` |
-| `mcp_gateway.reidentification_closed`     | `reidentificationId`, `approvalId`, `reason` (`expired`, `not_revealed`, `subject_erased`, `restored`)              | accountable  | `reidentify_audit` |
-| `mcp_gateway.pseudonym_reidentified`      | `approvalId` only                                                                                                   | accountable  | `reidentify_audit` |
-| `mcp_gateway.tool_called`                 | call fields; `decision` `allowed` or `observed` (then `wouldHaveBeenDenied: true`)                                  | pseudonymous | `read_audit`       |
-| `mcp_gateway.tool_denied`                 | call fields; `decision` and `outcome` `denied`                                                                      | pseudonymous | `read_audit`       |
-| `mcp_gateway.prompt_retrieved`            | call fields; `decision` `allowed`                                                                                   | pseudonymous | `read_audit`       |
-| `mcp_gateway.prompt_denied`               | call fields; `decision` and `outcome` `denied`                                                                      | pseudonymous | `read_audit`       |
-| `mcp_gateway.resource_read`               | call fields without `itemId` and `exposedName`                                                                      | pseudonymous | `read_audit`       |
-| `mcp_gateway.resource_denied`             | as `resource_read`, denied                                                                                          | pseudonymous | `read_audit`       |
-| `mcp_gateway.completion_requested`        | call fields; `itemType` `prompt` or `resource`                                                                      | pseudonymous | `read_audit`       |
-| `mcp_gateway.completion_denied`           | as `completion_requested`, denied                                                                                   | pseudonymous | `read_audit`       |
+| Event type                                | `data`                                                                                                              | Actor                       | Audience           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------ |
+| `mcp_gateway.server_registered`           | `serverId`                                                                                                          | user, account               | server readers     |
+| `mcp_gateway.server_updated`              | `serverId`, `changedFields` (attribute names), `limits?` (old and new timeout, size limit, argument validation)     | user, account               | server readers     |
+| `mcp_gateway.server_credentials_changed`  | `serverId`, `credentialKind` (`personal`, `shared`, `none`); never a secret or reference                            | user, account               | server readers     |
+| `mcp_gateway.server_removed`              | `serverId`                                                                                                          | user, account               | server readers     |
+| `mcp_gateway.server_approved`             | `serverId`, `approvalId?`, `selfApproved`                                                                           | user, account               | approval readers   |
+| `mcp_gateway.server_rejected`             | `serverId`, `approvalId?`                                                                                           | user, account               | approval readers   |
+| `mcp_gateway.server_blocked`              | `serverId` (status `blocked`, FUN-69; the kill switch is separate)                                                  | user, account               | server readers     |
+| `mcp_gateway.server_unblocked`            | `serverId`                                                                                                          | user, account               | server readers     |
+| `mcp_gateway.server_observe_mode_changed` | `serverId`, `observed`                                                                                              | user, account               | server readers     |
+| `mcp_gateway.tool_definition_changed`     | `serverId`, `toolId`, `change` (`added`, `changed`, `removed`), `definitionHash` unless removed                     | user, account, gateway      | server readers     |
+| `mcp_gateway.tool_approved`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
+| `mcp_gateway.tool_rejected`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
+| `mcp_gateway.prompt_definition_changed`   | as `tool_definition_changed`, with `promptId`                                                                       | user, account, gateway      | server readers     |
+| `mcp_gateway.prompt_approved`             | as `tool_approved`, with `promptId`                                                                                 | user, account               | approval readers   |
+| `mcp_gateway.prompt_rejected`             | as `tool_rejected`, with `promptId`                                                                                 | user, account               | approval readers   |
+| `mcp_gateway.virtual_server_created`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
+| `mcp_gateway.virtual_server_updated`      | `virtualServerId`, `changedFields`                                                                                  | user, account               | `manage_servers`   |
+| `mcp_gateway.virtual_server_deleted`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
+| `mcp_gateway.permission_granted`          | `permissionId`, `serverId`, `objectType`, `objectId`, `access`, `subjectType`, `subjectId`, `includeSubteams`       | user, account               | `manage_servers`   |
+| `mcp_gateway.permission_revoked`          | as `permission_granted`                                                                                             | user, account, gateway      | `manage_servers`   |
+| `mcp_gateway.kill_switch_triggered`       | `killSwitchId`, `scope` (`server`, `tool`, `prompt`, `person`), the stopped item's ids; never the person, no reason | user, account               | `use_kill_switch`  |
+| `mcp_gateway.kill_switch_released`        | as `kill_switch_triggered`                                                                                          | user, account, gateway      | `use_kill_switch`  |
+| `mcp_gateway.connection_created`          | `serverId`; never the connection's id                                                                               | pseudonym, account          | `read_audit`       |
+| `mcp_gateway.connection_revoked`          | `serverId`                                                                                                          | pseudonym, account, gateway | `read_audit`       |
+| `mcp_gateway.audit_records_exported`      | `format` (`json`, `ocsf`), `from`, `to`, `recordCount`; no other filters                                            | user, account               | `read_audit`       |
+| `mcp_gateway.audit_records_expired`       | `cutoff`, `recordCount`, `reidentificationCount`, `pseudonymCount`                                                  | gateway                     | `read_audit`       |
+| `mcp_gateway.tenant_data_purged`          | `dataRetainedUntil` of the license (ADR 0003 §5.3)                                                                  | gateway                     | `read_audit`       |
+| `mcp_gateway.reidentification_requested`  | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
+| `mcp_gateway.reidentification_approved`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
+| `mcp_gateway.reidentification_rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
+| `mcp_gateway.reidentification_closed`     | `reidentificationId`, `approvalId`, `reason` (`expired`, `not_revealed`, `subject_erased`, `restored`)              | gateway                     | `reidentify_audit` |
+| `mcp_gateway.pseudonym_reidentified`      | `approvalId` only                                                                                                   | user                        | `reidentify_audit` |
+| `mcp_gateway.tool_called`                 | call fields; `decision` `allowed` or `observed` (then `wouldHaveBeenDenied: true`)                                  | pseudonym, account          | `read_audit`       |
+| `mcp_gateway.tool_denied`                 | call fields; `decision` and `outcome` `denied`                                                                      | pseudonym, account          | `read_audit`       |
+| `mcp_gateway.prompt_retrieved`            | call fields; `decision` `allowed`                                                                                   | pseudonym, account          | `read_audit`       |
+| `mcp_gateway.prompt_denied`               | call fields; `decision` and `outcome` `denied`                                                                      | pseudonym, account          | `read_audit`       |
+| `mcp_gateway.resource_read`               | call fields without `itemId` and `exposedName`                                                                      | pseudonym, account          | `read_audit`       |
+| `mcp_gateway.resource_denied`             | as `resource_read`, denied                                                                                          | pseudonym, account          | `read_audit`       |
+| `mcp_gateway.completion_requested`        | call fields; `itemType` `prompt` or `resource`                                                                      | pseudonym, account          | `read_audit`       |
+| `mcp_gateway.completion_denied`           | as `completion_requested`, denied                                                                                   | pseudonym, account          | `read_audit`       |
 
 **Call fields** are the allowlist of ADR 0003 §2.5: `auditRecordId`,
-`virtualServerId`, `serverId` (absent when a refusal came before it
-resolved), `method`, `itemType`, `itemId` and `exposedName` (tools and
-prompts only), `decision`, `reason`, `permission` (one of
-`objectPermissions`), `wouldHaveBeenDenied`, `outcome`, `errorCode` and
-`durationMs`. Never the client, trace or request ids, the credential kind,
+`virtualServerId`, `serverId`, `method`, `itemType`, `itemId` and
+`exposedName` (tools and prompts only), `decision`, `reason`, `permission`
+(one that decides the method), `wouldHaveBeenDenied`, `outcome`, `errorCode`
+and `durationMs`. A refusal carries `errorCode`, the code of its `reason`;
+its `serverId`, item and `permission` are absent when it came before they
+resolved or before SpiceDB was asked, and `permission` may be
+`gateway#admitted` or `server#sample` (a later round). Never the client, trace or request ids, the credential kind,
 sizes, arguments, results or resource URIs.
 
 Adding an event type or an optional field is a minor change of this package;
 removing a type, adding a required field or narrowing a field is a major one.
+Consumers that parse strictly with an older version reject events with a
+newer optional field or type, and an exhaustive `switch` over
+`McpGatewayEventType` stops compiling on a new type: update the package
+before the gateway, or parse leniently.
 
 ```ts
 import { createEvent } from "@funduslabs/core";

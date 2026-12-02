@@ -6,33 +6,13 @@ import { eventAudienceOf } from "./eventAudienceOf.ts";
 import { eventCatalogue } from "./eventCatalogue.ts";
 import { idSchema } from "./idSchema.ts";
 
-/**
- * The actor of a pseudonymised event (ADR 0003 §2.5): a user as a pseudonym
- * without a display name, or a service account by its id.
- */
-const pseudonymousActor = z.union([
-  z.strictObject({ type: z.literal("user"), id: idSchema("psn"), pseudonymous: z.literal(true) }),
-  z.strictObject({ type: z.literal("service_account"), id: idSchema("sac") }),
-]);
-
-/**
- * The real actor of an administrative event (ADR 0003 §2.3): a user, a
- * service account, or the gateway itself (`service`, `system`); never a
- * pseudonym.
- */
-const accountableActor = z.union([
-  z.strictObject({ type: z.literal("user"), id: idSchema("usr"), displayName: z.string().optional() }),
-  z.strictObject({
-    type: z.literal("service_account"),
-    id: idSchema("sac"),
-    displayName: z.string().optional(),
-  }),
-  z.strictObject({
-    type: z.enum(["service", "system"]),
-    id: z.string().min(1),
-    displayName: z.string().optional(),
-  }),
-]);
+/** Every kind of actor, by id only: no display name in a gateway event (ADR G-0012 §9.1). */
+const ACTORS = {
+  pseudonym: z.strictObject({ type: z.literal("user"), id: idSchema("psn"), pseudonymous: z.literal(true) }),
+  user: z.strictObject({ type: z.literal("user"), id: idSchema("usr") }),
+  service_account: z.strictObject({ type: z.literal("service_account"), id: idSchema("sac") }),
+  system: z.strictObject({ type: z.literal("system"), id: z.literal(eventSource) }),
+};
 
 /** One entry of `audience`. */
 const audienceEntry = z.union([
@@ -40,6 +20,20 @@ const audienceEntry = z.union([
   z.strictObject({ kind: z.literal("tenant") }),
   z.strictObject({ kind: z.literal("permission"), resource: z.string(), permission: z.string() }),
 ]);
+
+/** An audience as one comparable text, independent of the order of entries and of their members. */
+function audienceKeysOf(audience: readonly z.output<typeof audienceEntry>[]): string {
+  return audience
+    .map((entry) =>
+      entry.kind === "permission"
+        ? `permission ${entry.resource} ${entry.permission}`
+        : entry.kind === "tenant"
+          ? "tenant"
+          : `${entry.kind} ${entry.id}`,
+    )
+    .toSorted()
+    .join("\n");
+}
 
 /** The schema of a whole event of one type. */
 function eventOf(type: McpGatewayEventType) {
@@ -49,18 +43,18 @@ function eventOf(type: McpGatewayEventType) {
     type: z.literal(type),
     source: z.literal(eventSource),
     tenantId: idSchema("ten"),
-    actor: definition.actor === "pseudonymous" ? pseudonymousActor : accountableActor,
+    actor: z.union(definition.actors.map((kind) => ACTORS[kind])),
     occurredAt: z.iso.datetime({ offset: true }),
     data: definition.data,
-    audience: z.array(audienceEntry).optional(),
+    audience: z.array(audienceEntry),
   });
 }
 
 /**
  * zod schema of every `FundusEvent` the gateway emits: the envelope with
- * `source: "fundus-mcp-gateway"` and a `tenantId`, the actor its type
- * requires (pseudonymised or accountable), the `data` of its type, and,
- * when set, exactly the `audience` of {@link eventAudienceOf}. The service
+ * `source: "fundus-mcp-gateway"` and a `tenantId`, an actor its type
+ * allows (by id only), the `data` of its type, and exactly the `audience`
+ * of {@link eventAudienceOf}, in any order. The service
  * parses every event with it before it enqueues it; consumers may parse
  * what they receive.
  */
@@ -73,8 +67,8 @@ export const eventSchema: z.ZodType<McpGatewayEvent> = z
     ],
   )
   .superRefine((event, context) => {
-    if (event.audience === undefined) return;
-    if (JSON.stringify(event.audience) !== JSON.stringify(eventAudienceOf(event.type, event.tenantId))) {
+    const expected = audienceKeysOf(eventAudienceOf(event.type, event.tenantId));
+    if (audienceKeysOf(event.audience) !== expected) {
       context.addIssue({
         code: "custom",
         path: ["audience"],

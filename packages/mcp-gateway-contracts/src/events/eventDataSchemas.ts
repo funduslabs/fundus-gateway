@@ -34,7 +34,27 @@ const count = z.int().min(0);
 
 const serverData = z.strictObject({ serverId });
 
-const serverUpdatedData = z.strictObject({ serverId, changedFields });
+/** The old and the new value of a setting. */
+function changeOf<TValue extends z.ZodType>(value: TValue) {
+  return z.strictObject({ from: value, to: value });
+}
+
+/**
+ * A changed server: the names of its changed attributes, and the old and
+ * new values of the settings whose change ADR 0002 §7.5 makes visible
+ * (call timeout, response size limit, argument validation).
+ */
+const serverUpdatedData = z.strictObject({
+  serverId,
+  changedFields,
+  limits: z
+    .strictObject({
+      callTimeoutMs: changeOf(z.int().positive()).optional(),
+      responseSizeBytes: changeOf(z.int().positive()).optional(),
+      argumentValidation: changeOf(z.boolean()).optional(),
+    })
+    .optional(),
+});
 
 const serverApprovedData = z.strictObject({
   serverId,
@@ -247,26 +267,40 @@ const REFUSAL_REASONS = [
   "input_refused",
 ] as const;
 
+/** The JSON-RPC code a refusal answers with (ADR 0003 §1, ADR 0002 §9). */
+const REFUSAL_CODES: Record<(typeof REFUSAL_REASONS)[number], number> = {
+  permission_missing: -32001,
+  awaiting_approval: -32002,
+  stopped: -32003,
+  connection_missing: -32004,
+  server_unchecked: -32005,
+  invalid_request: -32602,
+  input_refused: -32007,
+};
+
 /** The exposed name of a tool or prompt (`jira__create_issue`). */
 const exposedName = z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/u, "must be an exposed name.");
 
-/** What a call event is about: its method and item (ADR 0003 §2.5). */
-interface CallItem {
-  method: "tools/call" | "prompts/get" | "resources/read" | "completion/complete";
-  itemTypes: readonly ("tool" | "prompt" | "resource")[];
-}
+type ItemType = "tool" | "prompt" | "resource";
 
-/** Fields of the `data` allowlist of ADR 0003 §2.5 that do not depend on the decision. */
-function callFields(item: CallItem) {
+/**
+ * Fields of the `data` allowlist of ADR 0003 §2.5 for one method: its item
+ * types and the per-object permissions a call of it can be decided by.
+ */
+function callFields<TMethod extends string, TItem extends ItemType, TPermission extends string>(
+  method: TMethod,
+  itemTypes: readonly [TItem, ...TItem[]],
+  permissions: readonly [TPermission, ...TPermission[]],
+) {
   return {
     auditRecordId: idSchema(idPrefixes.auditRecord),
     virtualServerId,
-    method: z.literal(item.method),
-    itemType: z.enum(item.itemTypes as ["tool" | "prompt" | "resource"]),
+    method: z.literal(method),
+    itemType: z.enum(itemTypes),
     /** The tool or prompt; absent for resources. */
     itemId: z.string().optional(),
     exposedName: exposedName.optional(),
-    permission: z.enum(Object.values(objectPermissions) as [string, ...string[]]),
+    permission: z.enum(permissions),
     errorCode: z.int().optional(),
     durationMs: z.int().min(0),
   };
@@ -275,7 +309,7 @@ function callFields(item: CallItem) {
 /** Item ids and names as the item type requires: present for tools and prompts, absent for resources. */
 function checkItem(
   data: {
-    itemType: "tool" | "prompt" | "resource";
+    itemType: ItemType;
     itemId?: string | undefined;
     exposedName?: string | undefined;
   },
@@ -303,63 +337,116 @@ function checkItem(
   }
 }
 
+/** Per method: its item types and the permissions that decide an admitted call (ADR 0001 §3). */
+const TOOL_CALL = {
+  method: "tools/call",
+  itemTypes: ["tool"],
+  permissions: [objectPermissions.toolAdmit, objectPermissions.toolCall],
+} as const;
+const PROMPT_GET = {
+  method: "prompts/get",
+  itemTypes: ["prompt"],
+  permissions: [objectPermissions.promptGet],
+} as const;
+const RESOURCE_READ = {
+  method: "resources/read",
+  itemTypes: ["resource"],
+  permissions: [objectPermissions.serverReadResources],
+} as const;
+const COMPLETION = {
+  method: "completion/complete",
+  itemTypes: ["prompt", "resource"],
+  permissions: [objectPermissions.promptGet, objectPermissions.serverReadResources],
+} as const;
+
 /**
- * `data` of a call that went through: `decision` `allowed` with `reason`
- * `granted`, or, for `tools/call` only, `observed` with `reason`
- * `permission_missing` and `wouldHaveBeenDenied: true` (ADR 0001 §7).
+ * `data` of a tool call that went through: `decision` `allowed` with
+ * `reason` `granted`, or `observed` with `reason` `permission_missing` and
+ * `wouldHaveBeenDenied: true` (ADR 0001 §7).
  */
-function callAllowedData(item: CallItem) {
-  const observable = item.method === "tools/call";
+const toolCalledData = z
+  .strictObject({
+    ...callFields(TOOL_CALL.method, TOOL_CALL.itemTypes, TOOL_CALL.permissions),
+    serverId,
+    decision: z.enum(["allowed", "observed"]),
+    reason: z.enum(["granted", "permission_missing"]),
+    wouldHaveBeenDenied: z.literal(true).optional(),
+    outcome: z.enum(COMPLETED_OUTCOMES),
+  })
+  .superRefine((data, context) => {
+    checkItem(data, context, true);
+    const observed = data.decision === "observed";
+    if ((data.reason === "permission_missing") !== observed) {
+      context.addIssue({
+        code: "custom",
+        path: ["reason"],
+        message: "must be permission_missing when observed and granted otherwise.",
+      });
+    }
+    if ((data.wouldHaveBeenDenied === true) !== observed) {
+      context.addIssue({
+        code: "custom",
+        path: ["wouldHaveBeenDenied"],
+        message: "must be true when observed and absent otherwise.",
+      });
+    }
+  });
+
+/** `data` of a prompt, resource or completion call that went through: observe mode covers tools only. */
+function callAllowedData<TMethod extends string, TItem extends ItemType, TPermission extends string>(call: {
+  method: TMethod;
+  itemTypes: readonly [TItem, ...TItem[]];
+  permissions: readonly [TPermission, ...TPermission[]];
+}) {
   return z
     .strictObject({
-      ...callFields(item),
+      ...callFields(call.method, call.itemTypes, call.permissions),
       serverId,
-      decision: z.enum(observable ? ["allowed", "observed"] : ["allowed"]),
-      reason: z.enum(observable ? ["granted", "permission_missing"] : ["granted"]),
-      ...(observable ? { wouldHaveBeenDenied: z.literal(true).optional() } : {}),
+      decision: z.literal("allowed"),
+      reason: z.literal("granted"),
       outcome: z.enum(COMPLETED_OUTCOMES),
     })
-    .superRefine((data, context) => {
-      checkItem(data, context, true);
-      const observed = data.decision === "observed";
-      if ((data.reason === "permission_missing") !== observed) {
-        context.addIssue({
-          code: "custom",
-          path: ["reason"],
-          message: "must be permission_missing when observed and granted otherwise.",
-        });
-      }
-      if (observable && ("wouldHaveBeenDenied" in data && data.wouldHaveBeenDenied === true) !== observed) {
-        context.addIssue({
-          code: "custom",
-          path: ["wouldHaveBeenDenied"],
-          message: "must be true when observed and absent otherwise.",
-        });
-      }
-    });
+    .superRefine((data, context) => checkItem(data, context, true));
 }
 
 /**
  * `data` of a refused call: `decision` and `outcome` `denied`, `reason` the
- * refusal. The server and the item are absent when the call was refused
- * before they resolved (ADR 0003 §1).
+ * refusal and `errorCode` its code. The server, the item and the evaluated
+ * permission are absent when the call was refused before they resolved or
+ * before SpiceDB was asked (approval or check state in PostgreSQL); a
+ * refusal in a later round may name `server#sample` (ADR 0001 §3).
  */
-function callDeniedData(item: CallItem) {
+function callDeniedData<TMethod extends string, TItem extends ItemType, TPermission extends string>(call: {
+  method: TMethod;
+  itemTypes: readonly [TItem, ...TItem[]];
+  permissions: readonly [TPermission, ...TPermission[]];
+}) {
+  const permissions = [
+    ...call.permissions,
+    objectPermissions.gatewayAdmitted,
+    objectPermissions.serverSample,
+  ] as const;
   return z
     .strictObject({
-      ...callFields(item),
+      ...callFields(call.method, call.itemTypes, permissions),
       serverId: serverId.optional(),
+      permission: z.enum(permissions).optional(),
       decision: z.literal("denied"),
       reason: z.enum(REFUSAL_REASONS),
+      errorCode: z.int(),
       outcome: z.literal("denied"),
     })
-    .superRefine((data, context) => checkItem(data, context, false));
+    .superRefine((data, context) => {
+      checkItem(data, context, false);
+      if (data.errorCode !== REFUSAL_CODES[data.reason]) {
+        context.addIssue({
+          code: "custom",
+          path: ["errorCode"],
+          message: `must be ${REFUSAL_CODES[data.reason]} for ${data.reason}.`,
+        });
+      }
+    });
 }
-
-const toolCall: CallItem = { method: "tools/call", itemTypes: ["tool"] };
-const promptGet: CallItem = { method: "prompts/get", itemTypes: ["prompt"] };
-const resourceRead: CallItem = { method: "resources/read", itemTypes: ["resource"] };
-const completion: CallItem = { method: "completion/complete", itemTypes: ["prompt", "resource"] };
 
 /** `data` schema of every event type, keyed by the type without the prefix. */
 export const eventDataSchemas = {
@@ -395,12 +482,12 @@ export const eventDataSchemas = {
   reidentification_rejected: reidentificationData,
   reidentification_closed: reidentificationClosedData,
   pseudonym_reidentified: pseudonymReidentifiedData,
-  tool_called: callAllowedData(toolCall),
-  tool_denied: callDeniedData(toolCall),
-  prompt_retrieved: callAllowedData(promptGet),
-  prompt_denied: callDeniedData(promptGet),
-  resource_read: callAllowedData(resourceRead),
-  resource_denied: callDeniedData(resourceRead),
-  completion_requested: callAllowedData(completion),
-  completion_denied: callDeniedData(completion),
+  tool_called: toolCalledData,
+  tool_denied: callDeniedData(TOOL_CALL),
+  prompt_retrieved: callAllowedData(PROMPT_GET),
+  prompt_denied: callDeniedData(PROMPT_GET),
+  resource_read: callAllowedData(RESOURCE_READ),
+  resource_denied: callDeniedData(RESOURCE_READ),
+  completion_requested: callAllowedData(COMPLETION),
+  completion_denied: callDeniedData(COMPLETION),
 } as const;

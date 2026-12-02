@@ -304,6 +304,29 @@ describe("fail closed (ADR 0001 §2)", () => {
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_search")).toBe(true);
   });
 
+  it("takes neither a grant nor observe mode from only one of two available servers", async () => {
+    await write([
+      ...serverOf("ten_a", "srv_left"),
+      ...serverOf("ten_a", "srv_right"),
+      ...itemOf("tool", "ten_a", "srv_left", "tol_twice"),
+      "mcp_gateway/tool:tol_twice#server@mcp_gateway/server:srv_right",
+      "mcp_gateway/server:srv_left#tool_grantee@user:alice",
+      ...forEveryone("mcp_gateway/server:srv_left", "observed"),
+    ]);
+
+    expect(await has("user:alice", "available", "mcp_gateway/tool:tol_twice")).toBe(true);
+    expect(await has("user:alice", "call", "mcp_gateway/tool:tol_twice")).toBe(false);
+    expect(await has("user:dave", "admit", "mcp_gateway/tool:tol_twice")).toBe(false);
+
+    await write([
+      "mcp_gateway/server:srv_right#tool_grantee@user:alice",
+      ...forEveryone("mcp_gateway/server:srv_right", "observed"),
+    ]);
+
+    expect(await has("user:alice", "call", "mcp_gateway/tool:tol_twice")).toBe(true);
+    expect(await has("user:dave", "admit", "mcp_gateway/tool:tol_twice")).toBe(true);
+  });
+
   it("denies everything when the tenant has no license", async () => {
     await remove("tenant:ten_a#licensed_mcp_gateway@product:ten_a_mcp_gateway");
 

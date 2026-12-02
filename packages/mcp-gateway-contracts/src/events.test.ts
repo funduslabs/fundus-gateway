@@ -25,7 +25,7 @@ const auditRecordId = createId(idPrefixes.auditRecord);
 const hash = "a".repeat(64);
 const time = "2026-12-02T08:00:00.000Z";
 
-const admin: Actor = { type: "user", id: createId("usr"), displayName: "Admin" };
+const admin: Actor = { type: "user", id: createId("usr") };
 const system: Actor = { type: "system", id: "fundus-mcp-gateway" };
 const pseudonym: Actor = { type: "user", id: createId("psn"), pseudonymous: true };
 const agent: Actor = { type: "service_account", id: createId("sac") };
@@ -36,7 +36,14 @@ const call = { auditRecordId, virtualServerId, durationMs: 12 };
 /** At least one valid `data` per event type; the type makes sure none is missing. */
 const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } = {
   "mcp_gateway.server_registered": [{ serverId }],
-  "mcp_gateway.server_updated": [{ serverId, changedFields: ["url", "displayName"] }],
+  "mcp_gateway.server_updated": [
+    { serverId, changedFields: ["url", "displayName"] },
+    {
+      serverId,
+      changedFields: ["callTimeoutMs", "argumentValidation"],
+      limits: { callTimeoutMs: { from: 60_000, to: 120_000 }, argumentValidation: { from: true, to: false } },
+    },
+  ],
   "mcp_gateway.server_credentials_changed": [{ serverId, credentialKind: "shared" }],
   "mcp_gateway.server_removed": [{ serverId }],
   "mcp_gateway.server_approved": [
@@ -248,7 +255,9 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
 
 /** A whole event of `type` with `data`, its audience and a fitting actor. */
 function eventWith(type: McpGatewayEventType, data: unknown, actor?: Actor) {
-  const defaultActor = eventCatalogue[type].actor === "pseudonymous" ? pseudonym : admin;
+  const defaultActor = { pseudonym, user: admin, service_account: agent, system }[
+    eventCatalogue[type].actors[0] ?? "user"
+  ];
   return {
     ...createEvent({ type, source: eventSource, tenantId, actor: actor ?? defaultActor, data }),
     audience: eventAudienceOf(type, tenantId),
@@ -335,7 +344,18 @@ describe("event types", () => {
     }
   });
 
-  it("type the data of each event type", () => {
+  it("type the data of each event type narrowly", () => {
+    expectTypeOf<McpGatewayEventData<"mcp_gateway.resource_read">["itemType"]>().toEqualTypeOf<"resource">();
+    expectTypeOf<
+      McpGatewayEventData<"mcp_gateway.resource_read">["permission"]
+    >().toEqualTypeOf<"mcp_gateway/server#read_resources">();
+    expectTypeOf<McpGatewayEventData<"mcp_gateway.tool_called">["decision"]>().toEqualTypeOf<
+      "allowed" | "observed"
+    >();
+    expectTypeOf<McpGatewayEventData<"mcp_gateway.tool_called">["wouldHaveBeenDenied"]>().toEqualTypeOf<
+      true | undefined
+    >();
+
     expectTypeOf<McpGatewayEventData<"mcp_gateway.server_observe_mode_changed">>().toEqualTypeOf<{
       serverId: string;
       observed: boolean;
@@ -352,10 +372,11 @@ describe("eventSchema", () => {
     }
   });
 
-  it.each(eventTypes)("accepts %s without an audience", (type) => {
-    const { audience: _audience, ...event } = eventWith(type, sampleOf(type));
+  it.each(eventTypes)("requires the audience of %s, in any order", (type) => {
+    const { audience, ...event } = eventWith(type, sampleOf(type));
 
-    expect(accepts(event)).toBe(true);
+    expect(accepts(event)).toBe(false);
+    expect(accepts({ ...event, audience: audience.toReversed() })).toBe(true);
   });
 
   it.each(eventTypes)("rejects a field of %s that is not listed", (type) => {
@@ -396,6 +417,45 @@ describe("eventSchema", () => {
     expect(accepts(eventWith(type, data, { ...pseudonym, displayName: "Jane" }))).toBe(false);
     expect(accepts(eventWith(type, data, { type: "user", id: pseudonym.id }))).toBe(false);
     expect(accepts(eventWith("mcp_gateway.connection_created", { serverId }, admin))).toBe(false);
+    expect(accepts(eventWith("mcp_gateway.connection_created", { serverId }, system))).toBe(false);
+    expect(accepts(eventWith("mcp_gateway.connection_revoked", { serverId }, system))).toBe(true);
+  });
+
+  it("names actors by id only, and the gateway by its source", () => {
+    const type = "mcp_gateway.server_registered";
+
+    expect(accepts(eventWith(type, { serverId }, { ...admin, displayName: "Jane Doe" }))).toBe(false);
+    expect(accepts(eventWith(type, { serverId }, { ...agent, displayName: "Report bot" }))).toBe(false);
+    expect(accepts(eventWith(type, { serverId }, { type: "user", id: "jane.doe@example.com" }))).toBe(false);
+    expect(
+      accepts(
+        eventWith("mcp_gateway.audit_records_expired", sampleOf("mcp_gateway.audit_records_expired"), {
+          type: "system",
+          id: "jane.doe@example.com",
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("allows only a person to request, decide and reveal a re-identification, and only the gateway to close it", () => {
+    for (const type of [
+      "mcp_gateway.reidentification_requested",
+      "mcp_gateway.reidentification_approved",
+      "mcp_gateway.reidentification_rejected",
+      "mcp_gateway.pseudonym_reidentified",
+    ] as const) {
+      expect(accepts(eventWith(type, sampleOf(type), admin))).toBe(true);
+      expect(accepts(eventWith(type, sampleOf(type), agent))).toBe(false);
+      expect(accepts(eventWith(type, sampleOf(type), system))).toBe(false);
+    }
+    for (const type of [
+      "mcp_gateway.reidentification_closed",
+      "mcp_gateway.audit_records_expired",
+      "mcp_gateway.tenant_data_purged",
+    ] as const) {
+      expect(accepts(eventWith(type, sampleOf(type), system))).toBe(true);
+      expect(accepts(eventWith(type, sampleOf(type), admin))).toBe(false);
+    }
   });
 
   it("requires the actor of an administrative event to be accountable, never a pseudonym", () => {
@@ -439,6 +499,65 @@ describe("eventSchema", () => {
     expect(acceptsData("mcp_gateway.tool_denied", { ...denied, decision: "allowed" })).toBe(false);
     expect(acceptsData("mcp_gateway.tool_denied", { ...denied, outcome: "succeeded" })).toBe(false);
     expect(acceptsData("mcp_gateway.tool_denied", { ...denied, reason: "granted" })).toBe(false);
+  });
+
+  it("accepts refusals before SpiceDB was asked and in a later round, with the code of their reason", () => {
+    const denied = sampleOf("mcp_gateway.tool_denied");
+    const { permission: _permission, ...unchecked } = denied;
+
+    expect(
+      acceptsData("mcp_gateway.tool_denied", { ...unchecked, reason: "server_unchecked", errorCode: -32005 }),
+    ).toBe(true);
+    expect(
+      acceptsData("mcp_gateway.tool_denied", {
+        ...denied,
+        reason: "permission_missing",
+        permission: "mcp_gateway/server#sample",
+        errorCode: -32001,
+      }),
+    ).toBe(true);
+    expect(
+      acceptsData("mcp_gateway.tool_denied", { ...unchecked, reason: "server_unchecked", errorCode: -32004 }),
+    ).toBe(false);
+    expect(acceptsData("mcp_gateway.tool_denied", { ...denied, errorCode: undefined })).toBe(false);
+  });
+
+  it("names only a permission that decides the method", () => {
+    const tool = sampleOf("mcp_gateway.tool_called");
+    const resource = sampleOf("mcp_gateway.resource_read");
+
+    expect(acceptsData("mcp_gateway.tool_called", { ...tool, permission: "mcp_gateway/gateway#stop" })).toBe(
+      false,
+    );
+    expect(acceptsData("mcp_gateway.tool_called", { ...tool, permission: "mcp_gateway/prompt#get" })).toBe(
+      false,
+    );
+    expect(
+      acceptsData("mcp_gateway.resource_read", { ...resource, permission: "mcp_gateway/tool#call" }),
+    ).toBe(false);
+    expect(
+      acceptsData("mcp_gateway.tool_denied", {
+        ...sampleOf("mcp_gateway.tool_denied"),
+        permission: "mcp_gateway/server#manage",
+      }),
+    ).toBe(false);
+  });
+
+  it("carries old and new values of server limits only as numbers and booleans", () => {
+    expect(
+      acceptsData("mcp_gateway.server_updated", {
+        serverId,
+        changedFields: ["callTimeoutMs"],
+        limits: { callTimeoutMs: { from: "60s", to: "120s" } },
+      }),
+    ).toBe(false);
+    expect(
+      acceptsData("mcp_gateway.server_updated", {
+        serverId,
+        changedFields: ["url"],
+        limits: { url: { from: 1, to: 2 } },
+      }),
+    ).toBe(false);
   });
 
   it("allows observe mode on tool calls only", () => {
@@ -548,11 +667,21 @@ describe("eventAudienceOf", () => {
       "mcp_gateway_use_kill_switch",
     ]);
     expect(audiencePermissionsOf("mcp_gateway.permission_granted")).toEqual(["mcp_gateway_manage_servers"]);
-    expect(audiencePermissionsOf("mcp_gateway.server_approved")).toEqual([
+    expect(audiencePermissionsOf("mcp_gateway.server_registered")).toEqual([
       "mcp_gateway_manage_servers",
       "mcp_gateway_approve_servers",
       "mcp_gateway_use_kill_switch",
     ]);
+    for (const type of [
+      "mcp_gateway.server_approved",
+      "mcp_gateway.tool_rejected",
+      "mcp_gateway.prompt_approved",
+    ] as const) {
+      expect(audiencePermissionsOf(type)).toEqual([
+        "mcp_gateway_manage_servers",
+        "mcp_gateway_approve_servers",
+      ]);
+    }
   });
 
   it("uses only permissions the manifest declares", () => {
@@ -565,7 +694,7 @@ describe("eventAudienceOf", () => {
 
 describe("eventCatalogue", () => {
   it("pseudonymises exactly the eight call events and the two connection events", () => {
-    const pseudonymous = eventTypes.filter((type) => eventCatalogue[type].actor === "pseudonymous");
+    const pseudonymous = eventTypes.filter((type) => eventCatalogue[type].actors.includes("pseudonym"));
 
     expect(pseudonymous.toSorted()).toEqual(
       [
