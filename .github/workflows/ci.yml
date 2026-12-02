@@ -93,6 +93,32 @@ jobs:
         run: docker compose logs --no-color
       - if: always()
         run: docker compose down -v
+      # The end-to-end sign-in of an MCP client (ADR 0020) on the same image,
+      # in a bundle of its own with the stub upstream server (e2e/run.sh).
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@funduslabs"
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - name: End-to-end sign-in
+        run: e2e/run.sh --no-build
+      - name: End-to-end logs
+        if: failure()
+        run: docker compose logs --no-color
+        env:
+          COMPOSE_FILE: compose.yaml:e2e/compose.yaml
+          COMPOSE_PROJECT_NAME: fundus-mcp-gateway-e2e
+      - if: always()
+        run: docker compose down -v
+        env:
+          COMPOSE_FILE: compose.yaml:e2e/compose.yaml
+          COMPOSE_PROJECT_NAME: fundus-mcp-gateway-e2e
 
   # The Helm chart fundus-mcp-gateway (ADR 0018): its version follows the
   # service, it lints and renders a valid gateway section with every values

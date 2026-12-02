@@ -1,0 +1,5 @@
+{
+  "extends": "@funduslabs/tsconfig/library.json",
+  "include": ["features", "steps", "support"],
+  "exclude": ["stub"]
+}

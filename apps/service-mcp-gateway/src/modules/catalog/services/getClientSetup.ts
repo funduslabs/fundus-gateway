@@ -9,7 +9,7 @@ import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServ
 
 /**
  * `getClientSetup`: how MCP clients connect to a virtual server of the
- * catalog (ADR 0017 §1). Visible exactly when the virtual server is in the
+ * catalog (ADR 0020 §1). Visible exactly when the virtual server is in the
  * catalog; otherwise `404`. The MCP URL is built from the tenant origin
  * the platform proxy forwarded the request from.
  */

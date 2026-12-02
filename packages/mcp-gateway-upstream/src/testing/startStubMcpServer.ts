@@ -17,7 +17,7 @@ const MCP_PATH = "/mcp";
 const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp";
 
 /**
- * Starts an MCP server for tests on `127.0.0.1`: MCP 2026-07-28 over
+ * Starts an MCP server for tests, on `127.0.0.1` unless `host` says otherwise: MCP 2026-07-28 over
  * Streamable HTTP with `tools/list` (paged with `pageSize`) and
  * `tools/call`. Each tool's answer is configurable: a result or a JSON-RPC
  * error, as JSON or on an event stream with progress, slow, padded,
@@ -182,8 +182,9 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
       else response.destroy();
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const host = input.host ?? "127.0.0.1";
+  await new Promise<void>((resolve) => server.listen(input.port ?? 0, host, resolve));
+  origin = `http://${host}:${(server.address() as AddressInfo).port}`;
 
   return {
     url: `${origin}${MCP_PATH}`,

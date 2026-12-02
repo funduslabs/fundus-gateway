@@ -1,0 +1,36 @@
+import { World } from "@cucumber/cucumber";
+import type { CookieJar } from "./CookieJar.ts";
+import type { HttpResponse } from "./interfaces/HttpResponse.ts";
+import type { OAuthClient } from "./interfaces/OAuthClient.ts";
+
+/** The authorization server's metadata the steps use (RFC 8414). */
+export interface AuthorizationServerMetadata {
+  readonly issuer: string;
+  readonly authorization_endpoint: string;
+  readonly token_endpoint: string;
+  readonly registration_endpoint?: string;
+  readonly response_types_supported?: readonly string[];
+  readonly grant_types_supported?: readonly string[];
+  readonly code_challenge_methods_supported?: readonly string[];
+}
+
+/** One scenario: the MCP URL, what the clients discovered, the clients and the browser they use. */
+export class E2eWorld extends World {
+  /** The MCP URL of the client setup the person read. */
+  mcpUrl?: string;
+  /** The resource metadata URL of the last `401` challenge. */
+  resourceMetadataUrl?: string;
+  /** The authorization server named in the resource metadata. */
+  authorizationServer?: string | undefined;
+  metadata?: AuthorizationServerMetadata;
+  readonly clients = new Map<string, OAuthClient>();
+  /** The client whose authorization request is in flight. */
+  requester?: string;
+  /** The browser of the authorization request in flight. */
+  browser?: CookieJar;
+  /** Where the browser was sent last. */
+  redirect?: URL;
+  /** The consent the browser was sent to. */
+  authorizationId?: string;
+  lastResponse?: HttpResponse;
+}
