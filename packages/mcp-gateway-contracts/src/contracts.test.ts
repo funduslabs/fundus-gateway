@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { schemaFragmentProblemOf } from "@funduslabs/authz";
 import { createId, idPrefix } from "@funduslabs/core";
 import { validateManifest } from "@funduslabs/manifest";
 import { describe, expect, expectTypeOf, it } from "vitest";
@@ -9,6 +11,10 @@ import {
   idPrefixes,
   manifest,
   manifestPath,
+  objectPermissions,
+  permissions,
+  schemaFragment,
+  schemaTypes,
   type ServerDetailTabsProps,
   slots,
   slug,
@@ -31,8 +37,29 @@ describe("manifest", () => {
     expect(manifest).toMatchObject({ id: "mcp-gateway", version: packageJson.version });
   });
 
-  it("names the platform major it needs", () => {
-    expect(manifest.requiredPlatformVersion).toBe("0.x");
+  it("names the platform versions it works with", () => {
+    expect(manifest.requiredPlatformVersion).toBe("^0.0");
+  });
+
+  it("declares the tenant-wide permissions of ADR 0001 in English and German", () => {
+    expect(manifest.permissions.map((permission) => `${eventPrefix}.${permission.name}`)).toEqual(
+      Object.values(permissions).filter((permission) => permission !== permissions.use),
+    );
+    for (const permission of manifest.permissions) {
+      expect(Object.keys(permission.label)).toEqual(["en", "de"]);
+      expect(Object.keys(permission.description)).toEqual(["en", "de"]);
+    }
+  });
+
+  it("names every permission mcp_gateway.<verb>_<noun>", () => {
+    for (const permission of Object.values(permissions)) {
+      expect(permission).toMatch(/^mcp_gateway\.[a-z]+(?:_[a-z]+)*$/u);
+    }
+  });
+
+  it("carries the SpiceDB schema fragment and offers the slots", () => {
+    expect(manifest.schema).toBe(schemaFragment);
+    expect(manifest.slots.offers.map((offer) => offer.id)).toEqual(Object.values(slots));
   });
 
   it("serves the MCP endpoint of every virtual server as an OAuth protected resource", () => {
@@ -92,5 +119,33 @@ describe("slots", () => {
   it("offer the server detail tabs with the server's id", () => {
     expect(slots.serverDetailTabs).toBe("mcp-gateway.server_detail.tabs");
     expectTypeOf<ServerDetailTabsProps>().toEqualTypeOf<{ serverId: string }>();
+  });
+});
+
+describe("schemaFragment", () => {
+  it("passes the fragment check of the platform", () => {
+    expect(schemaFragmentProblemOf({ namespace: eventPrefix, fragment: schemaFragment })).toBeUndefined();
+  });
+
+  it("is the fragment of ADR 0001 §2", () => {
+    const adr = readFileSync(
+      new URL("../../../docs/decisions/0001-access-model-and-spicedb-schema.md", import.meta.url),
+      "utf8",
+    );
+    const block = /```zed\n([\s\S]*?)```/u.exec(adr)?.[1];
+
+    expect(schemaFragment).toBe(block?.trim());
+  });
+
+  it("names its definitions after schemaTypes and its permissions after objectPermissions", () => {
+    for (const type of Object.values(schemaTypes)) {
+      expect(schemaFragment).toContain(`definition ${type} {`);
+    }
+    for (const permission of Object.values(objectPermissions)) {
+      const [type, name] = permission.split("#");
+      const definition = new RegExp(`definition ${type} \\{[^}]*permission ${name} =`, "u");
+
+      expect(schemaFragment).toMatch(definition);
+    }
   });
 });

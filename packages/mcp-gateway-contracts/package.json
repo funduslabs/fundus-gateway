@@ -1,7 +1,7 @@
 {
   "name": "@funduslabs/mcp-gateway-contracts",
   "version": "0.0.0",
-  "description": "Contracts of the Fundus MCP Gateway: manifest, event prefix, ID prefixes and plugin slots.",
+  "description": "Contracts of the Fundus MCP Gateway: manifest, permissions, SpiceDB schema fragment, event catalogue, ID prefixes and plugin slots.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -29,14 +29,18 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "publint": "publint --pack pnpm --strict"
+    "test": "vitest run --exclude \"**/*.spicedb.test.ts\"",
+    "publint": "publint --pack pnpm --strict",
+    "test:spicedb": "vitest run spicedb"
   },
   "dependencies": {
-    "@funduslabs/manifest": "catalog:"
+    "@funduslabs/core": "catalog:",
+    "@funduslabs/manifest": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@funduslabs/core": "catalog:",
+    "@funduslabs/authz": "catalog:",
+    "@funduslabs/testing": "catalog:",
     "@funduslabs/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "publint": "catalog:",

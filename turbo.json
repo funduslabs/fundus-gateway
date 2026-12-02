@@ -12,6 +12,10 @@
     "test": {
       "outputs": []
     },
+    "test:spicedb": {
+      "outputs": [],
+      "cache": false
+    },
     "dev": {
       "cache": false,
       "persistent": true
