@@ -100,9 +100,15 @@ questions were open:
      edges fail closed;
    - SpiceDB still enforces it (`tool#admit` subtracts `blocked`), so
      nothing depends on the PostgreSQL check alone.
-     A person kill switch has no PostgreSQL check: it lives in
-     `gateway#admitted`, which every request asks fully consistent, and its
-     refusal already says `stopped` (ADR 0020 §2).
+     A person kill switch is read from PostgreSQL too: every MCP request
+     asks, at the same time as `gateway#admitted`, whether a person kill
+     switch not yet `released` stops the caller (one indexed query in a
+     tenant transaction), and refuses with `-31003` `stopped` when either
+     says so (ADR 0020 §2). So a person stop held up in the outbox (the
+     `503` case) refuses the person at once, and a delayed deletion of an
+     older release, which the shared outbox does not fence yet (ADR 0011,
+     Consequences), cannot lift a newer stop of any scope: PostgreSQL still
+     holds it.
 8. **The audit records `stopped`, not the reason.** A refused call's audit
    record and `mcp_gateway.tool_denied` carry the reason `stopped` and
    `errorCode` `-31003` (ADR 0003 §1, §2), which is what the ticket's "the
@@ -130,7 +136,12 @@ questions were open:
   from the answer on, and the release only lets calls through once SpiceDB
   confirmed it.
 - A `tools/call` and a `tools/list` read one more `exists` per tool in the
-  query they ran anyway; no further request to the platform.
+  query they ran anyway, and every MCP request one indexed query for a
+  person stop, in parallel with its first evaluation; no further request
+  to the platform. FUN-92 measures it within the call path's budget.
+- `mcp_gateway.kill_switch_released` is emitted when the release is asked
+  for, like `permission_revoked` (ADR 0011 §5): it says the release was
+  decided; the status of the kill switch says when it is in effect.
 - A kill switch that stays `releasing` (the outbox gives up and the message
   is `dead`) keeps stopping its target until it is released again; it
   never lets calls through early.
@@ -150,9 +161,12 @@ questions were open:
 - **Telling a stopped tool apart with `tool#available` in the evaluation:**
   a fourth check per call that cannot tell a kill switch from a withdrawn
   approval, and nothing before SpiceDB applied the trigger.
-- **A PostgreSQL check of person kill switches on every request:** one more
-  query per MCP request for a stop that `gateway#admitted` already enforces
-  fully consistent; the trigger answers only once it is applied.
+- **Person stops in SpiceDB only:** no query per MCP request, but a stop
+  held up in the outbox would let the person through after the trigger
+  answered `503`, and a delayed deletion could lift a newer stop.
+- **Emitting `kill_switch_released` once SpiceDB confirmed the release:**
+  the event would follow the effect, but from the outbox dispatcher's
+  store without the request's actor, and unlike `permission_revoked`.
 - **Several kill switches per target, released together:** the
   relationship is shared, so releasing one would lift the others; a target
   stopped for a second reason is one kill switch with that reason.

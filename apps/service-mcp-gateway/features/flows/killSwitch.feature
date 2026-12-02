@@ -145,14 +145,50 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     When "dave" calls the MCP tool "jira__create_issue" at "/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
-  Scenario: A stopped tool is refused as stopped before SpiceDB applied the kill switch
-    Given SpiceDB lost the relationship "mcp_gateway/tool:{jiraSearch}#tenant@tenant:{acme}"
-    And "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
+  Scenario: Kill switches held up in the outbox already stop the tool and the person
+    Given "agent" is a service account of "acme"
+    And an MCP server "wiki" with the tools "read"
+    And "alice" registered the MCP server "wiki" as "wikiServer"
+    And "alice" calls GET "/v1/servers/{wikiServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "wikiRead"
+    And the outbox of "acme" delivered everything
+    And SpiceDB lost the relationship "mcp_gateway/tool:{wikiRead}#tenant@tenant:{acme}"
+    And "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "service_account", "id": "{agent}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{wikiRead}" } } } } }
+      """
+    And the response status is 503
+    When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """
       { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Why." },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
-    And the response status is 503
+    Then the response status is 503
+    And SpiceDB has no relationship "mcp_gateway/tool:{jiraSearch}#blocked@user:*"
     When "bob" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
+    And the MCP server "jira" received no call
+    When "bob" sends the MCP request "tools/list" to "/mcp/support" on the second gateway
+    Then the MCP result lists the tools "jira__create_issue"
+    When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
+      """
+      { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Why.",
+        "person": { "type": "user", "id": "{carol}" } } } }
+      """
+    Then the response status is 503
+    And SpiceDB has no relationship "mcp_gateway/gateway:{acme}#blocked@user:{carol}"
+    When "carol" calls the MCP tool "jira__create_issue" at "/mcp/support" on the second gateway with the arguments '{}'
+    Then the response value "/error/code" is "-31003"
+    And the response value "/error/data/reason" is "stopped"
+    And the MCP server "jira" received no call
+    When "carol" sends the MCP request "server/discover" to "/mcp/support" on the second gateway
+    Then the response value "/error/code" is "-31003"
+    When "bob" calls the MCP tool "jira__create_issue" at "/mcp/support" on the second gateway with the arguments '{}'
+    Then the event stream's last message has the value "complete" at "/result/resultType"
+    Given the relationship "mcp_gateway/tool:{wikiRead}#tenant@tenant:{acme}" exists
+    Then the outbox of "acme" delivered everything
+    And SpiceDB has the relationship "mcp_gateway/tool:{jiraSearch}#blocked@user:*"
+    And SpiceDB has the relationship "mcp_gateway/gateway:{acme}#blocked@user:{carol}"

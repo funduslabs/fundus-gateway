@@ -1849,7 +1849,10 @@ describe("killSwitches", () => {
     gateway.answer(KILL_SWITCHES, () => ({
       status: 200,
       body: {
-        data: [KILL_SWITCH_RESOURCE, RELEASED_RESOURCE],
+        data: [
+          KILL_SWITCH_RESOURCE,
+          { ...RELEASED_RESOURCE, attributes: { ...RELEASED_RESOURCE.attributes, status: "releasing" } },
+        ],
         links: { next: `${KILL_SWITCHES}?page%5Bafter%5D=cursor-2`, prev: null },
       },
     }));
@@ -1859,7 +1862,7 @@ describe("killSwitches", () => {
       sort: "triggeredAt",
     });
 
-    expect(page.items.map((killSwitch) => killSwitch.status)).toEqual(["active", "released"]);
+    expect(page.items.map((killSwitch) => killSwitch.status)).toEqual(["active", "releasing"]);
     expect(page.items[1]).toMatchObject({ releaseReason: "Fixed upstream", releasedBy: { id: ADMIN_ID } });
     expect(page.after).toBe("cursor-2");
     const query = gateway.requests[0]?.url.searchParams;

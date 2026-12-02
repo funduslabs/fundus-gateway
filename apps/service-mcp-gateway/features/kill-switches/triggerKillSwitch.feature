@@ -166,6 +166,12 @@ Feature: Trigger a kill switch
     And "erin" holds the permission "mcp_gateway.use"
     And "erin" holds the permission "mcp_gateway.use_kill_switch"
     And "frank" is a user of "globex"
+    And "frank" holds the permission "mcp_gateway.use"
+    When "frank" calls POST "/v1/kill-switches" on "mcp-gateway" with:
+      """
+      { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Why.", "person": { "type": "user", "id": "{erin}" } } } }
+      """
+    Then the response status is 404
     When "erin" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """
       { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Why.", "person": { "type": "user", "id": "{frank}" } } } }

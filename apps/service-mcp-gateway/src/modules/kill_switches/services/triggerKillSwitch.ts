@@ -18,6 +18,7 @@ import { killSwitchResourceOf } from "../mappers/killSwitchResourceOf.ts";
 import { personNotFound } from "../personNotFound.ts";
 import { insertKillSwitch } from "../repositories/insertKillSwitch.ts";
 import type { killSwitchesCreateDocumentSchema } from "../schemas/killSwitchesCreateDocumentSchema.ts";
+import { canReadKillSwitches } from "./canReadKillSwitches.ts";
 import { mayStop } from "./mayStop.ts";
 import { queueKillSwitchWrite } from "./queueKillSwitchChange.ts";
 import { resolveKillSwitchTarget } from "./resolveKillSwitchTarget.ts";
@@ -46,8 +47,12 @@ export async function triggerKillSwitch(
 ): Promise<OperationResult> {
   const { attributes } = document.data;
   const missing = MISSING[attributes.scope];
-  // A person is stopped on the gateway object, which exists only once the gateway is provisioned.
-  if (attributes.scope === "person") await withTenantTransaction(context, requireProvisionedGateway);
+  if (attributes.scope === "person") {
+    // Who may not stop anyone learns nothing, not even whether the gateway is provisioned.
+    if (!(await canReadKillSwitches(context))) throw notFoundError(missing);
+    // A person is stopped on the gateway object, which exists only once the gateway is provisioned.
+    await withTenantTransaction(context, requireProvisionedGateway);
+  }
   const target = await resolveKillSwitchTarget(context, document.data);
   const serverId = target === undefined || target.scope === "person" ? null : target.serverId;
   if (target === undefined || !(await mayStop(context, { serverId }))) throw notFoundError(missing);
