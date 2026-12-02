@@ -8,7 +8,7 @@ import { metaKeys, supportedProtocolVersions } from "../mcpConstants.ts";
 
 /**
  * Reads the protocol headers once the body was parsed, so that a refusal
- * answers the request's id (ADR 0014): `MCP-Protocol-Version` is required
+ * answers the request's id (ADR 0015): `MCP-Protocol-Version` is required
  * on every POST (`400` `-32020` without it) and must be a supported version
  * (`400` `-32022` listing the supported ones), unless the body states
  * another version, which is a mismatch (`-32020`). The body decides:

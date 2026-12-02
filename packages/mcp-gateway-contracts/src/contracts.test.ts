@@ -124,7 +124,7 @@ describe("mcpErrorCodes", () => {
     ]).toEqual([-32020, -32021, -32022]);
   });
 
-  it("keeps the codes of ADR 0014", () => {
+  it("keeps the codes of ADR 0015", () => {
     expect(mcpErrorCodes).toEqual({
       parseError: -32700,
       invalidRequest: -32600,

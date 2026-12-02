@@ -743,7 +743,7 @@ export interface components {
     /** @description Prefixed, globally unique id (createId). */
     Id: string;
     JsonRpcError: {
-      /** @description A code of `mcpErrorCodes` (`@funduslabs/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`, ADR 0002 §9 as amended by ADR 0014). */
+      /** @description A code of `mcpErrorCodes` (`@funduslabs/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`, ADR 0002 §9 as amended by ADR 0015). */
       code: number;
       /** @description What happened and what the person can do next. */
       message: string;
