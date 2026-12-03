@@ -212,7 +212,11 @@ function AuditList({ search, filter, names }: AuditListProps) {
   );
 }
 
-/** The columns: when (opens the explanation), who, what, where, the decision and the outcome. */
+/**
+ * The columns: when (opens the explanation), who, what, where, the decision and the outcome.
+ * Identifiers break anywhere, so long tool names and pseudonyms do not push
+ * the decision out of view.
+ */
 function columns(
   i18n: PlatformI18n,
   path: ReturnType<typeof useConsolePath>,
@@ -246,15 +250,18 @@ function columns(
       header: i18n.t(`${AUDIT}.columnItem`),
       cell: (row) => (
         <>
-          <Code>{row.exposedName ?? row.upstreamName ?? row.method}</Code>{" "}
-          {row.serverId === null ? null : (names.server(row.serverId) ?? <Code>{row.serverId}</Code>)}
+          <Code className="break-all">{row.exposedName ?? row.upstreamName ?? row.method}</Code>{" "}
+          {row.serverId === null
+            ? null
+            : (names.server(row.serverId) ?? <Code className="break-all">{row.serverId}</Code>)}
         </>
       ),
     },
     {
       id: "virtualServer",
       header: i18n.t(`${AUDIT}.columnVirtualServer`),
-      cell: (row) => names.virtualServer(row.virtualServerId) ?? <Code>{row.virtualServerId}</Code>,
+      cell: (row) =>
+        names.virtualServer(row.virtualServerId) ?? <Code className="break-all">{row.virtualServerId}</Code>,
     },
     {
       id: "decision",

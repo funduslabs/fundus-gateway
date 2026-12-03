@@ -55,7 +55,7 @@ export function ConsolePage({
   const ownDescription = i18n.t(`pages.${textKey}.description`);
   if (!allowed) {
     return (
-      <Page>
+      <Page width="full">
         <PageHeader title={ownTitle} description={ownDescription} />
         <EmptyState
           icon={<NavigationIcon name="lock" />}
@@ -67,7 +67,7 @@ export function ConsolePage({
   }
   return (
     <GatewayScope>
-      <Page>
+      <Page width="full">
         <PageHeader
           title={title ?? ownTitle}
           description={description ?? ownDescription}
