@@ -195,7 +195,7 @@ MCP client, and whose connection the definition checks of such a server use.
   (with FUN-89, which handles deleted users).
 - "My connections" (list and revoke, FUN-109) reads and deletes
   `connections_connection`; revoking asks the target to revoke the grant
-  (`revokeGrant`).
+  (`revokeGrant`). See [ADR 0028](./0028-my-connections.md).
 - Discovery reads the resource metadata at its well-known URL (RFC 9728);
   using the URL a server names in its `401` challenge is a follow-up.
 - A tool list that repeats the credential it was sent (a configured one or

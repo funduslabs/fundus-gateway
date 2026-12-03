@@ -2,7 +2,7 @@ Feature: Tenants stay apart in the gateway's data
   Every row carries its tenant, keys start with it and row-level security
   admits only the tenant of the transaction, which comes from the product
   JWT alone (ADR G-0011 §7.4). One tenant's gateway, servers, tools,
-  grants and kill switches neither block nor reveal another's: they are not found across
+  grants, kill switches and connections neither block nor reveal another's: they are not found across
   tenants, and nobody grants on another tenant's objects.
 
   Background:
@@ -284,6 +284,25 @@ Feature: Tenants stay apart in the gateway's data
     Then the resource of the other organization is not found
     When "alice" calls GET "/v1/catalog/virtual-servers/{globexVirtualServer}/client-setup" on "mcp-gateway"
     Then the resource of the other organization is not found
+
+  Scenario: One tenant's connections are neither listed nor revoked by another
+    Given an OAuth authorization server "atlas"
+    And an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "globexServer"
+    And "erin" connected their account to the server "globexServer"
+    And "erin" calls GET "/v1/connections" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "globexConnection"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    When "alice" calls GET "/v1/connections" on "mcp-gateway"
+    Then the response status is 200
+    And the response lists nothing of the other organization
+    When "alice" calls DELETE "/v1/connections/{globexConnection}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    And the OAuth authorization server "atlas" revoked no grant
+    And the outbox holds 0 events "mcp_gateway.connection_revoked" of "globex"
+    When "erin" calls GET "/v1/connections" on "mcp-gateway"
+    Then the response lists the resource "{globexConnection}"
 
   Scenario: One tenant's virtual server is not reached through the MCP endpoint by another
     Given "erin" calls POST "/v1/gateway" on "mcp-gateway"

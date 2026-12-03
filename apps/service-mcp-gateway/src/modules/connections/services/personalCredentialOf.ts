@@ -4,7 +4,7 @@ import type { TenantTransaction } from "../../../shared/database/interfaces/Tena
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { refreshAheadMs, refreshTimeoutMs } from "../connectionConstants.ts";
+import { lastUseResolutionMs, refreshAheadMs, refreshTimeoutMs } from "../connectionConstants.ts";
 import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import type { PersonalCredential } from "../interfaces/PersonalCredential.ts";
@@ -15,6 +15,7 @@ import { expireAccessToken } from "../repositories/expireAccessToken.ts";
 import { findServer } from "../../servers/index.ts";
 import { findConnection } from "../repositories/findConnection.ts";
 import { findTarget } from "../repositories/findTarget.ts";
+import { markConnectionUsed } from "../repositories/markConnectionUsed.ts";
 import { updateConnectionGrant } from "../repositories/updateConnectionGrant.ts";
 
 /** Visible ASCII with inner spaces: a token no header can be split or smuggled with. */
@@ -46,7 +47,8 @@ function expired(row: ConnectionRow): boolean {
  * renewal the target refuses (`oauth_grant_invalid`) removes the connection
  * with `mcp_gateway.connection_revoked` by the gateway (`missing`), any
  * other failure of the target is `unavailable` with the code of
- * `@funduslabs/secrets`. `rejected` marks the token expired after the target
+ * `@funduslabs/secrets`. A connection whose token is sent records its last
+ * use, to the minute. `rejected` marks the token expired after the target
  * refused it, so the next request renews it.
  */
 export async function personalCredentialOf(
@@ -126,7 +128,11 @@ export async function personalCredentialOf(
   const associatedData = connectionRowOf(row.id);
   const token = oauth.accessTokenOf({ grant: grantOf(row), owner, associatedData });
   if (!HEADER_VALUE.test(token)) return { unavailable: "credential_invalid" };
-  const accessToken = row.accessToken;
+  const { id, accessToken, lastUsedAt } = row;
+  // "My connections" shows when the gateway last sent the person's token.
+  if (lastUsedAt === null || lastUsedAt.getTime() <= Date.now() - lastUseResolutionMs) {
+    await transact((transaction) => markConnectionUsed(transaction, id));
+  }
   return {
     headers: { authorization: `Bearer ${token}` },
     rejected: () =>

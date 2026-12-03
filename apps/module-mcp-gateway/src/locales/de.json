@@ -66,7 +66,33 @@
         "connection_needs_user": "Nur eine Person kann ein Konto verbinden.",
         "connections_unavailable": "Das Gateway kann noch keine Verbindungen speichern; fragen Sie eine Administratorin oder einen Administrator.",
         "other": "Die Verbindung wurde nicht abgeschlossen ({{code}}). Starten Sie die Verbindung neu."
-      }
+      },
+      "loadFailedTitle": "Ihre Verbindungen können nicht geladen werden",
+      "loadFailedDescription": "Versuchen Sie es gleich noch einmal. Wenn das Problem bleibt, bitten Sie Ihre Administration, den Gateway-Dienst zu prüfen.",
+      "retry": "Erneut versuchen",
+      "columnServer": "Server",
+      "columnStatus": "Status",
+      "columnConnected": "Verbunden",
+      "columnLastUsed": "Zuletzt genutzt",
+      "columnActions": "Aktionen",
+      "neverUsed": "Noch nicht genutzt",
+      "status": {
+        "active": "Aktiv",
+        "broken": "Neu verbinden"
+      },
+      "connectAgain": "Neu verbinden",
+      "connectAgainFailed": "Start fehlgeschlagen, erneut versuchen",
+      "revoke": "Widerrufen",
+      "revokeTitle": "Verbindung zu {{name}} widerrufen?",
+      "revokeDescription": "Das Gateway bittet das Zielsystem, den Zugriff zu widerrufen, und löscht Ihre Tokens. Ihre Aufrufe dieses Servers werden abgelehnt, bis Sie sich neu verbinden.",
+      "revokeCancel": "Abbrechen",
+      "revokeConfirm": "Verbindung widerrufen",
+      "revokeFailedTitle": "Die Verbindung wurde nicht widerrufen",
+      "revokeFailed": "Versuchen Sie es gleich noch einmal. Wurde sie inzwischen widerrufen, laden Sie die Seite neu.",
+      "revoked": "Verbindung zu {{name}} widerrufen",
+      "pages": "Seiten der Verbindungen",
+      "previousPage": "Vorherige Seite",
+      "nextPage": "Nächste Seite"
     },
     "servers": {
       "title": "Server",

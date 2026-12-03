@@ -66,7 +66,33 @@
         "connection_needs_user": "Only a person can connect an account.",
         "connections_unavailable": "The gateway cannot store connections yet; ask an administrator.",
         "other": "The connection did not complete ({{code}}). Start connecting again."
-      }
+      },
+      "loadFailedTitle": "Your connections cannot be loaded",
+      "loadFailedDescription": "Try again in a moment. If this persists, ask your administrator to check the gateway service.",
+      "retry": "Try again",
+      "columnServer": "Server",
+      "columnStatus": "Status",
+      "columnConnected": "Connected",
+      "columnLastUsed": "Last used",
+      "columnActions": "Actions",
+      "neverUsed": "Not used yet",
+      "status": {
+        "active": "Active",
+        "broken": "Connect again"
+      },
+      "connectAgain": "Connect again",
+      "connectAgainFailed": "Could not start, try again",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke your connection to {{name}}?",
+      "revokeDescription": "The gateway asks the target system to revoke its access and deletes your tokens. Your calls to this server are refused until you connect again.",
+      "revokeCancel": "Cancel",
+      "revokeConfirm": "Revoke connection",
+      "revokeFailedTitle": "The connection was not revoked",
+      "revokeFailed": "Try again in a moment. If it was revoked meanwhile, reload the page.",
+      "revoked": "Connection to {{name}} revoked",
+      "pages": "Pages of connections",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
     },
     "servers": {
       "title": "Servers",

@@ -12,6 +12,7 @@ import {
   useCatalogVirtualServer,
   useCatalogVirtualServers,
   useClientSetup,
+  useConnections,
   useKillSwitch,
   useKillSwitches,
   useMcpGatewayClient,
@@ -32,6 +33,20 @@ import {
   useVirtualServers,
 } from "./index.ts";
 
+/** A `connections` resource object as the gateway answers it. */
+const CONNECTION = {
+  type: "connections",
+  id: "mcn_01kbx2b7a0q9m4ngr5y8h3c6zw",
+  attributes: {
+    serverName: "Wiki",
+    status: "broken",
+    connectedAt: "2026-12-02T08:00:00.000Z",
+    lastUsedAt: "2026-12-02T09:00:00.000Z",
+    scopes: null,
+  },
+  relationships: { server: { data: { type: "servers", id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" } } },
+};
+
 /** Renders the hooks under a fresh query client and a client whose `fetch` is an in-memory gateway. */
 function setup(
   principalId = "usr_1",
@@ -49,6 +64,9 @@ function setup(
     transport: moduleFetch(async (request) => {
       const url = new URL(request.url);
       requests.push(url);
+      if (url.pathname === "/api/mcp-gateway/v1/connections") {
+        return Response.json({ data: [CONNECTION], links: { next: null, prev: null } });
+      }
       return url.pathname === "/api/mcp-gateway/v1/me"
         ? Response.json({
             data: {
@@ -83,6 +101,16 @@ describe("@funduslabs/mcp-gateway-sdk/react", () => {
       actingClientId: null,
     });
     expect(requests.map((url) => url.origin)).toEqual([location.origin]);
+  });
+
+  it("reads a page of the caller's connections", async () => {
+    const { wrapper, requests } = setup();
+    const { result } = renderHook(() => useConnections({ sort: "-connectedAt" }), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.items.map((connection) => connection.status)).toEqual(["broken"]);
+    expect(requests.at(-1)?.searchParams.get("sort")).toBe("-connectedAt");
   });
 
   it("keys every query by the tenant and the principal", async () => {

@@ -1,5 +1,6 @@
 import type {
   Approval,
+  Connection,
   KillSwitch,
   Permission,
   RecommendedPermission,
@@ -44,6 +45,7 @@ export interface GatewayFixtures {
   readonly recommendations: Readonly<Record<string, readonly RecommendedPermission[]>>;
   /** What enforcement would have blocked in the last seven days, without its range. */
   readonly wouldBeDenials: Omit<WouldBeDenialsSummary, "from" | "to">;
+  readonly connections: readonly Connection[];
 }
 
 /** The principal of the test platform's session (`createTestPlatform`). */
@@ -498,6 +500,26 @@ export const gatewayFixtures: GatewayFixtures = {
       },
     ],
   },
+  connections: [
+    {
+      id: fixtureId("mcn", 1),
+      serverId: jira.id,
+      serverName: jira.name,
+      status: "active",
+      connectedAt: createdAt,
+      lastUsedAt: "2026-11-25T08:15:00.000Z",
+      scopes: ["read", "write"],
+    },
+    {
+      id: fixtureId("mcn", 2),
+      serverId: confluence.id,
+      serverName: confluence.name,
+      status: "broken",
+      connectedAt: createdAt,
+      lastUsedAt: null,
+      scopes: null,
+    },
+  ],
 };
 
 /** The same tenant without any virtual server yet. */
@@ -525,4 +547,5 @@ export const emptyGatewayFixtures: GatewayFixtures = {
     truncated: false,
     groups: [],
   },
+  connections: [],
 };

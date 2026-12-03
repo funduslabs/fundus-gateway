@@ -104,7 +104,8 @@ export type FakeGateway = NonNullable<CreateTestPlatformOptions["fetch"]> & {
 /**
  * A `fetch` handler of the test platform that answers like a gateway with
  * `fixtures`: `/v1/me`, the servers with their tools and credentials, the
- * catalog templates, the approval requests and the virtual servers, which
+ * catalog templates, the approval requests, the virtual servers and the
+ * session's connections (listed and revoked), which
  * it changes in memory with the rules of the service (unique prefix and
  * slug, a registration opens an approval request, approving a server
  * approves its tools, only tools of approved servers, unique exposed
@@ -133,6 +134,7 @@ export function fakeGateway(
   const approvals = new Map(fixtures.approvals.map((approval) => [approval.id, approval]));
   const grants = new Map(fixtures.permissions.map((grant) => [grant.id, grant]));
   const killSwitches = new Map(fixtures.killSwitches.map((killSwitch) => [killSwitch.id, killSwitch]));
+  const connections = new Map(fixtures.connections.map((connection) => [connection.id, connection]));
   const credentials = new Map<string, ServerCredentials>();
   // The definition each tool's pin is the hash of, once approved.
   const pinned = new Map(
@@ -918,6 +920,22 @@ export function fakeGateway(
       /^\/api\/platform\/v1\/organization\/(users|teams|service-accounts)(\/.*)?$/u.exec(pathname) ?? [];
     if (directoryType !== undefined && request.method === "GET")
       return answerDirectory(directoryType, directoryRest, searchParams);
+    if (collection === "connections") {
+      if (request.method === "GET" && rest === "") {
+        return document({
+          data: [...connections.values()].map(({ serverId, ...connection }) => ({
+            ...(resource("connections", connection) as object),
+            relationships: { server: { data: { type: "servers", id: serverId } } },
+          })),
+          links: { next: null, prev: null },
+        });
+      }
+      if (request.method === "DELETE") {
+        return connections.delete(rest.slice(1))
+          ? new Response(null, { status: 204 })
+          : failure(404, "not_found");
+      }
+    }
     if (collection === "templates" && request.method === "GET") {
       if (rest === "") return list("templates", fixtures.templates);
       const template = fixtures.templates.find((candidate) => `/${candidate.id}` === rest);

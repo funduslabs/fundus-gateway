@@ -124,6 +124,13 @@ Given(
   },
 );
 
+Given(
+  "the OAuth authorization server {string} ended every grant of {string}",
+  function (this: GatewayWorld, name: string, principal: string) {
+    requireAuthorizationServer(this, name).endGrantsOf(principal);
+  },
+);
+
 Given("the OAuth authorization server {string} is down", async function (this: GatewayWorld, name: string) {
   await requireAuthorizationServer(this, name).close();
 });
@@ -206,6 +213,19 @@ Then(
     strictEqual(requests.length, count, `${name} received ${requests.length} ${grantType} requests.`);
   },
 );
+
+Then(
+  "the OAuth authorization server {string} revoked a grant of {string}",
+  function (this: GatewayWorld, name: string, principal: string) {
+    const revoked = requireAuthorizationServer(this, name).revokedSubjects();
+    strictEqual(revoked.includes(principal), true, `${name} revoked no grant of ${principal}.`);
+  },
+);
+
+Then("the OAuth authorization server {string} revoked no grant", function (this: GatewayWorld, name: string) {
+  const revoked = requireAuthorizationServer(this, name).revokedSubjects();
+  strictEqual(revoked.length, 0, `${name} revoked grants of ${revoked.join(", ")}.`);
+});
 
 Then(
   "the OAuth authorization server {string} registered {int} client(s)",

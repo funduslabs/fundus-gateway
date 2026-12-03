@@ -236,7 +236,9 @@ one), once per server. The target redirects to
 the tokens are stored encrypted with `connections.encryptionKeys`, renewed
 before they expire, and a connection the target no longer renews is
 removed. A call without a connection answers `-31004` with the link to
-"My connections". Keys are rotated like every key ring of
+"My connections", where `GET /v1/connections` lists the person's own
+connections and `DELETE /v1/connections/{id}` revokes one at the target
+and deletes its tokens (ADR 0028). Keys are rotated like every key ring of
 `@funduslabs/secrets`: add the new key, make it `active`, then re-encrypt.
 
 Catalog templates ship in `src/modules/templates/data/`; the files of
