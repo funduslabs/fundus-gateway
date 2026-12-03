@@ -1,0 +1,67 @@
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  connectionsListDocumentSchema,
+  listConnections,
+  listConnectionsQuerySchema,
+} from "../../../modules/connections/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "listConnections",
+    tags: ["connections"],
+    summary: "List your connections",
+    description:
+      "The caller's own connections to target systems (\"My connections\", ADR 0025): per connection its server, whether calls use it (`active`) or the person has to connect again (`broken`), when they connected and when the gateway last sent its token. Never a token. Nobody lists another person's connections; a service account has none. Default order: newest first.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      { $ref: "#/components/parameters/PageSize" },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
+      {
+        name: "filter[server]",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated server ids.",
+      },
+      {
+        name: "sort",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated, `-` for descending. Fields: `connectedAt`.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ConnectionsListDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.use; only the caller's own connections",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/connections`: List your connections. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("listConnections"),
+    operationResponses({ "200": { contentType: jsonApiMediaType, schema: connectionsListDocumentSchema } }),
+  ],
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: listConnectionsQuerySchema });
+    return listConnections(readRequestContext(event), query);
+  },
+});

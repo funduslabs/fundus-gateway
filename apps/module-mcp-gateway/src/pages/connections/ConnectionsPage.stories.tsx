@@ -1,16 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fixtureId } from "../../testing/gatewayFixtures.ts";
+import { fakeGateway } from "../../testing/fakeGateway.ts";
+import { emptyGatewayFixtures, fixtureId } from "../../testing/gatewayFixtures.ts";
 import { ConnectionsPage } from "./ConnectionsPage.tsx";
 
 const meta = {
   title: "Pages/My connections",
   component: ConnectionsPage,
+  parameters: { platform: { fetch: fakeGateway() } },
 } satisfies Meta<typeof ConnectionsPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** An active connection and a broken one, each revocable. */
 export const Default: Story = {};
+
+/** Nothing connected yet. */
+export const Empty: Story = { parameters: { platform: { fetch: fakeGateway(emptyGatewayFixtures) } } };
 
 /** A refused MCP call linked here: the person connects their account for that server. */
 export const ConnectServer: Story = { args: { serverId: fixtureId("srv", 1) } };
@@ -25,5 +31,5 @@ export const Declined: Story = {
 
 export const German: Story = {
   args: { serverId: fixtureId("srv", 1), error: "oauth_state_invalid" },
-  parameters: { platform: { language: "de" } },
+  parameters: { platform: { language: "de", fetch: fakeGateway() } },
 };

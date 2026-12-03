@@ -4,7 +4,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
   0020). The person connects once; the gateway renews the access token
   when it expires and stores the rotated refresh token. A call without a
   usable connection is refused with the link to "My connections"; a
-  connection the target no longer renews is removed. The definition checks
+  connection the target no longer renews, or the person revoked, is removed. The definition checks
   use the connection of the person who registered the server.
 
   Background:
@@ -93,6 +93,23 @@ Feature: OAuth per person: each person calls a target system with their own acco
       """
     When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/data/cause" is "connection_missing"
+
+  Scenario: "My connections" shows the last use, and a revoked connection refuses the next call
+    Given "bob" connected their account to the server "wikiServer"
+    And "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls GET "/v1/connections" on "mcp-gateway"
+    Then the response value "/data/0/attributes/lastUsedAt" matches "^\d{4}-\d{2}-\d{2}T"
+    And I remember the response value "/data/0/id" as "bobConnection"
+    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway"
+    Then the response status is 204
+    And the OAuth authorization server "atlas" revoked a grant of "bob"
+    When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    Then the response status is 200
+    And the response value "/error/code" is "-31004"
+    And the response value "/error/data/reason" is "connection_missing"
+    And the response value "/error/data/url" matches "/mcp-gateway/connections\?server={wikiServer}$"
+    When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
+    Then the response value "/data/0/attributes/tools/0/connection" is "missing"
 
   Scenario: The catalog shows whether the person is connected, also after the OAuth configuration changed
     Given "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"

@@ -264,6 +264,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/connections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List your connections
+     * @description The caller's own connections to target systems ("My connections", ADR 0025): per connection its server, whether calls use it (`active`) or the person has to connect again (`broken`), when they connected and when the gateway last sent its token. Never a token. Nobody lists another person's connections; a service account has none. Default order: newest first.
+     */
+    get: operations["listConnections"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/connections/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Revoke your connection
+     * @description Revokes one of the caller's own connections (ADR 0025): the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). A connection is not configuration, so no `If-Match`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.
+     */
+    delete: operations["revokeConnection"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/gateway": {
     parameters: {
       query?: never;
@@ -1055,6 +1095,42 @@ export interface components {
     };
     ConnectionAuthorizationsDocument: {
       data: components["schemas"]["ConnectionAuthorizations"];
+    };
+    /** @description A person's connection to the target system of an `oauth_per_person` server (ADR 0025): the gateway holds their tokens encrypted and sends the access token on their calls. Never contains a token. */
+    Connections: {
+      /** @constant */
+      type: "connections";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["ConnectionsAttributes"];
+      relationships: {
+        /** @description The server whose target system it reaches. */
+        server: {
+          data: {
+            /** @constant */
+            type: "servers";
+            id: components["schemas"]["Id"];
+          };
+        };
+      };
+    };
+    ConnectionsAttributes: {
+      /** @description The name of the server whose target system it reaches. */
+      serverName: string;
+      /**
+       * @description `active`: calls use it. `broken`: the person has to connect again, since the server's URL or its target (authorization server, client) changed, or the access token expired and the target issued no refresh token. A revoked connection is deleted, so it is not listed.
+       * @enum {string}
+       */
+      status: "active" | "broken";
+      /** @description When the person connected; connecting again starts anew. */
+      connectedAt: components["schemas"]["Timestamp"];
+      /** @description When the gateway last sent its access token to the target, for a call or a definition check, to the minute; `null` before the first use. */
+      lastUsedAt: components["schemas"]["Timestamp"] | null;
+      /** @description The scopes the target granted; `null` when it did not say. */
+      scopes: string[] | null;
+    };
+    ConnectionsListDocument: {
+      data: components["schemas"]["Connections"][];
+      links: components["schemas"]["ListLinks"];
     };
     Error: {
       id?: string;
@@ -2625,6 +2701,54 @@ export interface operations {
         };
         content?: never;
       };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listConnections: {
+    parameters: {
+      query?: {
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Comma-separated server ids. */
+        "filter[server]"?: string;
+        /** @description Comma-separated, `-` for descending. Fields: `connectedAt`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ConnectionsListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  revokeConnection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: components["responses"]["NoContent"];
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
     };

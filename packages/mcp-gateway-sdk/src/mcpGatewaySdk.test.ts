@@ -476,6 +476,85 @@ describe("connections", () => {
   });
 });
 
+describe("my connections", () => {
+  /** The path of the caller's connections. */
+  const CONNECTIONS = "/api/mcp-gateway/v1/connections";
+  const CONNECTION_ID = "mcn_01kbx2b7a0q9m4ngr5y8h3c6zw";
+  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+
+  /** A `connections` resource object as the gateway answers it. */
+  const CONNECTION = {
+    type: "connections",
+    id: CONNECTION_ID,
+    attributes: {
+      serverName: "Wiki",
+      status: "active",
+      connectedAt: "2026-12-02T08:00:00.000Z",
+      lastUsedAt: null,
+      scopes: ["read"],
+    },
+    relationships: { server: { data: { type: "servers", id: SERVER_ID } } },
+  };
+
+  it("lists the caller's connections, flat with their server", async () => {
+    gateway.answer(CONNECTIONS, () => ({
+      status: 200,
+      body: { data: [CONNECTION], links: { self: CONNECTIONS } },
+    }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const page = await client.connections.page({ filter: { server: [SERVER_ID] } });
+
+    expect(page.items).toEqual([{ id: CONNECTION_ID, ...CONNECTION.attributes, serverId: SERVER_ID }]);
+    expect(gateway.requests[0]?.url.searchParams.get("filter[server]")).toBe(SERVER_ID);
+  });
+
+  it("refuses a connection whose status it does not know", async () => {
+    gateway.answer(CONNECTIONS, () => ({
+      status: 200,
+      body: {
+        data: [{ ...CONNECTION, attributes: { ...CONNECTION.attributes, status: "revoked" } }],
+        links: {},
+      },
+    }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const error = await rejectionOf(client.connections.page());
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+
+  it("revokes a connection", async () => {
+    gateway.answer(`${CONNECTIONS}/${CONNECTION_ID}`, () => ({ status: 204 }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    await client.connections.revoke(CONNECTION_ID);
+
+    expect(gateway.requests.map((request) => request.method)).toEqual(["DELETE"]);
+  });
+
+  it("fails with the gateway's error when the connection is not found", async () => {
+    gateway.answer(`${CONNECTIONS}/${CONNECTION_ID}`, () => ({
+      status: 404,
+      body: { errors: [{ status: "404", code: "not_found", title: "Not Found" }] },
+    }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const error = await rejectionOf(client.connections.revoke(CONNECTION_ID));
+
+    expect([error.code, error.status]).toEqual(["not_found", 404]);
+  });
+
+  it("refuses an id that is no connection id before sending a request", async () => {
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const error = await rejectionOf(client.connections.revoke("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"));
+
+    expect(error.code).toBe("bad_request");
+    expect(gateway.requests).toEqual([]);
+  });
+});
+
 /** A client of the stub gateway with a bearer token. */
 function serversClient(): ReturnType<typeof createMcpGatewayClient> {
   return createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });

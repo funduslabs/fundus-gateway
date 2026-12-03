@@ -1,0 +1,53 @@
+import type { ListRowsRequest } from "@funduslabs/server";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
+import { serversServer } from "../../servers/index.ts";
+import type { ConnectionListRow } from "../interfaces/ConnectionListRow.ts";
+import { connectionsConnection } from "../tables/connectionsConnection.ts";
+import { connectionsTarget } from "../tables/connectionsTarget.ts";
+import { connectionSortColumns } from "./connectionSortColumns.ts";
+import { currentTargetCondition } from "./currentTargetCondition.ts";
+
+/**
+ * Reads a person's connections of the transaction's tenant, of the servers
+ * in `serverIds` (all when empty), in the sort order, starting after the
+ * cursor (keyset pagination). A connection is usable while it was made for
+ * the server's URL and current target, and its access token can still be
+ * used or renewed, as a call would decide (ADR 0025 §5, §6).
+ */
+export async function listConnectionRows(
+  transaction: TenantTransaction,
+  input: ListRowsRequest & { readonly principalId: string; readonly serverIds: readonly string[] },
+): Promise<ConnectionListRow[]> {
+  const { after, orderBy } = sortConditionsOf(input, connectionSortColumns, ["connectedAt"]);
+  const connection = connectionsConnection;
+  return transaction.database
+    .select({
+      id: connection.id,
+      serverId: connection.serverId,
+      serverName: serversServer.name,
+      createdAt: connection.createdAt,
+      lastUsedAt: connection.lastUsedAt,
+      scopes: connection.scopes,
+      usable: sql<boolean>`(${connectionsTarget.serverId} is not null
+        and ${serversServer.url} = ${connection.serverUrl}
+        and (${connection.refreshToken} is not null or ${connection.expiresAt} is null or ${connection.expiresAt} > now()))`,
+    })
+    .from(connection)
+    .innerJoin(
+      serversServer,
+      and(eq(serversServer.tenantId, connection.tenantId), eq(serversServer.id, connection.serverId)),
+    )
+    .leftJoin(connectionsTarget, currentTargetCondition)
+    .where(
+      and(
+        eq(connection.tenantId, transaction.tenantId),
+        eq(connection.principalId, input.principalId),
+        input.serverIds.length > 0 ? inArray(connection.serverId, [...input.serverIds]) : undefined,
+        after,
+      ),
+    )
+    .orderBy(...orderBy)
+    .limit(input.limit);
+}

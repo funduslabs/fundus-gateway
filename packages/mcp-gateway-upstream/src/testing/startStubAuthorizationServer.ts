@@ -29,8 +29,8 @@ interface IssuedRefresh {
  * person named in the `X-Stub-Subject` header (or declines with
  * `access_denied`), refresh with rotation, and revocation (RFC 7009). The
  * stub MCP server accepts the access tokens it issued (`acceptsToken`). It
- * records every token request and can expire every access token or end
- * every grant at once.
+ * records every token request and every revocation, and can expire every
+ * access token or end every grant at once.
  */
 export async function startStubAuthorizationServer(
   input: StubAuthorizationServerInput = {},
@@ -45,6 +45,7 @@ export async function startStubAuthorizationServer(
   const accessTokens = new Map<string, { readonly subject: string; expired: boolean }>();
   const tokenRequests: StubTokenRequest[] = [];
   const issued: string[] = [];
+  const revokedSubjects: string[] = [];
   let decision: "approve" | "deny" = "approve";
 
   const issue = (prefix: string): string => {
@@ -199,8 +200,16 @@ export async function startStubAuthorizationServer(
     if (request.method === "POST" && url.pathname === "/revoke") {
       const form = new URLSearchParams(await readBody(request));
       const token = form.get("token") ?? "";
+      const refresh = refreshTokens.get(token);
+      const subject = refresh?.subject ?? accessTokens.get(token)?.subject;
+      if (subject !== undefined) revokedSubjects.push(subject);
       refreshTokens.delete(token);
       accessTokens.delete(token);
+      // Revoking a refresh token ends the access tokens of its grant too (RFC 7009 §2.1).
+      if (refresh !== undefined) {
+        for (const access of accessTokens.values())
+          if (access.subject === refresh.subject) access.expired = true;
+      }
       return json(response, 200, {});
     }
     return json(response, 404, { error: "not_found" });
@@ -220,6 +229,7 @@ export async function startStubAuthorizationServer(
     tokenRequests,
     registeredClients: () => [...clients.values()],
     issuedTokens: () => [...issued],
+    revokedSubjects: () => [...revokedSubjects],
     addClient(client) {
       clients.set(client.clientId, client);
     },

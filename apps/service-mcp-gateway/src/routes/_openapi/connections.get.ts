@@ -10,6 +10,75 @@ defineRouteMeta({
     $global: {
       components: {
         schemas: {
+          ConnectionsAttributes: {
+            type: "object",
+            required: ["serverName", "status", "connectedAt", "lastUsedAt", "scopes"],
+            properties: {
+              serverName: {
+                type: "string",
+                description: "The name of the server whose target system it reaches.",
+              },
+              status: {
+                type: "string",
+                enum: ["active", "broken"],
+                description:
+                  "`active`: calls use it. `broken`: the person has to connect again, since the server's URL or its target (authorization server, client) changed, or the access token expired and the target issued no refresh token. A revoked connection is deleted, so it is not listed.",
+              },
+              connectedAt: {
+                $ref: "#/components/schemas/Timestamp",
+                description: "When the person connected; connecting again starts anew.",
+              },
+              lastUsedAt: {
+                oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }],
+                description:
+                  "When the gateway last sent its access token to the target, for a call or a definition check, to the minute; `null` before the first use.",
+              },
+              scopes: {
+                oneOf: [{ type: "array", items: { type: "string" } }, { type: "null" }],
+                description: "The scopes the target granted; `null` when it did not say.",
+              },
+            },
+          },
+          Connections: {
+            type: "object",
+            description:
+              "A person's connection to the target system of an `oauth_per_person` server (ADR 0025): the gateway holds their tokens encrypted and sends the access token on their calls. Never contains a token.",
+            required: ["type", "id", "attributes", "relationships"],
+            properties: {
+              type: { type: "string", const: "connections" },
+              id: { $ref: "#/components/schemas/Id" },
+              attributes: { $ref: "#/components/schemas/ConnectionsAttributes" },
+              relationships: {
+                type: "object",
+                required: ["server"],
+                properties: {
+                  server: {
+                    type: "object",
+                    required: ["data"],
+                    description: "The server whose target system it reaches.",
+                    properties: {
+                      data: {
+                        type: "object",
+                        required: ["type", "id"],
+                        properties: {
+                          type: { type: "string", const: "servers" },
+                          id: { $ref: "#/components/schemas/Id" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          ConnectionsListDocument: {
+            type: "object",
+            required: ["data", "links"],
+            properties: {
+              data: { type: "array", items: { $ref: "#/components/schemas/Connections" } },
+              links: { $ref: "#/components/schemas/ListLinks" },
+            },
+          },
           ConnectionAuthorizationsAttributes: {
             type: "object",
             required: ["serverId", "authorizationUrl", "expiresAt"],

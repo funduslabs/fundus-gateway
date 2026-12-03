@@ -112,6 +112,8 @@ the same pull request (`docs/api.md` §4).
 | `catalog.get(id)`                                                                | `GET /v1/catalog/virtual-servers/{id}`: one virtual server of the catalog with `mcpUrl` (its `mcpPath` at the tenant URL); `404` when it offers no tool                                                                                                                                                                                                    |
 | `catalog.clientSetup(id)`                                                        | `GET /v1/catalog/virtual-servers/{id}/client-setup`: the MCP URL at the tenant origin and the configuration, command and install link of Claude, Cursor, VS Code and other clients; no secret                                                                                                                                                              |
 | `connections.authorize(serverId, { idempotencyKey? })`                           | `POST /v1/connection-authorizations` (`mcp_gateway.use`): starts connecting the caller's account to the target system of an `oauth_per_person` server; open `authorizationUrl` in the browser, the gateway's callback returns to "My connections"; `409` `connection_not_required`                                                                         |
+| `connections.list(input?)`, `connections.page(input?)`                           | `GET /v1/connections` (`mcp_gateway.use`): the caller's own connections, `status` `active` or `broken` (connect again), `connectedAt`, `lastUsedAt`, `scopes`, never a token; `filter` `{ server? }`, `sort` `connectedAt`, newest first by default                                                                                                        |
+| `connections.revoke(id)`                                                         | `DELETE /v1/connections/{id}`: revokes one of the caller's connections at the target (where it offers revocation) and deletes its tokens; `404` for another person's                                                                                                                                                                                       |
 
 Reads take `{ signal }` to abort the request. Every attribute a caller
 decides on is checked (the caller's principal and tenant, a server's owner,
@@ -188,6 +190,7 @@ function Whoami() {
 | `usePermissions(input?)`                                                | One page of the grants                       |
 | `usePermission(id)`                                                     | One grant with its `etag`                    |
 | `useToolPermissionCheck(toolId, subject)`                               | Whether the subject may call the tool now    |
+| `useConnections(input?)`                                                | One page of the caller's connections         |
 | `useKillSwitches(input?)`                                               | One page of the kill switches                |
 | `useKillSwitch(id)`                                                     | One kill switch with its `etag`              |
 | `useWouldBeDenials(filter?)`                                            | What enforcement would have blocked          |

@@ -1,15 +1,32 @@
-import { jsonApiAccept, signalOption } from "@funduslabs/api-client";
+import { jsonApiAccept, listQuery, signalOption } from "@funduslabs/api-client";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { ConnectionsResource } from "../interfaces/ConnectionsResource.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
+import { requirePrefixedId } from "../permissions/requirePrefixedId.ts";
+import { toConnection } from "./toConnection.ts";
 import { toConnectionAuthorization } from "./toConnectionAuthorization.ts";
+
+/** The operation of the list, for errors. */
+const LIST = "GET /v1/connections";
 
 /** Headers of a request with a JSON:API document. */
 const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+json" };
 
-/** The caller's connections to target systems (`/v1/connection-authorizations`). */
+/** The caller's connections to target systems (`/v1/connections`, `/v1/connection-authorizations`). */
 export function createConnectionsResource(api: GatewayApi): ConnectionsResource {
   return {
+    ...jsonApi.listOperations((input, after, signal) =>
+      jsonApi.readResourcePage(
+        () =>
+          api.GET("/v1/connections", {
+            params: { query: listQuery(input, after) },
+            headers: jsonApiAccept,
+            ...signalOption(signal),
+          }),
+        LIST,
+        (value) => toConnection(value, LIST),
+      ),
+    ),
     authorize: (serverId, options) =>
       jsonApi.readDocument(
         () =>
@@ -24,5 +41,14 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
         "POST /v1/connection-authorizations",
         toConnectionAuthorization,
       ),
+    revoke: async (id, options) => {
+      const { error, response } = await jsonApi.answerOf(
+        api.DELETE("/v1/connections/{id}", {
+          params: { path: { id: requirePrefixedId(id, "mcn", "a connection") } },
+          ...signalOption(options?.signal),
+        }),
+      );
+      if (!response.ok) throw jsonApi.toError(response, error);
+    },
   };
 }

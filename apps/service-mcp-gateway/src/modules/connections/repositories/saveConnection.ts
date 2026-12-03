@@ -7,8 +7,8 @@ import { connectionsConnection } from "../tables/connectionsConnection.ts";
 /**
  * Stores a person's grant as their connection to a server of the
  * transaction's tenant under the id the grant is bound to: a new row, or
- * the person's existing connection to that server replaced, id included
- * (connected again). Concurrent callbacks of one person end with one row,
+ * the person's existing connection to that server replaced, id, time of
+ * connecting and last use included (connected again). Concurrent callbacks of one person end with one row,
  * the last one's.
  */
 export async function saveConnection(
@@ -38,6 +38,13 @@ export async function saveConnection(
         connectionsConnection.principalId,
         connectionsConnection.serverId,
       ],
-      set: { id: input.id, serverUrl: input.serverUrl, ...grant, updatedAt: sql`now()` },
+      set: {
+        id: input.id,
+        serverUrl: input.serverUrl,
+        ...grant,
+        createdAt: sql`now()`,
+        updatedAt: sql`now()`,
+        lastUsedAt: null,
+      },
     });
 }

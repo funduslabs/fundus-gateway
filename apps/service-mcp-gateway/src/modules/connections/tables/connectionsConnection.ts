@@ -9,8 +9,8 @@ import { serversServer } from "../../servers/index.ts";
  * The tokens are encrypted with the key ring `connections.encryptionKeys`
  * and bound to the tenant, the person, the issuer, the client and this row;
  * they never leave the gateway. The connection is used only while the
- * server's URL, issuer and client are the ones it was made for. Removed
- * with its server.
+ * server's URL, issuer and client are the ones it was made for. The person
+ * lists and revokes it ("My connections", FUN-109). Removed with its server.
  */
 export const connectionsConnection = mcpGatewaySchema.table(
   "connections_connection",
@@ -37,10 +37,12 @@ export const connectionsConnection = mcpGatewaySchema.table(
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     /** The scopes granted, when the target said. */
     scopes: text("scopes").array(),
-    /** When the person first connected. */
+    /** When the person connected; connecting again starts it anew. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /** When the grant last changed: connected again or refreshed. */
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When the gateway last sent its access token to the target, to the minute; `null` before the first use. */
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),

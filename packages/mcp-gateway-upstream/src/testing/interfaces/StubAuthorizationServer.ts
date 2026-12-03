@@ -11,6 +11,8 @@ export interface StubAuthorizationServer {
   registeredClients(): readonly StubClient[];
   /** Every access and refresh token it issued, in order. */
   issuedTokens(): readonly string[];
+  /** The person of each token revoked at `/revoke`, in order; a revoked refresh token ends its grant's access tokens. */
+  revokedSubjects(): readonly string[];
   /** Registers a client beforehand, e.g. once the redirect URI is known. */
   addClient(client: StubClient): void;
   /** Whether an access token was issued by it and neither expired nor revoked. */
