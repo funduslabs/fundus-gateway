@@ -1,7 +1,11 @@
 import { isFundusError } from "@funduslabs/core";
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { RecommendedPermission, RecommendedPermissionGrant, Server } from "@funduslabs/mcp-gateway-sdk";
-import { useMcpGatewayClient, useRecommendedPermissions } from "@funduslabs/mcp-gateway-sdk/react";
+import {
+  mcpGatewayQueryKey,
+  useMcpGatewayClient,
+  useRecommendedPermissions,
+} from "@funduslabs/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
@@ -111,7 +115,9 @@ function Recommendation({
       notifications.toast({ title: i18n.t(`${RECOMMENDED}.applied`), tone: "success" });
       await refetchAccess(queryClient, scope);
     },
-    onError: () => void refetchAccess(queryClient, scope),
+    // Grants it stored before a refusal show; the recommendations are read again only when the dialog closes,
+    // so a refusal stays readable even if the server no longer recommends anything.
+    onError: () => void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "permissions") }),
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -138,6 +144,7 @@ function Recommendation({
           open={confirming !== undefined}
           onOpenChange={(next) => {
             if (apply.isPending) return;
+            if (!next && apply.isError) void refetchAccess(queryClient, scope);
             apply.reset();
             setSubject(undefined);
             setIncludeSubteams(false);
@@ -187,7 +194,11 @@ function Recommendation({
                 <Button
                   variant="secondary"
                   disabled={apply.isPending}
-                  onClick={() => setConfirming(undefined)}
+                  onClick={() => {
+                    if (apply.isError) void refetchAccess(queryClient, scope);
+                    apply.reset();
+                    setConfirming(undefined);
+                  }}
                 >
                   {i18n.t("pages.access.grant.cancel")}
                 </Button>

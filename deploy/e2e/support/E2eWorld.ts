@@ -41,6 +41,8 @@ export class E2eWorld extends World {
   teamId?: string;
   /** The kill switch the scenario triggered, lifted after it. */
   killSwitchId?: string;
+  /** Whether the scenario asked to stop the installation's owner. */
+  stoppedOwner?: boolean;
 
   /** The Protected Resource Metadata URL of the MCP URL (RFC 9728 §3.1). */
   resourceMetadataUrlOf(): string {

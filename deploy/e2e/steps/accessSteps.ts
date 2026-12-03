@@ -154,14 +154,16 @@ Then(
   "{string} calls the tool {string} at the MCP URL",
   async function (this: E2eWorld, client: string, name: string) {
     const response = await callTool(this, client, name);
-    const body = expectStatus<{ result?: unknown; error?: unknown }>(response, 200, "tools/call");
-    ok(body.result !== undefined, `The call was refused: ${response.text}`);
+    const answer = answerOf(response);
+    ok(answer.result !== undefined && answer.error === undefined, `The call was refused: ${response.text}`);
   },
 );
 
 When(
   "the owner stops the person in the console with the reason {string}",
   async function (this: E2eWorld, reason: string) {
+    // Set first: a stop stored before a `503` stops the owner too, and teardown lifts it.
+    this.stoppedOwner = true;
     const killSwitch = expectStatus<{ data: Resource }>(
       await callConsole("POST", "/kill-switches", {
         data: {
@@ -195,14 +197,25 @@ Then(
   },
 );
 
-// The scenario stops the installation's owner, whom every other scenario signs in: lift the stop again.
+// The scenario stops the installation's owner, whom every other scenario signs in: lift the stop again,
+// also one stored before a `503`, whose id the scenario never received.
 After(async function (this: E2eWorld) {
-  if (this.killSwitchId === undefined) return;
-  expectStatus(
-    await callConsole("POST", `/kill-switches/${this.killSwitchId}/release`, {
-      meta: { reason: "End of the scenario." },
-    }),
-    200,
-    "Lifting the stop",
-  );
+  if (this.stoppedOwner !== true) return;
+  const ids =
+    this.killSwitchId === undefined
+      ? expectStatus<{ data: Resource[] }>(
+          await callConsole(
+            "GET",
+            `/kill-switches?filter[person]=${installation.get().ownerId}&filter[status]=active,releasing`,
+          ),
+          200,
+          "The owner's stops",
+        ).data.map(({ id }) => id)
+      : [this.killSwitchId];
+  for (const id of ids)
+    expectStatus(
+      await callConsole("POST", `/kill-switches/${id}/release`, { meta: { reason: "End of the scenario." } }),
+      200,
+      "Lifting the stop",
+    );
 });

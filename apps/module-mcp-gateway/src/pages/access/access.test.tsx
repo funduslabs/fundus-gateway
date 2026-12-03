@@ -316,6 +316,22 @@ describe("kill switches in the console", () => {
     expect(await release?.clone().json()).toEqual({ meta: { reason: "Fix installed." } });
   });
 
+  it("forgets the chosen person when the global stop switches scope", async () => {
+    const { test } = openAccess("/kill-switches");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Stop…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Stop something now" });
+    const person = within(dialog).getByRole("group", { name: "Person or agent" });
+    await pick(person, "User", "ben", "Ben Builder");
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Server" }));
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Person" }));
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/u), { target: { value: "Leak." } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Stop now" }));
+
+    expect(await within(dialog).findByText("Choose what to stop.")).toBeDefined();
+    expect(test.requests.filter((request) => request.method === "POST")).toEqual([]);
+  });
+
   it("stops a server from the global stop", async () => {
     openAccess("/kill-switches");
 

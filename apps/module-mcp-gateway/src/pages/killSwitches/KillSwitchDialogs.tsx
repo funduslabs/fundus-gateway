@@ -269,7 +269,9 @@ export function StopAnythingButton() {
                 value={scope}
                 onValueChange={(value) => {
                   setScope(value as StopTarget["scope"]);
+                  // The picker of another scope starts empty: nothing chosen there stays chosen.
                   setChosen("");
+                  setPerson(undefined);
                 }}
               >
                 {(["person", "server", "tool"] as const).map((value) => (
