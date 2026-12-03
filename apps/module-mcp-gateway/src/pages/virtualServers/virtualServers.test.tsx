@@ -171,7 +171,7 @@ describe("virtual servers in the console", () => {
     expect(await within(support).findByText("Jira, Confluence, Legacy CRM")).toBeDefined();
   });
 
-  it("shows the tools of a blocked server as unavailable and links to the permissions", async () => {
+  it("shows the tools of a blocked server as unavailable and who has access to its tools", async () => {
     openVirtualServers(`/virtual-servers/${fixtureId("vsr", 1)}`);
 
     const tools = await screen.findByRole("table", { name: "Tools of the virtual server" });
@@ -180,9 +180,11 @@ describe("virtual servers in the console", () => {
     const pages = within(tools).getByText("confluence__update_page").closest("tr")!;
     expect(await within(pages).findByText("Changed definition awaits re-approval")).toBeDefined();
     expect(screen.getByText("2 tools are unavailable")).toBeDefined();
-    expect(screen.getByRole("link", { name: "Manage tool permissions in Access" }).getAttribute("href")).toBe(
-      "/mcp-gateway/access",
-    );
+    // Who has access: the platform team's grant on Jira's tools, linked to Jira's access.
+    const grants = screen.getByRole("table", { name: "Grants on its tools" });
+    const jira = await within(grants).findByRole("link", { name: "Jira" });
+    expect(jira.getAttribute("href")).toBe(`/mcp-gateway/access/servers/${fixtureId("srv", 1)}`);
+    expect(within(grants).getAllByRole("row")).toHaveLength(2);
   });
 
   it("edits the tools, keeps the URL name and refuses names that collide", async () => {

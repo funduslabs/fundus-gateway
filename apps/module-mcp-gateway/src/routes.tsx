@@ -70,6 +70,18 @@ export default defineRoutes(
         lazyRouteComponent(() => import("./pages/access/AccessPage.tsx")),
       ),
       page(
+        `${consoleAreas.access.path}/servers/$serverId`,
+        lazyRouteComponent(() => import("./pages/access/ServerAccessPage.tsx")),
+      ),
+      page(
+        `${consoleAreas.access.path}/subjects/$subjectType/$subjectId`,
+        lazyRouteComponent(() => import("./pages/access/SubjectAccessPage.tsx")),
+      ),
+      page(
+        consoleAreas.killSwitches.path,
+        lazyRouteComponent(() => import("./pages/killSwitches/KillSwitchesPage.tsx")),
+      ),
+      page(
         consoleAreas.audit.path,
         lazyRouteComponent(() => import("./pages/audit/AuditPage.tsx")),
       ),

@@ -67,6 +67,13 @@ export const manifest = defineManifest({
       permission: "manage_servers",
     },
     {
+      id: "kill-switches",
+      label: { en: "Kill switches", de: "Notabschaltungen" },
+      path: "/kill-switches",
+      icon: "zap",
+      permission: "use_kill_switch",
+    },
+    {
       id: "audit",
       label: { en: "Audit", de: "Audit" },
       path: "/audit",

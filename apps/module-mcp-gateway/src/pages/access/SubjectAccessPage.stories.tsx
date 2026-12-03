@@ -1,0 +1,39 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { viewDirectory } from "../../console/PrincipalName.tsx";
+import { fakeGateway } from "../../testing/fakeGateway.ts";
+import { fixtureId } from "../../testing/gatewayFixtures.ts";
+import { SubjectAccessPage } from "./SubjectAccessPage.tsx";
+
+/** A security lead who may grant, stop and read the directory's names. */
+const securityLead = [permissions.manageServers, permissions.useKillSwitch, viewDirectory];
+
+const meta = {
+  title: "Pages/Access/Person or team",
+  component: SubjectAccessPage,
+  args: { subjectType: "user", subjectId: fixtureId("usr", 2) },
+  parameters: { platform: { permissions: securityLead, fetch: fakeGateway() } },
+} satisfies Meta<typeof SubjectAccessPage>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** What Ben may do: allowed, observed, no permission and stopped tools, each with its reason. */
+export const Person: Story = {};
+
+/** A team: the grants it holds. */
+export const Team: Story = { args: { subjectType: "team", subjectId: fixtureId("tea", 1) } };
+
+/** Without the directory, the person is named by kind and id. */
+export const WithoutDirectory: Story = {
+  parameters: {
+    platform: { permissions: [permissions.manageServers, permissions.useKillSwitch], fetch: fakeGateway() },
+  },
+};
+
+/** A link that names no person or team. */
+export const Missing: Story = { args: { subjectType: "user", subjectId: "nobody" } };
+
+export const German: Story = {
+  parameters: { platform: { language: "de", permissions: securityLead, fetch: fakeGateway() } },
+};

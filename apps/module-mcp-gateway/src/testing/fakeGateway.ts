@@ -1,4 +1,11 @@
-import type { Approval, Server, ServerCredentials, VirtualServer } from "@funduslabs/mcp-gateway-sdk";
+import type {
+  Approval,
+  KillSwitch,
+  Permission,
+  Server,
+  ServerCredentials,
+  VirtualServer,
+} from "@funduslabs/mcp-gateway-sdk";
 import type { CreateTestPlatformOptions } from "@funduslabs/module-sdk/testing";
 import {
   definitionOf,
@@ -41,6 +48,33 @@ function approvalResource({ subject, ...approval }: Approval): unknown {
   return { ...(resource("approvals", approval) as object), relationships: { subject: { data: subject } } };
 }
 
+/** The resource object of a grant: its server and tool are relationships. */
+function permissionResource({ serverId, toolId, ...grant }: Permission): unknown {
+  return {
+    ...(resource("permissions", grant) as object),
+    relationships: {
+      server: { data: { type: "servers", id: serverId } },
+      tool: { data: toolId === null ? null : { type: "tools", id: toolId } },
+    },
+  };
+}
+
+/** The resource object of a kill switch: its server and tool are relationships. */
+function killSwitchResource({ serverId, toolId, ...killSwitch }: KillSwitch): unknown {
+  return {
+    ...(resource("kill-switches", killSwitch) as object),
+    relationships: {
+      server: { data: serverId === null ? null : { type: "servers", id: serverId } },
+      tool: { data: toolId === null ? null : { type: "tools", id: toolId } },
+    },
+  };
+}
+
+/** The ids of a `filter[…]` list parameter, `undefined` without it. */
+function filterOf(query: URLSearchParams, name: string): string[] | undefined {
+  return query.get(`filter[${name}]`)?.split(",");
+}
+
 /** A list document of one page, without a next page. */
 function list(type: string, items: readonly { readonly id: string }[]): Response {
   return document({ data: items.map((item) => resource(type, item)), links: { next: null, prev: null } });
@@ -75,8 +109,11 @@ export type FakeGateway = NonNullable<CreateTestPlatformOptions["fetch"]> & {
  * slug, a registration opens an approval request, approving a server
  * approves its tools, only tools of approved servers, unique exposed
  * names, blocking only approved servers, `If-Match`, `Idempotency-Key`
- * replays). Registered servers list the tool `search`. Anything else is
- * answered by `gatewayFetch`.
+ * replays), the grants and the permission check (direct and team grants,
+ * observe mode, kill switches), the kill switches, the would-be denials,
+ * the recommended permissions and the platform's directory. Registered
+ * servers list the tool `search`. Anything else is answered by
+ * `gatewayFetch`.
  */
 export function fakeGateway(
   fixtures: GatewayFixtures = gatewayFixtures,
@@ -94,6 +131,8 @@ export function fakeGateway(
     fixtures.virtualServers.map((virtualServer) => [virtualServer.id, virtualServer]),
   );
   const approvals = new Map(fixtures.approvals.map((approval) => [approval.id, approval]));
+  const grants = new Map(fixtures.permissions.map((grant) => [grant.id, grant]));
+  const killSwitches = new Map(fixtures.killSwitches.map((killSwitch) => [killSwitch.id, killSwitch]));
   const credentials = new Map<string, ServerCredentials>();
   // The definition each tool's pin is the hash of, once approved.
   const pinned = new Map(
@@ -169,7 +208,8 @@ export function fakeGateway(
     if (replay !== undefined)
       return replay.body === body ? replay.answer.clone() : failure(422, "idempotency_key_reused");
     const answer = create(body);
-    if (key !== null) replays.set(key, { body, answer: answer.clone() });
+    // Only a create that happened is replayed; a refused one may be sent again with the same key.
+    if (key !== null && answer.ok) replays.set(key, { body, answer: answer.clone() });
     return answer;
   };
 
@@ -240,6 +280,7 @@ export function fakeGateway(
           : null,
       discoveredAt: waitsForCredential || waitsForAccount ? null : now(),
       statusReason: null,
+      observed: false,
       template: template === undefined ? null : { id: template.id, version: template.version },
       createdAt: now(),
       updatedAt: now(),
@@ -412,6 +453,265 @@ export function fakeGateway(
     approvals.set(approval.id, approval);
   };
 
+  /** Whether the platform's directory knows the user, team or service account. */
+  const inDirectory = (id: string) => fixtures.directory.some((entry) => entry.id === id);
+
+  /** Stores a grant unless the subject holds it already; the new grant, or `undefined`. */
+  const addGrant = (wanted: Omit<Permission, "id" | "status" | "createdAt">): Permission | undefined => {
+    const exists = [...grants.values()].some(
+      (grant) =>
+        grant.subject.id === wanted.subject.id &&
+        grant.serverId === wanted.serverId &&
+        grant.toolId === wanted.toolId &&
+        grant.access === wanted.access,
+    );
+    if (exists) return undefined;
+    const grant: Permission = {
+      ...wanted,
+      subject: {
+        ...wanted.subject,
+        includeSubteams: wanted.subject.includeSubteams ?? false,
+      } as Permission["subject"],
+      id: nextId("pgr"),
+      status: "active",
+      createdAt: now(),
+    };
+    grants.set(grant.id, grant);
+    return grant;
+  };
+
+  /** The kill switches not yet released. */
+  const inEffect = () => [...killSwitches.values()].filter((killSwitch) => killSwitch.status !== "released");
+
+  /** `GET /v1/tools/{id}/permission-check`, computed like `tool#admit` and `tool#call` (ADR 0001 §3). */
+  const checkTool = (toolId: string, query: URLSearchParams): Response => {
+    const tool = tools.get(toolId);
+    const server = servers.get(tool?.serverId ?? "");
+    const subjectId = query.get("subjectId") ?? "";
+    const subjectType = query.get("subjectType") ?? "";
+    if (tool === undefined || server === undefined) return failure(404, "not_found");
+    if (!inDirectory(subjectId)) return failure(422, "subject_not_found");
+    const stops = inEffect();
+    const admitted = !stops.some((killSwitch) => killSwitch.person?.id === subjectId);
+    const available =
+      admitted &&
+      tool.status === "approved" &&
+      server.status === "approved" &&
+      !stops.some((killSwitch) => killSwitch.toolId === toolId) &&
+      !stops.some((killSwitch) => killSwitch.scope === "server" && killSwitch.serverId === server.id);
+    const teams = Object.entries(fixtures.teamMembers)
+      .filter(([, members]) => members.includes(subjectId))
+      .map(([team]) => team);
+    const granted = [...grants.values()].some(
+      (grant) =>
+        grant.status === "active" &&
+        (grant.toolId === toolId ||
+          (grant.toolId === null && grant.serverId === server.id && grant.access === "tools")) &&
+        (grant.subject.id === subjectId ||
+          (grant.subject.type === "team" && teams.includes(grant.subject.id))),
+    );
+    const call = granted && available;
+    return document({
+      data: {
+        type: "tool-permission-checks",
+        id: `${toolId}:${subjectId}`,
+        attributes: {
+          subject: { type: subjectType, id: subjectId },
+          allowed: call || (available && server.observed),
+          call,
+          granted,
+          available,
+          admitted,
+        },
+        relationships: { tool: { data: { type: "tools", id: toolId } } },
+      },
+    });
+  };
+
+  /** The answers below `/v1/permissions`. */
+  const answerPermissions = async (request: Request, path: string, query: URLSearchParams) => {
+    if (path === "" && request.method === "GET") {
+      const serverIds = filterOf(query, "server");
+      const toolIds = filterOf(query, "tool");
+      const subjects = filterOf(query, "subject");
+      const items = [...grants.values()]
+        .filter((grant) => serverIds === undefined || serverIds.includes(grant.serverId))
+        .filter((grant) => toolIds === undefined || toolIds.includes(grant.toolId ?? ""))
+        .filter((grant) => subjects === undefined || subjects.includes(grant.subject.id))
+        .toSorted((left, right) => right.createdAt.localeCompare(left.createdAt));
+      return document({ data: items.map(permissionResource), links: { next: null, prev: null } });
+    }
+    if (path === "" && request.method === "POST")
+      return idempotent(request, (body) => {
+        const { data } = JSON.parse(body) as {
+          data: {
+            attributes: { access: Permission["access"]; subject: Permission["subject"] };
+            relationships: { server?: { data: { id: string } }; tool?: { data: { id: string } } };
+          };
+        };
+        const tool = tools.get(data.relationships.tool?.data.id ?? "");
+        const serverId = tool?.serverId ?? data.relationships.server?.data.id ?? "";
+        if (
+          servers.get(serverId)?.status !== "approved" ||
+          (tool !== undefined && tool.status !== "approved")
+        )
+          return failure(404, "not_found");
+        if (!inDirectory(data.attributes.subject.id))
+          return failure(422, "subject_not_found", "/data/attributes/subject/id");
+        const added = addGrant({
+          access: data.attributes.access,
+          subject: data.attributes.subject,
+          serverId,
+          toolId: tool?.id ?? null,
+        });
+        if (added === undefined) return failure(409, "permission_exists");
+        return document({ data: permissionResource(added) }, 201, { etag: etagOf(added.id) });
+      });
+    const grant = grants.get(path.slice(1));
+    if (grant === undefined) return failure(404, "not_found");
+    if (request.method === "GET")
+      return document({ data: permissionResource(grant) }, 200, { etag: etagOf(grant.id) });
+    if (request.method === "DELETE") {
+      if (request.headers.get("if-match") !== etagOf(grant.id)) return failure(412, "precondition_failed");
+      grants.delete(grant.id);
+      return new Response(null, { status: 204 });
+    }
+    return failure(405, "method_not_allowed");
+  };
+
+  /** A kill switch with its `ETag`. */
+  const versionedKillSwitch = (killSwitch: KillSwitch, status = 200) =>
+    document({ data: killSwitchResource(killSwitch) }, status, { etag: etagOf(killSwitch.id) });
+
+  /** The answers below `/v1/kill-switches`. */
+  const answerKillSwitches = async (request: Request, path: string, query: URLSearchParams) => {
+    if (path === "" && request.method === "GET") {
+      const statuses = filterOf(query, "status");
+      const scopes = filterOf(query, "scope");
+      const serverIds = filterOf(query, "server");
+      const toolIds = filterOf(query, "tool");
+      const persons = filterOf(query, "person");
+      const items = [...killSwitches.values()]
+        .filter((killSwitch) => statuses === undefined || statuses.includes(killSwitch.status))
+        .filter((killSwitch) => scopes === undefined || scopes.includes(killSwitch.scope))
+        .filter((killSwitch) => serverIds === undefined || serverIds.includes(killSwitch.serverId ?? ""))
+        .filter((killSwitch) => toolIds === undefined || toolIds.includes(killSwitch.toolId ?? ""))
+        .filter((killSwitch) => persons === undefined || persons.includes(killSwitch.person?.id ?? ""))
+        .toSorted((left, right) => right.triggeredAt.localeCompare(left.triggeredAt));
+      return document({ data: items.map(killSwitchResource), links: { next: null, prev: null } });
+    }
+    if (path === "" && request.method === "POST")
+      return idempotent(request, (body) => {
+        const { data } = JSON.parse(body) as {
+          data: {
+            attributes: { scope: KillSwitch["scope"]; reason: string; person?: KillSwitch["person"] };
+            relationships?: { server?: { data: { id: string } }; tool?: { data: { id: string } } };
+          };
+        };
+        const { scope, reason } = data.attributes;
+        const person = data.attributes.person ?? null;
+        const tool = tools.get(data.relationships?.tool?.data.id ?? "");
+        const serverId =
+          scope === "person" ? null : (tool?.serverId ?? data.relationships?.server?.data.id ?? "");
+        if (serverId !== null && !servers.has(serverId)) return failure(404, "not_found");
+        if (person !== null && !inDirectory(person.id))
+          return failure(422, "subject_not_found", "/data/attributes/person/id");
+        const toolId = scope === "tool" ? (tool?.id ?? null) : null;
+        if (
+          inEffect().some(
+            (other) =>
+              other.scope === scope &&
+              (scope === "person"
+                ? other.person?.id === person?.id
+                : scope === "tool"
+                  ? other.toolId === toolId
+                  : other.serverId === serverId),
+          )
+        )
+          return failure(409, "kill_switch_exists");
+        const killSwitch: KillSwitch = {
+          id: nextId("ksw"),
+          scope,
+          person,
+          reason: reason.trim(),
+          status: "active",
+          triggeredAt: now(),
+          triggeredBy: me,
+          releaseReason: null,
+          releasedAt: null,
+          releasedBy: null,
+          serverId,
+          toolId,
+        };
+        killSwitches.set(killSwitch.id, killSwitch);
+        return versionedKillSwitch(killSwitch, 201);
+      });
+    const [, id = "", action] = /^\/([^/]+)(?:\/(release))?$/u.exec(path) ?? [];
+    const killSwitch = killSwitches.get(id);
+    if (killSwitch === undefined) return failure(404, "not_found");
+    if (action === undefined && request.method === "GET") return versionedKillSwitch(killSwitch);
+    if (action === "release" && request.method === "POST") {
+      if (killSwitch.status === "released") return failure(409, "kill_switch_released");
+      const reason = ((await request.json()) as { meta: { reason: string } }).meta.reason;
+      const released: KillSwitch = {
+        ...killSwitch,
+        status: "released",
+        releaseReason: reason,
+        releasedAt: now(),
+        releasedBy: me,
+      };
+      killSwitches.set(id, released);
+      bump(id);
+      return versionedKillSwitch(released);
+    }
+    return failure(405, "method_not_allowed");
+  };
+
+  /** `GET /v1/would-be-denials` of the last seven days, narrowed to `filter[server]`. */
+  const answerWouldBeDenials = (query: URLSearchParams) => {
+    const serverIds = filterOf(query, "server");
+    const { groups, ...totals } = fixtures.wouldBeDenials;
+    const kept = groups.filter((group) => serverIds === undefined || serverIds.includes(group.serverId));
+    const narrowed =
+      serverIds === undefined
+        ? totals
+        : { ...totals, calls: kept.reduce((sum, group) => sum + group.calls, 0), tools: kept.length };
+    const to = new Date();
+    const from = new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);
+    return document({
+      data: kept.map(({ serverId, toolId, ...group }) => ({
+        ...(resource("would-be-denials", group) as object),
+        relationships: {
+          server: { data: { type: "servers", id: serverId } },
+          tool: { data: toolId === null ? null : { type: "tools", id: toolId } },
+        },
+      })),
+      meta: { ...narrowed, from: from.toISOString(), to: to.toISOString() },
+    });
+  };
+
+  /** The platform's directory below `/api/platform/v1/organization`, searched by name or email. */
+  const answerDirectory = (type: string, rest: string, query: URLSearchParams) => {
+    const entries = fixtures.directory.filter((entry) => entry.type === type);
+    if (rest === "") {
+      const search = query.get("filter[search]")?.toLowerCase();
+      return document({
+        data: entries.filter(
+          (entry) =>
+            search === undefined ||
+            ["displayName", "email", "name"].some((key) =>
+              String(entry.attributes[key] ?? "")
+                .toLowerCase()
+                .includes(search),
+            ),
+        ),
+        links: { next: null },
+      });
+    }
+    const entry = entries.find((candidate) => `/${candidate.id}` === rest);
+    return entry === undefined ? failure(404, "not_found") : document({ data: entry });
+  };
+
   /** The answers below `/v1/servers`. */
   const answerServers = async (request: Request, path: string, query: URLSearchParams) => {
     const method = request.method;
@@ -446,6 +746,34 @@ export function fakeGateway(
           .map(({ serverId: _serverId, ...tool }) => tool)
           .toSorted((left, right) => left.name.localeCompare(right.name)),
       );
+    if (child === "recommended-permissions" && method === "GET")
+      return document(
+        {
+          data: (fixtures.recommendations[id] ?? []).map((recommendation) =>
+            resource("recommended-permissions", recommendation),
+          ),
+        },
+        200,
+        { etag: etagOf(`recommendations:${id}`) },
+      );
+    if (child === "apply-recommended-permissions" && method === "POST") {
+      if (request.headers.get("if-match") !== etagOf(`recommendations:${id}`))
+        return failure(412, "precondition_failed");
+      const applied = (await request.json()) as {
+        data: { attributes: { grants: { recommendation: string; grantees: Permission["subject"][] }[] } };
+      };
+      for (const { recommendation, grantees } of applied.data.attributes.grants) {
+        const recommended = (fixtures.recommendations[id] ?? []).find(
+          (candidate) => candidate.recommendation === recommendation,
+        );
+        for (const grantee of grantees) {
+          if (!inDirectory(grantee.id)) return failure(422, "grantee_unknown", "/data/attributes/grants");
+          for (const tool of recommended?.tools ?? [])
+            addGrant({ access: "tools", subject: grantee, serverId: id, toolId: tool.id });
+        }
+      }
+      return new Response(null, { status: 204 });
+    }
     if (child === "credentials") {
       const current = credentialsOf(server);
       const credentialsKey = `credentials:${id}`;
@@ -487,6 +815,10 @@ export function fakeGateway(
     if (request.headers.get("if-match") !== etagOf(id)) return failure(412, "precondition_failed");
     if (method === "PATCH") {
       const attributes = await attributesOf(request);
+      if (typeof attributes["observed"] === "boolean") {
+        setServer({ ...server, observed: attributes["observed"] });
+        return versioned("servers", servers.get(id)!);
+      }
       const status = attributes["status"] as "approved" | "blocked" | undefined;
       if (status === undefined) return failure(400, "invalid_request", "/data/attributes");
       if (server.status !== status && server.status !== (status === "blocked" ? "approved" : "blocked"))
@@ -575,6 +907,17 @@ export function fakeGateway(
     if (collection === "servers") return answerServers(request, rest, searchParams);
     if (collection === "approvals") return answerApprovals(request, rest, searchParams);
     if (collection === "virtual-servers") return answerVirtualServers(request, rest, searchParams);
+    if (collection === "permissions") return answerPermissions(request, rest, searchParams);
+    if (collection === "kill-switches") return answerKillSwitches(request, rest, searchParams);
+    if (collection === "would-be-denials" && request.method === "GET")
+      return answerWouldBeDenials(searchParams);
+    const check = /^\/([^/]+)\/permission-check$/u.exec(rest);
+    if (collection === "tools" && check !== null && request.method === "GET")
+      return checkTool(check[1]!, searchParams);
+    const [, directoryType, directoryRest = ""] =
+      /^\/api\/platform\/v1\/organization\/(users|teams|service-accounts)(\/.*)?$/u.exec(pathname) ?? [];
+    if (directoryType !== undefined && request.method === "GET")
+      return answerDirectory(directoryType, directoryRest, searchParams);
     if (collection === "templates" && request.method === "GET") {
       if (rest === "") return list("templates", fixtures.templates);
       const template = fixtures.templates.find((candidate) => `/${candidate.id}` === rest);

@@ -20,7 +20,6 @@ import {
   DescriptionList,
   Field,
   Input,
-  Link,
   PageSection,
   Spinner,
   StatusIndicator,
@@ -32,6 +31,8 @@ import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useAllPermissions } from "../access/accessData.ts";
+import { GrantsTable } from "../access/GrantsTable.tsx";
 import { unavailabilityOf } from "./toolAvailability.ts";
 import { useAllServers, useSelectableTools } from "./useServerDirectory.ts";
 import { VirtualServerMissing } from "./VirtualServerMissing.tsx";
@@ -106,7 +107,7 @@ function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: st
     <>
       <ConnectSection virtualServer={virtualServer.data} />
       <ToolsSection virtualServer={virtualServer.data} />
-      <PermissionsSection />
+      <PermissionsSection virtualServer={virtualServer.data} />
       <PropertiesSection virtualServer={virtualServer.data} />
     </>
   );
@@ -210,18 +211,55 @@ function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer
   );
 }
 
-function PermissionsSection() {
+/**
+ * Who has access to the virtual server's tools: the grants on its tools and
+ * on their servers' tools, each leading to its server's access, where they
+ * are granted and revoked.
+ */
+function PermissionsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
   const { i18n } = usePlatform();
-  const path = useConsolePath();
   return (
     <PageSection
       title={i18n.t(`${DETAIL}.permissionsTitle`)}
       description={i18n.t(`${DETAIL}.permissionsDescription`)}
     >
-      <Link asChild>
-        <RouterLink to={path(consoleAreas.access)}>{i18n.t(`${DETAIL}.permissionsLink`)}</RouterLink>
-      </Link>
+      {virtualServer.tools.length === 0 ? null : <ToolGrants virtualServer={virtualServer} />}
     </PageSection>
+  );
+}
+
+/** The grants on the virtual server's tools and on their servers' tools. */
+function ToolGrants({ virtualServer }: { readonly virtualServer: VirtualServer }) {
+  const { i18n } = usePlatform();
+  const serverIds = [...new Set(virtualServer.tools.map((tool) => tool.serverId))];
+  const toolIds = new Set(virtualServer.tools.map((tool) => tool.toolId));
+  const servers = useAllServers();
+  const grants = useAllPermissions({ server: serverIds });
+  const relevant = (grants.data ?? []).filter((grant) =>
+    grant.toolId === null ? grant.access === "tools" : toolIds.has(grant.toolId),
+  );
+  return grants.isError ? (
+    <Alert
+      tone="danger"
+      role="alert"
+      title={i18n.t("pages.access.server.grantsFailedTitle")}
+      actions={
+        <Button variant="secondary" onClick={() => void grants.refetch()}>
+          {i18n.t("pages.virtualServers.retry")}
+        </Button>
+      }
+    >
+      {i18n.t("pages.access.loadFailedDescription")}
+    </Alert>
+  ) : (
+    <GrantsTable
+      grants={relevant}
+      caption={i18n.t(`${DETAIL}.permissionsCaption`)}
+      tools={virtualServer.tools.map((tool) => ({ id: tool.toolId, exposedName: tool.exposedName }))}
+      servers={servers.data ?? []}
+      loading={grants.isPending}
+      empty={i18n.t(`${DETAIL}.noPermissions`)}
+    />
   );
 }
 
