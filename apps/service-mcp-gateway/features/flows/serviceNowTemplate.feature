@@ -18,7 +18,7 @@ Feature: The ServiceNow catalog template
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/data/attributes/vendor" is "ServiceNow"
-    And the response value "/data/attributes/checkedAt" is "2026-12-02"
+    And the response value "/data/attributes/checkedAt" is "2026-12-03"
     And the response value "/data/attributes/transport" is "streamable_http"
     And the response value "/data/attributes/url/pattern" matches "^https://\{instance\}\.service-now\.com/sncapps/mcp-server/mcp/sn_mcp_server_default$"
     And the response value "/data/attributes/url/variables/0/name" is "instance"
@@ -32,6 +32,7 @@ Feature: The ServiceNow catalog template
     And the response value "/data/attributes/recommendedPermissions/0/tools" is '["lookup_incident_records","incident_summarization"]'
     And the response value "/data/attributes/recommendedPermissions/1/audience" is "selected_teams"
     And the response value "/data/attributes/recommendedPermissions/1/tools" is '["lookup_case_records","case_summarization"]'
+    And the response value "/data/attributes/recommendedPermissions/1/description/en" matches "personal data"
     And the response value "/data/attributes/description/de" matches "^Der MCP-Server von ServiceNow"
 
   Scenario: Registered from the template, the server takes its issuer and scope and waits for a person's sign-in
@@ -75,7 +76,6 @@ Feature: The ServiceNow catalog template
     And the response value "/data/0/attributes/tools/1/exposedName" is "servicenow__incident_summarization"
     And the response value "/data/0/attributes/missingTools" is '[]'
     And the response value "/data/1/attributes/audience" is "selected_teams"
-    And the response value "/data/1/attributes/description/en" matches "personal data"
     And the response value "/data/1/attributes/missingTools" is '["case_summarization"]'
 
   Scenario Outline: An instance name that is not one is refused before any request

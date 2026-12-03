@@ -13,7 +13,10 @@ import type { templateSchema } from "../schemas/templateSchema.ts";
  *   server is registered without a template or from an installation's own.
  * - Each person signs in with their ServiceNow account (authorization code
  *   grant), so ServiceNow's roles and ACLs apply to every call; the client
- *   is an inbound integration the installation registers by hand.
+ *   is an inbound integration the installation registers by hand and sets on
+ *   the server's credentials with `client_secret_post` (ADR 0025 §1).
+ * - The issuer is the instance, the `issuer` its metadata names; discovery
+ *   by the protected resource metadata would find the MCP URL instead.
  */
 export const serviceNowTemplate = {
   id: "servicenow",
@@ -24,7 +27,7 @@ export const serviceNowTemplate = {
     en: "ServiceNow's own MCP server on your instance: the Quickstart server of the MCP Server Console. Depending on the applications installed (ITSM, CSM), its tools look up and summarise incidents and cases. Each person signs in with their ServiceNow account, so ServiceNow's roles and ACLs apply. ServiceNow processes the data in a central environment, possibly in another region or at a cloud provider. Needs Zurich or later with a Now Assist entitlement and an OAuth inbound integration (authorization code grant, JWT tokens) in the Machine Identity Console.",
     de: "Der MCP-Server von ServiceNow auf Ihrer Instanz: der Quickstart-Server der MCP Server Console. Je nach installierten Anwendungen (ITSM, CSM) finden und fassen seine Tools Incidents und Cases zusammen. Jede Person meldet sich mit ihrem ServiceNow-Konto an, daher gelten die Rollen und ACLs von ServiceNow. ServiceNow verarbeitet die Daten in einer zentralen Umgebung, möglicherweise in einer anderen Region oder bei einem Cloud-Anbieter. Benötigt Zurich oder neuer mit einer Now-Assist-Berechtigung und eine OAuth-Inbound-Integration (Authorization Code Grant, JWT-Tokens) in der Machine Identity Console.",
   },
-  checkedAt: "2026-12-02",
+  checkedAt: "2026-12-03",
   transport: "streamable_http",
   url: {
     pattern: "https://{instance}.service-now.com/sncapps/mcp-server/mcp/sn_mcp_server_default",
@@ -39,7 +42,6 @@ export const serviceNowTemplate = {
   },
   credentialMode: "oauth_per_person",
   oauth: {
-    // Inbound integrations publish no discovery metadata; the instance is the authorization server.
     authorizationServer: { discovery: "issuer", issuer: "https://{instance}.service-now.com" },
     clientRegistration: "pre_registered",
     scopes: ["mcp_server"],
