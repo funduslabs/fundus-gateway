@@ -9,6 +9,8 @@ import en from "../locales/en.json";
 export type ConsoleTestProviderProps = Omit<CreateTestPlatformOptions, "translations" | "product"> & {
   /** A platform of `createTestPlatform`; otherwise one is created from the options. */
   readonly platform?: Platform;
+  /** Where the router starts, with its search parameters; `/` by default. */
+  readonly initialPath?: string;
   readonly children?: ReactNode;
 };
 
@@ -26,12 +28,12 @@ function RenderPage() {
  * console's English and German texts, and a router, so links render; a
  * followed link changes nothing but the router's memory history.
  */
-export function ConsoleTestProvider({ children, ...options }: ConsoleTestProviderProps) {
+export function ConsoleTestProvider({ children, initialPath = "/", ...options }: ConsoleTestProviderProps) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   const [router] = useState(() =>
     createRouter({
       routeTree: createRootRoute({ component: RenderPage, notFoundComponent: RenderPage }),
-      history: createMemoryHistory({ initialEntries: ["/"] }),
+      history: createMemoryHistory({ initialEntries: [initialPath] }),
     }),
   );
   return (

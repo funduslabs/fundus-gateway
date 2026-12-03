@@ -168,6 +168,51 @@ directory through `@funduslabs/platform-sdk/react` when the session holds
 for the id, which the gateway checks against the organisation, and shows
 kind and id.
 
+## Audit
+
+`src/pages/audit/` is the audit explorer on `/v1/audit-records` (ADR 0030)
+for holders of `mcp_gateway.read_audit`: the calls of a time range (the
+last hour, day, 7 or 30 days, or a custom range), newest first, filtered by
+decision, virtual server, server, tool and caller. A preset range ends when
+it was chosen, so the list and an export hold what its label names; "Show
+newer calls" moves it to now. The filters live in the
+URL's search parameters (`range`, `from`, `to`, `decision`,
+`virtualServer`, `server`, `tool`, `principal`, `record`), so a filtered
+view can be linked, as the would-be denials of the access screens do.
+There is no filter by MCP client: the API keeps the client out, since a
+client with a single user names that user (ADR 0030 §2).
+
+People are named by pseudonym (`psn_…`) everywhere, never by name or
+user id; service accounts keep their name. A call's details open in a
+panel beside the list (`record`): "why was this blocked?" (the rule that
+applied and the next step, in the console's own words per rule, with a link
+for whoever may take it: access, approvals, kill switches or the server),
+what was called through which virtual server, the permission checked, the
+outcome and the duration, with buttons that narrow the list to calls like
+it (its virtual server, server or tool): someone who only reads the audit
+log cannot list servers to pick from. Closing the panel gives the focus
+back to the call's link. "Export JSON" and "Export OCSF" download the
+filtered range as JSON lines (`audit-records-<from>.jsonl`, `.ocsf.jsonl`);
+the gateway records every export as an event.
+
+Re-identification (ADR 0003 §3, ADR 0027) needs `read_audit` and
+`reidentify_audit`. A person asks from a call's details or from a list
+filtered by a pseudonym (citing the calls of it shown, at most 100), with a
+reason of 20 to 2,000 characters. `/mcp-gateway/audit/reidentifications`
+is the inbox: open requests first, with what the session is to do. A
+request's page shows the pseudonym, who asked and why, the cited calls and
+the deadline; a second person approves or rejects it with a comment (the
+requester is told someone else decides); the requester reveals an approved
+request once, after a confirmation. The identity (name, user id and the
+client of each cited call) is shown only in that page, under a marking that
+the view is re-identified and recorded. The texts say that a pseudonym
+stands for one person in all of its calls, so the identity covers them all
+(ADR 0003 §3.1). The identity is never cached: the reveal is called
+directly, not as a TanStack mutation, its answer lives in component state
+keyed by tenant, session and request, and only the request (without the
+identity) goes into the query cache; opened again, the request says it was
+revealed.
+
 ## Adding a page
 
 1. A component in `src/pages/<area>/`, inside `ConsolePage` (heading,

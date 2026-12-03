@@ -191,7 +191,9 @@ requester, closing by a sweeper) is
 The audit API filters the log, explains each decision ("why was this
 blocked?") and exports it as JSON lines or OCSF 1.10.0 API Activity events,
 pseudonyms kept
-([ADR 0030](./docs/decisions/0030-audit-api-and-export.md)).
+([ADR 0030](./docs/decisions/0030-audit-api-and-export.md)); the console's
+audit explorer, its export and the re-identification screens build on it
+(`apps/module-mcp-gateway/README.md`, "Audit").
 The MCP endpoint, names, pinning, upstream address checks, limits and error
 mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md);
 the upstream client and its address guard by

@@ -1077,9 +1077,345 @@
     },
     "audit": {
       "title": "Audit",
-      "description": "Jeder Aufruf über das Gateway, standardmäßig pseudonymisiert.",
-      "emptyTitle": "Noch keine Aufrufe aufgezeichnet",
-      "emptyDescription": "Aufrufe und Ablehnungen werden hier aufgeführt, mit Export und Re-Identifizierung nach dem Vier-Augen-Prinzip."
+      "description": "Jeder Aufruf über das Gateway, pseudonymisiert: wer was aufgerufen hat, die Entscheidung und warum.",
+      "emptyTitle": "Keine Aufrufe in diesem Zeitraum",
+      "emptyDescription": "Aufrufe und Ablehnungen über das Gateway werden hier aufgeführt. Wählen Sie einen längeren Zeitraum, um frühere zu sehen.",
+      "breadcrumb": "Brotkrumennavigation",
+      "pseudonym": "Pseudonym",
+      "reidentifications": "Re-Identifizierungen",
+      "range": {
+        "fromMissing": "Wählen Sie den Beginn des Zeitraums.",
+        "toBeforeFrom": "Das Ende muss nach dem Beginn liegen.",
+        "toInvalid": "Das Ende des Zeitraums ist keine gültige Zeit. Wählen Sie es neu oder leeren Sie es."
+      },
+      "loadFailedTitle": "Das Audit-Log kann nicht geladen werden",
+      "loadFailedDescription": "Versuchen Sie es gleich noch einmal. Wenn das Problem bleibt, bitten Sie Ihre Administration, den Gateway-Dienst zu prüfen.",
+      "retry": "Erneut versuchen",
+      "caption": "Aufrufe über das Gateway",
+      "noResults": "Kein Aufruf passt zu den Filtern.",
+      "pages": "Seiten",
+      "previousPage": "Vorherige Seite",
+      "nextPage": "Nächste Seite",
+      "explain": {
+        "allowed": "Details des Aufrufs um {{time}}",
+        "observed": "Warum der Aufruf um {{time}} nur im Beobachtungsmodus erlaubt war",
+        "denied": "Warum der Aufruf um {{time}} blockiert wurde"
+      },
+      "columnTime": "Wann",
+      "columnCaller": "Aufrufer",
+      "columnItem": "Was",
+      "columnVirtualServer": "Virtueller Server",
+      "columnDecision": "Entscheidung",
+      "columnOutcome": "Ergebnis",
+      "decision": {
+        "allowed": "Erlaubt",
+        "observed": "Beobachtet",
+        "denied": "Blockiert"
+      },
+      "running": "Läuft",
+      "outcome": {
+        "succeeded": "Erfolgreich",
+        "failed": "Fehlgeschlagen",
+        "denied": "Abgelehnt",
+        "timed_out": "Zeitüberschreitung",
+        "cancelled": "Abgebrochen",
+        "abandoned": "Aufgegeben",
+        "unknown": "Unbekannt"
+      },
+      "rule": {
+        "granted": {
+          "title": "Erlaubt: Berechtigung vorhanden",
+          "summary": "Der Aufrufer hat die Berechtigung für dieses Element, daher hat das Gateway den Aufruf weitergegeben.",
+          "nextStep": "Nichts zu tun."
+        },
+        "observe_mode": {
+          "title": "Nur im Beobachtungsmodus erlaubt",
+          "summary": "Dem Aufrufer fehlt die Berechtigung für dieses Element. Der Server ist im Beobachtungsmodus, daher hat das Gateway den Aufruf durchgelassen und als hypothetische Ablehnung protokolliert.",
+          "nextStep": "Erteilen Sie die Berechtigung allen, die sie brauchen, bevor der Beobachtungsmodus endet; danach werden solche Aufrufe abgelehnt. Dafür ist mcp_gateway.manage_servers nötig."
+        },
+        "permission_missing": {
+          "title": "Blockiert: Berechtigung fehlt",
+          "summary": "Der Aufrufer hat keine Berechtigung für dieses Element, daher hat das Gateway den Aufruf abgelehnt.",
+          "nextStep": "Soll der Aufrufer es nutzen, erteilen Sie die Berechtigung unter Zugriff (mcp_gateway.manage_servers). Was er nutzen darf, sieht der Aufrufer im Katalog."
+        },
+        "awaiting_approval": {
+          "title": "Blockiert: wartet auf Freigabe",
+          "summary": "Das Element oder sein Server wartet auf die erste Freigabe oder auf die erneute Freigabe einer geänderten Definition.",
+          "nextStep": "Eine freigebende Person prüft es unter Freigaben (mcp_gateway.approve_servers)."
+        },
+        "stopped": {
+          "title": "Blockiert: von einer Administratorin oder einem Administrator gestoppt",
+          "summary": "Eine Notabschaltung hat das Element, den Server oder den Aufrufer gestoppt, oder der Server ist gesperrt. Welches davon, hält der Eintrag nicht fest.",
+          "nextStep": "Prüfen Sie die aktiven Notabschaltungen (mcp_gateway.use_kill_switch hebt sie auf) und den Status des Servers (mcp_gateway.approve_servers entsperrt ihn)."
+        },
+        "server_unchecked": {
+          "title": "Blockiert: Server nicht erreichbar",
+          "summary": "Das Gateway hat den Server bei seinen letzten Prüfungen nicht erreicht und konnte die Definitionen nicht bestätigen.",
+          "nextStep": "Machen Sie den Server erreichbar; nach der nächsten erfolgreichen Prüfung gehen Aufrufe wieder durch."
+        },
+        "connection_missing": {
+          "title": "Blockiert: Konto nicht verbunden",
+          "summary": "Der Aufrufer hat sein Konto nicht mit dem Zielsystem verbunden.",
+          "nextStep": "Der Aufrufer verbindet sein Konto unter Meine Verbindungen."
+        },
+        "invalid_request": {
+          "title": "Blockiert: ungültige Anfrage",
+          "summary": "Der Client hat eine Anfrage gesendet, die das Gateway nicht annehmen konnte.",
+          "nextStep": "Korrigieren Sie die Anfrage im Client oder entfernen Sie das Element aus dem virtuellen Server."
+        },
+        "input_refused": {
+          "title": "Blockiert: Eingabe abgelehnt",
+          "summary": "Der Server hat eine Eingabe angefordert, die das Gateway nicht weitergibt.",
+          "nextStep": "Bitten Sie die Verantwortlichen des Servers, das Tool so zu ändern, dass es keine solche Eingabe braucht."
+        }
+      },
+      "filters": {
+        "range": "Zeitraum",
+        "ranges": {
+          "1h": "Letzte Stunde",
+          "24h": "Letzte 24 Stunden",
+          "7d": "Letzte 7 Tage",
+          "30d": "Letzte 30 Tage",
+          "custom": "Eigener"
+        },
+        "from": "Von",
+        "to": "Bis",
+        "toDescription": "Leer lassen für jetzt.",
+        "decision": "Entscheidung",
+        "decisions": {
+          "all": "Alle",
+          "denied": "Blockiert",
+          "observed": "Beobachtet",
+          "allowed": "Erlaubt"
+        },
+        "virtualServer": "Virtueller Server",
+        "server": "Server",
+        "tool": "Tool",
+        "toolDescription": "Wählen Sie zuerst einen Server.",
+        "any": "Beliebig",
+        "search": "Suchen",
+        "noMatches": "Nichts passt.",
+        "caller": "Aufrufer",
+        "callerDescription": "Ein Pseudonym (psn_…) oder die ID eines Dienstkontos (sac_…). Namen werden hier nie angezeigt.",
+        "callerInvalid": "Geben Sie ein Pseudonym mit psn_ oder die ID eines Dienstkontos mit sac_ ein.",
+        "clear": "Filter zurücksetzen"
+      },
+      "export": {
+        "json": "Als JSON exportieren",
+        "ocsf": "Als OCSF exportieren",
+        "done_one": "{{count}} Aufruf als {{format}} exportiert. Der Export wurde aufgezeichnet.",
+        "done_other": "{{count}} Aufrufe als {{format}} exportiert. Der Export wurde aufgezeichnet.",
+        "format": {
+          "json": "JSON",
+          "ocsf": "OCSF"
+        },
+        "failed": "Der Export ist fehlgeschlagen. Versuchen Sie es gleich noch einmal."
+      },
+      "detail": {
+        "close": "Details schließen",
+        "title": "Aufruf",
+        "loading": "Der Aufruf wird geladen",
+        "loadFailedTitle": "Der Aufruf kann nicht geladen werden",
+        "notFound": "Dieser Aufruf ist nicht im Audit-Log, oder die Aufbewahrungsfrist hat ihn entfernt.",
+        "title_allowed": "Details des Aufrufs",
+        "title_observed": "Warum war das nur im Beobachtungsmodus erlaubt?",
+        "title_denied": "Warum wurde das blockiert?",
+        "description": "{{item}}, {{time}}",
+        "nextStep": "Nächster Schritt",
+        "openAccess": "Zugriff des Servers öffnen",
+        "openApprovals": "Freigaben öffnen",
+        "openKillSwitches": "Notabschaltungen öffnen",
+        "openServer": "Server öffnen",
+        "callTitle": "Der Aufruf",
+        "startedAt": "Wann",
+        "caller": "Aufrufer",
+        "item_tool": "Tool",
+        "item_prompt": "Prompt",
+        "item_resource": "Ressource",
+        "method": "Methode",
+        "virtualServer": "Virtueller Server",
+        "server": "Server",
+        "decision": "Entscheidung",
+        "permission": "Geprüfte Berechtigung",
+        "outcome": "Ergebnis",
+        "credential": "Zugangsdaten",
+        "credentialKind": {
+          "personal": "Eigenes Konto des Aufrufers",
+          "shared": "Gemeinsame Zugangsdaten",
+          "none": "Keine"
+        },
+        "duration": "Dauer",
+        "milliseconds_one": "{{count}} ms",
+        "milliseconds_other": "{{count}} ms",
+        "errorCode": "Fehlercode",
+        "id": "Eintrag",
+        "callerTitle": "Der Aufrufer",
+        "callerDescription": "Das Log nennt Personen nur per Pseudonym. Wer dahinter steht, wird nur mit Zustimmung einer zweiten Person offengelegt, und jeder Schritt wird aufgezeichnet.",
+        "filterCaller": "Nur Aufrufe dieses Aufrufers zeigen",
+        "requestReidentification": "Re-Identifizierung beantragen",
+        "similarTitle": "Ähnliche Aufrufe",
+        "similar": {
+          "virtualServer": "Nur dieser virtuelle Server",
+          "server": "Nur dieser Server",
+          "tool": "Nur dieses Tool"
+        }
+      },
+      "request": {
+        "title": "Re-Identifizierung beantragen",
+        "description": "Fragen Sie, wer hinter dem Pseudonym steht. Eine zweite Person entscheidet.",
+        "open": "Re-Identifizierung beantragen",
+        "pseudonymTitle": "Wer steht hinter diesem Pseudonym?",
+        "pseudonymDescription_one": "Sie können die Person dahinter erfragen und den angezeigten Aufruf angeben. Eine zweite Person muss zustimmen.",
+        "pseudonymDescription_other": "Sie können die Person dahinter erfragen und die {{count}} angezeigten Aufrufe angeben. Eine zweite Person muss zustimmen.",
+        "scope_one": "Der Antrag nennt {{count}} Aufruf des Pseudonyms",
+        "scope_other": "Der Antrag nennt {{count}} Aufrufe des Pseudonyms",
+        "fourEyesTitle": "Vier-Augen-Prinzip",
+        "fourEyesDescription": "Eine zweite Person mit der Berechtigung zur Re-Identifizierung genehmigt oder lehnt Ihren Antrag ab. Bei Genehmigung sehen nur Sie die Identität, einmal. Ein Pseudonym steht in jedem Aufruf für dieselbe Person, daher benennt die Identität die Person hinter allen Aufrufen dieses Pseudonyms, nicht nur hinter den genannten. Antrag, Entscheidung und Offenlegung werden aufgezeichnet.",
+        "reason": "Warum müssen Sie es wissen?",
+        "reasonDescription": "{{min}} bis {{max}} Zeichen. Die genehmigende Person beurteilt den Grund; nennen Sie den Vorfall oder Fall.",
+        "reasonTooShort_one": "Schreiben Sie mindestens {{count}} Zeichen.",
+        "reasonTooShort_other": "Schreiben Sie mindestens {{count}} Zeichen.",
+        "submit": "Antrag senden",
+        "cancel": "Abbrechen",
+        "sent": "Antrag gesendet. Eine zweite Person entscheidet.",
+        "failedTitle": "Der Antrag wurde nicht gesendet",
+        "error": {
+          "reidentification_open": "Für dieses Pseudonym wartet bereits ein Antrag auf eine Entscheidung. Sie finden ihn unter Re-Identifizierungen.",
+          "subject_erased": "Die Person hinter diesem Pseudonym wurde gelöscht; niemand kann re-identifiziert werden.",
+          "person_required": "Nur eine Person, die selbst handelt, kann eine Re-Identifizierung beantragen, keine Anwendung und kein Dienstkonto.",
+          "forbidden": "Sie brauchen die Berechtigungen, das Audit-Log zu lesen und zu re-identifizieren. Fragen Sie Ihre Administration.",
+          "invalid": "Der Antrag wurde abgelehnt: Prüfen Sie den Grund und dass die genannten Aufrufe zu einem Pseudonym gehören.",
+          "notFound": "Ein genannter Aufruf ist nicht mehr im Audit-Log.",
+          "unknown": "Etwas ist schiefgegangen. Versuchen Sie es gleich noch einmal."
+        }
+      },
+      "until": "Aufrufe bis {{time}}.",
+      "refresh": "Neuere Aufrufe zeigen"
+    },
+    "reidentifications": {
+      "title": "Re-Identifizierungen",
+      "description": "Anträge, zu erfahren, wer hinter einem Pseudonym steht. Über jeden entscheidet eine zweite Person.",
+      "filterStatus": "Anträge zeigen",
+      "filter": {
+        "open": "Offen",
+        "done": "Erledigt",
+        "all": "Alle"
+      },
+      "loadFailedTitle": "Die Re-Identifizierungen können nicht geladen werden",
+      "emptyTitle": "Kein offener Antrag",
+      "emptyDescription": "Hier erscheinen Anträge zur Entscheidung durch eine zweite Person und, nach Genehmigung, zur Offenlegung durch die antragstellende Person. Stellen Sie einen Antrag von einem Aufruf im Audit-Log aus.",
+      "caption": "Anträge auf Re-Identifizierung",
+      "noResults": "Kein Antrag passt zum Filter.",
+      "columnPseudonym": "Pseudonym",
+      "columnRequester": "Beantragt von",
+      "columnReason": "Grund",
+      "columnCreated": "Wann",
+      "columnStatus": "Status",
+      "status": {
+        "requested": "Wartet auf Entscheidung",
+        "approved": "Genehmigt",
+        "rejected": "Abgelehnt",
+        "revealed": "Offengelegt",
+        "closed": "Geschlossen"
+      },
+      "action": {
+        "decide": "Sie können entscheiden",
+        "reveal": "Sie können offenlegen"
+      },
+      "open": "Antrag für {{pseudonym}} öffnen",
+      "detail": {
+        "description": "Vier Augen: Eine Person beantragt, eine zweite entscheidet, und nur die antragstellende Person sieht die Identität, einmal.",
+        "title": "Re-Identifizierung",
+        "titleOf": "Re-Identifizierung von",
+        "back": "Zurück zu den Re-Identifizierungen",
+        "notFoundTitle": "Diesen Antrag gibt es nicht",
+        "notFoundDescription": "Der Link ist falsch, oder Sie dürfen ihn nicht lesen: Dafür sind die Berechtigungen nötig, das Audit-Log zu lesen und zu re-identifizieren.",
+        "loadFailedTitle": "Der Antrag kann nicht geladen werden",
+        "loading": "Der Antrag wird geladen",
+        "requestTitle": "Antrag",
+        "status": "Status",
+        "pseudonym": "Pseudonym",
+        "requester": "Beantragt von",
+        "reason": "Grund",
+        "createdAt": "Beantragt",
+        "expiresAt_decide": "Läuft ab ohne Entscheidung",
+        "expiresAt_reveal": "Offenlegen bis",
+        "records_one": "Genannter Aufruf",
+        "records_other": "Genannte Aufrufe ({{count}})",
+        "decisionTitle": "Entscheidung",
+        "outcome": "Entscheidung",
+        "decided": {
+          "approved": "Genehmigt",
+          "rejected": "Abgelehnt"
+        },
+        "approver": "Entschieden von",
+        "comment": "Kommentar",
+        "decidedAt": "Entschieden",
+        "waitingTitle": "Wartet auf eine zweite Person",
+        "waitingDescription": "Eine andere Person mit der Berechtigung zur Re-Identifizierung entscheidet über Ihren Antrag. Ohne Entscheidung läuft er am {{time}} ab.",
+        "approvedTitle": "Genehmigt",
+        "approvedDescription": "Nur die antragstellende Person kann die Identität offenlegen, bis {{time}}.",
+        "rejectedTitle": "Abgelehnt",
+        "rejectedDescription": "Die zweite Person hat den Antrag abgelehnt; die Identität bleibt verborgen. Ihr Kommentar steht unten.",
+        "revealedTitle": "Offengelegt",
+        "revealedDescription": "Die antragstellende Person hat die Identität am {{time}} gesehen. Sie wird nie wieder angezeigt.",
+        "closedTitle": "Ohne Offenlegung geschlossen",
+        "closeReason": {
+          "expired": "Niemand hat innerhalb von 7 Tagen entschieden.",
+          "not_revealed": "Die antragstellende Person hat die Identität nicht rechtzeitig offengelegt.",
+          "subject_erased": "Die Person hinter dem Pseudonym wurde gelöscht.",
+          "restored": "Die Datenbank des Gateways wurde aus einer Sicherung wiederhergestellt; frühere Anträge können nicht entschieden oder offengelegt werden."
+        },
+        "decideTitle": "Ihre Entscheidung ist gefragt",
+        "decideDescription": "Lesen Sie den Grund und die genannten Aufrufe. Eine Genehmigung legt offen, wer hinter dem Pseudonym steht, und identifiziert die Person damit in allen seinen Aufrufen. Genehmigen Sie nur, wenn das nötig und angemessen ist. Beide Entscheidungen brauchen einen Kommentar und werden aufgezeichnet.",
+        "approve": "Genehmigen",
+        "reject": "Ablehnen",
+        "cancel": "Abbrechen",
+        "approveTitle": "Re-Identifizierung genehmigen",
+        "rejectTitle": "Re-Identifizierung ablehnen",
+        "approveDescription": "Die antragstellende Person darf dann einmal sehen, wer hinter dem Pseudonym steht. Das benennt die Person hinter jedem Aufruf dieses Pseudonyms, nicht nur hinter den genannten. Sie selbst sehen die Identität nicht.",
+        "rejectDescription": "Die Identität bleibt verborgen. Die antragstellende Person sieht Ihren Kommentar.",
+        "approveConfirm": "Genehmigen",
+        "rejectConfirm": "Ablehnen",
+        "commentDescription": "Bis zu 1.000 Zeichen; wird mit Ihrer Entscheidung aufgezeichnet.",
+        "commentRequired": "Schreiben Sie einen Kommentar.",
+        "decidedToast": {
+          "approved": "Genehmigt. Die antragstellende Person kann die Identität offenlegen.",
+          "rejected": "Abgelehnt. Die Identität bleibt verborgen."
+        },
+        "failedTitle": "Die Entscheidung wurde nicht gespeichert",
+        "revealTitle": "Genehmigt: Sie können die Identität offenlegen",
+        "revealDescription": "Sie können einmal sehen, wer hinter dem Pseudonym steht, bis {{time}}. Das benennt die Person hinter jedem Aufruf dieses Pseudonyms. Die Offenlegung wird aufgezeichnet.",
+        "reveal": "Identität offenlegen",
+        "revealConfirmTitle": "Identität jetzt offenlegen?",
+        "revealConfirmDescription": "Die Offenlegung wird aufgezeichnet. Die Identität wird einmal auf dieser Seite angezeigt: Wenn Sie sie verlassen, kann sie nicht mehr angezeigt werden.",
+        "revealConfirm": "Offenlegen",
+        "revealFailedTitle": "Die Identität wurde nicht offengelegt",
+        "error": {
+          "approver_is_requester": "Sie haben diese Re-Identifizierung beantragt, daher muss jemand anderes entscheiden.",
+          "approval_expired": "Der Antrag ist abgelaufen, bevor entschieden wurde.",
+          "already_revealed": "Die Identität wurde bereits offengelegt und wird nicht erneut angezeigt.",
+          "not_requester": "Nur die antragstellende Person kann die Identität offenlegen.",
+          "reidentification_not_approved": "Der Antrag ist nicht genehmigt, daher wird nichts offengelegt.",
+          "reidentification_restored": "Die Datenbank des Gateways wurde aus einer Sicherung wiederhergestellt; dieser Antrag kann nicht entschieden oder offengelegt werden. Stellen Sie ihn neu.",
+          "reveal_window_closed": "Die Frist zum Offenlegen ist abgelaufen. Stellen Sie einen neuen Antrag, wenn Sie die Identität noch brauchen.",
+          "subject_erased": "Die Person hinter dem Pseudonym wurde gelöscht; niemand kann re-identifiziert werden.",
+          "comment": "Schreiben Sie einen Kommentar mit bis zu 1.000 Zeichen.",
+          "forbidden": "Sie brauchen die Berechtigungen, das Audit-Log zu lesen und zu re-identifizieren. Fragen Sie Ihre Administration.",
+          "closed": "Der Antrag wurde inzwischen entschieden oder geschlossen.",
+          "unknown": "Etwas ist schiefgegangen. Versuchen Sie es gleich noch einmal."
+        },
+        "identityTitle": "Identität (re-identifiziert)",
+        "identityDescription_one": "Die Person hinter dem Pseudonym und damit hinter jedem seiner Aufrufe. Der Client wird nur für den genannten Aufruf angezeigt.",
+        "identityDescription_other": "Die Person hinter dem Pseudonym und damit hinter jedem seiner Aufrufe. Die Clients werden nur für die {{count}} genannten Aufrufe angezeigt.",
+        "reidentifiedTitle": "Re-identifizierte Ansicht: Diese Offenlegung wurde aufgezeichnet",
+        "reidentifiedDescription": "Sie sehen die Person hinter {{pseudonym}}, weil eine zweite Person Ihren Antrag genehmigt hat. Die Offenlegung wurde aufgezeichnet, und die Identität wird nur jetzt angezeigt: Nach dem Verlassen dieser Seite kann sie nicht mehr angezeigt werden. Nutzen Sie sie nur für den angegebenen Grund.",
+        "identityName": "Name",
+        "identityNameUnknown": "Die Plattform zeigt Ihnen den Namen dieser Person nicht",
+        "identityUserId": "Benutzer-ID",
+        "identityClient": "Client von",
+        "identityClientUnknown": "Nicht aufgezeichnet"
+      }
     }
   }
 }

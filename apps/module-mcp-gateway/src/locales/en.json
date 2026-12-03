@@ -1077,9 +1077,345 @@
     },
     "audit": {
       "title": "Audit",
-      "description": "Every call through the gateway, pseudonymised by default.",
-      "emptyTitle": "No calls recorded yet",
-      "emptyDescription": "Calls and denials will be listed here, with export and four-eyes re-identification."
+      "description": "Every call through the gateway, pseudonymised: who called what, the decision and why.",
+      "emptyTitle": "No calls in this range",
+      "emptyDescription": "Calls and denials through the gateway are listed here. Choose a longer time range to see earlier ones.",
+      "breadcrumb": "Breadcrumb",
+      "pseudonym": "Pseudonym",
+      "reidentifications": "Re-identifications",
+      "range": {
+        "fromMissing": "Choose the start of the time range.",
+        "toBeforeFrom": "The end must be after the start.",
+        "toInvalid": "The end of the range is not a valid time. Choose it again or clear it."
+      },
+      "loadFailedTitle": "The audit log cannot be loaded",
+      "loadFailedDescription": "Try again in a moment. If this persists, ask your administrator to check the gateway service.",
+      "retry": "Try again",
+      "caption": "Calls through the gateway",
+      "noResults": "No call matches the filters.",
+      "pages": "Pages",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "explain": {
+        "allowed": "Details of the call at {{time}}",
+        "observed": "Why the call at {{time}} was allowed only by observe mode",
+        "denied": "Why the call at {{time}} was blocked"
+      },
+      "columnTime": "When",
+      "columnCaller": "Caller",
+      "columnItem": "What",
+      "columnVirtualServer": "Virtual server",
+      "columnDecision": "Decision",
+      "columnOutcome": "Outcome",
+      "decision": {
+        "allowed": "Allowed",
+        "observed": "Observed",
+        "denied": "Blocked"
+      },
+      "running": "Running",
+      "outcome": {
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "denied": "Denied",
+        "timed_out": "Timed out",
+        "cancelled": "Cancelled",
+        "abandoned": "Abandoned",
+        "unknown": "Unknown"
+      },
+      "rule": {
+        "granted": {
+          "title": "Allowed: the caller holds the permission",
+          "summary": "The caller holds the permission for this item, so the gateway passed the call on.",
+          "nextStep": "Nothing to do."
+        },
+        "observe_mode": {
+          "title": "Allowed only by observe mode",
+          "summary": "The caller lacks the permission for this item. The server is in observe mode, so the gateway let the call through and recorded it as a would-be denial.",
+          "nextStep": "Grant the permission to whoever needs it before observe mode ends; afterwards such calls are denied. Granting needs mcp_gateway.manage_servers."
+        },
+        "permission_missing": {
+          "title": "Blocked: permission missing",
+          "summary": "The caller does not hold the permission for this item, so the gateway refused the call.",
+          "nextStep": "If the caller should use it, grant the permission in Access (mcp_gateway.manage_servers). The caller sees what they may use in the catalog."
+        },
+        "awaiting_approval": {
+          "title": "Blocked: waiting for approval",
+          "summary": "The item or its server waits for its first approval or for re-approval of a changed definition.",
+          "nextStep": "An approver reviews it in Approvals (mcp_gateway.approve_servers)."
+        },
+        "stopped": {
+          "title": "Blocked: stopped by an administrator",
+          "summary": "A kill switch stopped the item, the server or the caller, or the server is blocked. The record does not say which.",
+          "nextStep": "Check the active kill switches (mcp_gateway.use_kill_switch releases one) and the server's status (mcp_gateway.approve_servers unblocks it)."
+        },
+        "server_unchecked": {
+          "title": "Blocked: server not reachable",
+          "summary": "The gateway has not reached the server in its recent checks, so it could not confirm the definitions.",
+          "nextStep": "Make the server reachable; calls pass again after its next successful check."
+        },
+        "connection_missing": {
+          "title": "Blocked: account not connected",
+          "summary": "The caller has not connected their account to the target system.",
+          "nextStep": "The caller connects their account under My connections."
+        },
+        "invalid_request": {
+          "title": "Blocked: invalid request",
+          "summary": "The client sent a request the gateway could not accept.",
+          "nextStep": "Correct the request in the client, or remove the item from the virtual server."
+        },
+        "input_refused": {
+          "title": "Blocked: input refused",
+          "summary": "The server asked for input the gateway does not pass on.",
+          "nextStep": "Ask the server's owner to change the tool so it needs no such input."
+        }
+      },
+      "filters": {
+        "range": "Time range",
+        "ranges": {
+          "1h": "Last hour",
+          "24h": "Last 24 hours",
+          "7d": "Last 7 days",
+          "30d": "Last 30 days",
+          "custom": "Custom"
+        },
+        "from": "From",
+        "to": "Until",
+        "toDescription": "Leave empty for now.",
+        "decision": "Decision",
+        "decisions": {
+          "all": "All",
+          "denied": "Blocked",
+          "observed": "Observed",
+          "allowed": "Allowed"
+        },
+        "virtualServer": "Virtual server",
+        "server": "Server",
+        "tool": "Tool",
+        "toolDescription": "Choose a server first.",
+        "any": "Any",
+        "search": "Search",
+        "noMatches": "Nothing matches.",
+        "caller": "Caller",
+        "callerDescription": "A pseudonym (psn_…) or a service account id (sac_…). Names are never shown here.",
+        "callerInvalid": "Enter a pseudonym starting with psn_ or a service account id starting with sac_.",
+        "clear": "Clear filters"
+      },
+      "export": {
+        "json": "Export JSON",
+        "ocsf": "Export OCSF",
+        "done_one": "Exported {{count}} call as {{format}}. The export was recorded.",
+        "done_other": "Exported {{count}} calls as {{format}}. The export was recorded.",
+        "format": {
+          "json": "JSON",
+          "ocsf": "OCSF"
+        },
+        "failed": "The export failed. Try again in a moment."
+      },
+      "detail": {
+        "close": "Close the details",
+        "title": "Call",
+        "loading": "Loading the call",
+        "loadFailedTitle": "The call cannot be loaded",
+        "notFound": "This call is not in the audit log, or the retention period removed it.",
+        "title_allowed": "Call details",
+        "title_observed": "Why was this allowed only in observe mode?",
+        "title_denied": "Why was this blocked?",
+        "description": "{{item}}, {{time}}",
+        "nextStep": "Next step",
+        "openAccess": "Open the server's access",
+        "openApprovals": "Open the approvals",
+        "openKillSwitches": "Open the kill switches",
+        "openServer": "Open the server",
+        "callTitle": "The call",
+        "startedAt": "When",
+        "caller": "Caller",
+        "item_tool": "Tool",
+        "item_prompt": "Prompt",
+        "item_resource": "Resource",
+        "method": "Method",
+        "virtualServer": "Virtual server",
+        "server": "Server",
+        "decision": "Decision",
+        "permission": "Permission checked",
+        "outcome": "Outcome",
+        "credential": "Credential",
+        "credentialKind": {
+          "personal": "The caller's own account",
+          "shared": "Shared credential",
+          "none": "None"
+        },
+        "duration": "Duration",
+        "milliseconds_one": "{{count}} ms",
+        "milliseconds_other": "{{count}} ms",
+        "errorCode": "Error code",
+        "id": "Record",
+        "callerTitle": "The caller",
+        "callerDescription": "The log names people by pseudonym only. Who is behind a pseudonym is revealed only with the approval of a second person, and every step is recorded.",
+        "filterCaller": "Show only this caller's calls",
+        "requestReidentification": "Request re-identification",
+        "similarTitle": "Calls like this one",
+        "similar": {
+          "virtualServer": "Only this virtual server",
+          "server": "Only this server",
+          "tool": "Only this tool"
+        }
+      },
+      "request": {
+        "title": "Request re-identification",
+        "description": "Ask who is behind the pseudonym. A second person decides.",
+        "open": "Request re-identification",
+        "pseudonymTitle": "Who is behind this pseudonym?",
+        "pseudonymDescription_one": "You can ask for the person behind it, citing the call shown. A second person must approve.",
+        "pseudonymDescription_other": "You can ask for the person behind it, citing the {{count}} calls shown. A second person must approve.",
+        "scope_one": "The request cites {{count}} call of the pseudonym",
+        "scope_other": "The request cites {{count}} calls of the pseudonym",
+        "fourEyesTitle": "Four eyes",
+        "fourEyesDescription": "A second person with the re-identification permission approves or rejects your request. If approved, only you see the identity, once. A pseudonym stands for one person in every call, so the identity names the person behind all calls of this pseudonym, not only the cited ones. The request, the decision and the reveal are recorded.",
+        "reason": "Why do you need to know?",
+        "reasonDescription": "{{min}} to {{max}} characters. The approver judges it; name the incident or case.",
+        "reasonTooShort_one": "Write at least {{count}} character.",
+        "reasonTooShort_other": "Write at least {{count}} characters.",
+        "submit": "Send the request",
+        "cancel": "Cancel",
+        "sent": "Request sent. A second person decides.",
+        "failedTitle": "The request was not sent",
+        "error": {
+          "reidentification_open": "A request for this pseudonym already waits for a decision. Find it under Re-identifications.",
+          "subject_erased": "The person behind this pseudonym was deleted; nobody can be re-identified.",
+          "person_required": "Only a person acting as themselves can request a re-identification, not an application or a service account.",
+          "forbidden": "You need the permissions to read the audit log and to re-identify. Ask an administrator.",
+          "invalid": "The request was refused: check the reason, and that the cited calls belong to one pseudonym.",
+          "notFound": "A cited call is no longer in the audit log.",
+          "unknown": "Something went wrong. Try again in a moment."
+        }
+      },
+      "until": "Calls until {{time}}.",
+      "refresh": "Show newer calls"
+    },
+    "reidentifications": {
+      "title": "Re-identifications",
+      "description": "Requests to learn who is behind a pseudonym. A second person decides each one.",
+      "filterStatus": "Show requests",
+      "filter": {
+        "open": "Open",
+        "done": "Done",
+        "all": "All"
+      },
+      "loadFailedTitle": "The re-identifications cannot be loaded",
+      "emptyTitle": "No open request",
+      "emptyDescription": "Requests appear here for a second person to decide, and for the requester to reveal once approved. Request one from a call in the audit log.",
+      "caption": "Re-identification requests",
+      "noResults": "No request matches the filter.",
+      "columnPseudonym": "Pseudonym",
+      "columnRequester": "Asked by",
+      "columnReason": "Why",
+      "columnCreated": "When",
+      "columnStatus": "Status",
+      "status": {
+        "requested": "Waiting for a decision",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "revealed": "Revealed",
+        "closed": "Closed"
+      },
+      "action": {
+        "decide": "You can decide",
+        "reveal": "You can reveal"
+      },
+      "open": "Open the request for {{pseudonym}}",
+      "detail": {
+        "description": "Four eyes: one person asks, a second decides, and only the requester sees the identity, once.",
+        "title": "Re-identification",
+        "titleOf": "Re-identification of",
+        "back": "Back to the re-identifications",
+        "notFoundTitle": "This request does not exist",
+        "notFoundDescription": "The link is wrong, or you may not read it: it needs the permissions to read the audit log and to re-identify.",
+        "loadFailedTitle": "The request cannot be loaded",
+        "loading": "Loading the request",
+        "requestTitle": "Request",
+        "status": "Status",
+        "pseudonym": "Pseudonym",
+        "requester": "Asked by",
+        "reason": "Why",
+        "createdAt": "Asked",
+        "expiresAt_decide": "Expires unless decided",
+        "expiresAt_reveal": "Reveal before",
+        "records_one": "Cited call",
+        "records_other": "Cited calls ({{count}})",
+        "decisionTitle": "Decision",
+        "outcome": "Decision",
+        "decided": {
+          "approved": "Approved",
+          "rejected": "Rejected"
+        },
+        "approver": "Decided by",
+        "comment": "Comment",
+        "decidedAt": "Decided",
+        "waitingTitle": "Waiting for a second person",
+        "waitingDescription": "Someone else with the re-identification permission decides your request. It expires on {{time}} unless decided.",
+        "approvedTitle": "Approved",
+        "approvedDescription": "Only the requester can reveal the identity, until {{time}}.",
+        "rejectedTitle": "Rejected",
+        "rejectedDescription": "The second person rejected the request; the identity stays hidden. Their comment is below.",
+        "revealedTitle": "Revealed",
+        "revealedDescription": "The requester saw the identity on {{time}}. It is never shown again.",
+        "closedTitle": "Closed without a reveal",
+        "closeReason": {
+          "expired": "Nobody decided within 7 days.",
+          "not_revealed": "The requester did not reveal the identity within the window.",
+          "subject_erased": "The person behind the pseudonym was deleted.",
+          "restored": "The gateway's database was restored from a backup; earlier requests cannot be decided or revealed."
+        },
+        "decideTitle": "Your decision is needed",
+        "decideDescription": "Read the reason and the cited calls. Approving discloses who is behind the pseudonym, which identifies the person in all of its calls. Approve only if that is necessary and proportionate. Both decisions need a comment and are recorded.",
+        "approve": "Approve",
+        "reject": "Reject",
+        "cancel": "Cancel",
+        "approveTitle": "Approve the re-identification",
+        "rejectTitle": "Reject the re-identification",
+        "approveDescription": "The requester may then see, once, who is behind the pseudonym. That names the person behind every call of this pseudonym, not only the cited ones. You do not see the identity.",
+        "rejectDescription": "The identity stays hidden. The requester sees your comment.",
+        "approveConfirm": "Approve",
+        "rejectConfirm": "Reject",
+        "commentDescription": "Up to 1,000 characters; recorded with your decision.",
+        "commentRequired": "Write a comment.",
+        "decidedToast": {
+          "approved": "Approved. The requester can reveal the identity.",
+          "rejected": "Rejected. The identity stays hidden."
+        },
+        "failedTitle": "The decision was not saved",
+        "revealTitle": "Approved: you can reveal the identity",
+        "revealDescription": "You can see once who is behind the pseudonym, until {{time}}. It names the person behind every call of this pseudonym. The reveal is recorded.",
+        "reveal": "Reveal the identity",
+        "revealConfirmTitle": "Reveal the identity now?",
+        "revealConfirmDescription": "The reveal is recorded. The identity is shown once, on this page: when you leave it, it cannot be shown again.",
+        "revealConfirm": "Reveal",
+        "revealFailedTitle": "The identity was not revealed",
+        "error": {
+          "approver_is_requester": "You asked for this re-identification, so someone else must decide it.",
+          "approval_expired": "The request expired before it was decided.",
+          "already_revealed": "The identity was revealed before and is not shown again.",
+          "not_requester": "Only the person who asked can reveal the identity.",
+          "reidentification_not_approved": "The request is not approved, so nothing is revealed.",
+          "reidentification_restored": "The gateway's database was restored from a backup; this request cannot be decided or revealed. Ask again.",
+          "reveal_window_closed": "The time to reveal the identity has passed. Ask again if you still need it.",
+          "subject_erased": "The person behind the pseudonym was deleted; nobody can be re-identified.",
+          "comment": "Write a comment of up to 1,000 characters.",
+          "forbidden": "You need the permissions to read the audit log and to re-identify. Ask an administrator.",
+          "closed": "The request was decided or closed meanwhile.",
+          "unknown": "Something went wrong. Try again in a moment."
+        },
+        "identityTitle": "Identity (re-identified)",
+        "identityDescription_one": "The person behind the pseudonym, and so behind every call of it. The client is shown for the cited call only.",
+        "identityDescription_other": "The person behind the pseudonym, and so behind every call of it. The clients are shown for the {{count}} cited calls only.",
+        "reidentifiedTitle": "Re-identified view: this disclosure was recorded",
+        "reidentifiedDescription": "You see the person behind {{pseudonym}} because a second person approved your request. The reveal was recorded and the identity is shown only now: it cannot be shown again after you leave this page. Use it only for the reason you gave.",
+        "identityName": "Name",
+        "identityNameUnknown": "The platform does not show this person's name to you",
+        "identityUserId": "User id",
+        "identityClient": "Client of",
+        "identityClientUnknown": "Not recorded"
+      }
     }
   }
 }

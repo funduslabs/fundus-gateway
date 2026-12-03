@@ -89,6 +89,14 @@ export default defineRoutes(
         consoleAreas.audit.path,
         lazyRouteComponent(() => import("./pages/audit/AuditPage.tsx")),
       ),
+      page(
+        `${consoleAreas.audit.path}/reidentifications`,
+        lazyRouteComponent(() => import("./pages/audit/ReidentificationsPage.tsx")),
+      ),
+      page(
+        `${consoleAreas.audit.path}/reidentifications/$reidentificationId`,
+        lazyRouteComponent(() => import("./pages/audit/ReidentificationPage.tsx")),
+      ),
     ];
   },
   { translations: { en, de: () => import("./locales/de.json") } },

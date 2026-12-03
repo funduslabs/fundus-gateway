@@ -24,6 +24,8 @@ export interface ConsolePageProps {
    * the area's, e.g. a server's page also to approvers, who block it.
    */
   readonly anyPermission?: readonly string[];
+  /** Permissions the page needs on top of the area's (or `anyPermission`), every one of them. */
+  readonly allPermissions?: readonly string[];
 }
 
 /**
@@ -42,10 +44,13 @@ export function ConsolePage({
   breadcrumb,
   children,
   anyPermission,
+  allPermissions = [],
 }: ConsolePageProps) {
   const { i18n, permissions } = usePlatform();
   const required = anyPermission ?? (area.permission === undefined ? [] : [area.permission]);
-  const allowed = required.length === 0 || required.some((permission) => permissions.has(permission));
+  const allowed =
+    (required.length === 0 || required.some((permission) => permissions.has(permission))) &&
+    allPermissions.every((permission) => permissions.has(permission));
   const ownTitle = i18n.t(`pages.${textKey}.title`);
   const ownDescription = i18n.t(`pages.${textKey}.description`);
   if (!allowed) {
