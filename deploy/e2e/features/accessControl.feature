@@ -17,7 +17,8 @@ Feature: Security grants a team a tool, then stops a person with the kill switch
   # `E2E_PROFILE=pending e2e/run.sh`.
   @pending
   Scenario: A team's grant lets a member call the tool until the member is stopped
-    Given the owner created a team with themself as its member
+    Given the person reads the client setup of the virtual server "support" in the console
+    And the owner created a team with themself as its member
     And "Claude" signed the person in
     When the owner grants the team the tools of the server "jira" in the console
     Then the console's check says the person may call the tool "jira__search"

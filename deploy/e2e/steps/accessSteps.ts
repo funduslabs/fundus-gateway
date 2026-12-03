@@ -1,6 +1,6 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { Given, Then, When } from "@cucumber/cucumber";
+import { After, Given, Then, When } from "@cucumber/cucumber";
 import { callApi } from "../support/callApi.ts";
 import type { E2eWorld } from "../support/E2eWorld.ts";
 import { expectStatus } from "../support/expectStatus.ts";
@@ -55,6 +55,35 @@ async function checkOf(exposedName: string): Promise<Record<string, unknown>> {
     200,
     "The permission check",
   ).data.attributes;
+}
+
+/** A JSON-RPC answer of the MCP URL. */
+interface JsonRpcAnswer {
+  readonly id?: unknown;
+  readonly result?: unknown;
+  readonly error?: { readonly code?: number; readonly data?: { readonly reason?: string } };
+}
+
+/**
+ * The answer to the request with id 1 (`sendMcpRequest`'s id): the JSON
+ * body, or the message of that id in an event stream, which a tool call may
+ * answer with.
+ */
+function answerOf(response: {
+  readonly status: number;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly text: string;
+}): JsonRpcAnswer {
+  strictEqual(response.status, 200, response.text);
+  if (!(response.headers["content-type"] ?? "").startsWith("text/event-stream"))
+    return JSON.parse(response.text) as JsonRpcAnswer;
+  const messages = response.text
+    .split(/\r?\n/u)
+    .filter((line) => line.startsWith("data:"))
+    .map((line) => JSON.parse(line.slice("data:".length)) as JsonRpcAnswer);
+  const answer = messages.find((message) => message.id === 1);
+  if (answer === undefined) throw new Error(`The stream holds no answer: ${response.text}`);
+  return answer;
 }
 
 /** Calls a tool at the MCP URL with the client's token. */
@@ -133,7 +162,7 @@ Then(
 When(
   "the owner stops the person in the console with the reason {string}",
   async function (this: E2eWorld, reason: string) {
-    expectStatus(
+    const killSwitch = expectStatus<{ data: Resource }>(
       await callConsole("POST", "/kill-switches", {
         data: {
           type: "kill-switches",
@@ -143,6 +172,7 @@ When(
       201,
       "Stopping the person",
     );
+    this.killSwitchId = killSwitch.data.id;
   },
 );
 
@@ -159,8 +189,20 @@ Then(
   "the MCP URL refuses the call of {string} by {string} as stopped",
   async function (this: E2eWorld, name: string, client: string) {
     const response = await callTool(this, client, name);
-    const body = JSON.parse(response.text) as { error?: { code?: number; data?: { reason?: string } } };
+    const body = answerOf(response);
     strictEqual(body.error?.code, STOPPED, response.text);
     strictEqual(body.error?.data?.reason, "stopped");
   },
 );
+
+// The scenario stops the installation's owner, whom every other scenario signs in: lift the stop again.
+After(async function (this: E2eWorld) {
+  if (this.killSwitchId === undefined) return;
+  expectStatus(
+    await callConsole("POST", `/kill-switches/${this.killSwitchId}/release`, {
+      meta: { reason: "End of the scenario." },
+    }),
+    200,
+    "Lifting the stop",
+  );
+});

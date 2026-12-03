@@ -39,6 +39,8 @@ export class E2eWorld extends World {
   approvalId?: string;
   /** The team created in the scenario. */
   teamId?: string;
+  /** The kill switch the scenario triggered, lifted after it. */
+  killSwitchId?: string;
 
   /** The Protected Resource Metadata URL of the MCP URL (RFC 9728 §3.1). */
   resourceMetadataUrlOf(): string {
