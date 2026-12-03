@@ -96,8 +96,6 @@ First release:
   endpoint; erasing a deleted user's pseudonym; the retention of audit
   records; the console's audit page. The images and charts are not
   published yet.
-- With `fundus-platform` 0.2.2 a tool cannot be granted yet, because the
-  platform refuses the wildcard relationships of a server's approval.
 
 **Out of scope:** chat client, agent framework, general integration
 platform, hosting stdio servers, model access (LLM gateway).

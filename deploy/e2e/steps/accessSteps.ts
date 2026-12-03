@@ -124,7 +124,7 @@ Given("the owner created a team with themself as its member", async function (th
 When(
   "the owner grants the team the tools of the server {string} in the console",
   async function (this: E2eWorld, _server: string) {
-    expectStatus(
+    const grant = expectStatus<{ data: Resource }>(
       await callConsole("POST", "/permissions", {
         data: {
           type: "permissions",
@@ -138,6 +138,7 @@ When(
       201,
       "Granting the team the tools",
     );
+    this.grantIds = [...(this.grantIds ?? []), grant.data.id];
   },
 );
 
@@ -196,6 +197,14 @@ Then(
     strictEqual(body.error?.data?.reason, "stopped");
   },
 );
+
+// The scenario's grants go again: the suite shares one installation, and later scenarios expect
+// the tools to be granted to nobody.
+After(async function (this: E2eWorld) {
+  for (const id of this.grantIds ?? []) {
+    expectStatus(await callConsole("DELETE", `/permissions/${id}`), 204, "Revoking the scenario's grant");
+  }
+});
 
 // The scenario stops the installation's owner, whom every other scenario signs in: lift the stop again,
 // also one stored before a `503`, whose id the scenario never received.

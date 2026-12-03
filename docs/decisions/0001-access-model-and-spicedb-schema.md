@@ -177,7 +177,9 @@ relationship denies access:
   or observe mode from the other. `.all()` does not enforce exactly one
   parent, though. That is a write rule:
 - The parent links (`tenant`, `gateway`, `server`) are written only by the
-  gateway's repository layer. They are written once, in the outbox batch that
+  gateway's repository layer (one exception: migration 0018 `touch`es the
+  links again with the values of the PostgreSQL rows, because the platform
+  had refused the messages that created them; see the amendment below). They are written once, in the outbox batch that
   creates the object, from its tenant-filtered PostgreSQL record, using
   `create` rather than `touch`. The object's id is fresh (`createId`), so no
   earlier link can exist, and no code path writes a parent link later. The
@@ -206,9 +208,10 @@ keeps the fail-closed rules: the positive `approved` is an intersection
 arrow, so every `approved` link must name a gateway that admits the person,
 and a link to another tenant's gateway (which the platform refuses anyway)
 admits nobody; `observed` is read through the server permission
-`observing` the same way. Migration 0018 re-queues the relationships that
-PostgreSQL holds in this form and sets aside refused messages that are
-still pending.
+`observing` the same way. Migration 0018 sets aside every relationship write
+still pending, queues the pending revocations and releases again first,
+and then re-queues every relationship the gateway writes from what
+PostgreSQL holds, in this form.
 
 ### 3. What each MCP request checks
 

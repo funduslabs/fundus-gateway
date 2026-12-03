@@ -360,7 +360,7 @@ Given(
   "the owner granted the tools of the server {string} to themself",
   async function (this: E2eWorld, _server: string) {
     const { consoleSession, ownerId, serverId } = installation.get();
-    expectStatus(
+    const grant = expectStatus<{ data: { readonly id: string } }>(
       await callApi({
         method: "POST",
         path: "/api/mcp-gateway/v1/permissions",
@@ -376,6 +376,8 @@ Given(
       201,
       "Granting the tools",
     );
+    // Revoked after the scenario (accessSteps.ts), so later scenarios see no grant.
+    this.grantIds = [...(this.grantIds ?? []), grant.data.id];
   },
 );
 

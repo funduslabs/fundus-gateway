@@ -39,6 +39,8 @@ export class E2eWorld extends World {
   approvalId?: string;
   /** The team created in the scenario. */
   teamId?: string;
+  /** The grants the scenario made, revoked after it so later scenarios see no grant. */
+  grantIds?: string[];
   /** The kill switch the scenario triggered, lifted after it. */
   killSwitchId?: string;
   /** Whether the scenario asked to stop the installation's owner. */
