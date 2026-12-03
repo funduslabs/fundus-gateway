@@ -41,6 +41,8 @@ async function revokeAtTarget(
   if (found === undefined || found.target.issuer !== row.issuer || found.client.clientId !== row.clientId) {
     return false;
   }
+  // Not the request's signal: the tokens are deleted even if the caller left.
+  const signal = AbortSignal.timeout(refreshTimeoutMs);
   try {
     const result = await oauth.revokeGrant({
       target: found.target,
@@ -48,15 +50,15 @@ async function revokeAtTarget(
       grant: grantOf(row),
       owner: { tenantId: transaction.tenantId, principalId: row.principalId },
       associatedData: connectionRowOf(row.id),
-      // Not the request's signal: the tokens are deleted even if the caller left.
-      signal: AbortSignal.timeout(refreshTimeoutMs),
+      signal,
     });
     return result.revoked;
   } catch (error) {
-    if (!isFundusError(error)) throw error;
+    // The deadline ends the request with the signal's own reason, not a `FundusError`.
+    if (!isFundusError(error) && !signal.aborted) throw error;
     context.logger.info("connection not revoked at the target", {
       serverId: row.serverId,
-      reason: error.code,
+      reason: isFundusError(error) ? error.code : "oauth_target_timeout",
     });
     return false;
   }

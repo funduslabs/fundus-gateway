@@ -89,7 +89,10 @@
       "revokeConfirm": "Verbindung widerrufen",
       "revokeFailedTitle": "Die Verbindung wurde nicht widerrufen",
       "revokeFailed": "Versuchen Sie es gleich noch einmal. Wurde sie inzwischen widerrufen, laden Sie die Seite neu.",
-      "revoked": "Verbindung zu {{name}} widerrufen"
+      "revoked": "Verbindung zu {{name}} widerrufen",
+      "pages": "Seiten der Verbindungen",
+      "previousPage": "Vorherige Seite",
+      "nextPage": "Nächste Seite"
     },
     "servers": {
       "title": "Server",

@@ -131,12 +131,15 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
   );
 }
 
-/** The person's connections, newest first; a person holds a few, so one page of up to 100. */
+/** The person's connections, newest first, a page at a time. */
 function ConnectionList() {
   const { i18n } = usePlatform();
-  const connections = useConnections({ pageSize: 100 });
+  // The cursors of the pages before the current one, and the current one's.
+  const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
+  const after = cursors.at(-1);
+  const connections = useConnections(after === undefined ? {} : { after });
   const page = connections.data;
-  if (page !== undefined && page.items.length === 0) {
+  if (page !== undefined && page.items.length === 0 && after === undefined) {
     return (
       <EmptyState
         icon={<NavigationIcon name="plug" />}
@@ -162,13 +165,33 @@ function ConnectionList() {
     );
   }
   return (
-    <DataTable
-      columns={listColumns(i18n)}
-      rows={page?.items ?? []}
-      getRowId={(row) => row.id}
-      caption={i18n.t(`${TEXTS}.title`)}
-      loading={connections.isPending}
-    />
+    <>
+      <DataTable
+        columns={listColumns(i18n)}
+        rows={page?.items ?? []}
+        getRowId={(row) => row.id}
+        caption={i18n.t(`${TEXTS}.title`)}
+        loading={connections.isPending}
+      />
+      {cursors.length === 1 && page?.after === undefined ? null : (
+        <nav aria-label={i18n.t(`${TEXTS}.pages`)}>
+          <Button
+            variant="secondary"
+            disabled={cursors.length === 1}
+            onClick={() => setCursors((current) => current.slice(0, -1))}
+          >
+            {i18n.t(`${TEXTS}.previousPage`)}
+          </Button>{" "}
+          <Button
+            variant="secondary"
+            disabled={page?.after === undefined}
+            onClick={() => setCursors((current) => [...current, page?.after])}
+          >
+            {i18n.t(`${TEXTS}.nextPage`)}
+          </Button>
+        </nav>
+      )}
+    </>
   );
 }
 

@@ -30,8 +30,9 @@ view of all connections of a server is not in the decided scope.
 2. **Two statuses.** `active`: a call would use the connection. `broken`:
    it was made for another URL or another target (issuer, client) than the
    server's now, or its access token expired and the target issued no
-   refresh token; the person has to connect again. This is the check of
-   the call path (ADR 0025 §5, §6) and of the catalog, done in SQL. There
+   refresh token (an access token that expires within 30 seconds counts
+   as expired, as in the call path); the person has to connect again. This
+   is the check of the call path (ADR 0025 §5, §6), done in SQL. There
    is no `revoked` status: a revoked connection is deleted (ADR 0025 §5
    chose removal over a stored "broken" state for refused renewals), so it
    is never listed; the event records it.
@@ -56,7 +57,8 @@ view of all connections of a server is not in the decided scope.
    account; only the gateway held these tokens, so after the deletion
    nobody can use them, whatever the target did. The target's answer is
    logged (by code), not returned. Waiting for the target, or failing the
-   revocation, would leave the tokens with the gateway. This is the more
+   revocation, would leave the tokens with the gateway. A target that does
+   not answer within 15 seconds counts as refusing. This is the more
    restrictive choice and can be revisited.
 6. **No `If-Match`.** A connection is the person's grant, not
    configuration (docs/api.md: `If-Match` on configuration); revoking
@@ -77,9 +79,16 @@ view of all connections of a server is not in the decided scope.
 - The stub OAuth authorization server of
   `@funduslabs/mcp-gateway-upstream/testing` records revocations and ends
   a revoked refresh token's access tokens (RFC 7009 §2.1).
-- A grant made for an earlier target (the server's URL or OAuth
-  configuration changed) is deleted without asking the target: the client
-  it was issued to may no longer be known.
+- A grant is revoked at the target only while the server's current target
+  (found for its URL and OAuth configuration now) has the grant's issuer
+  and client. A grant made for another URL, issuer or client, or before a
+  changed configuration whose target has not been found again, is deleted
+  without asking the target: the client it was issued to may no longer be
+  known. As in ADR 0025 §5, a grant stays usable when a changed
+  configuration leads to the same issuer and client.
+- A call that read the access token before the revocation committed may
+  still send it once; the revocation does not wait for calls in flight.
+  Where the target offers revocation, that token no longer works.
 - The console's "My connections" lists the connections, revokes one after
   a confirmation and connects a broken one again.
 

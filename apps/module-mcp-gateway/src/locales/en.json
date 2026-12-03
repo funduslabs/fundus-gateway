@@ -89,7 +89,10 @@
       "revokeConfirm": "Revoke connection",
       "revokeFailedTitle": "The connection was not revoked",
       "revokeFailed": "Try again in a moment. If it was revoked meanwhile, reload the page.",
-      "revoked": "Connection to {{name}} revoked"
+      "revoked": "Connection to {{name}} revoked",
+      "pages": "Pages of connections",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
     },
     "servers": {
       "title": "Servers",

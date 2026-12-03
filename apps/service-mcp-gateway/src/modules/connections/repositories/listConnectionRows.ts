@@ -3,6 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
 import { serversServer } from "../../servers/index.ts";
+import { refreshAheadMs } from "../connectionConstants.ts";
 import type { ConnectionListRow } from "../interfaces/ConnectionListRow.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 import { connectionsTarget } from "../tables/connectionsTarget.ts";
@@ -13,8 +14,8 @@ import { currentTargetCondition } from "./currentTargetCondition.ts";
  * Reads a person's connections of the transaction's tenant, of the servers
  * in `serverIds` (all when empty), in the sort order, starting after the
  * cursor (keyset pagination). A connection is usable while it was made for
- * the server's URL and current target, and its access token can still be
- * used or renewed, as a call would decide (ADR 0025 §5, §6).
+ * the server's URL and current target, and its access token can be renewed
+ * or does not expire within `refreshAheadMs`, as a call decides (ADR 0025 §5, §6).
  */
 export async function listConnectionRows(
   transaction: TenantTransaction,
@@ -32,7 +33,7 @@ export async function listConnectionRows(
       scopes: connection.scopes,
       usable: sql<boolean>`(${connectionsTarget.serverId} is not null
         and ${serversServer.url} = ${connection.serverUrl}
-        and (${connection.refreshToken} is not null or ${connection.expiresAt} is null or ${connection.expiresAt} > now()))`,
+        and (${connection.refreshToken} is not null or ${connection.expiresAt} is null or ${connection.expiresAt} > now() + ${refreshAheadMs} * interval '1 millisecond'))`,
     })
     .from(connection)
     .innerJoin(
