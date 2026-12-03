@@ -10,6 +10,9 @@ packages:
 # TanStack Router and Query, @funduslabs/ui, @funduslabs/module-sdk) stay at
 # the versions of the oldest platform the manifest's requiredPlatformVersion
 # admits: the remote requires ^ the version it is built with (ADR G-0016 §5).
+# Exception: fundus-platform 0.2.2 shares @funduslabs/module-sdk 0.3.0 and
+# 0.2.1 shares 0.2.1, so the console is built against 0.3.0 and needs 0.2.2,
+# which the bundle and the chart run; requiredPlatformVersion names a minor only.
 catalog:
   "@changesets/cli": ^3.0.3
   "@commitlint/cli": ^21.2.4
@@ -23,7 +26,7 @@ catalog:
   "@funduslabs/core": ^0.1.1
   "@funduslabs/events-server": ^0.2.1
   "@funduslabs/manifest": ^0.2.0
-  "@funduslabs/module-sdk": 0.2.0
+  "@funduslabs/module-sdk": 0.3.0
   "@funduslabs/platform-sdk": ^0.2.0
   "@funduslabs/pseudonymization": ^0.1.1
   "@funduslabs/secrets": ^0.3.1
