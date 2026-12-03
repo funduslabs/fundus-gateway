@@ -55,7 +55,12 @@ function CatalogList() {
     ...(after === undefined ? {} : { after }),
   });
   const page = catalog.data;
-  const nothing = page !== undefined && page.items.length === 0 && after === undefined;
+  // A page filtered by usability can be empty with more to read (ADR 0014 §6): the next one takes its
+  // place, set while rendering so the empty page is never shown; its query has a new key, so this runs once.
+  const skipTo = page !== undefined && page.items.length === 0 ? page.after : undefined;
+  if (skipTo !== undefined && skipTo !== after) setCursors([...cursors.slice(0, -1), skipTo]);
+  const nothing =
+    page !== undefined && page.items.length === 0 && page.after === undefined && cursors.length === 1;
   const showEverything = (next: boolean) => {
     setEverything(next);
     setCursors([undefined]);
@@ -122,7 +127,7 @@ function CatalogList() {
           rows={page?.items ?? []}
           getRowId={(row) => row.id}
           caption={i18n.t(`${LIST}.title`)}
-          loading={catalog.isPending}
+          loading={catalog.isPending || skipTo !== undefined}
           emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
         />
       )}

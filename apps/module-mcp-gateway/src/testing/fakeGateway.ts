@@ -165,6 +165,12 @@ export function fakeGateway(
      * service approves a registration at once, by its requester (ADR 0009 §2).
      */
     readonly registrantMayApprove?: boolean;
+    /**
+     * Virtual servers per page of the catalog, read before the filters as
+     * the service does, so a filtered page can be empty with a next one
+     * (ADR 0014 §6); all on one page when left out.
+     */
+    readonly catalogPageSize?: number;
   } = {},
 ): FakeGateway {
   const servers = new Map(fixtures.servers.map((server) => [server.id, server]));
@@ -968,7 +974,10 @@ export function fakeGateway(
       const usable = query.get("filter[usable]");
       const matches = (...texts: readonly string[]) =>
         search === undefined || texts.some((text) => text.toLowerCase().includes(search));
-      const items = fixtures.catalog.flatMap((fixture) => {
+      const sorted = fixtures.catalog.toSorted((left, right) => left.name.localeCompare(right.name));
+      const start = Number(query.get("page[after]") ?? 0);
+      const end = start + (options.catalogPageSize ?? sorted.length);
+      const items = sorted.slice(start, end).flatMap((fixture) => {
         const entry = catalogEntry(fixture);
         const whole = matches(entry.name, entry.slug, entry.description);
         const shown = entry.tools
@@ -978,10 +987,13 @@ export function fakeGateway(
           .filter((tool) => usable === null || String(tool.usable) === usable);
         return shown.length === 0 ? [] : [{ ...entry, tools: shown }];
       });
-      return list(
-        "catalog-virtual-servers",
-        items.toSorted((left, right) => left.name.localeCompare(right.name)),
-      );
+      return document({
+        data: items.map((item) => resource("catalog-virtual-servers", item)),
+        links: {
+          next: end < sorted.length ? `${API}/catalog/virtual-servers?page[after]=${end}` : null,
+          prev: null,
+        },
+      });
     }
     const [, id, setup] = /^\/([^/]+)(\/client-setup)?$/u.exec(path) ?? [];
     const fixture = fixtures.catalog.find((candidate) => candidate.id === id);

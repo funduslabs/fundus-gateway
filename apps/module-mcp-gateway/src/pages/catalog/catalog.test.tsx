@@ -117,6 +117,41 @@ describe("the catalog in the console", () => {
     expect(await within(table).findByText("Engineering")).toBeDefined();
   });
 
+  it("reads on when a page holds nothing usable but more follow", async () => {
+    openConsole("/catalog", { fetch: fakeGateway(gatewayFixtures, { catalogPageSize: 1 }) });
+
+    // "Engineering", first by name, offers nothing usable, so the first page is empty.
+    const table = await screen.findByRole("table", { name: "Catalog" });
+    expect(await within(table).findByText("Support desk")).toBeDefined();
+    expect(screen.queryByText("No tools available to you yet")).toBeNull();
+    // The empty page was replaced, not stacked: there is no page to go back to.
+    expect(screen.queryByRole("button", { name: "Previous page" })).toBeNull();
+  });
+
+  it("says what to do when an account cannot be connected", async () => {
+    const gateway = fakeGateway({ ...gatewayFixtures, connections: [] });
+    openConsole(`/catalog/${fixtureId("vsr", 1)}`, {
+      fetch: (request) =>
+        new URL(request.url).pathname.endsWith("/connection-authorizations")
+          ? Response.json(
+              {
+                errors: [
+                  { status: "409", code: "connections_unavailable", detail: "connections_unavailable" },
+                ],
+              },
+              { status: 409, headers: { "content-type": "application/vnd.api+json" } },
+            )
+          : gateway(request),
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Connect your Jira account" }));
+    expect(
+      await screen.findByText(
+        "The gateway cannot store connections yet. Ask your administrator to configure it.",
+      ),
+    ).toBeDefined();
+  });
+
   it("names the next step for a virtual server that is not in the catalog", async () => {
     openConsole(`/catalog/${fixtureId("vsr", 9)}`, { fetch: fakeGateway() });
 

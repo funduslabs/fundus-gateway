@@ -34,11 +34,27 @@ const CLIENTS = [
  * copyable. Nothing in it is secret; the client signs the person in with
  * their organisation account on its first connection (ADR 0021).
  */
-export function ClientSetupSection({ virtualServerId }: { readonly virtualServerId: string }) {
+export function ClientSetupSection({
+  virtualServerId,
+  mcpUrl,
+}: {
+  readonly virtualServerId: string;
+  /** The MCP URL of the catalog's virtual server, shown even when the setup cannot be read. */
+  readonly mcpUrl: string;
+}) {
   const { i18n } = usePlatform();
   const setup = useClientSetup(virtualServerId);
   return (
     <PageSection title={i18n.t(`${SETUP}.title`)} description={i18n.t(`${SETUP}.signIn`)}>
+      <Field label={i18n.t(`${SETUP}.mcpUrl`)}>
+        <Input
+          readOnly
+          value={setup.data?.mcpUrl ?? mcpUrl}
+          spellCheck={false}
+          onFocus={(event) => event.target.select()}
+          trailing={<Copy value={setup.data?.mcpUrl ?? mcpUrl} label={i18n.t(`${SETUP}.copyUrl`)} />}
+        />
+      </Field>
       {setup.isPending ? (
         <Spinner label={i18n.t(`${SETUP}.loading`)} />
       ) : setup.isError ? (
@@ -65,15 +81,6 @@ function ClientSetupTabs({ setup }: { readonly setup: ClientSetup }) {
   const { i18n } = usePlatform();
   return (
     <>
-      <Field label={i18n.t(`${SETUP}.mcpUrl`)}>
-        <Input
-          readOnly
-          value={setup.mcpUrl}
-          spellCheck={false}
-          onFocus={(event) => event.target.select()}
-          trailing={<Copy value={setup.mcpUrl} label={i18n.t(`${SETUP}.copyUrl`)} />}
-        />
-      </Field>
       <Tabs defaultValue="claude">
         <TabsList aria-label={i18n.t(`${SETUP}.clients`)}>
           {CLIENTS.map((client) => (

@@ -84,6 +84,8 @@
         "connect": "Connect your {{name}} account",
         "connectFailedTitle": "The connection could not be started",
         "connectNotFound": "You cannot connect to this server any more. Reload the page; if the tool still needs your account, ask your administrator.",
+        "connectNotRequired": "This server no longer needs your own account. Reload the page to see the tools as they are now.",
+        "connectUnavailable": "The gateway cannot store connections yet. Ask your administrator to configure it.",
         "connectFailed": "The target system could not be reached. Try again in a moment, or ask your administrator if it keeps failing.",
         "toolsTitle": "Tools",
         "toolsDescription": "What your client can call through this virtual server, and what to do about the tools you cannot use yet.",

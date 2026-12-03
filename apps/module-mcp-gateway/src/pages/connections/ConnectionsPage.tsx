@@ -114,7 +114,11 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
             : i18n.t(`${TEXTS}.connectFailed`)}
         </Alert>
       ) : null}
-      <Button loading={authorize.isPending} onClick={() => authorize.mutate()}>
+      <Button
+        loading={authorize.isPending}
+        disabled={authorize.busy && !authorize.isPending}
+        onClick={authorize.connect}
+      >
         {i18n.t(`${TEXTS}.connect`)}
       </Button>
     </PageSection>
@@ -231,7 +235,12 @@ function ConnectAgain({ serverId }: { readonly serverId: string }) {
   const { i18n } = usePlatform();
   const authorize = useConnectAccount(serverId);
   return (
-    <Button variant="secondary" loading={authorize.isPending} onClick={() => authorize.mutate()}>
+    <Button
+      variant="secondary"
+      loading={authorize.isPending}
+      disabled={authorize.busy && !authorize.isPending}
+      onClick={authorize.connect}
+    >
       {i18n.t(authorize.isError ? `${TEXTS}.connectAgainFailed` : `${TEXTS}.connectAgain`)}
     </Button>
   );

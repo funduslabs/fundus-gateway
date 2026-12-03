@@ -84,6 +84,8 @@
         "connect": "Ihr Konto bei {{name}} verbinden",
         "connectFailedTitle": "Die Verbindung konnte nicht gestartet werden",
         "connectNotFound": "Sie können sich mit diesem Server nicht mehr verbinden. Laden Sie die Seite neu; braucht das Tool weiterhin Ihr Konto, fragen Sie Ihre Administration.",
+        "connectNotRequired": "Dieser Server braucht Ihr eigenes Konto nicht mehr. Laden Sie die Seite neu, um die Tools im aktuellen Stand zu sehen.",
+        "connectUnavailable": "Das Gateway kann noch keine Verbindungen speichern. Bitten Sie Ihre Administration, es einzurichten.",
         "connectFailed": "Das Zielsystem ist nicht erreichbar. Versuchen Sie es gleich noch einmal oder fragen Sie Ihre Administration, wenn es weiter fehlschlägt.",
         "toolsTitle": "Tools",
         "toolsDescription": "Was Ihr Client über diesen virtuellen Server aufrufen kann, und was bei den Tools zu tun ist, die Sie noch nicht nutzen können.",

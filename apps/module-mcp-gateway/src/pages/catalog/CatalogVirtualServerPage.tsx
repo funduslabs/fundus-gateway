@@ -91,7 +91,7 @@ function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: st
     <>
       {virtualServer.data.description === "" ? null : <Text>{virtualServer.data.description}</Text>}
       <ConnectAccounts virtualServer={virtualServer.data} />
-      <ClientSetupSection virtualServerId={virtualServerId} />
+      <ClientSetupSection virtualServerId={virtualServerId} mcpUrl={virtualServer.data.mcpUrl} />
       <PageSection title={i18n.t(`${DETAIL}.toolsTitle`)} description={i18n.t(`${DETAIL}.toolsDescription`)}>
         <DataTable
           columns={toolColumns(i18n)}
@@ -136,16 +136,27 @@ function ConnectAccount({
       <Text>{i18n.t(`${DETAIL}.connectServer`, { name: serverName })}</Text>
       {connect.isError ? (
         <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.connectFailedTitle`)}>
-          {isFundusError(connect.error) && connect.error.status === 404
-            ? i18n.t(`${DETAIL}.connectNotFound`)
-            : i18n.t(`${DETAIL}.connectFailed`)}
+          {i18n.t(connectFailureOf(connect.error))}
         </Alert>
       ) : null}
-      <Button loading={connect.isPending} onClick={() => connect.mutate()}>
+      <Button
+        loading={connect.isPending}
+        disabled={connect.busy && !connect.isPending}
+        onClick={connect.connect}
+      >
         {i18n.t(`${DETAIL}.connect`, { name: serverName })}
       </Button>
     </div>
   );
+}
+
+/** The text of a refused connection attempt, naming the next step. */
+function connectFailureOf(error: unknown): string {
+  if (!isFundusError(error)) return `${DETAIL}.connectFailed`;
+  if (error.status === 404) return `${DETAIL}.connectNotFound`;
+  if (error.code === "connection_not_required") return `${DETAIL}.connectNotRequired`;
+  if (error.code === "connections_unavailable") return `${DETAIL}.connectUnavailable`;
+  return `${DETAIL}.connectFailed`;
 }
 
 /** The columns of the tools: tool, description, server, whether the person can use it. */
