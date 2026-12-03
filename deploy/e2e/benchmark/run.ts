@@ -22,7 +22,6 @@ import { compose } from "./collectors.ts";
 import { connectClient } from "./connectClient.ts";
 import { mcpRequestOf } from "./loadTest.ts";
 import { measure, type ScenarioResult } from "./measure.ts";
-import { replayRefusedRelationships } from "./replayRefusedRelationships.ts";
 import { summaryOf, verdictsOf } from "./report.ts";
 import { settings } from "./settings.ts";
 
@@ -95,10 +94,6 @@ await spiceDbDatabase`create extension if not exists pg_stat_statements`;
 console.log("Setting up the installation");
 const installation = await setUpInstallation();
 const { consoleSession } = installation;
-const [{ tenantId } = { tenantId: "" }] = await database<{ tenantId: string }[]>`
-  select tenant_id as "tenantId" from mcp_gateway.virtual_servers_server where id = ${installation.virtualServerId}`;
-// The server's approval first: the grant answers 404 until SpiceDB has it.
-let replayed = await replayRefusedRelationships(database, tenantId);
 expectStatus(
   await callApi({
     method: "POST",
@@ -115,8 +110,6 @@ expectStatus(
   201,
   "Granting the stub's tools to the owner",
 );
-replayed += await replayRefusedRelationships(database, tenantId);
-console.log(`Wrote ${replayed} relationship changes the platform refused to SpiceDB`);
 expectStatus(
   await callApi({
     method: "POST",
@@ -240,7 +233,6 @@ const environment = {
   commit: process.env["GITHUB_SHA"],
   runner: process.env["BENCH_RUNNER"] ?? "local",
   cpus: availableParallelism(),
-  replayedRelationships: replayed,
   versions,
   ...(aborted === undefined ? {} : { aborted }),
 };

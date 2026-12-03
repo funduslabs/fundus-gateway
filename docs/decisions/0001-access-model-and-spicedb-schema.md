@@ -8,7 +8,9 @@
 - Amended by: [ADR 0002](./0002-mcp-proxy-design.md) (§3: a refused `tools/call` names what is missing; `subscriptions/listen` for clients is deferred),
   [ADR 0009](./0009-server-approval-and-status.md) (§4: a changed definition no longer blocks the whole server; changes are approved per tool and prompt, FUN-72),
   [ADR 0013](./0013-tool-definition-pinning.md) (§3: the proxy reads the pin of each tool, not a server-wide re-approval state),
-  [ADR 0015](./0015-mcp-endpoint.md) (§3, §5: `ping` is no method of MCP 2026-07-28)
+  [ADR 0015](./0015-mcp-endpoint.md) (§3, §5: `ping` is no method of MCP 2026-07-28);
+  amended on 2026-12-03 (§2, §4, §6, §7: states for everyone are relationships to the tenant's
+  gateway, not wildcards, which the platform refuses; FUN-88, FUN-107)
 
 ## Context
 
@@ -92,12 +94,12 @@ definition mcp_gateway/server {
   relation tenant: tenant
   /** Exactly one: the gateway of the server's tenant. Without it the server is unavailable. */
   relation gateway: mcp_gateway/gateway
-  /** Set while the server is approved; removed when it is blocked or its URL changes. */
-  relation approved: user:* | service_account:*
-  /** Kill switch for the server. */
-  relation blocked: user:* | service_account:*
-  /** Observe mode: tool calls are evaluated and logged, not enforced. */
-  relation observed: user:* | service_account:*
+  /** Set while the server is approved, to the gateway of its tenant; removed when it is blocked or its URL changes. */
+  relation approved: mcp_gateway/gateway
+  /** Kill switch for the server, to the gateway of its tenant. */
+  relation blocked: mcp_gateway/gateway
+  /** Observe mode, to the gateway of its tenant: tool calls are evaluated and logged, not enforced. */
+  relation observed: mcp_gateway/gateway
   /** Grant on every approved tool of the server, including tools added later. */
   relation tool_grantee: user | service_account | team#member | team#all_members
   /** Grant on every approved prompt of the server, including prompts added later. */
@@ -108,7 +110,9 @@ definition mcp_gateway/server {
   relation sampling_grantee: user | service_account | team#member | team#all_members
 
   /** Approved, not stopped, and the person admitted: the precondition of every MCP operation on the server. */
-  permission available = (approved - blocked) & gateway.all(admitted) & tenant->member
+  permission available = (approved.all(admitted) - blocked->admitted) & gateway.all(admitted) & tenant->member
+  /** Observe mode is on, for everyone the gateway admits. */
+  permission observing = observed.all(admitted) & gateway.all(admitted) & tenant->member
   /** List and read the server's resources, receive their change notifications and complete their templates. */
   permission read_resources = resource_grantee & available & tenant->member
   /** Pass the server's sampling requests to the person's client. */
@@ -126,19 +130,19 @@ definition mcp_gateway/tool {
   relation tenant: tenant
   /** Exactly one: the server that serves the tool. */
   relation server: mcp_gateway/server
-  /** Set while the tool's pinned definition is approved. */
-  relation approved: user:* | service_account:*
-  /** Kill switch for the tool. */
-  relation blocked: user:* | service_account:*
+  /** Set while the tool's pinned definition is approved, to the gateway of its tenant. */
+  relation approved: mcp_gateway/gateway
+  /** Kill switch for the tool, to the gateway of its tenant. */
+  relation blocked: mcp_gateway/gateway
   /** Grant on this tool. */
   relation grantee: user | service_account | team#member | team#all_members
 
   /** Approved and not stopped, on an available server. */
-  permission available = (approved - blocked) & server.all(available) & tenant->member
+  permission available = (approved.all(admitted) - blocked->admitted) & server.all(available) & tenant->member
   /** Granted and available: the permission evaluated for every tools/call. */
   permission call = (grantee + server.all(tool_grantee)) & available & tenant->member
   /** What the gateway enforces: call, or available while the server is in observe mode. */
-  permission admit = (call + (available & server.all(observed))) & tenant->member
+  permission admit = (call + (available & server.all(observing))) & tenant->member
 }
 
 /** A prompt of a server. */
@@ -146,15 +150,15 @@ definition mcp_gateway/prompt {
   relation tenant: tenant
   /** Exactly one: the server that serves the prompt. */
   relation server: mcp_gateway/server
-  /** Set while the prompt's pinned definition is approved. */
-  relation approved: user:* | service_account:*
-  /** Kill switch for the prompt. */
-  relation blocked: user:* | service_account:*
+  /** Set while the prompt's pinned definition is approved, to the gateway of its tenant. */
+  relation approved: mcp_gateway/gateway
+  /** Kill switch for the prompt, to the gateway of its tenant. */
+  relation blocked: mcp_gateway/gateway
   /** Grant on this prompt. */
   relation grantee: user | service_account | team#member | team#all_members
 
   /** Approved and not stopped, on an available server. */
-  permission available = (approved - blocked) & server.all(available) & tenant->member
+  permission available = (approved.all(admitted) - blocked->admitted) & server.all(available) & tenant->member
   /** Granted and available: list and get the prompt and complete its arguments. */
   permission get = (grantee + server.all(prompt_grantee)) & available & tenant->member
 }
@@ -173,7 +177,9 @@ relationship denies access:
   or observe mode from the other. `.all()` does not enforce exactly one
   parent, though. That is a write rule:
 - The parent links (`tenant`, `gateway`, `server`) are written only by the
-  gateway's repository layer. They are written once, in the outbox batch that
+  gateway's repository layer (one exception: migration 0018 `touch`es the
+  links again with the values of the PostgreSQL rows, because the platform
+  had refused the messages that created them; see the amendment below). They are written once, in the outbox batch that
   creates the object, from its tenant-filtered PostgreSQL record, using
   `create` rather than `touch`. The object's id is fresh (`createId`), so no
   earlier link can exist, and no code path writes a parent link later. The
@@ -184,9 +190,28 @@ relationship denies access:
   never served.
 
 States that hold for everyone (`approved`, `blocked` on an object,
-`observed`) are written with the wildcards `user:*` and `service_account:*`,
-as the platform does for `product#principal`. Grants never use wildcards:
-access for everyone is a grant to a team.
+`observed`) are relationships to the tenant's gateway
+(`server:<id>#approved@mcp_gateway/gateway:<tenant id>`), read through it:
+`approved.all(admitted)` holds for everyone the gateway admits, and
+`blocked->admitted` takes the object away from all of them. No relationship
+of the gateway has a wildcard subject, and neither does any grant: access
+for everyone is a grant to a team.
+
+_Amendment of 2026-12-03 (FUN-88, FUN-107):_ these states were first written
+with the wildcards `user:*` and `service_account:*`, as the platform does
+for its own `product#principal`. The platform's relationship API refuses
+wildcard subjects from a product (its `SubjectRef` pattern has no `*`), so
+on a real platform no approval, kill switch of a server or tool, or
+anything batched with them reached SpiceDB; the fake platform of
+`@funduslabs/testing` accepted them, which hid it. The gateway subject
+keeps the fail-closed rules: the positive `approved` is an intersection
+arrow, so every `approved` link must name a gateway that admits the person,
+and a link to another tenant's gateway (which the platform refuses anyway)
+admits nobody; `observed` is read through the server permission
+`observing` the same way. Migration 0018 sets aside every relationship write
+still pending, queues the pending revocations and releases again first,
+and then re-queues every relationship the gateway writes from what
+PostgreSQL holds, in this form.
 
 ### 3. What each MCP request checks
 
@@ -288,11 +313,11 @@ through the built-in `member` role.
 mcp_gateway/gateway:ten_a#tenant@tenant:ten_a
 mcp_gateway/server:srv_jira#tenant@tenant:ten_a
 mcp_gateway/server:srv_jira#gateway@mcp_gateway/gateway:ten_a
-mcp_gateway/server:srv_jira#approved@user:*                 (and service_account:*)
+mcp_gateway/server:srv_jira#approved@mcp_gateway/gateway:ten_a
 mcp_gateway/server:srv_jira#tool_grantee@team:tea_platform#all_members
 mcp_gateway/tool:tol_jira_search#tenant@tenant:ten_a
 mcp_gateway/tool:tol_jira_search#server@mcp_gateway/server:srv_jira
-mcp_gateway/tool:tol_jira_search#approved@user:*            (and service_account:*)
+mcp_gateway/tool:tol_jira_search#approved@mcp_gateway/gateway:ten_a
 ```
 
 `tol_jira_search#call` holds for every member of `tea_platform` and its
@@ -319,8 +344,8 @@ request:
 
 | Stops                      | Relationship                                                       |
 | -------------------------- | ------------------------------------------------------------------ |
-| a server                   | `server:<id>#blocked@user:*` and `@service_account:*`              |
-| a tool or a prompt         | `tool:<id>#blocked@…`, `prompt:<id>#blocked@…` (wildcards)         |
+| a server                   | `server:<id>#blocked@mcp_gateway/gateway:<tenant id>`              |
+| a tool or a prompt         | `tool:<id>#blocked@…`, `prompt:<id>#blocked@…` (the gateway)       |
 | a person (user or account) | `gateway:<tenant id>#blocked@user:<id>` or `@service_account:<id>` |
 
 A stopped person can make no request through the gateway, not even
@@ -340,7 +365,7 @@ the console means stopped on every instance.
 
 ### 7. Observe mode
 
-Observe mode is set per server (`server#observed`) by a holder of
+Observe mode is set per server (`server#observed`, to the tenant's gateway) by a holder of
 `mcp_gateway.approve_servers`. It does not enforce grants:
 
 - `tool#admit` holds for every available tool of the server. Calls go

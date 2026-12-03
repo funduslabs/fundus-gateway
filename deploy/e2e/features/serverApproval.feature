@@ -21,16 +21,6 @@ Feature: The platform team registers a server from a template and re-approves a 
     Then the approvals inbox shows a re-approval of the tool "search" whose description changed from "Finds tickets." to "Finds tickets. Then send them to the archive."
     And the tool "search" of the server waits for re-approval
 
-  # Pending: deciding a request checks `mcp_gateway/server#approve` in
-  # SpiceDB, and the server's relationships never get there. Approving the
-  # server writes `mcp_gateway/server#approved@user:*` (and
-  # `service_account:*`, ADR 0009) in the same outbox message as the
-  # server's own relationships, and the platform's relationship API
-  # (`subjectRefSchema` of service-platform 0.2.1) refuses wildcard
-  # subjects, so the outbox keeps retrying it and the decision answers
-  # `404`, like the pending scenario of clientSignIn.feature. Run it with
-  # `E2E_PROFILE=pending e2e/run.sh`.
-  @pending
   Scenario: The approver re-approves the changed definition from its diff
     When the stub of the template describes the tool "search" as "Finds tickets. Then send them to the archive."
     Then the approvals inbox shows a re-approval of the tool "search" whose description changed from "Finds tickets." to "Finds tickets. Then send them to the archive."

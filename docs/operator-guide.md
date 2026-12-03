@@ -457,6 +457,16 @@ of each.
 4. Migrations run by themselves when the first new replica starts, under
    the advisory lock. They are **forward only**: a rollback to an older
    image after a migration means restoring the backup.
+   **Upgrading from a release before migration 0018** (relationships
+   without wildcard subjects, ADR 0001 as amended on 2026-12-03): the
+   platform refused the relationships of every approval, server or tool
+   kill switch and observe mode of the older releases, and migration 0018
+   queues them again from the database. Stop the old replicas before the
+   first new one starts (Compose: `docker compose up -d` replaces them;
+   Helm: scale to 0, upgrade, scale back), so that no old replica writes a
+   refused relationship after the migration. Afterwards the outbox drains
+   by itself; a server or tool that still answers `404` to a grant is
+   fixed by approving it again.
 5. `./check-health.sh` (compose) or the readiness of every pod.
 
 The platform re-reads the gateway's manifest at start and every minute; a
@@ -601,14 +611,6 @@ database access like audit access
 
 These hold for the current release and are tracked for the first one:
 
-- **Granting a tool does not work against `fundus-platform` 0.2.2.**
-  Approving a server writes relationships with a wildcard subject
-  (`mcp_gateway/server#approved@user:*`), which this platform version
-  refuses, so a grant answers `404` and a tool is listed to nobody. Every
-  call is refused with `-31001` and recorded as `denied`. Registration,
-  approval, virtual servers, client sign-in, the audit log and event
-  forwarding work. The fix belongs in the platform
-  ([ADR 0021](./decisions/0021-client-setup-and-sign-in-end-to-end.md) §6).
 - **The MCP endpoint serves tools only:** `server/discover`, `tools/list`
   and `tools/call`. Prompts, resources, completion and sampling, which the
   scope lists, are not served yet, so their event types

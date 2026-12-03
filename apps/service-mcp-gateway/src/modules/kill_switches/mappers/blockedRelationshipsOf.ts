@@ -1,7 +1,7 @@
 import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
 import type { RelationshipFilter, RelationshipUpdate } from "@funduslabs/platform-sdk";
 import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
-import { blockedRelation, everyone } from "../killSwitchConstants.ts";
+import { blockedRelation } from "../killSwitchConstants.ts";
 
 /**
  * The resource of a kill switch in the schema fragment (ADR 0001 §6): the
@@ -14,19 +14,24 @@ function blockedResourceOf(row: KillSwitchRow): { readonly type: string; readonl
 }
 
 /**
- * The `blocked` relationships a kill switch writes (ADR 0001 §6): on a
- * server or tool for everyone (`user:*` and `service_account:*`), on the
- * tenant's gateway for one user or service account. They are `touch`ed,
- * so a retried write changes nothing.
+ * The `blocked` relationship a kill switch writes (ADR 0001 §6): on a
+ * server or tool to the tenant's gateway, which stops it for everyone the
+ * gateway admits (no wildcard subject, which the platform refuses), on the
+ * tenant's gateway to one user or service account. It is `touch`ed, so a
+ * retried write changes nothing.
  */
 export function blockedUpdatesOf(row: KillSwitchRow): RelationshipUpdate[] {
   const { type, id } = blockedResourceOf(row);
-  const subjects =
-    row.personType === null || row.personId === null ? everyone : [`${row.personType}:${row.personId}`];
-  return subjects.map((subject) => ({
-    operation: "touch",
-    relationship: { resource: `${type}:${id}`, relation: blockedRelation, subject },
-  }));
+  const subject =
+    row.personType === null || row.personId === null
+      ? `${schemaTypes.gateway}:${row.tenantId}`
+      : `${row.personType}:${row.personId}`;
+  return [
+    {
+      operation: "touch",
+      relationship: { resource: `${type}:${id}`, relation: blockedRelation, subject },
+    },
+  ];
 }
 
 /**

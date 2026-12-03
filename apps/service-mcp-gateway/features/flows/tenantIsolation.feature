@@ -103,7 +103,7 @@ Feature: Tenants stay apart in the gateway's data
     Then the response lists nothing of the other organization
     And the outbox holds 0 events "mcp_gateway.server_approved" of "globex"
     And the outbox holds 0 events "mcp_gateway.server_rejected" of "globex"
-    And SpiceDB has no relationship "mcp_gateway/server:{globexServer}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{globexServer}#approved@mcp_gateway/gateway:{globex}"
 
   Scenario: One tenant's recommended permissions are neither read nor applied by another
     Given an MCP server "tracker" with the tools "search"
@@ -204,7 +204,7 @@ Feature: Tenants stay apart in the gateway's data
     Then the response status is 422
     When "alice" calls GET "/v1/kill-switches" on "mcp-gateway"
     Then the response lists nothing of the other organization
-    And SpiceDB has the relationship "mcp_gateway/tool:{globexTool}#blocked@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{globexTool}#blocked@mcp_gateway/gateway:{globex}"
     And SpiceDB has no relationship "mcp_gateway/gateway:{acme}#blocked@user:{erin}"
     And the outbox holds 0 events "mcp_gateway.kill_switch_released" of "globex"
     And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"

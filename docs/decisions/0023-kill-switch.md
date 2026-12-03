@@ -17,7 +17,9 @@
 ## Context
 
 ADR 0001 §6 decides what a kill switch is in SpiceDB: `blocked` on a
-server, a tool or a prompt for everyone (`user:*`, `service_account:*`), or
+server, a tool or a prompt for everyone (first the wildcards `user:*` and
+`service_account:*`; since the amendment of ADR 0001 of 2026-12-03 a
+relationship to the tenant's gateway), or
 on the tenant's gateway for one user or service account. Every permission
 of the call path subtracts it, nothing is cached, and the request that
 triggers it returns only after SpiceDB applied it and its ZedToken is

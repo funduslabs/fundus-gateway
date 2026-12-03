@@ -42,8 +42,7 @@ Feature: Trigger a kill switch
     And the response value "/data/relationships/server/data/id" is "{server}"
     And the response value "/data/relationships/tool/data/id" is "{tool}"
     And I remember the response value "/data/id" as "killSwitch"
-    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@user:*"
-    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@service_account:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
     And the platform received the event "mcp_gateway.kill_switch_triggered" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{kim}" },
@@ -61,8 +60,7 @@ Feature: Trigger a kill switch
     And the response matches the documented schema
     And the response value "/data/relationships/tool/data" is "null"
     And I remember the response value "/data/id" as "killSwitch"
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#blocked@user:*"
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#blocked@service_account:*"
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#blocked@mcp_gateway/gateway:{acme}"
     And the platform received the event "mcp_gateway.kill_switch_triggered" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{kim}" },
@@ -208,12 +206,12 @@ Feature: Trigger a kill switch
     Then the response status is 503
     And the response value "/errors/0/code" is "relationships_not_applied"
     And the response matches the documented schema
-    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#blocked@user:*"
+    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
     When "kim" calls GET "/v1/kill-switches?filter[tool]={tool}&filter[status]=active" on "mcp-gateway"
     Then the response lists 1 resource
     Given the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}" exists
     Then the outbox of "acme" delivered everything
-    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
 
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/kill-switches" on the gateway

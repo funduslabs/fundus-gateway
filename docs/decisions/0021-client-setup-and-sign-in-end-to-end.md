@@ -93,6 +93,9 @@ platform of the features.
    accepts it. The scenario is tagged `@pending` (profile `pending`) until
    the platform accepts wildcard subjects; the other scenarios check that
    `tools/list` answers through the proxy with the token.
+   _Resolved on 2026-12-03:_ the gateway writes no wildcard subjects (ADR
+   0001 as amended), the fake platform refuses them as the platform does,
+   and the scenario runs in CI like the others.
 
 ## Consequences
 
@@ -102,9 +105,9 @@ platform of the features.
   link scheme, only `clientSetupResourceOf` and its feature change.
 - The suite needs Docker and runs the bundle from empty volumes (a project
   of its own, `fundus-mcp-gateway-e2e`), so it is not part of `pnpm check`.
-- The pending scenario names a defect between the gateway and the
-  platform that the features cannot see; it is to be fixed in fundusstack
-  (or by a gateway relation without wildcards) before the first release.
+- The pending scenario named a defect between the gateway and the
+  platform that the features could not see; it was fixed by a gateway
+  relation without wildcards (ADR 0001, amended on 2026-12-03).
 - Manual checks with the current Claude, Cursor and VS Code apps are not
   automated and still open; their date, versions and outcome go to FUN-88.
   Whether a client connects also depends on its support of MCP 2026-07-28

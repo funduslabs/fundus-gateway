@@ -218,7 +218,11 @@ export async function updateServer(
           toolIds: snapshot?.added.map((tool) => tool.id) ?? [],
         }),
         // A tool listed again has a new definition: its approval goes with the server's.
-        ...approvalUpdatesOf({ toolIds: snapshot?.kept.map((tool) => tool.id) ?? [], withdraw: true }),
+        ...approvalUpdatesOf({
+          tenantId: caller.tenantId,
+          toolIds: snapshot?.kept.map((tool) => tool.id) ?? [],
+          withdraw: true,
+        }),
       ],
       removedToolIds: snapshot?.removed.map((tool) => tool.id) ?? [],
       serverRemoved: false,

@@ -61,7 +61,7 @@ async function callGateway(
  * acquires the MCP Gateway, provisions it, registers the stub MCP server
  * (approved at once, since the owner holds `approve_servers`) and bundles
  * its tool in the virtual server `support`. The grant is a step of its own
- * (`grantTools`), see the pending scenario of the feature.
+ * (`grantTools`), since only one scenario grants the tools.
  */
 export async function setUpInstallation(): Promise<Installation> {
   await skipMails(environment.operatorEmail);

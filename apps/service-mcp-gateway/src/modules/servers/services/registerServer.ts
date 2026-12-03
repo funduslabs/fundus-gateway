@@ -185,7 +185,7 @@ export async function registerServer(
       serverId,
       writes: [
         ...creationUpdatesOf({ tenantId: caller.tenantId, serverId, withServer: true, toolIds }),
-        ...(approved ? approvalUpdatesOf({ serverId, toolIds }) : []),
+        ...(approved ? approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds }) : []),
       ],
       removedToolIds: [],
       serverRemoved: false,

@@ -64,8 +64,8 @@ catalogs:
       specifier: ^0.4.0
       version: 0.4.0
     '@funduslabs/testing':
-      specifier: ^0.4.0
-      version: 0.4.0
+      specifier: ^0.5.0
+      version: 0.5.0
     '@funduslabs/tsconfig':
       specifier: ^0.1.0
       version: 0.1.0
@@ -377,7 +377,7 @@ importers:
         version: link:../module-mcp-gateway
       '@funduslabs/testing':
         specifier: 'catalog:'
-        version: 0.4.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.5.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0
@@ -404,7 +404,7 @@ importers:
         version: 13.3.0
       '@funduslabs/testing':
         specifier: 'catalog:'
-        version: 0.4.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.5.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0
@@ -435,7 +435,7 @@ importers:
         version: 0.1.0
       '@funduslabs/testing':
         specifier: 'catalog:'
-        version: 0.4.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.5.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0
@@ -1426,8 +1426,8 @@ packages:
   '@funduslabs/server@0.4.0':
     resolution: {integrity: sha512-P+q/h49MEfbkUOXmifvdoyv++FAPPUiFAK500boXoQfftKC7MvlF8kk7uvX1nyW79CAJOH/Cq8tD9QSaG0qVOA==, tarball: https://npm.pkg.github.com/download/@funduslabs/server/0.4.0/5b51c9a0a8f6efbc0b40c9e37b42da99ca802718}
 
-  '@funduslabs/testing@0.4.0':
-    resolution: {integrity: sha512-NvQFBDDI6zxopMOK8gvye0x1SBAtUQXvyEaRTM0kXZt8Y2CdY2vnZr6JAL15FihPy4qQcsGKQwf4JMYFs1HDZA==, tarball: https://npm.pkg.github.com/download/@funduslabs/testing/0.4.0/261016a77f87a3fcd8da72cd32d645f7d432c233}
+  '@funduslabs/testing@0.5.0':
+    resolution: {integrity: sha512-yY9ey2N0dDMj2ThylWCEIb1YUnqeTV3p6f6UHcwuC3FO51NnnMkUTtohoO4aQ3kMX2dH5XQ6flb8rmMq7tyo8Q==, tarball: https://npm.pkg.github.com/download/@funduslabs/testing/0.5.0/400fc199b13f7e1d5e1297aa8442b47978673a4b}
     peerDependencies:
       '@cucumber/cucumber': ^13.3.0
 
@@ -6971,7 +6971,7 @@ snapshots:
       - crossws
       - ocache
 
-  '@funduslabs/testing@0.4.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
+  '@funduslabs/testing@0.5.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
     dependencies:
       '@cucumber/cucumber': 13.3.0
       '@funduslabs/authz': 0.1.1

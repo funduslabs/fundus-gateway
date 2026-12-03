@@ -36,13 +36,12 @@ Feature: Approve an approval
       { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" },
         "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": false } }
       """
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@user:*"
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@service_account:*"
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     When "bob" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then I remember the response value "/data/0/id" as "createIssue"
     And I remember the response value "/data/1/id" as "search"
-    And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#approved@user:*"
-    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@service_account:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#approved@mcp_gateway/gateway:{acme}"
+    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@mcp_gateway/gateway:{acme}"
     When "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "approved"
 
@@ -109,7 +108,7 @@ Feature: Approve an approval
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_approved" of "acme"
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
 
     Examples:
       | caller | id                             |

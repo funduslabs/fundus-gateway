@@ -7,15 +7,6 @@ Feature: Security grants a team a tool, then stops a person with the kill switch
   person, and the next call is refused as stopped (ADR 0001 §5, §6;
   ADR 0023).
 
-  # Pending: granting a tool needs the server's relationships in SpiceDB,
-  # which the real platform refuses today. Approving a server writes
-  # `mcp_gateway/server#approved@user:*` (and `service_account:*`, ADR 0009),
-  # and the platform's relationship API (`subjectRefSchema` of
-  # service-platform 0.2.1) refuses wildcard subjects with `400`, so the
-  # outbox keeps retrying and the grant answers `404`, like the pending
-  # scenario of clientSignIn.feature. Run it with
-  # `E2E_PROFILE=pending e2e/run.sh`.
-  @pending
   Scenario: A team's grant lets a member call the tool until the member is stopped
     Given the person reads the client setup of the virtual server "support" in the console
     And the owner created a team with themself as its member

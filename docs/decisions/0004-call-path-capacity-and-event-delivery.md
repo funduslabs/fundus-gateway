@@ -72,6 +72,8 @@ robust. It found:
 6. **Wildcard subjects** in `PATCH /authz/relationships` for relations a
    product fragment declares with wildcards are a prerequisite of ADR 0001
    and are requested from fundusstack; ADR 0001 is not changed.
+   _Superseded on 2026-12-03:_ ADR 0001 is amended instead, and the
+   gateway writes no wildcard subjects; the platform keeps refusing them.
 7. **FUN-92 is the gate.** It runs on a dedicated runner, starts from the
    spike's harness (`bench/proxy-latency`), includes the pseudonym lookup
    and the event `audience` of ADR 0003, and records CPU and SQL

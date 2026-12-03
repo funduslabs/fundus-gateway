@@ -46,10 +46,9 @@ Feature: Changed tool definitions
         "data": { "serverId": "{server}", "toolId": "{search}", "change": "changed" } }
       """
     And the outbox of "acme" delivered everything
-    And SpiceDB has no relationship "mcp_gateway/tool:{search}#approved@user:*"
-    And SpiceDB has no relationship "mcp_gateway/tool:{search}#approved@service_account:*"
-    And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#approved@user:*"
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/tool:{search}#approved@mcp_gateway/gateway:{acme}"
+    And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#approved@mcp_gateway/gateway:{acme}"
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     And the platform received no event "mcp_gateway.server_blocked"
     When "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "approved"
@@ -88,7 +87,7 @@ Feature: Changed tool definitions
       { "actor": { "type": "user", "id": "{bob}" },
         "data": { "serverId": "{server}", "toolId": "{search}", "definitionHash": "{newHash}", "approvalId": "{approval}" } }
       """
-    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@mcp_gateway/gateway:{acme}"
     When "bob" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then the response value "/data/1/attributes/status" is "approved"
     And the response value "/data/1/attributes/approvedDefinitionHash" is "{newHash}"
@@ -119,7 +118,7 @@ Feature: Changed tool definitions
       { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "toolId": "{search}", "approvalId": "{approval}" } }
       """
     And the outbox of "acme" delivered everything
-    And SpiceDB has no relationship "mcp_gateway/tool:{search}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/tool:{search}#approved@mcp_gateway/gateway:{acme}"
     When "bob" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then the response value "/data/1/attributes/status" is "rejected"
     When "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
@@ -173,8 +172,8 @@ Feature: Changed tool definitions
     And the response value "/data/1/attributes/approvedDefinitionHash" is "null"
     And I remember the response value "/data/1/id" as "deleteProject"
     And SpiceDB has the relationship "mcp_gateway/tool:{deleteProject}#server@mcp_gateway/server:{server}"
-    And SpiceDB has no relationship "mcp_gateway/tool:{deleteProject}#approved@user:*"
-    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/tool:{deleteProject}#approved@mcp_gateway/gateway:{acme}"
+    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@mcp_gateway/gateway:{acme}"
     When "bob" calls GET "/v1/approvals?filter[subject]={deleteProject}" on "mcp-gateway"
     Then the response value "/data/0/attributes/snapshot/change" is "added"
     And the response value "/data/0/attributes/snapshot/previous" is "null"
@@ -182,7 +181,7 @@ Feature: Changed tool definitions
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     Then the response status is 200
     And the outbox of "acme" delivered everything
-    And SpiceDB has the relationship "mcp_gateway/tool:{deleteProject}#approved@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{deleteProject}#approved@mcp_gateway/gateway:{acme}"
 
   Scenario: A removed tool disappears with its relationships and its open request
     Given the MCP server "jira" now lists the tools "search" and the tool:
@@ -203,7 +202,7 @@ Feature: Changed tool definitions
     And the outbox of "acme" delivered everything
     And SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#server@mcp_gateway/server:{server}"
     And SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#tenant@tenant:{acme}"
-    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@mcp_gateway/gateway:{acme}"
     When "bob" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then the response lists 1 resource
     And the response value "/data/0/attributes/name" is "search"

@@ -52,15 +52,6 @@ Feature: An MCP client connects to a virtual server and signs the person in
     Then the MCP URL refuses the token of "Claude" with a new challenge
     And the platform refuses the refresh token of "Claude"
 
-  # Pending: granting a tool needs the server's relationships in SpiceDB,
-  # which the real platform refuses today. Approving a server writes
-  # `mcp_gateway/server#approved@user:*` (and `service_account:*`, ADR 0009),
-  # and the platform's relationship API (`subjectRefSchema` of
-  # service-platform 0.2.1) refuses wildcard subjects with `400`, while the
-  # fake platform of `@funduslabs/testing` accepts them. The outbox keeps
-  # retrying the write. Until fundusstack accepts them, the grant answers `404` and
-  # `tools/list` stays empty. Run it with `E2E_PROFILE=pending e2e/run.sh`.
-  @pending
   Scenario: The tools the person was granted are listed
     Given "Claude" signed the person in
     And the owner granted the tools of the server "jira" to themself

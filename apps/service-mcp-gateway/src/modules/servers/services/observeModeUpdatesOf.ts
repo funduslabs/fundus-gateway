@@ -1,21 +1,26 @@
 import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
 import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
 
-/** The wildcard subjects of a state that holds for everyone (ADR 0001 §2). */
-const EVERYONE = ["user:*", "service_account:*"] as const;
-
 /**
- * The relationships of observe mode (ADR 0001 §7): `observed` for everyone
- * on the server, `touch`ed when it is switched on and deleted when it is
- * switched off, so writing the state it is in changes nothing.
+ * The relationship of observe mode (ADR 0001 §2, §7): `observed` on the
+ * server, to the tenant's gateway, so it holds for everyone the gateway
+ * admits without a wildcard subject, which the platform refuses. It is
+ * `touch`ed when observe mode is switched on and deleted when it is switched
+ * off, so writing the state it is in changes nothing.
  */
 export function observeModeUpdatesOf(input: {
+  readonly tenantId: string;
   readonly serverId: string;
   readonly observed: boolean;
 }): RelationshipUpdate[] {
-  const resource = `${schemaTypes.server}:${input.serverId}`;
-  return EVERYONE.map((subject): RelationshipUpdate => ({
-    operation: input.observed ? "touch" : "delete",
-    relationship: { resource, relation: "observed", subject },
-  }));
+  return [
+    {
+      operation: input.observed ? "touch" : "delete",
+      relationship: {
+        resource: `${schemaTypes.server}:${input.serverId}`,
+        relation: "observed",
+        subject: `${schemaTypes.gateway}:${input.tenantId}`,
+      },
+    },
+  ];
 }

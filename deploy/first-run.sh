@@ -20,10 +20,6 @@
 #     got the gateway's events, signed, among them the call's
 #     `mcp_gateway.tool_called`.
 #
-# The grant waits for the platform and is off by default (check_call
-# below): until then the client's call is refused, and its audit record
-# and event say so (`denied`, `mcp_gateway.tool_denied`).
-#
 # Run it once, on a fresh installation: the tenant is created here (single
 # mode has one), and the operator's authenticator is enrolled here.
 #
@@ -40,8 +36,6 @@
 #                      (`GET` answers them as JSON, e2e/stub/serveWebhookReceiver.ts)
 #   FUNDUS_PSQL        a psql command on the database `fundus` as a superuser,
 #                      e.g. `docker compose exec -T postgres psql -U postgres -d fundus`
-#   FIRST_RUN_CHECK_CALL  `true` to grant the tool, which is then listed and
-#                      called (`allowed`); otherwise the call is refused (`denied`)
 #
 # Needs curl, jq, openssl and python3; exits non-zero at the first step that fails.
 set -eu
@@ -54,13 +48,6 @@ owner=${OWNER_EMAIL:-owner@example.com}
 server_url=${MCP_SERVER_URL:?MCP_SERVER_URL names the MCP server to register, as the gateway reaches it.}
 webhook_url=${WEBHOOK_URL:-}
 webhook_inbox=${WEBHOOK_INBOX_URL:-}
-# The grant needs the server's relationships in SpiceDB, which the platform
-# (fundus-platform 0.2.2) refuses today: approving a server writes
-# `mcp_gateway/server#approved@user:*` (ADR 0009 §5), and the platform's
-# relationship API refuses wildcard subjects, so the grant answers `404` and
-# no tool can be called (the pending scenario of e2e/features says the
-# same). Turn it on by default once the platform accepts them.
-check_call=${FIRST_RUN_CHECK_CALL:-false}
 if [ -n "$webhook_url" ] && [ -z "$webhook_inbox" ]; then
   echo "WEBHOOK_URL needs WEBHOOK_INBOX_URL, where the script reads the deliveries." >&2
   exit 1
@@ -323,14 +310,10 @@ call_gateway POST "$gateway/virtual-servers" console "$(jq -cn --arg tool "$tool
 expect 201 "Creating the virtual server"
 virtual_server_id=$(jq -er .data.id "$tmp/body")
 
-if [ "$check_call" = true ]; then
-  step "The owner grants $exposed_name to themself"
-  call_gateway POST "$gateway/permissions" console "$(jq -cn --arg owner "$owner_id" --arg tool "$tool_id" \
-    '{data: {type: "permissions", attributes: {access: "tools", subject: {type: "user", id: $owner}}, relationships: {tool: {data: {type: "tools", id: $tool}}}}}')"
-  expect 201 "Granting the tool"
-else
-  echo "    The grant is skipped (FIRST_RUN_CHECK_CALL): the platform refuses the server's wildcard relationships."
-fi
+step "The owner grants $exposed_name to themself"
+call_gateway POST "$gateway/permissions" console "$(jq -cn --arg owner "$owner_id" --arg tool "$tool_id" \
+  '{data: {type: "permissions", attributes: {access: "tools", subject: {type: "user", id: $owner}}, relationships: {tool: {data: {type: "tools", id: $tool}}}}}')"
+expect 201 "Granting the tool"
 
 step "The owner reads the client setup"
 call_gateway GET "$gateway/catalog/virtual-servers/$virtual_server_id/client-setup" console
@@ -409,30 +392,16 @@ step "The MCP client lists the tools"
 mcp tools/list '{}' "$access_token"
 expect 200 "tools/list"
 jq -e '.result.tools | type == "array"' "$tmp/rpc" > /dev/null || fail "tools/list failed: $(jq -c .error "$tmp/rpc")"
-if [ "$check_call" = true ]; then
-  jq -e --arg name "$exposed_name" '.result.tools | any(.name == $name)' "$tmp/rpc" > /dev/null ||
-    fail "tools/list does not list $exposed_name."
-  decision=allowed reason=granted permission=mcp_gateway/tool#call event=mcp_gateway.tool_called
-else
-  jq -e --arg name "$exposed_name" '.result.tools | all(.name != $name)' "$tmp/rpc" > /dev/null ||
-    fail "tools/list lists $exposed_name, which was not granted."
-  echo "    $exposed_name is not listed (FIRST_RUN_CHECK_CALL): it was not granted, so the call is refused."
-  decision=denied reason=permission_missing permission=mcp_gateway/tool#call event=mcp_gateway.tool_denied
-fi
+jq -e --arg name "$exposed_name" '.result.tools | any(.name == $name)' "$tmp/rpc" > /dev/null ||
+  fail "tools/list does not list $exposed_name."
+decision=allowed reason=granted permission=mcp_gateway/tool#call event=mcp_gateway.tool_called
 
 step "The MCP client calls $exposed_name through the platform proxy"
 mcp tools/call "$(jq -cn --arg name "$exposed_name" '{name: $name, arguments: {}}')" "$access_token" "$exposed_name"
 expect 200 "tools/call"
 # Only codes are logged: a tool's output is the upstream system's data.
-if [ "$decision" = allowed ]; then
-  jq -e '.result and (.result.isError | not)' "$tmp/rpc" > /dev/null ||
-    fail "tools/call failed: $(jq -c '.error.code // "isError"' "$tmp/rpc")"
-else
-  jq -e '.error.code == -31001 and .error.data.reason == "permission_missing"
-    and .error.data.permission == "mcp_gateway/tool#call" and (.result | not)' "$tmp/rpc" > /dev/null ||
-    fail "tools/call was not refused for the missing tool grant: $(jq -c '{code: .error.code, reason: .error.data.reason, permission: .error.data.permission, result: (.result != null)}' "$tmp/rpc")"
-  echo "    refused: -31001 permission_missing"
-fi
+jq -e '.result and (.result.isError | not)' "$tmp/rpc" > /dev/null ||
+  fail "tools/call failed: $(jq -c '.error.code // "isError"' "$tmp/rpc")"
 
 # 5. The call's audit record (ADR 0003), a superuser's read past the
 # tenant's row-level security.
@@ -443,10 +412,7 @@ if [ -n "${FUNDUS_PSQL:-}" ]; then
     from mcp_gateway.audit_record where tenant_id = '$tenant_id' and item_id = '$tool_id' and method = 'tools/call'")
   [ "$(printf '%s\n' "$record" | grep -c .)" = 1 ] || fail "Not one audit record of the call: '$record'"
   record_id=${record%% *}
-  case "$decision" in
-    allowed) [ "${record#* }" = "final allowed granted $permission succeeded" ] || fail "The audit record is '$record'." ;;
-    *) [ "${record#* }" = "final denied permission_missing $permission denied" ] || fail "The audit record is '$record'." ;;
-  esac
+  [ "${record#* }" = "final allowed granted $permission succeeded" ] || fail "The audit record is '$record'."
 fi
 
 # 5. The tenant's webhook got the gateway's events, signed with its secret.
@@ -490,8 +456,4 @@ sys.exit(0 if expected in (delivery["signature"] or "").split(" ") else 1)
   signed || fail "The delivery's signature does not match the subscription's secret."
 fi
 
-if [ "$check_call" = true ]; then
-  echo "First run complete: $exposed_name was called through $mcp_url."
-else
-  echo "First run complete up to the grant: the call through $mcp_url was refused and recorded."
-fi
+echo "First run complete: $exposed_name was called through $mcp_url."
