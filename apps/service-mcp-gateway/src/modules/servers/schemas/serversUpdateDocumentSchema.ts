@@ -9,8 +9,9 @@ import { serverOwnerSchema } from "./serverOwnerSchema.ts";
  * zod twin of `ServersUpdateDocument`: the request body of `updateServer`.
  * The prefix is immutable (ADR 0002 §3.2) and the credential mode belongs
  * to the credentials work, so neither is accepted here. `status` blocks or
- * unblocks the server; it needs another permission and has its own event,
- * so it is changed on its own (ADR 0009 §3), with an optional `reason`.
+ * unblocks the server, with an optional `reason`, and `observed` switches
+ * observe mode; each needs another permission and has its own event, so
+ * each is changed on its own (ADR 0009 §3, ADR 0026 §1).
  */
 export const serversUpdateDocumentSchema = z.strictObject({
   data: z.strictObject({
@@ -30,12 +31,17 @@ export const serversUpdateDocumentSchema = z.strictObject({
           .max(500)
           .refine((reason) => !isUnstorableText(reason), "Must not contain characters that cannot be stored.")
           .optional(),
+        observed: z.boolean().optional(),
       })
       .refine(
         ({ reason: _reason, ...attributes }) =>
           attributes.status === undefined || Object.keys(attributes).length === 1,
         { path: ["status"], message: "Must be changed on its own." },
       )
+      .refine((attributes) => attributes.observed === undefined || Object.keys(attributes).length === 1, {
+        path: ["observed"],
+        message: "Must be changed on its own.",
+      })
       .refine((attributes) => attributes.reason === undefined || attributes.status !== undefined, {
         path: ["reason"],
         message: "Only with a status.",

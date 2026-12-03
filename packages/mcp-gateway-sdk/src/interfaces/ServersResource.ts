@@ -37,6 +37,8 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
    * `{ status: "approved" }` unblocks it (`mcp_gateway.approve_servers`), each
    * with an optional `reason` the server keeps as `statusReason`;
    * any other transition is `409` `server_status_transition_forbidden`.
+   * `{ observed: true }` switches observe mode on and `{ observed: false }`
+   * off (`mcp_gateway.approve_servers`).
    */
   readonly update: (
     id: string,

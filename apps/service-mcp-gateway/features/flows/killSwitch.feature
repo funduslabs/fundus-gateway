@@ -132,7 +132,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       | service_account | agent  |
 
   Scenario: Observe mode does not let a stopped tool through
-    Given the relationship "mcp_gateway/server:{jiraServer}#observed@user:*" exists
+    Given "alice" switched observe mode of "{jiraServer}" "on"
     And "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
     And "kim" triggered the kill switch "searchSwitch" with:

@@ -33,6 +33,7 @@ import type { credentialModes } from "../serverConstants.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
+import { changeObserveMode } from "./changeObserveMode.ts";
 import { changeServerStatus } from "./changeServerStatus.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { discoverTools } from "./discoverTools.ts";
@@ -78,9 +79,12 @@ export async function updateServer(
 ): Promise<OperationResult> {
   const { serverId } = input;
   assertDocumentId({ documentId: input.document.data.id, resourceId: serverId });
-  const { status, reason } = input.document.data.attributes;
+  const { status, reason, observed } = input.document.data.attributes;
   if (status !== undefined)
     return changeServerStatus(context, { serverId, ifMatch: input.ifMatch, status, reason });
+  if (observed !== undefined) {
+    return changeObserveMode(context, { serverId, ifMatch: input.ifMatch, observed });
+  }
   if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
     throw notFoundError("The server");
   }

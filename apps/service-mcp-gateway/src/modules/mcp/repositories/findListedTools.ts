@@ -37,6 +37,7 @@ export async function findListedTools(
       serverId: serversServer.id,
       serverPrefix: serversServer.prefix,
       serverName: serversServer.name,
+      serverObserved: serversServer.observed,
       // Seconds as a float: milliseconds of a long check interval overflow an integer.
       servingForSeconds: sql<number>`greatest(coalesce(extract(epoch from (${serversDefinitionCheck.checkedAt} + make_interval(secs => ${input.staleAfterMs / 1000}) - clock_timestamp())), 0), 0)::float8`,
     })

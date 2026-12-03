@@ -499,6 +499,7 @@ describe("servers", () => {
       owner: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
       credentialMode: "none",
       status: "pending_approval",
+      observed: false,
       discoveryNextStep: null,
       statusReason: null,
       discoveredAt: "2026-12-02T08:00:00.000Z",
@@ -609,6 +610,55 @@ describe("servers", () => {
     // @ts-expect-error A reason belongs to a status change.
     const reasonOnly: ServerChanges = { name: "Jira", reason: "Renamed." };
     expect([mixed, alone, reasonOnly]).toHaveLength(3);
+  });
+
+  it("switches observe mode with observed alone", async () => {
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: { data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, observed: true } } },
+      headers: { etag: '"v2"' },
+    }));
+
+    const server = await serversClient().servers.update(SERVER_ID, { observed: true }, { ifMatch: '"v1"' });
+
+    expect(server.observed).toBe(true);
+    expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
+      data: { type: "servers", id: SERVER_ID, attributes: { observed: true } },
+    });
+  });
+
+  it("does not type an observe-mode change together with other attributes or the status", () => {
+    // @ts-expect-error Observe mode is changed on its own.
+    const withName: ServerChanges = { observed: true, name: "Jira" };
+    // @ts-expect-error Observe mode is changed on its own.
+    const withStatus: ServerChanges = { observed: true, status: "blocked" };
+    const alone: ServerChanges = { observed: false };
+    expect([withName, withStatus, alone]).toHaveLength(3);
+  });
+
+  it("reads a server of a gateway before observe mode as one that enforces", async () => {
+    const { observed: _observed, ...attributes } = SERVER_RESOURCE.attributes;
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: { data: { ...SERVER_RESOURCE, attributes } },
+      headers: { etag: '"v1"' },
+    }));
+
+    const server = await serversClient().servers.get(SERVER_ID);
+
+    expect(server.observed).toBe(false);
+  });
+
+  it("refuses a server whose observe mode is not a boolean", async () => {
+    gateway.answer(SERVER, () => ({
+      status: 200,
+      body: { data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, observed: "yes" } } },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.get(SERVER_ID));
+
+    expect(error.code).toBe("internal");
   });
 
   it("refuses a server whose status it does not know", async () => {
@@ -2511,5 +2561,126 @@ describe("catalog", () => {
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toEqual([]);
+  });
+});
+
+describe("audit", () => {
+  const WOULD_BE_DENIALS = "/api/mcp-gateway/v1/would-be-denials";
+  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zv";
+
+  /** A `WouldBeDenialsListDocument` with one tool. */
+  const DOCUMENT = {
+    data: [
+      {
+        type: "would-be-denials",
+        id: TOOL_ID,
+        attributes: {
+          calls: 37,
+          people: 5,
+          toolName: "search",
+          firstCalledAt: "2026-11-25T08:00:00.000Z",
+          lastCalledAt: "2026-12-02T08:00:00.000Z",
+        },
+        relationships: {
+          server: { data: { type: "servers", id: SERVER_ID } },
+          tool: { data: { type: "tools", id: TOOL_ID } },
+        },
+      },
+    ],
+    meta: {
+      from: "2026-11-25T00:00:00.000Z",
+      to: "2026-12-02T00:00:00.000Z",
+      groupBy: "tool",
+      calls: 37,
+      people: 5,
+      tools: 1,
+      servers: 1,
+      truncated: false,
+    },
+  };
+
+  it("counts the would-be denials of a range with its filter", async () => {
+    gateway.answer(WOULD_BE_DENIALS, () => ({ status: 200, body: DOCUMENT }));
+
+    const summary = await serversClient().audit.wouldBeDenials({
+      from: "2026-11-25T00:00:00.000Z",
+      to: "2026-12-02T00:00:00.000Z",
+      serverIds: [SERVER_ID],
+      groupBy: "tool",
+    });
+
+    expect(summary).toMatchObject({ calls: 37, people: 5, tools: 1, servers: 1, truncated: false });
+    expect(summary.groups).toEqual([
+      {
+        id: TOOL_ID,
+        serverId: SERVER_ID,
+        toolId: TOOL_ID,
+        calls: 37,
+        people: 5,
+        toolName: "search",
+        firstCalledAt: "2026-11-25T08:00:00.000Z",
+        lastCalledAt: "2026-12-02T08:00:00.000Z",
+      },
+    ]);
+    const query = gateway.requests[0]?.url.searchParams;
+    expect(query?.get("filter[from]")).toBe("2026-11-25T00:00:00.000Z");
+    expect(query?.get("filter[server]")).toBe(SERVER_ID);
+    expect(query?.get("groupBy")).toBe("tool");
+  });
+
+  it("reads a group by server without a tool", async () => {
+    const [group] = DOCUMENT.data;
+    gateway.answer(WOULD_BE_DENIALS, () => ({
+      status: 200,
+      body: {
+        data: [
+          {
+            ...group,
+            id: SERVER_ID,
+            attributes: { ...group?.attributes, toolName: null },
+            relationships: { ...group?.relationships, tool: { data: null } },
+          },
+        ],
+        meta: { ...DOCUMENT.meta, groupBy: "server" },
+      },
+    }));
+
+    const summary = await serversClient().audit.wouldBeDenials({ groupBy: "server" });
+
+    expect(summary.groups[0]).toMatchObject({ id: SERVER_ID, serverId: SERVER_ID, toolId: null });
+  });
+
+  it.each([
+    ["a null group", { ...DOCUMENT, data: [null] }],
+    ["null attributes", { ...DOCUMENT, data: [{ ...DOCUMENT.data[0], attributes: null }] }],
+    ["null relationships", { ...DOCUMENT, data: [{ ...DOCUMENT.data[0], relationships: null }] }],
+    ["null meta", { ...DOCUMENT, meta: null }],
+    ["a null body", null],
+  ])("refuses an answer with %s", async (_, body) => {
+    gateway.answer(WOULD_BE_DENIALS, () => ({ status: 200, body }));
+
+    const error = await rejectionOf(serversClient().audit.wouldBeDenials());
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+
+  it("refuses an answer without its totals", async () => {
+    gateway.answer(WOULD_BE_DENIALS, () => ({ status: 200, body: { data: DOCUMENT.data } }));
+
+    const error = await rejectionOf(serversClient().audit.wouldBeDenials());
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+
+  it("fails with the gateway's error without the permission", async () => {
+    gateway.answer(WOULD_BE_DENIALS, () => ({
+      status: 403,
+      body: { errors: [{ status: "403", code: "permission_missing", title: "Forbidden", detail: "No." }] },
+    }));
+
+    const error = await rejectionOf(serversClient().audit.wouldBeDenials());
+
+    expect([error.code, error.status]).toEqual(["permission_missing", 403]);
   });
 });

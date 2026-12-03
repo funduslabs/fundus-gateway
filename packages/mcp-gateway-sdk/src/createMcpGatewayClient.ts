@@ -1,4 +1,5 @@
 import createClient from "openapi-fetch";
+import { createAuditResource } from "./audit/createAuditResource.ts";
 import { createApprovalsResource } from "./approvals/createApprovalsResource.ts";
 import { createCatalogResource } from "./catalog/createCatalogResource.ts";
 import { createConnectionsResource } from "./connections/createConnectionsResource.ts";
@@ -42,5 +43,6 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     killSwitches: createKillSwitchesResource(api),
     catalog: createCatalogResource(api, origin),
     connections: createConnectionsResource(api),
+    audit: createAuditResource(api),
   };
 }

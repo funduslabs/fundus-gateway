@@ -33,6 +33,7 @@ defineRouteMeta({
               "owner",
               "credentialMode",
               "status",
+              "observed",
               "discoveryNextStep",
               "discoveredAt",
               "statusReason",
@@ -68,6 +69,11 @@ defineRouteMeta({
                 enum: ["discovery_pending", "pending_approval", "approved", "rejected", "blocked"],
                 description:
                   "`discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides its approval request; then `approved` or `rejected`. An approver blocks an approved server (`blocked`) and unblocks it again with `updateServer`. A new URL sets any server back to `pending_approval` (or `discovery_pending`). Only an `approved` server is available.",
+              },
+              observed: {
+                type: "boolean",
+                description:
+                  "Observe mode (ADR 0001 §7, ADR 0026): tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded as `observed` (`mcp_gateway.tool_called` with `wouldHaveBeenDenied`), and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server.",
               },
               discoveryNextStep: {
                 type: ["string", "null"],
@@ -212,7 +218,7 @@ defineRouteMeta({
                   id: { $ref: "#/components/schemas/Id" },
                   attributes: {
                     description:
-                      "The attributes to change: name, description, URL or owner, or the status on its own. `prefix` and `credentialMode` are immutable; the credential itself is configured with `updateServerCredentials`.",
+                      "The attributes to change: name, description, URL or owner, or the status or observe mode on its own. `prefix` and `credentialMode` are immutable; the credential itself is configured with `updateServerCredentials`.",
                     oneOf: [
                       {
                         type: "object",
@@ -243,6 +249,19 @@ defineRouteMeta({
                             maxLength: 500,
                             description:
                               "Why; kept as the server's `statusReason`. Never part of the event, which carries no free text.",
+                          },
+                        },
+                      },
+                      {
+                        type: "object",
+                        title: "ServerObserveModeChange",
+                        required: ["observed"],
+                        additionalProperties: false,
+                        properties: {
+                          observed: {
+                            type: "boolean",
+                            description:
+                              "`true` switches observe mode on, `false` off (enforcing). Needs `mcp_gateway/server#approve`.",
                           },
                         },
                       },

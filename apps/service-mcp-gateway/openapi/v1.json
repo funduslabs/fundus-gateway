@@ -2325,7 +2325,7 @@
         },
         "operationId": "updateServer",
         "summary": "Update a server",
-        "description": "Changes the name, description, owner or URL of a server, or blocks and unblocks it. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`.",
+        "description": "Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status (ADR 0001 §7, ADR 0026 §1): calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp_gateway.server_observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -2354,12 +2354,13 @@
             "sessionCookie": []
           }
         ],
-        "x-fundus-permission": "mcp_gateway.manage_servers (server#manage); status: mcp_gateway.approve_servers (server#approve)",
+        "x-fundus-permission": "mcp_gateway.manage_servers (server#manage); status, observed: mcp_gateway.approve_servers (server#approve)",
         "x-fundus-events": [
           "mcp_gateway.server_updated",
           "mcp_gateway.server_credentials_changed",
           "mcp_gateway.server_blocked",
-          "mcp_gateway.server_unblocked"
+          "mcp_gateway.server_unblocked",
+          "mcp_gateway.server_observe_mode_changed"
         ]
       }
     },
@@ -2896,7 +2897,7 @@
         },
         "operationId": "checkToolPermission",
         "summary": "Check whether a person may call a tool",
-        "description": "Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#admit`, which observe mode widens), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (ADR 0013 §2; PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; a tool that is missing, of another tenant or not readable is `404`. A subject outside the organization is allowed nothing.",
+        "description": "Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too, ADR 0026 §2), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (ADR 0013 §2; PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; a tool that is missing, of another tenant or not readable is `404`. A subject outside the organization is allowed nothing.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -3284,6 +3285,93 @@
         ],
         "x-fundus-permission": "mcp_gateway.manage_servers",
         "x-fundus-events": ["mcp_gateway.virtual_server_updated"]
+      }
+    },
+    "/v1/would-be-denials": {
+      "get": {
+        "tags": ["audit"],
+        "parameters": [
+          {
+            "name": "filter[from]",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Start of the range, inclusive; seven days before its end when left out."
+          },
+          {
+            "name": "filter[to]",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "End of the range, exclusive; now when left out."
+          },
+          {
+            "name": "filter[server]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated server ids."
+          },
+          {
+            "name": "groupBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["tool", "server"],
+              "default": "tool"
+            },
+            "description": "Count per tool or per server."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WouldBeDenialsListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "operationId": "listWouldBeDenials",
+        "summary": "Count what enforcement would have blocked",
+        "description": "The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call` (ADR 0001 §7, ADR 0026 §3), in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). At most 1000 groups; `meta.truncated` tells when there were more. Needs `mcp_gateway.read_audit`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.read_audit",
+        "x-fundus-events": []
       }
     },
     "/version": {
@@ -5429,6 +5517,7 @@
           "owner",
           "credentialMode",
           "status",
+          "observed",
           "discoveryNextStep",
           "discoveredAt",
           "statusReason",
@@ -5469,6 +5558,10 @@
             "type": "string",
             "enum": ["discovery_pending", "pending_approval", "approved", "rejected", "blocked"],
             "description": "`discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides its approval request; then `approved` or `rejected`. An approver blocks an approved server (`blocked`) and unblocks it again with `updateServer`. A new URL sets any server back to `pending_approval` (or `discovery_pending`). Only an `approved` server is available."
+          },
+          "observed": {
+            "type": "boolean",
+            "description": "Observe mode (ADR 0001 §7, ADR 0026): tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded as `observed` (`mcp_gateway.tool_called` with `wouldHaveBeenDenied`), and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server."
           },
           "discoveryNextStep": {
             "type": ["string", "null"],
@@ -5586,7 +5679,7 @@
                 "$ref": "#/components/schemas/Id"
               },
               "attributes": {
-                "description": "The attributes to change: name, description, URL or owner, or the status on its own. `prefix` and `credentialMode` are immutable; the credential itself is configured with `updateServerCredentials`.",
+                "description": "The attributes to change: name, description, URL or owner, or the status or observe mode on its own. `prefix` and `credentialMode` are immutable; the credential itself is configured with `updateServerCredentials`.",
                 "oneOf": [
                   {
                     "type": "object",
@@ -5628,6 +5721,18 @@
                         "minLength": 1,
                         "maxLength": 500,
                         "description": "Why; kept as the server's `statusReason`. Never part of the event, which carries no free text."
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "ServerObserveModeChange",
+                    "required": ["observed"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "observed": {
+                        "type": "boolean",
+                        "description": "`true` switches observe mode on, `false` off (enforcing). Needs `mcp_gateway/server#approve`."
                       }
                     }
                   }
@@ -5867,7 +5972,7 @@
                   },
                   "allowed": {
                     "type": "boolean",
-                    "description": "What the gateway enforces for a `tools/call` (`tool#admit`): `call`, or the tool available while its server is in observe mode."
+                    "description": "What the gateway enforces for a `tools/call`: `call`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB (ADR 0026 §2)."
                   },
                   "call": {
                     "type": "boolean",
@@ -6261,6 +6366,144 @@
                     }
                   }
                 }
+              }
+            }
+          }
+        }
+      },
+      "WouldBeDenials": {
+        "type": "object",
+        "description": "The would-be denials of one tool, or of one server with all its tools, in the time range: calls observe mode let through without `mcp_gateway/tool#call` (ADR 0026 §3). The id is the tool's id, or the server's when counted by server.",
+        "required": ["type", "id", "attributes", "relationships"],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "would-be-denials"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "type": "object",
+            "required": ["calls", "people", "toolName", "firstCalledAt", "lastCalledAt"],
+            "additionalProperties": false,
+            "properties": {
+              "calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "people": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Distinct callers, counted by pseudonym or service account."
+              },
+              "toolName": {
+                "type": ["string", "null"],
+                "description": "The tool's name at its server as last recorded; `null` when counted by server."
+              },
+              "firstCalledAt": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "lastCalledAt": {
+                "$ref": "#/components/schemas/Timestamp"
+              }
+            }
+          },
+          "relationships": {
+            "type": "object",
+            "required": ["server", "tool"],
+            "additionalProperties": false,
+            "properties": {
+              "server": {
+                "type": "object",
+                "required": ["data"],
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "required": ["type", "id"],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "servers"
+                      },
+                      "id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "tool": {
+                "type": "object",
+                "required": ["data"],
+                "description": "The tool; `null` when counted by server.",
+                "properties": {
+                  "data": {
+                    "type": ["object", "null"],
+                    "required": ["type", "id"],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "tools"
+                      },
+                      "id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "WouldBeDenialsListDocument": {
+        "type": "object",
+        "required": ["data", "meta"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WouldBeDenials"
+            }
+          },
+          "meta": {
+            "type": "object",
+            "description": "The range and grouping counted, and the totals over all groups.",
+            "required": ["from", "to", "groupBy", "calls", "people", "tools", "servers", "truncated"],
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "to": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "groupBy": {
+                "type": "string",
+                "enum": ["tool", "server"]
+              },
+              "calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "people": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Distinct callers over all groups, counted by pseudonym or service account."
+              },
+              "tools": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "servers": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "truncated": {
+                "type": "boolean",
+                "description": "Whether more than the 1000 groups of `data` had would-be denials."
               }
             }
           }

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, integer, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, check, integer, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 
@@ -57,6 +57,12 @@ export const serversServer = mcpGatewaySchema.table(
     status: text("status").notNull(),
     /** Why the server was last blocked or unblocked; `null` without a reason or once the status changed otherwise. */
     statusReason: text("status_reason"),
+    /**
+     * Observe mode (ADR 0001 §7, ADR 0026): tool calls are evaluated and
+     * recorded, not enforced. Mirrors `server#observed` in SpiceDB; the call
+     * path admits a call without `tool#call` only while both say so.
+     */
+    observed: boolean("observed").notNull().default(false),
     /** What lets a pending discovery run, while the status is `discovery_pending`. */
     discoveryNextStep: text("discovery_next_step"),
     /** When the tools were last discovered. */

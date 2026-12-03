@@ -6,3 +6,6 @@ export { finishCallRecord } from "./services/finishCallRecord.ts";
 export { openCallRecord } from "./services/openCallRecord.ts";
 export { recordCall } from "./services/recordCall.ts";
 export { startAuditSweeper } from "./services/startAuditSweeper.ts";
+export { listWouldBeDenialsQuerySchema } from "./schemas/listWouldBeDenialsQuerySchema.ts";
+export { wouldBeDenialsListDocumentSchema } from "./schemas/wouldBeDenialsListDocumentSchema.ts";
+export { listWouldBeDenials } from "./services/listWouldBeDenials.ts";

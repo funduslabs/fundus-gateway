@@ -1,4 +1,5 @@
 import type { ApprovalsResource } from "./ApprovalsResource.ts";
+import type { AuditResource } from "./AuditResource.ts";
 import type { CatalogResource } from "./CatalogResource.ts";
 import type { ConnectionsResource } from "./ConnectionsResource.ts";
 import type { GatewayResource } from "./GatewayResource.ts";
@@ -34,4 +35,6 @@ export interface McpGatewayClient {
   readonly catalog: CatalogResource;
   /** The caller's own connections to target systems of `oauth_per_person` servers. */
   readonly connections: ConnectionsResource;
+  /** The pseudonymised audit log of the caller's tenant: what enforcement would have blocked in observe mode. */
+  readonly audit: AuditResource;
 }

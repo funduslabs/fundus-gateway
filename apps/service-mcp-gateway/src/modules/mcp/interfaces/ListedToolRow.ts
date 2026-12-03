@@ -19,6 +19,8 @@ export interface ListedToolRow {
   readonly serverPrefix: string;
   /** The server's display name. */
   readonly serverName: string;
+  /** Whether the server is in observe mode in PostgreSQL (ADR 0026 §2). */
+  readonly serverObserved: boolean;
   /**
    * How long the server's last successful definition check still vouches
    * for its definitions (ADR 0002 §4.4), in milliseconds; `0` once it no

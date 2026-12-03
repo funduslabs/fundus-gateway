@@ -15,7 +15,7 @@ import type { CallableTool } from "../interfaces/CallableTool.ts";
  * exposed name, as `tools/call` resolves it through the stored mapping
  * (ADR 0002 §3.4): the selection (`toolId`, and the server it was selected
  * from) and, while its tool is still stored, the tool with its pin, its
- * server's status, URL, credential mode and configured credential and the time of the server's
+ * server's status, observe mode, URL, credential mode and configured credential and the time of the server's
  * last full listing, and whether a kill switch stops the tool or its server. `undefined` when the virtual server selects no tool of
  * that name.
  */
@@ -46,6 +46,7 @@ export async function findSelectedTool(
         toolId: serversTool.id,
       }),
       serverStatus: serversServer.status,
+      serverObserved: serversServer.observed,
       serverUrl: serversServer.url,
       credentialMode: serversServer.credentialMode,
       credentialReference: serversServer.credentialReference,
@@ -90,6 +91,7 @@ export async function findSelectedTool(
     name,
     status,
     serverStatus,
+    serverObserved,
     serverUrl,
     credentialMode,
   } = row;
@@ -99,6 +101,7 @@ export async function findSelectedTool(
     name !== null &&
     status !== null &&
     serverStatus !== null &&
+    serverObserved !== null &&
     serverUrl !== null &&
     credentialMode !== null;
   return {
@@ -114,6 +117,7 @@ export async function findSelectedTool(
           approvedAt: row.approvedAt,
           stopped: row.stopped === true,
           serverStatus,
+          serverObserved,
           serverUrl,
           credentialMode,
           credential: serverCredentialOf(row),

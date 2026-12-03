@@ -25,6 +25,8 @@ export interface CatalogToolRow {
   readonly credentialMode: string;
   /** The catalog template the server was registered from; `null` without one. */
   readonly templateId: string | null;
+  /** Whether the server is in observe mode in PostgreSQL (ADR 0026 §2). */
+  readonly serverObserved: boolean;
   /** Whether the server's last successful definition check is recent enough to serve its tools (ADR 0002 §4.4). */
   readonly serving: boolean;
   /** Whether the tool matches the search; `true` without one. */

@@ -3,7 +3,7 @@ import { Given } from "@cucumber/cucumber";
 import type { StubAnswer } from "@funduslabs/mcp-gateway-upstream/testing";
 import { requireLastExchange, useDatabase } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
-import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
+import { callThroughProxy, sendThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireMcpServer } from "../../support/requireMcpServer.ts";
 import { requirePrincipal } from "../../support/requirePrincipal.ts";
 import { setMcpServerTools } from "../../support/setMcpServerTools.ts";
@@ -154,6 +154,37 @@ Given(
     const { data } = response.json as { data: { id: string } };
     this.values.set(valueName, data.id);
     this.values.set(`${valueName}Etag`, response.headers["etag"] ?? "");
+  },
+);
+
+Given(
+  "{string} switched observe mode of {string} {string}",
+  async function (this: GatewayWorld, principal: string, server: string, mode: string) {
+    strictEqual(["on", "off"].includes(mode), true, `Observe mode is "on" or "off", not "${mode}".`);
+    const read = await sendThroughProxy(this, {
+      name: principal,
+      method: "GET",
+      path: `/v1/servers/${server}`,
+    });
+    strictEqual(
+      read.response.status,
+      200,
+      `Reading ${server} answered ${read.response.status}: ${read.response.text}`,
+    );
+    const { response } = await sendThroughProxy(this, {
+      name: principal,
+      method: "PATCH",
+      path: `/v1/servers/${server}`,
+      headers: { "If-Match": read.response.headers["etag"] ?? "" },
+      body: JSON.stringify({
+        data: { type: "servers", id: server, attributes: { observed: mode === "on" } },
+      }),
+    });
+    strictEqual(
+      response.status,
+      200,
+      `Switching observe mode of ${server} answered ${response.status}: ${response.text}`,
+    );
   },
 );
 

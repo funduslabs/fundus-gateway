@@ -9,6 +9,7 @@ export interface ServerChanges {
   readonly status?: string;
   /** Why the status was set; `null` (the default with a status) clears it. */
   readonly statusReason?: string | null;
+  readonly observed?: boolean;
   readonly discoveryNextStep?: string | null;
   readonly discoveredAt?: Date | null;
 }

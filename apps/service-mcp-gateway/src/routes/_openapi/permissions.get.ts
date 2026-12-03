@@ -203,7 +203,7 @@ defineRouteMeta({
                       allowed: {
                         type: "boolean",
                         description:
-                          "What the gateway enforces for a `tools/call` (`tool#admit`): `call`, or the tool available while its server is in observe mode.",
+                          "What the gateway enforces for a `tools/call`: `call`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB (ADR 0026 §2).",
                       },
                       call: {
                         type: "boolean",

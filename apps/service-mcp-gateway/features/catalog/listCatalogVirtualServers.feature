@@ -175,7 +175,7 @@ Feature: List the virtual servers of the catalog
     Then the response lists 0 resources
 
   Scenario: In observe mode an ungranted tool is usable
-    Given the relationship "mcp_gateway/server:{wikiServer}#observed@user:*" exists
+    Given "alice" switched observe mode of "{wikiServer}" "on"
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
     Then the response lists the resources "{docs}, {support}" in this order
     And the response value "/data/1/attributes/tools/0/exposedName" is "wiki__read"

@@ -11,6 +11,7 @@ export const serversAttributesSchema = z.strictObject({
   owner: serverOwnerSchema,
   credentialMode: z.enum(credentialModes),
   status: z.enum(serverStatuses),
+  observed: z.boolean(),
   discoveryNextStep: z.enum(discoveryNextSteps).nullable(),
   discoveredAt: z.iso.datetime({ offset: true }).nullable(),
   statusReason: z.string().max(500).nullable(),

@@ -463,7 +463,7 @@ export interface paths {
     head?: never;
     /**
      * Update a server
-     * @description Changes the name, description, owner or URL of a server, or blocks and unblocks it. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`.
+     * @description Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status (ADR 0001 §7, ADR 0026 §1): calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp_gateway.server_observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.
      */
     patch: operations["updateServer"];
     trace?: never;
@@ -601,7 +601,7 @@ export interface paths {
     };
     /**
      * Check whether a person may call a tool
-     * @description Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#admit`, which observe mode widens), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (ADR 0013 §2; PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; a tool that is missing, of another tenant or not readable is `404`. A subject outside the organization is allowed nothing.
+     * @description Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too, ADR 0026 §2), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (ADR 0013 §2; PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; a tool that is missing, of another tenant or not readable is `404`. A subject outside the organization is allowed nothing.
      */
     get: operations["checkToolPermission"];
     put?: never;
@@ -662,6 +662,26 @@ export interface paths {
      * @description Changes the name, description or selected tools of a virtual server; `tools` replaces the selection. A tool not selected yet follows the rules of `createVirtualServer`; a tool selected already may stay although its server is blocked or removed. The slug is immutable. Needs `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_updated` with the names of the changed attributes; nothing when nothing changed.
      */
     patch: operations["updateVirtualServer"];
+    trace?: never;
+  };
+  "/v1/would-be-denials": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Count what enforcement would have blocked
+     * @description The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call` (ADR 0001 §7, ADR 0026 §3), in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). At most 1000 groups; `meta.truncated` tells when there were more. Needs `mcp_gateway.read_audit`.
+     */
+    get: operations["listWouldBeDenials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/version": {
@@ -1413,6 +1433,8 @@ export interface components {
        * @enum {string}
        */
       status: "discovery_pending" | "pending_approval" | "approved" | "rejected" | "blocked";
+      /** @description Observe mode (ADR 0001 §7, ADR 0026): tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded as `observed` (`mcp_gateway.tool_called` with `wouldHaveBeenDenied`), and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server. */
+      observed: boolean;
       /**
        * @description What lets a pending discovery run: the registering person connects their account (`oauth_per_person`), or an administrator configures the server's credential. `null` unless the status is `discovery_pending`.
        * @enum {string|null}
@@ -1452,7 +1474,7 @@ export interface components {
         /** @constant */
         type: "servers";
         id: components["schemas"]["Id"];
-        /** @description The attributes to change: name, description, URL or owner, or the status on its own. `prefix` and `credentialMode` are immutable; the credential itself is configured with `updateServerCredentials`. */
+        /** @description The attributes to change: name, description, URL or owner, or the status or observe mode on its own. `prefix` and `credentialMode` are immutable; the credential itself is configured with `updateServerCredentials`. */
         attributes:
           | {
               name?: string;
@@ -1469,6 +1491,10 @@ export interface components {
               status: "approved" | "blocked";
               /** @description Why; kept as the server's `statusReason`. Never part of the event, which carries no free text. */
               reason?: string;
+            }
+          | {
+              /** @description `true` switches observe mode on, `false` off (enforcing). Needs `mcp_gateway/server#approve`. */
+              observed: boolean;
             };
       };
     };
@@ -1556,7 +1582,7 @@ export interface components {
             type: "user" | "service_account";
             id: string;
           };
-          /** @description What the gateway enforces for a `tools/call` (`tool#admit`): `call`, or the tool available while its server is in observe mode. */
+          /** @description What the gateway enforces for a `tools/call`: `call`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB (ADR 0026 §2). */
           allowed: boolean;
           /** @description Granted and available (`tool#call`). */
           call: boolean;
@@ -1687,6 +1713,55 @@ export interface components {
             toolId: string;
           }[];
         };
+      };
+    };
+    /** @description The would-be denials of one tool, or of one server with all its tools, in the time range: calls observe mode let through without `mcp_gateway/tool#call` (ADR 0026 §3). The id is the tool's id, or the server's when counted by server. */
+    WouldBeDenials: {
+      /** @constant */
+      type: "would-be-denials";
+      id: components["schemas"]["Id"];
+      attributes: {
+        calls: number;
+        /** @description Distinct callers, counted by pseudonym or service account. */
+        people: number;
+        /** @description The tool's name at its server as last recorded; `null` when counted by server. */
+        toolName: string | null;
+        firstCalledAt: components["schemas"]["Timestamp"];
+        lastCalledAt: components["schemas"]["Timestamp"];
+      };
+      relationships: {
+        server: {
+          data: {
+            /** @constant */
+            type: "servers";
+            id: string;
+          };
+        };
+        /** @description The tool; `null` when counted by server. */
+        tool: {
+          data: {
+            /** @constant */
+            type: "tools";
+            id: string;
+          } | null;
+        };
+      };
+    };
+    WouldBeDenialsListDocument: {
+      data: components["schemas"]["WouldBeDenials"][];
+      /** @description The range and grouping counted, and the totals over all groups. */
+      meta: {
+        from: components["schemas"]["Timestamp"];
+        to: components["schemas"]["Timestamp"];
+        /** @enum {string} */
+        groupBy: "tool" | "server";
+        calls: number;
+        /** @description Distinct callers over all groups, counted by pseudonym or service account. */
+        people: number;
+        tools: number;
+        servers: number;
+        /** @description Whether more than the 1000 groups of `data` had would-be denials. */
+        truncated: boolean;
       };
     };
   };
@@ -3330,6 +3405,38 @@ export interface operations {
         };
       };
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listWouldBeDenials: {
+    parameters: {
+      query?: {
+        /** @description Start of the range, inclusive; seven days before its end when left out. */
+        "filter[from]"?: string;
+        /** @description End of the range, exclusive; now when left out. */
+        "filter[to]"?: string;
+        /** @description Comma-separated server ids. */
+        "filter[server]"?: string;
+        /** @description Count per tool or per server. */
+        groupBy?: "tool" | "server";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["WouldBeDenialsListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getVersion: {

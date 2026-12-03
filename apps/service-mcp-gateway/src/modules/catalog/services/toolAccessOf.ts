@@ -26,16 +26,24 @@ function accessOf(checks: {
  * yet (ADR 0013 §2), nor one of a server whose definitions were not checked
  * within two intervals (ADR 0002 §4.4); then SpiceDB through the platform's authorisation API
  * with the caller's own token, fully consistent and never cached:
- * `gateway#admitted`, and per tool `tool#available` and `tool#admit`. Many
+ * `gateway#admitted`, and per tool `tool#available` and `tool#admit`, or
+ * `tool#call` for a tool of a server not in observe mode in PostgreSQL, as a
+ * call is decided (ADR 0026 §2). Many
  * tools take several evaluations of at most 500 checks.
  */
 export async function toolAccessOf(
   context: RequestContext,
-  tools: readonly { readonly toolId: string; readonly status: string; readonly serving: boolean }[],
+  tools: readonly {
+    readonly toolId: string;
+    readonly status: string;
+    readonly serving: boolean;
+    readonly serverObserved: boolean;
+  }[],
 ): Promise<ReadonlyMap<string, ToolAccess>> {
   const access = new Map<string, ToolAccess>();
   const awaiting = new Set(tools.filter((tool) => tool.status !== "approved").map((tool) => tool.toolId));
   const stale = new Set(tools.filter((tool) => !tool.serving).map((tool) => tool.toolId));
+  const observed = new Set(tools.filter((tool) => tool.serverObserved).map((tool) => tool.toolId));
   const toolIds = [...new Set(tools.map((tool) => tool.toolId))];
   if (toolIds.length === 0) return access;
   const gateway = `${schemaTypes.gateway}:${context.caller.tenantId}`;
@@ -51,7 +59,7 @@ export async function toolAccessOf(
         { resource: gateway, permission: "admitted" },
         ...chunk.flatMap((toolId) => [
           { resource: `${schemaTypes.tool}:${toolId}`, permission: "available" },
-          { resource: `${schemaTypes.tool}:${toolId}`, permission: "admit" },
+          { resource: `${schemaTypes.tool}:${toolId}`, permission: observed.has(toolId) ? "admit" : "call" },
         ]),
       ],
       consistency: { kind: "full" },
