@@ -29,3 +29,4 @@ export { useTemplates } from "./useTemplates.ts";
 export { useToolPermissionCheck } from "./useToolPermissionCheck.ts";
 export { useVirtualServer } from "./useVirtualServer.ts";
 export { useVirtualServers } from "./useVirtualServers.ts";
+export { useWouldBeDenials } from "./useWouldBeDenials.ts";

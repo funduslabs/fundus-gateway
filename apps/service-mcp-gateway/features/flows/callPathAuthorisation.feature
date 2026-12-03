@@ -92,7 +92,7 @@ Feature: Authorisation in the call path
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
   Scenario: A server in observe mode lets a call without a grant through
-    Given the relationship "mcp_gateway/server:{jiraServer}#observed@user:*" exists
+    Given "alice" switched observe mode of "{jiraServer}" "on"
     When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue, jira__search"
     When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'

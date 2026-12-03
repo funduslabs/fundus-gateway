@@ -15,7 +15,8 @@ import { forwardedOriginOf } from "../../../shared/http/forwardedOriginOf.ts";
  * The precedence is the caller's admission, then the refusal
  * PostgreSQL's state of the tool and its server gives (`refusal`, from
  * `toolRefusalOf`: moved, kill switch, approval, freshness), then
- * `tool#admit`: without it the call is `-31001`, naming
+ * `tool#admit`, which observe mode widens only while the server's
+ * PostgreSQL record is observed too: without it the call is `-31001`, naming
  * `mcp_gateway/tool#call` and linking the catalog (ADR 0002 §9). A tool
  * the state refuses costs the admission check on its own, as an unknown
  * name does, so a stopped person cannot tell such a tool from an unknown
@@ -46,12 +47,15 @@ export async function authorizeToolCall(
   ]);
   if (!admitted) return admissionDenied(await admissionRefusalOf(context, method));
   // `tool#admit` is what is enforced; `tool#call` only tells allowed from observed, so an answer
-  // where `call` held but `admit` did not is a refusal, failing closed.
+  // where `call` held but `admit` did not is a refusal, failing closed. Observe mode admits a call
+  // without `call` only while PostgreSQL says so too: switching it off enforces the next call even
+  // before SpiceDB applied the deletion of `server#observed` (ADR 0026 §2).
   const [admit, granted] = results;
-  if (admit === true) {
-    return granted === true
-      ? { decision: { decision: "allowed", reason: "granted", permission } }
-      : { decision: { decision: "observed", reason: "permission_missing", permission } };
+  if (admit === true && granted === true) {
+    return { decision: { decision: "allowed", reason: "granted", permission } };
+  }
+  if (admit === true && call.tool.serverObserved) {
+    return { decision: { decision: "observed", reason: "permission_missing", permission } };
   }
   const origin = forwardedOriginOf(context.request.headers);
   const url = origin === undefined ? undefined : `${origin}${catalogPath}`;

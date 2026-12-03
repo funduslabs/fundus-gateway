@@ -170,7 +170,7 @@ names such as `server_manage` mean the names below.
 | `permissions`       | `permissions`, `tool-permission-checks`    | `/v1/permissions`, `/v1/tools/{id}/permission-check`                                                    | `manage_servers`                                                                     | `manage_servers` (`server#manage`)                                                                                                                                                    | `permission_granted`, `permission_revoked`                                                                                                                    | FUN-71                 |
 | `kill-switches`     | `kill-switches`                            | `/v1/kill-switches`                                                                                     | `use_kill_switch`                                                                    | `use_kill_switch` (`server#stop`, `gateway#stop`)                                                                                                                                     | `kill_switch_triggered`, `kill_switch_released`                                                                                                               | FUN-80                 |
 | `connections`       | `connections`, `connection-authorizations` | `/v1/connections`, `/v1/connection-authorizations`, `/v1/connection-authorizations/callback/{serverId}` | `use`, own connections only                                                          | `use`, own connections only; start: `approved` servers, or any but `rejected` for the server's registrant                                                                             | `connection_created`, `connection_revoked`                                                                                                                    | FUN-82, FUN-109        |
-| `audit`             | `audit-records`                            | `/v1/audit-records`                                                                                     | `read_audit`                                                                         | none                                                                                                                                                                                  | `audit_records_exported`, `audit_records_expired`                                                                                                             | FUN-83                 |
+| `audit`             | `audit-records`, `would-be-denials`        | `/v1/audit-records`, `/v1/would-be-denials`                                                             | `read_audit`                                                                         | none                                                                                                                                                                                  | `audit_records_exported`, `audit_records_expired`                                                                                                             | FUN-83, FUN-79         |
 | `reidentifications` | `reidentifications`                        | `/v1/reidentifications`                                                                                 | `reidentify_audit`                                                                   | `reidentify_audit`, four eyes                                                                                                                                                         | `reidentification_requested`, …, `pseudonym_reidentified` (ADR 0003 §3)                                                                                       | FUN-84                 |
 | `templates`         | `templates`, `recommended-permissions`     | `/v1/templates`, `/v1/servers/{id}/recommended-permissions`                                             | `manage_servers` (`server#manage` for a server's recommendations)                    | apply recommendations: `manage_servers` (`server#manage`); templates are data shipped with the product                                                                                | `permission_granted` (applying recommendations)                                                                                                               | FUN-85                 |
 | `catalog`           | `catalog-virtual-servers`, `client-setups` | `/v1/catalog/virtual-servers`, `/v1/catalog/virtual-servers/{id}/client-setup`                          | `use`; see rule 6 and ADR 0021                                                       | none                                                                                                                                                                                  | none                                                                                                                                                          | FUN-114, FUN-88        |
@@ -221,7 +221,8 @@ Rules that hold across the table:
    caller can use it now and, if not, why (missing permission, awaiting
    approval, server unavailable). "Usable" applies the same checks as the
    proxy (ADR 0002): the server's PostgreSQL approval state and serving
-   state first, then `tool#admit` or `prompt#get`. Resources are shown per
+   state first, then `tool#admit` (only while the server is observed in
+   PostgreSQL too, `tool#call` otherwise; ADR 0026 §2) or `prompt#get`. Resources are shown per
    server with `server#read_resources`, so a refused resource read or
    completion links to its server's catalog entry. It never shows grants of other people, credential
    configuration or the audit. FUN-114's "only the tools the caller may
@@ -240,8 +241,10 @@ Rules that hold across the table:
    ([ADR 0023](./decisions/0023-kill-switch.md)). Creating and revoking a
    grant, and triggering and releasing a kill switch, return only after the
    SpiceDB write is applied and its ZedToken stored (ADR 0001 §6). Observe mode is an
-   attribute of the server, changed only with `approve_servers`
-   (ADR 0001 §7).
+   attribute of the server (`observed`), changed on its own and only with
+   `approve_servers` (ADR 0001 §7); it counts only while PostgreSQL and
+   SpiceDB both say so, and `GET /v1/would-be-denials` counts what it let
+   through ([ADR 0026](./decisions/0026-observe-mode.md)).
 8. **Four eyes for re-identification.** A re-identification is approved
    only by a different user of the same tenant who holds
    `reidentify_audit` and `read_audit`, compared by user ID; service
@@ -263,7 +266,8 @@ Rules that hold across the table:
    pinned tool definitions and their re-approval: [ADR 0013](./decisions/0013-tool-definition-pinning.md);
    server credentials and secret references: [ADR 0019](./decisions/0019-server-credentials.md);
    kill switches: [ADR 0023](./decisions/0023-kill-switch.md);
-   OAuth per person and connections: [ADR 0025](./decisions/0025-oauth-per-person-connections.md). Whether
+   OAuth per person and connections: [ADR 0025](./decisions/0025-oauth-per-person-connections.md);
+   observe mode and would-be denials: [ADR 0026](./decisions/0026-observe-mode.md). Whether
    a person reads their own audit records without `read_audit` is decided
    by [ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md) §4:
    they do not, `read_audit` is required for every audit read.

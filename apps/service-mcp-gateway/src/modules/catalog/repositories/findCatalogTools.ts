@@ -44,6 +44,7 @@ export async function findCatalogTools(
       serverDescription: serversServer.description,
       credentialMode: serversServer.credentialMode,
       templateId: serversServer.templateId,
+      serverObserved: serversServer.observed,
       serving: sql<boolean>`coalesce(${serversDefinitionCheck.checkedAt} >= now() - make_interval(secs => ${input.staleAfterMs / 1000}), false)`,
       matches:
         input.search === undefined ? sql<boolean>`true` : sql<boolean>`${catalogToolMatches(input.search)}`,

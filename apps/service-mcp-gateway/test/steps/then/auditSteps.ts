@@ -1,6 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
-import { Then, When } from "@cucumber/cucumber";
+import { Given, Then, When } from "@cucumber/cucumber";
 import { createId } from "@funduslabs/core";
 import { eventSchema } from "@funduslabs/mcp-gateway-contracts";
 import { interpolate, useDatabase, waitUntil } from "@funduslabs/testing";
@@ -49,25 +49,49 @@ Then(
   },
 );
 
+/** The latest audit record of an organisation; fails without any. */
+async function latestAuditRecordOf(world: GatewayWorld, name: string): Promise<AuditRecordView> {
+  const records = await auditRecordsOf(world, name);
+  ok(records.length > 0, `The audit log of ${name} holds no record.`);
+  return records.at(-1) as AuditRecordView;
+}
+
+/** Compares a record, once final, with the columns of `expected`. */
+async function assertAuditRecord(
+  world: GatewayWorld,
+  read: () => Promise<AuditRecordView>,
+  expected: string,
+): Promise<void> {
+  const shape = JSON.parse(interpolate(expected, world.values)) as Record<string, unknown>;
+  // A cancelled call is finalised after the client went away, so the record may still be in flight.
+  let record = await read();
+  const deadline = Date.now() + RECORD_TIMEOUT_MS;
+  while (record["state"] !== "final" && Date.now() < deadline) {
+    await setTimeout(100);
+    record = await read();
+  }
+  for (const [column, value] of Object.entries(shape)) {
+    deepStrictEqual(
+      record[column],
+      value,
+      `The audit record's ${column} is ${JSON.stringify(record[column])}.`,
+    );
+  }
+}
+
 Then(
   "the audit record of {string} has:",
   { timeout: RECORD_TIMEOUT_MS + 5_000 },
   async function (this: GatewayWorld, name: string, expected: string) {
-    const shape = JSON.parse(interpolate(expected, this.values)) as Record<string, unknown>;
-    // A cancelled call is finalised after the client went away, so the record may still be in flight.
-    let record = await onlyAuditRecordOf(this, name);
-    const deadline = Date.now() + RECORD_TIMEOUT_MS;
-    while (record["state"] !== "final" && Date.now() < deadline) {
-      await setTimeout(100);
-      record = await onlyAuditRecordOf(this, name);
-    }
-    for (const [column, value] of Object.entries(shape)) {
-      deepStrictEqual(
-        record[column],
-        value,
-        `The audit record's ${column} is ${JSON.stringify(record[column])}.`,
-      );
-    }
+    await assertAuditRecord(this, () => onlyAuditRecordOf(this, name), expected);
+  },
+);
+
+Then(
+  "the latest audit record of {string} has:",
+  { timeout: RECORD_TIMEOUT_MS + 5_000 },
+  async function (this: GatewayWorld, name: string, expected: string) {
+    await assertAuditRecord(this, () => latestAuditRecordOf(this, name), expected);
   },
 );
 
@@ -207,6 +231,98 @@ When(
         values (${tenantId}, ${id}, now() - interval '1 minute')`,
     );
     this.values.set(key, id);
+  },
+);
+
+/** Seeds final records of calls as the call path writes them, independent of the upstream server's timing. */
+async function seedCalls(
+  world: GatewayWorld,
+  input: {
+    readonly name: string;
+    readonly count: number;
+    readonly decision: string;
+    readonly principalName: string;
+    readonly tool: string;
+    readonly startedAt?: string;
+  },
+): Promise<void> {
+  const tenantId = requireOrganization(world, input.name).tenantId;
+  const toolId = interpolate(input.tool, world.values);
+  const startedAt =
+    input.startedAt === undefined ? new Date() : new Date(interpolate(input.startedAt, world.values));
+  const pseudonymKey = `${input.principalName}Pseudonym`;
+  const pseudonym = world.values.get(pseudonymKey) ?? createId("psn");
+  world.values.set(pseudonymKey, pseudonym);
+  const observed = input.decision === "observed";
+  ok(
+    observed || input.decision === "allowed",
+    `A seeded call is observed or allowed, not ${input.decision}.`,
+  );
+  for (let index = 0; index < input.count; index += 1) {
+    await useDatabase(
+      world.environment.postgres.url,
+      (sql) => sql`
+        insert into mcp_gateway.audit_record (tenant_id, id, state, started_at, finished_at, principal_type,
+          principal, virtual_server_id, server_id, method, item_type, item_id, exposed_name, upstream_name,
+          decision, reason, permission, credential_kind, outcome, request_bytes, trace_id)
+        select tool.tenant_id, ${createId("aud")}, 'final', ${startedAt}, ${startedAt}, 'user', ${pseudonym},
+          ${world.values.get("support") ?? "vsv_unknown"}, tool.server_id, 'tools/call', 'tool', tool.id,
+          tool.name, tool.name, ${input.decision}, ${observed ? "permission_missing" : "granted"},
+          'mcp_gateway/tool#call', 'none', 'succeeded', 2, ${"0".repeat(32)}
+        from mcp_gateway.servers_tool tool where tool.tenant_id = ${tenantId} and tool.id = ${toolId}`,
+    );
+  }
+}
+
+Given(
+  "the audit log of {string} holds {int} {word} call(s) of {string} to the tool {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    count: number,
+    decision: string,
+    principalName: string,
+    tool: string,
+  ) {
+    await seedCalls(this, { name, count, decision, principalName, tool });
+  },
+);
+
+Given(
+  "the audit log of {string} holds {int} {word} call(s) of {string} to the tool {string} at {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    count: number,
+    decision: string,
+    principalName: string,
+    tool: string,
+    startedAt: string,
+  ) {
+    await seedCalls(this, { name, count, decision, principalName, tool, startedAt });
+  },
+);
+
+When(
+  "I remember the time {int} days ago as {string}",
+  function (this: GatewayWorld, days: number, key: string) {
+    this.values.set(key, new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString());
+  },
+);
+
+When(
+  "the audit records of {string} were made {int} days ago",
+  async function (this: GatewayWorld, name: string, days: number) {
+    // Moves the calls so far back in time, as if they had been made then.
+    const tenantId = requireOrganization(this, name).tenantId;
+    await useDatabase(
+      this.environment.postgres.url,
+      (sql) => sql`
+        update mcp_gateway.audit_record
+        set started_at = started_at - make_interval(days => ${days}),
+          finished_at = finished_at - make_interval(days => ${days})
+        where tenant_id = ${tenantId}`,
+    );
   },
 );
 

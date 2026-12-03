@@ -17,6 +17,7 @@ export function serverResourceOf(row: ServerRow): ServerResource {
       owner: { type: row.ownerType, id: row.ownerId } as ServerResource["attributes"]["owner"],
       credentialMode: row.credentialMode as ServerResource["attributes"]["credentialMode"],
       status: row.status as ServerResource["attributes"]["status"],
+      observed: row.observed,
       discoveryNextStep: row.discoveryNextStep as ServerResource["attributes"]["discoveryNextStep"],
       discoveredAt: row.discoveredAt?.toISOString() ?? null,
       statusReason: row.statusReason,

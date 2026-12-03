@@ -20,6 +20,8 @@ export interface CallableTool {
   readonly stopped: boolean;
   /** The server's status; only `approved` is available (ADR 0009). */
   readonly serverStatus: string;
+  /** Whether the server is in observe mode in PostgreSQL (ADR 0026 §2): `tool#admit` without `tool#call` admits a call only then. */
+  readonly serverObserved: boolean;
   /** The server's MCP endpoint. */
   readonly serverUrl: string;
   /** How the target system is reached (`credentialModes`). */

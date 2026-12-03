@@ -54,6 +54,7 @@ export function toServer(value: unknown, operation: string): Server {
     typeof owner.id !== "string" ||
     !CREDENTIAL_MODES.includes(server.credentialMode) ||
     !STATUSES.includes(server.status) ||
+    (server.observed !== undefined && typeof server.observed !== "boolean") ||
     !NEXT_STEPS.includes(server.discoveryNextStep) ||
     (server.discoveredAt !== null && !isTime(server.discoveredAt)) ||
     !isTemplateReference(server.template) ||
@@ -62,5 +63,10 @@ export function toServer(value: unknown, operation: string): Server {
   ) {
     throw jsonApi.malformedAnswer(operation);
   }
-  return { ...server, template: server.template ?? null } as unknown as Server;
+  // A gateway before observe mode does not send `observed`: it enforces every server.
+  return {
+    ...server,
+    template: server.template ?? null,
+    observed: server.observed ?? false,
+  } as unknown as Server;
 }

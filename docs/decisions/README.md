@@ -35,6 +35,7 @@ Context, Decision, Consequences, Alternatives considered.
 | [0023](./0023-kill-switch.md)                                        | The kill switch                                                 | accepted |
 | [0024](./0024-call-path-benchmark-in-ci.md)                          | The benchmark of the call path in CI, and the gap to the target | accepted |
 | [0025](./0025-oauth-per-person-connections.md)                       | OAuth per person: connections to target systems                 | accepted |
+| [0026](./0026-observe-mode.md)                                       | Observe mode                                                    | accepted |
 
 The MCP sign-in at the platform (OAuth with PKCE) is the platform's
 (`fundusstack`); [0021](./0021-client-setup-and-sign-in-end-to-end.md) proves it end to end with the gateway.

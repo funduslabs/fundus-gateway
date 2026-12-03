@@ -1,0 +1,102 @@
+import { and, countDistinct, eq, gte, inArray, lt, max, min, sql, type SQL } from "drizzle-orm";
+import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { WouldBeDenialGroup } from "../interfaces/WouldBeDenialGroup.ts";
+import type { WouldBeDenialTotals } from "../interfaces/WouldBeDenialTotals.ts";
+import { auditRecord } from "../tables/auditRecord.ts";
+import type { wouldBeDenialGroupings } from "../wouldBeDenialConstants.ts";
+
+/**
+ * Counts the would-be denials of the transaction's tenant in `[from, to)`
+ * (ADR 0026 §3): the audit records of tool calls admitted in observe mode
+ * without `tool#call` (`decision = 'observed'`), optionally of some servers
+ * only. Returns up to `limit` groups by tool or by server, most calls
+ * first, and the totals over all groups, both from one statement
+ * (`grouping sets`), so they count the same records; callers are counted by
+ * their pseudonym or service account id, never resolved to a person.
+ */
+export async function countWouldBeDenials(
+  transaction: TenantTransaction,
+  input: {
+    readonly from: Date;
+    readonly to: Date;
+    readonly serverIds: readonly string[];
+    readonly groupBy: (typeof wouldBeDenialGroupings)[number];
+    readonly limit: number;
+  },
+): Promise<{ readonly groups: WouldBeDenialGroup[]; readonly totals: WouldBeDenialTotals }> {
+  const conditions: SQL[] = [
+    eq(auditRecord.tenantId, transaction.tenantId),
+    eq(auditRecord.decision, "observed"),
+    eq(auditRecord.itemType, "tool"),
+    gte(auditRecord.startedAt, input.from),
+    lt(auditRecord.startedAt, input.to),
+    sql`${auditRecord.serverId} is not null`,
+    sql`${auditRecord.itemId} is not null`,
+  ];
+  if (input.serverIds.length > 0) conditions.push(inArray(auditRecord.serverId, [...input.serverIds]));
+  const byTool = input.groupBy === "tool";
+  const groupColumns = byTool
+    ? sql`${auditRecord.serverId}, ${auditRecord.itemId}`
+    : sql`${auditRecord.serverId}`;
+  // `count(*)` is a bigint, which postgres.js reads as a string.
+  const calls = sql<number>`count(*)`.mapWith(Number);
+  const rows = await transaction.database
+    .select({
+      // 1 on the row of the totals over all groups, 0 on a group's.
+      total: sql<number>`grouping(${auditRecord.serverId})`.mapWith(Number),
+      serverId: sql<string | null>`${auditRecord.serverId}`,
+      toolId: byTool ? sql<string | null>`${auditRecord.itemId}` : sql<string | null>`null`,
+      calls,
+      people: countDistinct(auditRecord.principal),
+      tools: countDistinct(auditRecord.itemId),
+      servers: countDistinct(auditRecord.serverId),
+      firstCalledAt: min(auditRecord.startedAt),
+      lastCalledAt: max(auditRecord.startedAt),
+    })
+    .from(auditRecord)
+    .where(and(...conditions))
+    .groupBy(sql`grouping sets ((${groupColumns}), ())`)
+    .orderBy(
+      sql`grouping(${auditRecord.serverId}) desc`,
+      sql`count(*) desc`,
+      byTool ? sql`${auditRecord.itemId}` : sql`${auditRecord.serverId}`,
+    )
+    .limit(input.limit + 1);
+  const [first, ...rest] = rows;
+  // The latest name of each listed tool, asked for those tools only: a tool renamed at its server keeps its id.
+  const toolIds = byTool ? rest.flatMap((row) => (row.toolId === null ? [] : [row.toolId])) : [];
+  const names =
+    toolIds.length === 0
+      ? []
+      : await transaction.database
+          .selectDistinctOn([auditRecord.itemId], {
+            toolId: sql<string>`${auditRecord.itemId}`,
+            name: auditRecord.upstreamName,
+          })
+          .from(auditRecord)
+          .where(and(...conditions, inArray(auditRecord.itemId, toolIds)))
+          .orderBy(auditRecord.itemId, sql`${auditRecord.startedAt} desc`);
+  const nameOf = new Map(names.map((row) => [row.toolId, row.name]));
+  const totals =
+    first?.total === 1
+      ? { calls: first.calls, people: first.people, tools: first.tools, servers: first.servers }
+      : { calls: 0, people: 0, tools: 0, servers: 0 };
+  return {
+    groups: rest.flatMap((row) =>
+      row.serverId === null || row.firstCalledAt === null || row.lastCalledAt === null
+        ? []
+        : [
+            {
+              serverId: row.serverId,
+              toolId: row.toolId,
+              toolName: row.toolId === null ? null : (nameOf.get(row.toolId) ?? null),
+              calls: row.calls,
+              people: row.people,
+              firstCalledAt: row.firstCalledAt,
+              lastCalledAt: row.lastCalledAt,
+            },
+          ],
+    ),
+    totals,
+  };
+}

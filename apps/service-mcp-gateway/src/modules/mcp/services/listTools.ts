@@ -25,8 +25,9 @@ const INVALID_CURSOR: JsonRpcErrorObject = {
  * served from the pinned catalog in PostgreSQL, never from a live
  * upstream list (ADR 0002 §4.2, ADR 0016). Listed are the selected tools
  * whose pinned definition is approved, of `approved` servers, that the
- * caller is admitted to (`tool#admit`), under their stored exposed names;
- * `tool#admit` of every tool after the cursor and `gateway#admitted` are
+ * caller is admitted to (`tool#admit`, or `tool#call` for a server not in
+ * observe mode in PostgreSQL, ADR 0026 §2), under their stored exposed names;
+ * that permission of every tool after the cursor and `gateway#admitted` are
  * one evaluation for the caller (`evaluateForCaller`), uncached and fully
  * consistent (ADR 0001 §3, ADR 0016), so a list of a virtual server costs
  * one request to the authorisation API however many tools it selects, up
@@ -63,13 +64,20 @@ export async function listTools(
   const remaining = rows
     .filter((row) => after === undefined || row.exposedName > after)
     .toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1));
-  const evaluated = remaining.filter((row) => row.servingForMs > 0).map((row) => row.toolId);
+  const evaluated = remaining.filter((row) => row.servingForMs > 0);
+  // `tool#admit` where PostgreSQL has the server in observe mode, `tool#call` elsewhere, as a call
+  // is decided (ADR 0026 §2): a server switched back to enforcing lists only granted tools at once.
   const evaluation = await evaluateForCaller(
     context,
-    evaluated.map((toolId) => ({ resource: `${schemaTypes.tool}:${toolId}`, permission: "admit" })),
+    evaluated.map((row) => ({
+      resource: `${schemaTypes.tool}:${row.toolId}`,
+      permission: row.serverObserved ? "admit" : "call",
+    })),
   );
   if (!evaluation.admitted) return { error: await admissionRefusalOf(context, context.message.method) };
-  const admitted = new Set(evaluated.filter((_, index) => evaluation.results[index] === true));
+  const admitted = new Set(
+    evaluated.filter((_, index) => evaluation.results[index] === true).map((row) => row.toolId),
+  );
   const page: ListedToolRow[] = [];
   let bytes = 0;
   let more = false;

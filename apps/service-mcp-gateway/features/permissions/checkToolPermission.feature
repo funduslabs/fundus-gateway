@@ -46,11 +46,19 @@ Feature: Check whether a person may call a tool
       """
 
   Scenario: In observe mode an ungranted call goes through but is not granted
-    Given the relationship "mcp_gateway/server:{server}#observed@user:*" exists
+    Given "alice" switched observe mode of "{server}" "on"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
       { "data": { "attributes": { "allowed": true, "call": false, "granted": false } } }
+      """
+
+  Scenario: The observe-mode relationship alone does not allow an ungranted call
+    Given the relationship "mcp_gateway/server:{server}#observed@user:*" exists
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response body contains:
+      """
+      { "data": { "attributes": { "allowed": false, "call": false, "granted": false } } }
       """
 
   Scenario: A stopped person may not call a granted tool

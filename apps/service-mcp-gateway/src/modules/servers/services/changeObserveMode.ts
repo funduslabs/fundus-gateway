@@ -1,0 +1,64 @@
+import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { assertIfMatch, computeEtag, createResourceResult, type OperationResult } from "@funduslabs/server";
+import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
+import { notFoundError } from "../../../shared/access/notFoundError.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { serverResourceOf } from "../mappers/serverResourceOf.ts";
+import { findServer } from "../repositories/findServer.ts";
+import { updateServerRow } from "../repositories/updateServerRow.ts";
+import { applyRelationships } from "./applyRelationships.ts";
+import { observeModeUpdatesOf } from "./observeModeUpdatesOf.ts";
+import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+
+/**
+ * Switches a server's observe mode on (`observed: true`) or off with
+ * `If-Match`, the observe-mode change of `updateServer` (ADR 0001 §7,
+ * ADR 0026 §1). Needs `mcp_gateway/server#approve`; a server that is
+ * missing, of another tenant or that the caller may not approve is `404`.
+ * Any status may be observed: observe mode widens only `tool#admit`, which
+ * is built on `available`, so approval and every kill switch stay enforced.
+ * A change writes `server#observed` for everyone in SpiceDB, or deletes
+ * it, and emits `mcp_gateway.server_observe_mode_changed`. The current
+ * value emits nothing and changes no version, but writes the relationships
+ * again, so repeating a switch whose SpiceDB write was lost repairs it.
+ */
+export async function changeObserveMode(
+  context: RequestContext,
+  input: { readonly serverId: string; readonly ifMatch: string; readonly observed: boolean },
+): Promise<OperationResult> {
+  const { serverId, observed } = input;
+  if (!(await holdsObjectPermission(context, objectPermissions.serverApprove, serverId))) {
+    throw notFoundError("The server");
+  }
+  const { caller } = context;
+  const changed = await withTenantTransaction(context, async (transaction) => {
+    const current = await findServer(transaction, { serverId, lock: true });
+    if (current === undefined) return undefined;
+    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) });
+    const unchanged = current.observed === observed;
+    const row = unchanged ? current : await updateServerRow(transaction, { serverId, changes: { observed } });
+    const outbox = outboxTransactionOf(transaction);
+    if (!unchanged) {
+      await gatewayOutbox.emitEvent(outbox, {
+        type: `${eventPrefix}.server_observe_mode_changed`,
+        actor: { type: caller.principal.type, id: caller.principal.id },
+        data: { serverId, observed },
+      });
+    }
+    const messageIds = await queueRelationshipChanges(outbox, {
+      tenantId: caller.tenantId,
+      serverId,
+      writes: observeModeUpdatesOf({ serverId, observed }),
+      removedToolIds: [],
+      serverRemoved: false,
+      approvalWithdrawn: false,
+    });
+    return { row, messageIds };
+  });
+  if (changed === undefined) throw notFoundError("The server");
+  await applyRelationships(context, changed.messageIds);
+  return createResourceResult({ status: 200, resource: serverResourceOf(changed.row) });
+}

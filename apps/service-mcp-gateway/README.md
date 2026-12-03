@@ -77,7 +77,9 @@ switch, on its own or with its server, is refused as stopped from
 PostgreSQL, [ADR 0023](../../docs/decisions/0023-kill-switch.md)), then runs the call path in
 its fixed order, one function per step: `authorizeToolCall` (one
 evaluation of `gateway#admitted`, `tool#admit` and `tool#call`; the
-decision `allowed`, `observed` or `denied` goes to the audit seam),
+decision `allowed`, `observed` or `denied` goes to the audit seam; observe
+mode admits an ungranted call only while the server's PostgreSQL record is
+observed too, [ADR 0026](../../docs/decisions/0026-observe-mode.md)),
 `paramHeadersOf` and `argumentErrorsOf` (the pinned input schema, Ajv in
 worker threads with a one-second deadline),
 `credentialHeadersOf`, the `in_flight` audit record (`openCallRecord` of

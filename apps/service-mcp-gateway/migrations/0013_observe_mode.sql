@@ -1,0 +1,2 @@
+ALTER TABLE "mcp_gateway"."servers_server" ADD COLUMN "observed" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "audit_record_observed" ON "mcp_gateway"."audit_record" USING btree ("tenant_id","started_at") WHERE decision = 'observed';

@@ -91,6 +91,10 @@ export const auditRecord = mcpGatewaySchema.table(
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
     index("audit_record_started_at").on(table.tenantId, table.startedAt),
+    // The would-be denials of observe mode, counted over a time range (ADR 0026 §3).
+    index("audit_record_observed")
+      .on(table.tenantId, table.startedAt)
+      .where(sql`decision = 'observed'`),
     check("audit_record_state", sql`state in ('in_flight', 'final')`),
     check("audit_record_principal_type", sql`principal_type in ('user', 'service_account')`),
     check(

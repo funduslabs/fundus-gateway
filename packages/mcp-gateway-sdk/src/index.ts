@@ -23,6 +23,7 @@ export type { ApprovalFilter } from "./interfaces/ApprovalFilter.ts";
 export type { ApprovalRejectionOptions } from "./interfaces/ApprovalRejectionOptions.ts";
 export type { ApprovalsResource } from "./interfaces/ApprovalsResource.ts";
 export type { AuthorizeConnectionOptions } from "./interfaces/AuthorizeConnectionOptions.ts";
+export type { AuditResource } from "./interfaces/AuditResource.ts";
 export type { BearerTokenTransport } from "./interfaces/BearerTokenTransport.ts";
 export type { CatalogFilter } from "./interfaces/CatalogFilter.ts";
 export type { CatalogResource } from "./interfaces/CatalogResource.ts";
@@ -77,6 +78,9 @@ export type { VersionedServerCredentials } from "./interfaces/VersionedServerCre
 export type { VersionedVirtualServer } from "./interfaces/VersionedVirtualServer.ts";
 export type { VirtualServer } from "./interfaces/VirtualServer.ts";
 export type { VirtualServerChanges } from "./interfaces/VirtualServerChanges.ts";
+export type { WouldBeDenials } from "./interfaces/WouldBeDenials.ts";
+export type { WouldBeDenialsFilter } from "./interfaces/WouldBeDenialsFilter.ts";
+export type { WouldBeDenialsSummary } from "./interfaces/WouldBeDenialsSummary.ts";
 export type { VirtualServerCreation } from "./interfaces/VirtualServerCreation.ts";
 export type { VirtualServerFilter } from "./interfaces/VirtualServerFilter.ts";
 export type { VirtualServersResource } from "./interfaces/VirtualServersResource.ts";
