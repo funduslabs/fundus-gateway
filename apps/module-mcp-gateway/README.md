@@ -57,6 +57,29 @@ permissions, and a test keeps both equal. Without an area's permission its
 page says so instead of showing content. Permissions only hide: the service
 enforces every one.
 
+## Catalog and My connections
+
+`src/pages/catalog/` is where business users start (ADR 0014, 0021, 0025),
+with `mcp_gateway.use` only. `/catalog` lists the virtual servers by name
+with a search over their names, descriptions and tools, showing only the
+tools the person can use now (`filter[usable]=true`); a switch shows the
+others too, each with why not (no access, stopped, awaiting approval,
+server unreachable) and the next step. `/catalog/<id>` shows one virtual
+server: "Connect your account" for every server whose tools need the
+person's own account at the target system and that is not connected yet;
+the client setup (`/v1/catalog/virtual-servers/{id}/client-setup`): the MCP
+URL and, per client (Claude, Cursor, VS Code, others), the install link,
+command and configuration file, each copyable, with one sentence on
+sign-in; and the tools with their descriptions in the console's language
+and whether the person can use each.
+
+`src/pages/connections/` lists the person's connections with status and
+last use, revokes one after a confirmation, connects a broken one again,
+and is where the gateway returns the browser after a connection
+(`?connected=` or `?error=`) and where a refused MCP call links
+(`?server=`). The person's own audit records are not shown: ADR 0003 §4
+gives no self-view.
+
 ## Servers and approvals
 
 `src/pages/servers/` manages the servers on `/v1/servers` (ADR 0008, 0009,

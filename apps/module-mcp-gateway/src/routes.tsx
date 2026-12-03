@@ -26,6 +26,10 @@ export default defineRoutes(
         lazyRouteComponent(() => import("./pages/catalog/CatalogPage.tsx")),
       ),
       page(
+        `${consoleAreas.catalog.path}/$virtualServerId`,
+        lazyRouteComponent(() => import("./pages/catalog/CatalogVirtualServerPage.tsx")),
+      ),
+      page(
         consoleAreas.connections.path,
         lazyRouteComponent(() => import("./pages/connections/ConnectionsPage.tsx")),
       ),

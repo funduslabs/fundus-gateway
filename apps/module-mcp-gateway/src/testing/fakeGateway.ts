@@ -1,5 +1,8 @@
 import type {
   Approval,
+  CatalogVirtualServer,
+  ClientSetup,
+  ConnectionAuthorization,
   KillSwitch,
   Permission,
   Server,
@@ -23,6 +26,41 @@ const API = "/api/mcp-gateway/v1";
 /** The current time as the gateway writes it. */
 function now(): string {
   return new Date().toISOString();
+}
+
+/** Base64 of a text's UTF-8. */
+function base64Of(text: string): string {
+  return btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(""));
+}
+
+/** The clients of the setup of the virtual server `slug` at `mcpUrl`, as the gateway builds them (ADR 0021 §3). */
+function clientsOf(slug: string, mcpUrl: string): ClientSetup["clients"] {
+  const http = { type: "http", url: mcpUrl };
+  const vscodeServer = JSON.stringify({ name: slug, ...http });
+  return {
+    claude: {
+      configPath: ".mcp.json",
+      config: { mcpServers: { [slug]: http } },
+      command: `claude mcp add --transport http ${slug} '${mcpUrl}'`,
+      installUrl: null,
+    },
+    cursor: {
+      configPath: "~/.cursor/mcp.json",
+      config: { mcpServers: { [slug]: { url: mcpUrl } } },
+      command: null,
+      installUrl: `cursor://anysphere.cursor-deeplink/mcp/install?${new URLSearchParams({
+        name: slug,
+        config: base64Of(JSON.stringify({ url: mcpUrl })),
+      })}`,
+    },
+    vscode: {
+      configPath: ".vscode/mcp.json",
+      config: { servers: { [slug]: http } },
+      command: `code --add-mcp '${vscodeServer}'`,
+      installUrl: `vscode:mcp/install?${encodeURIComponent(vscodeServer)}`,
+    },
+    generic: { configPath: null, config: { mcpServers: { [slug]: http } }, command: null, installUrl: null },
+  };
 }
 
 /** A JSON:API answer. */
@@ -104,8 +142,11 @@ export type FakeGateway = NonNullable<CreateTestPlatformOptions["fetch"]> & {
 /**
  * A `fetch` handler of the test platform that answers like a gateway with
  * `fixtures`: `/v1/me`, the servers with their tools and credentials, the
- * catalog templates, the approval requests, the virtual servers and the
- * session's connections (listed and revoked), which
+ * catalog templates, the approval requests, the virtual servers, the
+ * session's catalog with its client setups (searched, filtered by
+ * usability, a personal connection `connected` while the session has an
+ * active one) and the session's connections (listed and revoked; starting
+ * a connection completes it at once, as if the person signed in), which
  * it changes in memory with the rules of the service (unique prefix and
  * slug, a registration opens an approval request, approving a server
  * approves its tools, only tools of approved servers, unique exposed
@@ -902,6 +943,94 @@ export function fakeGateway(
     return versioned("virtual-servers", changed);
   };
 
+  /** A virtual server of the catalog with the session's connections to the servers its tools need. */
+  const catalogEntry = (entry: GatewayFixtures["catalog"][number]): Omit<CatalogVirtualServer, "mcpUrl"> => ({
+    ...entry,
+    tools: entry.tools.map((tool) =>
+      tool.connection === "not_required"
+        ? tool
+        : {
+            ...tool,
+            connection: [...connections.values()].some(
+              (connection) => connection.serverId === tool.serverId && connection.status === "active",
+            )
+              ? "connected"
+              : "missing",
+          },
+    ),
+  });
+
+  /** The answers below `/v1/catalog/virtual-servers`. */
+  const answerCatalog = (request: Request, path: string, query: URLSearchParams) => {
+    if (request.method !== "GET") return failure(405, "method_not_allowed");
+    if (path === "") {
+      const search = query.get("filter[search]")?.toLowerCase();
+      const usable = query.get("filter[usable]");
+      const matches = (...texts: readonly string[]) =>
+        search === undefined || texts.some((text) => text.toLowerCase().includes(search));
+      const items = fixtures.catalog.flatMap((fixture) => {
+        const entry = catalogEntry(fixture);
+        const whole = matches(entry.name, entry.slug, entry.description);
+        const shown = entry.tools
+          .filter(
+            (tool) => whole || matches(tool.exposedName, tool.name, tool.description.en, tool.description.de),
+          )
+          .filter((tool) => usable === null || String(tool.usable) === usable);
+        return shown.length === 0 ? [] : [{ ...entry, tools: shown }];
+      });
+      return list(
+        "catalog-virtual-servers",
+        items.toSorted((left, right) => left.name.localeCompare(right.name)),
+      );
+    }
+    const [, id, setup] = /^\/([^/]+)(\/client-setup)?$/u.exec(path) ?? [];
+    const fixture = fixtures.catalog.find((candidate) => candidate.id === id);
+    if (fixture === undefined) return failure(404, "not_found");
+    if (setup === undefined)
+      return document({ data: resource("catalog-virtual-servers", catalogEntry(fixture)) });
+    const mcpUrl = new URL(fixture.mcpPath, request.url).href;
+    const clientSetup: ClientSetup = {
+      id: fixture.id,
+      name: fixture.name,
+      slug: fixture.slug,
+      mcpUrl,
+      clients: clientsOf(fixture.slug, mcpUrl),
+    };
+    return document({ data: resource("client-setups", clientSetup) });
+  };
+
+  /**
+   * `POST /v1/connection-authorizations` for a server of the catalog whose
+   * tools need a personal connection; the session's connection to it is
+   * made at once, as if the person signed in at the target system.
+   */
+  const authorizeConnection = async (request: Request) => {
+    const { serverId } = (await attributesOf(request)) as { serverId: string };
+    const tool = fixtures.catalog
+      .flatMap((entry) => entry.tools)
+      .find((candidate) => candidate.serverId === serverId);
+    if (tool === undefined) return failure(404, "not_found");
+    if (tool.connection === "not_required") return failure(409, "connection_not_required");
+    for (const [id, connection] of connections) if (connection.serverId === serverId) connections.delete(id);
+    const id = nextId("mcn");
+    connections.set(id, {
+      id,
+      serverId,
+      serverName: tool.serverName,
+      status: "active",
+      connectedAt: now(),
+      lastUsedAt: null,
+      scopes: null,
+    });
+    const authorization: ConnectionAuthorization = {
+      id: nextId("mca"),
+      serverId,
+      authorizationUrl: `https://auth.example.com/authorize?state=${id}`,
+      expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    };
+    return document({ data: resource("connection-authorizations", authorization) }, 201);
+  };
+
   const fallback = gatewayFetch();
   const answer = async (request: Request): Promise<Response> => {
     const { pathname, searchParams } = new URL(request.url);
@@ -920,6 +1049,10 @@ export function fakeGateway(
       /^\/api\/platform\/v1\/organization\/(users|teams|service-accounts)(\/.*)?$/u.exec(pathname) ?? [];
     if (directoryType !== undefined && request.method === "GET")
       return answerDirectory(directoryType, directoryRest, searchParams);
+    if (collection === "catalog" && rest.startsWith("/virtual-servers"))
+      return answerCatalog(request, rest.slice("/virtual-servers".length), searchParams);
+    if (collection === "connection-authorizations" && rest === "" && request.method === "POST")
+      return authorizeConnection(request);
     if (collection === "connections") {
       if (request.method === "GET" && rest === "") {
         return document({

@@ -2590,6 +2590,7 @@ describe("catalog", () => {
     title: null,
     description: { en: "Finds issues.", de: "Findet Vorgänge." },
     descriptionSource: "template",
+    serverId: "srv_01kbx2b7a0q9m4ngr5y8h3c6zw",
     serverName: "Jira",
     usable: true,
     reason: null,
