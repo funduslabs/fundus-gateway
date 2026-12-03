@@ -238,7 +238,7 @@ the same through the API and is what CI runs.
    Cursor and VS Code. The client signs the person in through the
    browser; no token is copied by hand.
 6. **Check the audit log.** Every call, allowed or refused, has an audit
-   record (**Audit**, or `GET /api/mcp-gateway/v1/audit-records`) and an
+   record (`GET /api/mcp-gateway/v1/audit-records`; the console's **Audit** page follows) and an
    event, which you can forward to a SIEM ([SIEM forwarding](./siem-forwarding.md)).
 
 To script this, run `first-run.sh` once against a fresh installation; its
@@ -529,7 +529,7 @@ These hold for the current release and are tracked for the first one:
 - **Deleting a user does not yet erase their pseudonym mapping**
   automatically, and **audit records are not yet deleted after a retention
   period**; see [Data and pseudonymisation](./data-protection.md#7-deletion)
-  for the interim procedure.
-- **The console's catalog and audit pages** are being built; the API
-  behind them works (`/v1/catalog/…`, `/v1/audit-records`).
+  for what that means until they ship.
+- **The console's audit page** is being built; the audit API behind it
+  works (`/v1/audit-records`, its export, `/v1/reidentifications`).
 - **No published gateway image or chart yet** ([Before you start](#2-before-you-start)).

@@ -34,25 +34,58 @@ your administrator if **MCP Gateway** is missing from the navigation.
 
 ## 2. Find your tools: the catalog
 
-Open **MCP Gateway → Catalog**. It lists the virtual servers and tools
-your organisation offers you, with what each tool does and whether you may
-call it already. Tools you may not call yet are shown too, so you can ask
-for access.
+Open **MCP Gateway → Catalog**. It lists the virtual servers that offer
+you at least one tool, with:
 
-Pick a virtual server and choose **Connect** to see its MCP URL and the
-setup for your client (next section).
+- **Tools:** how many it has, and how many of them are not available to
+  you yet;
+- **Your account:** "Nothing to connect", or "Connect your account" with
+  the target systems that need your own account first
+  ([My connections](#4-my-connections));
+- **Client:** **Set up**, which opens the virtual server.
+
+**Search the catalog** finds virtual servers and tools by name or
+description. By default you see only what you can use; **Show all tools**
+(or "Also show tools you cannot use yet") lists the rest too, each with why
+you cannot use it and what to do, so you know what to ask for. If the
+catalog says "No tools available to you yet", show all tools and ask your
+administrator for access to the ones you need.
+
+### A virtual server's page
+
+Choosing **Set up** opens the virtual server with three parts:
+
+1. **Connect your account,** when some of its tools act with your own
+   account at their target system and you have not connected it yet: one
+   **Connect your … account** button per target system
+   ([My connections](#4-my-connections)).
+2. **Connect your client:** the **MCP URL** with **Copy MCP URL**, and one
+   tab per client (Claude, Cursor, VS Code, Other clients) with its install
+   link, command and configuration, each with a copy button
+   ([next section](#3-connect-your-mcp-client)).
+3. **Tools,** with "Can you use it?" and the next step for each tool:
+
+   | State                | Next step                                                                       |
+   | -------------------- | ------------------------------------------------------------------------------- |
+   | Ready                | Call it from your client                                                        |
+   | Connect your account | Connect your account at the target system above, then call it                   |
+   | No access            | Ask your administrator for access to this tool                                  |
+   | Awaiting approval    | Its server changed it; it works again once an administrator approves the change |
+   | Stopped for you      | An administrator stopped your access to tools; ask why                          |
+   | Stopped              | An administrator stopped this tool; ask when it returns                         |
+   | Server not reachable | Try again later, or tell your administrator if it persists                      |
 
 ## 3. Connect your MCP client
 
-The **Connect** dialog of a virtual server shows the exact setup for each
-client, with a copy button or an install link. The examples below use the
-virtual server `jira-tools` at `https://fundus.example.com`; use the name
-and URL the dialog shows you.
+The **Connect your client** part of a virtual server's page shows the
+exact setup for each client. The examples below use the virtual server
+`jira-tools` at `https://fundus.example.com`; copy the name and URL the
+page shows you.
 
 Your client must support MCP over Streamable HTTP with OAuth sign-in
 (current versions of the clients below do). The first time it connects, a
 browser window opens: sign in with your organisation account and allow the
-access for the client.
+access for the client. There is no key or password to copy.
 
 ### Claude Code
 
@@ -83,7 +116,7 @@ such requirement.
 
 ### Cursor
 
-Use the install link of the **Connect** dialog, or add to
+Use **Add to Cursor** on the Cursor tab, or add to
 `~/.cursor/mcp.json`:
 
 ```json
@@ -94,7 +127,7 @@ Cursor shows the server in **Settings → MCP** with a button to sign in.
 
 ### VS Code
 
-Use the install link of the **Connect** dialog, or run:
+Use **Add to VS Code** on the VS Code tab, or run:
 
 ```bash
 code --add-mcp '{"name":"jira-tools","type":"http","url":"https://fundus.example.com/api/mcp-gateway/mcp/jira-tools"}'
@@ -127,14 +160,19 @@ client alone does not revoke its access.
 ## 4. My connections
 
 Some tools act in a target system (such as Jira) with **your own account**
-there, so the target system's permissions and history stay yours. The
-first time you call such a tool, the gateway answers that your account is
-not connected yet and gives you a link.
+there, so the target system's permissions and history stay yours. Connect
+it once, in either of two ways:
 
-1. Open the link, or **MCP Gateway → My connections**.
-2. Choose **Connect account**. You are sent to the target system to sign
-   in and allow the access, then back.
-3. Call the tool again.
+- **Before the first call:** on the virtual server's page in the catalog,
+  choose **Connect your … account**.
+- **When a call asks for it:** the gateway refuses the call with a message
+  that your account is not connected and a link. Open the link (it leads to
+  **MCP Gateway → My connections** for that server) and choose **Connect
+  account**.
+
+You are sent to the target system to sign in and allow the access, then
+back to **My connections**, which says "Account connected" (or why it did
+not work, with a way to start again). Then call the tool again.
 
 **My connections** lists every account the gateway holds for you, with
 its status, when you connected it and when it was last used:
