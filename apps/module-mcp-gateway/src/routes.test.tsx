@@ -62,11 +62,13 @@ describe("./routes", () => {
   });
 
   it("reads the gateway through the platform's fetch and refetches once per burst of gateway events", async () => {
-    const { test, queryClient } = openConsole("");
+    // An approver's overview reads what waits for them and what is stopped; this gateway answers neither.
+    const { test, queryClient } = openConsole("", { permissions: ["mcp_gateway.approve_servers"] });
+    const urls = () => test.requests.map((request) => new URL(request.url).pathname).toSorted();
+    const answers = ["/api/mcp-gateway/v1/overview/pending", "/api/mcp-gateway/v1/overview/stopped"];
 
-    expect(await screen.findByText("The gateway is connected")).toBeDefined();
-    const meUrl = `${window.location.origin}/api/mcp-gateway/v1/me`;
-    expect(test.requests.map((request) => request.url)).toEqual([meUrl]);
+    expect(await screen.findByRole("heading", { level: 2, name: "What is waiting for me?" })).toBeDefined();
+    await waitFor(() => expect(urls()).toEqual(answers));
     const otherSession = ["fundus-mcp-gateway", "ten_other", "usr_other", "me", "get"];
     queryClient.setQueryData(otherSession, { id: "usr_other" });
 
@@ -75,15 +77,15 @@ describe("./routes", () => {
       for (let call = 0; call < 20; call += 1) test.emit({ type: "mcp_gateway.tool_called" });
     });
 
-    await waitFor(() => expect(test.requests.map((request) => request.url)).toEqual([meUrl, meUrl]));
+    await waitFor(() => expect(urls()).toEqual([answers[0], answers[0], answers[1], answers[1]]));
     await new Promise((resolve) => setTimeout(resolve, eventRefetchDelayMs * 2));
-    expect(test.requests).toHaveLength(2);
+    expect(test.requests).toHaveLength(4);
     expect(queryClient.getQueryState(otherSession)?.isInvalidated).toBe(false);
   });
 
   it("says when the gateway cannot be reached", async () => {
-    openConsole("", { fetch: gatewayFetch(503) });
+    openConsole("", { fetch: gatewayFetch(503), permissions: ["mcp_gateway.approve_servers"] });
 
-    expect((await screen.findByRole("alert")).textContent).toContain("The gateway cannot be reached");
+    expect((await screen.findByRole("alert")).textContent).toContain("This answer could not be loaded");
   });
 });

@@ -21,3 +21,11 @@ export const serverStatusFilters = {
 } as const satisfies Record<string, readonly Server["status"][] | undefined>;
 
 export type ServerStatusFilter = keyof typeof serverStatusFilters;
+
+/** The status filter the URL's search parameters name in `status`; `all` for none or an unknown one. */
+export function serverStatusFilterOf(search: Readonly<Record<string, unknown>>): ServerStatusFilter {
+  const named = search["status"];
+  return typeof named === "string" && Object.hasOwn(serverStatusFilters, named)
+    ? (named as ServerStatusFilter)
+    : "all";
+}

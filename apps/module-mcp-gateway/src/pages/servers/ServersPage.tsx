@@ -17,7 +17,7 @@ import {
   Switch,
   Text,
 } from "@funduslabs/ui";
-import { Link as RouterLink } from "@tanstack/react-router";
+import { Link as RouterLink, useNavigate, useSearch } from "@tanstack/react-router";
 import { useDeferredValue, useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
@@ -25,7 +25,7 @@ import { PrincipalName } from "../../console/PrincipalName.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { useAllServerTools } from "../virtualServers/useServerDirectory.ts";
 import { ServerStatus } from "./ServerStatus.tsx";
-import { serverStatusFilters, type ServerStatusFilter } from "./serverStatus.ts";
+import { serverStatusFilterOf, serverStatusFilters, type ServerStatusFilter } from "./serverStatus.ts";
 
 /** Texts of `pages.servers`. */
 const LIST = "pages.servers";
@@ -50,14 +50,22 @@ function RegisterButton() {
 }
 
 /**
- * The servers by name, a page at a time, filtered by status, by owner (the
+ * The servers by name, a page at a time, filtered by status (in the URL's
+ * `status`, so the overview links to the blocked ones), by owner (the
  * session's user) and by a search over name, description and prefix.
  */
 function ServerList() {
   const { i18n, principal } = usePlatform();
   const path = useConsolePath();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<ServerStatusFilter>("all");
+  const navigate = useNavigate();
+  const status = serverStatusFilterOf(useSearch({ strict: false }));
+  const setStatus = (next: ServerStatusFilter) =>
+    void navigate({
+      to: path(consoleAreas.servers),
+      search: next === "all" ? {} : { status: next },
+      replace: true,
+    });
   const [mine, setMine] = useState(false);
   const query = useDeferredValue(search.trim());
   // The cursors of the pages before the current one, and the current one's.

@@ -60,7 +60,7 @@ export async function refetchAccess(
   scope: Parameters<typeof mcpGatewayQueryKey>[0],
 ): Promise<void> {
   await Promise.all(
-    ["permissions", "killSwitches", "servers", "virtual-servers", "audit"].map((resource) =>
+    ["permissions", "killSwitches", "servers", "virtual-servers", "audit", "overview"].map((resource) =>
       queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, resource) }),
     ),
   );

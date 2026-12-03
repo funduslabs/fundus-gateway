@@ -45,6 +45,10 @@ export class E2eWorld extends World {
   stoppedOwner?: boolean;
   /** When the scenario's audited call was made, the start of its audit filters. */
   auditFrom?: string;
+  /** Whether the installation's server was in observe mode before the scenario switched it. */
+  observedBefore?: boolean;
+  /** The tool the overview counted the scenario's blocked call under. */
+  blockedToolId?: string;
   /** The audit record of the scenario's call and the pseudonym it names. */
   auditRecordId?: string;
   pseudonym?: string;
