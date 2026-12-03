@@ -15,7 +15,7 @@ export function Caller({ record }: { readonly record: Pick<AuditRecord, "princip
     return <PrincipalName principal={{ type: "service_account", id: record.principal }} />;
   return (
     <>
-      {i18n.t("pages.audit.pseudonym")} <Code>{record.principal}</Code>
+      {i18n.t("pages.audit.pseudonym")} <Code className="break-all">{record.principal}</Code>
     </>
   );
 }
