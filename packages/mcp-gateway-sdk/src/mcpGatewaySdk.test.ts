@@ -3061,6 +3061,15 @@ describe("overview", () => {
       "a missing total",
       { data: { ...DENIALS.data, attributes: { byReason: [], byServer: [], byTool: [] } } },
     ],
+    [
+      "a count as text",
+      { data: { ...DENIALS.data, attributes: { ...DENIALS.data.attributes, calls: "four" } } },
+    ],
+    [
+      "a null group",
+      { data: { ...DENIALS.data, attributes: { ...DENIALS.data.attributes, byTool: [null] } } },
+    ],
+    ["no id", { data: { ...DENIALS.data, id: null } }],
     ["a null body", null],
   ])("refuses an answer with %s", async (_, body) => {
     gateway.answer(`${BASE}/denials`, () => ({ status: 200, body }));

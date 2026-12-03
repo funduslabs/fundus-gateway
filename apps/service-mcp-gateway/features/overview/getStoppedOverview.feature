@@ -23,10 +23,8 @@ Feature: Count what is stopped
     And "alice" calls GET "/v1/servers/{jiraServer}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "jiraSearch"
     And an MCP server "wiki" with the tools "read_page"
+    # Registered by an approver, so it is approved at once and can be blocked.
     And "alice" registered the MCP server "wiki" as "wikiServer"
-    And "alice" calls GET "/v1/approvals?filter[subject]={wikiServer}" on "mcp-gateway"
-    And I remember the response value "/data/0/id" as "wikiApproval"
-    And "alice" calls POST "/v1/approvals/{wikiApproval}/approve" on "mcp-gateway"
     And "alice" calls GET "/v1/servers/{wikiServer}" on "mcp-gateway"
     And I remember the response header "etag" as "wikiEtag"
     And "alice" calls PATCH "/v1/servers/{wikiServer}" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:

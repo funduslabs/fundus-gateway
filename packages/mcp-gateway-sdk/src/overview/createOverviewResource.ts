@@ -34,8 +34,9 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       return toOverview<DenialsOverview>(data, {
         operation: "GET /v1/overview/denials",
         type: "denials-overviews",
-        members: ["from", "to", "calls", "people", "tools", "servers", "truncated"],
+        counts: ["calls", "people", "tools", "servers"],
         lists: ["byReason", "byServer", "byTool"],
+        parts: ["truncated"],
       });
     },
     usage: async (range, options) => {
@@ -50,18 +51,9 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       return toOverview<UsageOverview>(data, {
         operation: "GET /v1/overview/usage",
         type: "usage-overviews",
-        members: [
-          "from",
-          "to",
-          "calls",
-          "people",
-          "denied",
-          "observed",
-          "servers",
-          "virtualServers",
-          "truncated",
-        ],
+        counts: ["calls", "people", "denied", "observed", "servers", "virtualServers"],
         lists: ["byServer", "byVirtualServer"],
+        parts: ["truncated"],
       });
     },
     pending: async (options) => {
@@ -72,7 +64,7 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       return toOverview<PendingOverview>(data, {
         operation: "GET /v1/overview/pending",
         type: "pending-overviews",
-        members: ["approvals", "reidentifications"],
+        parts: ["approvals", "reidentifications"],
       });
     },
     stopped: async (options) => {
@@ -83,7 +75,7 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       return toOverview<StoppedOverview>(data, {
         operation: "GET /v1/overview/stopped",
         type: "stopped-overviews",
-        members: ["killSwitches", "blockedServers"],
+        parts: ["killSwitches", "blockedServers"],
       });
     },
   };

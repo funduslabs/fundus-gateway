@@ -19,6 +19,11 @@ defineRouteMeta({
             minimum: 0,
             description: "Distinct callers, counted by pseudonym or service account; never named.",
           },
+          OverviewObserved: {
+            type: "integer",
+            minimum: 0,
+            description: "Calls observe mode let through that enforcement would have denied (ADR 0026).",
+          },
           DenialsOverviewsDocument: {
             type: "object",
             required: ["data"],
@@ -133,20 +138,6 @@ defineRouteMeta({
               },
             },
           },
-          UsageOverviewCount: {
-            type: "object",
-            required: ["calls", "people", "denied", "observed"],
-            properties: {
-              calls: { $ref: "#/components/schemas/OverviewCount" },
-              people: { $ref: "#/components/schemas/OverviewPeople" },
-              denied: { $ref: "#/components/schemas/OverviewCount" },
-              observed: {
-                type: "integer",
-                minimum: 0,
-                description: "Calls observe mode let through that enforcement would have denied (ADR 0026).",
-              },
-            },
-          },
           UsageOverviewsDocument: {
             type: "object",
             required: ["data"],
@@ -161,77 +152,87 @@ defineRouteMeta({
                   type: { type: "string", const: "usage-overviews" },
                   id: { type: "string" },
                   attributes: {
-                    allOf: [
-                      { $ref: "#/components/schemas/UsageOverviewCount" },
-                      {
-                        type: "object",
-                        required: [
-                          "from",
-                          "to",
-                          "servers",
-                          "virtualServers",
-                          "byServer",
-                          "byVirtualServer",
-                          "truncated",
-                        ],
-                        properties: {
-                          from: { $ref: "#/components/schemas/Timestamp" },
-                          to: { $ref: "#/components/schemas/Timestamp" },
-                          servers: { $ref: "#/components/schemas/OverviewCount" },
-                          virtualServers: { $ref: "#/components/schemas/OverviewCount" },
-                          byServer: {
-                            type: "array",
-                            description: "The ten servers with the most calls, most first.",
-                            items: {
-                              allOf: [
-                                { $ref: "#/components/schemas/UsageOverviewCount" },
-                                {
-                                  type: "object",
-                                  required: ["serverId", "serverName"],
-                                  properties: {
-                                    serverId: { type: "string" },
-                                    serverName: {
-                                      type: ["string", "null"],
-                                      description:
-                                        "Shown to callers who may read servers; `null` otherwise or once removed.",
-                                    },
-                                  },
-                                },
-                              ],
+                    type: "object",
+                    required: [
+                      "from",
+                      "to",
+                      "calls",
+                      "people",
+                      "denied",
+                      "observed",
+                      "servers",
+                      "virtualServers",
+                      "byServer",
+                      "byVirtualServer",
+                      "truncated",
+                    ],
+                    additionalProperties: false,
+                    properties: {
+                      from: { $ref: "#/components/schemas/Timestamp" },
+                      to: { $ref: "#/components/schemas/Timestamp" },
+                      calls: { $ref: "#/components/schemas/OverviewCount" },
+                      people: { $ref: "#/components/schemas/OverviewPeople" },
+                      denied: { $ref: "#/components/schemas/OverviewCount" },
+                      observed: { $ref: "#/components/schemas/OverviewObserved" },
+                      servers: { $ref: "#/components/schemas/OverviewCount" },
+                      virtualServers: { $ref: "#/components/schemas/OverviewCount" },
+                      byServer: {
+                        type: "array",
+                        description: "The ten servers with the most calls, most first.",
+                        items: {
+                          type: "object",
+                          required: ["serverId", "serverName", "calls", "people", "denied", "observed"],
+                          additionalProperties: false,
+                          properties: {
+                            serverId: { type: "string" },
+                            serverName: {
+                              type: ["string", "null"],
+                              description:
+                                "Shown to callers who may read servers; `null` otherwise or once removed.",
                             },
-                          },
-                          byVirtualServer: {
-                            type: "array",
-                            description: "The ten virtual servers with the most calls, most first.",
-                            items: {
-                              allOf: [
-                                { $ref: "#/components/schemas/UsageOverviewCount" },
-                                {
-                                  type: "object",
-                                  required: ["virtualServerId", "virtualServerName"],
-                                  properties: {
-                                    virtualServerId: { type: "string" },
-                                    virtualServerName: {
-                                      type: ["string", "null"],
-                                      description:
-                                        "Shown to holders of `mcp_gateway.manage_servers`; `null` otherwise or once deleted.",
-                                    },
-                                  },
-                                },
-                              ],
-                            },
-                          },
-                          truncated: {
-                            type: "object",
-                            description:
-                              "Whether more servers or virtual servers than those listed had calls.",
-                            required: ["servers", "virtualServers"],
-                            additionalProperties: false,
-                            properties: { servers: { type: "boolean" }, virtualServers: { type: "boolean" } },
+                            calls: { $ref: "#/components/schemas/OverviewCount" },
+                            people: { $ref: "#/components/schemas/OverviewPeople" },
+                            denied: { $ref: "#/components/schemas/OverviewCount" },
+                            observed: { $ref: "#/components/schemas/OverviewObserved" },
                           },
                         },
                       },
-                    ],
+                      byVirtualServer: {
+                        type: "array",
+                        description: "The ten virtual servers with the most calls, most first.",
+                        items: {
+                          type: "object",
+                          required: [
+                            "virtualServerId",
+                            "virtualServerName",
+                            "calls",
+                            "people",
+                            "denied",
+                            "observed",
+                          ],
+                          additionalProperties: false,
+                          properties: {
+                            virtualServerId: { type: "string" },
+                            virtualServerName: {
+                              type: ["string", "null"],
+                              description:
+                                "Shown to holders of `mcp_gateway.manage_servers`; `null` otherwise or once deleted.",
+                            },
+                            calls: { $ref: "#/components/schemas/OverviewCount" },
+                            people: { $ref: "#/components/schemas/OverviewPeople" },
+                            denied: { $ref: "#/components/schemas/OverviewCount" },
+                            observed: { $ref: "#/components/schemas/OverviewObserved" },
+                          },
+                        },
+                      },
+                      truncated: {
+                        type: "object",
+                        description: "Whether more servers or virtual servers than those listed had calls.",
+                        required: ["servers", "virtualServers"],
+                        additionalProperties: false,
+                        properties: { servers: { type: "boolean" }, virtualServers: { type: "boolean" } },
+                      },
+                    },
                   },
                 },
               },
@@ -333,7 +334,7 @@ defineRouteMeta({
                               ],
                               additionalProperties: false,
                               properties: {
-                                killSwitchId: { $ref: "#/components/schemas/Id" },
+                                killSwitchId: { type: "string" },
                                 scope: { type: "string", enum: ["server", "tool"] },
                                 status: { type: "string", enum: ["active", "releasing"] },
                                 serverId: { type: "string" },

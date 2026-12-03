@@ -133,6 +133,15 @@ their partial index, keep the 92 days of the would-be denials.
 - The console's overview (FUN-97) calls four operations plus
   `GET /v1/would-be-denials`, through the SDK's `overview` resource and its
   hooks.
+- Migration 0016 builds `audit_record_denials` with a plain
+  `CREATE INDEX` at start, as the migration of observe mode built
+  `audit_record_observed`: the migrator runs each migration in a
+  transaction, where `CREATE INDEX CONCURRENTLY` is not allowed. While it
+  builds, writes to `audit_record` wait, so calls of replicas still running
+  wait too; the build grows with the table. An installation with a large
+  audit log upgrades in a quiet period, or creates the index beforehand
+  with `CREATE INDEX CONCURRENTLY audit_record_denials …` (the statement of
+  the migration); the migration uses `IF NOT EXISTS` and then does nothing.
 - Decisions taken as the more restrictive option and open to revision: no
   count by client; names only to callers who may read the named resource;
   no reasons and no persons in the stopped card; `403` rather than an

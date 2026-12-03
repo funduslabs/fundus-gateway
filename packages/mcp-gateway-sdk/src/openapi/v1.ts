@@ -1712,6 +1712,8 @@ export interface components {
           error: components["schemas"]["JsonRpcError"];
         };
     OverviewCount: number;
+    /** @description Calls observe mode let through that enforcement would have denied (ADR 0026). */
+    OverviewObserved: number;
     /** @description Distinct callers, counted by pseudonym or service account; never named. */
     OverviewPeople: number;
     PendingOverview: {
@@ -2209,7 +2211,7 @@ export interface components {
             persons: components["schemas"]["OverviewCount"];
             /** @description The ten newest kill switches of a server or a tool. */
             latest: {
-              killSwitchId: components["schemas"]["Id"];
+              killSwitchId: string;
               /** @enum {string} */
               scope: "server" | "tool";
               /** @enum {string} */
@@ -2384,36 +2386,41 @@ export interface components {
       data: components["schemas"]["Tools"][];
       links: components["schemas"]["ListLinks"];
     };
-    UsageOverviewCount: {
-      calls: components["schemas"]["OverviewCount"];
-      people: components["schemas"]["OverviewPeople"];
-      denied: components["schemas"]["OverviewCount"];
-      /** @description Calls observe mode let through that enforcement would have denied (ADR 0026). */
-      observed: number;
-    };
     UsageOverviewsDocument: {
       /** @description The calls of the time range per server and virtual server (ADR 0031 §3). The id is the tenant's; the aggregate has no pages. */
       data: {
         /** @constant */
         type: "usage-overviews";
         id: string;
-        attributes: components["schemas"]["UsageOverviewCount"] & {
+        attributes: {
           from: components["schemas"]["Timestamp"];
           to: components["schemas"]["Timestamp"];
+          calls: components["schemas"]["OverviewCount"];
+          people: components["schemas"]["OverviewPeople"];
+          denied: components["schemas"]["OverviewCount"];
+          observed: components["schemas"]["OverviewObserved"];
           servers: components["schemas"]["OverviewCount"];
           virtualServers: components["schemas"]["OverviewCount"];
           /** @description The ten servers with the most calls, most first. */
-          byServer: (components["schemas"]["UsageOverviewCount"] & {
+          byServer: {
             serverId: string;
             /** @description Shown to callers who may read servers; `null` otherwise or once removed. */
             serverName: string | null;
-          })[];
+            calls: components["schemas"]["OverviewCount"];
+            people: components["schemas"]["OverviewPeople"];
+            denied: components["schemas"]["OverviewCount"];
+            observed: components["schemas"]["OverviewObserved"];
+          }[];
           /** @description The ten virtual servers with the most calls, most first. */
-          byVirtualServer: (components["schemas"]["UsageOverviewCount"] & {
+          byVirtualServer: {
             virtualServerId: string;
             /** @description Shown to holders of `mcp_gateway.manage_servers`; `null` otherwise or once deleted. */
             virtualServerName: string | null;
-          })[];
+            calls: components["schemas"]["OverviewCount"];
+            people: components["schemas"]["OverviewPeople"];
+            denied: components["schemas"]["OverviewCount"];
+            observed: components["schemas"]["OverviewObserved"];
+          }[];
           /** @description Whether more servers or virtual servers than those listed had calls. */
           truncated: {
             servers: boolean;

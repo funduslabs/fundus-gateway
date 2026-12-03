@@ -1,1 +1,1 @@
-CREATE INDEX "audit_record_denials" ON "mcp_gateway"."audit_record" USING btree ("tenant_id","started_at") WHERE decision = 'denied';
+CREATE INDEX IF NOT EXISTS "audit_record_denials" ON "mcp_gateway"."audit_record" USING btree ("tenant_id","started_at") WHERE decision = 'denied';

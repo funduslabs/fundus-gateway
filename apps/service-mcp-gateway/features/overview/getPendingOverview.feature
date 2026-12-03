@@ -27,15 +27,26 @@ Feature: Count what waits for the caller's decision
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
-    And an MCP server "wiki" with the tools "read_page"
-    And "alice" registered the MCP server "wiki" as "wikiServer"
-    And the audit log of "acme" holds the record "bobCall" with:
+    And "alice" calls GET "/v1/servers/{jiraServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "jiraSearch"
+    And "alice" created the virtual server "support" with every tool of "{jiraServer}"
+    And "alice" granted the permission "bobSearch" with:
       """
-      { "decision": "denied", "reason": "permission_missing", "outcome": "denied" }
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
+    And the outbox of "acme" delivered everything
+    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"
+    And an MCP server "wiki" with the tools "read_page"
+    And "mia" registered the MCP server "wiki" as "wikiServer"
+    And an MCP server "notes" with the tools "read_note"
+    And "mia" registered the MCP server "notes" as "notesServer"
 
   Scenario: An approver sees the open approval requests of servers and tools
+    # Jira was approved on registration, since alice may approve; wiki and notes wait.
     When "alice" calls GET "/v1/overview/pending" on "mcp-gateway"
     Then the response status is 200
     And the response content type is "application/vnd.api+json"
@@ -52,7 +63,7 @@ Feature: Count what waits for the caller's decision
     And the response value "/data/0/attributes/createdAt" is "{oldest}"
 
   Scenario: A decided request no longer waits
-    Given "alice" calls GET "/v1/approvals?filter[subject]={jiraServer}" on "mcp-gateway"
+    Given "alice" calls GET "/v1/approvals?filter[subject]={wikiServer}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "approval"
     And "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     When "alice" calls GET "/v1/overview/pending" on "mcp-gateway"
@@ -67,6 +78,12 @@ Feature: Count what waits for the caller's decision
     And the response value "/data/attributes/approvals" is "null"
     And the response does not contain "{carol}"
     And the response does not contain "{request}"
+
+  Scenario: A request past its deadline no longer waits, even before it is closed
+    Given the re-identification "request" of "acme" is past its deadline
+    When "dave" calls GET "/v1/overview/pending" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/data/attributes/reidentifications/count" is "0"
 
   Scenario: The requester's own request does not wait for them
     When "carol" calls GET "/v1/overview/pending" on "mcp-gateway"

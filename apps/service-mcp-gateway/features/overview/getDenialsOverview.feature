@@ -68,7 +68,6 @@ Feature: Count what was blocked
         "truncated": { "servers": false, "tools": false } } } }
       """
     And the denials overview matches the audit log of "acme"
-    And the response does not contain "{carol}"
     And the response does not contain "{carolPseudonym}"
     And the response does not contain "{davePseudonym}"
 

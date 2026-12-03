@@ -1,6 +1,6 @@
 import type { OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantSnapshot } from "../../../shared/database/withTenantSnapshot.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import {
   canReadKillSwitches,
@@ -22,14 +22,14 @@ type StoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["a
  * servers with the ten most recently changed, for a caller who may read
  * servers (docs/api.md rule 4). A part the caller may not read is `null`.
  * Kill switches of a person are only counted, and no reason is shown,
- * since either may name a person.
+ * since either may name a person. One snapshot, so counts and lists agree.
  */
 export async function getStoppedOverview(context: RequestContext): Promise<OperationResult> {
   const [readsKillSwitches, readsServers] = await Promise.all([
     canReadKillSwitches(context),
     canReadServers(context),
   ]);
-  const attributes = await withTenantTransaction(context, async (transaction): Promise<StoppedOverview> => {
+  const attributes = await withTenantSnapshot(context, async (transaction): Promise<StoppedOverview> => {
     let killSwitches: StoppedOverview["killSwitches"] = null;
     if (readsKillSwitches) {
       const counts = await countKillSwitchesInEffect(transaction);

@@ -2,7 +2,7 @@ import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantSnapshot } from "../../../shared/database/withTenantSnapshot.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { countPendingApprovals, type PendingApprovalCount } from "../../approvals/index.ts";
 import { canReidentify, countDecidableReidentifications } from "../../reidentifications/index.ts";
@@ -26,7 +26,7 @@ export async function getPendingOverview(context: RequestContext): Promise<Opera
     holdsAnyTenantPermission(context, [permissions.approveServers]),
     canReidentify(context),
   ]);
-  const { approvals, reidentifications } = await withTenantTransaction(context, async (transaction) => ({
+  const { approvals, reidentifications } = await withTenantSnapshot(context, async (transaction) => ({
     approvals: approves ? await countPendingApprovals(transaction) : null,
     reidentifications: reidentifies
       ? await countDecidableReidentifications(transaction, { userId: context.caller.principal.id })
