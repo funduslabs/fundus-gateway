@@ -47,7 +47,9 @@ applied while the permissions API (FUN-71) is built in parallel.
      (`protected_resource_metadata`, or a fixed `issuer`), how the client
      is registered (`dynamic`, `client_id_metadata_document`,
      `pre_registered`) and the scopes. It is information for the
-     credentials work (FUN-82); this decision stores and shows it only.
+     credentials work (FUN-82); this decision stores and shows it only. A
+     registration takes the issuer and the scopes into the server's OAuth
+     configuration ([ADR 0025](./0025-oauth-per-person-connections.md) §1).
    - A recommended permission names a group of the server's tools by
      their upstream names, the intended `audience` (`everyone` or
      `selected_teams`) and a description in both languages.

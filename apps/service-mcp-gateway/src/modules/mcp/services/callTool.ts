@@ -1,5 +1,6 @@
 import { isFundusError } from "@funduslabs/core";
 import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
+import { upstreamErrorCodes } from "@funduslabs/mcp-gateway-upstream";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import {
   type CallDecision,
@@ -28,10 +29,11 @@ import { toolCallParamsSchema } from "../schemas/toolCallParamsSchema.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { argumentErrorsOf } from "./argumentErrorsOf.ts";
 import { authorizeToolCall } from "./authorizeToolCall.ts";
-import { credentialHeadersOf } from "./credentialHeadersOf.ts";
+import { connectionMissing, credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { paramHeadersOf } from "./paramHeadersOf.ts";
 import { notRecorded, reasonOf, recordToolCall } from "./recordToolCall.ts";
-import { echoesOf, repeatsCredential, withoutEchoedCredential } from "./withoutEchoedCredential.ts";
+import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
+import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
 
 /**
  * `tools/call` (ADR 0002 §2.6, ADR 0017): the exposed name is looked up
@@ -126,7 +128,7 @@ export async function callTool(
           };
     return recordToolCall(context, { call: audited, decision: refused(decision, "invalid_request"), error });
   }
-  // 2. Credential injection (FUN-77).
+  // 2. Credential injection (FUN-77, FUN-82).
   const credential = await credentialHeadersOf(context, call);
   if ("error" in credential) {
     return recordToolCall(context, {
@@ -189,6 +191,11 @@ export async function callTool(
           upstreamDurationMs = Math.round(performance.now() - started);
           if (stream.signal.aborted) return await cancelled(context, record, upstreamDurationMs);
           outcome = { error: upstreamFailureOf(error, exposedName) };
+          // The target refused the person's token: renewed on the next call, and the person learns how to reconnect.
+          if (outcome.error.data?.["reason"] === upstreamErrorCodes.unauthorized && credential.rejected) {
+            await credential.rejected();
+            outcome = { error: connectionMissing(context, call, "connection_rejected") };
+          }
           context.logger.warn("tool call failed upstream", {
             toolId: tool.toolId,
             reason: String(outcome.error.data?.["reason"]),

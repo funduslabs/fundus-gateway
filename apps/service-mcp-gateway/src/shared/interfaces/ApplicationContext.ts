@@ -1,6 +1,6 @@
 import type { UpstreamClient } from "@funduslabs/mcp-gateway-upstream";
 import type { ProductCredentials } from "@funduslabs/platform-sdk";
-import type { SecretResolver, SecretScheme } from "@funduslabs/secrets";
+import type { OAuthConnectionClient, SecretResolver, SecretScheme } from "@funduslabs/secrets";
 import type { Pseudonymizer } from "@funduslabs/pseudonymization";
 import type {
   HttpApplication,
@@ -53,6 +53,8 @@ export interface ApplicationContext
   readonly secretResolver: SecretResolver;
   /** The schemes of secret references a configured provider resolves. */
   readonly secretSchemes: readonly SecretScheme[];
+  /** The OAuth client of people's connections to target systems; `undefined` without a key ring (ADR 0025). */
+  readonly oauthConnections: OAuthConnectionClient | undefined;
   /** The catalog templates, shipped and configured, validated at start (ADR 0010). */
   readonly templates: TemplateCatalog;
   /** The pseudonymisation of people in audit records and call events (ADR 0003 §2). */

@@ -5,6 +5,7 @@ import { discoveryFailed } from "../discoveryFailed.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { DiscoveryInput } from "../interfaces/DiscoveryInput.ts";
 import { serverUrlRefused } from "../serverUrlRefused.ts";
+import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
 import { assertStorableTools } from "./assertStorableTools.ts";
 
 /** Codes of the upstream client that refuse the URL itself, before anything is sent. */
@@ -19,7 +20,8 @@ const REFUSED_URL: readonly string[] = [upstreamErrorCodes.urlRefused, upstreamE
  * for the credential its mode needs (`discovery_pending`); for `none`, and
  * when it refuses the configured credential, that is a failure. A URL the
  * gateway may not call is `422` `server_url_refused`, any other failure
- * `422` `discovery_failed`; `upstream_guard_unavailable` (`503`) passes.
+ * `422` `discovery_failed`, also a list that repeats the credential
+ * (`credential_echoed`); `upstream_guard_unavailable` (`503`) passes.
  */
 export async function discoverTools(context: RequestContext, input: DiscoveryInput): Promise<Discovery> {
   const deadline = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
@@ -33,6 +35,10 @@ export async function discoverTools(context: RequestContext, input: DiscoveryInp
       },
     );
     assertStorableTools(tools);
+    // A list that repeats the credential would put it into stored definitions that approvers and the catalog read.
+    if (repeatsCredential(tools, echoesOf(input.credentialHeaders ?? {}))) {
+      throw discoveryFailed("credential_echoed");
+    }
     return { kind: "discovered", tools };
   } catch (error) {
     if (!isFundusError(error) || error.code === upstreamErrorCodes.guardUnavailable) throw error;

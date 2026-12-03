@@ -1,6 +1,6 @@
 import { isIP } from "node:net";
 import { durationSchema } from "@funduslabs/config";
-import { parseSecretReference } from "@funduslabs/secrets";
+import { keyRingSchema, parseSecretReference } from "@funduslabs/secrets";
 import { telemetryConfigSchema } from "@funduslabs/server";
 import { z } from "zod";
 import { normalizedReferenceOf } from "../shared/secrets/normalizedReferenceOf.ts";
@@ -299,6 +299,28 @@ const gatewayConfigFieldsSchema = z.object({
       })
       .prefault({}),
   }),
+  /** People's connections to target systems with OAuth (ADR 0025). */
+  connections: z
+    .object({
+      /**
+       * The key ring that encrypts people's tokens and the secrets of clients
+       * the gateway registers (`active` and `keys`, each key base64 of 32
+       * bytes as a reference such as `${env:NAME}`). Without it nobody can
+       * connect an account.
+       */
+      encryptionKeys: keyRingSchema.optional(),
+      /** How long a person may take to authorize at the target system. */
+      authorizationTtl: timerDurationSchema.prefault("10m"),
+      /**
+       * The host names of the authorization servers the gateway may call
+       * (discovery, registration, tokens, revocation), e.g.
+       * `auth.atlassian.com`. Unset: any host that is not internal. An
+       * allowlist (or an egress proxy) is what stops a host name that
+       * resolves to an internal address only after the check (ADR 0025 §11).
+       */
+      allowedHosts: z.array(z.string().min(1).toLowerCase()).min(1).optional(),
+    })
+    .prefault({}),
   /** Traces and metrics (ADR G-0011 §10): OTLP export and the Prometheus endpoint, each off until configured. */
   telemetry: telemetryConfigSchema,
 });

@@ -1,0 +1,43 @@
+import { sql } from "drizzle-orm";
+import type { OAuthGrant } from "@funduslabs/secrets";
+import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { grantColumnsOf } from "../mappers/grantColumnsOf.ts";
+import { connectionsConnection } from "../tables/connectionsConnection.ts";
+
+/**
+ * Stores a person's grant as their connection to a server of the
+ * transaction's tenant under the id the grant is bound to: a new row, or
+ * the person's existing connection to that server replaced, id included
+ * (connected again). Concurrent callbacks of one person end with one row,
+ * the last one's.
+ */
+export async function saveConnection(
+  transaction: TenantTransaction,
+  input: {
+    readonly id: string;
+    readonly principalId: string;
+    readonly serverId: string;
+    readonly serverUrl: string;
+    readonly grant: OAuthGrant;
+  },
+): Promise<void> {
+  const grant = grantColumnsOf(input.grant);
+  await transaction.database
+    .insert(connectionsConnection)
+    .values({
+      tenantId: transaction.tenantId,
+      id: input.id,
+      principalId: input.principalId,
+      serverId: input.serverId,
+      serverUrl: input.serverUrl,
+      ...grant,
+    })
+    .onConflictDoUpdate({
+      target: [
+        connectionsConnection.tenantId,
+        connectionsConnection.principalId,
+        connectionsConnection.serverId,
+      ],
+      set: { id: input.id, serverUrl: input.serverUrl, ...grant, updatedAt: sql`now()` },
+    });
+}

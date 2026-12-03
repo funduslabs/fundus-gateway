@@ -1,0 +1,14 @@
+import type { OAuthGrant } from "@funduslabs/secrets";
+import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
+
+/** The encrypted grant of a connection row, as the OAuth client takes it. */
+export function grantOf(row: ConnectionRow): OAuthGrant {
+  return {
+    issuer: row.issuer,
+    clientId: row.clientId,
+    accessToken: row.accessToken,
+    ...(row.refreshToken === null ? {} : { refreshToken: row.refreshToken }),
+    ...(row.expiresAt === null ? {} : { expiresAt: row.expiresAt }),
+    ...(row.scopes === null ? {} : { scopes: row.scopes }),
+  };
+}

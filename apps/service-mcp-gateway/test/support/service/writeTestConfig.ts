@@ -8,6 +8,7 @@ import { clientSecretVariable } from "./clientSecretVariable.ts";
 import { databaseUrlOf } from "./databaseUrlOf.ts";
 import { ownerUrlOf } from "./ownerUrlOf.ts";
 import { unreachableAddress } from "./unreachableAddress.ts";
+import { testConnectionKeys } from "../testConnectionKeys.ts";
 import { testSecrets } from "../testSecrets.ts";
 import { valkeyUrlOf } from "./valkeyUrlOf.ts";
 
@@ -24,7 +25,8 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings, `prometheusPort`
  * opens the Prometheus endpoint on loopback. The catalog
  * templates (`templates`, else the test templates) are written as files next to it. The test secret
- * provider answers `testSecrets`, or the entries of `secrets`. Returns the file's path.
+ * provider answers `testSecrets`, or the entries of `secrets`. People's tokens are encrypted with
+ * `testConnectionKeys`, unless `connections` is `null`. Returns the file's path.
  */
 export function writeTestConfig(input: TestConfigInput): string {
   const name = input.name ?? "fundus.config";
@@ -58,6 +60,7 @@ export function writeTestConfig(input: TestConfigInput): string {
         mcp: { streamHeartbeat: "200ms" },
         templates: { files: templateFiles },
         secrets: { static: input.secrets?.static ?? testSecrets },
+        ...(input.connections === null ? {} : { connections: { encryptionKeys: testConnectionKeys } }),
         ...(input.prometheusPort === undefined
           ? {}
           : { telemetry: { prometheus: { port: input.prometheusPort } } }),

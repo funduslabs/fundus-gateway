@@ -26,6 +26,8 @@ export interface CallableTool {
   readonly credentialMode: string;
   /** The server's configured credential of a `secret_reference` or `dynamic_secret` server; `undefined` while none is (ADR 0019). */
   readonly credential: ServerCredential | undefined;
+  /** When the server's credential or OAuth configuration last changed (ADR 0025 §2). */
+  readonly credentialUpdatedAt: Date | null;
   /** When the server's tools were last listed in full; `null` before the first listing (ADR 0002 §4.4). */
   readonly checkedAt: Date | null;
 }

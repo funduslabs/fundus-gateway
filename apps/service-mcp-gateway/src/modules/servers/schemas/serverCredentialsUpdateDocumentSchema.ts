@@ -3,12 +3,15 @@ import { z } from "zod";
 import { credentialInjections } from "../serverConstants.ts";
 import { credentialHeaderNameSchema } from "./credentialHeaderNameSchema.ts";
 import { serverIdSchema } from "./serverIdSchema.ts";
+import { serverOAuthUpdateSchema } from "./serverOAuthUpdateSchema.ts";
 
 /**
  * zod twin of `ServerCredentialsUpdateDocument`: the request body of
  * `updateServerCredentials`. The whole configuration is given each time:
- * a `reference` with its `injection` (and `headerName` for `header`), or
- * `reference: null`, which removes it. A reference, never a value.
+ * for a secret, a `reference` with its `injection` (and `headerName` for
+ * `header`), or `reference: null`, which removes it; for OAuth per person,
+ * `oauth` (ADR 0025 §1), or `oauth: null`, which discovers and registers
+ * again. References, never values.
  */
 export const serverCredentialsUpdateDocumentSchema = z.strictObject({
   data: z.strictObject({
@@ -23,12 +26,22 @@ export const serverCredentialsUpdateDocumentSchema = z.strictObject({
             (reference) => parseSecretReference(reference) !== undefined,
             "Must be a secret reference: vault://<mount>/<path>[?version=<n>]#<field> or azkv://<vault>/<secret>[/<version>].",
           )
-          .nullable(),
+          .nullable()
+          .optional(),
         injection: z.enum(credentialInjections).optional(),
         headerName: credentialHeaderNameSchema.optional(),
+        oauth: serverOAuthUpdateSchema.nullable().optional(),
       })
       .superRefine((attributes, context) => {
-        if (attributes.reference === null) {
+        if ((attributes.reference === undefined) === (attributes.oauth === undefined)) {
+          context.addIssue({
+            code: "custom",
+            path: attributes.reference === undefined ? ["reference"] : ["oauth"],
+            message: "Give either reference (a secret) or oauth (OAuth per person).",
+          });
+          return;
+        }
+        if (attributes.oauth !== undefined || attributes.reference === null) {
           for (const field of ["injection", "headerName"] as const) {
             if (attributes[field] !== undefined) {
               context.addIssue({

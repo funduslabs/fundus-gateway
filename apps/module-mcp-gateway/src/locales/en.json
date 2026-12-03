@@ -33,7 +33,23 @@
       "title": "My connections",
       "description": "The accounts the gateway holds for you in target systems.",
       "emptyTitle": "No connections yet",
-      "emptyDescription": "When you connect your account to a target system, it appears here and you can revoke it."
+      "emptyDescription": "When you connect your account to a target system, it appears here and you can revoke it.",
+      "connectTitle": "Connect your account",
+      "connectDescription": "A tool you called needs your own account at its target system. Sign in there once; the gateway keeps the connection and uses it for your calls only.",
+      "connect": "Connect account",
+      "connectFailedTitle": "The connection could not be started",
+      "connectNotFound": "This server does not exist or you cannot connect to it.",
+      "connectFailed": "The target system could not be reached. Try again later or ask an administrator.",
+      "connectedTitle": "Account connected",
+      "connectedDescription": "Your calls to this target system now use your account.",
+      "failedTitle": "Your account was not connected",
+      "errors": {
+        "oauth_authorization_denied": "The target system did not grant access. Connect again and allow the access it asks for.",
+        "oauth_state_invalid": "This sign-in has expired or was already used. Start connecting again.",
+        "connection_needs_user": "Only a person can connect an account.",
+        "connections_unavailable": "The gateway cannot store connections yet; ask an administrator.",
+        "other": "The connection did not complete ({{code}}). Start connecting again."
+      }
     },
     "servers": {
       "title": "Servers",

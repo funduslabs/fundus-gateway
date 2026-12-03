@@ -223,6 +223,23 @@ Feature: Configure the credential of a server
     And the response value "/errors/0/code" is "secret_provider_missing"
     And the response value "/errors/0/source/pointer" is "/data/attributes/reference"
 
+  Scenario: A server whose tool list repeats the credential is not configured
+    Given an MCP server "echo" that wants the token "token-of-vault" and has the tools "read" described as "token-of-vault"
+    And "alice" registered the MCP server "echo" with the credential mode "secret_reference" as "echoServer"
+    And "alice" calls GET "/v1/servers/{echoServer}/credentials" on "mcp-gateway"
+    And I remember the response header "etag" as "echoEtag"
+    When "alice" calls PATCH "/v1/servers/{echoServer}/credentials" on "mcp-gateway" with the header "If-Match" "{echoEtag}" and:
+      """
+      { "data": { "type": "server-credentials", "id": "{echoServer}", "attributes": {
+        "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "discovery_failed"
+    And the response value "/errors/0/detail" matches "repeated the credential"
+    And no response of the scenario contains "token-of-vault"
+    When "alice" calls GET "/v1/servers/{echoServer}" on "mcp-gateway"
+    Then the response value "/data/attributes/status" is "discovery_pending"
+
   Scenario: A server that refuses the credential is not configured
     Given an MCP server "strict" that wants the token "another-token" and has the tools "read"
     And "alice" registered the MCP server "strict" with the credential mode "secret_reference" as "other"
@@ -311,3 +328,126 @@ Feature: Configure the credential of a server
       """
     Then the response status is 404
     And the response matches the documented schema
+
+  Rule: An oauth_per_person server is configured with how people connect their accounts
+
+    Background:
+      Given an OAuth authorization server "atlas"
+      And an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
+      And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
+      And "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"
+      And I remember the response header "etag" as "wikiEtag"
+
+    Scenario: A client registered at the target beforehand is used instead of registering one
+      Given the OAuth authorization server "atlas" knows the client "fundus" with the secret "secret-of-atlas" for the server "wikiServer"
+      When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/atlas#client_secret",
+          "tokenEndpointAuthMethod": "client_secret_post", "scopes": ["read", "write"] } } } }
+        """
+      Then the response status is 200
+      And the response matches the documented schema
+      And the response value "/data/attributes/oauth/issuer" is "{atlasIssuer}"
+      And the response value "/data/attributes/oauth/clientId" is "fundus"
+      And the response value "/data/attributes/oauth/clientSecretReference" is "vault://secret/oauth/atlas#client_secret"
+      And the response value "/data/attributes/oauth/tokenEndpointAuthMethod" is "client_secret_post"
+      And the response value "/data/attributes/oauth/scopes/1" is "write"
+      And the response value "/data/attributes/oauth/redirectUri" matches "/api/mcp-gateway/v1/connection-authorizations/callback/{wikiServer}$"
+      And the platform received the event "mcp_gateway.server_credentials_changed" with:
+        """
+        { "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{wikiServer}", "credentialKind": "personal" } }
+        """
+      When "alice" connected their account to the server "wikiServer"
+      Then the OAuth authorization server "atlas" registered 1 client
+      And the OAuth authorization server "atlas" received a token request of the client "fundus" authenticated with "client_secret_post"
+      And no response of the scenario contains "secret-of-atlas"
+      And the gateway's log does not contain "secret-of-atlas"
+
+    Scenario: An authorization started before the configuration changed does not complete
+      Given the OAuth authorization server "atlas" knows the client "fundus" with the secret "secret-of-atlas" for the server "wikiServer"
+      And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/atlas#client_secret" } } } }
+        """
+      And I remember the response header "etag" as "wikiEtag"
+      And "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+        """
+        { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{wikiServer}" } } }
+        """
+      And I remember the response value "/data/attributes/authorizationUrl" as "oldAuthorizationUrl"
+      And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/atlas#client_secret",
+          "scopes": ["read"] } } } }
+        """
+      And "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+        """
+        { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{wikiServer}" } } }
+        """
+      When "alice" authorizes at the target system with the authorization URL "oldAuthorizationUrl"
+      Then the response status is 303
+      And the response header "location" is "/mcp-gateway/connections?server={wikiServer}&error=oauth_state_invalid"
+      And the outbox holds 0 events "mcp_gateway.connection_created" of "acme"
+
+    Scenario: Removing the configuration goes back to discovery and registration
+      Given "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": { "scopes": ["read"] } } } }
+        """
+      And I remember the response header "etag" as "wikiEtag"
+      When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": null } } }
+        """
+      Then the response status is 200
+      And the response value "/data/attributes/oauth/scopes" is "null"
+      And the response value "/data/attributes/oauth/clientId" is "null"
+      And the outbox holds 2 events "mcp_gateway.server_credentials_changed" of "acme"
+
+    Scenario: A client secret that does not resolve changes nothing
+      When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/missing#client_secret" } } } }
+        """
+      Then the response status is 422
+      And the response value "/errors/0/code" is "credential_unavailable"
+      And the outbox holds 0 events "mcp_gateway.server_credentials_changed" of "acme"
+
+    Scenario Outline: An OAuth configuration that is incomplete is refused
+      When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": <attributes> } }
+        """
+      Then the response status is 400
+      And the response matches the documented schema
+      And the response value "/errors/0/source/pointer" is "<pointer>"
+
+      Examples:
+        | attributes                                                                                     | pointer                                        |
+        | { "oauth": { "clientSecretReference": "vault://secret/oauth/atlas#client_secret" } }           | /data/attributes/oauth/clientSecretReference   |
+        | { "oauth": { "clientId": "fundus", "tokenEndpointAuthMethod": "client_secret_basic" } }        | /data/attributes/oauth/clientSecretReference   |
+        | { "oauth": { "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/atlas#client_secret" } } | /data/attributes/oauth/issuer |
+        | { "oauth": { "issuer": "ftp://auth.example.com" } }                                            | /data/attributes/oauth/issuer                  |
+        | { "oauth": null, "reference": null }                                                           | /data/attributes/oauth                         |
+        | {}                                                                                             | /data/attributes/reference                     |
+
+    Scenario: A secret reference is no configuration of an oauth_per_person server
+      When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": {
+          "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        """
+      Then the response status is 409
+      And the response value "/errors/0/code" is "credentials_not_configurable"
+
+    Scenario: An OAuth configuration is no configuration of a server with a secret reference
+      When "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{server}", "attributes": { "oauth": { "scopes": ["read"] } } } }
+        """
+      Then the response status is 409
+      And the response value "/errors/0/code" is "credentials_not_configurable"

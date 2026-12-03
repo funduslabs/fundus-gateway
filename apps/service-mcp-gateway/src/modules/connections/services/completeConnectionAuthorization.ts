@@ -1,0 +1,147 @@
+import { createId, isFundusError } from "@funduslabs/core";
+import { eventPrefix, idPrefixes } from "@funduslabs/mcp-gateway-contracts";
+import { notFoundError } from "../../../shared/access/notFoundError.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
+import { discoverConnectedServer, findServer, type ServerRow } from "../../servers/index.ts";
+import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
+import { connectionsPagePath } from "../connectionConstants.ts";
+import { connectionRowOf } from "../mappers/connectionRowOf.ts";
+import { consumeAuthorization } from "../repositories/consumeAuthorization.ts";
+import { findTarget } from "../repositories/findTarget.ts";
+import { saveConnection } from "../repositories/saveConnection.ts";
+import { connectionActorOf } from "./connectionActorOf.ts";
+import { sessionBindingOf } from "./sessionBindingOf.ts";
+
+/** The console page the person returns to, with the outcome for a server. */
+function pageOf(
+  serverId: string,
+  outcome: { readonly connected: true } | { readonly error: string },
+): string {
+  const query = new URLSearchParams(
+    "error" in outcome ? { server: serverId, error: outcome.error } : { connected: serverId },
+  );
+  return `${connectionsPagePath}?${query.toString()}`;
+}
+
+/**
+ * `completeConnectionAuthorization`: the callback of an authorization at a
+ * server's target system, reached through the platform with the person's
+ * session (ADR 0025 §4). The `state` must have been issued to the caller for
+ * this server and is used once, at this tenant's callback URL of the server; the code is exchanged with PKCE and the
+ * grant stored encrypted as the caller's connection to the server
+ * (connecting again replaces it) while the server is still reached at the
+ * URL and with the configuration it was made for, with `mcp_gateway.connection_created`
+ * naming the person by pseudonym. When the server waited for the caller,
+ * who registered it, to connect, its tools are discovered with the new
+ * token (ADR 0025 §8); a failure there leaves the server waiting and the
+ * connection in place. Returns where the browser goes: the console's "My
+ * connections" page with `connected=<serverId>`, or `error=<code>` (a code
+ * of `@funduslabs/secrets` or of the gateway, never what the target said).
+ * A server that is missing, of another tenant or not `oauth_per_person` is
+ * `404`: no authorization of the gateway leads there.
+ */
+export async function completeConnectionAuthorization(
+  context: RequestContext,
+  input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
+): Promise<string> {
+  const { serverId } = input;
+  try {
+    return await complete(context, input);
+  } catch (error) {
+    if (!isFundusError(error) || error.code === "not_found") throw error;
+    if (error.status >= 500 && !error.code.startsWith("oauth_")) throw error;
+    context.logger.info("connection not completed", { serverId, reason: error.code });
+    return pageOf(serverId, { error: error.code });
+  }
+}
+
+/** What a grant is made for: the server's URL and its OAuth configuration (ADR 0025 §2, §5). */
+function identityOf(server: ServerRow): ConnectionServer {
+  return { id: server.id, url: server.url, configuredAt: server.credentialUpdatedAt };
+}
+
+/** Whether two identities of a server are the same. */
+function sameIdentity(left: ConnectionServer, right: ConnectionServer): boolean {
+  return left.url === right.url && left.configuredAt?.getTime() === right.configuredAt?.getTime();
+}
+
+/** The callback's work; a refusal throws a `FundusError` whose code the console shows. */
+async function complete(
+  context: RequestContext,
+  input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
+): Promise<string> {
+  const { serverId, parameters } = input;
+  const { caller } = context;
+  const fail = (code: string) => pageOf(serverId, { error: code });
+  if (caller.principal.type !== "user") return fail("connection_needs_user");
+  const oauth = context.oauthConnections;
+  if (oauth === undefined) return fail("connections_unavailable");
+  const principalId = caller.principal.id;
+  const found = await withTenantTransaction(context, async (transaction) => {
+    const server = await findServer(transaction, { serverId });
+    if (server === undefined || server.credentialMode !== "oauth_per_person") return undefined;
+    const target = await findTarget(transaction, identityOf(server));
+    return { server, target };
+  });
+  if (found === undefined) throw notFoundError("The server");
+  // The target changed since the authorization started: its state names another client or issuer.
+  if (found.target === undefined) return fail("oauth_state_invalid");
+  const { server, target } = found;
+  // The callback must arrive where this tenant's authorizations of the server are sent back to.
+  if (oauthRedirectUriOf(context, serverId) !== target.redirectUri) return fail("oauth_callback_invalid");
+  // A new row id each time: connecting again replaces the person's connection, tokens bound to the new row.
+  const connectionId = createId(idPrefixes.connection);
+  const owner = { tenantId: caller.tenantId, principalId };
+  const associatedData = connectionRowOf(connectionId);
+  const grant = await oauth.completeAuthorization({
+    target: target.target,
+    client: target.client,
+    owner,
+    sessionBinding: sessionBindingOf({ ...owner, serverId }),
+    redirectUri: target.redirectUri,
+    parameters,
+    associatedData,
+    consumeState: (stateId) =>
+      withTenantTransaction(context, (transaction) =>
+        consumeAuthorization(transaction, { stateId, principalId, server: identityOf(server) }),
+      ),
+    signal: context.request.signal,
+  });
+  const saved = await withTenantTransaction(context, async (transaction) => {
+    // The server must still be reached at the URL and with the configuration the grant was made for.
+    const locked = await findServer(transaction, { serverId, lock: true });
+    if (locked === undefined || !sameIdentity(identityOf(locked), identityOf(server))) return false;
+    await saveConnection(transaction, {
+      id: connectionId,
+      principalId,
+      serverId,
+      serverUrl: server.url,
+      grant,
+    });
+    await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+      type: `${eventPrefix}.connection_created`,
+      actor: await connectionActorOf(context, transaction),
+      data: { serverId },
+    });
+    return true;
+  });
+  if (!saved) return fail("oauth_state_invalid");
+  if (server.status === "discovery_pending" && server.registeredById === principalId) {
+    const token = oauth.accessTokenOf({ grant, owner, associatedData });
+    try {
+      await discoverConnectedServer(context, {
+        serverId,
+        url: server.url,
+        credentialHeaders: { authorization: `Bearer ${token}` },
+      });
+    } catch (error) {
+      if (!isFundusError(error)) throw error;
+      context.logger.info("pending discovery after connecting failed", { serverId, reason: error.code });
+    }
+  }
+  return pageOf(serverId, { connected: true });
+}

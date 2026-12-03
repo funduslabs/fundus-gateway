@@ -33,7 +33,23 @@
       "title": "Meine Verbindungen",
       "description": "Die Konten, die das Gateway für Sie in Zielsystemen hält.",
       "emptyTitle": "Noch keine Verbindungen",
-      "emptyDescription": "Wenn Sie Ihr Konto mit einem Zielsystem verbinden, erscheint es hier und Sie können es widerrufen."
+      "emptyDescription": "Wenn Sie Ihr Konto mit einem Zielsystem verbinden, erscheint es hier und Sie können es widerrufen.",
+      "connectTitle": "Konto verbinden",
+      "connectDescription": "Ein aufgerufenes Werkzeug braucht Ihr eigenes Konto im Zielsystem. Melden Sie sich dort einmal an; das Gateway hält die Verbindung und nutzt sie nur für Ihre Aufrufe.",
+      "connect": "Konto verbinden",
+      "connectFailedTitle": "Die Verbindung konnte nicht gestartet werden",
+      "connectNotFound": "Diesen Server gibt es nicht oder Sie können sich nicht mit ihm verbinden.",
+      "connectFailed": "Das Zielsystem war nicht erreichbar. Versuchen Sie es später erneut oder fragen Sie eine Administratorin oder einen Administrator.",
+      "connectedTitle": "Konto verbunden",
+      "connectedDescription": "Ihre Aufrufe an dieses Zielsystem nutzen jetzt Ihr Konto.",
+      "failedTitle": "Ihr Konto wurde nicht verbunden",
+      "errors": {
+        "oauth_authorization_denied": "Das Zielsystem hat den Zugriff nicht gewährt. Verbinden Sie erneut und erlauben Sie den angefragten Zugriff.",
+        "oauth_state_invalid": "Diese Anmeldung ist abgelaufen oder wurde schon verwendet. Starten Sie die Verbindung neu.",
+        "connection_needs_user": "Nur eine Person kann ein Konto verbinden.",
+        "connections_unavailable": "Das Gateway kann noch keine Verbindungen speichern; fragen Sie eine Administratorin oder einen Administrator.",
+        "other": "Die Verbindung wurde nicht abgeschlossen ({{code}}). Starten Sie die Verbindung neu."
+      }
     },
     "servers": {
       "title": "Server",

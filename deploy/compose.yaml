@@ -182,6 +182,7 @@ services:
       MCP_GATEWAY_JOURNAL_URL: postgres://mcp_gateway_journal_app:${MCP_GATEWAY_JOURNAL_APP_PASSWORD}@postgres:5432/mcp_gateway_journal
       MCP_GATEWAY_JOURNAL_OWNER_URL: postgres://mcp_gateway_journal_owner:${MCP_GATEWAY_JOURNAL_OWNER_PASSWORD}@postgres:5432/mcp_gateway_journal
       MCP_GATEWAY_PSEUDONYM_KEY_V1: ${MCP_GATEWAY_PSEUDONYM_KEY_V1:?run ./generate-env.sh first}
+      MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY: ${MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY:?add it to .env (openssl rand -base64 32)}
     volumes:
       - ./fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
     # Nothing in the container writes to disk.

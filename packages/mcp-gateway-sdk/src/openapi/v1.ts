@@ -224,6 +224,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/connection-authorizations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start connecting your account to a target system
+     * @description Starts the caller's authorization at the target system of an `oauth_per_person` server (ADR 0025): the answer's `authorizationUrl` is where the person's browser goes. The gateway finds the target's authorization server from the server's Protected Resource Metadata (or its configured issuer) and registers a client there (or uses the configured one), once per server and configuration. The authorization uses the code flow with PKCE and a `state` bound to the tenant, the person and the server, usable once until `expiresAt`. Its callback (`completeConnectionAuthorization`) stores the connection and returns to the console. Anyone with `mcp_gateway.use` connects to an `approved` server, and whoever registered a server to it in any status but `rejected`, so a server waiting for that person's connection (`connect_account`) can be discovered; any other server, one that is missing or of another tenant is `404`. Only users connect accounts (`403` for a service account). No event: the connection, once authorized, emits `mcp_gateway.connection_created`.
+     */
+    post: operations["startConnectionAuthorization"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/connection-authorizations/callback/{serverId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Complete connecting your account to a target system
+     * @description The callback (redirect URI) of an authorization started with `startConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session (ADR 0025 §4). The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp_gateway.connection_created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp_gateway.server_updated`. Answers `303` to the console's "My connections" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A server that is missing, of another tenant or not `oauth_per_person` is `404`.
+     */
+    get: operations["completeConnectionAuthorization"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/gateway": {
     parameters: {
       query?: never;
@@ -857,6 +897,36 @@ export interface components {
     ClientSetupsDocument: {
       data: components["schemas"]["ClientSetups"];
     };
+    ConnectionAuthorizations: {
+      /** @constant */
+      type: "connection-authorizations";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["ConnectionAuthorizationsAttributes"];
+    };
+    ConnectionAuthorizationsAttributes: {
+      /** @description The `oauth_per_person` server. */
+      serverId: components["schemas"]["Id"];
+      /**
+       * Format: uri
+       * @description Where the person authorizes at the target system: the authorization endpoint with PKCE, the resource indicator and a `state` bound to the person and the server. Open it in the person's browser.
+       */
+      authorizationUrl: string;
+      /** @description Until when the authorization can be completed; start a new one after. */
+      expiresAt: components["schemas"]["Timestamp"];
+    };
+    ConnectionAuthorizationsCreateDocument: {
+      data: {
+        /** @constant */
+        type: "connection-authorizations";
+        attributes: {
+          /** @description The `oauth_per_person` server whose target system the person connects to. */
+          serverId: components["schemas"]["Id"];
+        };
+      };
+    };
+    ConnectionAuthorizationsDocument: {
+      data: components["schemas"]["ConnectionAuthorizations"];
+    };
     Error: {
       id?: string;
       /** @example 404 */
@@ -1196,7 +1266,7 @@ export interface components {
     };
     ServerCredentialsAttributes: {
       /**
-       * @description The server's credential mode, set at registration. Only `secret_reference` and `dynamic_secret` have a secret reference to configure.
+       * @description The server's credential mode, set at registration. `secret_reference` and `dynamic_secret` have a secret reference to configure, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing.
        * @enum {string}
        */
       readonly mode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
@@ -1209,6 +1279,8 @@ export interface components {
       injection: "authorization_bearer" | "header" | null;
       /** @description The header of `header` injection, e.g. `X-API-Key`; not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`. `null` otherwise. */
       headerName: string | null;
+      /** @description The OAuth configuration of an `oauth_per_person` server (ADR 0025); `null` for the other modes. */
+      oauth: components["schemas"]["ServerOAuthAttributes"] | null;
       /** @description When the configuration last changed; `null` until it is first configured. */
       readonly updatedAt: components["schemas"]["Timestamp"] | null;
     };
@@ -1221,7 +1293,7 @@ export interface components {
         type: "server-credentials";
         /** @description The server's id. */
         id: components["schemas"]["Id"];
-        /** @description The whole configuration: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. */
+        /** @description The whole configuration. For `secret_reference` and `dynamic_secret`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration. */
         attributes:
           | {
               reference: components["schemas"]["SecretReference"];
@@ -1238,8 +1310,44 @@ export interface components {
           | {
               /** @enum {string|null} */
               reference: null;
+            }
+          | {
+              /** @description What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference` and `tokenEndpointAuthMethod` need `clientId`, and `clientSecretReference` needs `issuer`, so the secret goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. */
+              oauth: {
+                /** Format: uri */
+                issuer?: string;
+                clientId?: string;
+                clientSecretReference?: components["schemas"]["SecretReference"];
+                /** @enum {string} */
+                tokenEndpointAuthMethod?: "client_secret_basic" | "client_secret_post" | "none";
+                scopes?: string[];
+              } | null;
             };
       };
+    };
+    /** @description How people connect their accounts at the target system (ADR 0025). Everything `null` is the default: the authorization server is discovered from the server's Protected Resource Metadata, a client is registered there (Dynamic Client Registration), and the target's scopes are asked for. */
+    ServerOAuthAttributes: {
+      /**
+       * Format: uri
+       * @description The authorization server, for a target without Protected Resource Metadata; no resource indicator is sent then.
+       */
+      issuer: string | null;
+      /** @description A client registered at the target beforehand; `null` registers one. */
+      clientId: string | null;
+      /** @description Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client. */
+      clientSecretReference: components["schemas"]["SecretReference"] | null;
+      /**
+       * @description How the pre-registered client authenticates; `null` without one.
+       * @enum {string|null}
+       */
+      tokenEndpointAuthMethod: "client_secret_basic" | "client_secret_post" | "none" | null;
+      /** @description The scopes to ask for; `null` asks for the target's. */
+      scopes: string[] | null;
+      /**
+       * Format: uri
+       * @description The callback URL of this server on the tenant origin, to register with a pre-registered client; `null` when the tenant origin is not known.
+       */
+      readonly redirectUri: string | null;
     };
     /** @description The user or team of the platform responsible for the server. */
     ServerOwner: {
@@ -2133,6 +2241,102 @@ export interface operations {
         content: {
           "application/vnd.api+json": components["schemas"]["ClientSetupsDocument"];
         };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  startConnectionAuthorization: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ConnectionAuthorizationsCreateDocument"];
+      };
+    };
+    responses: {
+      /** @description Started */
+      201: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ConnectionAuthorizationsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      /** @description The caller is a service account, which cannot authorize in a browser (`code`: `connection_needs_user`). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      404: components["responses"]["NotFound"];
+      /** @description The server needs no personal connection (`code`: `connection_not_required`), the gateway cannot connect accounts: no key ring for tokens is configured or the tenant origin is not known (`connections_unavailable`), or the server's URL or OAuth configuration changed while its target was found (`server_changed`; start again). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description The target system cannot be used: no or malformed metadata (`code`: `oauth_discovery_failed`), no PKCE S256 or client registration (`oauth_target_unsupported`), a URL the gateway may not call (`oauth_url_forbidden`), an issuer other than the configured one (`oauth_discovery_failed`), or a refused registration (`oauth_target_rejected`, `oauth_client_invalid`). */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description The target's authorization server did not answer (`code`: `oauth_target_unavailable`). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+    };
+  };
+  completeConnectionAuthorization: {
+    parameters: {
+      query?: {
+        state?: string;
+        code?: string;
+        iss?: string;
+        error?: string;
+      };
+      header?: never;
+      path: {
+        /** @description The server whose target system redirected back. */
+        serverId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description To the console's "My connections" page (`/mcp-gateway/connections`) with the outcome in the query. */
+      303: {
+        headers: {
+          /** @description `/mcp-gateway/connections?connected=<serverId>` or `…?server=<serverId>&error=<code>`. */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];

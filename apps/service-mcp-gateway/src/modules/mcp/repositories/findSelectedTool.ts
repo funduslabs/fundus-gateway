@@ -51,6 +51,7 @@ export async function findSelectedTool(
       credentialReference: serversServer.credentialReference,
       credentialInjection: serversServer.credentialInjection,
       credentialHeaderName: serversServer.credentialHeaderName,
+      credentialUpdatedAt: serversServer.credentialUpdatedAt,
       checkedAt: serversDefinitionCheck.checkedAt,
     })
     .from(virtualServersTool)
@@ -116,6 +117,7 @@ export async function findSelectedTool(
           serverUrl,
           credentialMode,
           credential: serverCredentialOf(row),
+          credentialUpdatedAt: row.credentialUpdatedAt,
           checkedAt: row.checkedAt,
         }
       : undefined,

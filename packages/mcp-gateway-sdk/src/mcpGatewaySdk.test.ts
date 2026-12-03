@@ -391,6 +391,91 @@ describe("gateway", () => {
   });
 });
 
+describe("connections", () => {
+  /** The path of the connection authorizations. */
+  const AUTHORIZATIONS = "/api/mcp-gateway/v1/connection-authorizations";
+  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+
+  it("starts connecting the caller's account with an Idempotency-Key", async () => {
+    gateway.answer(AUTHORIZATIONS, () => ({
+      status: 201,
+      body: {
+        data: {
+          type: "connection-authorizations",
+          id: "mca_01kbx2b7a0q9m4ngr5y8h3c6zv",
+          attributes: {
+            serverId: SERVER_ID,
+            authorizationUrl: "https://auth.example.com/authorize?state=s",
+            expiresAt: "2026-12-02T08:10:00.000Z",
+          },
+        },
+      },
+    }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const authorization = await client.connections.authorize(SERVER_ID, { idempotencyKey: "key-2" });
+
+    expect(authorization).toEqual({
+      id: "mca_01kbx2b7a0q9m4ngr5y8h3c6zv",
+      serverId: SERVER_ID,
+      authorizationUrl: "https://auth.example.com/authorize?state=s",
+      expiresAt: "2026-12-02T08:10:00.000Z",
+    });
+    const [request] = gateway.requests;
+    expect(request?.method).toBe("POST");
+    expect(request?.headers["idempotency-key"]).toBe("key-2");
+    expect(JSON.parse(request?.body ?? "")).toEqual({
+      data: { type: "connection-authorizations", attributes: { serverId: SERVER_ID } },
+    });
+  });
+
+  it.each(["not a url", "javascript:alert(1)", "http://auth.example.com/authorize"])(
+    "refuses an authorization URL a browser must not open: %s",
+    async (authorizationUrl) => {
+      gateway.answer(AUTHORIZATIONS, () => ({
+        status: 201,
+        body: {
+          data: {
+            type: "connection-authorizations",
+            id: "mca_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            attributes: { serverId: SERVER_ID, authorizationUrl, expiresAt: "2026-12-02T08:10:00.000Z" },
+          },
+        },
+      }));
+      const client = createMcpGatewayClient({
+        tenantUrl: gateway.url,
+        transport: bearerToken("fpat_secret"),
+      });
+
+      const error = await rejectionOf(client.connections.authorize(SERVER_ID));
+
+      expect([error.code, error.status]).toEqual(["internal", 502]);
+    },
+  );
+
+  it("refuses an answer without an authorization URL", async () => {
+    gateway.answer(AUTHORIZATIONS, () => ({
+      status: 201,
+      body: {
+        data: {
+          type: "connection-authorizations",
+          id: "mca_01kbx2b7a0q9m4ngr5y8h3c6zv",
+          attributes: {
+            serverId: SERVER_ID,
+            authorizationUrl: "not a url",
+            expiresAt: "2026-12-02T08:10:00.000Z",
+          },
+        },
+      },
+    }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const error = await rejectionOf(client.connections.authorize(SERVER_ID));
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+});
+
 /** A client of the stub gateway with a bearer token. */
 function serversClient(): ReturnType<typeof createMcpGatewayClient> {
   return createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
@@ -714,6 +799,7 @@ describe("servers", () => {
       reference: "vault://secret/mcp/jira#token",
       injection: "header",
       headerName: "X-API-Key",
+      oauth: null,
       updatedAt: "2026-12-02T08:00:00.000Z",
     },
   };
@@ -771,6 +857,7 @@ describe("servers", () => {
             reference: null,
             injection: null,
             headerName: null,
+            oauth: null,
             updatedAt: null,
           },
         },
@@ -788,6 +875,68 @@ describe("servers", () => {
     expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
       data: { type: "server-credentials", id: SERVER_ID, attributes: { reference: null } },
     });
+  });
+
+  it("configures how people connect to an oauth_per_person server", async () => {
+    const oauth = {
+      issuer: null,
+      clientId: "fundus",
+      clientSecretReference: "vault://secret/oauth/jira#client_secret",
+      tokenEndpointAuthMethod: "client_secret_basic",
+      scopes: ["read"],
+      redirectUri: `https://acme.example.com/api/mcp-gateway/v1/connection-authorizations/callback/${SERVER_ID}`,
+    };
+    gateway.answer(`${SERVER}/credentials`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CREDENTIALS_RESOURCE,
+          attributes: {
+            mode: "oauth_per_person",
+            reference: null,
+            injection: null,
+            headerName: null,
+            oauth,
+            updatedAt: null,
+          },
+        },
+      },
+      headers: { etag: '"c4"' },
+    }));
+
+    const credentials = await serversClient().servers.updateCredentials(
+      SERVER_ID,
+      { oauth: { clientId: "fundus", clientSecretReference: oauth.clientSecretReference, scopes: ["read"] } },
+      { ifMatch: '"c3"' },
+    );
+
+    expect(credentials.oauth?.redirectUri).toBe(oauth.redirectUri);
+    expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
+      data: {
+        type: "server-credentials",
+        id: SERVER_ID,
+        attributes: {
+          oauth: { clientId: "fundus", clientSecretReference: oauth.clientSecretReference, scopes: ["read"] },
+        },
+      },
+    });
+  });
+
+  it("refuses an OAuth configuration of another shape", async () => {
+    gateway.answer(`${SERVER}/credentials`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CREDENTIALS_RESOURCE,
+          attributes: { ...CREDENTIALS_RESOURCE.attributes, oauth: { scopes: "read" } },
+        },
+      },
+      headers: { etag: '"c5"' },
+    }));
+
+    const error = await rejectionOf(serversClient().servers.credentials(SERVER_ID));
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
   });
 
   it("does not type a header injection without its header name", () => {

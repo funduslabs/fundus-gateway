@@ -21,13 +21,15 @@ function titleOf(definition: Record<string, unknown>): string | null {
 /**
  * Turns a virtual server and its catalog tools into its
  * `catalog-virtual-servers` resource, each tool with its description,
- * whether the caller can use it and whether it needs a personal connection.
- * A tool without an entry in `access` is not usable.
+ * whether the caller can use it and whether it needs a personal connection
+ * and the caller has one (ADR 0025 §13). A tool without an entry in `access`
+ * is not usable.
  */
 export function catalogVirtualServerResourceOf(input: {
   readonly row: VirtualServerRow;
   readonly tools: readonly CatalogToolRow[];
   readonly access: ReadonlyMap<string, ToolAccess>;
+  readonly connectedServerIds: ReadonlySet<string>;
   readonly templates: TemplateCatalog;
   readonly mcpBasePath: string;
 }): CatalogVirtualServerResource {
@@ -51,8 +53,12 @@ export function catalogVirtualServerResourceOf(input: {
           serverName: tool.serverName,
           usable: access.usable,
           reason: access.reason,
-          // Personal connections are stored with FUN-82; until then nobody has one.
-          connection: tool.credentialMode === "oauth_per_person" ? "missing" : "not_required",
+          connection:
+            tool.credentialMode !== "oauth_per_person"
+              ? "not_required"
+              : input.connectedServerIds.has(tool.serverId)
+                ? "connected"
+                : "missing",
         };
       }),
     },

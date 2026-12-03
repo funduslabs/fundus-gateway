@@ -48,3 +48,14 @@ Feature: Read the credential configuration of a server
     When "alice" calls GET "/v1/servers/srv_0000000000000000000000000z/credentials" on "mcp-gateway"
     Then the response status is 404
     And the response matches the documented schema
+
+  Scenario: An oauth_per_person server shows how people connect and the callback to register
+    Given an MCP server "wiki" with the tools "read"
+    And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
+    When "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/data/attributes/mode" is "oauth_per_person"
+    And the response value "/data/attributes/oauth/issuer" is "null"
+    And the response value "/data/attributes/oauth/clientId" is "null"
+    And the response value "/data/attributes/oauth/redirectUri" matches "^http://127\.0\.0\.1:\d+/api/mcp-gateway/v1/connection-authorizations/callback/{wikiServer}$"

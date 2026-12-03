@@ -47,3 +47,6 @@ export const referencedCredentialModes: readonly string[] = ["secret_reference",
  * `Authorization: Bearer <value>`, or the value as it is in a named header.
  */
 export const credentialInjections = ["authorization_bearer", "header"] as const;
+
+/** How a client registered at the target beforehand authenticates at its token endpoint (RFC 6749 §2.3.1). */
+export const oauthClientAuthMethods = ["client_secret_basic", "client_secret_post", "none"] as const;

@@ -7,6 +7,7 @@
   [ADR 0009](./0009-server-approval-and-status.md) §1, §4,
   [ADR 0013](./0013-tool-definition-pinning.md) §4,
   docs/api.md rule 5
+- Amended by: [ADR 0025](./0025-oauth-per-person-connections.md) (§2: an `oauth_per_person` server is configured with `oauth` on the same resource)
 
 ## Context
 

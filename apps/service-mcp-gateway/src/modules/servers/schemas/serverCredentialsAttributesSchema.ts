@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { credentialInjections, credentialModes } from "../serverConstants.ts";
+import { serverOAuthAttributesSchema } from "./serverOAuthAttributesSchema.ts";
 
 /** zod twin of `ServerCredentialsAttributes`: a server's credential configuration as the gateway answers it. */
 export const serverCredentialsAttributesSchema = z.strictObject({
@@ -7,5 +8,6 @@ export const serverCredentialsAttributesSchema = z.strictObject({
   reference: z.string().nullable(),
   injection: z.enum(credentialInjections).nullable(),
   headerName: z.string().nullable(),
+  oauth: serverOAuthAttributesSchema.nullable(),
   updatedAt: z.iso.datetime({ offset: true }).nullable(),
 });

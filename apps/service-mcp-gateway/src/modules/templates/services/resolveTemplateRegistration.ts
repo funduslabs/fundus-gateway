@@ -15,8 +15,9 @@ function invalid(path: readonly string[], message: string): Error {
 
 /**
  * What registering from a template takes from it (ADR 0010 §5): the URL,
- * its pattern filled with the given variables, the credential mode, the
- * template's id and version, and the defaults of name, English description
+ * its pattern filled with the given variables, the credential mode with
+ * its OAuth setup (a fixed issuer filled the same way, and the scopes, ADR
+ * 0020 §1), the template's id and version, and the defaults of name, English description
  * and prefix. An unknown template, a missing, undeclared or invalid
  * variable is a `400` at `/data/attributes/template/…`. A variable holds
  * only letters, digits, `.` and `-` and must match its pattern, so it can
@@ -51,9 +52,20 @@ export function resolveTemplateRegistration(
   if (!URL.canParse(url) || new URL(url).pathname !== new URL(example).pathname) {
     throw invalid(["variables"], "Must give a valid host and port.");
   }
+  const { oauth } = template;
   return {
     url,
     credentialMode: template.credentialMode,
+    oauth:
+      oauth === null
+        ? null
+        : {
+            issuer:
+              oauth.authorizationServer.discovery === "issuer"
+                ? fillPattern(oauth.authorizationServer.issuer, reference.variables)
+                : null,
+            scopes: oauth.scopes.length === 0 ? null : oauth.scopes,
+          },
     name: template.name,
     description: template.description.en,
     prefix: template.suggestedPrefix,

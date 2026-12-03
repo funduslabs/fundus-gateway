@@ -254,14 +254,14 @@ defineRouteMeta({
           },
           ServerCredentialsAttributes: {
             type: "object",
-            required: ["mode", "reference", "injection", "headerName", "updatedAt"],
+            required: ["mode", "reference", "injection", "headerName", "oauth", "updatedAt"],
             properties: {
               mode: {
                 type: "string",
                 enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
                 readOnly: true,
                 description:
-                  "The server's credential mode, set at registration. Only `secret_reference` and `dynamic_secret` have a secret reference to configure.",
+                  "The server's credential mode, set at registration. `secret_reference` and `dynamic_secret` have a secret reference to configure, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing.",
               },
               reference: {
                 type: ["string", "null"],
@@ -281,10 +281,62 @@ defineRouteMeta({
                 description:
                   "The header of `header` injection, e.g. `X-API-Key`; not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`. `null` otherwise.",
               },
+              oauth: {
+                anyOf: [{ $ref: "#/components/schemas/ServerOAuthAttributes" }, { type: "null" }],
+                description:
+                  "The OAuth configuration of an `oauth_per_person` server (ADR 0025); `null` for the other modes.",
+              },
               updatedAt: {
                 anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }],
                 readOnly: true,
                 description: "When the configuration last changed; `null` until it is first configured.",
+              },
+            },
+          },
+          ServerOAuthAttributes: {
+            type: "object",
+            required: [
+              "issuer",
+              "clientId",
+              "clientSecretReference",
+              "tokenEndpointAuthMethod",
+              "scopes",
+              "redirectUri",
+            ],
+            description:
+              "How people connect their accounts at the target system (ADR 0025). Everything `null` is the default: the authorization server is discovered from the server's Protected Resource Metadata, a client is registered there (Dynamic Client Registration), and the target's scopes are asked for.",
+            properties: {
+              issuer: {
+                type: ["string", "null"],
+                format: "uri",
+                description:
+                  "The authorization server, for a target without Protected Resource Metadata; no resource indicator is sent then.",
+              },
+              clientId: {
+                type: ["string", "null"],
+                description: "A client registered at the target beforehand; `null` registers one.",
+              },
+              clientSecretReference: {
+                anyOf: [{ $ref: "#/components/schemas/SecretReference" }, { type: "null" }],
+                description:
+                  "Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client.",
+              },
+              tokenEndpointAuthMethod: {
+                type: ["string", "null"],
+                enum: ["client_secret_basic", "client_secret_post", "none", null],
+                description: "How the pre-registered client authenticates; `null` without one.",
+              },
+              scopes: {
+                type: ["array", "null"],
+                items: { type: "string" },
+                description: "The scopes to ask for; `null` asks for the target's.",
+              },
+              redirectUri: {
+                type: ["string", "null"],
+                format: "uri",
+                readOnly: true,
+                description:
+                  "The callback URL of this server on the tenant origin, to register with a pre-registered client; `null` when the tenant origin is not known.",
               },
             },
           },
@@ -314,7 +366,7 @@ defineRouteMeta({
                   id: { $ref: "#/components/schemas/Id", description: "The server's id." },
                   attributes: {
                     description:
-                      "The whole configuration: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it.",
+                      "The whole configuration. For `secret_reference` and `dynamic_secret`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration.",
                     oneOf: [
                       {
                         type: "object",
@@ -349,6 +401,35 @@ defineRouteMeta({
                         required: ["reference"],
                         additionalProperties: false,
                         properties: { reference: { type: ["string", "null"], enum: [null] } },
+                      },
+                      {
+                        type: "object",
+                        title: "ServerOAuthConfiguration",
+                        required: ["oauth"],
+                        additionalProperties: false,
+                        properties: {
+                          oauth: {
+                            type: ["object", "null"],
+                            additionalProperties: false,
+                            description:
+                              "What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference` and `tokenEndpointAuthMethod` need `clientId`, and `clientSecretReference` needs `issuer`, so the secret goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret.",
+                            properties: {
+                              issuer: { type: "string", format: "uri", maxLength: 2048 },
+                              clientId: { type: "string", minLength: 1, maxLength: 256 },
+                              clientSecretReference: { $ref: "#/components/schemas/SecretReference" },
+                              tokenEndpointAuthMethod: {
+                                type: "string",
+                                enum: ["client_secret_basic", "client_secret_post", "none"],
+                              },
+                              scopes: {
+                                type: "array",
+                                minItems: 1,
+                                maxItems: 50,
+                                items: { type: "string", pattern: "^[\\x21\\x23-\\x5b\\x5d-\\x7e]{1,256}$" },
+                              },
+                            },
+                          },
+                        },
                       },
                     ],
                   },

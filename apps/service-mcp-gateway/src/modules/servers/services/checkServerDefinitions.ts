@@ -1,13 +1,16 @@
-import { isFundusError } from "@funduslabs/core";
+import { FundusError, isFundusError } from "@funduslabs/core";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
+import type { PersonalCredentialHeadersOf } from "../interfaces/PersonalCredentialHeadersOf.ts";
+import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { serverCredentialOf } from "../mappers/serverCredentialOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { holdsDefinitionCheck } from "../repositories/holdsDefinitionCheck.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
+import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
 import { assertStorableTools } from "./assertStorableTools.ts";
 import { credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { followToolDefinitions } from "./followToolDefinitions.ts";
@@ -22,6 +25,8 @@ const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
  * (`measureUpstream`), within
  * `upstream.discoveryTimeout`, over a connection of the server's tenant and
  * with its configured credential, resolved for this check (ADR 0019 §5),
+ * or, for `oauth_per_person`, the connection of the person who registered it
+ * while they have one (ADR 0025 §9),
  * then, in one transaction of that tenant with the server locked, the
  * changes `followToolDefinitions` makes, the time of the check and the
  * next one. Nothing is applied or rescheduled once another claim or a new
@@ -35,6 +40,7 @@ const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
 export async function checkServerDefinitions(
   context: ApplicationContext,
   claim: DefinitionCheckClaim,
+  personalCredentialHeadersOf?: PersonalCredentialHeadersOf,
 ): Promise<void> {
   const { tenantId, serverId, leaseToken } = claim;
   const intervalMs = context.config.definitionChecks.interval;
@@ -54,11 +60,7 @@ export async function checkServerDefinitions(
   let tools;
   try {
     const signal = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
-    const credential = serverCredentialOf(server);
-    const headers =
-      credential === undefined
-        ? undefined
-        : await credentialHeadersOf(context, { tenantId, credential, signal });
+    const headers = await checkHeadersOf(context, { server, signal, personalCredentialHeadersOf });
     tools = await measureUpstream(context.telemetry, { serverId, method: "tools/list" }, () =>
       context.upstream.listTools(
         { url: server.url, connectionScope: tenantId },
@@ -66,6 +68,10 @@ export async function checkServerDefinitions(
       ),
     );
     assertStorableTools(tools);
+    // A list that repeats the credential is never stored: approvers and the catalog read the definitions.
+    if (repeatsCredential(tools, echoesOf(headers ?? {}))) {
+      throw new FundusError("credential_echoed", "The tool list repeated the credential.");
+    }
   } catch (error) {
     context.logger.warn("definition check failed", {
       tenantId,
@@ -106,4 +112,28 @@ export async function checkServerDefinitions(
   const { applied } = await context.outboxDispatcher.applyQueuedRelationships({ tenantId, messageIds });
   if (!applied)
     context.logger.warn("tool relationships left to the outbox dispatcher", { tenantId, serverId });
+}
+
+/** The credential of a check: the configured one, the registrant's connection, or none. */
+async function checkHeadersOf(
+  context: ApplicationContext,
+  input: {
+    readonly server: ServerRow;
+    readonly signal: AbortSignal;
+    readonly personalCredentialHeadersOf: PersonalCredentialHeadersOf | undefined;
+  },
+): Promise<Readonly<Record<string, string>> | undefined> {
+  const { server, signal } = input;
+  if (server.credentialMode === "oauth_per_person") {
+    return input.personalCredentialHeadersOf?.(context, {
+      tenantId: server.tenantId,
+      principalId: server.registeredById,
+      server: { id: server.id, url: server.url, configuredAt: server.credentialUpdatedAt },
+      signal,
+    });
+  }
+  const credential = serverCredentialOf(server);
+  return credential === undefined
+    ? undefined
+    : credentialHeadersOf(context, { tenantId: server.tenantId, credential, signal });
 }
