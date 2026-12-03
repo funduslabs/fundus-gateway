@@ -8,6 +8,32 @@ through the platform's and the gateway's APIs, as the people of the demo
 would; nothing is written to a database directly. Everything runs on
 `127.0.0.1`, and every name, company and record is invented.
 
+## Before the first start
+
+You need:
+
+- Docker Engine 28 and Compose 2.20 or later (`up.sh` checks, as the
+  [bundle](../README.md#start) explains). Check with
+  `docker compose version`. An older Compose attaches each container to
+  only some of its networks, and the platform then cannot reach its
+  database.
+- Docker Buildx 0.17 or later, to build the gateway image
+  (`docker buildx version`).
+- `curl`, `jq`, `openssl` and Node.js 22.18 or later (the seed is
+  TypeScript run by Node), plus `pnpm install` done in this repository.
+- A GitHub token with `read:packages` for the `@funduslabs` packages, to
+  build the gateway image: `NODE_AUTH_TOKEN`, or else the
+  `npm.pkg.github.com` token of `~/.npmrc`.
+
+Docker Desktop ships a current Compose and Buildx. With colima or another
+engine on macOS, install both with Homebrew (`brew install docker-compose
+docker-buildx`) and tell the Docker CLI where they are, in
+`~/.docker/config.json`:
+
+```json
+{ "cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"] }
+```
+
 ## Start, stop, start over
 
 ```bash
@@ -17,12 +43,10 @@ demo/down.sh      # stop; the data stays, demo/up.sh resumes it
 demo/reset.sh     # delete everything (volumes, secrets, state) and start and seed again
 ```
 
-You need Docker Engine 28 and Compose 2.20 or later (`up.sh` checks, as
-the [bundle](../README.md#start) explains), `curl`, `jq`, `openssl` and Node.js 22.18 or
-later (the seed is TypeScript run by Node), plus `pnpm install` done in
-this repository. Building the gateway image needs a GitHub token with
-`read:packages`: `NODE_AUTH_TOKEN`, or else the `npm.pkg.github.com` token
-of `~/.npmrc`, and Docker Buildx 0.17 or later. The image is tagged with the checkout's commit, so a new
+After a restart of the computer, start Docker again (Docker Desktop, or
+`colima start`) and run `demo/up.sh`: the demo comes back as you left it.
+
+The image is tagged with the checkout's commit, so a new
 commit builds its own; `demo/up.sh --build` rebuilds it after an
 uncommitted change. To
 run a published image instead, set
@@ -51,10 +75,22 @@ starts empty.
 | Webhook receiver | http://127.0.0.1:4100/deliveries, every delivery since its last start   |
 | OAuth target     | http://127.0.0.1:4202, the consent page of the stub Jira and Confluence |
 
-## Accounts
+## Sign in
 
-Sign in at http://fundus.localhost:3000 with an email address. The code
-arrives in Mailpit; there are no passwords.
+There are no passwords: you sign in with a code sent by email, and every
+email of the demo lands in Mailpit.
+
+1. Open http://fundus.localhost:3000 and enter one of the email addresses
+   below.
+2. Open Mailpit at http://localhost:8025. The newest mail, "Your sign-in
+   code", is addressed to that person.
+3. Enter its 6-digit code on the sign-in page.
+
+The operator is also asked for an authenticator code after the email
+code; `demo/code.sh operator@example.com` (in `deploy/`) prints the
+current one.
+
+## Accounts
 
 | Email                       | Who                                                                                                                         |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
