@@ -53,7 +53,7 @@ export interface paths {
     };
     /**
      * Readiness of the service
-     * @description Health check (draft-inadarei-api-health-check) for readiness probes: runs every readiness check (PostgreSQL and Valkey) and reports each under `checks`. `pass` with 200 when all pass, `fail` with 503 and the failing checks' `output` otherwise. Called directly at the service address, without a credential.
+     * @description Health check (draft-inadarei-api-health-check) for readiness probes: runs every readiness check (PostgreSQL, Valkey and the configured secret providers: `vault:connection`, `azure-key-vault:connection`) and reports each under `checks`. `pass` with 200 when all pass, `fail` with 503 and the failing checks' `output` otherwise. Called directly at the service address, without a credential.
      */
     get: operations["getReadiness"];
     put?: never;
@@ -3639,7 +3639,7 @@ export interface operations {
         };
       };
       412: components["responses"]["PreconditionFailed"];
-      /** @description The document names another server (`code`: `validation_failed`), no secret provider resolves the reference's scheme or a dynamic secret is not in Vault (`secret_provider_missing`), the reference does not resolve (`credential_unavailable`, `details.reason` names the provider's code), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`). */
+      /** @description The document names another server (`code`: `validation_failed`), no secret provider resolves the reference's scheme or a dynamic secret is not in Vault (`secret_provider_missing`), with Vault configured a `dynamic_secret` names no dynamic mount or a `secret_reference` names one (`secret_kind_mismatch`), the reference does not resolve (`credential_unavailable`, `details.reason` names the provider's code), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`). */
       422: {
         headers: {
           [name: string]: unknown;

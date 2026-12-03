@@ -268,7 +268,9 @@ Rules that hold across the table:
    kill switches: [ADR 0023](./decisions/0023-kill-switch.md);
    OAuth per person and connections: [ADR 0025](./decisions/0025-oauth-per-person-connections.md);
    observe mode and would-be denials: [ADR 0026](./decisions/0026-observe-mode.md);
-   "My connections": [ADR 0028](./decisions/0028-my-connections.md). Whether
+   "My connections": [ADR 0028](./decisions/0028-my-connections.md);
+   the Vault and Azure Key Vault providers and dynamic secret leases:
+   [ADR 0029](./decisions/0029-vault-and-azure-key-vault-providers.md). Whether
    a person reads their own audit records without `read_audit` is decided
    by [ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md) §4:
    they do not, `read_audit` is required for every audit read.

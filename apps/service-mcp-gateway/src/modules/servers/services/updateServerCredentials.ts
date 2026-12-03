@@ -29,6 +29,7 @@ import { secretProviderMissing } from "../secretProviderMissing.ts";
 import { type credentialModes, referencedCredentialModes } from "../serverConstants.ts";
 import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import { applyRelationships } from "./applyRelationships.ts";
+import { assertCredentialKind } from "./assertCredentialKind.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { discoverTools } from "./discoverTools.ts";
@@ -56,8 +57,12 @@ function waitsForCredential(row: ServerRow): boolean {
 
 /**
  * Checks that a provider resolves the reference's scheme and that a
- * dynamic secret is one of Vault (ADR 0019 §2); `422`
- * `secret_provider_missing` otherwise.
+ * dynamic secret is one of Vault (ADR 0019 §2), `422`
+ * `secret_provider_missing` otherwise; and, with Vault configured, that a
+ * `dynamic_secret` names a `dynamic` mount and a `secret_reference` none
+ * (ADR 0029 §2), `422` `secret_kind_mismatch` otherwise, so a stored
+ * secret is never taken for a lease and no lease is issued that nothing
+ * revokes.
  */
 function assertResolvable(context: RequestContext, mode: string, reference: string): void {
   // The document schema accepts only references that parse.
@@ -70,6 +75,7 @@ function assertResolvable(context: RequestContext, mode: string, reference: stri
       `No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`,
     );
   }
+  assertCredentialKind(context, mode, reference);
 }
 
 /**
@@ -81,7 +87,9 @@ function assertResolvable(context: RequestContext, mode: string, reference: stri
  * `mcp_gateway/server#manage`; missing, of another tenant or not
  * manageable it is `404`, a configuration of another mode `409`
  * `credentials_not_configurable`. A new reference must resolve now for the
- * server's tenant (`422`); the value is used for that check and dropped.
+ * server's tenant (`422`) after it is checked against the mode
+ * (`assertResolvable`); the value is used for that check and dropped, a
+ * dynamic secret's lease revoked.
  * A server waiting for its credential (`discovery_pending`,
  * `configure_credentials`) is discovered again with it before anything is
  * written (`422` as at registration, also when the server refuses the
@@ -147,17 +155,23 @@ export async function updateServerCredentials(
   let discovery: Discovery | undefined;
   if (requested !== null) {
     assertResolvable(context, current.credentialMode, requested.reference);
-    const credentialHeaders = await credentialHeadersOf(context, {
+    const credential = await credentialHeadersOf(context, {
       tenantId: caller.tenantId,
+      mode: current.credentialMode,
       credential: requested,
       signal: context.request.signal,
     });
-    if (waitsForCredential(current)) {
-      discovery = await discoverTools(context, {
-        url: current.url,
-        credentialMode: current.credentialMode as (typeof credentialModes)[number],
-        credentialHeaders,
-      });
+    try {
+      if (waitsForCredential(current)) {
+        discovery = await discoverTools(context, {
+          url: current.url,
+          credentialMode: current.credentialMode as (typeof credentialModes)[number],
+          credentialHeaders: credential.headers,
+        });
+      }
+    } finally {
+      // A dynamic secret issued for this check lives only as long as it (ADR 0029 §3).
+      await credential.release();
     }
   }
   // Resolving and discovering may take long; a permission revoked meanwhile must not let the change through.

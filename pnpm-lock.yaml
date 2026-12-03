@@ -54,6 +54,12 @@ catalogs:
     '@funduslabs/secrets':
       specifier: ^0.3.1
       version: 0.3.1
+    '@funduslabs/secrets-azure-key-vault':
+      specifier: ^0.1.0
+      version: 0.1.0
+    '@funduslabs/secrets-vault':
+      specifier: ^0.1.1
+      version: 0.1.1
     '@funduslabs/server':
       specifier: ^0.4.0
       version: 0.4.0
@@ -332,6 +338,12 @@ importers:
       '@funduslabs/secrets':
         specifier: 'catalog:'
         version: 0.3.1
+      '@funduslabs/secrets-azure-key-vault':
+        specifier: 'catalog:'
+        version: 0.1.0
+      '@funduslabs/secrets-vault':
+        specifier: 'catalog:'
+        version: 0.1.1
       '@funduslabs/server':
         specifier: 'catalog:'
         version: 0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
@@ -1391,6 +1403,12 @@ packages:
 
   '@funduslabs/pseudonymization@0.1.1':
     resolution: {integrity: sha512-iVUTrEK+rr9jEKrZBwPKs5SZNNp7QpMRWlkbEb7u1crJlMy0IOCjop3toBwatTgJ6NYh3YTl45HW9Kt3KHszrw==, tarball: https://npm.pkg.github.com/download/@funduslabs/pseudonymization/0.1.1/8d169fae5f70f5570b3949e608839c6d2d0dbf13}
+
+  '@funduslabs/secrets-azure-key-vault@0.1.0':
+    resolution: {integrity: sha512-jDU/S3P4Q6wsItlAMFIlrbjThPEJunmE9psvgcriR9RdzUQUIyL7clCIo+zyaiGCP4ctreEWQV5JDb2XWvh8YQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/secrets-azure-key-vault/0.1.0/e910d7052016b4c81cdac3110c2d682633d25c05}
+
+  '@funduslabs/secrets-vault@0.1.1':
+    resolution: {integrity: sha512-dFYils0nqKCUfzgzJ/yLtGky9lILt3DQwuUbW/atT1AFwyDD5y5h1Qfh1nQ+f3CeD2N9xQjdNNix+5F8ZgAWew==, tarball: https://npm.pkg.github.com/download/@funduslabs/secrets-vault/0.1.1/cdcbbeadaf89221c72b198c73db6671f61f5e7df}
 
   '@funduslabs/secrets@0.3.1':
     resolution: {integrity: sha512-ELNRNVSYXThIO805PnE4RV456nqdwwRykqlPpux0kGoF0etIhn5YE/32CMNri6FrWEa3zlD9sEP6o6Btczlg5w==, tarball: https://npm.pkg.github.com/download/@funduslabs/secrets/0.3.1/9f16acf31dcb9fbe3b152f78d8d123b7d55a1786}
@@ -6903,6 +6921,20 @@ snapshots:
       '@funduslabs/approvals': 0.1.0
       '@funduslabs/core': 0.1.1
       '@funduslabs/secrets': 0.3.1
+
+  '@funduslabs/secrets-azure-key-vault@0.1.0':
+    dependencies:
+      '@funduslabs/config': 0.1.1
+      '@funduslabs/core': 0.1.1
+      '@funduslabs/secrets': 0.3.1
+      zod: 4.6.7
+
+  '@funduslabs/secrets-vault@0.1.1':
+    dependencies:
+      '@funduslabs/config': 0.1.1
+      '@funduslabs/core': 0.1.1
+      '@funduslabs/secrets': 0.3.1
+      zod: 4.6.7
 
   '@funduslabs/secrets@0.3.1':
     dependencies:

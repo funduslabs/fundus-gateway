@@ -27,6 +27,8 @@ catalog:
   "@funduslabs/platform-sdk": ^0.2.0
   "@funduslabs/pseudonymization": ^0.1.1
   "@funduslabs/secrets": ^0.3.1
+  "@funduslabs/secrets-azure-key-vault": ^0.1.0
+  "@funduslabs/secrets-vault": ^0.1.1
   "@funduslabs/server": ^0.4.0
   "@funduslabs/testing": ^0.3.0
   "@funduslabs/tsconfig": ^0.1.0

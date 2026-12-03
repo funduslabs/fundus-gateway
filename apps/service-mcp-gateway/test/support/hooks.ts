@@ -6,7 +6,8 @@
  * (the progress formatter does not show attachments), and the extra
  * gateway processes, stub MCP servers and stub authorization servers of a
  * scenario stopped after it, and the definition checks of its servers
- * dropped.
+ * dropped, with the fake platform's proxy pointed back at the shared
+ * gateway.
  */
 import {
   After,
@@ -25,6 +26,7 @@ import { resetGatewayData } from "./resetGatewayData.ts";
 import { startEnvironment } from "./startEnvironment.ts";
 import { stopEnvironment } from "./stopEnvironment.ts";
 import { testEnvironment } from "./testEnvironment.ts";
+import { stopSharedProviderGateway } from "./vault/providerGateway.ts";
 
 /** Default time limit of a step, in milliseconds. */
 const STEP_TIMEOUT_MS = 20_000;
@@ -57,6 +59,9 @@ After(function (this: GatewayWorld, { result }) {
 });
 
 After({ timeout: 30_000 }, async function (this: GatewayWorld) {
+  if (this.proxiedToReplica) {
+    this.fakePlatform.setProductUrl(`http://127.0.0.1:${this.environment.service.port}`);
+  }
   // The scenario's stub servers close now: their servers are no longer checked, so the definition checker
   // works only for the servers of the scenarios still to come (no scenario uses another's servers).
   await useDatabase(
@@ -71,6 +76,7 @@ After({ timeout: 30_000 }, async function (this: GatewayWorld) {
 });
 
 AfterAll({ timeout: 60_000 }, async () => {
+  await stopSharedProviderGateway();
   const environment = testEnvironment.take();
   if (environment !== undefined) await stopEnvironment(environment);
 });

@@ -4,6 +4,7 @@ import type { ApplicationContext } from "../../../shared/interfaces/ApplicationC
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
+import type { CredentialHeaders } from "../interfaces/CredentialHeaders.ts";
 import type { PersonalCredentialHeadersOf } from "../interfaces/PersonalCredentialHeadersOf.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { serverCredentialOf } from "../mappers/serverCredentialOf.ts";
@@ -24,7 +25,8 @@ const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
  * fresh `tools/list` of every page, nothing cached, timed per server
  * (`measureUpstream`), within
  * `upstream.discoveryTimeout`, over a connection of the server's tenant and
- * with its configured credential, resolved for this check (ADR 0019 §5),
+ * with its configured credential, resolved for this check and released
+ * after it (ADR 0019 §5, ADR 0029 §3),
  * or, for `oauth_per_person`, the connection of the person who registered it
  * while they have one (ADR 0025 §9),
  * then, in one transaction of that tenant with the server locked, the
@@ -58,9 +60,11 @@ export async function checkServerDefinitions(
   if (server === undefined) return;
   if (!CHECKED_STATUSES.includes(server.status)) return reschedule();
   let tools;
+  let credential: CredentialHeaders | undefined;
   try {
     const signal = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
-    const headers = await checkHeadersOf(context, { server, signal, personalCredentialHeadersOf });
+    credential = await checkHeadersOf(context, { server, signal, personalCredentialHeadersOf });
+    const headers = credential?.headers;
     tools = await measureUpstream(context.telemetry, { serverId, method: "tools/list" }, () =>
       context.upstream.listTools(
         { url: server.url, connectionScope: tenantId },
@@ -79,6 +83,9 @@ export async function checkServerDefinitions(
       reason: isFundusError(error) ? error.code : error instanceof Error ? error.message : String(error),
     });
     return reschedule();
+  } finally {
+    // A dynamic secret lives only as long as the listing (ADR 0029 §3).
+    await credential?.release();
   }
   const listed = tools;
   const messageIds = await withBackgroundTenantTransaction(context, {
@@ -114,7 +121,7 @@ export async function checkServerDefinitions(
     context.logger.warn("tool relationships left to the outbox dispatcher", { tenantId, serverId });
 }
 
-/** The credential of a check: the configured one, the registrant's connection, or none. */
+/** The credential of a check, to release after it: the configured one, the registrant's connection, or none. */
 async function checkHeadersOf(
   context: ApplicationContext,
   input: {
@@ -122,18 +129,24 @@ async function checkHeadersOf(
     readonly signal: AbortSignal;
     readonly personalCredentialHeadersOf: PersonalCredentialHeadersOf | undefined;
   },
-): Promise<Readonly<Record<string, string>> | undefined> {
+): Promise<CredentialHeaders | undefined> {
   const { server, signal } = input;
   if (server.credentialMode === "oauth_per_person") {
-    return input.personalCredentialHeadersOf?.(context, {
+    const headers = await input.personalCredentialHeadersOf?.(context, {
       tenantId: server.tenantId,
       principalId: server.registeredById,
       server: { id: server.id, url: server.url, configuredAt: server.credentialUpdatedAt },
       signal,
     });
+    return headers === undefined ? undefined : { headers, release: async () => {} };
   }
   const credential = serverCredentialOf(server);
   return credential === undefined
     ? undefined
-    : credentialHeadersOf(context, { tenantId: server.tenantId, credential, signal });
+    : credentialHeadersOf(context, {
+        tenantId: server.tenantId,
+        mode: server.credentialMode,
+        credential,
+        signal,
+      });
 }

@@ -21,8 +21,17 @@ export interface TestConfigInput {
   readonly databaseUrl?: string;
   /** Settings of `upstream`, e.g. an invalid limit. */
   readonly upstream?: Readonly<Record<string, unknown>>;
-  /** Settings of `secrets` and `platform.tenancy`, replacing the test secrets, e.g. an invalid entry. */
-  readonly secrets?: { readonly tenancy?: string; readonly static: readonly unknown[] };
+  /**
+   * Settings of `secrets` and `platform.tenancy`, replacing the test
+   * secrets: `static` entries (e.g. an invalid one) and the `vault` and
+   * `azureKeyVault` providers.
+   */
+  readonly secrets?: {
+    readonly tenancy?: string;
+    readonly static: readonly unknown[];
+    readonly vault?: unknown;
+    readonly azureKeyVault?: unknown;
+  };
   /** `null` leaves out the key ring of people's connections, so nobody can connect. */
   readonly connections?: null;
   /** The catalog templates to write as files; the test templates when absent. */

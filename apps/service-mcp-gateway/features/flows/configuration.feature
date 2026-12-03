@@ -115,3 +115,19 @@ Feature: The gateway refuses an invalid configuration
       | single  | [{"reference": "env:TOKEN", "value": "not-to-be-logged"}]                                                                               | Must be a secret reference    |
       | single  | [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}, {"reference": "vault://secret/a#token", "value": "not-to-be-logged"}] | Must name each reference once |
       | multi   | [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}]                                                                  | tenantIds                     |
+
+  Scenario Outline: A secret provider configuration that could hand a secret to the wrong owner stops the start
+    When a gateway starts with the secret providers changed by '<changes>'
+    Then that gateway does not start
+    And its log names the problem "products.mcp-gateway.secrets.<key>"
+    And its log names the problem "<problem>"
+    And its log does not contain "not-to-be-logged"
+
+    Examples:
+      | changes                                                                                     | key                                 | problem                                   |
+      | {"static": [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}]}          | static.0.reference                  | while secrets.vault resolves them         |
+      | {"static": [{"reference": "azkv://fundus-test/a", "value": "not-to-be-logged"}]}            | static.0.reference                  | while secrets.azureKeyVault resolves them |
+      | {"tenancy": "multi"}                                                                        | vault.mounts.secret.pathPrefix      | Must contain {tenantId}                   |
+      | {"tenancy": "multi", "vault": {"tenants": ["ten_a"]}}                                       | azureKeyVault.vaults.fundus-test.secretPrefix | Must contain {tenantId}         |
+      | {"tenancy": "multi", "vault": {"tenants": ["ten_a", "ten_b"]}}                              | vault.mounts.secret.pathPrefix      | Must contain {tenantId}                   |
+      | {"vault": {"address": "http://vault.example.com:8200"}}                                     | vault.address                       | vault.address                             |

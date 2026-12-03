@@ -1,6 +1,6 @@
 # 0019: Server credentials and secret references
 
-- Status: accepted
+- Status: accepted (the providers and leases: [ADR 0029](./0029-vault-and-azure-key-vault-providers.md))
 - Date: 2026-12-02
 - Builds on: [ADR 0002](./0002-mcp-proxy-design.md) §6.2, §6.3, §6.5,
   [ADR 0008](./0008-server-registration-and-tool-discovery.md),

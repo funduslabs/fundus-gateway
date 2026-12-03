@@ -58,7 +58,7 @@ defineRouteMeta({
       "412": { $ref: "#/components/responses/PreconditionFailed" },
       "422": {
         description:
-          "The document names another server (`code`: `validation_failed`), no secret provider resolves the reference's scheme or a dynamic secret is not in Vault (`secret_provider_missing`), the reference does not resolve (`credential_unavailable`, `details.reason` names the provider's code), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`).",
+          "The document names another server (`code`: `validation_failed`), no secret provider resolves the reference's scheme or a dynamic secret is not in Vault (`secret_provider_missing`), with Vault configured a `dynamic_secret` names no dynamic mount or a `secret_reference` names one (`secret_kind_mismatch`), the reference does not resolve (`credential_unavailable`, `details.reason` names the provider's code), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`).",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },

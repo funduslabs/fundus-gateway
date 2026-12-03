@@ -26,6 +26,8 @@
     "@funduslabs/platform-sdk": "catalog:",
     "@funduslabs/pseudonymization": "catalog:",
     "@funduslabs/secrets": "catalog:",
+    "@funduslabs/secrets-azure-key-vault": "catalog:",
+    "@funduslabs/secrets-vault": "catalog:",
     "@funduslabs/server": "catalog:",
     "ajv": "catalog:",
     "canonicalize": "catalog:",

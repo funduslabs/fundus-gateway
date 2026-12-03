@@ -8,7 +8,7 @@ defineRouteMeta({
     tags: ["system"],
     summary: "Readiness of the service",
     description:
-      "Health check (draft-inadarei-api-health-check) for readiness probes: runs every readiness check (PostgreSQL and Valkey) and reports each under `checks`. `pass` with 200 when all pass, `fail` with 503 and the failing checks' `output` otherwise. Called directly at the service address, without a credential.",
+      "Health check (draft-inadarei-api-health-check) for readiness probes: runs every readiness check (PostgreSQL, Valkey and the configured secret providers: `vault:connection`, `azure-key-vault:connection`) and reports each under `checks`. `pass` with 200 when all pass, `fail` with 503 and the failing checks' `output` otherwise. Called directly at the service address, without a credential.",
     servers: [
       {
         url: "http://{serviceHost}",

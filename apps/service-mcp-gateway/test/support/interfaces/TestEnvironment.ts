@@ -6,6 +6,8 @@ import type {
   StartedContainer,
   ValkeyEndpoint,
 } from "@funduslabs/testing";
+import type { AzureKeyVaultStub } from "../azureKeyVault/AzureKeyVaultStub.ts";
+import type { TestVault } from "../vault/TestVault.ts";
 
 /**
  * Everything one Cucumber process starts once: the containers, the fake
@@ -20,6 +22,10 @@ export interface TestEnvironment {
   readonly valkey: ValkeyEndpoint;
   /** The containers, stopped at the end of the run. */
   readonly containers: readonly StartedContainer<unknown>["container"][];
+  /** HashiCorp Vault in dev mode, set up for the gateway's Vault provider. */
+  readonly vault: TestVault;
+  /** The stub of Microsoft Entra ID and Azure Key Vault. */
+  readonly azureKeyVault: AzureKeyVaultStub;
   /** The platform as the gateway sees it, with its own SpiceDB. */
   readonly fakePlatform: FakePlatform;
   /** The gateway under test. */
