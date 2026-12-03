@@ -8,6 +8,11 @@ import { describe, expect, it } from "vitest";
  * admits, provides. The remote requires `^` the version it is built with
  * (ADR G-0016 §5.3), so building with anything newer would make the
  * console fail to load on that platform.
+ *
+ * One exception: `@funduslabs/module-sdk`. Platform 0.2.2 shares 0.3.0 and
+ * the platforms before it share 0.2.x, which `^` keeps apart, so no build
+ * loads on both. The console is built for 0.2.2, which the bundle and the
+ * chart run; its pages do not load on 0.2.0 and 0.2.1.
  */
 const oldestPlatform = {
   requiredPlatformVersion: "^0.2",
@@ -17,7 +22,7 @@ const oldestPlatform = {
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-query": "5.108.4",
     "@funduslabs/ui": "1.1.0",
-    "@funduslabs/module-sdk": "0.2.0",
+    "@funduslabs/module-sdk": "0.3.0",
   },
 };
 
