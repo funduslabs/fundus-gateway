@@ -18,6 +18,7 @@
     "@funduslabs/mcp-gateway-contracts": "workspace:*",
     "@funduslabs/mcp-gateway-sdk": "workspace:*",
     "@funduslabs/module-sdk": "catalog:",
+    "@funduslabs/platform-sdk": "catalog:",
     "@funduslabs/ui": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",

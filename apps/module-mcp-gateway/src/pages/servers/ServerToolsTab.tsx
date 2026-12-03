@@ -163,7 +163,9 @@ function ToolDefinition({ server, tool }: { readonly server: Server; readonly to
       )}
       {server.status === "approved" && tool.status === "approved" ? (
         <Link asChild>
-          <RouterLink to={path(consoleAreas.access)}>{i18n.t(`${TOOLS}.permissionsLink`)}</RouterLink>
+          <RouterLink to={path(consoleAreas.access, "servers", server.id)}>
+            {i18n.t(`${TOOLS}.permissionsLink`)}
+          </RouterLink>
         </Link>
       ) : null}
     </>

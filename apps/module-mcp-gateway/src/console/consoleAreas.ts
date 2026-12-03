@@ -24,5 +24,6 @@ export const consoleAreas = {
   approvals: { id: "approvals", path: "/approvals", permission: permissions.approveServers },
   virtualServers: { id: "virtual-servers", path: "/virtual-servers", permission: permissions.manageServers },
   access: { id: "access", path: "/access", permission: permissions.manageServers },
+  killSwitches: { id: "kill-switches", path: "/kill-switches", permission: permissions.useKillSwitch },
   audit: { id: "audit", path: "/audit", permission: permissions.readAudit },
 } as const satisfies Record<string, ConsoleArea>;

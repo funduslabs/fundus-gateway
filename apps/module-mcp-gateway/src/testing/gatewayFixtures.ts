@@ -1,4 +1,14 @@
-import type { Approval, Server, Template, Tool, VirtualServer } from "@funduslabs/mcp-gateway-sdk";
+import type {
+  Approval,
+  KillSwitch,
+  Permission,
+  RecommendedPermission,
+  Server,
+  Template,
+  Tool,
+  VirtualServer,
+  WouldBeDenialsSummary,
+} from "@funduslabs/mcp-gateway-sdk";
 
 /** An id as `createId` makes it, from a prefix and a number: `fixtureId("srv", 1)` → `srv_00…01`. */
 export function fixtureId(prefix: string, number: number): string {
@@ -8,6 +18,13 @@ export function fixtureId(prefix: string, number: number): string {
 /** A tool of a server, with the server it belongs to. */
 export type FixtureTool = Tool & { readonly serverId: string };
 
+/** A user, team or service account of the platform's directory, as the fake platform answers it. */
+interface DirectoryEntry {
+  readonly type: "users" | "teams" | "service-accounts";
+  readonly id: string;
+  readonly attributes: Readonly<Record<string, unknown>>;
+}
+
 /** What the fake gateway of the tests and stories holds. */
 export interface GatewayFixtures {
   readonly servers: readonly Server[];
@@ -15,6 +32,18 @@ export interface GatewayFixtures {
   readonly virtualServers: readonly VirtualServer[];
   readonly templates: readonly Template[];
   readonly approvals: readonly Approval[];
+  /** The grants of the tenant. */
+  readonly permissions: readonly Permission[];
+  /** The kill switches of the tenant, active and released. */
+  readonly killSwitches: readonly KillSwitch[];
+  /** The platform's users, teams and service accounts. */
+  readonly directory: readonly DirectoryEntry[];
+  /** The direct members of each team, by team id. */
+  readonly teamMembers: Readonly<Record<string, readonly string[]>>;
+  /** The recommended permissions of each server, by server id. */
+  readonly recommendations: Readonly<Record<string, readonly RecommendedPermission[]>>;
+  /** What enforcement would have blocked in the last seven days, without its range. */
+  readonly wouldBeDenials: Omit<WouldBeDenialsSummary, "from" | "to">;
 }
 
 /** The principal of the test platform's session (`createTestPlatform`). */
@@ -36,6 +65,7 @@ function server(number: number, name: string, prefix: string, status: Server["st
     discoveryNextStep: null,
     discoveredAt: createdAt,
     statusReason: null,
+    observed: false,
     template: null,
     createdAt,
     updatedAt: createdAt,
@@ -80,8 +110,11 @@ export function definitionOf(of: Tool): Record<string, unknown> {
   };
 }
 
-const jira = server(1, "Jira", "jira", "approved");
-const confluence = server(2, "Confluence", "confluence", "approved");
+const jira: Server = {
+  ...server(1, "Jira", "jira", "approved"),
+  template: { id: "atlassian-rovo", version: 1 },
+};
+const confluence: Server = { ...server(2, "Confluence", "confluence", "approved"), observed: true };
 const crm: Server = {
   ...server(3, "Legacy CRM", "crm", "blocked"),
   credentialMode: "secret_reference",
@@ -282,12 +315,57 @@ const approvals: Approval[] = [
   },
 ];
 
+/** A user of the directory. */
+function user(number: number, displayName: string, email: string): DirectoryEntry {
+  return {
+    type: "users",
+    id: fixtureId("usr", number),
+    attributes: { displayName, email, status: "active", createdAt, updatedAt: createdAt },
+  };
+}
+
+/** The people, teams and agents of the organisation. */
+const directory: DirectoryEntry[] = [
+  user(1, "Ada Admin", "ada@example.com"),
+  user(2, "Ben Builder", "ben@example.com"),
+  user(7, "Chris Requester", "chris@example.com"),
+  {
+    type: "teams",
+    id: fixtureId("tea", 1),
+    attributes: { name: "Platform team", description: "Runs the gateway." },
+  },
+  {
+    type: "teams",
+    id: fixtureId("tea", 2),
+    attributes: { name: "Support", description: "First-level support." },
+  },
+  {
+    type: "service-accounts",
+    id: fixtureId("sac", 1),
+    attributes: { name: "Release bot", description: "Ships releases.", status: "active" },
+  },
+];
+
+/** A grant with the attributes the gateway answers. */
+function grant(
+  number: number,
+  subject: Permission["subject"],
+  on: { readonly serverId: string; readonly toolId: string | null },
+  access: Permission["access"] = "tools",
+): Permission {
+  return { id: fixtureId("pgr", number), access, subject, status: "active", createdAt, ...on };
+}
+
 /**
  * A tenant with two approved servers (Jira, Confluence), a blocked one, one
  * waiting for approval and one waiting for its credential; a virtual server
  * that still selects a tool of the blocked server and one whose changed
  * definition awaits re-approval; two catalog templates; and approval
- * requests for the waiting server and the changed definition.
+ * requests for the waiting server and the changed definition. Access:
+ * Confluence is in observe mode with 37 would-be denials; the platform team
+ * may call Jira's tools and Ben one Confluence tool; Jira's `create_issue`
+ * is stopped, and a person's stop was lifted; Jira's template recommends a
+ * permission; the directory holds three users, two teams and a bot.
  */
 export const gatewayFixtures: GatewayFixtures = {
   servers: [jira, confluence, crm, tickets, wiki],
@@ -320,6 +398,106 @@ export const gatewayFixtures: GatewayFixtures = {
   ],
   templates,
   approvals,
+  permissions: [
+    grant(
+      1,
+      { type: "team", id: fixtureId("tea", 1), includeSubteams: false },
+      { serverId: jira.id, toolId: null },
+    ),
+    grant(
+      2,
+      { type: "user", id: fixtureId("usr", 2), includeSubteams: false },
+      {
+        serverId: confluence.id,
+        toolId: tools[4].id,
+      },
+    ),
+  ],
+  killSwitches: [
+    {
+      id: fixtureId("ksw", 1),
+      scope: "tool",
+      person: null,
+      reason: "Creates duplicate issues; stopped until the vendor ships the fix.",
+      status: "active",
+      triggeredAt: "2026-12-01T08:00:00.000Z",
+      triggeredBy: { type: "user", id: fixtureId("usr", 1) },
+      releaseReason: null,
+      releasedAt: null,
+      releasedBy: null,
+      serverId: jira.id,
+      toolId: tools[2].id,
+    },
+    {
+      id: fixtureId("ksw", 2),
+      scope: "person",
+      person: { type: "user", id: fixtureId("usr", 7) },
+      reason: "Unusual export volume.",
+      status: "released",
+      triggeredAt: "2026-11-20T10:00:00.000Z",
+      triggeredBy: { type: "user", id: fixtureId("usr", 1) },
+      releaseReason: "The export was a planned migration.",
+      releasedAt: "2026-11-20T11:30:00.000Z",
+      releasedBy: { type: "user", id: fixtureId("usr", 1) },
+      serverId: null,
+      toolId: null,
+    },
+  ],
+  directory,
+  teamMembers: {
+    [fixtureId("tea", 1)]: [fixtureId("usr", 1), fixtureId("sac", 1)],
+    [fixtureId("tea", 2)]: [fixtureId("usr", 2)],
+  },
+  recommendations: {
+    [jira.id]: [
+      {
+        id: `${jira.id}.readers`,
+        recommendation: "readers",
+        templateId: "atlassian-rovo",
+        templateVersion: 1,
+        audience: "selected_teams",
+        description: {
+          en: "Search and read issues: for the teams that work with Jira.",
+          de: "Vorgänge suchen und lesen: für die Teams, die mit Jira arbeiten.",
+        },
+        tools: [
+          { id: tools[0].id, name: tools[0].name, exposedName: tools[0].exposedName },
+          { id: tools[1].id, name: tools[1].name, exposedName: tools[1].exposedName },
+        ],
+        missingTools: ["list_projects"],
+      },
+    ],
+  },
+  wouldBeDenials: {
+    groupBy: "tool",
+    calls: 37,
+    people: 5,
+    tools: 2,
+    servers: 1,
+    truncated: false,
+    groups: [
+      {
+        id: tools[3].id,
+        calls: 30,
+        people: 4,
+        toolName: tools[3].name,
+        firstCalledAt: "2026-11-27T09:00:00.000Z",
+        lastCalledAt: "2026-12-02T16:00:00.000Z",
+        serverId: confluence.id,
+        toolId: tools[3].id,
+      },
+      {
+        id: tools[4].id,
+        calls: 7,
+        people: 2,
+        toolName: tools[4].name,
+        firstCalledAt: "2026-11-28T09:00:00.000Z",
+        lastCalledAt: "2026-12-01T12:00:00.000Z",
+        serverId: confluence.id,
+        toolId: tools[4].id,
+      },
+    ],
+  },
 };
 
 /** The same tenant without any virtual server yet. */
@@ -335,4 +513,16 @@ export const emptyGatewayFixtures: GatewayFixtures = {
   tools: [],
   virtualServers: [],
   approvals: [],
+  permissions: [],
+  killSwitches: [],
+  recommendations: {},
+  wouldBeDenials: {
+    groupBy: "tool",
+    calls: 0,
+    people: 0,
+    tools: 0,
+    servers: 0,
+    truncated: false,
+    groups: [],
+  },
 };

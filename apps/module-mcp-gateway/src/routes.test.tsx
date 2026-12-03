@@ -24,6 +24,7 @@ describe("./routes", () => {
     ["/virtual-servers", "Virtual servers", ["mcp_gateway.manage_servers"]],
     ["/virtual-servers/new", "New virtual server", ["mcp_gateway.manage_servers"]],
     ["/access", "Access", ["mcp_gateway.manage_servers"]],
+    ["/kill-switches", "Kill switches", ["mcp_gateway.use_kill_switch"]],
     ["/audit", "Audit", ["mcp_gateway.read_audit"]],
   ])("opens /mcp-gateway%s with the page %s", async (path, title, permissions) => {
     openConsole(path, { permissions });
@@ -39,6 +40,7 @@ describe("./routes", () => {
     "/virtual-servers",
     "/virtual-servers/new",
     "/access",
+    "/kill-switches",
     "/audit",
   ])("explains %s to a user without its permission", async (path) => {
     const { test } = openConsole(path);

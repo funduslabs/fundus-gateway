@@ -30,7 +30,7 @@ provides them, and the module talks to the platform only through
 | Path                | Contents                                                                         |
 | ------------------- | -------------------------------------------------------------------------------- |
 | `src/routes.tsx`    | `./routes`: `defineRoutes`, one lazy page per area, the English and German texts |
-| `src/console/`      | Areas, the page frame, the gateway client scope, realtime refresh                |
+| `src/console/`      | Areas, the page frame, the gateway and platform client scope, realtime refresh   |
 | `src/pages/<area>/` | One page per area, with its stories                                              |
 | `src/locales/`      | `en.json`, `de.json`: the i18n namespace `mcp-gateway`                           |
 | `src/testing/`      | The test platform, `openConsole` and a fake gateway for tests and stories        |
@@ -47,6 +47,7 @@ provides them, and the module talks to the platform only through
 | Approvals       | `/mcp-gateway/approvals`       | `mcp_gateway.approve_servers` |
 | Virtual servers | `/mcp-gateway/virtual-servers` | `mcp_gateway.manage_servers`  |
 | Access          | `/mcp-gateway/access`          | `mcp_gateway.manage_servers`  |
+| Kill switches   | `/mcp-gateway/kill-switches`   | `mcp_gateway.use_kill_switch` |
 | Audit           | `/mcp-gateway/audit`           | `mcp_gateway.read_audit`      |
 
 The sidebar entries are the manifest's `navigation` in
@@ -101,10 +102,48 @@ approved servers grouped by server with a search) that shows the names
 clients see and refuses colliding ones before saving, and a detail page
 with the MCP URL `https://<tenant-host>/api/mcp-gateway/mcp/<slug>`, the
 tools with the status of their servers (a tool of a blocked, rejected or
-removed server is unavailable), a link to the permissions and deletion
+removed server is unavailable), who has access to its tools and deletion
 after a confirmation. Changes are sent with the `ETag` they were read
 with, so another person's change is not overwritten (`412`). The list shows
 the last change; the last call follows once the audit log records calls.
+Its "Who has access" lists the grants on its tools and on their servers'
+tools, each linked to its server's access.
+
+## Access, observe mode and kill switches
+
+`src/pages/access/` decides who may call which tool (ADR 0001, 0011, 0023,
+0026). `/access` lists the approved and blocked servers with whether their
+permissions are enforced or observed and what stops them, looks up a
+person or team, and says what enforcement would have blocked in the last
+seven days ("would have blocked 37 calls of 5 people on 2 tools"). It opens
+to anyone holding `manage_servers`, `approve_servers`, `read_audit` or
+`use_kill_switch` and shows each part only to those who may use it.
+
+- `/access/servers/<id>`: the grants on the server and its tools, with
+  grant (a user, a team with or without its subteams, or a service
+  account; the whole server's tools, prompts, resources or sampling, or
+  one tool) and revoke; the catalog template's recommended permissions,
+  applied to a team or user; the observe-mode switch (`approve_servers`,
+  after a confirmation saying what changes) with the would-be denials per
+  tool, each linking to its audit records; and the kill switch of the
+  server and of each tool.
+- `/access/subjects/<type>/<id>`: "what may this person or team do?". For
+  a user or service account every approved tool with the gateway's
+  decision for a call now (`/v1/tools/{id}/permission-check`) explained in
+  one sentence ("Blocked by kill switch: …", "No permission", observed),
+  and the grants they hold directly; a person is stopped and released here.
+
+`src/pages/killSwitches/` is the global stop (`/kill-switches`,
+`use_kill_switch`): stop a server, a tool or a person with a required
+reason, what is stopped now with lift (a required reason too), and the
+latest lifted ones. The server page offers the same kill switch, observe
+mode for approvers and a link to who has access.
+
+People, teams and service accounts are picked from the platform's
+directory through `@funduslabs/platform-sdk/react` when the session holds
+`platform.view_directory`, and shown by name; without it the console asks
+for the id, which the gateway checks against the organisation, and shows
+kind and id.
 
 ## Adding a page
 
@@ -124,7 +163,9 @@ the last change; the last call follows once the audit log records calls.
 5. Stories next to the page; parameters `platform` set permissions,
    language and `fetch` (`gatewayFetch()` answers `/v1/me` like the
    gateway, `fakeGateway()` also servers, tools, credentials, templates,
-   approvals and virtual servers, with the service's rules, and
+   approvals, virtual servers, grants and permission checks, kill
+   switches, would-be denials and the platform's directory, with the
+   service's rules, and
    `changeDefinition` stands in for the definition check). Stories render
    inside a router, so links work.
 6. A changeset for `@funduslabs/mcp-gateway-contracts` (at least a

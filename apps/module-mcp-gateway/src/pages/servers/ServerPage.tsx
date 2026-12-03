@@ -19,6 +19,9 @@ import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useKillSwitchesInEffect } from "../access/accessData.ts";
+import { ObserveModeSwitch } from "../access/ObserveModeSwitch.tsx";
+import { StopButton } from "../killSwitches/KillSwitchDialogs.tsx";
 import { useAllServerTools } from "../virtualServers/useServerDirectory.ts";
 import { ServerActivityTab } from "./ServerActivityTab.tsx";
 import { ServerCredentialsTab } from "./ServerCredentialsTab.tsx";
@@ -77,11 +80,28 @@ function ServerTitle({ serverId }: { readonly serverId: string }) {
   return <>{server.data?.name ?? i18n.t(`${DETAIL}.title`)}</>;
 }
 
-/** Block or unblock, for approvers, while the server is approved or blocked. */
+/**
+ * Who has access to it; block or unblock, for approvers, while the server
+ * is approved or blocked; and its kill switch, for people who may stop it.
+ */
 function ServerActions({ serverId }: { readonly serverId: string }) {
+  const { i18n } = usePlatform();
+  const path = useConsolePath();
   const server = useServer(serverId);
+  const inEffect = useKillSwitchesInEffect({ server: [serverId], scope: ["server"] });
   if (server.data === undefined) return null;
-  return <ServerStatusAction server={server.data} />;
+  const stop = inEffect.data?.[0];
+  return (
+    <>
+      <Button asChild variant="secondary">
+        <Link to={path(consoleAreas.access, "servers", serverId)}>{i18n.t(`${DETAIL}.access`)}</Link>
+      </Button>{" "}
+      <ServerStatusAction server={server.data} />{" "}
+      {server.data.status === "approved" || stop !== undefined ? (
+        <StopButton target={{ scope: "server", serverId, name: server.data.name }} inEffect={stop} />
+      ) : null}
+    </>
+  );
 }
 
 function ServerDetail({ serverId }: { readonly serverId: string }) {
@@ -101,7 +121,9 @@ function ServerDetail({ serverId }: { readonly serverId: string }) {
       <p>
         <ServerStatus status={server.data.status} />
       </p>
+      <ServerStopped serverId={server.data.id} />
       <NextStep server={server.data} onOpenTab={setTab} />
+      <ObserveModeSwitch server={server.data} />
       <Tabs value={tab} onValueChange={(value) => setTab(value as ServerTab)}>
         <TabsList aria-label={i18n.t(`${DETAIL}.tabs`)}>
           {visible.map((name) => (
@@ -131,6 +153,19 @@ function ServerDetail({ serverId }: { readonly serverId: string }) {
         </TabsContent>
       </Tabs>
     </>
+  );
+}
+
+/** Says that a kill switch stops the server, and why, to people who may read kill switches. */
+function ServerStopped({ serverId }: { readonly serverId: string }) {
+  const { i18n } = usePlatform();
+  const inEffect = useKillSwitchesInEffect({ server: [serverId], scope: ["server"] });
+  const stop = inEffect.data?.[0];
+  if (stop === undefined) return null;
+  return (
+    <Alert tone="danger" title={i18n.t("pages.access.server.stoppedTitle")}>
+      {i18n.t("pages.access.decision.stoppedServer", { reason: stop.reason })}
+    </Alert>
   );
 }
 

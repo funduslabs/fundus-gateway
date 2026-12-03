@@ -235,6 +235,9 @@ importers:
       '@funduslabs/module-sdk':
         specifier: 'catalog:'
         version: 0.2.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+      '@funduslabs/platform-sdk':
+        specifier: 'catalog:'
+        version: 0.2.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@funduslabs/ui':
         specifier: 'catalog:'
         version: 1.1.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1379,22 +1382,12 @@ packages:
     peerDependencies:
       '@tanstack/react-query': ^5.100.0
       react: ^19.0.0
-    peerDependenciesMeta:
-      '@tanstack/react-query':
-        optional: true
-      react:
-        optional: true
 
   '@funduslabs/platform-sdk@0.2.3':
     resolution: {integrity: sha512-Wb5oUkKrFCOtiabURFDdyZeIzlU1yMyTCGIaxNQCHyIb6oe+6ebfFcPLxvleCmfniWlOobXlmBrn0ExMSyIHWw==, tarball: https://npm.pkg.github.com/download/@funduslabs/platform-sdk/0.2.3/2cb8204a18f3f4369eb5de1229e583ddc9ae090f}
     peerDependencies:
       '@tanstack/react-query': ^5.100.0
       react: ^19.0.0
-    peerDependenciesMeta:
-      '@tanstack/react-query':
-        optional: true
-      react:
-        optional: true
 
   '@funduslabs/pseudonymization@0.1.1':
     resolution: {integrity: sha512-iVUTrEK+rr9jEKrZBwPKs5SZNNp7QpMRWlkbEb7u1crJlMy0IOCjop3toBwatTgJ6NYh3YTl45HW9Kt3KHszrw==, tarball: https://npm.pkg.github.com/download/@funduslabs/pseudonymization/0.1.1/8d169fae5f70f5570b3949e608839c6d2d0dbf13}
@@ -6893,18 +6886,16 @@ snapshots:
   '@funduslabs/platform-sdk@0.2.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@funduslabs/core': 0.1.1
-      openapi-fetch: 0.17.0
-    optionalDependencies:
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
+      openapi-fetch: 0.17.0
       react: 19.3.1
 
   '@funduslabs/platform-sdk@0.2.3(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@funduslabs/api-client': 0.1.0
       '@funduslabs/core': 0.1.1
-      openapi-fetch: 0.17.0
-    optionalDependencies:
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
+      openapi-fetch: 0.17.0
       react: 19.3.1
 
   '@funduslabs/pseudonymization@0.1.1':

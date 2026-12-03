@@ -57,6 +57,7 @@ describe("manifest", () => {
       ["approvals", "/approvals", "approve_servers"],
       ["virtual-servers", "/virtual-servers", "manage_servers"],
       ["access", "/access", "manage_servers"],
+      ["kill-switches", "/kill-switches", "use_kill_switch"],
       ["audit", "/audit", "read_audit"],
     ]);
     for (const entry of manifest.navigation) {

@@ -1,0 +1,175 @@
+import type { KillSwitch } from "@funduslabs/mcp-gateway-sdk";
+import { useKillSwitches } from "@funduslabs/mcp-gateway-sdk/react";
+import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import {
+  Alert,
+  Button,
+  DataTable,
+  type DataTableColumn,
+  EmptyState,
+  NavigationIcon,
+  PageSection,
+  StatusIndicator,
+  Text,
+} from "@funduslabs/ui";
+import { consoleAreas } from "../../console/consoleAreas.ts";
+import { ConsolePage } from "../../console/ConsolePage.tsx";
+import { PrincipalName } from "../../console/PrincipalName.tsx";
+import { useKillSwitchesInEffect } from "../access/accessData.ts";
+import { ReleaseButton, StopAnythingButton } from "./KillSwitchDialogs.tsx";
+import { KillSwitchTarget } from "./KillSwitchTarget.tsx";
+
+/** Texts of `pages.killSwitches`. */
+const KILL = "pages.killSwitches";
+
+/** How many released kill switches the history shows. */
+const HISTORY_SIZE = 20;
+
+/**
+ * `/mcp-gateway/kill-switches`: the global stop. Stops a server, a tool or
+ * a person at once with a reason, shows what is stopped now and lets
+ * people holding `mcp_gateway.use_kill_switch` lift it, and keeps the
+ * latest released ones with who lifted them and why.
+ */
+export default function KillSwitchesPage() {
+  return (
+    <ConsolePage area={consoleAreas.killSwitches} textKey="killSwitches" actions={<StopAnythingButton />}>
+      <InEffect />
+      <History />
+    </ConsolePage>
+  );
+}
+
+function InEffect() {
+  const { i18n } = usePlatform();
+  const inEffect = useKillSwitchesInEffect();
+  if (inEffect.isError) {
+    return (
+      <Alert
+        tone="danger"
+        role="alert"
+        title={i18n.t(`${KILL}.loadFailedTitle`)}
+        actions={
+          <Button variant="secondary" onClick={() => void inEffect.refetch()}>
+            {i18n.t(`${KILL}.retry`)}
+          </Button>
+        }
+      >
+        {i18n.t(`${KILL}.loadFailedDescription`)}
+      </Alert>
+    );
+  }
+  if (inEffect.data?.length === 0) {
+    return (
+      <EmptyState
+        icon={<NavigationIcon name="zap" />}
+        title={i18n.t(`${KILL}.emptyTitle`)}
+        description={i18n.t(`${KILL}.emptyDescription`)}
+      />
+    );
+  }
+  return (
+    <PageSection
+      title={i18n.t(`${KILL}.inEffectTitle`)}
+      description={i18n.t(`${KILL}.inEffectDescription`, { count: inEffect.data?.length ?? 0 })}
+    >
+      <DataTable
+        columns={inEffectColumns(i18n)}
+        rows={[...(inEffect.data ?? [])]}
+        getRowId={(row) => row.id}
+        caption={i18n.t(`${KILL}.inEffectTitle`)}
+        loading={inEffect.isPending}
+      />
+    </PageSection>
+  );
+}
+
+function History() {
+  const { i18n } = usePlatform();
+  const released = useKillSwitches({ filter: { status: ["released"] }, pageSize: HISTORY_SIZE });
+  if (released.isError || released.data?.items.length === 0) return null;
+  return (
+    <PageSection title={i18n.t(`${KILL}.historyTitle`)} description={i18n.t(`${KILL}.historyDescription`)}>
+      <DataTable
+        columns={historyColumns(i18n)}
+        rows={[...(released.data?.items ?? [])]}
+        getRowId={(row) => row.id}
+        caption={i18n.t(`${KILL}.historyTitle`)}
+        loading={released.isPending}
+        emptyState={<Text tone="muted">{i18n.t(`${KILL}.noHistory`)}</Text>}
+      />
+    </PageSection>
+  );
+}
+
+/** Who stopped or released, and when. */
+function ByAt({ by, at }: { readonly by: KillSwitch["triggeredBy"] | null; readonly at: string | null }) {
+  const { i18n } = usePlatform();
+  return (
+    <>
+      {by === null ? null : <PrincipalName principal={by} />}
+      {at === null ? null : (
+        <>
+          {" · "}
+          <time dateTime={at}>{i18n.formatRelativeTime(at)}</time>
+        </>
+      )}
+    </>
+  );
+}
+
+function inEffectColumns(i18n: PlatformI18n): DataTableColumn<KillSwitch>[] {
+  return [
+    {
+      id: "target",
+      header: i18n.t(`${KILL}.columnTarget`),
+      cell: (row) => <KillSwitchTarget killSwitch={row} />,
+    },
+    { id: "reason", header: i18n.t(`${KILL}.columnReason`), cell: (row) => row.reason },
+    {
+      id: "triggered",
+      header: i18n.t(`${KILL}.columnTriggered`),
+      cell: (row) => <ByAt by={row.triggeredBy} at={row.triggeredAt} />,
+    },
+    {
+      id: "status",
+      header: i18n.t(`${KILL}.columnStatus`),
+      cell: (row) => (
+        <StatusIndicator tone={row.status === "active" ? "danger" : "warning"}>
+          {i18n.t(`${KILL}.status.${row.status}`)}
+        </StatusIndicator>
+      ),
+    },
+    {
+      id: "actions",
+      header: i18n.t(`${KILL}.columnActions`),
+      cell: (row) => <ReleaseButton killSwitch={row} name={<KillSwitchTarget killSwitch={row} />} />,
+    },
+  ];
+}
+
+function historyColumns(i18n: PlatformI18n): DataTableColumn<KillSwitch>[] {
+  return [
+    {
+      id: "target",
+      header: i18n.t(`${KILL}.columnTarget`),
+      cell: (row) => <KillSwitchTarget killSwitch={row} />,
+    },
+    { id: "reason", header: i18n.t(`${KILL}.columnReason`), cell: (row) => row.reason },
+    {
+      id: "triggered",
+      header: i18n.t(`${KILL}.columnTriggered`),
+      cell: (row) => <ByAt by={row.triggeredBy} at={row.triggeredAt} />,
+    },
+    {
+      id: "releaseReason",
+      header: i18n.t(`${KILL}.columnReleaseReason`),
+      cell: (row) => row.releaseReason ?? "",
+    },
+    {
+      id: "released",
+      header: i18n.t(`${KILL}.columnReleased`),
+      cell: (row) => <ByAt by={row.releasedBy} at={row.releasedAt} />,
+    },
+  ];
+}
