@@ -27,6 +27,6 @@ dependencies:
   # several products depends on it once and sets fundus-platform.enabled
   # to false here.
   - name: fundus-platform
-    version: ~0.2.1
+    version: ~0.2.2
     repository: oci://ghcr.io/funduslabs/charts
     condition: fundus-platform.enabled

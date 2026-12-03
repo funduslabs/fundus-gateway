@@ -22,13 +22,22 @@ Both carry the person as a pseudonym, never their name or user id
    Collector of your SIEM or a small relay in front of it
    ([Verify](#3-verify-every-delivery)).
 2. **Event types,** one per line:
-   - `mcp_gateway.tool_called` and `mcp_gateway.tool_denied`: every tool
-     call, allowed (or admitted in observe mode) and refused;
-   - or `mcp_gateway.*`: every event of the gateway, administrative changes
-     included (recommended: approvals, grants and kill switches belong in
-     a SIEM too);
-   - `*` takes every event of every product the tenant holds a license of,
-     the platform's included.
+   - `mcp_gateway.tool_called` and `mcp_gateway.tool_denied`: every
+     audited tool call, allowed (or admitted in observe mode) and refused.
+     People appear only as pseudonyms. Start with these two;
+   - `mcp_gateway.*`: every event of the gateway, administrative changes
+     included (approvals, grants, kill switches, re-identifications,
+     exports). These carry the **user ids** of the administrators who
+     acted, and grants the user or team id they were granted to;
+   - `*`: every event of every product the tenant holds a license of, the
+     platform's own included (sign-ins and user changes name people).
+
+   A webhook filters by event type only: the `audience` of an event (who
+   may see it in the platform) does not restrict deliveries. Whoever
+   receives the deliveries sees what the chosen types carry, so agree on
+   the types with your data protection officer
+   ([Data and pseudonymisation](./data-protection.md#6-who-can-see-what)).
+
 3. **Create webhook,** then **copy the signing secret** (`whsec_…`). It is
    shown once. Store it where your collector reads it.
 
@@ -108,15 +117,20 @@ A refused tool call (the person lacks the permission), as delivered:
 
 **The call events** (`tool_called`, `tool_denied`) always carry:
 
-| Field                                                  | Meaning                                                                                                                                                                                     |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `actor`                                                | a person as `{ type: "user", id: "psn_…", pseudonymous: true }`; a service account as `{ type: "service_account", id: "sac_…" }`, with `act` (the OAuth application) when its token has one |
-| `auditRecordId`                                        | the audit record of the call: look it up in the console or the audit API                                                                                                                    |
-| `virtualServerId`, `serverId`, `itemId`, `exposedName` | where the call went; ids of shared objects, never of the person                                                                                                                             |
-| `decision`                                             | `allowed`, `observed` (admitted only because the server is in observe mode; then `wouldHaveBeenDenied: true`) or `denied`                                                                   |
-| `reason`                                               | `granted`, `permission_missing`, `awaiting_approval`, `stopped`, `server_unchecked`, `connection_missing`, `invalid_request`, `input_refused`                                               |
-| `outcome`                                              | `succeeded`, `failed`, `denied`, `timed_out`, `cancelled`, `abandoned`, `unknown`                                                                                                           |
-| `errorCode`                                            | the JSON-RPC code returned to the client, when there was one (`-31001` … `-31007` are the gateway's)                                                                                        |
+| Field                                                  | Meaning                                                                                                                                                                                                                 |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `actor`                                                | a person as `{ type: "user", id: "psn_…", pseudonymous: true }`, never with `act`; a service account as `{ type: "service_account", id: "sac_…" }`, with `act` (the id of the OAuth application) when its token has one |
+| `auditRecordId`                                        | the audit record of the call: look it up in the console or the audit API                                                                                                                                                |
+| `virtualServerId`, `serverId`, `itemId`, `exposedName` | where the call went; ids of shared objects, never of the person                                                                                                                                                         |
+| `decision`                                             | `allowed`, `observed` (admitted only because the server is in observe mode; then `wouldHaveBeenDenied: true`) or `denied`                                                                                               |
+| `reason`                                               | `granted`, `permission_missing`, `awaiting_approval`, `stopped`, `server_unchecked`, `connection_missing`, `invalid_request`, `input_refused`                                                                           |
+| `outcome`                                              | `succeeded`, `failed`, `denied`, `timed_out`, `cancelled`, `abandoned`, `unknown`                                                                                                                                       |
+| `errorCode`                                            | the JSON-RPC code returned to the client, when there was one (`-31001` … `-31007` are the gateway's)                                                                                                                    |
+
+Fields are left out, not sent as `null`, when they do not apply: a refusal
+before the tool resolved has no `serverId`, `itemId` or `permission`. A
+request that never names a callable tool (malformed, unknown tool name)
+produces no event.
 
 Never in an event: the person's name, email or user id, the MCP client,
 trace or request ids, tool arguments, tool results, resource URIs.
@@ -156,20 +170,26 @@ before any JSON parsing, and refuse old timestamps against replays.
 Python (standard library only):
 
 ```python
-import base64, hashlib, hmac, time
+import base64, binascii, hashlib, hmac, re, time
 
 def verify(secret: str, headers: dict, body: bytes, tolerance: int = 300) -> None:
     """Raises ValueError unless the delivery is signed with the subscription's secret."""
-    msg_id = headers["webhook-id"]
-    timestamp = headers["webhook-timestamp"]
+    msg_id = headers.get("webhook-id") or ""
+    timestamp = headers.get("webhook-timestamp") or ""
+    signatures = headers.get("webhook-signature") or ""
+    if not msg_id or not signatures or not re.fullmatch(r"[0-9]{1,15}", timestamp):
+        raise ValueError("missing or malformed webhook headers")
     if abs(time.time() - int(timestamp)) > tolerance:
         raise ValueError("timestamp outside the tolerance")
-    key = base64.b64decode(secret.removeprefix("whsec_"))
+    try:
+        key = base64.b64decode(secret.removeprefix("whsec_"), validate=True)
+    except binascii.Error as error:
+        raise ValueError("malformed secret") from error
     signed = f"{msg_id}.{timestamp}.".encode() + body
-    expected = base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest()).decode()
-    for signature in headers["webhook-signature"].split(" "):
+    expected = base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest())
+    for signature in signatures.split(" "):
         version, _, value = signature.partition(",")
-        if version == "v1" and hmac.compare_digest(value, expected):
+        if version == "v1" and hmac.compare_digest(value.encode("utf-8", "replace"), expected):
             return
     raise ValueError("no valid signature")
 ```
@@ -183,12 +203,16 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export function verify(secret, headers, body, toleranceSeconds = 300) {
   const id = headers["webhook-id"];
   const timestamp = headers["webhook-timestamp"];
+  const signatures = headers["webhook-signature"];
+  if (!id || !signatures || !/^[0-9]{1,15}$/.test(timestamp ?? "")) {
+    throw new Error("missing or malformed webhook headers");
+  }
   if (Math.abs(Date.now() / 1000 - Number(timestamp)) > toleranceSeconds) {
     throw new Error("timestamp outside the tolerance");
   }
   const key = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
   const expected = createHmac("sha256", key).update(`${id}.${timestamp}.`).update(body).digest();
-  const valid = headers["webhook-signature"].split(" ").some((signature) => {
+  const valid = signatures.split(" ").some((signature) => {
     const [version, value] = signature.split(",");
     const given = Buffer.from(value ?? "", "base64");
     return version === "v1" && given.length === expected.length && timingSafeEqual(given, expected);
@@ -197,7 +221,8 @@ export function verify(secret, headers, body, toleranceSeconds = 300) {
 }
 ```
 
-Both were checked against a delivery of the compose bundle. The Standard
+Both were checked against a delivery of the compose bundle, and refuse a
+changed body, a missing header and a malformed timestamp. The Standard
 Webhooks libraries (`standardwebhooks` for JavaScript, Python, Go, Java,
 …) do the same.
 
@@ -218,7 +243,8 @@ front of them, or let your log shipper verify.
   (**Disabled after failures**). Fix the endpoint, then **Enable** it on
   the webhook's page. Events are not queued while it is disabled.
 - **Delivery log.** The webhook's page lists every delivery with its
-  attempts and the endpoint's answer, and redelivers one. Entries are kept
+  attempts, the endpoint's HTTP status and a summary of any error, and
+  redelivers one. Entries are kept
   30 days (`durations.webhookRetention`).
 - **Rotate the secret** on the webhook's page: the new secret signs at
   once, and the old one keeps signing alongside for 24 hours
@@ -239,7 +265,7 @@ a service account that holds `mcp_gateway.read_audit` (the console's
 **Audit** page offers the same once it ships):
 
 ```bash
-curl -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
+curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   -H "authorization: Bearer $TOKEN" \
   --data-urlencode "format=ocsf" \
   --data-urlencode "filter[from]=2026-12-01T00:00:00Z" \
@@ -247,8 +273,9 @@ curl -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   -o audit-2026-12-01.ndjson
 ```
 
-- Needs `mcp_gateway.read_audit`. `filter[from]` is required; `filter[to]`
-  defaults to now. The list's filters apply (`filter[decision]`,
+- Needs `mcp_gateway.read_audit`; without it the answer is an empty file
+  (`200`) and no event. `filter[from]` is required; `filter[to]` defaults
+  to now, and a later one counts as now. Both bound the calls' start time. The list's filters apply (`filter[decision]`,
   `filter[reason]`, `filter[outcome]`, `filter[virtualServer]`,
   `filter[server]`, `filter[tool]`, `filter[principal]`).
 - The answer is `application/x-ndjson`, one object per line, oldest first,

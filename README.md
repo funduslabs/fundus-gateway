@@ -83,11 +83,21 @@ First release:
 - Self-hosted: container image, PostgreSQL, Helm chart for Kubernetes
 
 **Built so far** ([known limitations](./docs/operator-guide.md#12-known-limitations)):
-everything above except prompts, resources, completion and sampling (the
-MCP endpoint serves `tools/list` and `tools/call`), the deletion of a
-deleted user's pseudonym and the retention of audit records. With
-`fundus-platform` 0.2.1 a tool cannot be granted yet, because the platform
-refuses the wildcard relationships of a server's approval.
+
+- Built: the MCP endpoint for tools (`server/discover`, `tools/list`,
+  `tools/call`), virtual servers, the catalog and its templates, approval
+  and definition pinning, tool permissions, observe mode, kill switches,
+  client setup and sign-in, credentials (secret references, Vault and
+  Azure Key Vault, OAuth per person with My connections), the audit log
+  with its API, JSON and OCSF export and four-eyes re-identification,
+  events and SIEM forwarding through the platform's webhooks, the compose
+  bundle and the Helm chart.
+- Pending: prompts, resources, completion and sampling on the MCP
+  endpoint; erasing a deleted user's pseudonym; the retention of audit
+  records; the console's audit page. The images and charts are not
+  published yet.
+- With `fundus-platform` 0.2.2 a tool cannot be granted yet, because the
+  platform refuses the wildcard relationships of a server's approval.
 
 **Out of scope:** chat client, agent framework, general integration
 platform, hosting stdio servers, model access (LLM gateway).

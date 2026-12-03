@@ -190,7 +190,7 @@ arrive in Mailpit (`http://localhost:8025`).
 
 **Not yet possible: the grant.** Approving a server writes
 `mcp_gateway/server#approved@user:*` (ADR 0009 §5), which
-`fundus-platform` 0.2.1 refuses (no wildcard subjects), so the grant
+`fundus-platform` 0.2.2 refuses (no wildcard subjects), so the grant
 answers `404` and the tool is never listed. Until the platform accepts
 them, `first-run.sh` skips the grant and checks that the call is refused,
 recorded `denied` and sent as `mcp_gateway.tool_denied`;

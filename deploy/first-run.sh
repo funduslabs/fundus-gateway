@@ -55,7 +55,7 @@ server_url=${MCP_SERVER_URL:?MCP_SERVER_URL names the MCP server to register, as
 webhook_url=${WEBHOOK_URL:-}
 webhook_inbox=${WEBHOOK_INBOX_URL:-}
 # The grant needs the server's relationships in SpiceDB, which the platform
-# (fundus-platform 0.2.1) refuses today: approving a server writes
+# (fundus-platform 0.2.2) refuses today: approving a server writes
 # `mcp_gateway/server#approved@user:*` (ADR 0009 §5), and the platform's
 # relationship API refuses wildcard subjects, so the grant answers `404` and
 # no tool can be called (the pending scenario of e2e/features says the

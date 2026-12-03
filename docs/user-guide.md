@@ -82,8 +82,10 @@ exact setup for each client. The examples below use the virtual server
 `jira-tools` at `https://fundus.example.com`; copy the name and URL the
 page shows you.
 
-Your client must support MCP over Streamable HTTP with OAuth sign-in
-(current versions of the clients below do). The first time it connects, a
+Your client must support MCP over Streamable HTTP with OAuth sign-in, in
+the protocol version the gateway serves, `2026-07-28`. Whether a given
+version of Claude, Cursor or VS Code does has not been checked for every
+release yet; if a client cannot connect, ask your administrator. The first time it connects, a
 browser window opens: sign in with your organisation account and allow the
 access for the client. There is no key or password to copy.
 
@@ -168,7 +170,8 @@ it once, in either of two ways:
 - **When a call asks for it:** the gateway refuses the call with a message
   that your account is not connected and a link. Open the link (it leads to
   **MCP Gateway → My connections** for that server) and choose **Connect
-  account**.
+  account**. Opening My connections without such a link shows your
+  existing connections only; new ones start from the catalog or the link.
 
 You are sent to the target system to sign in and allow the access, then
 back to **My connections**, which says "Account connected" (or why it did

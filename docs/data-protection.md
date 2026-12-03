@@ -33,8 +33,10 @@ unless the operator forwards events to a system of their own
 
 - The gateway records **that** a call happened (who as a pseudonym, which
   tool on which server, whether it was allowed, how it ended, how long it
-  took), never **what** was sent or returned. Tool arguments, tool results
-  and resource contents are not stored anywhere.
+  took), never **what** was sent or returned. Tool arguments and results
+  pass through the gateway to and from the target system, as they must,
+  but are not written to the audit record, events or logs
+  ([2.6](#26-what-passes-through-and-what-leaves-the-gateway)).
 - People appear in the audit log and in call events only under a
   **pseudonym** (`psn_…`). Readers of the audit log do not see names,
   email addresses, user ids or the MCP client used.
@@ -42,33 +44,36 @@ unless the operator forwards events to a system of their own
   one person requests it with a reason, a second person approves it, and
   the requester sees the identity once. Every step is recorded.
 - Administrative actions (approving a server, granting a tool, stopping a
-  person) are recorded with the **real name** of the administrator: they
-  are accountable for them.
+  person) are recorded with the administrator's **real identity** (their
+  user id): they are accountable for them.
 
 ## 2. What is stored
 
 ### 2.1 Audit record: one per call
 
-One record per tool call, in the table `mcp_gateway.audit_record` of the
-operator's database.
+One record per tool call that reaches the gateway's checks, in the table
+`mcp_gateway.audit_record` of the operator's database. Requests that never
+name a callable tool (malformed parameters, an unknown tool name, protocol
+errors) get no record; they appear only in the access log
+([ADR 0022](./decisions/0022-audit-write-path.md) §2).
 
-| Field                                                                                    | Content                                                                                   | Shown to audit readers |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------- |
-| `id`, `tenantId`                                                                         | the record and the organisation                                                           | yes                    |
-| `startedAt`, `finishedAt`, `durationMs`, `upstreamDurationMs`                            | when, and how long (in total and waiting for the target system)                           | yes                    |
-| `principalType`                                                                          | `user` or `service_account`                                                               | yes                    |
-| `principal`                                                                              | a person: their **pseudonym** `psn_…`; a service account: its id `sac_…`                  | yes                    |
-| `clientId`, `clientName`                                                                 | the MCP client (OAuth application) used, e.g. "Claude"                                    | **no** (see 2.4)       |
-| `virtualServerId`, `serverId`, `itemId`, `exposedName`, `upstreamName`, `definitionHash` | which tool on which server, in which approved version                                     | yes                    |
-| `method`, `itemType`                                                                     | e.g. `tools/call`, `tool`                                                                 | yes                    |
-| `decision`, `reason`, `permission`                                                       | allowed, denied or observed, why, and which permission was checked                        | yes                    |
-| `credentialKind`                                                                         | `personal`, `shared` or `none`: how the target system was reached; never which connection | yes                    |
-| `outcome`, `errorCode`, `upstreamError`                                                  | succeeded, failed, denied, timed out, …; the error code                                   | yes                    |
-| `rounds`, `inputRequests`                                                                | for calls with follow-up questions: their type and whether answered, never the answers    | yes                    |
-| `requestBytes`, `responseBytes`                                                          | sizes only                                                                                | yes                    |
-| `traceId`                                                                                | to find the gateway's technical logs of the call                                          | **no** (see 5)         |
+| Field                                                                                    | Content                                                                                                                              | Shown to audit readers |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| `id`, `tenantId`                                                                         | the record and the organisation                                                                                                      | yes                    |
+| `startedAt`, `finishedAt`, `durationMs`, `upstreamDurationMs`                            | when, and how long (in total and waiting for the target system)                                                                      | yes                    |
+| `principalType`                                                                          | `user` or `service_account`                                                                                                          | yes                    |
+| `principal`                                                                              | a person: their **pseudonym** `psn_…`; a service account: its id `sac_…`                                                             | yes                    |
+| `clientId`, `clientName`                                                                 | the MCP client (OAuth application) used; `clientName` stays empty until the platform offers the lookup                               | **no** (see 2.4)       |
+| `virtualServerId`, `serverId`, `itemId`, `exposedName`, `upstreamName`, `definitionHash` | which tool on which server, in which approved version                                                                                | yes                    |
+| `method`, `itemType`                                                                     | e.g. `tools/call`, `tool`                                                                                                            | yes                    |
+| `decision`, `reason`, `permission`                                                       | allowed, denied or observed, why, and which permission was checked                                                                   | yes                    |
+| `credentialKind`                                                                         | `personal`, `shared` or `none`: how the target system was reached; never which connection                                            | yes                    |
+| `outcome`, `errorCode`, `upstreamError`                                                  | succeeded, failed, denied, timed out, …; the error code                                                                              | yes                    |
+| `rounds`, `inputRequests`                                                                | for calls with follow-up questions: their type and whether answered, never the answers; `1` and empty until such calls are supported | yes                    |
+| `requestBytes`, `responseBytes`                                                          | sizes only; `responseBytes` stays empty for now                                                                                      | yes                    |
+| `traceId`                                                                                | to find the gateway's technical logs of the call                                                                                     | **no** (see 5)         |
 
-**Never stored** in the record, in events or in logs: tool arguments,
+**Never stored** in the audit record, in events or in logs: tool arguments,
 tool results, prompt contents, resource contents and resource URIs, the
 answers a person gives to a tool's questions, the field names and URLs of
 such questions, the person's user id, name, email address, IP address and
@@ -79,9 +84,10 @@ administrator gave for stopping someone.
 
 Where a target system (e.g. Jira) is used with each person's own account,
 the person connects it once ("My connections"). The gateway stores, per
-person and server: the OAuth access and refresh token (**encrypted** with
-the operator's key), the scopes granted, when it was connected and when
-last used. Only the gateway uses the tokens, only for that person's calls
+person and server, in `mcp_gateway.connections_connection`: the person's
+platform **user id**, the OAuth access and refresh token (**encrypted**
+with the operator's key), the target system's issuer and client, the
+scopes granted, when it was connected and when last used. Only the gateway uses the tokens, only for that person's calls
 and for checking the server's tool definitions. The person sees and
 revokes their connections; administrators see no list of them, only the
 pseudonymised events `connection_created` and `connection_revoked`.
@@ -98,9 +104,11 @@ webhook ([SIEM forwarding](./siem-forwarding.md)). They never carry the
 client, the trace id, sizes, or anything of the "never stored" list.
 
 Administrative events (server approved, tool granted, kill switch
-triggered, …) name the administrator. A grant names whom it was granted
-to; a kill switch that stops a person does **not** name the person in its
-event.
+triggered, …) carry the administrator's user id (`usr_…`) as actor, never a
+name. A grant carries the id of whom it was granted to; a kill switch that
+stops a person does **not** carry the person in its event. Events the
+gateway emits itself (a closed re-identification, a changed definition
+found by a check) have the actor `system`.
 
 ### 2.4 Why the client is hidden
 
@@ -118,6 +126,24 @@ with the approver's comment), and, during a call with follow-up questions,
 the question's schema until the call ends. Who the people are (name,
 email, teams) is held by the platform, not the gateway.
 
+### 2.6 What passes through, and what leaves the gateway
+
+- **To the target system:** the tool's arguments, and the credential it
+  needs: a shared secret from the operator's vault, or the person's own
+  OAuth token for their connection. The target system sees the person's
+  activity under their own account there; that is the point of a personal
+  connection.
+- **To the target system's authorization server:** when a person connects
+  or revokes an account, and when the gateway renews a token.
+- **To the platform:** the events and relationship changes, and permission
+  checks.
+- **To the operator's telemetry collector**, only when `telemetry.otlp` is
+  configured: request traces and metrics (routes, durations, status; no
+  arguments or results).
+- **Logs** (stdout): one line per request with its raw path, which can
+  hold ids such as a connection's id (`/v1/connections/mcn_…`), never a
+  user id or pseudonym.
+
 ## 3. The pseudonym
 
 - **One per person, per organisation and product.** A person's calls carry
@@ -126,10 +152,11 @@ email, teams) is held by the platform, not the gateway.
   user id and cannot be computed back.
 - **The mapping** from pseudonym to user id is stored encrypted, with a
   key per organisation (`audit.pseudonymKeys`) that the operator holds.
-  The gateway reads it only for a re-identification (and to find the
-  pseudonym when a person is deleted).
+  The gateway finds a person's pseudonym through a keyed lookup on each
+  call and reads the user id from the mapping only for a reveal.
 - **Service accounts are not pseudonymised**: they are not people.
-- **Logs and traces** name the pseudonym too, never the user id.
+- **Logs and traces** of the gateway carry neither the user id nor the
+  pseudonym.
 
 ## 4. Re-identification (four eyes)
 
@@ -159,7 +186,8 @@ occasion, such as a security incident. It is done through the API today
 - The answer covers **every** record of that pseudonym, not only the cited
   ones: the pseudonym is stable. The approver judges the request knowing
   this.
-- Every step is an event naming the requester or approver:
+- Every step is an event naming the requester or approver by user id
+  (closing by deadline or erasure: the actor `system`):
   `reidentification_requested`, `…_approved`, `…_rejected`, `…_closed`,
   and `pseudonym_reidentified` for the reveal. No event carries the
   pseudonym, the record ids, the reason or the comment, and the identity is
@@ -196,14 +224,16 @@ audit log.
 
 ## 6. Who can see what
 
-| Role (permission)                                                  | Sees                                                                                                                |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Every user (`mcp_gateway.use`)                                     | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call |
-| `mcp_gateway.read_audit`                                           | the audit log and its export, with pseudonyms; no client, no identity                                               |
-| `mcp_gateway.read_audit` + `reidentify_audit`                      | additionally: requests and approves re-identifications; the requester sees one identity after approval              |
-| `mcp_gateway.manage_servers`, `approve_servers`, `use_kill_switch` | configuration, grants (named), kill switches (named); the would-be-denial counts of observe mode                    |
-| Webhook administrators (`platform.manage_webhooks`)                | can forward every event type, pseudonymised call events included, to a system of their choice                       |
-| Operators of the installation                                      | the database, backups, `.env` with the pseudonym key, and the logs of every service                                 |
+| Role (permission)                                   | Sees                                                                                                                                                                                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Every user (`mcp_gateway.use`)                      | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                  |
+| `mcp_gateway.read_audit`                            | the audit log and its export, with pseudonyms, and the would-be-denial counts of observe mode; no client, no identity                                                                                                                |
+| `mcp_gateway.read_audit` + `reidentify_audit`       | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                               |
+| `mcp_gateway.manage_servers`                        | configuration and grants, with the grantee                                                                                                                                                                                           |
+| `mcp_gateway.approve_servers`                       | approvals and observe mode                                                                                                                                                                                                           |
+| `mcp_gateway.use_kill_switch`                       | kill switches, with the person stopped                                                                                                                                                                                               |
+| Webhook administrators (`platform.manage_webhooks`) | can forward every event type to a system of their choice: pseudonymised call events, and administrative events with the user ids of administrators and grantees. Webhooks filter by event type only, not by the audience of an event |
+| Operators of the installation                       | the database, backups, `.env` with the pseudonym key, and the logs of every service                                                                                                                                                  |
 
 A person cannot read their own audit records in this release; "why was my
 call blocked?" is answered by the error the person's client shows at call
@@ -213,22 +243,24 @@ time. See [8](#8-requests-of-data-subjects) for access requests.
 
 **As designed** (ADR 0003 §5, §6):
 
-| Trigger                                                           | What happens                                                                                                                                                                                                                                                                         |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A person is deleted in the platform                               | Their pseudonym mapping is deleted and noted in the erasure journal; their open re-identifications are closed, their grants and connections removed. Their past audit records and events keep the pseudonym, which no longer leads to anyone, and no new mapping is created for them |
-| Retention period passes (`audit.retentionDays`, default 180 days) | Audit records older than the period are deleted daily, with closed re-identifications and unused mappings, and one `audit_records_expired` event per batch                                                                                                                           |
-| The organisation's license ends and its data retention passes     | All the organisation's audit records, re-identifications, mappings and its pseudonym key are deleted (`tenant_data_purged`)                                                                                                                                                          |
-| A person revokes a connection                                     | Its tokens are deleted at once                                                                                                                                                                                                                                                       |
-| A server is removed                                               | Its connections are removed                                                                                                                                                                                                                                                          |
+| Trigger                                                                            | What happens                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A person is deleted in the platform                                                | Their pseudonym mapping is deleted and noted in the erasure journal; their open re-identifications are closed, their grants and connections removed. Their past audit records and events keep the pseudonym, which no longer leads to anyone, and no new mapping is created for them |
+| Retention period passes (planned `audit.retentionDays`, proposed default 180 days) | Audit records older than the period are deleted daily, with closed re-identifications and unused mappings, and one `audit_records_expired` event per batch                                                                                                                           |
+| The organisation's license ends and its data retention passes                      | All the organisation's audit records, re-identifications, mappings and its pseudonym key are deleted (`tenant_data_purged`)                                                                                                                                                          |
+| A person revokes a connection                                                      | Its tokens are deleted at once                                                                                                                                                                                                                                                       |
+| A server is removed                                                                | Its connections are removed                                                                                                                                                                                                                                                          |
 
 **Built today:** connection revocation and server removal. The handling
 of a deleted person, the retention job and the license purge are being
 built; until they ship:
 
 - audit records are kept until the operator deletes them;
-- a deleted person's pseudonym mapping stays. It is encrypted, and the
-  only way to it is a four-eyes re-identification, which then names a
-  user who no longer exists in the platform. It cannot be erased safely by
+- deleting a person in the platform does not reach the gateway yet: their
+  mapping stays, no erasure is recorded in the journal, and a four-eyes
+  re-identification of their pseudonym still reveals their (former) user
+  id. The journal protects a mapping only once an erasure was recorded in
+  it. It cannot be erased safely by
   hand: the mapping is found only through a keyed lookup of the user id,
   which the gateway computes, so do not edit the pseudonymisation tables
   (`mcp_gateway.audit_pseudonym_*`) directly.
@@ -242,15 +274,17 @@ exports, and backups. Once a mapping is deleted, the pseudonyms in those
 copies no longer lead to the person through the gateway either.
 
 **Backups** keep deleted data until the backup itself expires. The
-erasure journal is kept apart from the backups, so restoring an old backup
-does not bring a deleted person's mapping back into use
+erasure journal is kept apart from the backups, so once erasures are
+recorded in it, restoring an old backup does not bring a deleted person's
+mapping back into use
 ([operator guide](./operator-guide.md#9-backups-and-restore)). State the
 backup retention in your records of processing.
 
-**Retention of 180 days** is the product's default. Where the EU AI Act
-applies to the organisation's use (a deployer of a high-risk AI system),
-Art. 26(6) asks for at least six months of logs; the operator decides
-whether it applies and whether a different period is needed.
+**Retention.** ADR 0003 proposes 180 days as the default once the
+retention job ships; until then the gateway deletes no audit record by
+itself. Which period applies to your use (for example under the EU AI Act
+for deployers of high-risk AI systems, or under other law) is for the
+controller to decide.
 
 ## 8. Requests of data subjects
 
@@ -258,16 +292,21 @@ The gateway is operated by the organisation that installs it; that
 organisation is the controller, and requests go to its data protection
 officer.
 
-- **Access (GDPR Art. 15).** A person cannot query their own records. The
-  data protection officer (or someone they ask) with `read_audit` and
-  `reidentify_audit` finds the person's pseudonym through a
-  re-identification of one of their records, then exports the records of
-  that pseudonym (`filter[principal]=psn_…`) and hands them over. Both the
-  re-identification and the export are recorded as events. Self-service
-  tooling may follow in a later release.
-- **Erasure (Art. 17).** Deleting the person in the platform triggers the
-  erasure described in [7](#7-deletion) once it ships.
-- **Rectification** does not apply to log records of what happened.
+- **Access (GDPR Art. 15).** A person cannot query their own records, and
+  the gateway offers no search from a person to their pseudonym: a
+  re-identification goes only from a pseudonym to a person. A data
+  protection officer can answer an access request from the audit log only
+  where the person's pseudonym is already known (for example from an
+  earlier re-identification); then they export its records
+  (`filter[principal]=psn_…`), which is recorded as an event. Tooling for
+  access requests is planned with the self-view (ADR 0003 §4). The person's
+  connections are visible to them under My connections.
+- **Erasure (Art. 17).** Deleting the person in the platform will trigger
+  the erasure described in [7](#7-deletion) once it ships; until then see
+  the limits there.
+- **Rectification.** The gateway offers no way to change audit records;
+  whether a record is inaccurate personal data is for the controller to
+  assess.
 
 ## 9. What the operator decides
 
@@ -275,7 +314,7 @@ officer.
 | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Who holds `read_audit`, `reidentify_audit`, `use_kill_switch` | roles in the platform ([operator guide](./operator-guide.md#5-first-run)) |
 | Reveal window of re-identifications                           | `audit.reidentification.revealWindowHours`                                |
-| Retention of audit records                                    | `audit.retentionDays` (once the retention job ships)                      |
+| Retention of audit records                                    | planned `audit.retentionDays`, once the retention job ships               |
 | Forwarding events to a SIEM, and that system's retention      | tenant webhooks ([SIEM forwarding](./siem-forwarding.md))                 |
 | Backup retention                                              | the operator's backups                                                    |
 | Access to the platform's and the gateway's logs               | the operator's infrastructure                                             |

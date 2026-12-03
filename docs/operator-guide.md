@@ -41,14 +41,18 @@ runs both:
 
 Every request, MCP clients included, goes to the platform. The platform
 authenticates it and forwards `/api/mcp-gateway/…` to a gateway replica
-with a short-lived JWT; the gateway accepts nothing else. Upstream MCP
-servers are reached by the gateway only, over Streamable HTTP.
+with a short-lived JWT; the gateway's API and MCP endpoint accept nothing
+else (only its health, version and manifest endpoints are open). The
+gateway asks for permission checks and writes relationships through the
+platform's API, never SpiceDB directly. Upstream MCP servers are reached by
+the gateway only, over Streamable HTTP.
 
 ```
 MCP client ──► platform (proxy, OAuth) ──► gateway replica ──► upstream MCP server
-browser   ──►        │                          │
-                     ├─ SpiceDB ◄───────────────┤ (checks, relationship changes)
-                     └─ PostgreSQL ◄────────────┘ (own schema, own roles)
+browser   ──►   │      ▲                      │      │
+                │      └── authorisation API ─┘      │
+                ▼                                     ▼
+             SpiceDB, PostgreSQL (platform)     PostgreSQL (gateway schema, journal), Valkey
 ```
 
 Architecture and decisions: [README](../README.md#architecture),
@@ -74,7 +78,9 @@ workflow once the first version is released; until then the compose bundle
 builds it from your checkout (`docker compose up --build`), and the Helm
 chart needs that image pushed to a registry your cluster can pull from.
 Once it is published, set `FUNDUS_MCP_GATEWAY_IMAGE` (compose) or
-`image.tag` (Helm) and no token is needed for the gateway.
+`image.tag` (Helm): no `NODE_AUTH_TOKEN` is needed then, but pulling it
+still needs the GHCR login (and, on Kubernetes, the image pull secret)
+while the images are private.
 
 **Tools.**
 
@@ -119,12 +125,18 @@ anything else names the step that failed.
   (default `operator@example.com`).
 - `platform.mail`: your SMTP server and sender, if mail should leave the
   machine. With Mailpit, sign-in codes are read at `http://localhost:8025`.
-- `platform.baseUrl` and `FUNDUS_BASE_URL` in `compose.yaml`: the public
-  address, if it is not `http://fundus.localhost:3000`. Read
-  [Platform address](../deploy/README.md#configuration) first: the gateway
-  must reach the platform under that name.
+  Then `docker compose up -d --force-recreate platform mcp-gateway`.
 
-Then `docker compose up -d --force-recreate platform mcp-gateway`.
+**One machine only.** The bundle publishes its port on `127.0.0.1`, over
+plain HTTP (Caddy's automatic HTTPS is off), at
+`http://fundus.localhost:3000`. That is enough to evaluate the gateway
+with MCP clients on the same machine. For other machines, remote MCP
+clients or a real host name, use the [Helm chart](#4-install-on-kubernetes-with-helm),
+or adapt the bundle yourself: TLS in front of the proxy, and the address
+changed together in `FUNDUS_BASE_URL` (`compose.yaml`, both services), the
+proxy's network alias, `products.mcp-gateway.platform.url` in
+`fundus.config.yaml`, and the platform address `check-health.sh` probes
+([Platform address](../deploy/README.md#configuration)).
 
 **Keep `.env` safe.** It holds every password and key of the
 installation, among them `MCP_GATEWAY_PSEUDONYM_KEY_V1` (without it no
@@ -133,12 +145,12 @@ pseudonym can be re-identified) and `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY`
 PostgreSQL volume belong together: the database roles get their passwords
 from `.env` only when the volume is created.
 
-| Command                                      | Effect                                                           |
-| -------------------------------------------- | ---------------------------------------------------------------- |
-| `docker compose down`                        | stops everything, keeps the data                                 |
-| `docker compose down -v` and deleting `.env` | deletes everything; `./generate-env.sh` starts over              |
-| `docker compose up -d --scale mcp-gateway=3` | three gateway replicas ([Several replicas](#7-several-replicas)) |
-| `docker compose logs -f mcp-gateway`         | the gateway's JSON logs                                          |
+| Command                                                         | Effect                                                           |
+| --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `docker compose down`                                           | stops everything, keeps the data                                 |
+| `docker compose down -v` and deleting `.env`                    | deletes everything; `./generate-env.sh` starts over              |
+| `MCP_GATEWAY_REPLICAS=3` in `.env`, then `docker compose up -d` | three gateway replicas ([Several replicas](#7-several-replicas)) |
+| `docker compose logs -f mcp-gateway`                            | the gateway's JSON logs                                          |
 
 [`deploy/README.md`](../deploy/README.md) describes every service, network
 and variable of the bundle.
@@ -153,7 +165,18 @@ reference for every value; the short path:
 1. **Evaluation** (everything in the cluster, random secrets): follow
    [Evaluation](../deploy/charts/fundus-mcp-gateway/README.md#evaluation).
    From a checkout, `helm dependency build deploy/charts/fundus-mcp-gateway`
-   and install the directory with `ci/evaluation-values.yaml`.
+   and install the directory with `ci/evaluation-values.yaml`. Two things
+   that file assumes:
+   - **The gateway image.** Until the first release, build it
+     (`docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -f apps/service-mcp-gateway/Dockerfile -t <your-registry>/fundus-mcp-gateway:<tag> .`),
+     push it where the cluster can pull it (or `kind load docker-image`),
+     and set `image.repository` and `image.tag`; the chart's default tag is
+     the unreleased version.
+   - **CI fixtures.** It lists `first-run-webhook-receiver` in
+     `upstream.protectedHosts` and allows plain HTTP for CI's stub servers.
+     The gateway refuses upstream calls while a protected host does not
+     resolve, so either apply `ci/first-run-fixtures.yaml` as CI does, or
+     remove that entry (and `allowHttp`) in a copy of the file.
 2. **Production:** bring PostgreSQL (with the roles of
    [`deploy/postgres/init/`](../deploy/postgres/init)), Valkey, SpiceDB and
    SMTP, create the platform's and the gateway's Secrets
@@ -187,28 +210,36 @@ From a fresh installation to the first protected tool call. Each step is
 done in the browser; [`deploy/first-run.sh`](../deploy/first-run.sh) does
 the same through the API and is what CI runs.
 
+> **What to expect in this release.** With `fundus-platform` 0.2.2 a tool
+> cannot be granted yet ([Known limitations](#12-known-limitations)), so
+> the first call ends **refused** with `-31001` (`permission_missing`),
+> recorded as `denied` and sent as `mcp_gateway.tool_denied`. Everything up
+> to it works: tenant, license, server, virtual server, client sign-in, the
+> audit record and the event. Your MCP client must speak MCP `2026-07-28`
+> (the version the gateway serves); `first-run.sh` contains a scripted
+> client that does.
+
 1. **Create the tenant (operator).** Open the base URL, sign in with an
    address of `platform.operators` and the code mailed to it, and enrol an
    authenticator app (operators always need one). Create the tenant with
    its owner's email address. The owner gets an invitation by mail.
 2. **Accept the invitation and acquire the license (owner).** The owner
-   opens the invitation link, then **Organisation settings → Products**
-   and acquires the MCP Gateway, plan `self-hosted`. The open-source
+   opens the invitation link, then the platform's **Products and
+   licenses** page, and acquires the MCP Gateway, plan `self-hosted`. The open-source
    edition is free; the license only switches the product on for the
    tenant.
 3. **Give permissions (owner).** The built-in `owner` role holds every
-   permission. For everyone else create roles in **Organisation settings →
-   Roles** with the gateway's permissions and assign them to people or
-   teams:
+   permission. For everyone else create roles on the platform's **Roles**
+   page with the gateway's permissions and assign them to people or teams:
 
-   | Permission                     | For                                                                         |
-   | ------------------------------ | --------------------------------------------------------------------------- |
-   | `mcp_gateway.use`              | everyone who connects an MCP client or opens the gateway in the console     |
-   | `mcp_gateway.manage_servers`   | the platform team: register servers, build virtual servers, grant tools     |
-   | `mcp_gateway.approve_servers`  | security: approve servers and changed tool definitions, switch observe mode |
-   | `mcp_gateway.use_kill_switch`  | security on call: stop a server, a tool or a person                         |
-   | `mcp_gateway.read_audit`       | security, compliance, internal audit: read and export the audit log         |
-   | `mcp_gateway.reidentify_audit` | named people for re-identification; two of them are needed per case         |
+   | Permission                     | Allows                                                                                                   |
+   | ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+   | `mcp_gateway.use`              | connecting an MCP client and opening the gateway in the console (catalog, My connections)                |
+   | `mcp_gateway.manage_servers`   | registering and changing servers and virtual servers; reading, granting and revoking tool permissions    |
+   | `mcp_gateway.approve_servers`  | approving or rejecting servers and changed tool definitions; blocking servers; switching observe mode    |
+   | `mcp_gateway.use_kill_switch`  | reading the kill switches; stopping and releasing a server, a tool or a person                           |
+   | `mcp_gateway.read_audit`       | reading and exporting the pseudonymised audit log; the would-be-denial counts of observe mode            |
+   | `mcp_gateway.reidentify_audit` | with `read_audit`: requesting or approving a re-identification; two different people are needed per case |
 
    Give `read_audit`, `reidentify_audit`, `use_kill_switch` and tenant
    administration to different people where you can; the
@@ -223,23 +254,35 @@ the same through the API and is what CI runs.
       with the MCP URL, a tool prefix, an owner and the credential mode:
       none, a shared secret reference (`vault://…`, `azkv://…`), a
       dynamic Vault secret, or OAuth per person. The gateway discovers the
-      tools and pins each definition by its hash. With
-      `approve_servers` the server is approved on registration; otherwise
-      it waits in **Approvals**.
+      tools and pins each definition by its hash. With `approve_servers`
+      the server is approved on registration when the discovery succeeded;
+      otherwise it waits in **Approvals**. A server that needs a credential
+      first (a secret reference not configured yet, or OAuth per person,
+      where the registering person connects their account) waits for it,
+      and its page says which step is next.
    3. **Virtual servers → New:** pick tools from approved servers. The
       virtual server's MCP URL is
       `<base URL>/api/mcp-gateway/mcp/<slug>`.
-   4. **Access:** grant tools to people, teams or service accounts, or
-      switch a server to observe mode to see who would be blocked before
-      you enforce. See [Known limitations](#12-known-limitations) for the
-      grant in this release.
+   4. **Access** (`manage_servers`): grant tools to people, teams or
+      service accounts. An approver can instead switch a server to observe
+      mode to see who would be blocked before enforcing. See
+      [Known limitations](#12-known-limitations) for the grant in this
+      release.
 5. **Connect the first client.** Give the MCP URL to a person with
    `mcp_gateway.use`; the [user guide](./user-guide.md) shows Claude,
    Cursor and VS Code. The client signs the person in through the
    browser; no token is copied by hand.
-6. **Check the audit log.** Every call, allowed or refused, has an audit
-   record (`GET /api/mcp-gateway/v1/audit-records`; the console's **Audit** page follows) and an
-   event, which you can forward to a SIEM ([SIEM forwarding](./siem-forwarding.md)).
+6. **Check the audit log.** Every tool call the gateway accepted for
+   checking, allowed or refused, has an audit record and an event, which
+   you can forward to a SIEM ([SIEM forwarding](./siem-forwarding.md)).
+   The console's **Audit** page is still being built; read the records
+   through the API, e.g. with an API token of a service account that holds
+   `mcp_gateway.read_audit`:
+
+   ```bash
+   curl --fail -H "authorization: Bearer $TOKEN" \
+     "http://fundus.localhost:3000/api/mcp-gateway/v1/audit-records" | jq '.data[].attributes | {startedAt, decision, reason, outcome}'
+   ```
 
 To script this, run `first-run.sh` once against a fresh installation; its
 header lists its variables:
@@ -249,6 +292,15 @@ cd deploy
 MCP_SERVER_URL=https://mcp.example.com/mcp \
   FUNDUS_PSQL="docker compose exec -T postgres psql -U postgres -d fundus" \
   ./first-run.sh
+```
+
+To watch the whole path without a server of your own, run it in a
+throwaway bundle with a stub MCP server and a webhook receiver (needs
+`pnpm install` in the checkout, and the bundle's port and subnet free):
+
+```bash
+cd deploy
+E2E_SUITE=first-run e2e/run.sh
 ```
 
 ## 6. Configuration reference
@@ -291,55 +343,63 @@ Required keys are in **bold**. The
 [service README](../apps/service-mcp-gateway/README.md#configuration) shows
 the whole section as one YAML example.
 
-| Key                                                   | Default                               | Meaning                                                                                                                                                                                                  |
-| ----------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `logLevel`                                            | `info`                                | `debug`, `info`, `warn` or `error`                                                                                                                                                                       |
-| `platform.tenancy`                                    | `single`                              | The platform's `tenancy.mode`: one tenant on `baseUrl`, or one subdomain per tenant (`multi`)                                                                                                            |
-| **`platform.baseUrl`**                                |                                       | The platform's `baseUrl` (or base host in `multi`); the issuer of every JWT the gateway accepts                                                                                                          |
-| `platform.url`                                        | `baseUrl`                             | Where the gateway reaches the platform's JWKS and API, if not at `baseUrl`; must answer under the name of `baseUrl`                                                                                      |
-| **`platform.clientSecret`**                           |                                       | The gateway's client credentials at the platform (reference); the same value as the registration's `secret`                                                                                              |
-| **`database.url`**                                    |                                       | PostgreSQL URL of the application role (`mcp_gateway_app`: owns no table, no `BYPASSRLS`)                                                                                                                |
-| **`database.ownerUrl`**                               |                                       | PostgreSQL URL of the migration role (`mcp_gateway_owner`: creates the schema `mcp_gateway`, owns its tables)                                                                                            |
-| `database.poolSize`                                   | `10`                                  | Connections of the application role per replica                                                                                                                                                          |
-| `database.exportPoolSize`                             | `2`                                   | Extra connections per replica for audit exports; each running export holds one                                                                                                                           |
-| **`valkey.url`**                                      |                                       | `redis://[user:password@]host:port[/db]` or `rediss://…`, shared by every replica                                                                                                                        |
-| `http.validateResponses`                              | `false`                               | Validate every response against its schema (tests only)                                                                                                                                                  |
-| `http.trustedProxies`                                 | `[]`                                  | Proxies whose `X-Forwarded-For` names the client address in logs                                                                                                                                         |
-| `durations.readinessTimeout`                          | `2s`                                  | How long one readiness check may take                                                                                                                                                                    |
-| `durations.idempotencyRetention`                      | `24h`                                 | How long the answer to an `Idempotency-Key` is kept and replayed                                                                                                                                         |
-| `outbox.batchSize`                                    | `20`                                  | Events and relationship changes one replica delivers to the platform at once                                                                                                                             |
-| `outbox.maxAttempts`                                  | `10`                                  | Attempts before a message is kept as `dead` for inspection                                                                                                                                               |
-| `outbox.poll`, `.retry`, `.lease`                     | `1s`, `5s`, `1m`                      | _timer_. Pause when nothing is due; first retry (doubled each time); how long a replica keeps a claimed message                                                                                          |
-| `outbox.retention`                                    | `7d`                                  | How long delivered messages are kept                                                                                                                                                                     |
-| `definitionChecks.interval`                           | `5m`                                  | _timer_. Time between two checks of an approved or blocked server's tool definitions against their pinned hashes                                                                                         |
-| `definitionChecks.poll`, `.lease`                     | `10s`, `2m`                           | _timer_. Pause when no check is due; how long a replica keeps a claimed check (above `upstream.discoveryTimeout`)                                                                                        |
-| `definitionChecks.batchSize`                          | `10`                                  | Checks one replica runs side by side                                                                                                                                                                     |
-| `upstream.allowHttp`                                  | `false`                               | Allow `http` upstream URLs (tests only)                                                                                                                                                                  |
-| `upstream.allowLoopback`                              | `false`                               | Allow upstream servers on loopback (development only; exposes the gateway's own loopback services)                                                                                                       |
-| `upstream.timeout`, `.maxTimeout`                     | `60s`, `60s`                          | _timer_. Default timeout per upstream request; the most a server may be given                                                                                                                            |
-| `upstream.discoveryTimeout`                           | `25s`                                 | _timer_. Tool discovery on registration or URL change; keep it a few seconds below the platform proxy's timeout                                                                                          |
-| `upstream.responseSizeLimit`, `.maxResponseSizeLimit` | 10 MiB                                | Default and largest size of one upstream answer, in bytes                                                                                                                                                |
-| `upstream.protectedHosts`                             | `[]`                                  | **The upstream allow-list's counterpart:** hosts upstream servers must never reach, e.g. SpiceDB and every Service of the installation. The database, Valkey and the platform are always protected       |
-| `upstream.addressRefresh`                             | `1m`                                  | _timer_. How often protected hosts are resolved again                                                                                                                                                    |
-| `upstream.nat64Prefixes`                              | `[]`                                  | Your network's NAT64 `/96` prefixes, checked as the IPv4 address they carry                                                                                                                              |
-| `mcp.requestBodyLimit`                                | `1048576`                             | Bytes of one MCP request; `413` above                                                                                                                                                                    |
-| `mcp.streamHeartbeat`                                 | `15s`                                 | _timer_. Keep-alive on a forwarded call's stream; below the platform proxy's idle timeout                                                                                                                |
-| `templates.files`                                     | `[]`                                  | JSON files with your own catalog templates, next to the shipped ones ([ADR 0010](./decisions/0010-catalog-templates.md))                                                                                 |
-| `secrets.vault`                                       | unset                                 | HashiCorp Vault for `vault://` references and dynamic secrets: `address`, `namespace`, `auth` (`token`, `approle`, `kubernetes`), `tenants`, `mounts` (`kv` or `dynamic`), `cacheTtl` (`30s`), `timeout` |
-| `secrets.azureKeyVault`                               | unset                                 | Azure Key Vault for `azkv://` references: `cloud`, `auth` (`workloadIdentity`, `managedIdentity`, `clientSecret`, `clientCertificate`), `vaults` with their `tenants` and `secretPrefix`                 |
-| `secrets.static`                                      | `[]`                                  | References answered from configuration (`reference`, `value` as `${env:…}`, `tenantIds`), for installations without a vault and only for a scheme no provider above serves                               |
-| **`audit.pseudonymKeys`**                             |                                       | One entry per key version: `version`, `key` (base64 of 32 random bytes, `openssl rand -base64 32`), `tenantIds` (exactly one with `multi`). Back it up like the database                                 |
-| **`audit.erasureJournal.url`, `.ownerUrl`**           |                                       | The erasure journal: a PostgreSQL database of its own, never the gateway's, with an application and a migration role ([Backups](#9-backups-and-restore))                                                 |
-| `audit.sweeper.poll`, `.grace`                        | `30s`, `2m`                           | _timer_. Records left `in_flight` (a lost replica) are finalised as `unknown` after `upstream.maxTimeout` plus `grace`                                                                                   |
-| `audit.sweeper.batchSize`                             | `50`                                  | Records one replica finalises per round                                                                                                                                                                  |
-| `audit.reidentification.revealWindowHours`            | `24`                                  | 1 to 168: how long after approval the requester may reveal an identity, once                                                                                                                             |
-| `audit.reidentification.sweepInterval`                | `1m`                                  | _timer_. How often requests and approvals past their deadline are closed                                                                                                                                 |
-| `audit.reidentification.restoredAt`                   | unset                                 | Set after restoring a backup, before the gateway serves again ([Backups](#9-backups-and-restore)); leave it set                                                                                          |
-| `connections.encryptionKeys`                          | unset                                 | Key ring for people's OAuth tokens: `active` and `keys` (each base64 of 32 bytes by reference). Without it nobody can connect an account                                                                 |
-| `connections.authorizationTtl`                        | `10m`                                 | _timer_. How long a person may take to sign in at the target system                                                                                                                                      |
-| `connections.allowedHosts`                            | unset (any host that is not internal) | The only OAuth authorization servers the gateway calls, e.g. `auth.atlassian.com`. Set it, or use an egress proxy                                                                                        |
-| `telemetry.prometheus`                                | unset (off)                           | `host` (`127.0.0.1`) and `port` (`9464`) of `/metrics`, without authentication; `0.0.0.0` to scrape from outside the container                                                                           |
-| `telemetry.otlp`                                      | unset (off)                           | `endpoint`, `headers` (secrets by reference), `exportInterval` (`10s`), `sampleRatio` (`1`): traces and metrics over OTLP/HTTP                                                                           |
+| Key                                                   | Default                               | Meaning                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logLevel`                                            | `info`                                | `debug`, `info`, `warn` or `error`                                                                                                                                                                                                                                                                  |
+| `platform.tenancy`                                    | `single`                              | The platform's `tenancy.mode`: one tenant on `baseUrl`, or one subdomain per tenant (`multi`)                                                                                                                                                                                                       |
+| **`platform.baseUrl`**                                |                                       | The platform's `baseUrl` (or base host in `multi`); the issuer of every JWT the gateway accepts                                                                                                                                                                                                     |
+| `platform.url`                                        | `baseUrl`                             | Where the gateway reaches the platform's JWKS and API, if not at `baseUrl`; must answer under the name of `baseUrl`                                                                                                                                                                                 |
+| **`platform.clientSecret`**                           |                                       | The gateway's client credentials at the platform (reference); the same value as the registration's `secret`                                                                                                                                                                                         |
+| **`database.url`**                                    |                                       | PostgreSQL URL of the application role (`mcp_gateway_app`: owns no table, no `BYPASSRLS`)                                                                                                                                                                                                           |
+| **`database.ownerUrl`**                               |                                       | PostgreSQL URL of the migration role (`mcp_gateway_owner`: creates the schema `mcp_gateway`, owns its tables)                                                                                                                                                                                       |
+| `database.poolSize`                                   | `10`                                  | Connections of the application role per replica                                                                                                                                                                                                                                                     |
+| `database.exportPoolSize`                             | `2`                                   | Extra connections per replica for audit exports; each running export holds one                                                                                                                                                                                                                      |
+| **`valkey.url`**                                      |                                       | `redis://[user:password@]host:port[/db]` or `rediss://…`, shared by every replica                                                                                                                                                                                                                   |
+| `http.validateResponses`                              | `false`                               | Validate every response against its schema (tests only)                                                                                                                                                                                                                                             |
+| `http.trustedProxies`                                 | `[]`                                  | Proxies whose `X-Forwarded-For` the gateway trusts when it resolves a request's client address                                                                                                                                                                                                      |
+| `durations.readinessTimeout`                          | `2s`                                  | How long one readiness check may take                                                                                                                                                                                                                                                               |
+| `durations.idempotencyRetention`                      | `24h`                                 | How long the answer to an `Idempotency-Key` is kept and replayed                                                                                                                                                                                                                                    |
+| `outbox.batchSize`                                    | `20`                                  | Events and relationship changes one replica delivers to the platform at once                                                                                                                                                                                                                        |
+| `outbox.maxAttempts`                                  | `10`                                  | Attempts before a message is kept as `dead` for inspection                                                                                                                                                                                                                                          |
+| `outbox.poll`, `.retry`, `.lease`                     | `1s`, `5s`, `1m`                      | _timer_. Pause when nothing is due; first retry (doubled each time); how long a replica keeps a claimed message                                                                                                                                                                                     |
+| `outbox.retention`                                    | `7d`                                  | How long delivered messages are kept                                                                                                                                                                                                                                                                |
+| `definitionChecks.interval`                           | `5m`                                  | _timer_. Time between two checks of an approved or blocked server's tool definitions against their pinned hashes                                                                                                                                                                                    |
+| `definitionChecks.poll`, `.lease`                     | `10s`, `2m`                           | _timer_. Pause when no check is due; how long a replica keeps a claimed check (above `upstream.discoveryTimeout`)                                                                                                                                                                                   |
+| `definitionChecks.batchSize`                          | `10`                                  | Checks one replica runs side by side                                                                                                                                                                                                                                                                |
+| `upstream.allowHttp`                                  | `false`                               | Allow `http` upstream URLs (tests only)                                                                                                                                                                                                                                                             |
+| `upstream.allowLoopback`                              | `false`                               | Allow upstream servers on loopback (development only; exposes the gateway's own loopback services)                                                                                                                                                                                                  |
+| `upstream.timeout`, `.maxTimeout`                     | `60s`, `60s`                          | _timer_. Default timeout per upstream request; the most a server may be given                                                                                                                                                                                                                       |
+| `upstream.discoveryTimeout`                           | `25s`                                 | _timer_. Tool discovery on registration or URL change; keep it a few seconds below the platform proxy's timeout                                                                                                                                                                                     |
+| `upstream.responseSizeLimit`, `.maxResponseSizeLimit` | 10 MiB                                | Default and largest size of one upstream answer, in bytes                                                                                                                                                                                                                                           |
+| `upstream.protectedHosts`                             | `[]`                                  | **The upstream allow-list's counterpart:** hosts upstream servers must never reach, e.g. SpiceDB and every Service of the installation. The database, Valkey and the platform are always protected                                                                                                  |
+| `upstream.addressRefresh`                             | `1m`                                  | _timer_. How often protected hosts are resolved again                                                                                                                                                                                                                                               |
+| `upstream.nat64Prefixes`                              | `[]`                                  | Your network's NAT64 `/96` prefixes, checked as the IPv4 address they carry                                                                                                                                                                                                                         |
+| `mcp.requestBodyLimit`                                | `1048576`                             | Bytes of one MCP request; `413` above                                                                                                                                                                                                                                                               |
+| `mcp.streamHeartbeat`                                 | `15s`                                 | _timer_. Keep-alive on a forwarded call's stream; below the platform proxy's idle timeout                                                                                                                                                                                                           |
+| `templates.files`                                     | `[]`                                  | JSON files with your own catalog templates, next to the shipped ones ([ADR 0010](./decisions/0010-catalog-templates.md))                                                                                                                                                                            |
+| `secrets.vault`                                       | unset                                 | HashiCorp Vault for `vault://` references and dynamic secrets: `address`, `namespace`, `auth` (`token`, `approle`, `kubernetes`; credentials by reference), `tenants` (`"*"` or ids), `mounts` (`kv` with `pathPrefix`, or `dynamic`), `cacheTtl` (`30s`), `timeout` (`10s`), `maxLeases` (`10000`) |
+| `secrets.azureKeyVault`                               | unset                                 | Azure Key Vault for `azkv://` references: `cloud` (`public`, `usgov`, `china`), `authorityHost`, `auth` (`workloadIdentity`, `managedIdentity`, `clientSecret`, `clientCertificate`), `vaults` (per vault `tenants`, `secretPrefix`, `url`), `cacheTtl` (`30s`), `timeout` (`10s`)                  |
+| `secrets.static`                                      | `[]`                                  | References answered from configuration (`reference`, `value` as `${env:…}`, `tenantIds`), for installations without a vault and only for a scheme no provider above serves                                                                                                                          |
+| **`audit.pseudonymKeys`**                             |                                       | One entry per key version: `version`, `key` (base64 of 32 random bytes, `openssl rand -base64 32`), `tenantIds` (exactly one with `multi`). Back it up like the database                                                                                                                            |
+| **`audit.erasureJournal.url`, `.ownerUrl`**           |                                       | The erasure journal: a PostgreSQL database of its own, never the gateway's, with an application and a migration role ([Backups](#9-backups-and-restore))                                                                                                                                            |
+| `audit.sweeper.poll`, `.grace`                        | `30s`, `2m`                           | _timer_. Records left `in_flight` (a lost replica) are finalised as `unknown` after `upstream.maxTimeout` plus `grace`                                                                                                                                                                              |
+| `audit.sweeper.batchSize`                             | `50`                                  | Records one replica finalises per round                                                                                                                                                                                                                                                             |
+| `audit.reidentification.revealWindowHours`            | `24`                                  | 1 to 168: how long after approval the requester may reveal an identity, once                                                                                                                                                                                                                        |
+| `audit.reidentification.sweepInterval`                | `1m`                                  | _timer_. How often requests and approvals past their deadline are closed                                                                                                                                                                                                                            |
+| `audit.reidentification.restoredAt`                   | unset                                 | Set after restoring a backup, before the gateway serves again ([Backups](#9-backups-and-restore)); leave it set                                                                                                                                                                                     |
+| `connections.encryptionKeys`                          | unset                                 | Key ring for people's OAuth tokens: `active` and `keys` (each base64 of 32 bytes by reference). Without it nobody can connect an account                                                                                                                                                            |
+| `connections.authorizationTtl`                        | `10m`                                 | _timer_. How long a person may take to sign in at the target system                                                                                                                                                                                                                                 |
+| `connections.allowedHosts`                            | unset (any host that is not internal) | The only OAuth authorization servers the gateway calls, e.g. `auth.atlassian.com`. Set it, or use an egress proxy                                                                                                                                                                                   |
+| `telemetry.prometheus`                                | unset (off)                           | `host` (`127.0.0.1`) and `port` (`9464`) of `/metrics`, without authentication; `0.0.0.0` to scrape from outside the container                                                                                                                                                                      |
+| `telemetry.otlp`                                      | unset (off)                           | `endpoint`, `headers` (secrets by reference), `exportInterval` (`10s`), `sampleRatio` (`1`): traces and metrics over OTLP/HTTP                                                                                                                                                                      |
+
+**Several tenants (`platform.tenancy: multi`).** Each `audit.pseudonymKeys`
+entry names exactly one tenant, every `secrets.static` entry needs
+`tenantIds`, and a Vault mount or Key Vault that several tenants share
+needs `{tenantId}` in its `pathPrefix` or `secretPrefix`, so one tenant's
+secret is never resolved for another; the gateway refuses to start
+otherwise. The provider packages' READMEs (`@funduslabs/secrets-vault`,
+`@funduslabs/secrets-azure-key-vault`) describe every provider setting.
 
 **Providers and the upstream allow-list.** The gateway has no list of
 _allowed_ upstream hosts: an administrator approves each server, and
@@ -364,7 +424,9 @@ of each.
   advisory lock: the first applies the migrations, the others wait, and
   each becomes ready (`/health/ready`) once migrated.
 - **Compose:** `MCP_GATEWAY_REPLICAS` and `PLATFORM_REPLICAS` in `.env`, or
-  `docker compose up -d --scale mcp-gateway=3`. The platform reaches every
+  `MCP_GATEWAY_REPLICAS=3` in `.env` and `docker compose up -d`
+  (`check-health.sh` expects the counts of `.env`, so prefer it to
+  `--scale`). The platform reaches every
   replica at `http://mcp-gateway:3000`, which Docker's DNS answers with all
   of them; the proxy finds new platform replicas within 5 seconds.
 - **Helm:** `replicaCount` (default 2, on different nodes, with a
@@ -414,16 +476,26 @@ newer, keeps it unusable. So keep the journal for at least as long as your
 longest backup of `fundus` is kept, and never roll it back to the time of
 a `fundus` backup.
 
-**Back up (compose):**
+**Back up (compose).** `fundus` and `spicedb` must show the same moment:
+the gateway writes a change and its relationship changes in one
+transaction and delivers the relationships to SpiceDB right after, so two
+dumps taken while the services run can disagree. Stop the platform and the
+gateway for the paired dumps (or take one snapshot of the whole PostgreSQL
+cluster, e.g. a storage snapshot or `pg_basebackup`), and dump the journal
+apart:
 
 ```bash
 cd deploy
+docker compose stop mcp-gateway platform
 docker compose exec -T postgres pg_dump -U postgres --format=custom fundus > fundus.dump
 docker compose exec -T postgres pg_dump -U postgres --format=custom spicedb > spicedb.dump
-docker compose exec -T postgres pg_dump -U postgres --format=custom mcp_gateway_journal > journal.dump   # kept apart
+docker compose up -d
+docker compose exec -T postgres pg_dump -U postgres --format=custom mcp_gateway_journal > journal.dump   # often, kept apart
 ```
 
-**Restore (compose), tested on the bundle:**
+**Restore (compose).** In place, on the same cluster: the journal database
+stays as it is, the newest state. (The `fundus` part below was tested on
+the bundle.)
 
 ```bash
 docker compose stop mcp-gateway platform spicedb
@@ -436,9 +508,14 @@ docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgre
   for the owner roles). Restoring into a database created by hand loses
   them, and the platform then fails with `database migrations failed;
   retrying`.
-- The roles are cluster-wide and not part of a dump. On a new cluster,
-  create them first: with the bundle, start `postgres` on an empty volume
-  with the same `.env`, which runs `postgres/init/`.
+- **On a new cluster** (disaster recovery): the roles are cluster-wide and
+  not part of a dump, so create them first (with the bundle, start
+  `postgres` on an empty volume with the same `.env`, which runs
+  `postgres/init/` and creates empty databases), then restore `fundus` and
+  `spicedb` as above and the **newest** journal dump into
+  `mcp_gateway_journal` (drop it and `pg_restore --create` it like the
+  others). A cluster snapshot also rolls the journal back: restore the
+  newest journal dump over it the same way.
 - **Before the gateway serves again**, set the time of the restore in
   `fundus.config.yaml`:
 
@@ -455,8 +532,9 @@ docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgre
   be used again.
 
 Then `docker compose up -d` and `./check-health.sh`. With Helm the same
-applies to your PostgreSQL service and `restoredAt` in the chart's
-`config.sections`.
+applies to your PostgreSQL service; the setting is
+`fundus-platform.config.sections.products.mcp-gateway.audit.reidentification.restoredAt`
+in the chart's values.
 
 **Retention of backups** bounds how long deleted data survives: a deleted
 audit record or pseudonym mapping stays in every backup until that backup
@@ -490,32 +568,35 @@ The two `mcp_gateway.*` histograms appear after the first MCP request. With
 `telemetry.otlp` the same metrics and the request traces go to your
 collector.
 
-**Logs** are JSON lines on stdout, one per request (`requestId`,
-`traceId`, method, path, status, duration) plus warnings and errors. They
-name a person only by pseudonym. The platform's access log names the
-person of every request with the same `traceId`, so whoever reads both can
-link a pseudonym to a person: treat log access like audit access
+**Logs** are JSON lines on stdout: one access line per request
+(`requestId`, `traceId`, method, raw path, status, duration,
+`operationId`) plus warnings and errors. They never carry a user id or a
+pseudonym, but paths carry ids (e.g. `DELETE /v1/connections/mcn_…`). The
+platform's access log names the person of every request, and an audit
+record keeps the call's `traceId` (not shown by the API), so whoever reads
+the logs and the database can link a call to a person: treat log and
+database access like audit access
 ([data protection guide](./data-protection.md#5-what-remains-linkable)).
 
 ## 11. Troubleshooting
 
-| Symptom                                                                                                                                                                                  | Cause and fix                                                                                                                                                                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker compose up` fails with `Pool overlaps with other one on this address space`                                                                                                      | Another Docker network uses `10.89.251.0/24`. Change the subnet and `ip_range` of `networks.fundus` and the proxy's `ipv4_address` in `compose.yaml`, and `platform.http.trustedProxies` in `fundus.config.yaml`, to a free `/24`; or remove the other network |
-| `check-health.sh`: `… is not in every network it needs` or `The platform did not register the gateway as available`; platform log `a product manifest could not be used`, `fetch failed` | Compose older than 2.20 attached the second replica to only one network. Upgrade Compose (`docker compose version`), then `docker compose down` and `up -d`                                                                                                    |
-| Every console page of the gateway or every MCP request answers `503`                                                                                                                     | The gateway cannot reach the platform's JWKS under the name of `baseUrl` ([Platform address](../deploy/README.md#configuration)); or the platform has not registered the gateway yet (wait a minute after start)                                               |
-| The platform answers `404` for `/mcp-gateway` or `/api/mcp-gateway/…`                                                                                                                    | No tenant yet, or the tenant has not acquired the MCP Gateway (first run, steps 1 and 2)                                                                                                                                                                       |
-| A server registration fails with an address error                                                                                                                                        | The URL is `http` (set `upstream.allowHttp` only for tests), on loopback, link-local, or a protected host                                                                                                                                                      |
-| A call answers `-31004` `credential_unavailable`                                                                                                                                         | The gateway could not resolve the server's secret reference; the message names the provider's code (Vault policy, login, missing secret) and `/health/ready` the provider's connection                                                                         |
-| A call answers `-31004` `connection_missing` with "cannot store yet"                                                                                                                     | `connections.encryptionKeys` is not configured                                                                                                                                                                                                                 |
-| The platform logs `database migrations failed; retrying` after a restore                                                                                                                 | The database was restored without its grants; restore with `pg_restore --create` ([Backups](#9-backups-and-restore))                                                                                                                                           |
-| The gateway does not start: a configuration error                                                                                                                                        | The message names the key; for `${env:…}` check the container's environment                                                                                                                                                                                    |
+| Symptom                                                                                                                                                                                   | Cause and fix                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker compose up` fails with `Pool overlaps with other one on this address space`                                                                                                       | Another Docker network uses `10.89.251.0/24`. Change the subnet and `ip_range` of `networks.fundus` and the proxy's `ipv4_address` in `compose.yaml`, and `platform.http.trustedProxies` in `fundus.config.yaml`, to a free `/24`; or remove the other network |
+| `check-health.sh`: `… is in the networks … instead of …` or `The platform did not register the gateway as available`; platform log `a product manifest could not be used`, `fetch failed` | Compose older than 2.20 attached the second replica to only one network. Upgrade Compose (`docker compose version`), then `docker compose down` and `up -d`                                                                                                    |
+| Every console page of the gateway or every MCP request answers `503`                                                                                                                      | The gateway cannot reach the platform's JWKS under the name of `baseUrl` ([Platform address](../deploy/README.md#configuration)); or the platform has not registered the gateway yet (wait a minute after start)                                               |
+| The platform answers `404` for `/mcp-gateway` or `/api/mcp-gateway/…`                                                                                                                     | No tenant yet, or the tenant has not acquired the MCP Gateway (first run, steps 1 and 2)                                                                                                                                                                       |
+| A server registration fails with an address error                                                                                                                                         | The URL is `http` (set `upstream.allowHttp` only for tests), on loopback, link-local, or a protected host                                                                                                                                                      |
+| A call answers `-31004` `credential_unavailable`                                                                                                                                          | The gateway could not resolve the server's secret reference; the message names the provider's code (Vault policy, login, missing secret) and `/health/ready` the provider's connection                                                                         |
+| A call answers `-31004` `connection_missing` with "cannot store yet"                                                                                                                      | `connections.encryptionKeys` is not configured                                                                                                                                                                                                                 |
+| The platform logs `database migrations failed; retrying` after a restore                                                                                                                  | The database was restored without its grants; restore with `pg_restore --create` ([Backups](#9-backups-and-restore))                                                                                                                                           |
+| The gateway does not start: a configuration error                                                                                                                                         | The message names the key; for `${env:…}` check the container's environment                                                                                                                                                                                    |
 
 ## 12. Known limitations
 
 These hold for the current release and are tracked for the first one:
 
-- **Granting a tool does not work against `fundus-platform` 0.2.1.**
+- **Granting a tool does not work against `fundus-platform` 0.2.2.**
   Approving a server writes relationships with a wildcard subject
   (`mcp_gateway/server#approved@user:*`), which this platform version
   refuses, so a grant answers `404` and a tool is listed to nobody. Every
@@ -523,9 +604,12 @@ These hold for the current release and are tracked for the first one:
   approval, virtual servers, client sign-in, the audit log and event
   forwarding work. The fix belongs in the platform
   ([ADR 0021](./decisions/0021-client-setup-and-sign-in-end-to-end.md) §6).
-- **The MCP endpoint serves tools only:** `tools/list` and `tools/call`.
-  Prompts, resources, completion and sampling, which the scope lists, are
-  not served yet.
+- **The MCP endpoint serves tools only:** `server/discover`, `tools/list`
+  and `tools/call`. Prompts, resources, completion and sampling, which the
+  scope lists, are not served yet, so their event types
+  (`prompt_*`, `resource_*`, `completion_*`) are declared in the contracts
+  but never sent; so are `audit_records_expired` and `tenant_data_purged`
+  until retention and the license purge ship.
 - **Deleting a user does not yet erase their pseudonym mapping**
   automatically, and **audit records are not yet deleted after a retention
   period**; see [Data and pseudonymisation](./data-protection.md#7-deletion)
