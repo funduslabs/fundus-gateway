@@ -82,7 +82,7 @@ Feature: The gateway refuses an invalid configuration
       | issuer                                    | pattern   | problem                                     |
       | https://login.example.com/{other}/v2.0    | [a-z]+    | Every placeholder must be declared          |
       | https://login.example.com/v2.0            | [a-z]+    | Every placeholder must be declared          |
-      | http://login.example.com/{tenant}/v2.0    | [a-z]+    | oauth.authorizationServer.issuer            |
+      | ftp://login.example.com/{tenant}/v2.0     | [a-z]+    | oauth.authorizationServer.issuer            |
       | https://login.example.com/{tenant}?x=1    | [a-z]+    | oauth.authorizationServer.issuer            |
       | https://login.example.com/{tenant}/v2.0   | [a-z.]+   | Must not match . or .. when the variable    |
       | https://{tenant}.login.example.com/v2.0   | [a-z]+    | Must have in its host only placeholders     |

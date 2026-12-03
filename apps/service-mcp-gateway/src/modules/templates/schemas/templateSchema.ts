@@ -131,7 +131,7 @@ export const templateSchema = templateObjectSchema.superRefine((template, contex
   }
   if (issuer !== "") {
     // A variable may stand in the issuer's host only when it stands in the server's host too.
-    const authority = /^https:\/\/([^/?#]*)/u.exec(issuer)?.[1] ?? "";
+    const authority = /^https?:\/\/([^/?#]*)/u.exec(issuer)?.[1] ?? "";
     if (placeholdersOf(authority).some((name) => !placeholdersOf(template.url.pattern).includes(name))) {
       context.addIssue({
         code: "custom",
@@ -156,12 +156,12 @@ export const templateSchema = templateObjectSchema.superRefine((template, contex
       issuer,
       Object.fromEntries(template.url.variables.map((variable) => [variable.name, variable.example])),
     );
-    if (!issuer.startsWith("https://") || !isFixedIssuer(filled)) {
+    if (!/^https?:\/\//u.test(issuer) || !isFixedIssuer(filled)) {
       context.addIssue({
         code: "custom",
         path: ["oauth", "authorizationServer", "issuer"],
         message:
-          "Must start with a literal https:// and, filled with the examples, be a URL without user info, query, fragment or dot segments.",
+          "Must start with a literal http:// or https:// and, filled with the examples, be a URL without user info, query, fragment or dot segments.",
       });
     }
   }

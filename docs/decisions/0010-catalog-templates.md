@@ -58,7 +58,8 @@ applied while the permissions API (FUN-71) is built in parallel.
      (`https://login.microsoftonline.com/{tenantId}/v2.0`, FUN-86). Every
      variable must stand in `url.pattern` or the issuer, and one in the
      issuer's host must stand in the server's host too. The issuer starts
-     with a literal `https://`; a variable that stands in it may not
+     with a literal `http://` or `https://` (the OAuth client calls `http`
+     only on loopback for development, ADR 0025 §11); a variable that stands in it may not
      accept `.` or `..`; and filled, with the examples at start and with
      the given values at registration, it must be a URL the parser keeps
      as written: no user info, query, fragment, default port or dot
