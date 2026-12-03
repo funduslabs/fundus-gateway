@@ -22,6 +22,7 @@ services:
     volumes:
       - ../packages/mcp-gateway-upstream:/repo/packages/mcp-gateway-upstream:ro
       - ./demo/stub:/repo/deploy/demo/stub:ro
+      - demo-stubs-state:/home/node
     ports:
       - "127.0.0.1:${DEMO_STUB_CONTROL_PORT:-4101}:4101"
     healthcheck:
@@ -116,4 +117,5 @@ networks:
           ip_range: 10.89.252.128/25
 
 volumes:
+  demo-stubs-state:
   oauth-target-state:

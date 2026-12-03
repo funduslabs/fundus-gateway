@@ -61,8 +61,15 @@ function load<Value>(key: string): Map<string, Value> {
 
 const clients = load<Client>("clients");
 const codes = new Map<string, IssuedCode>();
-const refreshTokens = load<{ readonly clientId: string; readonly account: string }>("refreshTokens");
-const accessTokens = load<{ readonly account: string; readonly expiresAt: number }>("accessTokens");
+/** One grant of a person to a client: its tokens share the grant's id. */
+interface Grant {
+  readonly clientId: string;
+  readonly account: string;
+  readonly grantId: string;
+}
+
+const refreshTokens = load<Grant>("refreshTokens");
+const accessTokens = load<Grant & { readonly expiresAt: number }>("accessTokens");
 
 /** Keeps clients and tokens after every change. */
 function save(): void {
@@ -82,12 +89,12 @@ function save(): void {
 
 const issue = (prefix: string): string => `${prefix}-${randomBytes(16).toString("hex")}`;
 
-/** Access and refresh token of a grant, one hour. */
-function tokensFor(clientId: string, account: string): Record<string, unknown> {
+/** A new access and refresh token of a grant; the access token lives one hour. */
+function tokensFor(grant: Grant): Record<string, unknown> {
   const accessToken = issue("at");
   const refreshToken = issue("rt");
-  accessTokens.set(accessToken, { account, expiresAt: Date.now() + 3_600_000 });
-  refreshTokens.set(refreshToken, { clientId, account });
+  accessTokens.set(accessToken, { ...grant, expiresAt: Date.now() + 3_600_000 });
+  refreshTokens.set(refreshToken, grant);
   save();
   return { access_token: accessToken, token_type: "Bearer", expires_in: 3600, refresh_token: refreshToken };
 }
@@ -238,7 +245,11 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       ) {
         return json(response, 400, { error: "invalid_grant" });
       }
-      return json(response, 200, tokensFor(client.clientId, code.account));
+      return json(
+        response,
+        200,
+        tokensFor({ clientId: client.clientId, account: code.account, grantId: issue("grant") }),
+      );
     }
     if (form.get("grant_type") === "refresh_token") {
       const token = form.get("refresh_token") ?? "";
@@ -246,18 +257,19 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       if (grant === undefined || grant.clientId !== client.clientId)
         return json(response, 400, { error: "invalid_grant" });
       refreshTokens.delete(token);
-      return json(response, 200, tokensFor(grant.clientId, grant.account));
+      return json(response, 200, tokensFor(grant));
     }
     return json(response, 400, { error: "unsupported_grant_type" });
   }
   if (request.method === "POST" && url.pathname === "/revoke") {
     const token = new URLSearchParams(await readBody(request)).get("token") ?? "";
-    const grant = refreshTokens.get(token);
-    refreshTokens.delete(token);
-    accessTokens.delete(token);
-    if (grant !== undefined) {
-      for (const [access, held] of accessTokens)
-        if (held.account === grant.account) accessTokens.delete(access);
+    // Revoking either token ends the whole grant (RFC 7009 §2.1), and only that grant.
+    const grantId = (refreshTokens.get(token) ?? accessTokens.get(token))?.grantId;
+    if (grantId !== undefined) {
+      for (const [refresh, held] of refreshTokens)
+        if (held.grantId === grantId) refreshTokens.delete(refresh);
+      for (const [access, held] of accessTokens) if (held.grantId === grantId) accessTokens.delete(access);
+      save();
     }
     return json(response, 200, {});
   }

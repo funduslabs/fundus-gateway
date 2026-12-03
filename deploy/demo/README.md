@@ -17,12 +17,14 @@ demo/down.sh      # stop; the data stays, demo/up.sh resumes it
 demo/reset.sh     # delete everything (volumes, secrets, state) and start and seed again
 ```
 
-You need Docker with Compose 2.20 or later (older versions attach a
-container to only some of its networks; `up.sh` checks), `curl`, `jq`, `openssl` and Node.js 22.18 or
+You need Docker Engine 28 and Compose 2.20 or later (`up.sh` checks, as
+the [bundle](../README.md#start) explains), `curl`, `jq`, `openssl` and Node.js 22.18 or
 later (the seed is TypeScript run by Node), plus `pnpm install` done in
 this repository. Building the gateway image needs a GitHub token with
 `read:packages`: `NODE_AUTH_TOKEN`, or else the `npm.pkg.github.com` token
-of `~/.npmrc`. `demo/up.sh --build` rebuilds the image after a change. To
+of `~/.npmrc`. The image is tagged with the checkout's commit, so a new
+commit builds its own; `demo/up.sh --build` rebuilds it after an
+uncommitted change. To
 run a published image instead, set
 `DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/fundus-mcp-gateway:<version>`
 (`docker login ghcr.io` first). The platform image is pulled from ghcr.io
@@ -33,7 +35,12 @@ platform and one gateway replica. Its secrets are random and go to
 `demo/.generated/` (not committed), next to the generated configuration
 and the seed's state. It uses ports 3000, 8025, 4100, 4101 and 4202, and
 the bundle's subnet, so stop another bundle or the end-to-end suite first.
-The seed takes about two minutes.
+The seed takes about two minutes. `up.sh` asks the installation whether it
+was seeded: a fresh one is seeded, a seeded one only started, and one
+whose seed stopped half-way asks for `demo/reset.sh`. The stubs keep their
+changed tools and the OAuth target its clients and tokens on volumes, so
+`down.sh` and `up.sh` keep the demo as it was; only the webhook receiver
+starts empty.
 
 | What             | Where                                                                   |
 | ---------------- | ----------------------------------------------------------------------- |
@@ -41,7 +48,7 @@ The seed takes about two minutes.
 | Mailpit          | http://localhost:8025, with every sign-in code and invitation           |
 | MCP URLs         | http://fundus.localhost:3000/api/mcp-gateway/mcp/sales-assistant        |
 |                  | http://fundus.localhost:3000/api/mcp-gateway/mcp/service-desk           |
-| Webhook receiver | http://127.0.0.1:4100/deliveries, every delivery with its signature     |
+| Webhook receiver | http://127.0.0.1:4100/deliveries, every delivery since its last start   |
 | OAuth target     | http://127.0.0.1:4202, the consent page of the stub Jira and Confluence |
 
 ## Accounts
@@ -106,7 +113,8 @@ http://fundus.localhost:3000/mcp-gateway.
    names.
 3. **Approvals.** The finance ledger (a server with its discovered tools)
    and `update_contact` with the **diff** of its definition. Approve or
-   reject them; Sam's view shows that he cannot.
+   reject them. Signed in as Sam, the Approvals entry is gone: his role
+   cannot approve.
 4. **Virtual servers.** "Sales assistant" and "Service desk", their tools
    and their MCP URLs.
 5. **Access.** Grants by server and by person or team: Maria's CRM grants,

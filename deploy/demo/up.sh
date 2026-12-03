@@ -5,11 +5,11 @@
 # `fundus-mcp-gateway-demo`, then fills a fresh installation once through
 # the APIs (seed/seed.ts) and prints where everything is.
 #
-#   demo/up.sh            build the gateway image of this checkout (once; --build rebuilds it)
+#   demo/up.sh            build the gateway image of this checkout's commit (once; --build rebuilds it)
 #   DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/fundus-mcp-gateway:<version> demo/up.sh
 #                         run a published gateway image instead
 #
-# Needs Docker with Compose, curl, jq, openssl and Node.js 22.18 or later
+# Needs Docker Engine 28 and Compose 2.20 or later, curl, jq, openssl and Node.js 22.18 or later
 # (the seed). Building the image needs a GitHub token with read:packages:
 # NODE_AUTH_TOKEN, or the npm.pkg.github.com token of ~/.npmrc.
 set -eu
@@ -30,11 +30,23 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); pr
   echo "The seed needs Node.js 22.18 or later (TypeScript without a build); this is $(node --version)." >&2
   exit 1
 }
-# Compose before 2.20 attaches a container to only some of its networks
-# (README.md of the bundle, "Start"): the platform then cannot reach PostgreSQL.
+# Compose before 2.20 attaches a container to only some of its networks,
+# and engines before 28 on Linux let other machines reach ports published on
+# 127.0.0.1, such as Mailpit's with the sign-in codes (README.md of the
+# bundle, "Start").
 compose_version=$(docker compose version --short | sed 's/^v//')
 printf '%s\n' "$compose_version" | awk -F. '{ exit !($1 > 2 || ($1 == 2 && $2 >= 20)) }' || {
   echo "The demo needs Docker Compose 2.20 or later; this is $compose_version." >&2
+  exit 1
+}
+engine_version=$(docker version --format '{{.Server.Version}}')
+printf '%s\n' "$engine_version" | awk -F. '{ exit !($1 >= 28) }' || {
+  echo "The demo needs Docker Engine 28 or later; this is $engine_version." >&2
+  exit 1
+}
+# The gateway reaches the platform at fundus.localhost:3000 inside the bundle.
+[ "${FUNDUS_PORT:-3000}" = 3000 ] || {
+  echo "The demo runs on port 3000; unset FUNDUS_PORT." >&2
   exit 1
 }
 
@@ -88,7 +100,8 @@ if [ -n "${DEMO_GATEWAY_IMAGE:-}" ]; then
   docker image inspect "$DEMO_GATEWAY_IMAGE" > /dev/null 2>&1 || docker compose pull mcp-gateway
   docker compose up -d --no-build
 else
-  export FUNDUS_MCP_GATEWAY_IMAGE=fundus-mcp-gateway:demo
+  # One image per commit, so a newer checkout builds its own.
+  export FUNDUS_MCP_GATEWAY_IMAGE="fundus-mcp-gateway:demo-$(git rev-parse --short HEAD 2> /dev/null || echo local)"
   if [ "${1:-}" = --build ] || ! docker image inspect "$FUNDUS_MCP_GATEWAY_IMAGE" > /dev/null 2>&1; then
     if [ -z "${NODE_AUTH_TOKEN:-}" ] && [ -r "$HOME/.npmrc" ]; then
       NODE_AUTH_TOKEN=$(sed -n 's|^//npm.pkg.github.com/:_authToken=||p' "$HOME/.npmrc" | head -1)
@@ -107,13 +120,23 @@ fi
 docker compose up -d --no-build --force-recreate oauth-target
 ./check-health.sh
 
-if [ ! -e "$generated/summary.txt" ]; then
-  if [ -e "$generated/seed-state.json" ]; then
-    echo "An earlier seed stopped half-way; start over with demo/reset.sh." >&2
-    exit 1
-  fi
+# Where the seed and you reach the demo, as Compose published it.
+mailpit_url="http://$(docker compose port mailpit 8025)"
+receiver_url="http://$(docker compose port webhook-receiver 4100)/deliveries"
+
+# The installation says whether it was seeded: no tenant is a fresh one
+# (an earlier seed's state is then stale), a tenant without the seed's
+# summary is a seed that stopped half-way.
+tenants=$(docker compose exec -T postgres psql -U postgres -d fundus -tAc "select count(*) from platform.tenancy_tenant")
+if [ "$tenants" = 0 ]; then
+  rm -f "$generated/summary.txt" "$generated/seed-state.json"
   echo "Seeding the demo through the APIs"
-  MAILPIT_PORT="${MAILPIT_PORT:-8025}" node demo/seed/seed.ts
+  E2E_BASE_URL=http://fundus.localhost:3000 E2E_MAILPIT_URL="$mailpit_url" \
+    DEMO_STUB_CONTROL_URL="http://$(docker compose port demo-stubs 4101)" DEMO_WEBHOOK_INBOX_URL="$receiver_url" \
+    node demo/seed/seed.ts
+elif [ ! -e "$generated/summary.txt" ]; then
+  echo "An earlier seed stopped half-way; start over with demo/reset.sh." >&2
+  exit 1
 fi
 
 cat << EOF
@@ -121,10 +144,10 @@ cat << EOF
 The demo is running.
 
   Console           http://fundus.localhost:3000/mcp-gateway
-  Mailpit           http://localhost:${MAILPIT_PORT:-8025}   (every sign-in code)
+  Mailpit           $mailpit_url   (every sign-in code)
   MCP URLs          http://fundus.localhost:3000/api/mcp-gateway/mcp/sales-assistant
                     http://fundus.localhost:3000/api/mcp-gateway/mcp/service-desk
-  Webhook receiver  http://127.0.0.1:${DEMO_WEBHOOK_RECEIVER_PORT:-4100}/deliveries
+  Webhook receiver  $receiver_url (since its last start)
   OAuth target      http://127.0.0.1:4202 (stub Jira and Confluence sign-in)
 
 Sign in with an email below; the code arrives in Mailpit.

@@ -39,9 +39,9 @@ const SAM = "sam.schneider@example.com";
 const MARIA = "maria.keller@example.com";
 const JONAS = "jonas.weber@example.com";
 /** The stub control port of `demo/compose.yaml`. */
-const STUB_CONTROL = `http://127.0.0.1:${process.env["DEMO_STUB_CONTROL_PORT"] ?? "4101"}`;
+const STUB_CONTROL = process.env["DEMO_STUB_CONTROL_URL"] ?? "http://127.0.0.1:4101";
 /** The webhook receiver's deliveries, as this script reads them. */
-const WEBHOOK_INBOX = `http://127.0.0.1:${process.env["DEMO_WEBHOOK_RECEIVER_PORT"] ?? "4100"}/deliveries`;
+const WEBHOOK_INBOX = process.env["DEMO_WEBHOOK_INBOX_URL"] ?? "http://127.0.0.1:4100/deliveries";
 /** The stub authorization server of the OAuth target. */
 const OAUTH_TARGET = "http://127.0.0.1:4202";
 
@@ -577,7 +577,21 @@ await expectApi(sam, "POST", `${GATEWAY}/reidentifications`, 201, "The re-identi
   },
 });
 
-// 9. The webhook receiver got the events.
+// 9. Every outcome the tour shows happened, and nothing else: an unexpected
+// answer (an HTTP error, a failed upstream) fails the seed instead of
+// leaving the audit log without its examples.
+const expected = ["ok", "permission_missing", "connection_missing", "stopped", "awaiting_approval"];
+const missing = expected.filter((result) => !outcomes.has(result));
+const unexpected = [...outcomes.keys()].filter((result) => !expected.includes(result));
+if (missing.length > 0 || unexpected.length > 0) {
+  throw new Error(
+    `The calls did not turn out as the tour needs: missing ${missing.join(", ") || "none"}, unexpected ${unexpected.join(", ") || "none"}.`,
+  );
+}
+const wouldBeDenials = await listAll(owner, `${GATEWAY}/would-be-denials`);
+if (wouldBeDenials.length === 0) throw new Error("Observe mode let no call through as a would-be denial.");
+
+// The webhook receiver got the events.
 const deliveries = await waitFor("webhook deliveries", 60, async () => {
   const response = await fetch(WEBHOOK_INBOX);
   const list = (await response.json()) as unknown[];
@@ -586,7 +600,7 @@ const deliveries = await waitFor("webhook deliveries", 60, async () => {
 
 const summary = [
   `Tenant ${String(tenant.attributes["name"])} (${tenant.id})`,
-  `Tool calls by outcome: ${[...outcomes].map(([result, count]) => `${result} ${count}`).join(", ")}`,
+  `Tool calls by outcome: ${[...outcomes].map(([result, count]) => `${result} ${count}`).join(", ")}; ${wouldBeDenials.length} would-be denials of observe mode`,
   `Webhook deliveries so far: ${deliveries}`,
   `Virtual servers: ${mcpUrlOf(String(sales.attributes["slug"]))}, ${mcpUrlOf(String(desk.attributes["slug"]))}`,
 ].join("\n");

@@ -4,8 +4,11 @@
  * has no `node_modules`), one port per server, each reached by the gateway
  * under its own host name (`demo/compose.yaml`). The seed changes a tool's
  * definition through `PUT /servers/{name}/tools` on port 4101, as a vendor
- * would change its server. Every name and record is invented.
+ * would change its server; changed tools are kept in `STATE_FILE` (a
+ * volume), so a restart does not undo the change. Every name and record is
+ * invented.
  */
+import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import {
   startStubMcpServer,
@@ -14,9 +17,25 @@ import {
 } from "../../../packages/mcp-gateway-upstream/src/testing/index.ts";
 import { demoServers } from "./demoServers.ts";
 
+/** Where changed tools are kept between restarts. */
+const STATE_FILE = process.env["DEMO_STUBS_STATE"] ?? "/home/node/demo-stubs.json";
+
+/** The tools changed through the control port, by server. */
+const changed: Record<string, StubTool[]> = (() => {
+  try {
+    return JSON.parse(readFileSync(STATE_FILE, "utf8")) as Record<string, StubTool[]>;
+  } catch {
+    return {};
+  }
+})();
+
 const running = new Map<string, StubMcpServer>();
 for (const [name, server] of Object.entries(demoServers)) {
-  const stub = await startStubMcpServer({ host: "0.0.0.0", port: server.port, tools: server.tools });
+  const stub = await startStubMcpServer({
+    host: "0.0.0.0",
+    port: server.port,
+    tools: changed[name] ?? server.tools,
+  });
   running.set(name, stub);
   console.log(`Stub MCP server ${name} listening on port ${server.port}`);
 }
@@ -33,7 +52,10 @@ createServer((request, response) => {
   request.on("data", (chunk: Buffer) => chunks.push(chunk));
   request.on("end", () => {
     try {
-      stub.setTools(JSON.parse(Buffer.concat(chunks).toString("utf8")) as StubTool[]);
+      const tools = JSON.parse(Buffer.concat(chunks).toString("utf8")) as StubTool[];
+      stub.setTools(tools);
+      changed[name ?? ""] = tools;
+      writeFileSync(STATE_FILE, JSON.stringify(changed));
       response.writeHead(204).end();
     } catch {
       response.writeHead(400).end();
