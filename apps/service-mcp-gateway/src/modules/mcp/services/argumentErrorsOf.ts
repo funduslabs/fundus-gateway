@@ -8,6 +8,9 @@ const POOL_SIZE = 2;
 /** The longest one validation may take, compilation included; the worker is replaced after it. */
 const DEADLINE_MS = 1000;
 
+/** The longest a new worker may take to load its validator before it counts as failed. */
+const START_DEADLINE_MS = 10_000;
+
 /** Compiled input schemas a worker keeps, by pinned hash; the least recently used is dropped beyond this. */
 const MAX_COMPILED = 1000;
 
@@ -25,6 +28,8 @@ interface Pending {
 interface PoolWorker {
   readonly worker: Worker;
   readonly pending: Map<number, Pending>;
+  /** Settles `true` once the worker has loaded its validator, `false` when it failed or took too long to start. */
+  readonly ready: Promise<boolean>;
 }
 
 const workers: (PoolWorker | undefined)[] = Array.from({ length: POOL_SIZE });
@@ -37,7 +42,9 @@ let nextId = 0;
  * they are valid. Validation runs in a pool of worker threads, so no
  * pinned schema can hold the event loop of the gateway (a pattern that
  * backtracks, `uniqueItems` over large arrays): a validation that takes
- * longer than a second ends its worker and answers `timedOut`. A schema is
+ * longer than a second ends its worker and answers `timedOut`. The second
+ * starts once the worker has loaded its validator; a worker that does not
+ * within 10 s also answers `timedOut`. A schema is
  * compiled once per pinned hash and worker. A pinned schema that cannot be
  * compiled or is asynchronous admits no call: `unusable` says why.
  */
@@ -50,6 +57,11 @@ export async function argumentErrorsOf(
   const id = nextId++;
   const slot = id % POOL_SIZE;
   const entry = workers[slot] ?? startWorker(slot);
+  // Starting a worker is not part of the deadline: a busy host may take longer than one validation may.
+  if (!(await entry.ready)) {
+    stopWorker(slot, entry);
+    return { timedOut: true };
+  }
   const answer = await new Promise<{ readonly paths?: string[]; readonly unusable?: string } | undefined>(
     (resolve, reject) => {
       const timer = setTimeout(() => {
@@ -86,10 +98,28 @@ function startWorker(slot: number): PoolWorker {
   });
   // The pool never keeps the process alive.
   worker.unref();
-  const entry: PoolWorker = { worker, pending: new Map() };
+  let started: (loaded: boolean) => void = () => {};
+  const ready = new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => resolve(false), START_DEADLINE_MS);
+    timer.unref();
+    started = (loaded) => {
+      clearTimeout(timer);
+      resolve(loaded);
+    };
+  });
+  const entry: PoolWorker = { worker, pending: new Map(), ready };
   worker.on(
     "message",
-    (message: { readonly id: number; readonly paths?: string[]; readonly unusable?: string }) => {
+    (message: {
+      readonly ready?: boolean;
+      readonly id: number;
+      readonly paths?: string[];
+      readonly unusable?: string;
+    }) => {
+      if (message.ready === true) {
+        started(true);
+        return;
+      }
       const pending = entry.pending.get(message.id);
       if (pending === undefined) return;
       entry.pending.delete(message.id);
@@ -98,6 +128,7 @@ function startWorker(slot: number): PoolWorker {
     },
   );
   const fail = (error: unknown): void => {
+    started(false);
     if (workers[slot] === entry) workers[slot] = undefined;
     for (const pending of entry.pending.values()) {
       clearTimeout(pending.timer);
