@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - deploy/e2e
+  - deploy/demo
 
 # One version per dependency across this repository, aligned with fundusstack.
 # Packages reference these with "catalog:". Add an entry together with its first user.

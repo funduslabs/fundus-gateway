@@ -1,0 +1,119 @@
+# Added to the bundle for the local demo (README.md):
+# `COMPOSE_FILE=compose.yaml:demo/compose.yaml` from `deploy/`, which
+# `demo/up.sh` sets. Paths are relative to `deploy/`.
+#
+# It adds the demo's stub MCP servers in a network of their own with the
+# gateway, the OAuth target people connect to in the gateway's network
+# namespace (demo/stub/serveOAuthTarget.ts says why), and a webhook
+# receiver, and mounts the configuration `demo/up.sh` writes (plain HTTP
+# and loopback upstreams, the demo templates, fast definition checks,
+# higher rate limits) with the demo's catalog templates. One replica of
+# the platform and of the gateway: the OAuth target's port is published
+# on the gateway's one container.
+services:
+  demo-stubs:
+    image: node:24.11.1-alpine
+    # The repository's layout, so the stubs import the package by its relative path.
+    command: ["node", "/repo/deploy/demo/stub/serveDemoStubs.ts"]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ../packages/mcp-gateway-upstream:/repo/packages/mcp-gateway-upstream:ro
+      - ./demo/stub:/repo/deploy/demo/stub:ro
+    ports:
+      - "127.0.0.1:${DEMO_STUB_CONTROL_PORT:-4101}:4101"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:4005/.well-known/oauth-protected-resource/mcp",
+        ]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: unless-stopped
+    networks:
+      upstream:
+        aliases: [crm.stub.test, finance.stub.test, hr.stub.test, demo.servicenow.stub.test, m365.stub.test]
+
+  # The stub Jira and Confluence with its authorization server, on the
+  # gateway's loopback; a browser reaches the authorization server at
+  # http://127.0.0.1:4202 through the port the gateway publishes. It
+  # follows the gateway's container: `demo/up.sh` restarts it whenever
+  # the gateway was recreated.
+  oauth-target:
+    image: node:24.11.1-alpine
+    command: ["node", "/repo/deploy/demo/stub/serveOAuthTarget.ts"]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ../packages/mcp-gateway-upstream:/repo/packages/mcp-gateway-upstream:ro
+      - ./demo/stub:/repo/deploy/demo/stub:ro
+      - oauth-target-state:/home/node
+    network_mode: "service:mcp-gateway"
+    depends_on:
+      mcp-gateway:
+        condition: service_started
+    restart: unless-stopped
+
+  # The tenant webhook's endpoint, at a fixed address: the platform posts to
+  # private addresses only when `webhooks.allowedPrivateAddresses` lists
+  # them. Its deliveries are at http://127.0.0.1:4100/deliveries.
+  webhook-receiver:
+    image: node:24.11.1-alpine
+    command: ["node", "/repo/deploy/e2e/stub/serveWebhookReceiver.ts"]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./e2e/stub:/repo/deploy/e2e/stub:ro
+    ports:
+      - "127.0.0.1:${DEMO_WEBHOOK_RECEIVER_PORT:-4100}:4100"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4100/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: unless-stopped
+    networks:
+      webhooks:
+        ipv4_address: 10.89.252.10
+
+  platform:
+    volumes:
+      - ./demo/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+    networks:
+      webhooks: {}
+
+  mcp-gateway:
+    volumes:
+      - ./demo/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+      - ./demo/templates:/etc/fundus/templates:ro
+      - ../docs/templates:/etc/fundus/opt-in-templates:ro
+    ports:
+      - "127.0.0.1:4202:4202"
+    depends_on:
+      demo-stubs:
+        condition: service_healthy
+    networks:
+      upstream: {}
+
+networks:
+  upstream:
+  webhooks:
+    ipam:
+      config:
+        - subnet: 10.89.252.0/24
+          ip_range: 10.89.252.128/25
+
+volumes:
+  oauth-target-state:

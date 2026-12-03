@@ -71,6 +71,10 @@ while the bundle listens on `127.0.0.1` only; if another program serves port
 together: `postgres/init/` creates the roles with the passwords of `.env`
 only when the volume is empty.
 
+To click through every screen with demo data (servers in every state,
+virtual servers, grants, a kill switch, observe mode, a few hundred calls
+in the audit log), run the [local demo](./demo/README.md): `demo/up.sh`.
+
 ## Configuration
 
 [`fundus.config.yaml`](./fundus.config.yaml) is the installation's one

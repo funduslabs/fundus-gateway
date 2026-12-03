@@ -23,6 +23,9 @@
     "deploy/e2e": {
       "entry": ["steps/**/*.ts", "benchmark/stub.ts", "benchmark/receiver.ts"],
       "ignore": ["stub/**"]
+    },
+    "deploy/demo": {
+      "entry": ["seed/code.ts", "stub/serveDemoStubs.ts", "stub/serveOAuthTarget.ts"]
     }
   }
 }
