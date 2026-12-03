@@ -251,22 +251,30 @@ time. See [8](#8-requests-of-data-subjects) for access requests.
 | A person revokes a connection                                                      | Its tokens are deleted at once                                                                                                                                                                                                                                                       |
 | A server is removed                                                                | Its connections are removed                                                                                                                                                                                                                                                          |
 
-**Built today:** connection revocation and server removal. The handling
-of a deleted person, the retention job and the license purge are being
-built; until they ship:
+**Built today:** connection revocation, server removal, the handling of a
+deleted person and the license purge (ADR 0032), when the operator has set
+`platform.webhookSecret` and registered the gateway's `webhooks` at the
+platform ([operator guide](./operator-guide.md)). In detail:
 
-- audit records are kept until the operator deletes them;
-- deleting a person in the platform does not reach the gateway yet: their
-  mapping stays, no erasure is recorded in the journal, and a four-eyes
-  re-identification of their pseudonym still reveals their (former) user
-  id. The journal protects a mapping only once an erasure was recorded in
-  it. It cannot be erased safely by
-  hand: the mapping is found only through a keyed lookup of the user id,
-  which the gateway computes, so do not edit the pseudonymisation tables
-  (`mcp_gateway.audit_pseudonym_*`) directly.
+- a person deleted in the platform loses their grants, the kill switches
+  naming them, their connections (revoked at the target where it supports
+  that) and their pseudonym mapping, which is noted in the erasure journal;
+  their open re-identifications are closed. One `person_erased` event with
+  counts records it, without the person or the pseudonym;
+- a deactivated person's connections are revoked; their grants and
+  pseudonym stay, and they connect again once reactivated;
+- when the license ends, the gateway pauses its background checks of the
+  organisation; once the platform's data retention has passed it deletes
+  all the organisation's data (`tenant_data_purged`). The pseudonym key is
+  configuration: the operator removes it from `audit.pseudonymKeys`.
 
-Take this into account before going live with real users; this section is
-updated as each part ships.
+Until the retention job ships, audit records are kept until the operator
+deletes them. Without `platform.webhookSecret`, deleting a person does not
+reach the gateway: their mapping stays and a four-eyes re-identification
+of their pseudonym still reveals their (former) user id. The mapping
+cannot be erased safely by hand: it is found only through a keyed lookup
+of the user id, which the gateway computes, so do not edit the
+pseudonymisation tables (`mcp_gateway.audit_pseudonym_*`) directly.
 
 **Copies outside the gateway** follow their own retention and are not
 deleted by the gateway: events in a SIEM or other webhook receiver, audit
@@ -301,9 +309,8 @@ officer.
   (`filter[principal]=psn_…`), which is recorded as an event. Tooling for
   access requests is planned with the self-view (ADR 0003 §4). The person's
   connections are visible to them under My connections.
-- **Erasure (Art. 17).** Deleting the person in the platform will trigger
-  the erasure described in [7](#7-deletion) once it ships; until then see
-  the limits there.
+- **Erasure (Art. 17).** Deleting the person in the platform triggers the
+  erasure described in [7](#7-deletion).
 - **Rectification.** The gateway offers no way to change audit records;
   whether a record is inaccurate personal data is for the controller to
   assess.

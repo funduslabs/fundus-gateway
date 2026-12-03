@@ -332,6 +332,10 @@ platform:
     - slug: mcp-gateway
       origin: http://mcp-gateway:3000 # every gateway replica (a Service or DNS name)
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET} # the same value as the gateway's platform.clientSecret
+      webhooks: # the platform events the gateway handles (ADR 0032): deleted people, licenses
+        - url: http://mcp-gateway:3000/webhooks/platform
+          eventTypes: [user.deleted, user.deactivated, license.*]
+          secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET} # whsec_…; the same value as the gateway's platform.webhookSecret
       plans:
         - id: self-hosted
           name: Self-hosted
@@ -350,6 +354,7 @@ the whole section as one YAML example.
 | **`platform.baseUrl`**                                |                                       | The platform's `baseUrl` (or base host in `multi`); the issuer of every JWT the gateway accepts                                                                                                                                                                                                     |
 | `platform.url`                                        | `baseUrl`                             | Where the gateway reaches the platform's JWKS and API, if not at `baseUrl`; must answer under the name of `baseUrl`                                                                                                                                                                                 |
 | **`platform.clientSecret`**                           |                                       | The gateway's client credentials at the platform (reference); the same value as the registration's `secret`                                                                                                                                                                                         |
+| `platform.webhookSecret`                              | unset                                 | Verifies the platform's event deliveries to `/webhooks/platform` (`whsec_…`, reference); the same value as the registration's `webhooks[].secret`. Without it deleted people, expired licenses and the license purge are not handled (ADR 0032)                                                     |
 | **`database.url`**                                    |                                       | PostgreSQL URL of the application role (`mcp_gateway_app`: owns no table, no `BYPASSRLS`)                                                                                                                                                                                                           |
 | **`database.ownerUrl`**                               |                                       | PostgreSQL URL of the migration role (`mcp_gateway_owner`: creates the schema `mcp_gateway`, owns its tables)                                                                                                                                                                                       |
 | `database.poolSize`                                   | `10`                                  | Connections of the application role per replica                                                                                                                                                                                                                                                     |
@@ -608,12 +613,15 @@ These hold for the current release and are tracked for the first one:
   and `tools/call`. Prompts, resources, completion and sampling, which the
   scope lists, are not served yet, so their event types
   (`prompt_*`, `resource_*`, `completion_*`) are declared in the contracts
-  but never sent; so are `audit_records_expired` and `tenant_data_purged`
-  until retention and the license purge ship.
-- **Deleting a user does not yet erase their pseudonym mapping**
-  automatically, and **audit records are not yet deleted after a retention
-  period**; see [Data and pseudonymisation](./data-protection.md#7-deletion)
-  for what that means until they ship.
+  but never sent; so is `audit_records_expired` until retention ships.
+- **Deleting a user erases them only with `platform.webhookSecret`** and the
+  platform's `webhooks` registration above; **audit records are not yet
+  deleted after a retention period**; see
+  [Data and pseudonymisation](./data-protection.md#7-deletion).
+- **After a license purge**, remove the organisation's key from
+  `audit.pseudonymKeys` yourself: the key is configuration, which the
+  gateway cannot destroy; it then decrypts only backups from before the
+  purge (ADR 0032 §5).
 - **The console's audit page** is being built; the audit API behind it
   works (`/v1/audit-records`, its export, `/v1/reidentifications`).
 - **No published gateway image or chart yet** ([Before you start](#2-before-you-start)).

@@ -14,3 +14,6 @@ export { recordToolGrants } from "./services/recordToolGrants.ts";
 export { revokePermission } from "./services/revokePermission.ts";
 export { storeGrantZedToken } from "./services/storeGrantZedToken.ts";
 export { grantRecordType } from "./permissionConstants.ts";
+export { purgePermissionRows } from "./repositories/purgePermissionRows.ts";
+export { revokeGrantsOfPerson } from "./services/revokeGrantsOfPerson.ts";
+export { lockGrantsOfPerson } from "./services/lockGrantsOfPerson.ts";

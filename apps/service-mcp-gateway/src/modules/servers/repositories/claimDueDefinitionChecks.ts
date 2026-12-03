@@ -7,7 +7,8 @@ import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts
  * replica, in a transaction of the definition checker
  * (`withDefinitionCheckerTransaction`): their lease is set, so no other
  * replica takes them until it ends, and a fresh lease token replaces any
- * earlier claim's; rows another replica is claiming are skipped. Returns
+ * earlier claim's; rows another replica is claiming are skipped, and so
+ * are paused ones (a tenant without license access, ADR 0032 §4). Returns
  * their tenant, server and token, oldest due first.
  */
 export async function claimDueDefinitionChecks(
@@ -20,7 +21,7 @@ export async function claimDueDefinitionChecks(
       lease_token = gen_random_uuid()::text
     where (tenant_id, server_id) in (
       select tenant_id, server_id from mcp_gateway.servers_definition_check
-      where due_at <= now() and (leased_until is null or leased_until < now())
+      where due_at <= now() and not paused and (leased_until is null or leased_until < now())
       order by due_at
       limit ${input.limit}
       for update skip locked

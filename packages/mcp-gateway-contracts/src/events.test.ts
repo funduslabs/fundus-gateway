@@ -117,6 +117,11 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
     { cutoff: time, recordCount: 10, reidentificationCount: 0, pseudonymCount: 2 },
   ],
   "mcp_gateway.tenant_data_purged": [{ dataRetainedUntil: time }],
+  "mcp_gateway.person_erased": [
+    { grantCount: 2, killSwitchCount: 1, connectionCount: 1, reidentificationCount: 0 },
+  ],
+  "mcp_gateway.background_work_paused": [{}],
+  "mcp_gateway.background_work_resumed": [{}],
   "mcp_gateway.reidentification_requested": [{ reidentificationId, approvalId }],
   "mcp_gateway.reidentification_approved": [{ reidentificationId, approvalId }],
   "mcp_gateway.reidentification_rejected": [{ reidentificationId, approvalId }],
@@ -471,6 +476,9 @@ describe("eventSchema", () => {
       "mcp_gateway.reidentification_closed",
       "mcp_gateway.audit_records_expired",
       "mcp_gateway.tenant_data_purged",
+      "mcp_gateway.person_erased",
+      "mcp_gateway.background_work_paused",
+      "mcp_gateway.background_work_resumed",
     ] as const) {
       expect(accepts(eventWith(type, sampleOf(type), system))).toBe(true);
       expect(accepts(eventWith(type, sampleOf(type), admin))).toBe(false);

@@ -15,7 +15,8 @@ is built to is [`docs/api.md`](../../docs/api.md).
 Every request reaches the service through the platform proxy, which strips
 `/api/mcp-gateway`, so the service serves `/v1/…` and `/mcp/…` (docs/api.md
 §1). Probes and the platform call `/health/*`, `/version` and
-`/fundus-manifest.json` at the service address directly; Nitro serves the
+`/fundus-manifest.json` at the service address directly, and the platform
+delivers its events to `/webhooks/platform` there; Nitro serves the
 OpenAPI document at `/_openapi.json`.
 
 The console module (`apps/module-mcp-gateway`) is part of the build: Nitro
@@ -143,6 +144,7 @@ products:
       baseUrl: https://fundus.example.com # the issuer of product JWTs
       url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
       clientSecret: "${env:MCP_GATEWAY_PLATFORM_SECRET}"
+      webhookSecret: "${env:MCP_GATEWAY_WEBHOOK_SECRET}" # whsec_…, the platform's products[].webhooks[].secret; without it no platform event is handled (ADR 0032)
     database:
       url: "${env:MCP_GATEWAY_DATABASE_URL}" # application role: owns no table, no BYPASSRLS
       ownerUrl: "${env:MCP_GATEWAY_DATABASE_OWNER_URL}" # migration role: creates mcp_gateway, owns its tables
@@ -274,6 +276,21 @@ connections and `DELETE /v1/connections/{id}` revokes one at the target
 and deletes its tokens (ADR 0028). Keys are rotated like every key ring of
 `@funduslabs/secrets`: add the new key, make it `active`, then re-encrypt.
 
+The platform delivers `user.deleted`, `user.deactivated` and `license.*` to
+`POST /webhooks/platform` at the service address (the platform's
+`products[].webhooks`, signed with `platform.webhookSecret`; module
+`lifecycle`, [ADR 0032](../../docs/decisions/0032-platform-lifecycle-events.md)).
+Only tenants that hold the gateway's license, as the platform reports it to
+the gateway's product credential, are acted on, and each delivery once by its
+`webhook-id`. A deleted person's grants are revoked, their kill switches
+ended, their connections revoked at the target, the open re-identifications
+of their pseudonym closed and the pseudonym's mapping forgotten; a
+deactivated person's connections are revoked. A license without access
+pauses the tenant's definition checks; `license.data_purge_due` deletes the
+tenant's data once the platform confirms it is due, and the tenant's
+requests answer `503` `tenant_purging` meanwhile. Remove the tenant's
+pseudonym keys from `audit.pseudonymKeys` after its purge.
+
 Catalog templates ship in `src/modules/templates/data/`; the files of
 `templates.files` add the installation's own. Every template is validated
 at start: the service does not start with an invalid one or with an id
@@ -343,6 +360,11 @@ The data layer follows ADR G-0011 §7.4 and [ADR 0006](../../docs/decisions/0006
   explanation of its decision, and the export as JSON lines or OCSF 1.10.0
   events from one snapshot on a pool of its own
   ([ADR 0030](../../docs/decisions/0030-audit-api-and-export.md)).
+- The lifecycle module keeps the platform events it handled
+  (`lifecycle_delivery`, 30 days) and whether the tenant's license gave
+  access (`lifecycle_license`); `tenant_purge` marks a tenant whose data is
+  being purged, read by every request transaction together with its tenant
+  setting ([ADR 0032](../../docs/decisions/0032-platform-lifecycle-events.md)).
 - The reidentifications module keeps `reidentifications_request` and the
   deadlines of open requests in `reidentifications_deadline`, which the
   sweeper reads across tenants (`app.reidentification_sweeper`); reason,
@@ -387,6 +409,6 @@ them: `authentication`, `dataIsolation`, `events`, `manifest`,
 (`cucumber.json`), configured in `test/steps/contractSteps.ts`. After the
 run the contract gate fails unless every operation that addresses a
 tenant's resource by path was probed from another tenant and every
-operation that declares events wrote one to the outbox. `webhooks` and
-`localization` join once the service receives webhooks and has message
+operation that declares events wrote one to the outbox. `webhooks` runs
+against `POST /webhooks/platform`; `localization` joins once the service has message
 catalogs.

@@ -27,7 +27,7 @@ const ADMINISTRATOR_OR_GATEWAY = ["user", "service_account", "system"] as const;
 const USER_OF_THE_GATEWAY = ["pseudonym", "service_account"] as const;
 /** Only a real user: service accounts can neither request, approve nor reveal (api.md rule 8). */
 const PERSON = ["user"] as const;
-/** Only the gateway: closing, retention and purge (ADR 0003 §3.6, §5.3, §6). */
+/** Only the gateway: closing, retention, erasure, purge and the license's background work (ADR 0003 §3.6, §5.3, §6; ADR 0032). */
 const GATEWAY = ["system"] as const;
 
 type ShortType = keyof typeof eventDataSchemas;
@@ -62,6 +62,9 @@ const DEFINITIONS: Record<ShortType, Omit<EventDefinition, "data">> = {
   audit_records_exported: { actors: ADMINISTRATOR, audience: AUDIT_READERS },
   audit_records_expired: { actors: GATEWAY, audience: AUDIT_READERS },
   tenant_data_purged: { actors: GATEWAY, audience: AUDIT_READERS },
+  person_erased: { actors: GATEWAY, audience: AUDIT_READERS },
+  background_work_paused: { actors: GATEWAY, audience: MANAGERS },
+  background_work_resumed: { actors: GATEWAY, audience: MANAGERS },
   reidentification_requested: { actors: PERSON, audience: REIDENTIFIERS },
   reidentification_approved: { actors: PERSON, audience: REIDENTIFIERS },
   reidentification_rejected: { actors: PERSON, audience: REIDENTIFIERS },

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { foreignKey, index, pgPolicy, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, foreignKey, index, pgPolicy, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 import { serversServer } from "./serversServer.ts";
@@ -31,6 +31,8 @@ export const serversDefinitionCheck = mcpGatewaySchema.table(
     leaseToken: text("lease_token"),
     /** Until when the replica that claimed the check holds it. */
     leasedUntil: timestamp("leased_until", { withTimezone: true }),
+    /** The tenant's license gives no access: the check is not claimed until it does again (ADR 0032 §4). */
+    paused: boolean("paused").notNull().default(false),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.serverId] }),

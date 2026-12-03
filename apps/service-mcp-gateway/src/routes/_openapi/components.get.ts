@@ -52,6 +52,21 @@ defineRouteMeta({
             pattern: "^[a-z]{3}_[A-Za-z0-9]+$",
           },
           Timestamp: { type: "string", format: "date-time" },
+          PlatformEvent: {
+            type: "object",
+            description:
+              "A `FundusEvent` of the platform (`source`: `fundus-platform`), as it delivers it to a product's webhook subscriber. The gateway reads `data.userId` of `user.deleted` and `user.deactivated`, and `data.licenseId`, `data.productId` and `data.dataRetainedUntil` of `license.*`.",
+            required: ["id", "type", "source", "tenantId", "actor", "occurredAt", "data"],
+            properties: {
+              id: { type: "string", examples: ["evt_01jbz3m7r2k8w5v9x4q6n0t1hc"] },
+              type: { type: "string", examples: ["user.deleted"] },
+              source: { type: "string", const: "fundus-platform" },
+              tenantId: { type: "string", examples: ["ten_01jbz3m7r2k8w5v9x4q6n0t1hc"] },
+              actor: { type: "object" },
+              occurredAt: { $ref: "#/components/schemas/Timestamp" },
+              data: { type: "object" },
+            },
+          },
           ResourceIdentifier: {
             type: "object",
             required: ["type", "id"],

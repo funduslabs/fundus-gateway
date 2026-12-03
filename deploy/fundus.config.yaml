@@ -54,6 +54,12 @@ platform:
       # Every gateway replica: Docker's DNS answers with all of them.
       origin: http://mcp-gateway:3000
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
+      # The platform events the gateway handles (ADR 0032): signed deliveries
+      # to the gateway's origin, not through the proxy.
+      webhooks:
+        - url: http://mcp-gateway:3000/webhooks/platform
+          eventTypes: [user.deleted, user.deactivated, license.*]
+          secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
       plans:
         - id: self-hosted
           name: Self-hosted
@@ -70,6 +76,8 @@ products:
       # baseUrl, where the platform serves its JWKS and API.
       url: http://fundus.localhost:3000
       clientSecret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
+      # Verifies the platform's deliveries (platform.products[].webhooks above).
+      webhookSecret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
     database:
       url: ${env:MCP_GATEWAY_DATABASE_URL}
       ownerUrl: ${env:MCP_GATEWAY_DATABASE_OWNER_URL}

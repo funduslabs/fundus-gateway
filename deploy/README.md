@@ -94,6 +94,7 @@ change, `docker compose up -d --force-recreate platform mcp-gateway`.
 | `MCP_GATEWAY_JOURNAL_*_PASSWORD`        | the roles of the gateway's erasure journal (database `mcp_gateway_journal`) |
 | `MCP_GATEWAY_PSEUDONYM_KEY_V1`          | the tenant's pseudonym key; losing it makes every pseudonym unlinkable      |
 | `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY` | the gateway: encrypts people's tokens of their connections (ADR 0025)       |
+| `MCP_GATEWAY_WEBHOOK_SECRET`            | both: signs the platform events delivered to the gateway (ADR 0032)         |
 
 **Audit log and backups.** The gateway records every tool call under a
 pseudonym (ADR 0003). The database `mcp_gateway_journal` holds the erasure
@@ -103,6 +104,16 @@ as your longest backup of `fundus` (fundusstack ADR 0013 §5.3). Back up
 can be re-identified. An `.env` and a PostgreSQL volume from before the
 journal existed lack both: add the variables and create the database and
 roles as `postgres/init/20-mcp-gateway.sh` does, or start over.
+
+**Deleted people and expired licenses.** The platform delivers
+`user.deleted`, `user.deactivated` and `license.*` to the gateway
+(`platform.products[].webhooks`), signed with `MCP_GATEWAY_WEBHOOK_SECRET`
+(ADR 0032). A deleted person's grants, kill switches, connections and
+pseudonym are erased; an expired license pauses the definition checks;
+`license.data_purge_due` deletes the tenant's data in the gateway. The
+pseudonym key is configuration: after a purge, remove the tenant's key
+from `audit.pseudonymKeys` yourself. An `.env` from before lacks the
+secret: add `MCP_GATEWAY_WEBHOOK_SECRET=whsec_$(openssl rand -base64 32)`.
 
 **Several replicas.** Both services are stateless. The replicas of each
 apply their migrations at start under a PostgreSQL advisory lock, so

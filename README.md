@@ -148,6 +148,7 @@ audiences in the contracts package):
   `mcp_gateway.kill_switch_released`
 - Connections (pseudonymised): `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
 - Audit: `mcp_gateway.audit_records_exported`, `mcp_gateway.audit_records_expired`, `mcp_gateway.tenant_data_purged`
+- Platform lifecycle: `mcp_gateway.person_erased`, `mcp_gateway.background_work_paused`, `mcp_gateway.background_work_resumed`
 - Re-identification: `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`,
   `mcp_gateway.reidentification_rejected`, `mcp_gateway.reidentification_closed`, `mcp_gateway.pseudonym_reidentified`
 - Calls (pseudonymised, one event per call): `mcp_gateway.tool_called`, `mcp_gateway.tool_denied`,
@@ -194,6 +195,11 @@ pseudonyms kept
 ([ADR 0030](./docs/decisions/0030-audit-api-and-export.md)); the console's
 audit explorer, its export and the re-identification screens build on it
 (`apps/module-mcp-gateway/README.md`, "Audit").
+The platform's `user.deleted`, `user.deactivated` and `license.*` arrive as
+signed webhooks: a deleted person is erased (grants, kill switches,
+connections, pseudonym), an expired license pauses background work, and
+`license.data_purge_due` purges the tenant
+([ADR 0032](./docs/decisions/0032-platform-lifecycle-events.md)).
 The MCP endpoint, names, pinning, upstream address checks, limits and error
 mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md);
 the upstream client and its address guard by

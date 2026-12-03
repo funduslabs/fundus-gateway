@@ -257,6 +257,21 @@ const auditRecordsExpiredData = z.strictObject({
 /** The purge after `license.data_purge_due` (ADR 0003 §5.3): one event, none per record. */
 const tenantDataPurgedData = z.strictObject({ dataRetainedUntil: time });
 
+/**
+ * A person deleted in the platform was erased (`user.deleted`, ADR 0032):
+ * counts only, never the user id or the pseudonym, which would pair the
+ * pseudonym with the deletion the platform names.
+ */
+const personErasedData = z.strictObject({
+  grantCount: count,
+  killSwitchCount: count,
+  connectionCount: count,
+  reidentificationCount: count,
+});
+
+/** The tenant's background work stopped or started again with its license (ADR 0032); the tenant is the event's. */
+const backgroundWorkData = z.strictObject({});
+
 /** A re-identification and its approval; never the pseudonym, record ids, reason or comment (ADR 0003 §3.6). */
 const reidentificationData = z.strictObject({ reidentificationId, approvalId });
 
@@ -534,6 +549,9 @@ export const eventDataSchemas = {
   audit_records_exported: auditRecordsExportedData,
   audit_records_expired: auditRecordsExpiredData,
   tenant_data_purged: tenantDataPurgedData,
+  person_erased: personErasedData,
+  background_work_paused: backgroundWorkData,
+  background_work_resumed: backgroundWorkData,
   reidentification_requested: reidentificationData,
   reidentification_approved: reidentificationData,
   reidentification_rejected: reidentificationData,

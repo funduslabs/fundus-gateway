@@ -4,12 +4,19 @@
  * (see `cucumber.json`) with what they need to know about it. The
  * two-tenant probes are the gateway's own features.
  */
-import { defineContractSteps, postgresUrl } from "@funduslabs/testing";
+import { createId, type FundusEvent } from "@funduslabs/core";
+import { defineContractSteps, postgresUrl, useDatabase } from "@funduslabs/testing";
 import { join } from "node:path";
 import { appDirectory } from "../support/appDirectory.ts";
 import { coverageDirectory } from "../support/coverageDirectory.ts";
 import type { GatewayWorld } from "../support/GatewayWorld.ts";
 import { recordApiCall } from "../coverage/recordApiCall.ts";
+import { platformEventsPath } from "../support/http/postPlatformDelivery.ts";
+import { platformEventOf } from "../support/platformEventOf.ts";
+import { testWebhookSecret } from "../support/testWebhookSecret.ts";
+
+/** The value under which the contract tests remember their licensed organisation. */
+const CONTRACT_TENANT = "contractTenant";
 
 defineContractSteps({
   coverageDirectory,
@@ -36,4 +43,30 @@ defineContractSteps({
     table: "mcp_gateway.outbox_message",
   }),
   modules: { directory: join(appDirectory, "src", "modules") },
+  // An organisation with the gateway's license, whose user.deleted the webhook feature delivers.
+  prepare: async (world) => {
+    const { tenantId } = await (world as GatewayWorld).fakePlatform.addOrganization("active");
+    (world as GatewayWorld).values.set(CONTRACT_TENANT, tenantId);
+  },
+  webhookEndpoint: (world) => {
+    const gateway = world as GatewayWorld;
+    return {
+      path: platformEventsPath,
+      secret: testWebhookSecret,
+      event: () =>
+        platformEventOf({
+          type: "user.deleted",
+          tenantId: gateway.values.get(CONTRACT_TENANT) ?? "",
+          data: { userId: createId("usr") },
+        }) as unknown as FundusEvent,
+      processedCount: async (webhookId) => {
+        const [row] = await useDatabase(
+          gateway.environment.postgres.url,
+          (sql) => sql<{ count: number }[]>`
+            select count(*)::int as count from mcp_gateway.lifecycle_delivery where webhook_id = ${webhookId}`,
+        );
+        return row?.count ?? 0;
+      },
+    };
+  },
 });

@@ -43,6 +43,16 @@ const gatewayConfigFieldsSchema = z.object({
     url: z.url().optional(),
     /** Secret of the gateway's client credentials grant, a reference such as `${env:NAME}`. */
     clientSecret: z.string().min(1),
+    /**
+     * Signing secret of the platform's deliveries to `/webhooks/platform`
+     * (`whsec_<base64>`, the platform's `products[].webhooks[].secret`), a
+     * reference such as `${env:NAME}`. Without it every delivery is refused
+     * and `user.deleted` and the `license.*` events are not handled (ADR 0032).
+     */
+    webhookSecret: z
+      .string()
+      .regex(/^whsec_[A-Za-z0-9+/]{32,}={0,2}$/u, "Must be a Standard Webhooks secret, whsec_<base64>.")
+      .optional(),
   }),
   /** PostgreSQL: the gateway's schema `mcp_gateway` and its two roles (ADR G-0011 §2.5, §7.4.3). */
   database: z.object({

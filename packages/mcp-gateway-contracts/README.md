@@ -125,6 +125,9 @@ rule 4).
 | `mcp_gateway.audit_records_exported`      | `format` (`json`, `ocsf`), `from`, `to`, `recordCount`; no other filters                                            | user, account               | `read_audit`       |
 | `mcp_gateway.audit_records_expired`       | `cutoff`, `recordCount`, `reidentificationCount`, `pseudonymCount`                                                  | gateway                     | `read_audit`       |
 | `mcp_gateway.tenant_data_purged`          | `dataRetainedUntil` of the license (ADR 0003 §5.3)                                                                  | gateway                     | `read_audit`       |
+| `mcp_gateway.person_erased`               | `grantCount`, `killSwitchCount`, `connectionCount`, `reidentificationCount`; never the person (ADR 0032)            | gateway                     | `read_audit`       |
+| `mcp_gateway.background_work_paused`      | none: the tenant's license gives no access, its definition checks stop (ADR 0032)                                   | gateway                     | `manage_servers`   |
+| `mcp_gateway.background_work_resumed`     | none: the license gives access again, definition checks restart (ADR 0032)                                          | gateway                     | `manage_servers`   |
 | `mcp_gateway.reidentification_requested`  | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
 | `mcp_gateway.reidentification_approved`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
 | `mcp_gateway.reidentification_rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
