@@ -5,7 +5,7 @@ import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { openApproval, withdrawOpenApproval } from "../../approvals/index.ts";
-import { gatewayActor } from "../gatewayActor.ts";
+import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";

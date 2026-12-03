@@ -74,6 +74,7 @@ export function writeTestConfig(input: TestConfigInput): string {
         audit: {
           pseudonymKeys: [{ version: 1, key: testPseudonymKey }],
           sweeper: { poll: "200ms", grace: "1s" },
+          reidentification: { sweepInterval: "200ms", ...input.reidentification },
           erasureJournal: {
             url: postgresUrl({
               endpoint: input.postgres,

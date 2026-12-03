@@ -202,6 +202,10 @@ products:
         poll: 30s
         grace: 2m # after upstream.maxTimeout
         batchSize: 50
+      reidentification: # four-eyes re-identification (ADR 0003 §3, ADR 0027)
+        revealWindowHours: 24 # 1 to 168: how long after its approval the requester can reveal the identity, once
+        sweepInterval: 1m # how often a replica closes requests and approvals past their deadline
+        # restoredAt: 2026-12-02T10:00:00Z # after restoring a backup: closes every earlier re-identification; leave it set
     connections: # people's connections to target systems with OAuth (ADR 0025)
       encryptionKeys: # key ring of people's tokens; without it nobody can connect
         active: k1
@@ -299,6 +303,12 @@ The data layer follows ADR G-0011 §7.4 and [ADR 0006](../../docs/decisions/0006
   migration); the erasure journal is in its own database, schema
   `mcp_gateway_journal`, created at start
   ([ADR 0022](../../docs/decisions/0022-audit-write-path.md)).
+- The reidentifications module keeps `reidentifications_request` and the
+  deadlines of open requests in `reidentifications_deadline`, which the
+  sweeper reads across tenants (`app.reidentification_sweeper`); reason,
+  decision and comment are in the request's approval in `approvals_request`
+  (subject `pseudonym`), which `/v1/approvals` never shows
+  ([ADR 0027](../../docs/decisions/0027-reidentification-workflow.md)).
 
 ## Running and testing
 

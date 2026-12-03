@@ -1978,6 +1978,455 @@
         "x-fundus-events": []
       }
     },
+    "/v1/reidentifications": {
+      "get": {
+        "tags": ["reidentifications"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          },
+          {
+            "name": "filter[status]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated statuses (`requested`, `approved`, `rejected`, `revealed`, `closed`); any of them matches."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated, `-` for descending. Field: `createdAt`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReidentificationsListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "listReidentifications",
+        "summary": "List the re-identifications",
+        "description": "The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; for anyone else the list is empty, so holders of `mcp_gateway.read_audit` alone cannot tell whether a pseudonym was re-identified (ADR 0003 §3.7). Default order: newest first.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.reidentify_audit and mcp_gateway.read_audit",
+        "x-fundus-events": []
+      },
+      "post": {
+        "tags": ["reidentifications"],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReidentificationsDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid document (`code`: `invalid_request`), also when the cited records belong to a service account, which is not pseudonymised, or to more than one pseudonym (`source.pointer` `/data/relationships/auditRecords/data`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The caller lacks `mcp_gateway.reidentify_audit` or `mcp_gateway.read_audit` (`code`: `permission_missing`), or is no person acting as themselves (`person_required`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A cited audit record does not exist in the tenant (`code`: `not_found`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The person behind the pseudonym was deleted (`code`: `subject_erased`), or a request for the pseudonym is waiting for its decision already (`reidentification_open`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "requestReidentification",
+        "summary": "Request a re-identification",
+        "description": "Asks who is behind the pseudonym of the cited audit records (ADR 0003 §3). The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`, as a person signed in as themselves: a service account or an application acting for someone (`act`) is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReidentificationsCreateDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.reidentify_audit and mcp_gateway.read_audit",
+        "x-fundus-events": ["mcp_gateway.reidentification_requested"]
+      }
+    },
+    "/v1/reidentifications/{id}": {
+      "get": {
+        "tags": ["reidentifications"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReidentificationsDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getReidentification",
+        "summary": "Get a re-identification",
+        "description": "One re-identification with its reason, cited records, decision and deadline (`expiresAt`), never the identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; for anyone else, and when it is missing or of another tenant, it is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.reidentify_audit and mcp_gateway.read_audit",
+        "x-fundus-events": []
+      }
+    },
+    "/v1/reidentifications/{id}/approve": {
+      "post": {
+        "tags": ["reidentifications"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReidentificationsDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ReidentificationDecisionConflict"
+          }
+        },
+        "operationId": "approveReidentification",
+        "summary": "Approve a re-identification",
+        "description": "Approves a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). The approver judges the reason and the cited records and never sees the identity. The requester then has `audit.reidentification.revealWindowHours` (24 by default) to reveal it once. A re-identification that is missing, of another tenant or not readable is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReidentificationDecisionDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.reidentify_audit and mcp_gateway.read_audit, not the requester",
+        "x-fundus-events": ["mcp_gateway.reidentification_approved", "mcp_gateway.reidentification_closed"]
+      }
+    },
+    "/v1/reidentifications/{id}/reject": {
+      "post": {
+        "tags": ["reidentifications"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReidentificationsDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ReidentificationDecisionConflict"
+          }
+        },
+        "operationId": "rejectReidentification",
+        "summary": "Reject a re-identification",
+        "description": "Rejects a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). A rejection is final. A re-identification that is missing, of another tenant or not readable is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReidentificationDecisionDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.reidentify_audit and mcp_gateway.read_audit, not the requester",
+        "x-fundus-events": ["mcp_gateway.reidentification_rejected", "mcp_gateway.reidentification_closed"]
+      }
+    },
+    "/v1/reidentifications/{id}/reveal": {
+      "post": {
+        "tags": ["reidentifications"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealedReidentificationDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Only the requester reveals the identity (`code`: `not_requester`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The identity was revealed already (`code`: `already_revealed`), the re-identification is not approved (`reidentification_not_approved`), its reveal window has passed (`reveal_window_closed`), the person was deleted, which closes it (`subject_erased`), or it was requested before a recorded database restore, which closes it (`reidentification_restored`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "revealReidentification",
+        "summary": "Reveal a re-identification",
+        "description": "Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp_gateway.pseudonym_reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone but the requester is `403` `not_requester`. A re-identification that is missing, of another tenant or not readable is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.reidentify_audit and mcp_gateway.read_audit, the requester only",
+        "x-fundus-events": ["mcp_gateway.pseudonym_reidentified", "mcp_gateway.reidentification_closed"]
+      }
+    },
     "/v1/servers": {
       "get": {
         "tags": ["servers"],
@@ -3566,6 +4015,16 @@
           }
         }
       },
+      "ReidentificationDecisionConflict": {
+        "description": "The re-identification can no longer be decided (`code`: `approval_closed`, `approval_expired`), the caller requested it (`approver_is_requester`: four eyes), the person was deleted, which closes it (`subject_erased`), or it was requested before a recorded database restore, which closes it (`reidentification_restored`).",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument"
+            }
+          }
+        }
+      },
       "RelationshipsNotApplied": {
         "description": "The change is stored and its event emitted, but SpiceDB has not applied it yet (`code`: `relationships_not_applied`); the gateway keeps applying it. Read the resource or check the access again before relying on it: a grant is listed although it may not hold yet (granting it again is a `409`), a revoked grant stays `revoking` until the deletion is applied (revoking it again queues the deletion again); a triggered kill switch already refuses its server's or tool's calls but may not stop a person yet, and a released one stays `releasing`, still stopping its target, until the deletion is applied (releasing it again queues the deletion again).",
         "content": {
@@ -3921,6 +4380,19 @@
                 "maxLength": 1000
               }
             }
+          }
+        }
+      },
+      "AuditRecordIdentifier": {
+        "type": "object",
+        "required": ["type", "id"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "audit-records"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
           }
         }
       },
@@ -5099,6 +5571,263 @@
           }
         }
       },
+      "ReidentificationActor": {
+        "type": "object",
+        "description": "A user who asked or decided; re-identification is for people only.",
+        "required": ["type", "id"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "user"
+          },
+          "id": {
+            "type": "string",
+            "description": "A user id (`usr_…`)."
+          }
+        }
+      },
+      "ReidentificationDecisionDocument": {
+        "type": "object",
+        "required": ["meta"],
+        "additionalProperties": false,
+        "properties": {
+          "meta": {
+            "type": "object",
+            "required": ["reason"],
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "description": "The approver's comment; required for both decisions."
+              }
+            }
+          }
+        }
+      },
+      "Reidentifications": {
+        "type": "object",
+        "required": ["type", "id", "attributes", "relationships"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "reidentifications"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/ReidentificationsAttributes"
+          },
+          "relationships": {
+            "type": "object",
+            "required": ["auditRecords"],
+            "properties": {
+              "auditRecords": {
+                "type": "object",
+                "description": "The audit records the request cites.",
+                "required": ["data"],
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/AuditRecordIdentifier"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReidentificationsAttributes": {
+        "type": "object",
+        "required": [
+          "status",
+          "closeReason",
+          "pseudonym",
+          "reason",
+          "requester",
+          "decision",
+          "createdAt",
+          "approvedAt",
+          "revealedAt",
+          "closedAt",
+          "expiresAt"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["requested", "approved", "rejected", "revealed", "closed"],
+            "description": "`requested` until a second person decides; `approved` until the requester reveals the identity (`revealed`) or the window passes; `rejected`; `closed` without a reveal (`closeReason`)."
+          },
+          "closeReason": {
+            "type": ["string", "null"],
+            "enum": ["expired", "not_revealed", "subject_erased", "restored", null],
+            "description": "Why it was closed: nobody decided within 7 days (`expired`), the requester did not reveal within the window (`not_revealed`), the person was deleted (`subject_erased`), or a database restore (`restored`)."
+          },
+          "pseudonym": {
+            "type": "string",
+            "description": "The pseudonym `psn_…` of the cited records, which the request asks to resolve."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the requester asks."
+          },
+          "requester": {
+            "$ref": "#/components/schemas/ReidentificationActor"
+          },
+          "decision": {
+            "description": "The second person's decision with their comment; `null` while requested.",
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["approver", "outcome", "comment", "decidedAt"],
+                "properties": {
+                  "approver": {
+                    "$ref": "#/components/schemas/ReidentificationActor"
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": ["approved", "rejected"]
+                  },
+                  "comment": {
+                    "type": ["string", "null"]
+                  },
+                  "decidedAt": {
+                    "$ref": "#/components/schemas/Timestamp"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "approvedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revealedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expiresAt": {
+            "description": "While open: when it is closed unless decided (requested) or revealed (approved); `null` once final.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ReidentificationsCreateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "attributes", "relationships"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "reidentifications"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["reason"],
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 2000
+                  }
+                }
+              },
+              "relationships": {
+                "type": "object",
+                "required": ["auditRecords"],
+                "additionalProperties": false,
+                "properties": {
+                  "auditRecords": {
+                    "type": "object",
+                    "required": ["data"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "data": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "uniqueItems": true,
+                        "items": {
+                          "$ref": "#/components/schemas/AuditRecordIdentifier"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReidentificationsDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Reidentifications"
+          }
+        }
+      },
+      "ReidentificationsListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reidentifications"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
       "RejectApprovalDocument": {
         "type": "object",
         "required": ["meta"],
@@ -5143,6 +5872,53 @@
           },
           "id": {
             "type": "string"
+          }
+        }
+      },
+      "RevealedReidentificationDocument": {
+        "type": "object",
+        "required": ["data", "meta"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Reidentifications"
+          },
+          "meta": {
+            "type": "object",
+            "required": ["identity"],
+            "properties": {
+              "identity": {
+                "type": "object",
+                "description": "Who is behind the pseudonym; shown once, to the requester only.",
+                "required": ["userId", "displayName", "clients"],
+                "properties": {
+                  "userId": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": ["string", "null"]
+                  },
+                  "clients": {
+                    "type": "array",
+                    "description": "The client of each cited record; `null` where the record has none.",
+                    "items": {
+                      "type": "object",
+                      "required": ["auditRecordId", "clientId", "clientName"],
+                      "properties": {
+                        "auditRecordId": {
+                          "$ref": "#/components/schemas/Id"
+                        },
+                        "clientId": {
+                          "type": ["string", "null"]
+                        },
+                        "clientName": {
+                          "type": ["string", "null"]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },

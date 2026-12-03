@@ -1,0 +1,97 @@
+import { createId, FundusError } from "@funduslabs/core";
+import { idPrefixes, permissions } from "@funduslabs/mcp-gateway-contracts";
+import { reidentificationSubjectType } from "@funduslabs/pseudonymization";
+import { createResourceResult, type OperationResult } from "@funduslabs/server";
+import type { z } from "zod";
+import { holdsAllTenantPermissions } from "../../../shared/access/holdsAllTenantPermissions.ts";
+import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
+import { openApproval } from "../../approvals/index.ts";
+import { findCitedAuditRecords } from "../../audit/index.ts";
+import { invalidCitation } from "../invalidCitation.ts";
+import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
+import { personRequired } from "../personRequired.ts";
+import { reidentificationApprovalPolicy } from "../reidentificationApprovalPolicy.ts";
+import { REIDENTIFICATION_DECISION_DAYS } from "../reidentificationConstants.ts";
+import { reidentificationOpen } from "../reidentificationOpen.ts";
+import { insertReidentification } from "../repositories/insertReidentification.ts";
+import type { reidentificationsCreateDocumentSchema } from "../schemas/reidentificationsCreateDocumentSchema.ts";
+import { subjectErased } from "../subjectErased.ts";
+import { isPerson } from "./canReidentify.ts";
+import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
+
+/** Milliseconds a request waits for its decision. */
+const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
+
+/**
+ * `requestReidentification` (ADR 0003 §3.1, §3.2): a person with
+ * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` asks who is
+ * behind the pseudonym of the audit records they cite, with a reason
+ * (`403` for anyone else; the operation hides nothing). A cited id that is
+ * no record of the tenant is `404`; records of a service account or of
+ * several principals are `400`; a pseudonym whose person was deleted is
+ * `409` `subject_erased`, one with an undecided request `409`
+ * `reidentification_open`. In one transaction, with the pseudonym's
+ * mapping row locked first (ADR 0027 §3): the approval request (four eyes,
+ * expiring after 7 days), the re-identification and
+ * `mcp_gateway.reidentification_requested`.
+ */
+export async function requestReidentification(
+  context: RequestContext,
+  document: z.output<typeof reidentificationsCreateDocumentSchema>,
+): Promise<OperationResult> {
+  if (!isPerson(context)) throw personRequired();
+  if (!(await holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit]))) {
+    throw new FundusError(
+      "permission_missing",
+      `The permissions ${permissions.reidentifyAudit} and ${permissions.readAudit} are both needed.`,
+      { status: 403 },
+    );
+  }
+  const { reason } = document.data.attributes;
+  const auditRecordIds = document.data.relationships.auditRecords.data.map((record) => record.id);
+  const requester = { type: "user", id: context.caller.principal.id } as const;
+  const view = await withTenantTransaction(context, async (transaction) => {
+    const records = await findCitedAuditRecords(transaction, auditRecordIds);
+    if (records.length !== auditRecordIds.length) {
+      throw new FundusError("not_found", "An audit record of the request does not exist.", { status: 404 });
+    }
+    if (records.some((record) => record.principalType !== "user")) {
+      throw invalidCitation("Service accounts are not pseudonymised; their records name them already.");
+    }
+    const pseudonyms = new Set(records.map((record) => record.principal));
+    const [pseudonym] = pseudonyms;
+    if (pseudonym === undefined || pseudonyms.size > 1) {
+      throw invalidCitation("The audit records must all name the same pseudonym.");
+    }
+    if (!(await lockPseudonymMapping(transaction, pseudonym))) throw subjectErased();
+    const now = Date.now();
+    const approval = await openApproval(transaction, {
+      subjectType: reidentificationSubjectType,
+      subjectId: pseudonym,
+      requester,
+      reason,
+      policy: reidentificationApprovalPolicy,
+      snapshot: { auditRecordIds },
+      warnings: [],
+      expiresAt: new Date(now + DECISION_MS),
+    });
+    if (approval.expiresAt === null) throw new Error("The approval was stored without its expiry.");
+    const row = await insertReidentification(transaction, {
+      id: createId(idPrefixes.reidentificationRequest),
+      approvalId: approval.id,
+      pseudonym,
+      auditRecordIds,
+      requesterId: requester.id,
+      createdAt: approval.createdAt,
+      dueAt: approval.expiresAt,
+    });
+    await emitReidentificationEvent(transaction, { change: "requested", row, actor: requester });
+    return { reidentification: row, approval, dueAt: approval.expiresAt };
+  }).catch((error: unknown) => {
+    throw isUniqueViolation(error, "approvals_request_open") ? reidentificationOpen() : error;
+  });
+  return createResourceResult({ status: 201, resource: reidentificationResourceOf(view) });
+}

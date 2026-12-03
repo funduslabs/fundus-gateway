@@ -315,3 +315,62 @@ Feature: Tenants stay apart in the gateway's data
     When "erin" sends the MCP request "server/discover" to "/mcp/desk" on "mcp-gateway"
     Then the response value "/result/instructions" is "Globex"
     And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/title" is "Globex desk"
+
+  Scenario: One tenant's re-identifications are neither found, decided nor revealed by another
+    Given "alice" holds the permission "mcp_gateway.approve_servers"
+    And "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "carol" is a user of "acme"
+    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp_gateway.reidentify_audit"
+    And "carol" holds the permission "mcp_gateway.read_audit"
+    And "frank" is a user of "globex"
+    And "frank" holds the permission "mcp_gateway.use"
+    And "frank" holds the permission "mcp_gateway.reidentify_audit"
+    And "frank" holds the permission "mcp_gateway.read_audit"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And an MCP server "jira" with the tools "search"
+    And "alice" registered the MCP server "jira" as "jiraServer"
+    And "alice" calls GET "/v1/servers/{jiraServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "jiraSearch"
+    And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": {
+        "name": "Support desk", "slug": "support", "tools": [ { "toolId": "{jiraSearch}" } ] } } }
+      """
+    And "alice" granted the permission "bobSearch" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
+      """
+    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And I remember the latest audit record of "acme" as "acmeCall"
+    And "carol" requested the re-identification "acmeRequest" of the audit record "acmeCall"
+    When "frank" calls GET "/v1/reidentifications/{acmeRequest}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "frank" calls POST "/v1/reidentifications/{acmeRequest}/approve" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "Approved from another tenant." } }
+      """
+    Then the resource of the other organization is not found
+    When "frank" calls POST "/v1/reidentifications/{acmeRequest}/reject" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "Rejected from another tenant." } }
+      """
+    Then the resource of the other organization is not found
+    When "frank" calls POST "/v1/reidentifications/{acmeRequest}/reveal" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "frank" calls GET "/v1/reidentifications" on "mcp-gateway"
+    Then the response lists nothing of the other organization
+    When "frank" calls POST "/v1/reidentifications" on "mcp-gateway" with:
+      """
+      { "data": { "type": "reidentifications",
+        "attributes": { "reason": "A record of another tenant, cited on purpose." },
+        "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "{acmeCall}" } ] } } } }
+      """
+    Then the resource of the other organization is not found
+    And the outbox holds 0 events "mcp_gateway.reidentification_approved" of "acme"
+    And the outbox holds 0 events "mcp_gateway.reidentification_rejected" of "acme"
+    And the outbox holds 0 events "mcp_gateway.reidentification_requested" of "globex"

@@ -1,0 +1,54 @@
+import { jsonApiMediaType, readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  getReidentification,
+  reidentificationPathSchema,
+  reidentificationsDocumentSchema,
+} from "../../../modules/reidentifications/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getReidentification",
+    tags: ["reidentifications"],
+    summary: "Get a re-identification",
+    description:
+      "One re-identification with its reason, cited records, decision and deadline (`expiresAt`), never the identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; for anyone else, and when it is missing or of another tenant, it is `404`.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [{ $ref: "#/components/parameters/Id" }],
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ReidentificationsDocument" } },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "404": { $ref: "#/components/responses/NotFound" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.reidentify_audit and mcp_gateway.read_audit",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/reidentifications/{id}`: Get a re-identification. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getReidentification"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: reidentificationsDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, reidentificationPathSchema);
+    return getReidentification(readRequestContext(event), path.id);
+  },
+});

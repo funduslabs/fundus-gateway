@@ -298,6 +298,25 @@ const gatewayConfigFieldsSchema = z.object({
         batchSize: z.int().positive().default(50),
       })
       .prefault({}),
+    /** The four-eyes re-identification of a pseudonym (ADR 0003 §3, ADR 0027). */
+    reidentification: z
+      .object({
+        /** How long after its approval the requester can reveal the identity, once: 1 to 168 hours. */
+        revealWindowHours: z.int().min(1).max(168).default(24),
+        /** Pause of a replica's sweeper, which closes requests and approvals past their deadline. */
+        sweepInterval: timerDurationSchema.prefault("1m"),
+        /**
+         * When the database was last restored from a backup, set by the
+         * operator before the gateway serves again (ADR 0003 §3.4): every
+         * re-identification requested before it is closed as `restored`,
+         * and no approval given before it is revealed. Leave it set.
+         */
+        restoredAt: z.iso
+          .datetime({ offset: true })
+          .transform((value) => new Date(value))
+          .optional(),
+      })
+      .prefault({}),
   }),
   /** People's connections to target systems with OAuth (ADR 0025). */
   connections: z

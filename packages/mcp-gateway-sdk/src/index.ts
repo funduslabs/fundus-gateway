@@ -54,6 +54,13 @@ export type { RecommendedPermission } from "./interfaces/RecommendedPermission.t
 export type { RecommendedPermissionGrant } from "./interfaces/RecommendedPermissionGrant.ts";
 export type { RecommendedPermissions } from "./interfaces/RecommendedPermissions.ts";
 export type { RegisterServerOptions } from "./interfaces/RegisterServerOptions.ts";
+export type { Reidentification } from "./interfaces/Reidentification.ts";
+export type { ReidentificationDecisionOptions } from "./interfaces/ReidentificationDecisionOptions.ts";
+export type { ReidentificationFilter } from "./interfaces/ReidentificationFilter.ts";
+export type { ReidentificationRequest } from "./interfaces/ReidentificationRequest.ts";
+export type { ReidentificationsResource } from "./interfaces/ReidentificationsResource.ts";
+export type { RevealedIdentity } from "./interfaces/RevealedIdentity.ts";
+export type { RevealedReidentification } from "./interfaces/RevealedReidentification.ts";
 export type { RevokePermissionOptions } from "./interfaces/RevokePermissionOptions.ts";
 export type { Server } from "./interfaces/Server.ts";
 export type { ServerChanges } from "./interfaces/ServerChanges.ts";

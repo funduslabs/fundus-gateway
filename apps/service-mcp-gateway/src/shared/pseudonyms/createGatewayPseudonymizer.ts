@@ -36,5 +36,11 @@ export function createGatewayPseudonymizer(input: {
     }),
     eventPrefix,
     source: eventSource,
+    // An approval is revealed within this window or not at all (ADR 0003 §3.4).
+    approvalMaxAgeMs: input.config.audit.reidentification.revealWindowHours * 3_600_000,
+    // After a restore, no approval given before it is used (ADR 0003 §3.4, fundusstack 0013 §5.4).
+    ...(input.config.audit.reidentification.restoredAt === undefined
+      ? {}
+      : { approvalsValidFrom: input.config.audit.reidentification.restoredAt }),
   });
 }

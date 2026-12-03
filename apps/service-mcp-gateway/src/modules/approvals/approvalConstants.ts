@@ -9,6 +9,14 @@ export const approvalStatuses = ["pending", "approved", "rejected", "withdrawn",
  */
 export const approvalSubjectTypes = ["servers", "tools"] as const;
 
+/**
+ * Every subject type a stored request can have: those of
+ * `approvalSubjectTypes`, and `pseudonym` for a re-identification
+ * (ADR 0003 §3), whose requests are read only through the
+ * re-identification and never through `/v1/approvals`.
+ */
+export const approvalStoredSubjectTypes = [...approvalSubjectTypes, "pseudonym"] as const;
+
 /** What happened to a tool definition an approval request is about (ADR 0013 §3). */
 export const approvalDefinitionChanges = ["added", "changed"] as const;
 

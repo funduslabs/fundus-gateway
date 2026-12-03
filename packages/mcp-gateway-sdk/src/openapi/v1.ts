@@ -416,6 +416,110 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/reidentifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the re-identifications
+     * @description The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; for anyone else the list is empty, so holders of `mcp_gateway.read_audit` alone cannot tell whether a pseudonym was re-identified (ADR 0003 §3.7). Default order: newest first.
+     */
+    get: operations["listReidentifications"];
+    put?: never;
+    /**
+     * Request a re-identification
+     * @description Asks who is behind the pseudonym of the cited audit records (ADR 0003 §3). The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`, as a person signed in as themselves: a service account or an application acting for someone (`act`) is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.
+     */
+    post: operations["requestReidentification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/reidentifications/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a re-identification
+     * @description One re-identification with its reason, cited records, decision and deadline (`expiresAt`), never the identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; for anyone else, and when it is missing or of another tenant, it is `404`.
+     */
+    get: operations["getReidentification"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/reidentifications/{id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a re-identification
+     * @description Approves a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). The approver judges the reason and the cited records and never sees the identity. The requester then has `audit.reidentification.revealWindowHours` (24 by default) to reveal it once. A re-identification that is missing, of another tenant or not readable is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
+     */
+    post: operations["approveReidentification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/reidentifications/{id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject a re-identification
+     * @description Rejects a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). A rejection is final. A re-identification that is missing, of another tenant or not readable is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
+     */
+    post: operations["rejectReidentification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/reidentifications/{id}/reveal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reveal a re-identification
+     * @description Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp_gateway.pseudonym_reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone but the requester is `403` `not_requester`. A re-identification that is missing, of another tenant or not readable is `404`.
+     */
+    post: operations["revealReidentification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/servers": {
     parameters: {
       query?: never;
@@ -818,6 +922,11 @@ export interface components {
       meta: {
         reason?: string;
       };
+    };
+    AuditRecordIdentifier: {
+      /** @constant */
+      type: "audit-records";
+      id: components["schemas"]["Id"];
     };
     CatalogTool: {
       toolId: components["schemas"]["Id"];
@@ -1261,6 +1370,83 @@ export interface components {
       data: components["schemas"]["RecommendedPermissions"][];
       links: components["schemas"]["ListLinks"];
     };
+    /** @description A user who asked or decided; re-identification is for people only. */
+    ReidentificationActor: {
+      /** @constant */
+      type: "user";
+      /** @description A user id (`usr_…`). */
+      id: string;
+    };
+    ReidentificationDecisionDocument: {
+      meta: {
+        /** @description The approver's comment; required for both decisions. */
+        reason: string;
+      };
+    };
+    Reidentifications: {
+      /** @constant */
+      type: "reidentifications";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["ReidentificationsAttributes"];
+      relationships: {
+        /** @description The audit records the request cites. */
+        auditRecords: {
+          data: components["schemas"]["AuditRecordIdentifier"][];
+        };
+      };
+    };
+    ReidentificationsAttributes: {
+      /**
+       * @description `requested` until a second person decides; `approved` until the requester reveals the identity (`revealed`) or the window passes; `rejected`; `closed` without a reveal (`closeReason`).
+       * @enum {string}
+       */
+      status: "requested" | "approved" | "rejected" | "revealed" | "closed";
+      /**
+       * @description Why it was closed: nobody decided within 7 days (`expired`), the requester did not reveal within the window (`not_revealed`), the person was deleted (`subject_erased`), or a database restore (`restored`).
+       * @enum {string|null}
+       */
+      closeReason: "expired" | "not_revealed" | "subject_erased" | "restored" | null;
+      /** @description The pseudonym `psn_…` of the cited records, which the request asks to resolve. */
+      pseudonym: string;
+      /** @description Why the requester asks. */
+      reason: string;
+      requester: components["schemas"]["ReidentificationActor"];
+      /** @description The second person's decision with their comment; `null` while requested. */
+      decision: {
+        approver: components["schemas"]["ReidentificationActor"];
+        /** @enum {string} */
+        outcome: "approved" | "rejected";
+        comment: string | null;
+        decidedAt: components["schemas"]["Timestamp"];
+      } | null;
+      createdAt: components["schemas"]["Timestamp"];
+      approvedAt: components["schemas"]["Timestamp"] | null;
+      revealedAt: components["schemas"]["Timestamp"] | null;
+      closedAt: components["schemas"]["Timestamp"] | null;
+      /** @description While open: when it is closed unless decided (requested) or revealed (approved); `null` once final. */
+      expiresAt: components["schemas"]["Timestamp"] | null;
+    };
+    ReidentificationsCreateDocument: {
+      data: {
+        /** @constant */
+        type: "reidentifications";
+        attributes: {
+          reason: string;
+        };
+        relationships: {
+          auditRecords: {
+            data: components["schemas"]["AuditRecordIdentifier"][];
+          };
+        };
+      };
+    };
+    ReidentificationsDocument: {
+      data: components["schemas"]["Reidentifications"];
+    };
+    ReidentificationsListDocument: {
+      data: components["schemas"]["Reidentifications"][];
+      links: components["schemas"]["ListLinks"];
+    };
     RejectApprovalDocument: {
       meta: {
         reason: string;
@@ -1274,6 +1460,22 @@ export interface components {
     ResourceIdentifier: {
       type: string;
       id: string;
+    };
+    RevealedReidentificationDocument: {
+      data: components["schemas"]["Reidentifications"];
+      meta: {
+        /** @description Who is behind the pseudonym; shown once, to the requester only. */
+        identity: {
+          userId: string;
+          displayName: string | null;
+          /** @description The client of each cited record; `null` where the record has none. */
+          clients: {
+            auditRecordId: components["schemas"]["Id"];
+            clientId: string | null;
+            clientName: string | null;
+          }[];
+        };
+      };
     };
     /** @description A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`. */
     SecretReference: string;
@@ -1820,6 +2022,15 @@ export interface components {
     };
     /** @description `If-Match` is missing (`code`: `precondition_required`). */
     PreconditionRequired: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+      };
+    };
+    /** @description The re-identification can no longer be decided (`code`: `approval_closed`, `approval_expired`), the caller requested it (`approver_is_requester`: four eyes), the person was deleted, which closes it (`subject_erased`), or it was requested before a recorded database restore, which closes it (`reidentification_restored`). */
+    ReidentificationDecisionConflict: {
       headers: {
         [name: string]: unknown;
       };
@@ -2782,6 +2993,231 @@ export interface operations {
       412: components["responses"]["PreconditionFailed"];
       428: components["responses"]["PreconditionRequired"];
       503: components["responses"]["RelationshipsNotApplied"];
+    };
+  };
+  listReidentifications: {
+    parameters: {
+      query?: {
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Comma-separated statuses (`requested`, `approved`, `rejected`, `revealed`, `closed`); any of them matches. */
+        "filter[status]"?: string;
+        /** @description Comma-separated, `-` for descending. Field: `createdAt`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ReidentificationsListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  requestReidentification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ReidentificationsCreateDocument"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ReidentificationsDocument"];
+        };
+      };
+      /** @description Invalid document (`code`: `invalid_request`), also when the cited records belong to a service account, which is not pseudonymised, or to more than one pseudonym (`source.pointer` `/data/relationships/auditRecords/data`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      /** @description The caller lacks `mcp_gateway.reidentify_audit` or `mcp_gateway.read_audit` (`code`: `permission_missing`), or is no person acting as themselves (`person_required`). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description A cited audit record does not exist in the tenant (`code`: `not_found`). */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description The person behind the pseudonym was deleted (`code`: `subject_erased`), or a request for the pseudonym is waiting for its decision already (`reidentification_open`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+    };
+  };
+  getReidentification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ReidentificationsDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approveReidentification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ReidentificationDecisionDocument"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ReidentificationsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ReidentificationDecisionConflict"];
+    };
+  };
+  rejectReidentification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ReidentificationDecisionDocument"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ReidentificationsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ReidentificationDecisionConflict"];
+    };
+  };
+  revealReidentification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          "Cache-Control": components["headers"]["NoStore"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["RevealedReidentificationDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      /** @description Only the requester reveals the identity (`code`: `not_requester`). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      404: components["responses"]["NotFound"];
+      /** @description The identity was revealed already (`code`: `already_revealed`), the re-identification is not approved (`reidentification_not_approved`), its reveal window has passed (`reveal_window_closed`), the person was deleted, which closes it (`subject_erased`), or it was requested before a recorded database restore, which closes it (`reidentification_restored`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
     };
   };
   listServers: {

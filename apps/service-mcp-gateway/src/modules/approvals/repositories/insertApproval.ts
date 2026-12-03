@@ -33,6 +33,7 @@ export async function insertApproval(
       snapshot: input.snapshot,
       warnings: [...input.warnings],
       createdAt: new Date(request.createdAt),
+      expiresAt: request.expiresAt === undefined ? null : new Date(request.expiresAt),
       ...approvalChangesOf(request),
     })
     .returning();
