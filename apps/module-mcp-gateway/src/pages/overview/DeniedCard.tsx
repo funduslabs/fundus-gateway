@@ -1,0 +1,133 @@
+import type { DenialsOverview } from "@funduslabs/mcp-gateway-sdk";
+import { useDenialsOverview } from "@funduslabs/mcp-gateway-sdk/react";
+import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { DataTable, type DataTableColumn, Text } from "@funduslabs/ui";
+import { consoleAreas } from "../../console/consoleAreas.ts";
+import { useConsolePath } from "../../console/useConsolePath.ts";
+import { AuditLink, NameOrId, OpenButton } from "./AuditLink.tsx";
+import { countColumns } from "./countColumns.ts";
+import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "./overviewPeriod.ts";
+import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
+
+/** Texts of `pages.overview.denied`. */
+const DENIED = `${OVERVIEW}.denied`;
+
+/**
+ * "What was blocked?": the denied calls of the period with their callers
+ * by pseudonym, per reason, server and tool, each linking to its records
+ * in the audit explorer (`GET /v1/overview/denials`).
+ */
+export function DeniedCard({
+  period,
+  range,
+}: {
+  readonly period: OverviewPeriod;
+  readonly range: OverviewRange;
+}) {
+  const { i18n } = usePlatform();
+  const path = useConsolePath();
+  const denials = useDenialsOverview(range);
+  const data = denials.data;
+  return (
+    <QuestionCard
+      textKey="denied"
+      answer={denials}
+      actions={
+        data === undefined || data.calls === 0 ? null : (
+          <OpenButton to={path(consoleAreas.audit)} search={auditLinkOf(data, { decision: "denied" })}>
+            {i18n.t(`${DENIED}.open`)}
+          </OpenButton>
+        )
+      }
+    >
+      {data === undefined ? null : data.calls === 0 ? (
+        <Text>{i18n.t(`${DENIED}.none`, { period: i18n.t(`${OVERVIEW}.periodText.${period}`) })}</Text>
+      ) : (
+        <>
+          <Text weight="medium">
+            {i18n.t(`${DENIED}.summary`, {
+              calls: i18n.t(`${OVERVIEW}.calls`, { count: data.calls }),
+              people: i18n.t(`${OVERVIEW}.people`, { count: data.people }),
+              tools: i18n.t(`${OVERVIEW}.tools`, { count: data.tools }),
+              servers: i18n.t(`${OVERVIEW}.servers`, { count: data.servers }),
+              period: i18n.t(`${OVERVIEW}.periodText.${period}`),
+            })}
+          </Text>
+          <DataTable
+            columns={reasonColumns(i18n)}
+            rows={[...data.byReason]}
+            getRowId={(row) => row.reason}
+            caption={i18n.t(`${DENIED}.byReasonCaption`)}
+          />
+          <DataTable
+            columns={serverColumns(i18n, data)}
+            rows={[...data.byServer]}
+            getRowId={(row) => row.serverId}
+            caption={i18n.t(`${DENIED}.byServerCaption`)}
+          />
+          <DataTable
+            columns={toolColumns(i18n, data)}
+            rows={[...data.byTool]}
+            getRowId={(row) => row.toolId}
+            caption={i18n.t(`${DENIED}.byToolCaption`)}
+          />
+          {data.truncated.servers || data.truncated.tools ? (
+            <Text tone="muted">{i18n.t(`${DENIED}.truncated`)}</Text>
+          ) : null}
+        </>
+      )}
+    </QuestionCard>
+  );
+}
+
+function reasonColumns(i18n: PlatformI18n): DataTableColumn<DenialsOverview["byReason"][number]>[] {
+  return [
+    {
+      id: "reason",
+      header: i18n.t(`${DENIED}.columnReason`),
+      cell: (row) => i18n.t(`pages.audit.rule.${row.reason}.title`),
+    },
+    ...countColumns<DenialsOverview["byReason"][number]>(i18n),
+  ];
+}
+
+function serverColumns(
+  i18n: PlatformI18n,
+  range: OverviewRange,
+): DataTableColumn<DenialsOverview["byServer"][number]>[] {
+  return [
+    {
+      id: "server",
+      header: i18n.t(`${OVERVIEW}.columnServer`),
+      cell: (row) => (
+        <AuditLink range={range} filter={{ decision: "denied", server: row.serverId }}>
+          <NameOrId name={row.serverName} id={row.serverId} />
+        </AuditLink>
+      ),
+    },
+    ...countColumns<DenialsOverview["byServer"][number]>(i18n),
+  ];
+}
+
+function toolColumns(
+  i18n: PlatformI18n,
+  range: OverviewRange,
+): DataTableColumn<DenialsOverview["byTool"][number]>[] {
+  return [
+    {
+      id: "tool",
+      header: i18n.t(`${OVERVIEW}.columnTool`),
+      cell: (row) => (
+        <AuditLink range={range} filter={{ decision: "denied", tool: row.toolId }}>
+          <NameOrId name={row.toolName} id={row.toolId} />
+        </AuditLink>
+      ),
+    },
+    {
+      id: "server",
+      header: i18n.t(`${OVERVIEW}.columnServer`),
+      cell: (row) => <NameOrId name={row.serverName} id={row.serverId} />,
+    },
+    ...countColumns<DenialsOverview["byTool"][number]>(i18n),
+  ];
+}

@@ -38,17 +38,17 @@ provides them, and the module talks to the platform only through
 
 ## The areas
 
-| Area            | Path                           | Permission (hides only)       |
-| --------------- | ------------------------------ | ----------------------------- |
-| Overview        | `/mcp-gateway`                 |                               |
-| Catalog         | `/mcp-gateway/catalog`         |                               |
-| My connections  | `/mcp-gateway/connections`     |                               |
-| Servers         | `/mcp-gateway/servers`         | `mcp_gateway.manage_servers`  |
-| Approvals       | `/mcp-gateway/approvals`       | `mcp_gateway.approve_servers` |
-| Virtual servers | `/mcp-gateway/virtual-servers` | `mcp_gateway.manage_servers`  |
-| Access          | `/mcp-gateway/access`          | `mcp_gateway.manage_servers`  |
-| Kill switches   | `/mcp-gateway/kill-switches`   | `mcp_gateway.use_kill_switch` |
-| Audit           | `/mcp-gateway/audit`           | `mcp_gateway.read_audit`      |
+| Area            | Path                           | Permission (hides only)             |
+| --------------- | ------------------------------ | ----------------------------------- |
+| Overview        | `/mcp-gateway`                 | per card, see [Overview](#overview) |
+| Catalog         | `/mcp-gateway/catalog`         |                                     |
+| My connections  | `/mcp-gateway/connections`     |                                     |
+| Servers         | `/mcp-gateway/servers`         | `mcp_gateway.manage_servers`        |
+| Approvals       | `/mcp-gateway/approvals`       | `mcp_gateway.approve_servers`       |
+| Virtual servers | `/mcp-gateway/virtual-servers` | `mcp_gateway.manage_servers`        |
+| Access          | `/mcp-gateway/access`          | `mcp_gateway.manage_servers`        |
+| Kill switches   | `/mcp-gateway/kill-switches`   | `mcp_gateway.use_kill_switch`       |
+| Audit           | `/mcp-gateway/audit`           | `mcp_gateway.read_audit`            |
 
 The sidebar entries are the manifest's `navigation` in
 `@funduslabs/mcp-gateway-contracts` (the host draws them before it loads the
@@ -56,6 +56,32 @@ remote); `src/console/consoleAreas.ts` lists the same ids, paths and
 permissions, and a test keeps both equal. Without an area's permission its
 page says so instead of showing content. Permissions only hide: the service
 enforces every one.
+
+## Overview
+
+`src/pages/overview/` is the start page: it answers questions instead of
+offering menus, one card per question, each linking to its filtered detail
+view (ADR 0031):
+
+| Question                            | Answer (operation)                                                              | Card shown with                                            | Links to                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| What was blocked?                   | denials per reason, server and tool (`GET /v1/overview/denials`)                | `read_audit`                                               | the audit explorer, `decision=denied`, per server or tool                     |
+| Which clients access which systems? | calls per virtual server and server (`GET /v1/overview/usage`)                  | `read_audit`                                               | the audit explorer, per virtual server or server                              |
+| What is waiting for me?             | approvals and others' re-identifications to decide (`GET /v1/overview/pending`) | `approve_servers`, or `reidentify_audit` with `read_audit` | the approvals and re-identification inboxes                                   |
+| What would enforcement block?       | would-be denials per tool (`GET /v1/would-be-denials`)                          | `read_audit`                                               | the audit explorer, `decision=observed`, per tool                             |
+| Is anything stopped?                | kill switches in effect and blocked servers (`GET /v1/overview/stopped`)        | `use_kill_switch`, `manage_servers` or `approve_servers`   | the kill switches, `servers?status=blocked`, a blocked server; "Stop…" itself |
+
+The audit log's answers count a period of the last 24 hours, 7 days (the
+default) or 30 days (`period` in the URL); a link into the audit explorer
+carries the answer's exact range and filter, so the list holds the calls the
+card counted. Callers are counted by pseudonym and never named; a server,
+tool or virtual server the viewer may not read shows its id. Usage is per
+virtual server, the endpoint a client is set up with, not per MCP client: a
+client with a single user would name that person (ADR 0031 §3). A part the
+gateway answers with `null` the viewer may not decide or read, and it is
+left out rather than shown as zero. Reasons of kill switches and blocks and
+stopped people stay in the lists. Without any of these permissions the page
+shows the way to the catalog.
 
 ## Catalog and My connections
 
@@ -84,7 +110,8 @@ gives no self-view.
 
 `src/pages/servers/` manages the servers on `/v1/servers` (ADR 0008, 0009,
 0013, 0019): the list (status, owner, tools, last discovery; filters by
-status, "only mine" and a search), registration from a catalog template
+status, kept in the URL's `status` so the overview can link to the blocked
+servers, "only mine" and a search), registration from a catalog template
 (`/v1/templates`, with its URL variables) or with the details given
 directly (MCP URL, prefix, owner, credential mode), sent with an
 `Idempotency-Key`, and a server page. The page says where the server stands

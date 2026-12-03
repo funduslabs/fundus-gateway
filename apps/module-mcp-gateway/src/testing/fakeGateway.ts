@@ -4,11 +4,15 @@ import type {
   CatalogVirtualServer,
   ClientSetup,
   ConnectionAuthorization,
+  DenialsOverview,
   KillSwitch,
+  PendingOverview,
   Permission,
   Reidentification,
   Server,
   ServerCredentials,
+  StoppedOverview,
+  UsageOverview,
   VirtualServer,
 } from "@funduslabs/mcp-gateway-sdk";
 import type { CreateTestPlatformOptions } from "@funduslabs/module-sdk/testing";
@@ -65,6 +69,49 @@ function clientsOf(slug: string, mcpUrl: string): ClientSetup["clients"] {
   };
 }
 
+/** The range of an overview: `filter[from]` and `filter[to]`, by default the seven days before now. */
+function overviewRangeOf(query: URLSearchParams) {
+  const to = new Date(query.get("filter[to]") ?? now()).toISOString();
+  const from = new Date(query.get("filter[from]") ?? Date.parse(to) - 7 * 24 * 60 * 60 * 1000).toISOString();
+  return { from, to };
+}
+
+/** Calls and distinct callers of some records, as the overview counts them. */
+function countOf(records: readonly AuditRecord[]) {
+  return {
+    calls: records.length,
+    people: new Set(records.map((record) => record.principal)).size,
+  };
+}
+
+/** The records per value of `key`, most calls first, the ten with the most kept. */
+function groupsOf<TKey extends string>(
+  records: readonly AuditRecord[],
+  keyOf: (record: AuditRecord) => TKey | null,
+) {
+  const groups = new Map<TKey, AuditRecord[]>();
+  for (const record of records) {
+    const key = keyOf(record);
+    if (key !== null) groups.set(key, [...(groups.get(key) ?? []), record]);
+  }
+  const sorted = [...groups].toSorted((left, right) => right[1].length - left[1].length);
+  return { kept: sorted.slice(0, 10), truncated: sorted.length > 10 };
+}
+
+/** The usage counts of some records: calls, callers, denied and only observed. */
+function usageOf(records: readonly AuditRecord[]) {
+  return {
+    ...countOf(records),
+    denied: records.filter((record) => record.decision === "denied").length,
+    observed: records.filter((record) => record.decision === "observed").length,
+  };
+}
+
+/** Open requests of one kind and the oldest of them, as the overview counts them. */
+function pendingOf(createdAts: readonly string[]) {
+  return { count: createdAts.length, oldestCreatedAt: createdAts.toSorted()[0] ?? null };
+}
+
 /** A JSON:API answer. */
 function document(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return Response.json(body, { status, headers: { "content-type": "application/vnd.api+json", ...headers } });
@@ -76,6 +123,11 @@ function failure(status: number, code: string, pointer?: string): Response {
     { errors: [{ status: String(status), code, detail: code, ...(pointer ? { source: { pointer } } : {}) }] },
     status,
   );
+}
+
+/** An overview of the test tenant: its id is the tenant's (ADR 0031 §1). */
+function overviewResource<TOverview>(type: string, attributes: TOverview): unknown {
+  return { type, id: "ten_test", attributes };
 }
 
 /** A resource object: `id`, `type` and the other members as attributes. */
@@ -1281,6 +1333,128 @@ export function fakeGateway(
     return failure(405, "method_not_allowed");
   };
 
+  /** The current name of a server, `null` for a removed one. */
+  const serverName = (id: string) => servers.get(id)?.name ?? null;
+
+  /** The answers below `/v1/overview`, counted from the fixtures' audit records and state (ADR 0031). */
+  const answerOverview = (path: string, query: URLSearchParams) => {
+    if (path === "/denials" || path === "/usage") {
+      const range = overviewRangeOf(query);
+      const inRange = auditRecords.filter(
+        (record) => record.startedAt >= range.from && record.startedAt < range.to,
+      );
+      if (path === "/denials") {
+        const denied = inRange.filter((record) => record.decision === "denied");
+        const byServer = groupsOf(denied, (record) => record.serverId);
+        const byTool = groupsOf(denied, (record) => record.toolId);
+        const byReason = groupsOf(denied, (record) => record.reason);
+        return document({
+          data: overviewResource<DenialsOverview>("denials-overviews", {
+            ...range,
+            ...countOf(denied),
+            tools: new Set(denied.map((record) => record.toolId)).size,
+            servers: new Set(denied.map((record) => record.serverId)).size,
+            byReason: byReason.kept.map(([reason, records]) => ({ reason, ...countOf(records) })),
+            byServer: byServer.kept.map(([serverId, records]) => ({
+              serverId,
+              serverName: serverName(serverId),
+              ...countOf(records),
+            })),
+            byTool: byTool.kept.map(([toolId, records]) => ({
+              toolId,
+              toolName: tools.get(toolId)?.name ?? null,
+              serverId: records[0]!.serverId!,
+              serverName: serverName(records[0]!.serverId!),
+              ...countOf(records),
+            })),
+            truncated: { servers: byServer.truncated, tools: byTool.truncated },
+          }),
+        });
+      }
+      const byServer = groupsOf(inRange, (record) => record.serverId);
+      const byVirtualServer = groupsOf(inRange, (record) => record.virtualServerId);
+      return document({
+        data: overviewResource<UsageOverview>("usage-overviews", {
+          ...range,
+          ...usageOf(inRange),
+          servers: new Set(inRange.map((record) => record.serverId)).size,
+          virtualServers: new Set(inRange.map((record) => record.virtualServerId)).size,
+          byServer: byServer.kept.map(([serverId, records]) => ({
+            serverId,
+            serverName: serverName(serverId),
+            ...usageOf(records),
+          })),
+          byVirtualServer: byVirtualServer.kept.map(([virtualServerId, records]) => ({
+            virtualServerId,
+            virtualServerName: virtualServers.get(virtualServerId)?.name ?? null,
+            ...usageOf(records),
+          })),
+          truncated: { servers: byServer.truncated, virtualServers: byVirtualServer.truncated },
+        }),
+      });
+    }
+    if (path === "/pending") {
+      const open = [...approvals.values()].filter((approval) => approval.status === "pending");
+      return document({
+        data: overviewResource<PendingOverview>("pending-overviews", {
+          approvals: {
+            servers: pendingOf(
+              open
+                .filter((approval) => approval.subjectType === "servers")
+                .map((approval) => approval.createdAt),
+            ),
+            tools: pendingOf(
+              open
+                .filter((approval) => approval.subjectType === "tools")
+                .map((approval) => approval.createdAt),
+            ),
+          },
+          // Requests of others only: the requester never decides their own (ADR 0003 §3.2).
+          reidentifications: pendingOf(
+            [...reidentifications.values()]
+              .filter((request) => request.status === "requested" && request.requester.id !== caller)
+              .map((request) => request.createdAt),
+          ),
+        }),
+      });
+    }
+    if (path === "/stopped") {
+      const stopping = [...killSwitches.values()]
+        .filter((killSwitch) => killSwitch.status === "active" || killSwitch.status === "releasing")
+        .toSorted((left, right) => right.triggeredAt.localeCompare(left.triggeredAt));
+      const blocked = [...servers.values()]
+        .filter((server) => server.status === "blocked")
+        .toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+      return document({
+        data: overviewResource<StoppedOverview>("stopped-overviews", {
+          killSwitches: {
+            servers: stopping.filter((killSwitch) => killSwitch.scope === "server").length,
+            tools: stopping.filter((killSwitch) => killSwitch.scope === "tool").length,
+            persons: stopping.filter((killSwitch) => killSwitch.scope === "person").length,
+            latest: stopping
+              .filter((killSwitch) => killSwitch.scope !== "person")
+              .slice(0, 10)
+              .map((killSwitch) => ({
+                killSwitchId: killSwitch.id,
+                scope: killSwitch.scope as "server" | "tool",
+                status: killSwitch.status as "active" | "releasing",
+                serverId: killSwitch.serverId!,
+                serverName: serverName(killSwitch.serverId!),
+                toolId: killSwitch.toolId,
+                toolName: killSwitch.toolId === null ? null : (tools.get(killSwitch.toolId)?.name ?? null),
+                triggeredAt: killSwitch.triggeredAt,
+              })),
+          },
+          blockedServers: {
+            count: blocked.length,
+            latest: blocked.slice(0, 10).map((server) => ({ serverId: server.id, serverName: server.name })),
+          },
+        }),
+      });
+    }
+    return failure(404, "not_found");
+  };
+
   const fallback = gatewayFetch();
   const answer = async (request: Request): Promise<Response> => {
     const { pathname, searchParams } = new URL(request.url);
@@ -1292,6 +1466,7 @@ export function fakeGateway(
     if (collection === "kill-switches") return answerKillSwitches(request, rest, searchParams);
     if (collection === "audit-records") return answerAuditRecords(request, rest, searchParams);
     if (collection === "reidentifications") return answerReidentifications(request, rest, searchParams);
+    if (collection === "overview" && request.method === "GET") return answerOverview(rest, searchParams);
     if (collection === "would-be-denials" && request.method === "GET")
       return answerWouldBeDenials(searchParams);
     const check = /^\/([^/]+)\/permission-check$/u.exec(rest);

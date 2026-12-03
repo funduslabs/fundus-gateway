@@ -1,0 +1,74 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import { usePendingOverview } from "@funduslabs/mcp-gateway-sdk/react";
+import { usePlatform } from "@funduslabs/module-sdk";
+import { Text } from "@funduslabs/ui";
+import { consoleAreas } from "../../console/consoleAreas.ts";
+import { useConsolePath } from "../../console/useConsolePath.ts";
+import { OpenButton } from "./AuditLink.tsx";
+import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
+
+/** Texts of `pages.overview.pending`. */
+const PENDING = `${OVERVIEW}.pending`;
+
+/**
+ * "What is waiting for me?": the approval requests and the
+ * re-identifications of others the viewer may decide
+ * (`GET /v1/overview/pending`), each part with the way to its inbox. A
+ * part the gateway answers with `null` the viewer may not decide, and it
+ * is left out; who asked is shown only in the inboxes.
+ */
+export function PendingCard() {
+  const { i18n, permissions: granted } = usePlatform();
+  const path = useConsolePath();
+  const pending = usePendingOverview();
+  const approvals = pending.data?.approvals ?? null;
+  const reidentifications = pending.data?.reidentifications ?? null;
+  const asked = (createdAt: string | null) => (createdAt === null ? "" : i18n.formatRelativeTime(createdAt));
+  return (
+    <QuestionCard
+      textKey="pending"
+      answer={pending}
+      actions={
+        <>
+          {approvals !== null && granted.has(permissions.approveServers) ? (
+            <OpenButton to={path(consoleAreas.approvals)}>{i18n.t(`${PENDING}.openApprovals`)}</OpenButton>
+          ) : null}
+          {reidentifications !== null && granted.has(permissions.reidentifyAudit) ? (
+            <>
+              {" "}
+              <OpenButton to={path(consoleAreas.audit, "reidentifications")}>
+                {i18n.t(`${PENDING}.openReidentifications`)}
+              </OpenButton>
+            </>
+          ) : null}
+        </>
+      }
+    >
+      {approvals === null ? null : approvals.servers.count + approvals.tools.count === 0 ? (
+        <Text>{i18n.t(`${PENDING}.approvalsNone`)}</Text>
+      ) : (
+        <Text weight="medium">
+          {i18n.t(`${PENDING}.approvals`, {
+            servers: i18n.t(`${PENDING}.serverApprovals`, { count: approvals.servers.count }),
+            tools: i18n.t(`${PENDING}.toolApprovals`, { count: approvals.tools.count }),
+            when: asked(
+              [approvals.servers.oldestCreatedAt, approvals.tools.oldestCreatedAt]
+                .filter((createdAt) => createdAt !== null)
+                .toSorted()[0] ?? null,
+            ),
+          })}
+        </Text>
+      )}
+      {reidentifications === null ? null : reidentifications.count === 0 ? (
+        <Text>{i18n.t(`${PENDING}.reidentificationsNone`)}</Text>
+      ) : (
+        <Text weight="medium">
+          {i18n.t(`${PENDING}.reidentifications`, {
+            count: reidentifications.count,
+            when: asked(reidentifications.oldestCreatedAt),
+          })}
+        </Text>
+      )}
+    </QuestionCard>
+  );
+}
