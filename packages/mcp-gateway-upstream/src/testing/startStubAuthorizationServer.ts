@@ -245,6 +245,10 @@ export async function startStubAuthorizationServer(
       refreshTokens.clear();
       for (const token of accessTokens.values()) token.expired = true;
     },
+    endGrantsOf(subject) {
+      for (const [token, grant] of refreshTokens) if (grant.subject === subject) refreshTokens.delete(token);
+      for (const token of accessTokens.values()) if (token.subject === subject) token.expired = true;
+    },
     close: () =>
       new Promise<void>((resolve) => {
         server.closeAllConnections();

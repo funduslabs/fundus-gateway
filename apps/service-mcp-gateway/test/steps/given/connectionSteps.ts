@@ -124,6 +124,13 @@ Given(
   },
 );
 
+Given(
+  "the OAuth authorization server {string} ended every grant of {string}",
+  function (this: GatewayWorld, name: string, principal: string) {
+    requireAuthorizationServer(this, name).endGrantsOf(principal);
+  },
+);
+
 Given("the OAuth authorization server {string} is down", async function (this: GatewayWorld, name: string) {
   await requireAuthorizationServer(this, name).close();
 });

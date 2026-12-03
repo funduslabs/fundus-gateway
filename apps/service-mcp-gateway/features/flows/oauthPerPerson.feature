@@ -80,7 +80,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
 
   Scenario: A connection the target no longer renews is removed
     Given "bob" connected their account to the server "wikiServer"
-    And the OAuth authorization server "atlas" ended every grant
+    And the OAuth authorization server "atlas" ended every grant of "bob"
     And "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200

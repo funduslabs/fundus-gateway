@@ -25,6 +25,8 @@ export interface StubAuthorizationServer {
   expireAccessTokens(): void;
   /** Ends every grant: refresh tokens answer `invalid_grant`, access tokens are expired. */
   endGrants(): void;
+  /** Ends the grants of one person (`X-Stub-Subject`) only, as `endGrants` does. */
+  endGrantsOf(subject: string): void;
   /** Stops the server. */
   close(): Promise<void>;
 }
