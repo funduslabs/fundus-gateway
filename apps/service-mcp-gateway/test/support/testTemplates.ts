@@ -22,6 +22,9 @@ const stubUrl = {
  * does the same for the opt-in `servicenow` of `docs/templates/servicenow.json`
  * (features/flows/serviceNowTemplate.feature),
  * its issuer filled with the port like the instance's host.
+ * `stub-microsoft-365` does the same for the opt-in `microsoft-365` of
+ * `docs/templates/microsoft-365.json` (features/flows/microsoft365Template.feature),
+ * with its tenant ID in the issuer.
  */
 export const testTemplates: readonly Record<string, unknown>[] = [
   {
@@ -158,6 +161,79 @@ export const testTemplates: readonly Record<string, unknown>[] = [
         audience: "selected_teams",
         tools: ["lookup_case_records", "case_summarization"],
         description: { en: "Cases.", de: "Cases." },
+      },
+    ],
+  },
+  {
+    id: "stub-microsoft-365",
+    version: 1,
+    vendor: "Stub Labs",
+    name: "Stub Microsoft 365",
+    description: {
+      en: "A stub of Microsoft's Work IQ MCP server.",
+      de: "Ein Stub des Work-IQ-MCP-Servers von Microsoft.",
+    },
+    checkedAt: "2026-12-02",
+    transport: "streamable_http",
+    url: {
+      ...stubUrl,
+      variables: [
+        ...stubUrl.variables,
+        {
+          name: "tenantId",
+          label: { en: "Directory (tenant) ID", de: "Verzeichnis-ID" },
+          pattern: "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+          example: "00000000-0000-0000-0000-000000000000",
+        },
+      ],
+    },
+    credentialMode: "oauth_per_person",
+    oauth: {
+      authorizationServer: {
+        discovery: "issuer",
+        issuer: "https://login.microsoftonline.com/{tenantId}/v2.0",
+      },
+      clientRegistration: "pre_registered",
+      scopes: [
+        "api://workiq.svc.cloud.microsoft/WorkIQAgent.Ask",
+        "api://workiq.svc.cloud.microsoft/WorkIQ.Read",
+        "offline_access",
+      ],
+    },
+    suggestedPrefix: "m365",
+    recommendedPermissions: [
+      {
+        id: "read",
+        audience: "everyone",
+        tools: [
+          "fetch",
+          "fetch_blob",
+          "call_function",
+          "ask",
+          "retrieve",
+          "list_agents",
+          "get_schema",
+          "search_paths",
+        ],
+        description: { en: "Read.", de: "Lesen." },
+      },
+      {
+        id: "write",
+        audience: "selected_teams",
+        tools: ["create_entity", "update_entity"],
+        description: { en: "Write.", de: "Schreiben." },
+      },
+      {
+        id: "delete",
+        audience: "selected_teams",
+        tools: ["delete_entity"],
+        description: { en: "Delete.", de: "Löschen." },
+      },
+      {
+        id: "act",
+        audience: "selected_teams",
+        tools: ["do_action"],
+        description: { en: "Act.", de: "Handeln." },
       },
     ],
   },

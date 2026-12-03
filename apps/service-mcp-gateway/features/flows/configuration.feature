@@ -62,6 +62,47 @@ Feature: The gateway refuses an invalid configuration
     And its log names the problem "only in the host and port"
 
 
+  Scenario Outline: A template's OAuth issuer that could leave its authority stops the start
+    When a gateway starts with the template:
+      """
+      { "id": "issuer", "version": 1, "vendor": "Stub Labs", "name": "Issuer",
+        "description": { "en": "Issuer.", "de": "Aussteller." }, "checkedAt": "2026-12-03",
+        "transport": "streamable_http",
+        "url": { "pattern": "https://mcp.example.com/mcp",
+          "variables": [ { "name": "tenant", "label": { "en": "Tenant", "de": "Mandant" }, "pattern": "<pattern>", "example": "acme" } ] },
+        "credentialMode": "oauth_per_person",
+        "oauth": { "authorizationServer": { "discovery": "issuer", "issuer": "<issuer>" },
+          "clientRegistration": "pre_registered", "scopes": [] },
+        "suggestedPrefix": "issuer", "recommendedPermissions": [] }
+      """
+    Then that gateway does not start
+    And its log names the problem "<problem>"
+
+    Examples:
+      | issuer                                    | pattern   | problem                                     |
+      | https://login.example.com/{other}/v2.0    | [a-z]+    | Every placeholder must be declared          |
+      | https://login.example.com/v2.0            | [a-z]+    | Every placeholder must be declared          |
+      | http://login.example.com/{tenant}/v2.0    | [a-z]+    | oauth.authorizationServer.issuer            |
+      | https://login.example.com/{tenant}?x=1    | [a-z]+    | oauth.authorizationServer.issuer            |
+      | https://login.example.com/{tenant}/v2.0   | [a-z.]+   | Must not match . or .. when the variable    |
+      | https://{tenant}.login.example.com/v2.0   | [a-z]+    | Must have in its host only placeholders     |
+      | https://login.example.com/{tenant}/%2e%2e | [a-z]+    | oauth.authorizationServer.issuer            |
+
+  Scenario: A template whose issuer is a root URL with the server's host variable starts
+    When a gateway starts with the template:
+      """
+      { "id": "root-issuer", "version": 1, "vendor": "Stub Labs", "name": "Root issuer",
+        "description": { "en": "Root issuer.", "de": "Wurzel-Aussteller." }, "checkedAt": "2026-12-03",
+        "transport": "streamable_http",
+        "url": { "pattern": "https://{site}.example.com/mcp",
+          "variables": [ { "name": "site", "label": { "en": "Site", "de": "Website" }, "pattern": "[a-z]+", "example": "acme" } ] },
+        "credentialMode": "oauth_per_person",
+        "oauth": { "authorizationServer": { "discovery": "issuer", "issuer": "https://{site}.auth.example.com" },
+          "clientRegistration": "pre_registered", "scopes": [] },
+        "suggestedPrefix": "root", "recommendedPermissions": [] }
+      """
+    Then that gateway starts
+
   Scenario Outline: An invalid static secret stops the start without showing its value
     When a gateway starts in <tenancy> tenancy with the static secrets '<entries>'
     Then that gateway does not start

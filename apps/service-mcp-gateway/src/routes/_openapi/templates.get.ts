@@ -66,6 +66,8 @@ defineRouteMeta({
                   },
                   variables: {
                     type: "array",
+                    description:
+                      "What a registration from the template gives: the placeholders of `pattern` and of a fixed OAuth issuer.",
                     items: {
                       type: "object",
                       required: ["name", "label", "pattern", "example"],
@@ -99,7 +101,8 @@ defineRouteMeta({
                       discovery: { type: "string", enum: ["protected_resource_metadata", "issuer"] },
                       issuer: {
                         type: "string",
-                        description: "With `issuer`: the authorization server, with the URL's placeholders.",
+                        description:
+                          "With `issuer`: the authorization server, with placeholders of `url.variables`, e.g. a directory's tenant ID; a registration stores it filled as the server's OAuth issuer.",
                       },
                     },
                   },
