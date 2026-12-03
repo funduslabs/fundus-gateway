@@ -14,15 +14,19 @@ const PENDING = `${OVERVIEW}.pending`;
  * "What is waiting for me?": the approval requests and the
  * re-identifications of others the viewer may decide
  * (`GET /v1/overview/pending`), each part with the way to its inbox. A
- * part the gateway answers with `null` the viewer may not decide, and it
+ * part the gateway answers with `null`, or one the viewer's current
+ * permissions do not cover (a cached answer from before a role changed),
  * is left out; who asked is shown only in the inboxes.
  */
 export function PendingCard() {
   const { i18n, permissions: granted } = usePlatform();
   const path = useConsolePath();
   const pending = usePendingOverview();
-  const approvals = pending.data?.approvals ?? null;
-  const reidentifications = pending.data?.reidentifications ?? null;
+  const approvals = granted.has(permissions.approveServers) ? (pending.data?.approvals ?? null) : null;
+  const reidentifications =
+    granted.has(permissions.readAudit) && granted.has(permissions.reidentifyAudit)
+      ? (pending.data?.reidentifications ?? null)
+      : null;
   const asked = (createdAt: string | null) => (createdAt === null ? "" : i18n.formatRelativeTime(createdAt));
   return (
     <QuestionCard
@@ -30,10 +34,10 @@ export function PendingCard() {
       answer={pending}
       actions={
         <>
-          {approvals !== null && granted.has(permissions.approveServers) ? (
+          {approvals !== null ? (
             <OpenButton to={path(consoleAreas.approvals)}>{i18n.t(`${PENDING}.openApprovals`)}</OpenButton>
           ) : null}
-          {reidentifications !== null && granted.has(permissions.reidentifyAudit) ? (
+          {reidentifications !== null ? (
             <>
               {" "}
               <OpenButton to={path(consoleAreas.audit, "reidentifications")}>

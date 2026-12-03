@@ -1352,8 +1352,8 @@ export function fakeGateway(
           data: overviewResource<DenialsOverview>("denials-overviews", {
             ...range,
             ...countOf(denied),
-            tools: new Set(denied.map((record) => record.toolId)).size,
-            servers: new Set(denied.map((record) => record.serverId)).size,
+            tools: new Set(denied.map((record) => record.toolId).filter((id) => id !== null)).size,
+            servers: new Set(denied.map((record) => record.serverId).filter((id) => id !== null)).size,
             byReason: byReason.kept.map(([reason, records]) => ({ reason, ...countOf(records) })),
             byServer: byServer.kept.map(([serverId, records]) => ({
               serverId,
@@ -1377,8 +1377,9 @@ export function fakeGateway(
         data: overviewResource<UsageOverview>("usage-overviews", {
           ...range,
           ...usageOf(inRange),
-          servers: new Set(inRange.map((record) => record.serverId)).size,
-          virtualServers: new Set(inRange.map((record) => record.virtualServerId)).size,
+          servers: new Set(inRange.map((record) => record.serverId).filter((id) => id !== null)).size,
+          virtualServers: new Set(inRange.map((record) => record.virtualServerId).filter((id) => id !== null))
+            .size,
           byServer: byServer.kept.map(([serverId, records]) => ({
             serverId,
             serverName: serverName(serverId),

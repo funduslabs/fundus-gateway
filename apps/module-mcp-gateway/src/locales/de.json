@@ -38,6 +38,8 @@
         "7d": "den letzten 7 Tagen",
         "30d": "den letzten 30 Tagen"
       },
+      "until": "Gezählt bis {{time}}.",
+      "refresh": "Bis jetzt zählen",
       "loading": "Die Antwort wird geladen",
       "loadFailedTitle": "Diese Antwort konnte nicht geladen werden",
       "loadFailedDescription": "Versuchen Sie es gleich noch einmal. Wenn das Problem bleibt, bitten Sie Ihre Administration, den Gateway-Dienst zu prüfen.",
@@ -77,7 +79,7 @@
         "title": "Welche Clients greifen auf welche Systeme zu?",
         "description": "Aufrufe je virtuellem Server, dem Endpunkt, mit dem jeder MCP-Client eingerichtet ist, und je Server dahinter. Einzelne Clients werden nicht gezählt: Ein Client mit nur einer Person würde diese nennen.",
         "none": "In {{period}} wurde nichts aufgerufen.",
-        "summary": "In {{period}} erreichten {{calls}} von {{people}} {{servers}} über {{virtualServers}}.",
+        "summary": "In {{period}} wurden {{calls}} von {{people}} über {{virtualServers}} an {{servers}} aufgezeichnet, abgelehnte eingeschlossen.",
         "open": "Alle Aufrufe öffnen",
         "byVirtualServerCaption": "Aufrufe je virtuellem Server",
         "byServerCaption": "Aufrufe je Server",

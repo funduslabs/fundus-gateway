@@ -40,6 +40,18 @@ async function overviewOf(card: "denials" | "usage", what: string): Promise<Reco
   return (await read<{ data: Resource }>(`/overview/${card}?${query}`, what)).data.attributes;
 }
 
+/** Every item of a list operation, page by page, as the console's lists read them. */
+async function readAll(path: string, what: string): Promise<Resource[]> {
+  let next: string | null = path;
+  const items: Resource[] = [];
+  while (next !== null) {
+    const page: { data: Resource[]; links: { next: string | null } } = await read(next, what);
+    items.push(...page.data);
+    next = page.links.next === null ? null : page.links.next.replace(/^.*\/v1/u, "");
+  }
+  return items;
+}
+
 /**
  * How many records the audit explorer lists for the search parameters a
  * card's link sets (`auditLinkOf` of the console: the answer's range and
@@ -112,6 +124,12 @@ Then(
     const records = await auditRecordsOf(denials as Range, { decision: "denied", tool: tool["toolId"] });
     strictEqual(records.length, tool["calls"]);
     ok(records.every((record) => record.attributes["decision"] === "denied"));
+    // The scenario's own call is among them, not only those of earlier scenarios.
+    const from = this.auditFrom ?? "";
+    ok(
+      records.some((record) => String(record.attributes["startedAt"]) >= from),
+      `The scenario's call is not listed: ${JSON.stringify(records.map((record) => record.attributes["startedAt"]))}`,
+    );
   },
 );
 
@@ -155,11 +173,12 @@ async function observe(observed: boolean): Promise<void> {
 
 Given("the owner turned on observe mode for the server in the console", async function (this: E2eWorld) {
   await observe(true);
+  this.observeModeOn = true;
 });
 
-// Enforcement again for the next scenarios, whatever this one did.
-After({ tags: "@observeMode" }, async function () {
-  await observe(false);
+// Enforcement again for the next scenarios, if this one turned observe mode on.
+After({ tags: "@observeMode" }, async function (this: E2eWorld) {
+  if (this.observeModeOn === true) await observe(false);
 });
 
 Then(
@@ -178,12 +197,16 @@ Then(
         `/would-be-denials?${query}`,
         "What would enforcement block?",
       );
-      const group = summary.data.find((candidate) => candidate.attributes["toolName"] === "search");
+      const group = summary.data.find(
+        (candidate) =>
+          candidate.attributes["toolName"] === "search" &&
+          (candidate as Resource & { relationships: { server: { data: { id: string } } } }).relationships
+            .server.data.id === serverId,
+      );
       ok(group !== undefined, `No would-be denial of the tool: ${JSON.stringify(summary)}`);
       const { relationships } = group as Resource & {
         relationships: { server: { data: { id: string } }; tool: { data: { id: string } } };
       };
-      strictEqual(relationships.server.data.id, serverId);
       const records = await auditRecordsOf(summary.meta, {
         decision: "observed",
         tool: relationships.tool.data.id,
@@ -199,13 +222,10 @@ Then(
     const pending = (await read<{ data: Resource }>("/overview/pending", "What is waiting for me?")).data
       .attributes;
     ok(pending["approvals"] !== null, "The owner may approve, so the answer holds the approvals.");
-    const inbox = await read<{ data: Resource[] }>(
-      "/approvals?filter[status]=pending&page[size]=100",
-      "The approvals inbox",
-    );
+    const inbox = await readAll("/approvals?filter[status]=pending&page[size]=200", "The approvals inbox");
     strictEqual(
       pending["approvals"]["servers"]["count"] + pending["approvals"]["tools"]["count"],
-      inbox.data.length,
+      inbox.length,
     );
   },
 );
@@ -215,18 +235,15 @@ Then(
   async function (this: E2eWorld) {
     const stopped = (await read<{ data: Resource }>("/overview/stopped", "Is anything stopped?")).data
       .attributes;
-    const inEffect = await read<{ data: Resource[] }>(
-      "/kill-switches?filter[status]=active,releasing&page[size]=100",
+    const inEffect = await readAll(
+      "/kill-switches?filter[status]=active,releasing&page[size]=200",
       "The kill switches in effect",
     );
     const { servers, tools, persons } = stopped["killSwitches"];
-    strictEqual(servers + tools + persons, inEffect.data.length);
+    strictEqual(servers + tools + persons, inEffect.length);
     // No reason, of a kill switch or a block: it is free text and may name a person.
     ok(!JSON.stringify(stopped).includes("reason"), JSON.stringify(stopped));
-    const blocked = await read<{ data: Resource[] }>(
-      "/servers?filter[status]=blocked&page[size]=100",
-      "The blocked servers",
-    );
-    strictEqual(stopped["blockedServers"]["count"], blocked.data.length);
+    const blocked = await readAll("/servers?filter[status]=blocked&page[size]=200", "The blocked servers");
+    strictEqual(stopped["blockedServers"]["count"], blocked.length);
   },
 );

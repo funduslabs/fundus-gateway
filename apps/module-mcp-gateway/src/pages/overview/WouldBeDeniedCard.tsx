@@ -1,9 +1,12 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { WouldBeDenials } from "@funduslabs/mcp-gateway-sdk";
 import { useWouldBeDenials } from "@funduslabs/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import { DataTable, type DataTableColumn, Text } from "@funduslabs/ui";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { stopPermission } from "../access/accessData.ts";
+import { useAllServers } from "../virtualServers/useServerDirectory.ts";
 import { AuditLink, NameOrId, OpenButton } from "./AuditLink.tsx";
 import { countColumns } from "./countColumns.ts";
 import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "./overviewPeriod.ts";
@@ -18,7 +21,9 @@ const TOP = 10;
 /**
  * "What would enforcement block?": the calls observe mode let through
  * without a permission in the period, per tool, each linking to its
- * records (`GET /v1/would-be-denials`, ADR 0026 §3).
+ * records (`GET /v1/would-be-denials`, ADR 0026 §3). Tools and servers
+ * are named as the overview names them (ADR 0031 §1): only to who may
+ * read servers, by their current name; anyone else sees ids.
  */
 export function WouldBeDeniedCard({
   period,
@@ -27,9 +32,12 @@ export function WouldBeDeniedCard({
   readonly period: OverviewPeriod;
   readonly range: OverviewRange;
 }) {
-  const { i18n } = usePlatform();
+  const { i18n, permissions: granted } = usePlatform();
   const path = useConsolePath();
   const summary = useWouldBeDenials(range);
+  const named = [permissions.manageServers, permissions.approveServers, stopPermission].some((permission) =>
+    granted.has(permission),
+  );
   const data = summary.data;
   return (
     <QuestionCard
@@ -56,7 +64,7 @@ export function WouldBeDeniedCard({
             })}
           </Text>
           <DataTable
-            columns={toolColumns(i18n, data)}
+            columns={toolColumns(i18n, data, named)}
             rows={data.groups.slice(0, TOP)}
             getRowId={(row) => row.id}
             caption={i18n.t(`${WOULD}.caption`)}
@@ -70,7 +78,17 @@ export function WouldBeDeniedCard({
   );
 }
 
-function toolColumns(i18n: PlatformI18n, range: OverviewRange): DataTableColumn<WouldBeDenials>[] {
+/** The current name of a server, or its id while the servers load, for who may read them. */
+function ServerName({ id }: { readonly id: string }) {
+  const servers = useAllServers();
+  return <NameOrId name={servers.data?.find((server) => server.id === id)?.name ?? null} id={id} />;
+}
+
+function toolColumns(
+  i18n: PlatformI18n,
+  range: OverviewRange,
+  named: boolean,
+): DataTableColumn<WouldBeDenials>[] {
   return [
     {
       id: "tool",
@@ -83,9 +101,14 @@ function toolColumns(i18n: PlatformI18n, range: OverviewRange): DataTableColumn<
             ...(row.toolId === null ? { server: row.serverId } : { tool: row.toolId }),
           }}
         >
-          <NameOrId name={row.toolName} id={row.toolId ?? row.serverId} />
+          <NameOrId name={named ? row.toolName : null} id={row.toolId ?? row.serverId} />
         </AuditLink>
       ),
+    },
+    {
+      id: "server",
+      header: i18n.t(`${OVERVIEW}.columnServer`),
+      cell: (row) => (named ? <ServerName id={row.serverId} /> : <NameOrId name={null} id={row.serverId} />),
     },
     ...countColumns<WouldBeDenials>(i18n),
   ];

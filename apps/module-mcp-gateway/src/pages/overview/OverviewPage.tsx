@@ -1,5 +1,12 @@
 import { usePlatform } from "@funduslabs/module-sdk";
-import { EmptyState, NavigationIcon, SegmentedControl, SegmentedControlItem } from "@funduslabs/ui";
+import {
+  Button,
+  EmptyState,
+  NavigationIcon,
+  SegmentedControl,
+  SegmentedControlItem,
+  Text,
+} from "@funduslabs/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
@@ -42,7 +49,7 @@ function Questions() {
   const navigate = useNavigate();
   const path = useConsolePath();
   const period = overviewPeriodOf(useSearch({ strict: false }));
-  // The counted period ends when it is chosen, so the answers' queries stay the same while they are shown.
+  // The counted period ends when it is chosen or refreshed, so the answers' queries stay the same while they are shown.
   const [now, setNow] = useState(() => Date.now());
   const range = overviewRangeOf(period, now);
   const cards = visibleOverviewCards(granted);
@@ -64,17 +71,27 @@ function Questions() {
   return (
     <>
       {counted ? (
-        <SegmentedControl
-          aria-label={i18n.t(`${OVERVIEW}.period`)}
-          value={period}
-          onValueChange={(value) => setPeriod(value as OverviewPeriod)}
-        >
-          {overviewPeriods.map((option) => (
-            <SegmentedControlItem key={option} value={option}>
-              {i18n.t(`pages.audit.filters.ranges.${option}`)}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
+        <>
+          <SegmentedControl
+            aria-label={i18n.t(`${OVERVIEW}.period`)}
+            value={period}
+            onValueChange={(value) => setPeriod(value as OverviewPeriod)}
+          >
+            {overviewPeriods.map((option) => (
+              <SegmentedControlItem key={option} value={option}>
+                {i18n.t(`pages.audit.filters.ranges.${option}`)}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+          <Text tone="muted">
+            {i18n.t(`${OVERVIEW}.until`, {
+              time: i18n.formatDate(range.to, { dateStyle: "medium", timeStyle: "medium" }),
+            })}{" "}
+            <Button variant="secondary" size="sm" onClick={() => setNow(Date.now())}>
+              {i18n.t(`${OVERVIEW}.refresh`)}
+            </Button>
+          </Text>
+        </>
       ) : null}
       {cards.map((card) => {
         if (card === "denied") return <DeniedCard key={card} period={period} range={range} />;

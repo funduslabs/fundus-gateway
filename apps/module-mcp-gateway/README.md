@@ -79,7 +79,11 @@ tool or virtual server the viewer may not read shows its id. Usage is per
 virtual server, the endpoint a client is set up with, not per MCP client: a
 client with a single user would name that person (ADR 0031 §3). A part the
 gateway answers with `null` the viewer may not decide or read, and it is
-left out rather than shown as zero. Reasons of kill switches and blocks and
+left out rather than shown as zero, and so is a part the viewer's current
+permissions do not cover, whatever a cached answer holds. The period ends
+when it is chosen; "Count up to now" moves it to now. The would-be denials
+name tools and servers only to who may read servers, as the overview's
+own answers do (ADR 0031 §1). Reasons of kill switches and blocks and
 stopped people stay in the lists. Without any of these permissions the page
 shows the way to the catalog.
 

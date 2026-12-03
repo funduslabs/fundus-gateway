@@ -53,24 +53,30 @@ export function DeniedCard({
               period: i18n.t(`${OVERVIEW}.periodText.${period}`),
             })}
           </Text>
-          <DataTable
-            columns={reasonColumns(i18n)}
-            rows={[...data.byReason]}
-            getRowId={(row) => row.reason}
-            caption={i18n.t(`${DENIED}.byReasonCaption`)}
-          />
-          <DataTable
-            columns={serverColumns(i18n, data)}
-            rows={[...data.byServer]}
-            getRowId={(row) => row.serverId}
-            caption={i18n.t(`${DENIED}.byServerCaption`)}
-          />
-          <DataTable
-            columns={toolColumns(i18n, data)}
-            rows={[...data.byTool]}
-            getRowId={(row) => row.toolId}
-            caption={i18n.t(`${DENIED}.byToolCaption`)}
-          />
+          {data.byReason.length === 0 ? null : (
+            <DataTable
+              columns={reasonColumns(i18n)}
+              rows={[...data.byReason]}
+              getRowId={(row) => row.reason}
+              caption={i18n.t(`${DENIED}.byReasonCaption`)}
+            />
+          )}
+          {data.byServer.length === 0 ? null : (
+            <DataTable
+              columns={serverColumns(i18n, data)}
+              rows={[...data.byServer]}
+              getRowId={(row) => row.serverId}
+              caption={i18n.t(`${DENIED}.byServerCaption`)}
+            />
+          )}
+          {data.byTool.length === 0 ? null : (
+            <DataTable
+              columns={toolColumns(i18n, data)}
+              rows={[...data.byTool]}
+              getRowId={(row) => row.toolId}
+              caption={i18n.t(`${DENIED}.byToolCaption`)}
+            />
+          )}
           {data.truncated.servers || data.truncated.tools ? (
             <Text tone="muted">{i18n.t(`${DENIED}.truncated`)}</Text>
           ) : null}

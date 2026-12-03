@@ -16,6 +16,8 @@ const STOPPED = `${OVERVIEW}.stopped`;
 
 type LatestKillSwitch = NonNullable<StoppedOverview["killSwitches"]>["latest"][number];
 
+type BlockedServer = NonNullable<StoppedOverview["blockedServers"]>["latest"][number];
+
 /**
  * "Is anything stopped?": the kill switches in effect and the blocked
  * servers (`GET /v1/overview/stopped`), each part only when the gateway
@@ -27,20 +29,21 @@ export function StoppedCard() {
   const { i18n, permissions: granted } = usePlatform();
   const path = useConsolePath();
   const stopped = useStoppedOverview();
-  const killSwitches = stopped.data?.killSwitches ?? null;
-  const blocked = stopped.data?.blockedServers ?? null;
   const mayStop = granted.has(stopPermission);
   // A server's page opens to who manages or approves servers.
   const linkServers = [permissions.manageServers, permissions.approveServers].some((permission) =>
     granted.has(permission),
   );
+  // Only what the current permissions cover, whatever a cached answer from before a role changed holds.
+  const killSwitches = mayStop ? (stopped.data?.killSwitches ?? null) : null;
+  const blocked = mayStop || linkServers ? (stopped.data?.blockedServers ?? null) : null;
   return (
     <QuestionCard
       textKey="stopped"
       answer={stopped}
       actions={
         <>
-          {killSwitches !== null && mayStop ? (
+          {killSwitches !== null ? (
             <>
               <OpenButton to={path(consoleAreas.killSwitches)}>
                 {i18n.t(`${STOPPED}.openKillSwitches`)}
@@ -85,21 +88,15 @@ export function StoppedCard() {
       ) : (
         <>
           <Text weight="medium">{i18n.t(`${STOPPED}.blocked`, { count: blocked.count })}</Text>
-          <ul aria-label={i18n.t(`${STOPPED}.blockedList`)}>
-            {blocked.latest.map((server) => (
-              <li key={server.serverId}>
-                {linkServers ? (
-                  <Link asChild>
-                    <RouterLink to={path(consoleAreas.servers, server.serverId)}>
-                      {server.serverName}
-                    </RouterLink>
-                  </Link>
-                ) : (
-                  server.serverName
-                )}
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            columns={blockedColumns(
+              i18n,
+              linkServers ? (serverId) => path(consoleAreas.servers, serverId) : undefined,
+            )}
+            rows={[...blocked.latest]}
+            getRowId={(row) => row.serverId}
+            caption={i18n.t(`${STOPPED}.blockedList`)}
+          />
         </>
       )}
     </QuestionCard>
@@ -135,6 +132,27 @@ function killSwitchColumns(i18n: PlatformI18n): DataTableColumn<LatestKillSwitch
       id: "since",
       header: i18n.t(`${STOPPED}.columnSince`),
       cell: (row) => <time dateTime={row.triggeredAt}>{i18n.formatRelativeTime(row.triggeredAt)}</time>,
+    },
+  ];
+}
+
+/** The blocked servers, each linking to its page when `pathOf` is given. */
+function blockedColumns(
+  i18n: PlatformI18n,
+  pathOf: ((serverId: string) => string) | undefined,
+): DataTableColumn<BlockedServer>[] {
+  return [
+    {
+      id: "server",
+      header: i18n.t(`${OVERVIEW}.columnServer`),
+      cell: (row) =>
+        pathOf === undefined ? (
+          row.serverName
+        ) : (
+          <Link asChild>
+            <RouterLink to={pathOf(row.serverId)}>{row.serverName}</RouterLink>
+          </Link>
+        ),
     },
   ];
 }

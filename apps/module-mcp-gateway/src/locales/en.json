@@ -38,6 +38,8 @@
         "7d": "the last 7 days",
         "30d": "the last 30 days"
       },
+      "until": "Counted until {{time}}.",
+      "refresh": "Count up to now",
       "loading": "Loading the answer",
       "loadFailedTitle": "This answer could not be loaded",
       "loadFailedDescription": "Try again in a moment. If this persists, ask your administrator to check the gateway service.",
@@ -77,7 +79,7 @@
         "title": "Which clients access which systems?",
         "description": "Calls per virtual server, the endpoint each MCP client is set up with, and per server behind it. Single clients are not counted: a client with one user would name that person.",
         "none": "Nothing was called in {{period}}.",
-        "summary": "{{calls}} of {{people}} reached {{servers}} through {{virtualServers}} in {{period}}.",
+        "summary": "{{calls}} of {{people}} were recorded through {{virtualServers}} to {{servers}} in {{period}}, refused ones included.",
         "open": "Open all calls",
         "byVirtualServerCaption": "Calls per virtual server",
         "byServerCaption": "Calls per server",

@@ -54,18 +54,22 @@ export function UsageCard({
               period: i18n.t(`${OVERVIEW}.periodText.${period}`),
             })}
           </Text>
-          <DataTable
-            columns={virtualServerColumns(i18n, data)}
-            rows={[...data.byVirtualServer]}
-            getRowId={(row) => row.virtualServerId}
-            caption={i18n.t(`${USAGE}.byVirtualServerCaption`)}
-          />
-          <DataTable
-            columns={serverColumns(i18n, data)}
-            rows={[...data.byServer]}
-            getRowId={(row) => row.serverId}
-            caption={i18n.t(`${USAGE}.byServerCaption`)}
-          />
+          {data.byVirtualServer.length === 0 ? null : (
+            <DataTable
+              columns={virtualServerColumns(i18n, data)}
+              rows={[...data.byVirtualServer]}
+              getRowId={(row) => row.virtualServerId}
+              caption={i18n.t(`${USAGE}.byVirtualServerCaption`)}
+            />
+          )}
+          {data.byServer.length === 0 ? null : (
+            <DataTable
+              columns={serverColumns(i18n, data)}
+              rows={[...data.byServer]}
+              getRowId={(row) => row.serverId}
+              caption={i18n.t(`${USAGE}.byServerCaption`)}
+            />
+          )}
           {data.truncated.servers || data.truncated.virtualServers ? (
             <Text tone="muted">{i18n.t(`${USAGE}.truncated`)}</Text>
           ) : null}

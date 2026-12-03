@@ -138,7 +138,7 @@ describe("the overview", () => {
     const usage = await card("Which clients access which systems?");
     expect(
       await within(usage).findByText(
-        "7 calls of 4 people reached 2 servers through 2 virtual servers in the last 7 days.",
+        "7 calls of 4 people were recorded through 2 virtual servers to 2 servers in the last 7 days, refused ones included.",
       ),
     ).toBeDefined();
     const byVirtualServer = within(usage).getByRole("table", { name: "Calls per virtual server" });
@@ -239,6 +239,46 @@ describe("the overview", () => {
     const rows = await auditRows();
     expect(rows).toHaveLength(1);
     expect(within(rows[0]!).getByText("Observed")).toBeDefined();
+  });
+
+  it("shows only what the current permissions cover, whatever the answer holds", async () => {
+    // The fake answers every part, as a cached answer from before a role changed would.
+    openConsole("", { permissions: [permissions.approveServers], fetch: fakeGateway() });
+    const pending = await card("What is waiting for me?");
+    expect(await within(pending).findByText(/wait for your approval/u)).toBeDefined();
+    expect(within(pending).queryByText(/re-identify/u)).toBeNull();
+    const stopped = await card("Is anything stopped?");
+    expect(await within(stopped).findByText("1 server is blocked:")).toBeDefined();
+    expect(within(stopped).queryByText(/Kill switches stop/u)).toBeNull();
+    expect(within(stopped).queryByRole("link", { name: "Open the kill switches" })).toBeNull();
+  });
+
+  it("names a would-be denial's tool and server only to who may read servers", async () => {
+    openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
+    const would = await card("What would enforcement block?");
+    const table = await within(would).findByRole("table", { name: "Would-be denials per tool" });
+    const rows = await rowsOf(table);
+    expect(within(rows[0]!).getByRole("link", { name: fixtureId("tol", 4) })).toBeDefined();
+    expect(within(rows[0]!).getByText(fixtureId("srv", 2))).toBeDefined();
+    expect(within(would).queryByText("search_pages")).toBeNull();
+  });
+
+  it("counts up to now again on request", async () => {
+    const { test } = openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
+    await within(await card("What was blocked?")).findByText(/were blocked/u);
+    const ends = () =>
+      test.requests
+        .map((request) => new URL(request.url))
+        .filter((url) => url.pathname.endsWith("/overview/denials"))
+        .map((url) => url.searchParams.get("filter[to]"));
+    expect(screen.getByText(/^Counted until /u)).toBeDefined();
+    const first = ends()[0]!;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    fireEvent.click(screen.getByRole("button", { name: "Count up to now" }));
+
+    await waitFor(() => expect(ends().length).toBe(2));
+    expect(Date.parse(ends()[1]!)).toBeGreaterThan(Date.parse(first));
   });
 
   it("says what is stopped and opens the kill switches", async () => {
