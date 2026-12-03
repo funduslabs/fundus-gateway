@@ -84,12 +84,10 @@ main at the target, or the gap and the follow-up documented.
    - the platform's request limits per client address and the proxy's per
      tenant and per credential raised out of reach; their counters still run
      on every request. One load generator with one token is one client;
-   - the relationship changes the platform refuses for their wildcard
-     subjects (a server's approval, ADR 0021 §6) are claimed in the
-     gateway's outbox of the benchmark's tenant, written to SpiceDB directly
-     as the platform would apply them, and marked processed; a refusal for
-     any other reason fails the run. Test setup only, before any load; it
-     goes when the platform accepts wildcard subjects.
+   - ~~the relationship changes the platform refuses for their wildcard
+     subjects were written to SpiceDB directly~~: gone since the gateway
+     writes no wildcard subjects (ADR 0001 as amended on 2026-12-03); the
+     benchmark sets up its installation through the API only.
 5. **When it runs.** Only on main: every weekday night (skipped when a
    scheduled run finished every scenario for the commit, whatever its
    verdict: it left the artifact `benchmark-complete`) and on demand with
@@ -170,8 +168,9 @@ What the numbers say, beyond the runner:
 - Sizing guidance and the proxy's rate limits for 500 calls/s in the
   bundle's README and the Helm chart.
 - SpiceDB on a PostgreSQL cluster of its own in the bundle (ADR 0004 §3).
-- Wildcard subjects in the platform's relationship API (ADR 0021 §6); then
-  the benchmark stops writing to SpiceDB itself.
+- ~~Wildcard subjects in the platform's relationship API (ADR 0021 §6)~~:
+  resolved by writing none (ADR 0001, amended on 2026-12-03); the benchmark
+  no longer writes to SpiceDB itself.
 - `full` against `atLeastAsFresh` (ADR 0004 §5) is not measured: the
   gateway's consistency is fixed in code (ADR 0020). It is measured once a
   setting exists, on the larger runner.

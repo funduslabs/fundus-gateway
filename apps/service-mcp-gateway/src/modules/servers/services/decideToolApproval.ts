@@ -84,7 +84,7 @@ export async function decideToolApproval(
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: approved ? approvalUpdatesOf({ toolIds: [toolId] }) : [],
+      writes: approved ? approvalUpdatesOf({ tenantId: caller.tenantId, toolIds: [toolId] }) : [],
       removedToolIds: [],
       serverRemoved: false,
       approvalWithdrawn: false,

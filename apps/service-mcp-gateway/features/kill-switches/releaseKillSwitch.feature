@@ -39,8 +39,7 @@ Feature: Release a kill switch
     And the response value "/data/attributes/releaseReason" is "Fixed upstream."
     And the response value "/data/attributes/releasedBy/id" is "{kim}"
     And the response value "/data/attributes/reason" is "Deletes issues."
-    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#blocked@user:*"
-    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#blocked@service_account:*"
+    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
     And the platform received the event "mcp_gateway.kill_switch_released" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{kim}" },
@@ -71,7 +70,7 @@ Feature: Release a kill switch
       { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Broke again." },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } } } }
       """
-    Then SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@user:*"
+    Then SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
     When "kim" calls GET "/v1/kill-switches/{killSwitch}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "released"
 
@@ -97,7 +96,7 @@ Feature: Release a kill switch
     Then the response status is 400
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
-    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
 
     Examples:
       | body                         |
@@ -154,7 +153,7 @@ Feature: Release a kill switch
     And the outbox holds 1 event "mcp_gateway.kill_switch_released" of "acme"
     Given the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}" exists
     Then the outbox of "acme" delivered everything
-    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#blocked@user:*"
+    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
     When "kim" calls GET "/v1/kill-switches/{killSwitch}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "released"
     And the response value "/data/attributes/releaseReason" is "Fixed upstream."

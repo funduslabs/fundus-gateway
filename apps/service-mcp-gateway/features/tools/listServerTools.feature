@@ -38,7 +38,7 @@ Feature: List the tools of a server
     And I remember the response value "/data/0/id" as "tool"
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}"
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#server@mcp_gateway/server:{server}"
-    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/tool:{tool}#approved@mcp_gateway/gateway:{acme}"
 
   Scenario: A name that does not fit is derived, with part of its hash
     Given an MCP server "wiki" with the tools "search.pages, a_tool_whose_name_is_far_too_long_to_be_exposed_with_its_prefix"

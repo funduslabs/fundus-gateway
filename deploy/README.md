@@ -199,14 +199,6 @@ arrive in Mailpit (`http://localhost:8025`).
    (ADR 0003) and sends `mcp_gateway.tool_called`
    (`mcp_gateway.tool_denied` for a refused call) to the tenant's webhook.
 
-**Not yet possible: the grant.** Approving a server writes
-`mcp_gateway/server#approved@user:*` (ADR 0009 §5), which
-`fundus-platform` 0.2.2 refuses (no wildcard subjects), so the grant
-answers `404` and the tool is never listed. Until the platform accepts
-them, `first-run.sh` skips the grant and checks that the call is refused,
-recorded `denied` and sent as `mcp_gateway.tool_denied`;
-`FIRST_RUN_CHECK_CALL=true` runs the whole guide.
-
 ```bash
 cd deploy
 E2E_SUITE=first-run e2e/run.sh     # a fresh bundle with a stub MCP server and a webhook receiver, then first-run.sh
@@ -245,10 +237,7 @@ themselves. It needs `pnpm install` done and the bundle's ports free
 `features/serverApproval.feature` registers a server from the template
 `stub-desk` (`e2e/templates/`), which points at a second stub whose tool
 the suite changes through a control port, and checks the re-approval with
-its diff. The scenarios tagged `@pending` (`E2E_PROFILE=pending e2e/run.sh`),
-the grant of a tool and the decision on a re-approval, wait for the
-platform to accept the wildcard subjects of a server's approval; the
-features say why.
+its diff and the approver's decision on it.
 
 ## Benchmark
 
@@ -320,11 +309,6 @@ bundle's ports and subnet free. Results go to
 | `BENCH_MAX_P99_MS`        | `50`    | added p99 threshold                                         |
 | `BENCH_PLATFORM_REPLICAS` | `2`     | platform replicas                                           |
 | `BENCH_RESULTS_DIR`       |         | where results go                                            |
-
-The platform still refuses the wildcard subjects of a server's approval
-(ADR 0021 §6), so until it accepts them the benchmark writes the refused
-relationship changes to SpiceDB itself and marks them processed in the
-gateway's outbox: test setup only, the measured call path is unchanged.
 
 CI runs it in the workflow `Benchmark` on main, every weekday night (skipped
 when a scheduled run already finished every scenario for the commit) and on demand (`gh workflow run benchmark.yml`,

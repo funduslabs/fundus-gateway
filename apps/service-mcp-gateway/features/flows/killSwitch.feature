@@ -166,7 +166,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
     Then the response status is 503
-    And SpiceDB has no relationship "mcp_gateway/tool:{jiraSearch}#blocked@user:*"
+    And SpiceDB has no relationship "mcp_gateway/tool:{jiraSearch}#blocked@mcp_gateway/gateway:{acme}"
     When "bob" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
@@ -190,5 +190,5 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     Then the event stream's last message has the value "complete" at "/result/resultType"
     Given the relationship "mcp_gateway/tool:{wikiRead}#tenant@tenant:{acme}" exists
     Then the outbox of "acme" delivered everything
-    And SpiceDB has the relationship "mcp_gateway/tool:{jiraSearch}#blocked@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{jiraSearch}#blocked@mcp_gateway/gateway:{acme}"
     And SpiceDB has the relationship "mcp_gateway/gateway:{acme}#blocked@user:{carol}"

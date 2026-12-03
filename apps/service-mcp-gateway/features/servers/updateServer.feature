@@ -38,7 +38,7 @@ Feature: Update a server
     Given "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "createIssue"
     And I remember the response value "/data/1/id" as "search"
-    And the relationship "mcp_gateway/server:{server}#approved@user:*" exists
+    And the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}" exists
     And an MCP server "jira2" with the tools "search, archive" described as "Moved to the new URL."
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -58,7 +58,7 @@ Feature: Update a server
     And the response value "/data/1/id" is "{search}"
     And the response value "/data/1/attributes/exposedName" is "jira__search"
     And the response value "/data/1/attributes/description" is "Moved to the new URL."
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     And I remember the response value "/data/0/id" as "archive"
     And SpiceDB has the relationship "mcp_gateway/tool:{archive}#server@mcp_gateway/server:{server}"
     And SpiceDB has the relationship "mcp_gateway/tool:{search}#server@mcp_gateway/server:{server}"
@@ -228,7 +228,7 @@ Feature: Update a server
     And "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     And "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     And I remember the response value "/data/1/id" as "search"
-    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@mcp_gateway/gateway:{acme}"
     And "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     And I remember the response header "etag" as "approvedEtag"
     And an MCP server "jira2" with the tools "search"
@@ -238,8 +238,8 @@ Feature: Update a server
       """
     Then the response status is 200
     And the response value "/data/attributes/status" is "pending_approval"
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
-    And SpiceDB has no relationship "mcp_gateway/tool:{search}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
+    And SpiceDB has no relationship "mcp_gateway/tool:{search}#approved@mcp_gateway/gateway:{acme}"
     When "alice" calls GET "/v1/approvals/{approval}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "approved"
 
@@ -264,8 +264,7 @@ Feature: Update a server
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}" } }
       """
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@service_account:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{blockedEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "blocked" } } }
@@ -283,7 +282,7 @@ Feature: Update a server
       """
       { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}" } }
       """
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
 
   Scenario: The reason of a block or an unblock stays with the server, not in the event
     Given "bob" is a user of "acme"
@@ -338,7 +337,7 @@ Feature: Update a server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_blocked" of "acme"
     And the outbox holds 0 events "mcp_gateway.server_unblocked" of "acme"
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
 
     Examples:
       | status   |
@@ -395,8 +394,7 @@ Feature: Update a server
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "observed": true } }
       """
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#observed@user:*"
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#observed@service_account:*"
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{observedEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": { "observed": true } } }
@@ -414,15 +412,14 @@ Feature: Update a server
       """
       { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "observed": false } }
       """
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@user:*"
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@service_account:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
 
   Scenario: Repeating a switch repairs a lost observe-mode relationship
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
     And "bob" holds the permission "mcp_gateway.approve_servers"
     And "bob" switched observe mode of "{server}" "on"
-    And SpiceDB lost the relationship "mcp_gateway/server:{server}#observed@user:*"
+    And SpiceDB lost the relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
     And "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
     And I remember the response header "etag" as "observedEtag"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{observedEtag}" and:
@@ -431,13 +428,13 @@ Feature: Update a server
       """
     Then the response status is 200
     And the response header "etag" is "{observedEtag}"
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#observed@user:*"
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
     And the outbox holds 1 event "mcp_gateway.server_observe_mode_changed" of "acme"
 
   Scenario: A new server enforces its grants
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/observed" is "false"
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
 
   Scenario Outline: Observe mode is changed on its own
     Given "bob" is a user of "acme"
@@ -464,7 +461,7 @@ Feature: Update a server
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the outbox holds 0 events "mcp_gateway.server_observe_mode_changed" of "acme"
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
 
   Scenario: An administrator who may not approve cannot block a server
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:

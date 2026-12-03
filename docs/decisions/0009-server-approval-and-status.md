@@ -85,8 +85,9 @@ definition changes. The product owner decided on 2026-12-01:
    approval only through an approver. A changed URL is never approved
    automatically, even for a principal who holds `approve_servers`
    (decision 6). Removing a server withdraws its open request.
-5. **SpiceDB.** Approving `touch`es `approved@user:*` and
-   `approved@service_account:*` on the server and on each tool of the
+5. **SpiceDB.** Approving `touch`es `approved@mcp_gateway/gateway:<tenant id>`
+   (ADR 0001 §2 as amended on 2026-12-03; first `approved@user:*` and
+   `approved@service_account:*`, which the platform refuses) on the server and on each tool of the
    request's snapshot that still exists; a tool added since stays
    unapproved until it is approved on its own (FUN-72). Blocking deletes
    the server's `approved`; unblocking writes it again, and the tools keep

@@ -4,7 +4,10 @@
  * has `relation tenant: tenant` and every permission ends with
  * `& tenant->member` (ADR G-0011 §7.4.6). Every positive condition is an
  * intersection, so a missing relationship denies access (fail closed);
- * parent links use intersection arrows (`.all()`).
+ * parent links use intersection arrows (`.all()`). No relation takes a
+ * wildcard subject (`user:*`), which the platform refuses: a state that
+ * holds for everyone (`approved`, `blocked`, `observed`) is a relationship
+ * to the tenant's gateway and reaches everyone it admits (ADR 0001 §2).
  */
 export const schemaFragment = `
 /** The gateway of one tenant; its id is the tenant id. blocked is the kill switch for a person: it stops all their requests through the gateway. */
@@ -23,12 +26,12 @@ definition mcp_gateway/server {
   relation tenant: tenant
   /** Exactly one: the gateway of the server's tenant. Without it the server is unavailable. */
   relation gateway: mcp_gateway/gateway
-  /** Set while the server is approved; removed when it is blocked or its URL changes. */
-  relation approved: user:* | service_account:*
-  /** Kill switch for the server. */
-  relation blocked: user:* | service_account:*
-  /** Observe mode: tool calls are evaluated and logged, not enforced. */
-  relation observed: user:* | service_account:*
+  /** Set while the server is approved, to the gateway of its tenant; removed when it is blocked or its URL changes. */
+  relation approved: mcp_gateway/gateway
+  /** Kill switch for the server, to the gateway of its tenant. */
+  relation blocked: mcp_gateway/gateway
+  /** Observe mode, to the gateway of its tenant: tool calls are evaluated and logged, not enforced. */
+  relation observed: mcp_gateway/gateway
   /** Grant on every approved tool of the server, including tools added later. */
   relation tool_grantee: user | service_account | team#member | team#all_members
   /** Grant on every approved prompt of the server, including prompts added later. */
@@ -39,7 +42,9 @@ definition mcp_gateway/server {
   relation sampling_grantee: user | service_account | team#member | team#all_members
 
   /** Approved, not stopped, and the person admitted: the precondition of every MCP operation on the server. */
-  permission available = (approved - blocked) & gateway.all(admitted) & tenant->member
+  permission available = (approved.all(admitted) - blocked->admitted) & gateway.all(admitted) & tenant->member
+  /** Observe mode is on, for everyone the gateway admits. */
+  permission observing = observed.all(admitted) & gateway.all(admitted) & tenant->member
   /** List and read the server's resources, receive their change notifications and complete their templates. */
   permission read_resources = resource_grantee & available & tenant->member
   /** Pass the server's sampling requests to the person's client. */
@@ -57,19 +62,19 @@ definition mcp_gateway/tool {
   relation tenant: tenant
   /** Exactly one: the server that serves the tool. */
   relation server: mcp_gateway/server
-  /** Set while the tool's pinned definition is approved. */
-  relation approved: user:* | service_account:*
-  /** Kill switch for the tool. */
-  relation blocked: user:* | service_account:*
+  /** Set while the tool's pinned definition is approved, to the gateway of its tenant. */
+  relation approved: mcp_gateway/gateway
+  /** Kill switch for the tool, to the gateway of its tenant. */
+  relation blocked: mcp_gateway/gateway
   /** Grant on this tool. */
   relation grantee: user | service_account | team#member | team#all_members
 
   /** Approved and not stopped, on an available server. */
-  permission available = (approved - blocked) & server.all(available) & tenant->member
+  permission available = (approved.all(admitted) - blocked->admitted) & server.all(available) & tenant->member
   /** Granted and available: the permission evaluated for every tools/call. */
   permission call = (grantee + server.all(tool_grantee)) & available & tenant->member
   /** What the gateway enforces: call, or available while the server is in observe mode. */
-  permission admit = (call + (available & server.all(observed))) & tenant->member
+  permission admit = (call + (available & server.all(observing))) & tenant->member
 }
 
 /** A prompt of a server. */
@@ -77,15 +82,15 @@ definition mcp_gateway/prompt {
   relation tenant: tenant
   /** Exactly one: the server that serves the prompt. */
   relation server: mcp_gateway/server
-  /** Set while the prompt's pinned definition is approved. */
-  relation approved: user:* | service_account:*
-  /** Kill switch for the prompt. */
-  relation blocked: user:* | service_account:*
+  /** Set while the prompt's pinned definition is approved, to the gateway of its tenant. */
+  relation approved: mcp_gateway/gateway
+  /** Kill switch for the prompt, to the gateway of its tenant. */
+  relation blocked: mcp_gateway/gateway
   /** Grant on this prompt. */
   relation grantee: user | service_account | team#member | team#all_members
 
   /** Approved and not stopped, on an available server. */
-  permission available = (approved - blocked) & server.all(available) & tenant->member
+  permission available = (approved.all(admitted) - blocked->admitted) & server.all(available) & tenant->member
   /** Granted and available: list and get the prompt and complete its arguments. */
   permission get = (grantee + server.all(prompt_grantee)) & available & tenant->member
 }

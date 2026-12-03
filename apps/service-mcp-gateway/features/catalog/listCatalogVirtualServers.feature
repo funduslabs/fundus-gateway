@@ -125,7 +125,7 @@ Feature: List the virtual servers of the catalog
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
         "relationships": { "server": { "data": { "type": "servers", "id": "{jiraServer}" } } } } }
       """
-    And the relationship "mcp_gateway/tool:{jiraCreateIssue}#blocked@user:*" exists
+    And the relationship "mcp_gateway/tool:{jiraCreateIssue}#blocked@mcp_gateway/gateway:{acme}" exists
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response value "/data/1/attributes/tools/0/reason" is "unavailable"
     And the response value "/data/1/attributes/tools/1/usable" is "true"

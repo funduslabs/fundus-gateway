@@ -97,7 +97,7 @@ export async function decideServerApproval(
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: approved ? approvalUpdatesOf({ serverId, toolIds }) : [],
+      writes: approved ? approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds }) : [],
       removedToolIds: [],
       serverRemoved: false,
       approvalWithdrawn: false,

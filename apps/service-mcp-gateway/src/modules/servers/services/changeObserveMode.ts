@@ -51,7 +51,7 @@ export async function changeObserveMode(
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: observeModeUpdatesOf({ serverId, observed }),
+      writes: observeModeUpdatesOf({ tenantId: caller.tenantId, serverId, observed }),
       removedToolIds: [],
       serverRemoved: false,
       approvalWithdrawn: false,

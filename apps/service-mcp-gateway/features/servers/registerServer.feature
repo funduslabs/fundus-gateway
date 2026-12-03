@@ -56,7 +56,7 @@ Feature: Register a remote MCP server
     Then the response value "/data/attributes/status" is "pending_approval"
     And I remember the response value "/data/id" as "server"
     And the platform received no event "mcp_gateway.server_approved"
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     When "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     Then the response lists 1 resource
     And the response value "/data/0/attributes/status" is "pending"
@@ -74,7 +74,7 @@ Feature: Register a remote MCP server
     And the response matches the documented schema
     And the response value "/data/attributes/status" is "approved"
     And I remember the response value "/data/id" as "server"
-    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     When "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     Then the response value "/data/0/attributes/status" is "approved"
     And the response value "/data/0/attributes/decisions/0/byRequester" is "true"
@@ -86,7 +86,7 @@ Feature: Register a remote MCP server
       """
     When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then I remember the response value "/data/0/id" as "tool"
-    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#approved@user:*"
+    And SpiceDB has the relationship "mcp_gateway/tool:{tool}#approved@mcp_gateway/gateway:{acme}"
 
   Scenario: A team owns a server
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:

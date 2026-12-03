@@ -18,9 +18,6 @@ export const killSwitchStatuses = ["active", "releasing", "released"] as const;
 /** The relation of the kill switch on every object of the schema fragment (ADR 0001 §2). */
 export const blockedRelation = "blocked";
 
-/** The wildcard subjects of a server or tool kill switch, which stops it for everyone (ADR 0001 §2). */
-export const everyone = ["user:*", "service_account:*"] as const;
-
 /**
  * The type under which a release is queued in the outbox
  * (`kill_switches/kill_switch:<id>`): its ZedToken store marks the kill

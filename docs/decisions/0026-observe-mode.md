@@ -47,8 +47,10 @@ A change, in one transaction:
 - emits `mcp_gateway.server_observe_mode_changed` with `serverId` and
   `observed`;
 - queues the relationship change in the outbox: `touch` of
-  `server#observed@user:*` and `@service_account:*` to switch it on,
-  `delete` of both to switch it off (ADR 0001 §2, §8).
+  `server#observed@mcp_gateway/gateway:<tenant id>` to switch it on,
+  `delete` of it to switch it off (ADR 0001 §2, §8; first the wildcards
+  `user:*` and `service_account:*`, which the platform refuses, until the
+  amendment of ADR 0001 of 2026-12-03).
 
 After the commit the request applies the queued change at once, like every
 server state change. Setting the current value changes nothing and emits

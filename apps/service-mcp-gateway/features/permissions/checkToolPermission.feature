@@ -54,7 +54,7 @@ Feature: Check whether a person may call a tool
       """
 
   Scenario: The observe-mode relationship alone does not allow an ungranted call
-    Given the relationship "mcp_gateway/server:{server}#observed@user:*" exists
+    Given the relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}" exists
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
@@ -84,7 +84,7 @@ Feature: Check whether a person may call a tool
         "attributes": { "access": "tools", "subject": { "type": "service_account", "id": "{agent}" } },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } } } }
       """
-    And the relationship "mcp_gateway/tool:{tool}#blocked@service_account:*" exists
+    And the relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}" exists
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=service_account&subjectId={agent}" on "mcp-gateway"
     Then the response body contains:
       """

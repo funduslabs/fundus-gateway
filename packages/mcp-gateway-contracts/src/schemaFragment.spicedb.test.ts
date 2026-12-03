@@ -41,9 +41,14 @@ function relationshipOf(text: string): Relationship {
   };
 }
 
-/** States written for everyone: `user:*` and `service_account:*` (ADR 0001 §2). */
+/** The platform's own states for everyone: `user:*` and `service_account:*`. */
 function forEveryone(object: string, relation: string): string[] {
   return [`${object}#${relation}@user:*`, `${object}#${relation}@service_account:*`];
+}
+
+/** A state of the gateway's for everyone the tenant's gateway admits (ADR 0001 §2): no wildcard. */
+function forGateway(object: string, relation: string, tenant = "ten_a"): string[] {
+  return [`${object}#${relation}@mcp_gateway/gateway:${tenant}`];
 }
 
 /** A tenant whose members hold `mcp_gateway.use` through the built-in role `member`, with a license. */
@@ -65,7 +70,7 @@ function serverOf(tenant: string, server: string): string[] {
   return [
     `mcp_gateway/server:${server}#tenant@tenant:${tenant}`,
     `mcp_gateway/server:${server}#gateway@mcp_gateway/gateway:${tenant}`,
-    ...forEveryone(`mcp_gateway/server:${server}`, "approved"),
+    ...forGateway(`mcp_gateway/server:${server}`, "approved", tenant),
   ];
 }
 
@@ -80,7 +85,7 @@ function itemOf(
   return [
     `mcp_gateway/${kind}:${item}#tenant@tenant:${tenant}`,
     `mcp_gateway/${kind}:${item}#server@mcp_gateway/server:${server}`,
-    ...(approved ? forEveryone(`mcp_gateway/${kind}:${item}`, "approved") : []),
+    ...(approved ? forGateway(`mcp_gateway/${kind}:${item}`, "approved", tenant) : []),
   ];
 }
 
@@ -160,7 +165,7 @@ beforeAll(async () => {
     "mcp_gateway/tool:tol_jira_search#grantee@user:mallory",
     // ADR 0001 §7: srv_db in observe mode, only bob granted.
     ...serverOf("ten_a", "srv_db"),
-    ...forEveryone("mcp_gateway/server:srv_db", "observed"),
+    ...forGateway("mcp_gateway/server:srv_db", "observed"),
     ...itemOf("tool", "ten_a", "srv_db", "tol_db_query"),
     ...itemOf("tool", "ten_a", "srv_db", "tol_db_drop", false),
     "mcp_gateway/tool:tol_db_query#grantee@user:bob",
@@ -187,7 +192,7 @@ describe("tool#call and grants (ADR 0001 §4, §5)", () => {
   it("covers a new tool of a granted server only once it is approved", async () => {
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_new")).toBe(false);
 
-    await write(forEveryone("mcp_gateway/tool:tol_jira_new", "approved"));
+    await write(forGateway("mcp_gateway/tool:tol_jira_new", "approved"));
 
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_new")).toBe(true);
   });
@@ -243,19 +248,19 @@ describe("kill switches (ADR 0001 §6)", () => {
   });
 
   it("stop a tool, and a server with its tools and prompts", async () => {
-    await write(forEveryone("mcp_gateway/tool:tol_jira_search", "blocked"));
+    await write(forGateway("mcp_gateway/tool:tol_jira_search", "blocked"));
 
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_search")).toBe(false);
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_new")).toBe(true);
 
-    await write(forEveryone("mcp_gateway/server:srv_db", "blocked"));
+    await write(forGateway("mcp_gateway/server:srv_db", "blocked"));
 
     expect(await has("user:bob", "call", "mcp_gateway/tool:tol_db_query")).toBe(false);
     expect(await has("user:dave", "admit", "mcp_gateway/tool:tol_db_query")).toBe(false);
 
     for (const text of [
-      ...forEveryone("mcp_gateway/tool:tol_jira_search", "blocked"),
-      ...forEveryone("mcp_gateway/server:srv_db", "blocked"),
+      ...forGateway("mcp_gateway/tool:tol_jira_search", "blocked"),
+      ...forGateway("mcp_gateway/server:srv_db", "blocked"),
     ]) {
       await remove(text);
     }
@@ -267,7 +272,7 @@ describe("fail closed (ADR 0001 §2)", () => {
   it("makes a server without a gateway link unavailable", async () => {
     await write([
       "mcp_gateway/server:srv_orphan#tenant@tenant:ten_a",
-      ...forEveryone("mcp_gateway/server:srv_orphan", "approved"),
+      ...forGateway("mcp_gateway/server:srv_orphan", "approved"),
       "mcp_gateway/server:srv_orphan#tool_grantee@user:alice",
       ...itemOf("tool", "ten_a", "srv_orphan", "tol_orphan"),
     ]);
@@ -279,7 +284,7 @@ describe("fail closed (ADR 0001 §2)", () => {
   it("makes a tool without a server link unavailable", async () => {
     await write([
       "mcp_gateway/tool:tol_lost#tenant@tenant:ten_a",
-      ...forEveryone("mcp_gateway/tool:tol_lost", "approved"),
+      ...forGateway("mcp_gateway/tool:tol_lost", "approved"),
       "mcp_gateway/tool:tol_lost#grantee@user:alice",
     ]);
 
@@ -295,7 +300,7 @@ describe("fail closed (ADR 0001 §2)", () => {
     ]);
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_search")).toBe(true);
 
-    await remove("mcp_gateway/server:srv_pending#approved@user:*");
+    await remove("mcp_gateway/server:srv_pending#approved@mcp_gateway/gateway:ten_a");
 
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_search")).toBe(false);
 
@@ -311,7 +316,7 @@ describe("fail closed (ADR 0001 §2)", () => {
       ...itemOf("tool", "ten_a", "srv_left", "tol_twice"),
       "mcp_gateway/tool:tol_twice#server@mcp_gateway/server:srv_right",
       "mcp_gateway/server:srv_left#tool_grantee@user:alice",
-      ...forEveryone("mcp_gateway/server:srv_left", "observed"),
+      ...forGateway("mcp_gateway/server:srv_left", "observed"),
     ]);
 
     expect(await has("user:alice", "available", "mcp_gateway/tool:tol_twice")).toBe(true);
@@ -320,11 +325,45 @@ describe("fail closed (ADR 0001 §2)", () => {
 
     await write([
       "mcp_gateway/server:srv_right#tool_grantee@user:alice",
-      ...forEveryone("mcp_gateway/server:srv_right", "observed"),
+      ...forGateway("mcp_gateway/server:srv_right", "observed"),
     ]);
 
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_twice")).toBe(true);
     expect(await has("user:dave", "admit", "mcp_gateway/tool:tol_twice")).toBe(true);
+  });
+
+  it("takes no approval, stop or observe mode from the gateway of another tenant", async () => {
+    await write([
+      "mcp_gateway/server:srv_foreign#tenant@tenant:ten_a",
+      "mcp_gateway/server:srv_foreign#gateway@mcp_gateway/gateway:ten_a",
+      ...forGateway("mcp_gateway/server:srv_foreign", "approved", "ten_b"),
+      ...forGateway("mcp_gateway/server:srv_foreign", "observed", "ten_b"),
+      ...itemOf("tool", "ten_a", "srv_foreign", "tol_foreign"),
+      "mcp_gateway/server:srv_foreign#tool_grantee@user:alice",
+    ]);
+
+    expect(await has("user:alice", "available", "mcp_gateway/server:srv_foreign")).toBe(false);
+    expect(await has("user:mallory", "available", "mcp_gateway/server:srv_foreign")).toBe(false);
+    expect(await has("user:dave", "admit", "mcp_gateway/tool:tol_foreign")).toBe(false);
+
+    // Every approval link has to agree: a stray one to another tenant's gateway keeps it closed.
+    await write(forGateway("mcp_gateway/server:srv_foreign", "approved"));
+
+    expect(await has("user:alice", "call", "mcp_gateway/tool:tol_foreign")).toBe(false);
+
+    await remove("mcp_gateway/server:srv_foreign#approved@mcp_gateway/gateway:ten_b");
+
+    expect(await has("user:alice", "call", "mcp_gateway/tool:tol_foreign")).toBe(true);
+    expect(await has("user:dave", "admit", "mcp_gateway/tool:tol_foreign")).toBe(false);
+  });
+
+  it("makes an approved server unavailable to a stopped person", async () => {
+    await write(["mcp_gateway/gateway:ten_a#blocked@user:alice"]);
+
+    expect(await has("user:alice", "available", "mcp_gateway/server:srv_jira")).toBe(false);
+    expect(await has("user:eve", "available", "mcp_gateway/server:srv_jira")).toBe(true);
+
+    await remove("mcp_gateway/gateway:ten_a#blocked@user:alice");
   });
 
   it("denies everything when the tenant has no license", async () => {

@@ -94,7 +94,7 @@ Feature: Observe mode records would-be denials without enforcing them
   Scenario: Enforcing takes effect before SpiceDB has dropped observe mode
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And "alice" switched observe mode of "{jiraServer}" "off"
-    And the relationship "mcp_gateway/server:{jiraServer}#observed@user:*" exists
+    And the relationship "mcp_gateway/server:{jiraServer}#observed@mcp_gateway/gateway:{acme}" exists
     When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31001"
     And the response value "/error/data/reason" is "permission_missing"

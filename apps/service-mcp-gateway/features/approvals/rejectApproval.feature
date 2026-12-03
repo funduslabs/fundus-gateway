@@ -32,7 +32,7 @@ Feature: Reject an approval
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "approvalId": "{approval}" } }
       """
-    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@user:*"
+    And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     When "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "rejected"
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"

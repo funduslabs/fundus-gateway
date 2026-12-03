@@ -5,8 +5,8 @@
 # configuration with `upstream.allowHttp`, `webhooks.allowHttp`, the
 # template `stub-desk` and fast definition checks, starts the bundle from empty volumes unless
 # `E2E_KEEP_RUNNING` names a running one, waits until it is healthy and
-# runs the Cucumber features (`E2E_PROFILE=pending` for the pending
-# scenario) or the first run. Both create the one tenant, so each needs a
+# runs the Cucumber features (`E2E_PROFILE=pending` for scenarios
+# tagged `@pending`, none today) or the first run. Both create the one tenant, so each needs a
 # bundle of its own. `--no-build` and other arguments go to
 # `docker compose up`.
 set -eu

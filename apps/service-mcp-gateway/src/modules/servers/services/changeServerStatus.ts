@@ -69,7 +69,7 @@ export async function changeServerStatus(
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: blocked ? [] : approvalUpdatesOf({ serverId, toolIds: [] }),
+      writes: blocked ? [] : approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds: [] }),
       removedToolIds: [],
       serverRemoved: false,
       approvalWithdrawn: blocked,
