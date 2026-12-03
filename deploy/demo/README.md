@@ -22,7 +22,7 @@ the [bundle](../README.md#start) explains), `curl`, `jq`, `openssl` and Node.js 
 later (the seed is TypeScript run by Node), plus `pnpm install` done in
 this repository. Building the gateway image needs a GitHub token with
 `read:packages`: `NODE_AUTH_TOKEN`, or else the `npm.pkg.github.com` token
-of `~/.npmrc`. The image is tagged with the checkout's commit, so a new
+of `~/.npmrc`, and Docker Buildx 0.17 or later. The image is tagged with the checkout's commit, so a new
 commit builds its own; `demo/up.sh --build` rebuilds it after an
 uncommitted change. To
 run a published image instead, set

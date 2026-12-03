@@ -111,6 +111,12 @@ else
       echo "Building the gateway image needs NODE_AUTH_TOKEN (a GitHub token with read:packages)." >&2
       exit 1
     }
+    # Compose builds with Buildx, which it needs in 0.17 or later.
+    buildx_version=$(docker buildx version 2> /dev/null | awk '{ print $2 }' | sed 's/^v//')
+    printf '%s\n' "${buildx_version:-0}" | awk -F. '{ exit !($1 > 0 || $2 >= 17) }' || {
+      echo "Building the gateway image needs Docker Buildx 0.17 or later; this is ${buildx_version:-none}." >&2
+      exit 1
+    }
     docker compose build mcp-gateway
   fi
   docker compose up -d --no-build
