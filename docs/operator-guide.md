@@ -446,7 +446,10 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@funduslabs/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`).
+   manifest's `requiredPlatformVersion`). The console needs
+   `fundus-platform` 0.2.2 or a later 0.2.x, which the bundle and the chart
+   run: on 0.2.0 and 0.2.1 its pages do not load, although the manifest
+   admits `^0.2`.
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the
    gateway:

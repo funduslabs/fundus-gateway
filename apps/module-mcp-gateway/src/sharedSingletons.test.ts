@@ -26,6 +26,17 @@ const oldestPlatform = {
   },
 };
 
+/**
+ * Whether `provided` satisfies `^installed`, the range the remote requires:
+ * the same major, the same minor below 1.0, and not older.
+ */
+function satisfiesCaret(provided: string, installed: string): boolean {
+  const [have, want] = [provided, installed].map((version) => version.split(".").map(Number));
+  if (have?.[0] !== want?.[0]) return false;
+  if (want?.[0] === 0 && have?.[1] !== want?.[1]) return false;
+  return compareVersions(provided, installed) >= 0;
+}
+
 /** Compares two `major.minor.patch` versions. */
 function compareVersions(left: string, right: string): number {
   const [a, b] = [left, right].map((version) => version.split(".").map(Number));
@@ -42,12 +53,12 @@ describe("shared singletons", () => {
   });
 
   it.each(Object.entries(oldestPlatform.singletons))(
-    "%s is built no newer than the oldest platform provides (%s)",
+    "%s is built so that the oldest platform's %s satisfies the remote's ^ range",
     (name, provided) => {
       const installed = JSON.parse(
         readFileSync(join(import.meta.dirname, "..", "node_modules", name, "package.json"), "utf8"),
       ) as { version: string };
-      expect(compareVersions(installed.version, provided)).toBeLessThanOrEqual(0);
+      expect(satisfiesCaret(provided, installed.version)).toBe(true);
     },
   );
 });

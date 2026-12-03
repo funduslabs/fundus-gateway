@@ -279,6 +279,13 @@ with, so it is built with the versions the oldest platform in
 them; Renovate does not automerge them). Raising one goes together with
 raising `requiredPlatformVersion` to the platform minor that provides it.
 
+One exception: `fundus-platform` 0.2.2 shares `@funduslabs/module-sdk`
+0.3.0, while 0.2.0 and 0.2.1 share 0.2.x, and no `^` range admits both.
+The console is built with 0.3.0, so its pages need platform 0.2.2 or a later
+0.2.x; on 0.2.0 and 0.2.1 the platform reports the console as unavailable,
+while the API and the MCP endpoint keep working. The manifest names a minor
+only, so `requiredPlatformVersion` stays `^0.2`.
+
 ## Development
 
 ```bash
