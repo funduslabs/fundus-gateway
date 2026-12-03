@@ -6,6 +6,7 @@ import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { AuditLink, NameOrId, OpenButton } from "./AuditLink.tsx";
 import { countColumns } from "./countColumns.ts";
+import { overviewNamesOf } from "./overviewCards.ts";
 import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "./overviewPeriod.ts";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
 
@@ -24,8 +25,9 @@ export function DeniedCard({
   readonly period: OverviewPeriod;
   readonly range: OverviewRange;
 }) {
-  const { i18n } = usePlatform();
+  const { i18n, permissions: granted } = usePlatform();
   const path = useConsolePath();
+  const named = overviewNamesOf(granted).servers;
   const denials = useDenialsOverview(range);
   const data = denials.data;
   return (
@@ -63,7 +65,7 @@ export function DeniedCard({
           )}
           {data.byServer.length === 0 ? null : (
             <DataTable
-              columns={serverColumns(i18n, data)}
+              columns={serverColumns(i18n, data, named)}
               rows={[...data.byServer]}
               getRowId={(row) => row.serverId}
               caption={i18n.t(`${DENIED}.byServerCaption`)}
@@ -71,7 +73,7 @@ export function DeniedCard({
           )}
           {data.byTool.length === 0 ? null : (
             <DataTable
-              columns={toolColumns(i18n, data)}
+              columns={toolColumns(i18n, data, named)}
               rows={[...data.byTool]}
               getRowId={(row) => row.toolId}
               caption={i18n.t(`${DENIED}.byToolCaption`)}
@@ -100,6 +102,7 @@ function reasonColumns(i18n: PlatformI18n): DataTableColumn<DenialsOverview["byR
 function serverColumns(
   i18n: PlatformI18n,
   range: OverviewRange,
+  named: boolean,
 ): DataTableColumn<DenialsOverview["byServer"][number]>[] {
   return [
     {
@@ -107,7 +110,7 @@ function serverColumns(
       header: i18n.t(`${OVERVIEW}.columnServer`),
       cell: (row) => (
         <AuditLink range={range} filter={{ decision: "denied", server: row.serverId }}>
-          <NameOrId name={row.serverName} id={row.serverId} />
+          <NameOrId name={named ? row.serverName : null} id={row.serverId} />
         </AuditLink>
       ),
     },
@@ -118,6 +121,7 @@ function serverColumns(
 function toolColumns(
   i18n: PlatformI18n,
   range: OverviewRange,
+  named: boolean,
 ): DataTableColumn<DenialsOverview["byTool"][number]>[] {
   return [
     {
@@ -125,14 +129,14 @@ function toolColumns(
       header: i18n.t(`${OVERVIEW}.columnTool`),
       cell: (row) => (
         <AuditLink range={range} filter={{ decision: "denied", tool: row.toolId }}>
-          <NameOrId name={row.toolName} id={row.toolId} />
+          <NameOrId name={named ? row.toolName : null} id={row.toolId} />
         </AuditLink>
       ),
     },
     {
       id: "server",
       header: i18n.t(`${OVERVIEW}.columnServer`),
-      cell: (row) => <NameOrId name={row.serverName} id={row.serverId} />,
+      cell: (row) => <NameOrId name={named ? row.serverName : null} id={row.serverId} />,
     },
     ...countColumns<DenialsOverview["byTool"][number]>(i18n),
   ];

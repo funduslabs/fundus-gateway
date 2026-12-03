@@ -6,6 +6,7 @@ import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { AuditLink, NameOrId, OpenButton } from "./AuditLink.tsx";
 import { usageColumns } from "./countColumns.ts";
+import { overviewNamesOf } from "./overviewCards.ts";
 import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "./overviewPeriod.ts";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
 
@@ -25,8 +26,9 @@ export function UsageCard({
   readonly period: OverviewPeriod;
   readonly range: OverviewRange;
 }) {
-  const { i18n } = usePlatform();
+  const { i18n, permissions: granted } = usePlatform();
   const path = useConsolePath();
+  const names = overviewNamesOf(granted);
   const usage = useUsageOverview(range);
   const data = usage.data;
   return (
@@ -56,7 +58,7 @@ export function UsageCard({
           </Text>
           {data.byVirtualServer.length === 0 ? null : (
             <DataTable
-              columns={virtualServerColumns(i18n, data)}
+              columns={virtualServerColumns(i18n, data, names.virtualServers)}
               rows={[...data.byVirtualServer]}
               getRowId={(row) => row.virtualServerId}
               caption={i18n.t(`${USAGE}.byVirtualServerCaption`)}
@@ -64,7 +66,7 @@ export function UsageCard({
           )}
           {data.byServer.length === 0 ? null : (
             <DataTable
-              columns={serverColumns(i18n, data)}
+              columns={serverColumns(i18n, data, names.servers)}
               rows={[...data.byServer]}
               getRowId={(row) => row.serverId}
               caption={i18n.t(`${USAGE}.byServerCaption`)}
@@ -82,6 +84,7 @@ export function UsageCard({
 function virtualServerColumns(
   i18n: PlatformI18n,
   range: OverviewRange,
+  named: boolean,
 ): DataTableColumn<UsageOverview["byVirtualServer"][number]>[] {
   return [
     {
@@ -89,7 +92,7 @@ function virtualServerColumns(
       header: i18n.t(`${USAGE}.columnVirtualServer`),
       cell: (row) => (
         <AuditLink range={range} filter={{ virtualServer: row.virtualServerId }}>
-          <NameOrId name={row.virtualServerName} id={row.virtualServerId} />
+          <NameOrId name={named ? row.virtualServerName : null} id={row.virtualServerId} />
         </AuditLink>
       ),
     },
@@ -100,6 +103,7 @@ function virtualServerColumns(
 function serverColumns(
   i18n: PlatformI18n,
   range: OverviewRange,
+  named: boolean,
 ): DataTableColumn<UsageOverview["byServer"][number]>[] {
   return [
     {
@@ -107,7 +111,7 @@ function serverColumns(
       header: i18n.t(`${OVERVIEW}.columnServer`),
       cell: (row) => (
         <AuditLink range={range} filter={{ server: row.serverId }}>
-          <NameOrId name={row.serverName} id={row.serverId} />
+          <NameOrId name={named ? row.serverName : null} id={row.serverId} />
         </AuditLink>
       ),
     },

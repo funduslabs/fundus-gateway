@@ -26,3 +26,21 @@ export function visibleOverviewCards(granted: Pick<ReadonlySet<string>, "has">):
   };
   return overviewCards.filter((card) => visible[card]);
 }
+
+/**
+ * Whose names an answer may show the viewer, by their current permissions
+ * (ADR 0031 §1): servers and tools to who may read servers, virtual servers
+ * to who manages them. Applied when rendering too, so an answer cached
+ * before a role changed shows ids, as the gateway would now answer.
+ */
+export function overviewNamesOf(granted: Pick<ReadonlySet<string>, "has">): {
+  readonly servers: boolean;
+  readonly virtualServers: boolean;
+} {
+  return {
+    servers: [permissions.manageServers, permissions.approveServers, permissions.useKillSwitch].some(
+      (permission) => granted.has(permission),
+    ),
+    virtualServers: granted.has(permissions.manageServers),
+  };
+}

@@ -231,7 +231,8 @@ describe("the overview", () => {
       ),
     ).toBeDefined();
 
-    fireEvent.click(within(would).getByRole("link", { name: "search_pages" }));
+    // The tool's current name, once its server's tools are read.
+    fireEvent.click(await within(would).findByRole("link", { name: "search_pages" }));
 
     await waitFor(() =>
       expect(router.state.location.search).toMatchObject({ decision: "observed", tool: fixtureId("tol", 4) }),
@@ -261,6 +262,19 @@ describe("the overview", () => {
     expect(within(rows[0]!).getByRole("link", { name: fixtureId("tol", 4) })).toBeDefined();
     expect(within(rows[0]!).getByText(fixtureId("srv", 2))).toBeDefined();
     expect(within(would).queryByText("search_pages")).toBeNull();
+  });
+
+  it("names servers, tools and virtual servers only by the viewer's current permissions", async () => {
+    // The fake names everything, as an answer cached before a role changed would.
+    openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
+    const blocked = await card("What was blocked?");
+    const byTool = await within(blocked).findByRole("table", { name: "Blocked calls per tool" });
+    expect(within(byTool).getByRole("link", { name: fixtureId("tol", 1) })).toBeDefined();
+    expect(within(blocked).queryByText("Jira")).toBeNull();
+    const usage = await card("Which clients access which systems?");
+    const byVirtualServer = await within(usage).findByRole("table", { name: "Calls per virtual server" });
+    expect(within(byVirtualServer).getByRole("link", { name: fixtureId("vsr", 1) })).toBeDefined();
+    expect(within(usage).queryByText("Support desk")).toBeNull();
   });
 
   it("counts up to now again on request", async () => {

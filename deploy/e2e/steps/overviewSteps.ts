@@ -152,18 +152,24 @@ Then(
   },
 );
 
+/** The installation's server as the gateway answers it, with its entity tag. */
+async function currentServer(): Promise<{ readonly observed: boolean; readonly etag: string }> {
+  const { consoleSession, serverId } = installation.get();
+  const response = await callApi({ path: `/api/mcp-gateway/v1/servers/${serverId}`, jar: consoleSession });
+  const { data } = expectStatus<{ data: Resource }>(response, 200, "The server");
+  return { observed: data.attributes["observed"] === true, etag: response.headers["etag"] ?? "" };
+}
+
 /** Sets observe mode of the installation's server, as the console's switch does. */
 async function observe(observed: boolean): Promise<void> {
   const { consoleSession, serverId } = installation.get();
-  const current = await callApi({ path: `/api/mcp-gateway/v1/servers/${serverId}`, jar: consoleSession });
-  expectStatus(current, 200, "The server");
   const response = await sendRequest({
     method: "PATCH",
     url: `${environment.baseUrl}/api/mcp-gateway/v1/servers/${serverId}`,
     headers: {
       accept: "application/vnd.api+json",
       "content-type": "application/vnd.api+json",
-      "if-match": current.headers["etag"] ?? "",
+      "if-match": (await currentServer()).etag,
     },
     body: JSON.stringify({ data: { type: "servers", id: serverId, attributes: { observed } } }),
     jar: consoleSession,
@@ -172,13 +178,15 @@ async function observe(observed: boolean): Promise<void> {
 }
 
 Given("the owner turned on observe mode for the server in the console", async function (this: E2eWorld) {
+  // Read first: teardown restores it even if the switch committed and its answer was lost.
+  this.observedBefore = (await currentServer()).observed;
   await observe(true);
-  this.observeModeOn = true;
 });
 
-// Enforcement again for the next scenarios, if this one turned observe mode on.
+// The server's mode before the scenario again, for the next scenarios.
 After({ tags: "@observeMode" }, async function (this: E2eWorld) {
-  if (this.observeModeOn === true) await observe(false);
+  if (this.observedBefore === undefined) return;
+  if ((await currentServer()).observed !== this.observedBefore) await observe(this.observedBefore);
 });
 
 Then(
