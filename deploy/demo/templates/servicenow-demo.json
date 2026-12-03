@@ -1,0 +1,67 @@
+{
+  "id": "servicenow-demo",
+  "version": 1,
+  "vendor": "ServiceNow (demo stub)",
+  "name": "MCP Server Console (demo stub)",
+  "description": {
+    "en": "The ServiceNow template of docs/templates/servicenow.json, pointed at a stub MCP server of the local demo (deploy/demo) without credentials. The stub answers with invented incidents and cases.",
+    "de": "Die ServiceNow-Vorlage aus docs/templates/servicenow.json, auf einen Stub-MCP-Server der lokalen Demo (deploy/demo) ohne Anmeldedaten gerichtet. Der Stub antwortet mit erfundenen Incidents und Cases."
+  },
+  "checkedAt": "2026-12-03",
+  "transport": "streamable_http",
+  "url": {
+    "pattern": "http://{instance}.servicenow.stub.test:4004/mcp",
+    "variables": [
+      {
+        "name": "instance",
+        "label": {
+          "en": "Instance name",
+          "de": "Instanzname"
+        },
+        "pattern": "demo",
+        "example": "demo"
+      }
+    ]
+  },
+  "credentialMode": "none",
+  "oauth": null,
+  "suggestedPrefix": "servicenow",
+  "recommendedPermissions": [
+    {
+      "id": "incidents",
+      "audience": "everyone",
+      "tools": ["lookup_incident_records", "incident_summarization"],
+      "description": {
+        "en": "Look up and summarise incidents. Each person sees only the incidents ServiceNow lets them see.",
+        "de": "Incidents suchen und zusammenfassen. Jede Person sieht nur die Incidents, die ServiceNow ihr zeigt."
+      }
+    },
+    {
+      "id": "cases",
+      "audience": "selected_teams",
+      "tools": ["lookup_case_records", "case_summarization"],
+      "description": {
+        "en": "Look up and summarise HR and customer service cases. They hold personal data: grant them to the teams that work these cases.",
+        "de": "HR- und Kundenservice-Cases suchen und zusammenfassen. Sie enthalten personenbezogene Daten: nur für die Teams, die diese Cases bearbeiten."
+      }
+    }
+  ],
+  "toolDescriptions": {
+    "lookup_incident_records": {
+      "en": "Finds incidents in ServiceNow.",
+      "de": "Findet Incidents in ServiceNow."
+    },
+    "incident_summarization": {
+      "en": "Summarises a ServiceNow incident.",
+      "de": "Fasst einen Incident in ServiceNow zusammen."
+    },
+    "lookup_case_records": {
+      "en": "Finds HR or customer service cases in ServiceNow.",
+      "de": "Findet HR- oder Kundenservice-Cases in ServiceNow."
+    },
+    "case_summarization": {
+      "en": "Summarises a ServiceNow HR or customer service case.",
+      "de": "Fasst einen HR- oder Kundenservice-Case in ServiceNow zusammen."
+    }
+  }
+}

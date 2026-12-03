@@ -22,11 +22,15 @@ export interface BenchmarkClient {
 /**
  * Connects an MCP client to `mcpUrl` as the end-to-end suite does, but
  * without its checks: discovers the authorization server through the
- * `401`, registers a public client (RFC 7591) and, for every token, sends
+ * `401`, registers a public client (RFC 7591) named `clientName` and, for every token, sends
  * the console session `browser` through the authorization request, the
  * consent of the first time and the token exchange (RFC 8707 `resource`).
  */
-export async function connectClient(mcpUrl: string, browser: CookieJar): Promise<BenchmarkClient> {
+export async function connectClient(
+  mcpUrl: string,
+  browser: CookieJar,
+  clientName = "Benchmark",
+): Promise<BenchmarkClient> {
   const challenge = await sendMcpRequest(mcpUrl, "tools/list");
   const metadataUrl = CHALLENGE.exec(challenge.headers["www-authenticate"] ?? "")?.[1];
   if (metadataUrl === undefined)
@@ -50,7 +54,7 @@ export async function connectClient(mcpUrl: string, browser: CookieJar): Promise
       url: metadata.registration_endpoint,
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
-        client_name: "Benchmark",
+        client_name: clientName,
         redirect_uris: [REDIRECT_URI],
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],

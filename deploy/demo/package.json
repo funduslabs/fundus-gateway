@@ -1,0 +1,17 @@
+{
+  "name": "@funduslabs/mcp-gateway-demo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The local demo of the open-source bundle: stub MCP servers, an OAuth target and a seed that fills a fresh installation through the APIs.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "seed": "node seed/seed.ts"
+  },
+  "devDependencies": {
+    "@funduslabs/tsconfig": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

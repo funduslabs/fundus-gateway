@@ -1,0 +1,130 @@
+{
+  "id": "atlassian-rovo-demo",
+  "version": 1,
+  "vendor": "Atlassian (demo stub)",
+  "name": "Jira and Confluence (demo stub)",
+  "description": {
+    "en": "The shipped Atlassian Rovo template, pointed at the stub Jira and Confluence of the local demo (deploy/demo) with its stub authorization server. Each person connects a demo account on a consent page; no real Atlassian account is involved.",
+    "de": "Die mitgelieferte Atlassian-Rovo-Vorlage, auf das Stub-Jira und -Confluence der lokalen Demo (deploy/demo) mit seinem Stub-Autorisierungsserver gerichtet. Jede Person verbindet auf einer Zustimmungsseite ein Demo-Konto; kein echtes Atlassian-Konto ist beteiligt."
+  },
+  "checkedAt": "2026-12-03",
+  "transport": "streamable_http",
+  "url": {
+    "pattern": "http://127.0.0.1:4203/mcp",
+    "variables": []
+  },
+  "credentialMode": "oauth_per_person",
+  "oauth": {
+    "authorizationServer": {
+      "discovery": "protected_resource_metadata"
+    },
+    "clientRegistration": "dynamic",
+    "scopes": ["read"]
+  },
+  "suggestedPrefix": "jira",
+  "recommendedPermissions": [
+    {
+      "id": "read",
+      "audience": "everyone",
+      "tools": [
+        "atlassianUserInfo",
+        "getAccessibleAtlassianResources",
+        "getJiraIssue",
+        "listJiraIssueComments",
+        "searchJiraIssuesUsingJql",
+        "getConfluenceContent",
+        "searchConfluence"
+      ],
+      "description": {
+        "en": "Find and read Jira work items and Confluence pages.",
+        "de": "Jira-Vorgänge und Confluence-Seiten finden und lesen."
+      }
+    },
+    {
+      "id": "write",
+      "audience": "selected_teams",
+      "tools": [
+        "createJiraIssue",
+        "editJiraIssue",
+        "transitionJiraIssue",
+        "addOrEditJiraIssueComment",
+        "createConfluenceContent",
+        "updateConfluenceContent"
+      ],
+      "description": {
+        "en": "Create and change Jira work items and Confluence pages, and comment on them.",
+        "de": "Jira-Vorgänge und Confluence-Seiten anlegen, ändern und kommentieren."
+      }
+    }
+  ],
+  "toolDescriptions": {
+    "atlassianUserInfo": {
+      "en": "Shows the connected Atlassian account.",
+      "de": "Zeigt das verbundene Atlassian-Konto."
+    },
+    "getAccessibleAtlassianResources": {
+      "en": "Lists the Atlassian sites the connected account can reach.",
+      "de": "Listet die Atlassian-Sites, die das verbundene Konto erreicht."
+    },
+    "getJiraIssue": {
+      "en": "Reads a Jira work item.",
+      "de": "Liest einen Jira-Vorgang."
+    },
+    "listJiraIssueComments": {
+      "en": "Lists the comments of a Jira work item.",
+      "de": "Listet die Kommentare eines Jira-Vorgangs."
+    },
+    "searchJiraIssuesUsingJql": {
+      "en": "Finds Jira work items with JQL.",
+      "de": "Findet Jira-Vorgänge mit JQL."
+    },
+    "getConfluenceContent": {
+      "en": "Reads a Confluence page or other content.",
+      "de": "Liest eine Confluence-Seite oder anderen Inhalt."
+    },
+    "searchConfluence": {
+      "en": "Finds Confluence content.",
+      "de": "Findet Confluence-Inhalte."
+    },
+    "createJiraIssue": {
+      "en": "Creates a Jira work item.",
+      "de": "Legt einen Jira-Vorgang an."
+    },
+    "editJiraIssue": {
+      "en": "Changes a Jira work item.",
+      "de": "Ändert einen Jira-Vorgang."
+    },
+    "transitionJiraIssue": {
+      "en": "Moves a Jira work item to another status.",
+      "de": "Setzt einen Jira-Vorgang in einen anderen Status."
+    },
+    "addOrEditJiraIssueComment": {
+      "en": "Adds or changes a comment on a Jira work item.",
+      "de": "Fügt einen Kommentar zu einem Jira-Vorgang hinzu oder ändert ihn."
+    },
+    "createConfluenceContent": {
+      "en": "Creates a Confluence page or other content.",
+      "de": "Legt eine Confluence-Seite oder anderen Inhalt an."
+    },
+    "updateConfluenceContent": {
+      "en": "Changes a Confluence page or other content.",
+      "de": "Ändert eine Confluence-Seite oder anderen Inhalt."
+    },
+    "discover": {
+      "en": "Finds further Jira and Confluence tools that the dispatchers run.",
+      "de": "Findet weitere Jira- und Confluence-Tools, die die Dispatcher ausführen."
+    },
+    "executeRead": {
+      "en": "Dispatcher: runs further tools of the read risk tier.",
+      "de": "Dispatcher: führt weitere Tools der lesenden Risikostufe aus."
+    },
+    "executeWrite": {
+      "en": "Dispatcher: runs further tools of the write risk tier.",
+      "de": "Dispatcher: führt weitere Tools der schreibenden Risikostufe aus."
+    },
+    "executeDestructive": {
+      "en": "Dispatcher: runs further tools of the destructive risk tier, such as deleting.",
+      "de": "Dispatcher: führt weitere Tools der destruktiven Risikostufe aus, etwa zum Löschen."
+    }
+  }
+}
