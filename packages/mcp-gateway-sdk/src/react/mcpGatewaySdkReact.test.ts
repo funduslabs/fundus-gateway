@@ -15,10 +15,14 @@ import {
   useCatalogVirtualServers,
   useClientSetup,
   useConnections,
+  useDenialsOverview,
   useKillSwitch,
   useKillSwitches,
   useMcpGatewayClient,
   useMe,
+  usePendingOverview,
+  useStoppedOverview,
+  useUsageOverview,
   useServer,
   useServerCredentials,
   useServers,
@@ -942,5 +946,99 @@ describe("catalog hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data?.mcpUrl).toBe(`${location.origin}/api/mcp-gateway/mcp/support`);
+  });
+});
+
+describe("overview hooks", () => {
+  /** The attributes the in-memory gateway answers for each overview. */
+  const ATTRIBUTES: Readonly<Record<string, Record<string, unknown>>> = {
+    denials: {
+      from: "2026-11-25T00:00:00.000Z",
+      to: "2026-12-02T00:00:00.000Z",
+      calls: 3,
+      people: 1,
+      tools: 0,
+      servers: 0,
+      byReason: [{ reason: "invalid_request", calls: 3, people: 1 }],
+      byServer: [],
+      byTool: [],
+      truncated: { servers: false, tools: false },
+    },
+    usage: {
+      from: "2026-11-25T00:00:00.000Z",
+      to: "2026-12-02T00:00:00.000Z",
+      calls: 0,
+      people: 0,
+      denied: 0,
+      observed: 0,
+      servers: 0,
+      virtualServers: 0,
+      byServer: [],
+      byVirtualServer: [],
+      truncated: { servers: false, virtualServers: false },
+    },
+    pending: {
+      approvals: null,
+      reidentifications: { count: 1, oldestCreatedAt: "2026-12-01T08:00:00.000Z" },
+    },
+    stopped: { killSwitches: null, blockedServers: null },
+  };
+
+  /** Renders the hooks under a client whose `fetch` answers the overview. */
+  function overviewSetup(): { wrapper: (props: { children: ReactNode }) => ReactNode; requests: URL[] } {
+    const requests: URL[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) => {
+        const url = new URL(request.url);
+        requests.push(url);
+        const part = url.pathname.split("/").at(-1) ?? "";
+        return Response.json({
+          data: { type: `${part}-overviews`, id: "ten_A1", attributes: ATTRIBUTES[part] },
+        });
+      }),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    return { wrapper, requests };
+  }
+
+  it("reads the denials and the usage of a range", async () => {
+    const { wrapper, requests } = overviewSetup();
+    const range = { from: "2026-11-25T00:00:00.000Z" };
+    const denials = renderHook(() => useDenialsOverview(range), { wrapper });
+    const usage = renderHook(() => useUsageOverview(range), { wrapper });
+
+    await waitFor(() =>
+      expect(denials.result.current.isSuccess && usage.result.current.isSuccess).toBe(true),
+    );
+
+    expect(denials.result.current.data?.byReason).toEqual([
+      { reason: "invalid_request", calls: 3, people: 1 },
+    ]);
+    expect(usage.result.current.data?.calls).toBe(0);
+    expect(requests.map((url) => url.searchParams.get("filter[from]"))).toEqual([range.from, range.from]);
+  });
+
+  it("reads what waits and what is stopped", async () => {
+    const { wrapper } = overviewSetup();
+    const pending = renderHook(() => usePendingOverview(), { wrapper });
+    const stopped = renderHook(() => useStoppedOverview(), { wrapper });
+
+    await waitFor(() =>
+      expect(pending.result.current.isSuccess && stopped.result.current.isSuccess).toBe(true),
+    );
+
+    expect(pending.result.current.data?.reidentifications?.count).toBe(1);
+    expect(stopped.result.current.data).toEqual({ killSwitches: null, blockedServers: null });
   });
 });

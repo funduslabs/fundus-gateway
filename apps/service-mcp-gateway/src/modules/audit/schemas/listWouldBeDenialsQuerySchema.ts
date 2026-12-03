@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { wouldBeDenialGroupings } from "../wouldBeDenialConstants.ts";
-
-/** A timestamp with an offset, to the millisecond at most, as the audit records keep them. */
-const timestamp = z.iso
-  .datetime({ offset: true })
-  .refine((value) => !/\.\d{4,}/.test(value), "At most millisecond precision.");
+import { auditTimestampSchema as timestamp } from "./auditTimestampSchema.ts";
 
 /** Query parameters of `listWouldBeDenials`. */
 export const listWouldBeDenialsQuerySchema = z.object({

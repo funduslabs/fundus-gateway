@@ -1,0 +1,68 @@
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  denialsOverviewsDocumentSchema,
+  getDenialsOverview,
+  overviewRangeQuerySchema,
+} from "../../../modules/overview/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getDenialsOverview",
+    tags: ["overview"],
+    summary: "Count what was blocked",
+    description:
+      '"What was blocked?" for the console\'s overview (ADR 0031 §2): the denied calls of a time range from the audit records, in total and per reason, per server and per tool, most calls first, the ten servers and tools with the most. Callers are counted by pseudonym or service account (`people`) and never named. Server and tool names are their current names, shown to callers who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`) and `null` otherwise or once removed. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). Needs `mcp_gateway.read_audit`.',
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      {
+        name: "filter[from]",
+        in: "query",
+        schema: { type: "string", format: "date-time" },
+        description: "Start of the range, inclusive; seven days before its end when left out.",
+      },
+      {
+        name: "filter[to]",
+        in: "query",
+        schema: { type: "string", format: "date-time" },
+        description: "End of the range, exclusive; now when left out.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/DenialsOverviewsDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.read_audit",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/overview/denials`: Count what was blocked. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getDenialsOverview"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: denialsOverviewsDocumentSchema },
+    }),
+  ],
+  handler: async (event) =>
+    getDenialsOverview(
+      readRequestContext(event),
+      await readValidatedQuery(event, { schema: overviewRangeQuerySchema }),
+    ),
+});

@@ -1,0 +1,45 @@
+import { jsonApiMediaType } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import { getPendingOverview, pendingOverviewsDocumentSchema } from "../../../modules/overview/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getPendingOverview",
+    tags: ["overview"],
+    summary: "Count what waits for the caller's decision",
+    description:
+      '"What is waiting for me?" for the console\'s overview (ADR 0031 §4): the open approval requests of servers and of tools with the oldest of each, for a caller with `mcp_gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` (ADR 0003 §3.2). A part the caller may not decide is `null`. Who asked is never shown.',
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/PendingOverviewsDocument" } },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission":
+      "mcp_gateway.approve_servers for approvals; mcp_gateway.reidentify_audit and mcp_gateway.read_audit, a person, for re-identifications",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/overview/pending`: Count what waits for the caller's decision. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getPendingOverview"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: pendingOverviewsDocumentSchema },
+    }),
+  ],
+  handler: (event) => getPendingOverview(readRequestContext(event)),
+});

@@ -12,3 +12,7 @@ export { listKillSwitches } from "./services/listKillSwitches.ts";
 export { releaseKillSwitch } from "./services/releaseKillSwitch.ts";
 export { storeKillSwitchZedToken } from "./services/storeKillSwitchZedToken.ts";
 export { triggerKillSwitch } from "./services/triggerKillSwitch.ts";
+export { countKillSwitchesInEffect } from "./repositories/countKillSwitchesInEffect.ts";
+export { findKillSwitchesInEffect } from "./repositories/findKillSwitchesInEffect.ts";
+export { canReadKillSwitches } from "./services/canReadKillSwitches.ts";
+export { killSwitchStatusOf } from "./mappers/killSwitchStatusOf.ts";

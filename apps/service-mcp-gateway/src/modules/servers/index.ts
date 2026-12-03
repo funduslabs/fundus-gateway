@@ -39,3 +39,6 @@ export { updateServerCredentials } from "./services/updateServerCredentials.ts";
 export { serversDefinitionCheck } from "./tables/serversDefinitionCheck.ts";
 export { serversServer } from "./tables/serversServer.ts";
 export { serversTool } from "./tables/serversTool.ts";
+export { findBlockedServers } from "./repositories/findBlockedServers.ts";
+export { findServerNames, findToolNames } from "./repositories/findNames.ts";
+export { canReadServers } from "./services/canReadServers.ts";

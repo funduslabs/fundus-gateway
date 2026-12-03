@@ -19,3 +19,8 @@ export { jsonLinesMediaType } from "./auditConstants.ts";
 export { exportAuditRecords } from "./services/exportAuditRecords.ts";
 export { getAuditRecord } from "./services/getAuditRecord.ts";
 export { listAuditRecords } from "./services/listAuditRecords.ts";
+export { countDenials } from "./repositories/countDenials.ts";
+export { countUsage } from "./repositories/countUsage.ts";
+export { auditTimestampSchema } from "./schemas/auditTimestampSchema.ts";
+export { auditTimeRangeOf } from "./services/auditTimeRangeOf.ts";
+export { auditReasons } from "./auditConstants.ts";

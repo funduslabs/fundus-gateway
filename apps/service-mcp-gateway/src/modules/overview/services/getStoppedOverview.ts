@@ -1,0 +1,77 @@
+import type { OperationResult } from "@funduslabs/server";
+import type { z } from "zod";
+import { withTenantSnapshot } from "../../../shared/database/withTenantSnapshot.ts";
+import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import {
+  canReadKillSwitches,
+  countKillSwitchesInEffect,
+  findKillSwitchesInEffect,
+  killSwitchStatusOf,
+} from "../../kill_switches/index.ts";
+import { canReadServers, findBlockedServers, findServerNames, findToolNames } from "../../servers/index.ts";
+import { overviewTopCount } from "../overviewConstants.ts";
+import type { stoppedOverviewsDocumentSchema } from "../schemas/stoppedOverviewsDocumentSchema.ts";
+
+/** The attributes of the document. */
+type StoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["attributes"];
+
+/**
+ * `getStoppedOverview`: "Is anything stopped?" (ADR 0031 §5). The kill
+ * switches in effect, counted per scope with the ten newest of servers and
+ * tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked
+ * servers with the ten most recently changed, for a caller who may read
+ * servers (docs/api.md rule 4). A part the caller may not read is `null`.
+ * Kill switches of a person are only counted, and no reason is shown,
+ * since either may name a person. One snapshot, so counts and lists agree.
+ */
+export async function getStoppedOverview(context: RequestContext): Promise<OperationResult> {
+  const [readsKillSwitches, readsServers] = await Promise.all([
+    canReadKillSwitches(context),
+    canReadServers(context),
+  ]);
+  const attributes = await withTenantSnapshot(context, async (transaction): Promise<StoppedOverview> => {
+    let killSwitches: StoppedOverview["killSwitches"] = null;
+    if (readsKillSwitches) {
+      const counts = await countKillSwitchesInEffect(transaction);
+      const rows = await findKillSwitchesInEffect(transaction, { limit: overviewTopCount });
+      const serverIds = rows.flatMap((row) => (row.serverId === null ? [] : [row.serverId]));
+      const toolIds = rows.flatMap((row) => (row.toolId === null ? [] : [row.toolId]));
+      const serverNames = await findServerNames(transaction, [...new Set(serverIds)]);
+      const toolNames = await findToolNames(transaction, toolIds);
+      killSwitches = {
+        servers: counts.server,
+        tools: counts.tool,
+        persons: counts.person,
+        latest: rows.flatMap((row) => {
+          const status = killSwitchStatusOf(row);
+          if (row.serverId === null || status === "released" || row.scope === "person") return [];
+          return [
+            {
+              killSwitchId: row.id,
+              scope: row.scope === "tool" ? "tool" : "server",
+              status,
+              serverId: row.serverId,
+              serverName: serverNames.get(row.serverId) ?? null,
+              toolId: row.toolId,
+              toolName: row.toolId === null ? null : (toolNames.get(row.toolId) ?? null),
+              triggeredAt: row.triggeredAt.toISOString(),
+            },
+          ];
+        }),
+      };
+    }
+    let blockedServers: StoppedOverview["blockedServers"] = null;
+    if (readsServers) {
+      const blocked = await findBlockedServers(transaction, { limit: overviewTopCount });
+      blockedServers = {
+        count: blocked.count,
+        latest: blocked.servers.map((server) => ({ serverId: server.id, serverName: server.name })),
+      };
+    }
+    return { killSwitches, blockedServers };
+  });
+  const document: z.input<typeof stoppedOverviewsDocumentSchema> = {
+    data: { type: "stopped-overviews", id: context.caller.tenantId, attributes },
+  };
+  return { status: 200, document };
+}
