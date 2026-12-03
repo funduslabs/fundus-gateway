@@ -12,3 +12,5 @@ export { personalCredentialHeadersOf } from "./services/personalCredentialHeader
 export { personalCredentialOf } from "./services/personalCredentialOf.ts";
 export { revokeConnection } from "./services/revokeConnection.ts";
 export { startConnectionAuthorization } from "./services/startConnectionAuthorization.ts";
+export { purgeConnectionRows } from "./services/purgeConnectionRows.ts";
+export { revokeConnectionsOfPerson } from "./services/revokeConnectionsOfPerson.ts";

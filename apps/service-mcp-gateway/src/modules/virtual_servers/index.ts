@@ -17,3 +17,4 @@ export { virtualServersServer } from "./tables/virtualServersServer.ts";
 export { virtualServersTool } from "./tables/virtualServersTool.ts";
 export { findVirtualServerNames } from "./repositories/findVirtualServerNames.ts";
 export { canManageVirtualServers } from "./services/canManageVirtualServers.ts";
+export { purgeVirtualServerRows } from "./repositories/purgeVirtualServerRows.ts";

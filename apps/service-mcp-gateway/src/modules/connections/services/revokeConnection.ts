@@ -1,68 +1,14 @@
-import { isFundusError } from "@funduslabs/core";
 import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
 import type { OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { findServer } from "../../servers/index.ts";
-import { refreshTimeoutMs } from "../connectionConstants.ts";
-import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
-import { connectionRowOf } from "../mappers/connectionRowOf.ts";
-import { grantOf } from "../mappers/grantOf.ts";
 import { deleteConnection } from "../repositories/deleteConnection.ts";
 import { findOwnConnection } from "../repositories/findOwnConnection.ts";
-import { findTarget } from "../repositories/findTarget.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
-
-/**
- * Asks the target to revoke a connection's grant (RFC 7009), when it offers
- * revocation and the grant was issued by the server's current target to the
- * gateway's client there; whether it did. A refusal or an unreachable
- * target is logged and does not stop the revocation: the gateway deletes
- * the tokens either way, so nobody can use them through it.
- */
-async function revokeAtTarget(
-  context: RequestContext,
-  input: { readonly transaction: TenantTransaction; readonly row: ConnectionRow },
-): Promise<boolean> {
-  const { transaction, row } = input;
-  const oauth = context.oauthConnections;
-  if (oauth === undefined) return false;
-  const server = await findServer(transaction, { serverId: row.serverId });
-  if (server === undefined || server.url !== row.serverUrl) return false;
-  const found = await findTarget(transaction, {
-    id: server.id,
-    url: server.url,
-    configuredAt: server.credentialUpdatedAt,
-  });
-  if (found === undefined || found.target.issuer !== row.issuer || found.client.clientId !== row.clientId) {
-    return false;
-  }
-  // Not the request's signal: the tokens are deleted even if the caller left.
-  const signal = AbortSignal.timeout(refreshTimeoutMs);
-  try {
-    const result = await oauth.revokeGrant({
-      target: found.target,
-      client: found.client,
-      grant: grantOf(row),
-      owner: { tenantId: transaction.tenantId, principalId: row.principalId },
-      associatedData: connectionRowOf(row.id),
-      signal,
-    });
-    return result.revoked;
-  } catch (error) {
-    // The deadline ends the request with the signal's own reason, not a `FundusError`.
-    if (!isFundusError(error) && !signal.aborted) throw error;
-    context.logger.info("connection not revoked at the target", {
-      serverId: row.serverId,
-      reason: isFundusError(error) ? error.code : "oauth_target_timeout",
-    });
-    return false;
-  }
-}
+import { revokeAtTarget } from "./revokeAtTarget.ts";
 
 /**
  * `revokeConnection`: the caller revokes one of their own connections

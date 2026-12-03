@@ -28,5 +28,6 @@ MCP_GATEWAY_JOURNAL_OWNER_PASSWORD=$(openssl rand -hex 24)
 MCP_GATEWAY_JOURNAL_APP_PASSWORD=$(openssl rand -hex 24)
 MCP_GATEWAY_PSEUDONYM_KEY_V1=$(openssl rand -base64 32)
 MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY=$(openssl rand -base64 32)
+MCP_GATEWAY_WEBHOOK_SECRET=whsec_$(openssl rand -base64 32)
 ENV
 echo "Wrote $(pwd)/.env"

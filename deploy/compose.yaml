@@ -102,6 +102,8 @@ services:
       PLATFORM_SIGNING_KEY_ENCRYPTION_KEY: ${PLATFORM_SIGNING_KEY_ENCRYPTION_KEY:?run ./generate-env.sh first}
       # The gateway's client credentials (platform.products in fundus.config.yaml).
       MCP_GATEWAY_PLATFORM_SECRET: ${MCP_GATEWAY_PLATFORM_SECRET:?run ./generate-env.sh first}
+      # Signs the platform events delivered to the gateway (platform.products[].webhooks).
+      MCP_GATEWAY_WEBHOOK_SECRET: ${MCP_GATEWAY_WEBHOOK_SECRET:?add it to .env (echo "whsec_$(openssl rand -base64 32)")}
     volumes:
       - ./fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
     depends_on:
@@ -176,6 +178,7 @@ services:
     environment:
       FUNDUS_BASE_URL: http://fundus.localhost:${FUNDUS_PORT:-3000}
       MCP_GATEWAY_PLATFORM_SECRET: ${MCP_GATEWAY_PLATFORM_SECRET}
+      MCP_GATEWAY_WEBHOOK_SECRET: ${MCP_GATEWAY_WEBHOOK_SECRET}
       MCP_GATEWAY_DATABASE_URL: postgres://mcp_gateway_app:${MCP_GATEWAY_DATABASE_APP_PASSWORD}@postgres:5432/fundus
       MCP_GATEWAY_DATABASE_OWNER_URL: postgres://mcp_gateway_owner:${MCP_GATEWAY_DATABASE_OWNER_PASSWORD}@postgres:5432/fundus
       MCP_GATEWAY_VALKEY_URL: redis://:${MCP_GATEWAY_VALKEY_PASSWORD}@mcp-gateway-valkey:6379

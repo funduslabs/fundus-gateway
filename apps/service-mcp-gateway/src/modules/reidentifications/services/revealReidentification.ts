@@ -6,6 +6,7 @@ import { withTenantTransaction } from "../../../shared/database/withTenantTransa
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
 import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
 import { approvalRequestOf } from "../../approvals/index.ts";
 import { findCitedAuditRecords } from "../../audit/index.ts";
@@ -72,6 +73,14 @@ export async function revealReidentification(
       }
       const refusal = revealRefusalOf(view, { requesterId: requester.id, now: Date.now() });
       if (refusal !== undefined) throw refusal;
+      // The mapping row first, as a request and the erasure of a person take it, then the subject
+      // lock: an erasure holding the row is waited for and then leaves no row (ADR 0032 §2).
+      if (!(await lockPseudonymMapping(transaction, view.reidentification.pseudonym))) {
+        const closing = await readReidentification(transaction, { reidentificationId, lock: "update" });
+        if (closing !== undefined)
+          await closeReidentification(transaction, { view: closing, reason: "subject_erased" });
+        return "erased";
+      }
       let userId: string;
       try {
         // Takes the subject lock and checks the erasure journal before the mapping (ADR 0003 §3.4, §3.8).

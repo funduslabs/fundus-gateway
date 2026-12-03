@@ -30,7 +30,7 @@ catalog:
   "@funduslabs/secrets-azure-key-vault": ^0.1.0
   "@funduslabs/secrets-vault": ^0.1.1
   "@funduslabs/server": ^0.4.0
-  "@funduslabs/testing": ^0.3.0
+  "@funduslabs/testing": ^0.4.0
   "@funduslabs/tsconfig": ^0.1.0
   "@funduslabs/ui": ^1.1.0
   "@rsbuild/core": ^2.3.5

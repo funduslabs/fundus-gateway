@@ -16,3 +16,5 @@ export { countKillSwitchesInEffect } from "./repositories/countKillSwitchesInEff
 export { findKillSwitchesInEffect } from "./repositories/findKillSwitchesInEffect.ts";
 export { canReadKillSwitches } from "./services/canReadKillSwitches.ts";
 export { killSwitchStatusOf } from "./mappers/killSwitchStatusOf.ts";
+export { purgeKillSwitchRows } from "./repositories/purgeKillSwitchRows.ts";
+export { endKillSwitchesOfPerson } from "./services/endKillSwitchesOfPerson.ts";

@@ -64,8 +64,8 @@ catalogs:
       specifier: ^0.4.0
       version: 0.4.0
     '@funduslabs/testing':
-      specifier: ^0.3.0
-      version: 0.3.0
+      specifier: ^0.4.0
+      version: 0.4.0
     '@funduslabs/tsconfig':
       specifier: ^0.1.0
       version: 0.1.0
@@ -377,7 +377,7 @@ importers:
         version: link:../module-mcp-gateway
       '@funduslabs/testing':
         specifier: 'catalog:'
-        version: 0.3.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.4.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0
@@ -404,7 +404,7 @@ importers:
         version: 13.3.0
       '@funduslabs/testing':
         specifier: 'catalog:'
-        version: 0.3.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.4.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0
@@ -435,7 +435,7 @@ importers:
         version: 0.1.0
       '@funduslabs/testing':
         specifier: 'catalog:'
-        version: 0.3.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.4.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0
@@ -1394,12 +1394,22 @@ packages:
     peerDependencies:
       '@tanstack/react-query': ^5.100.0
       react: ^19.0.0
+    peerDependenciesMeta:
+      '@tanstack/react-query':
+        optional: true
+      react:
+        optional: true
 
   '@funduslabs/platform-sdk@0.2.3':
     resolution: {integrity: sha512-Wb5oUkKrFCOtiabURFDdyZeIzlU1yMyTCGIaxNQCHyIb6oe+6ebfFcPLxvleCmfniWlOobXlmBrn0ExMSyIHWw==, tarball: https://npm.pkg.github.com/download/@funduslabs/platform-sdk/0.2.3/2cb8204a18f3f4369eb5de1229e583ddc9ae090f}
     peerDependencies:
       '@tanstack/react-query': ^5.100.0
       react: ^19.0.0
+    peerDependenciesMeta:
+      '@tanstack/react-query':
+        optional: true
+      react:
+        optional: true
 
   '@funduslabs/pseudonymization@0.1.1':
     resolution: {integrity: sha512-iVUTrEK+rr9jEKrZBwPKs5SZNNp7QpMRWlkbEb7u1crJlMy0IOCjop3toBwatTgJ6NYh3YTl45HW9Kt3KHszrw==, tarball: https://npm.pkg.github.com/download/@funduslabs/pseudonymization/0.1.1/8d169fae5f70f5570b3949e608839c6d2d0dbf13}
@@ -1416,8 +1426,8 @@ packages:
   '@funduslabs/server@0.4.0':
     resolution: {integrity: sha512-P+q/h49MEfbkUOXmifvdoyv++FAPPUiFAK500boXoQfftKC7MvlF8kk7uvX1nyW79CAJOH/Cq8tD9QSaG0qVOA==, tarball: https://npm.pkg.github.com/download/@funduslabs/server/0.4.0/5b51c9a0a8f6efbc0b40c9e37b42da99ca802718}
 
-  '@funduslabs/testing@0.3.0':
-    resolution: {integrity: sha512-64fvdU5GLsatyFEplzEY7xMl0v6TQKfU67+oD5GlItl3sJJBkQwaTn9Eu+W7odHJ3UWRd5p8qTBkbzCclkvx9Q==, tarball: https://npm.pkg.github.com/download/@funduslabs/testing/0.3.0/e293476be2db1db29f35468455b71cd9a8d83f2c}
+  '@funduslabs/testing@0.4.0':
+    resolution: {integrity: sha512-NvQFBDDI6zxopMOK8gvye0x1SBAtUQXvyEaRTM0kXZt8Y2CdY2vnZr6JAL15FihPy4qQcsGKQwf4JMYFs1HDZA==, tarball: https://npm.pkg.github.com/download/@funduslabs/testing/0.4.0/261016a77f87a3fcd8da72cd32d645f7d432c233}
     peerDependencies:
       '@cucumber/cucumber': ^13.3.0
 
@@ -6904,16 +6914,18 @@ snapshots:
   '@funduslabs/platform-sdk@0.2.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@funduslabs/core': 0.1.1
-      '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       openapi-fetch: 0.17.0
+    optionalDependencies:
+      '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
 
   '@funduslabs/platform-sdk@0.2.3(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@funduslabs/api-client': 0.1.0
       '@funduslabs/core': 0.1.1
-      '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       openapi-fetch: 0.17.0
+    optionalDependencies:
+      '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
 
   '@funduslabs/pseudonymization@0.1.1':
@@ -6959,7 +6971,7 @@ snapshots:
       - crossws
       - ocache
 
-  '@funduslabs/testing@0.3.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
+  '@funduslabs/testing@0.4.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
     dependencies:
       '@cucumber/cucumber': 13.3.0
       '@funduslabs/authz': 0.1.1

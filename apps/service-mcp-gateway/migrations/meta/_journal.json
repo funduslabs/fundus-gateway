@@ -120,6 +120,13 @@
       "when": 1796274216725,
       "tag": "0016_audit_record_denials",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796281009997,
+      "tag": "0017_platform_lifecycle",
+      "breakpoints": true
     }
   ]
 }

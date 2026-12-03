@@ -5,6 +5,7 @@ import { appDirectory } from "../appDirectory.ts";
 import type { TestConfigInput } from "../interfaces/TestConfigInput.ts";
 import { testPseudonymKey } from "../testPseudonymKey.ts";
 import { testTemplates } from "../testTemplates.ts";
+import { testWebhookSecret } from "../testWebhookSecret.ts";
 import { clientSecretVariable } from "./clientSecretVariable.ts";
 import { databaseUrlOf } from "./databaseUrlOf.ts";
 import { ownerUrlOf } from "./ownerUrlOf.ts";
@@ -27,7 +28,7 @@ const optInTemplateFiles = [
  * definition check of every approved server each second, upstream MCP servers on loopback over `http`
  * (the stub MCP server) with a call timeout of 3 s, and a heartbeat on
  * forwarded MCP streams every 200 ms, a test pseudonym key and the erasure
- * journal's database. The client secret is a reference, as in production.
+ * journal's database and the secret of the platform's deliveries. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings, `prometheusPort`
  * opens the Prometheus endpoint on loopback. The catalog
@@ -53,6 +54,7 @@ export function writeTestConfig(input: TestConfigInput): string {
           baseUrl: input.fakePlatform.url,
           ...(input.unreachable === "platform" ? { url: `http://${unreachableAddress}` } : {}),
           clientSecret: `\${env:${clientSecretVariable}}`,
+          webhookSecret: testWebhookSecret,
         },
         database: { url: databaseUrlOf(input), ownerUrl: ownerUrlOf(input) },
         valkey: { url: valkeyUrlOf(input) },

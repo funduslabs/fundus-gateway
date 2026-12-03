@@ -42,3 +42,5 @@ export { serversTool } from "./tables/serversTool.ts";
 export { findBlockedServers } from "./repositories/findBlockedServers.ts";
 export { findServerNames, findToolNames } from "./repositories/findNames.ts";
 export { canReadServers } from "./services/canReadServers.ts";
+export { purgeServerRows } from "./repositories/purgeServerRows.ts";
+export { pauseDefinitionChecks } from "./repositories/pauseDefinitionChecks.ts";

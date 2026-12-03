@@ -1,0 +1,46 @@
+Feature: The connections of a deleted or deactivated person are revoked
+  A person's connections to target systems hold refresh tokens, which
+  outlive the person's account in the platform. On `user.deleted` and on
+  `user.deactivated` the gateway revokes each grant at its target where
+  the target offers revocation and deletes the tokens, with
+  `mcp_gateway.connection_revoked` by the gateway (ADR 0032 §2, §3). A
+  deactivated person keeps their grants and pseudonym and connects again
+  once reactivated.
+
+  Background:
+    Given the organization "acme" holds a license of "mcp-gateway"
+    And "alice" is a user of "acme"
+    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And an OAuth authorization server "atlas"
+    And an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
+    And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
+    And "alice" connected their account to the server "wikiServer"
+    And "alice" calls GET "/v1/approvals?filter[subject]={wikiServer}" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "approval"
+    And "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    And "bob" connected their account to the server "wikiServer"
+    And the outbox of "acme" delivered everything
+
+  Scenario Outline: The connections of a person are revoked at the target on <event>
+    When the platform delivers "<event>" for "bob"
+    Then the response status is 204
+    And the OAuth authorization server "atlas" revoked a grant of "bob"
+    And the platform received the event "mcp_gateway.connection_revoked" with:
+      """
+      { "tenantId": "{acme}", "actor": { "type": "system", "id": "fundus-mcp-gateway" }, "data": { "serverId": "{wikiServer}" } }
+      """
+    And the outbox holds 1 event "mcp_gateway.connection_revoked" of "acme"
+    And the outbox holds <erasures> events "mcp_gateway.person_erased" of "acme"
+    When "bob" calls GET "/v1/connections" on "mcp-gateway"
+    Then the response lists 0 resources
+    And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
+
+    Examples:
+      | event            | erasures |
+      | user.deleted     | 1        |
+      | user.deactivated | 0        |

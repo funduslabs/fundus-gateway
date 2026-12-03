@@ -24,3 +24,4 @@ export { countUsage } from "./repositories/countUsage.ts";
 export { auditTimestampSchema } from "./schemas/auditTimestampSchema.ts";
 export { auditTimeRangeOf } from "./services/auditTimeRangeOf.ts";
 export { auditReasons } from "./auditConstants.ts";
+export { purgeAuditRows } from "./repositories/purgeAuditRows.ts";

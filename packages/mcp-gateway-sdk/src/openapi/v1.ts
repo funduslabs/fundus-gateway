@@ -988,6 +988,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/webhooks/platform": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Receive a platform event
+     * @description The platform delivers the events the gateway subscribes to (`products[].webhooks` of the platform's configuration) as Standard Webhooks: the `FundusEvent` as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret` (ADR 0032). Called directly at the service address; the signature is the only credential. `user.deleted` erases the person (grants, kill switches, connections, pseudonym), `user.deactivated` revokes their connections, `license.expired` and the other `license.*` events pause or resume the tenant's background work, and `license.data_purge_due` purges the tenant's data once the platform confirms it is due. Only tenants that hold a license of the gateway are acted on; a delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
+     */
+    post: operations["receivePlatformEvent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1826,6 +1846,20 @@ export interface components {
     PermissionsListDocument: {
       data: components["schemas"]["Permissions"][];
       links: components["schemas"]["ListLinks"];
+    };
+    /** @description A `FundusEvent` of the platform (`source`: `fundus-platform`), as it delivers it to a product's webhook subscriber. The gateway reads `data.userId` of `user.deleted` and `user.deactivated`, and `data.licenseId`, `data.productId` and `data.dataRetainedUntil` of `license.*`. */
+    PlatformEvent: {
+      /** @example evt_01jbz3m7r2k8w5v9x4q6n0t1hc */
+      id: string;
+      /** @example user.deleted */
+      type: string;
+      /** @constant */
+      source: "fundus-platform";
+      /** @example ten_01jbz3m7r2k8w5v9x4q6n0t1hc */
+      tenantId: string;
+      actor: Record<string, unknown>;
+      occurredAt: components["schemas"]["Timestamp"];
+      data: Record<string, unknown>;
     };
     RecommendedPermissionApplicationsDocument: {
       data: {
@@ -4764,6 +4798,71 @@ export interface operations {
              */
             apiVersions: string[];
           };
+        };
+      };
+    };
+  };
+  receivePlatformEvent: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description The event id. */
+        "webhook-id": string;
+        /** @description Seconds since the epoch; at most five minutes from the gateway's clock. */
+        "webhook-timestamp": string;
+        /** @description `v1,<base64>`: HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>` with the secret. */
+        "webhook-signature": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlatformEvent"];
+      };
+    };
+    responses: {
+      /** @description Handled, handled before (the same `webhook-id`) or ignored. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A signed body that is not a platform event, or whose id is not `webhook-id` (`code`: `bad_request`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description Unsigned, signed with another secret or outside the five minutes, or no secret is configured (`code`: `unauthenticated`); nothing is handled. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description The body exceeds 64 KiB (`code`: `request_too_large`). */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description The body is not `application/json` (`code`: `unsupported_media_type`). */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
         };
       };
     };

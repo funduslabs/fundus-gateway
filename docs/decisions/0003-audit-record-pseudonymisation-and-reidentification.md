@@ -8,7 +8,8 @@
   [fundusstack 0013](https://github.com/funduslabs/fundusstack/blob/main/docs/decisions/0013-pseudonymization-and-the-pseudonymous-actor.md) (pseudonymisation and the pseudonymous actor),
   [ADR 0001](./0001-access-model-and-spicedb-schema.md) (permissions, observe mode, kill switch),
   [ADR 0002](./0002-mcp-proxy-design.md) §5, §8, §9 (audit rows, states, refusals)
-- Amended by: [ADR 0015](./0015-mcp-endpoint.md) (the refusal codes are `-31001`…`-31007`)
+- Amended by: [ADR 0015](./0015-mcp-endpoint.md) (the refusal codes are `-31001`…`-31007`),
+  [ADR 0032](./0032-platform-lifecycle-events.md) (the order of the erasure steps of §5.1)
 - Amends: [ADR 0002](./0002-mcp-proxy-design.md) §5.5 (the record keeps the type, mode and disposition of an input request, not its field names or URL host; section 1)
 
 ## Context
