@@ -43,6 +43,21 @@ export class E2eWorld extends World {
   killSwitchId?: string;
   /** Whether the scenario asked to stop the installation's owner. */
   stoppedOwner?: boolean;
+  /** When the scenario's audited call was made, the start of its audit filters. */
+  auditFrom?: string;
+  /** The audit record of the scenario's call and the pseudonym it names. */
+  auditRecordId?: string;
+  pseudonym?: string;
+  /** The lines of the scenario's export. */
+  exported?: string;
+  /** The console session of the second person of a four-eyes step. */
+  secondSession?: CookieJar;
+  /** The re-identification the scenario requested, and the answer of its reveal. */
+  reidentificationId?: string;
+  revealed?: {
+    readonly data: { readonly attributes: Record<string, unknown> };
+    readonly meta: { readonly identity: { readonly userId: string } };
+  };
 
   /** The Protected Resource Metadata URL of the MCP URL (RFC 9728 §3.1). */
   resourceMetadataUrlOf(): string {

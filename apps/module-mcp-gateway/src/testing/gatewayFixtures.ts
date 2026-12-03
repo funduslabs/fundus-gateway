@@ -1,10 +1,13 @@
 import type {
   Approval,
+  AuditRecord,
   CatalogVirtualServer,
   Connection,
   KillSwitch,
   Permission,
   RecommendedPermission,
+  Reidentification,
+  RevealedIdentity,
   Server,
   Template,
   Tool,
@@ -49,6 +52,12 @@ export interface GatewayFixtures {
   readonly connections: readonly Connection[];
   /** The catalog as the session sees it, without the MCP URL the SDK adds. */
   readonly catalog: readonly Omit<CatalogVirtualServer, "mcpUrl">[];
+  /** The audit log, newest first. */
+  readonly auditRecords: readonly AuditRecord[];
+  /** The re-identifications of pseudonyms in the audit log. */
+  readonly reidentifications: readonly Reidentification[];
+  /** Who is behind each pseudonym, as a reveal shows it. */
+  readonly identities: Readonly<Record<string, Omit<RevealedIdentity, "clients">>>;
 }
 
 /** The principal of the test platform's session (`createTestPlatform`). */
@@ -387,6 +396,159 @@ function catalogTool(
   };
 }
 
+/** A point in time `minutes` before the fixtures were loaded: the explorer shows the last day by default. */
+function minutesAgo(minutes: number): string {
+  return new Date(Date.now() - minutes * 60 * 1000).toISOString();
+}
+
+/** The pseudonyms of three people in the audit log. */
+export const pseudonyms = [fixtureId("psn", 1), fixtureId("psn", 2), fixtureId("psn", 3)] as const;
+
+/** The explanation of each rule, as the gateway words it (ADR 0030 §3). */
+const explanations: Record<
+  AuditRecord["explanation"]["rule"],
+  Omit<AuditRecord["explanation"], "rule" | "permission">
+> = {
+  granted: { summary: "The caller holds the permission.", nextStep: null },
+  observe_mode: {
+    summary: "Allowed only because the server is in observe mode; enforcement would have denied it.",
+    nextStep:
+      "Grant the permission (mcp_gateway.manage_servers), or the call is denied once observe mode ends.",
+  },
+  permission_missing: {
+    summary: "The caller does not hold the permission.",
+    nextStep: "Grant it (mcp_gateway.manage_servers); the catalog shows the caller what they may use.",
+  },
+  awaiting_approval: {
+    summary: "The item awaits re-approval.",
+    nextStep: "Approve it (mcp_gateway.approve_servers).",
+  },
+  stopped: {
+    summary: "Stopped by an administrator: a kill switch or a blocked server.",
+    nextStep:
+      "Release the kill switch (mcp_gateway.use_kill_switch) or unblock the server (mcp_gateway.approve_servers).",
+  },
+  server_unchecked: { summary: "The server was not reached.", nextStep: "Make the server reachable." },
+  connection_missing: {
+    summary: "The caller has not connected their account.",
+    nextStep: "Connect it under My connections.",
+  },
+  invalid_request: { summary: "The request was invalid.", nextStep: "Correct it in the client." },
+  input_refused: {
+    summary: "The server asked for input.",
+    nextStep: "Ask the server's owner to change the tool.",
+  },
+};
+
+/** An audit record of a tool call. */
+function auditRecord(
+  number: number,
+  minutes: number,
+  of: FixtureTool,
+  caller: { readonly principalType: AuditRecord["principalType"]; readonly principal: string },
+  decision: AuditRecord["decision"],
+  rule: AuditRecord["explanation"]["rule"],
+  virtualServerId: string,
+): AuditRecord {
+  const startedAt = minutesAgo(minutes);
+  const outcome = decision === "denied" ? "denied" : "succeeded";
+  return {
+    id: fixtureId("aud", number),
+    tenantId: "ten_test",
+    startedAt,
+    finishedAt: startedAt,
+    ...caller,
+    method: "tools/call",
+    itemType: "tool",
+    exposedName: of.exposedName,
+    upstreamName: of.name,
+    definitionHash: of.definitionHash,
+    decision,
+    reason: rule === "observe_mode" ? "permission_missing" : rule,
+    permission: "mcp_gateway/tool#call",
+    credentialKind: decision === "denied" ? null : "personal",
+    outcome,
+    errorCode: decision === "denied" ? -31001 : null,
+    upstreamError: false,
+    rounds: 1,
+    inputRequests: [],
+    durationMs: decision === "denied" ? 3 : 240,
+    upstreamDurationMs: decision === "denied" ? null : 220,
+    requestBytes: 120,
+    responseBytes: decision === "denied" ? null : 2048,
+    explanation: { rule, permission: "mcp_gateway/tool#call", ...explanations[rule] },
+    virtualServerId,
+    serverId: of.serverId,
+    toolId: of.id,
+    promptId: null,
+  };
+}
+
+/** A person of the audit log, by pseudonym. */
+function person(index: 0 | 1 | 2) {
+  return { principalType: "user", principal: pseudonyms[index] } as const;
+}
+
+const supportDesk = fixtureId("vsr", 1);
+const engineering = fixtureId("vsr", 2);
+
+/** Calls of the last hours: blocked, observed and allowed, by three people and the release bot. */
+const auditRecords: AuditRecord[] = [
+  auditRecord(1, 15, tools[0], person(0), "denied", "permission_missing", supportDesk),
+  auditRecord(2, 40, tools[1], person(1), "allowed", "granted", supportDesk),
+  auditRecord(3, 65, tools[3], person(0), "observed", "observe_mode", supportDesk),
+  auditRecord(4, 90, tools[2], person(2), "denied", "stopped", engineering),
+  auditRecord(
+    5,
+    120,
+    tools[0],
+    { principalType: "service_account", principal: fixtureId("sac", 1) },
+    "allowed",
+    "granted",
+    supportDesk,
+  ),
+  auditRecord(6, 180, tools[7], person(1), "denied", "awaiting_approval", supportDesk),
+  // Still running: listed, but not exported until it ends.
+  {
+    ...auditRecord(7, 5, tools[4], person(1), "allowed", "granted", supportDesk),
+    finishedAt: null,
+    outcome: null,
+    durationMs: null,
+    upstreamDurationMs: null,
+    responseBytes: null,
+  },
+];
+
+/** A re-identification as the gateway answers it. */
+function reidentification(
+  number: number,
+  pseudonym: string,
+  requester: string,
+  auditRecordIds: readonly string[],
+  status: Reidentification["status"],
+  decision: Reidentification["decision"],
+): Reidentification {
+  const created = minutesAgo(60 * number);
+  return {
+    id: fixtureId("rid", number),
+    status,
+    closeReason: null,
+    pseudonym,
+    reason: "Incident INC-4711: tickets were read outside working hours.",
+    requester: { type: "user", id: requester },
+    decision,
+    createdAt: created,
+    approvedAt: decision?.outcome === "approved" ? decision.decidedAt : null,
+    revealedAt: null,
+    closedAt: status === "rejected" ? (decision?.decidedAt ?? null) : null,
+    expiresAt:
+      status === "requested" || status === "approved"
+        ? new Date(Date.parse(created) + 7 * 24 * 60 * 60 * 1000).toISOString()
+        : null,
+    auditRecordIds,
+  };
+}
+
 /**
  * The catalog of the session, a person without administrative rights: the
  * Jira tools of "Support desk" need their own Jira account, which is not
@@ -445,6 +607,45 @@ const catalog: GatewayFixtures["catalog"] = [
         { connection: "missing" },
       ),
     ],
+  },
+];
+
+/**
+ * Four re-identifications: Chris asks about the first pseudonym (the test
+ * user may decide), the test user's request about the second was approved
+ * (they may reveal it), one about the third was rejected, and one about
+ * the third was approved but not revealed in time.
+ */
+const reidentifications: Reidentification[] = [
+  reidentification(
+    1,
+    pseudonyms[0],
+    fixtureId("usr", 7),
+    [fixtureId("aud", 1), fixtureId("aud", 3)],
+    "requested",
+    null,
+  ),
+  reidentification(2, pseudonyms[1], testPrincipalId, [fixtureId("aud", 2)], "approved", {
+    approver: { type: "user", id: fixtureId("usr", 1) },
+    outcome: "approved",
+    comment: "Needed for the incident; scope is one call.",
+    decidedAt: minutesAgo(30),
+  }),
+  reidentification(3, pseudonyms[2], testPrincipalId, [fixtureId("aud", 4)], "rejected", {
+    approver: { type: "user", id: fixtureId("usr", 1) },
+    outcome: "rejected",
+    comment: "A stopped call needs no identity.",
+    decidedAt: minutesAgo(100),
+  }),
+  {
+    ...reidentification(4, pseudonyms[2], testPrincipalId, [fixtureId("aud", 4)], "approved", {
+      approver: { type: "user", id: fixtureId("usr", 1) },
+      outcome: "approved",
+      comment: "Approved for the incident.",
+      decidedAt: minutesAgo(200),
+    }),
+    // The reveal window passed; the sweeper has not closed it yet.
+    expiresAt: minutesAgo(10),
   },
 ];
 
@@ -611,6 +812,13 @@ export const gatewayFixtures: GatewayFixtures = {
       scopes: null,
     },
   ],
+  auditRecords,
+  reidentifications,
+  identities: {
+    [pseudonyms[0]]: { userId: fixtureId("usr", 2), displayName: "Ben Builder" },
+    [pseudonyms[1]]: { userId: fixtureId("usr", 7), displayName: "Chris Requester" },
+    [pseudonyms[2]]: { userId: fixtureId("usr", 1), displayName: "Ada Admin" },
+  },
 };
 
 /** The same tenant without any virtual server yet. */
@@ -640,4 +848,6 @@ export const emptyGatewayFixtures: GatewayFixtures = {
   },
   connections: [],
   catalog: [],
+  auditRecords: [],
+  reidentifications: [],
 };

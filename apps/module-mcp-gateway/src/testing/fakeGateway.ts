@@ -1,10 +1,12 @@
 import type {
   Approval,
+  AuditRecord,
   CatalogVirtualServer,
   ClientSetup,
   ConnectionAuthorization,
   KillSwitch,
   Permission,
+  Reidentification,
   Server,
   ServerCredentials,
   VirtualServer,
@@ -108,6 +110,52 @@ function killSwitchResource({ serverId, toolId, ...killSwitch }: KillSwitch): un
   };
 }
 
+/** The resource object of an audit record: its virtual server, server, tool and prompt are relationships. */
+function auditRecordResource({
+  virtualServerId,
+  serverId,
+  toolId,
+  promptId,
+  ...record
+}: AuditRecord): unknown {
+  return {
+    ...(resource("audit-records", record) as object),
+    relationships: {
+      virtualServer: { data: { type: "virtual-servers", id: virtualServerId } },
+      server: { data: serverId === null ? null : { type: "servers", id: serverId } },
+      tool: { data: toolId === null ? null : { type: "tools", id: toolId } },
+      prompt: { data: promptId === null ? null : { type: "prompts", id: promptId } },
+    },
+  };
+}
+
+/** The resource object of a re-identification: its cited records are a relationship. */
+function reidentificationResource({ auditRecordIds, ...request }: Reidentification): unknown {
+  return {
+    ...(resource("reidentifications", request) as object),
+    relationships: { auditRecords: { data: auditRecordIds.map((id) => ({ type: "audit-records", id })) } },
+  };
+}
+
+/** A line of an OCSF export of a record: the API Activity attributes the console's tests read (ADR 0030 §5). */
+function ocsfOf(record: AuditRecord): unknown {
+  const action = { allowed: [1, "Allowed"], denied: [2, "Denied"], observed: [3, "Observed"] }[
+    record.decision
+  ];
+  return {
+    class_uid: 6003,
+    activity_id: 99,
+    type_uid: 600399,
+    time: Date.parse(record.startedAt),
+    action_id: action[0],
+    action: action[1],
+    message: record.explanation.summary,
+    actor: { user: { uid: record.principal } },
+    api: { operation: record.method, request: { uid: record.id } },
+    metadata: { version: "1.10.0", profiles: ["security_control"], uid: record.id },
+  };
+}
+
 /** The ids of a `filter[…]` list parameter, `undefined` without it. */
 function filterOf(query: URLSearchParams, name: string): string[] | undefined {
   return query.get(`filter[${name}]`)?.split(",");
@@ -137,6 +185,10 @@ export type FakeGateway = NonNullable<CreateTestPlatformOptions["fetch"]> & {
    * is `changed` and an approval request with the diff is opened.
    */
   readonly changeDefinition: (prefix: string, name: string, description: string) => void;
+  /** Answers from now on as for this user, as another person's session would be answered. */
+  readonly actAs: (principalId: string) => void;
+  /** The exports answered, with their format and filters. */
+  readonly exports: readonly { readonly format: string; readonly filter: Readonly<Record<string, string>> }[];
 };
 
 /**
@@ -153,7 +205,9 @@ export type FakeGateway = NonNullable<CreateTestPlatformOptions["fetch"]> & {
  * names, blocking only approved servers, `If-Match`, `Idempotency-Key`
  * replays), the grants and the permission check (direct and team grants,
  * observe mode, kill switches), the kill switches, the would-be denials,
- * the recommended permissions and the platform's directory. Registered
+ * the recommended permissions, the audit log with its export, the
+ * re-identifications with four eyes (the caller is the test user, or whom
+ * `actAs` names) and the platform's directory. Registered
  * servers list the tool `search`. Anything else is answered by
  * `gatewayFetch`.
  */
@@ -182,6 +236,10 @@ export function fakeGateway(
   const grants = new Map(fixtures.permissions.map((grant) => [grant.id, grant]));
   const killSwitches = new Map(fixtures.killSwitches.map((killSwitch) => [killSwitch.id, killSwitch]));
   const connections = new Map(fixtures.connections.map((connection) => [connection.id, connection]));
+  const auditRecords = fixtures.auditRecords;
+  const reidentifications = new Map(fixtures.reidentifications.map((request) => [request.id, request]));
+  const exports: { format: string; filter: Record<string, string> }[] = [];
+  let caller = testPrincipalId;
   const credentials = new Map<string, ServerCredentials>();
   // The definition each tool's pin is the hash of, once approved.
   const pinned = new Map(
@@ -206,6 +264,7 @@ export function fakeGateway(
     document({ data: resource(type, item) }, status, { etag: etagOf(item.id) });
   const nextId = (prefix: string) => fixtureId(prefix, (created += 1));
   const me = { type: "user" as const, id: testPrincipalId };
+  const session = () => ({ type: "user" as const, id: caller });
 
   const credentialsOf = (server: Server): ServerCredentials =>
     credentials.get(server.id) ?? {
@@ -1043,6 +1102,185 @@ export function fakeGateway(
     return document({ data: resource("connection-authorizations", authorization) }, 201);
   };
 
+  /** The records the `filter[…]` parameters select, newest first, as the gateway reads them (ADR 0030 §2). */
+  const selectRecords = (query: URLSearchParams) => {
+    const from = query.get("filter[from]");
+    const to = query.get("filter[to]");
+    const lists = {
+      decision: filterOf(query, "decision"),
+      virtualServer: filterOf(query, "virtualServer"),
+      server: filterOf(query, "server"),
+      tool: filterOf(query, "tool"),
+      principal: filterOf(query, "principal"),
+    };
+    const valueOf = {
+      decision: (record: AuditRecord) => record.decision,
+      virtualServer: (record: AuditRecord) => record.virtualServerId,
+      server: (record: AuditRecord) => record.serverId,
+      tool: (record: AuditRecord) => record.toolId,
+      principal: (record: AuditRecord) => record.principal,
+    };
+    return auditRecords
+      .filter((record) => from === null || record.startedAt >= new Date(from).toISOString())
+      .filter((record) => to === null || record.startedAt < new Date(to).toISOString())
+      .filter((record) =>
+        (Object.keys(lists) as (keyof typeof lists)[]).every(
+          (name) => lists[name] === undefined || lists[name].includes(valueOf[name](record) ?? ""),
+        ),
+      )
+      .toSorted((left, right) => right.startedAt.localeCompare(left.startedAt));
+  };
+
+  /** The answers below `/v1/audit-records`. */
+  const answerAuditRecords = (request: Request, path: string, query: URLSearchParams) => {
+    if (request.method !== "GET") return failure(405, "method_not_allowed");
+    if (path === "") {
+      // Cursor pages as the gateway answers them: `page[size]` records after the `page[after]` cursor.
+      const size = Number(query.get("page[size]") ?? "50");
+      const offset = Number(query.get("page[after]") ?? "0");
+      const selected = selectRecords(query);
+      const end = offset + size;
+      return document({
+        data: selected.slice(offset, end).map(auditRecordResource),
+        links: { next: end < selected.length ? `${API}/audit-records?page[after]=${end}` : null, prev: null },
+      });
+    }
+    if (path === "/export") {
+      if (query.get("filter[from]") === null) return failure(400, "invalid_request", "filter[from]");
+      const format = query.get("format") ?? "json";
+      exports.push({
+        format,
+        filter: Object.fromEntries([...query.entries()].filter(([name]) => name.startsWith("filter["))),
+      });
+      // Only the calls that had ended when the export ran (ADR 0030 §4).
+      const end = Math.min(Date.parse(query.get("filter[to]") ?? now()), Date.now());
+      const lines = selectRecords(query)
+        .filter((record) => record.finishedAt !== null && Date.parse(record.finishedAt) <= end)
+        .toReversed()
+        .map((record) => {
+          const { explanation: _explanation, ...line } = record;
+          return JSON.stringify(format === "ocsf" ? ocsfOf(record) : line);
+        });
+      return new Response(lines.map((line) => `${line}\n`).join(""), {
+        headers: { "content-type": "application/x-ndjson" },
+      });
+    }
+    const record = auditRecords.find((candidate) => `/${candidate.id}` === path);
+    return record === undefined ? failure(404, "not_found") : document({ data: auditRecordResource(record) });
+  };
+
+  /** The answers below `/v1/reidentifications`, with the four-eyes rules of ADR 0027. */
+  const answerReidentifications = async (request: Request, path: string, query: URLSearchParams) => {
+    if (path === "" && request.method === "GET") {
+      const statuses = filterOf(query, "status");
+      const items = [...reidentifications.values()]
+        .filter((item) => statuses === undefined || statuses.includes(item.status))
+        .toSorted((left, right) => right.createdAt.localeCompare(left.createdAt));
+      return document({ data: items.map(reidentificationResource), links: { next: null, prev: null } });
+    }
+    if (path === "" && request.method === "POST") {
+      const body = (await request.json()) as {
+        data: { attributes: { reason: string }; relationships: { auditRecords: { data: { id: string }[] } } };
+      };
+      const reason = body.data.attributes.reason;
+      const ids = body.data.relationships.auditRecords.data.map(({ id }) => id);
+      if (reason.length < 20 || reason.length > 2000)
+        return failure(400, "invalid_request", "/data/attributes/reason");
+      const cited = ids.map((id) => auditRecords.find((record) => record.id === id));
+      if (cited.some((record) => record === undefined)) return failure(404, "not_found");
+      const pseudonym = cited[0]!.principal;
+      if (cited.some((record) => record!.principal !== pseudonym))
+        return failure(422, "invalid_request", "/data/relationships/auditRecords");
+      if (
+        [...reidentifications.values()].some(
+          (item) => item.pseudonym === pseudonym && item.status === "requested",
+        )
+      )
+        return failure(409, "reidentification_open");
+      const createdAt = now();
+      const requested: Reidentification = {
+        id: nextId("rid"),
+        status: "requested",
+        closeReason: null,
+        pseudonym,
+        reason,
+        requester: session(),
+        decision: null,
+        createdAt,
+        approvedAt: null,
+        revealedAt: null,
+        closedAt: null,
+        expiresAt: new Date(Date.parse(createdAt) + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        auditRecordIds: ids,
+      };
+      reidentifications.set(requested.id, requested);
+      return document({ data: reidentificationResource(requested) }, 201);
+    }
+    const [, id = "", action] = /^\/([^/]+)(?:\/(approve|reject|reveal))?$/u.exec(path) ?? [];
+    const item = reidentifications.get(id);
+    if (item === undefined) return failure(404, "not_found");
+    if (action === undefined && request.method === "GET")
+      return document({ data: reidentificationResource(item) });
+    if ((action === "approve" || action === "reject") && request.method === "POST") {
+      const reason = ((await request.json()) as { meta?: { reason?: string } }).meta?.reason ?? "";
+      if (reason.trim() === "") return failure(400, "invalid_request", "/meta/reason");
+      if (item.requester.id === caller) return failure(409, "approver_is_requester");
+      if (item.status !== "requested") return failure(409, "approval_already_decided");
+      const decidedAt = now();
+      const approved = action === "approve";
+      const decided: Reidentification = {
+        ...item,
+        status: approved ? "approved" : "rejected",
+        decision: {
+          approver: session(),
+          outcome: approved ? "approved" : "rejected",
+          comment: reason,
+          decidedAt,
+        },
+        approvedAt: approved ? decidedAt : null,
+        closedAt: approved ? null : decidedAt,
+        expiresAt: approved ? new Date(Date.parse(decidedAt) + 24 * 60 * 60 * 1000).toISOString() : null,
+      };
+      reidentifications.set(id, decided);
+      return document({ data: reidentificationResource(decided) });
+    }
+    if (action === "reveal" && request.method === "POST") {
+      if (item.requester.id !== caller) return failure(403, "not_requester");
+      if (item.status === "revealed") return failure(409, "already_revealed");
+      if (item.status !== "approved") return failure(409, "reidentification_not_approved");
+      // Nothing is disclosed late, nor for a person who was deleted (ADR 0027 §4, §5).
+      if (item.expiresAt === null || Date.parse(item.expiresAt) <= Date.now())
+        return failure(409, "reveal_window_closed");
+      const identity = fixtures.identities[item.pseudonym];
+      if (identity === undefined) {
+        reidentifications.set(id, {
+          ...item,
+          status: "closed",
+          closeReason: "subject_erased",
+          closedAt: now(),
+          expiresAt: null,
+        });
+        return failure(409, "subject_erased");
+      }
+      const revealed: Reidentification = { ...item, status: "revealed", revealedAt: now(), expiresAt: null };
+      reidentifications.set(id, revealed);
+      return document({
+        data: reidentificationResource(revealed),
+        meta: {
+          identity: {
+            ...identity,
+            clients: item.auditRecordIds.map((auditRecordId) => ({
+              auditRecordId,
+              clientId: "app_claude",
+              clientName: "Claude",
+            })),
+          },
+        },
+      });
+    }
+    return failure(405, "method_not_allowed");
+  };
+
   const fallback = gatewayFetch();
   const answer = async (request: Request): Promise<Response> => {
     const { pathname, searchParams } = new URL(request.url);
@@ -1052,6 +1290,8 @@ export function fakeGateway(
     if (collection === "virtual-servers") return answerVirtualServers(request, rest, searchParams);
     if (collection === "permissions") return answerPermissions(request, rest, searchParams);
     if (collection === "kill-switches") return answerKillSwitches(request, rest, searchParams);
+    if (collection === "audit-records") return answerAuditRecords(request, rest, searchParams);
+    if (collection === "reidentifications") return answerReidentifications(request, rest, searchParams);
     if (collection === "would-be-denials" && request.method === "GET")
       return answerWouldBeDenials(searchParams);
     const check = /^\/([^/]+)\/permission-check$/u.exec(rest);
@@ -1090,5 +1330,11 @@ export function fakeGateway(
     }
     return fallback(request);
   };
-  return Object.assign(answer, { changeDefinition });
+  return Object.assign(answer, {
+    changeDefinition,
+    actAs: (principalId: string) => {
+      caller = principalId;
+    },
+    exports,
+  });
 }

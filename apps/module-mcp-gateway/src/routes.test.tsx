@@ -26,6 +26,11 @@ describe("./routes", () => {
     ["/access", "Access", ["mcp_gateway.manage_servers"]],
     ["/kill-switches", "Kill switches", ["mcp_gateway.use_kill_switch"]],
     ["/audit", "Audit", ["mcp_gateway.read_audit"]],
+    [
+      "/audit/reidentifications",
+      "Re-identifications",
+      ["mcp_gateway.read_audit", "mcp_gateway.reidentify_audit"],
+    ],
   ])("opens /mcp-gateway%s with the page %s", async (path, title, permissions) => {
     openConsole(path, { permissions });
 
@@ -42,6 +47,7 @@ describe("./routes", () => {
     "/access",
     "/kill-switches",
     "/audit",
+    "/audit/reidentifications",
   ])("explains %s to a user without its permission", async (path) => {
     const { test } = openConsole(path);
 
