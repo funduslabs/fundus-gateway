@@ -252,9 +252,10 @@ used twice. The features load the templates of
 Opt-in templates are not shipped: an installation lists their file in
 `templates.files`. They wait for a check against the vendor's real server.
 
-| Template     | Server                                                    | File and research                                                                                                           |
-| ------------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `servicenow` | ServiceNow MCP Server Console, Quickstart server (FUN-87) | [docs/templates/servicenow.json](../../docs/templates/servicenow.json), [servicenow.md](../../docs/templates/servicenow.md) |
+| Template        | Server                                                    | File and research                                                                                                                       |
+| --------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `servicenow`    | ServiceNow MCP Server Console, Quickstart server (FUN-87) | [docs/templates/servicenow.json](../../docs/templates/servicenow.json), [servicenow.md](../../docs/templates/servicenow.md)             |
+| `microsoft-365` | Microsoft 365, Microsoft's Work IQ MCP server (FUN-86)    | [docs/templates/microsoft-365.json](../../docs/templates/microsoft-365.json), [microsoft-365.md](../../docs/templates/microsoft-365.md) |
 
 Upstream requests never reach link-local addresses with the cloud metadata
 endpoints, loopback or the unspecified addresses, nor the gateway's own

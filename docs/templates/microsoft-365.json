@@ -1,0 +1,137 @@
+{
+  "id": "microsoft-365",
+  "version": 1,
+  "vendor": "Microsoft",
+  "name": "Microsoft 365 (Work IQ)",
+  "description": {
+    "en": "Mail, calendar, Teams, OneDrive and SharePoint of Microsoft 365 through Microsoft's Work IQ MCP server. Each person signs in with their own Microsoft Entra ID account and reaches only what they can access in Microsoft 365. Needs an app registration in the organisation's Entra tenant with admin consent, Work IQ enabled for the tenant, and Work IQ billing in Copilot Credits with a spending policy that covers the users. Work IQ blocks writes by default; an administrator can enable them in its tenant policy.",
+    "de": "E-Mail, Kalender, Teams, OneDrive und SharePoint von Microsoft 365 über den Work-IQ-MCP-Server von Microsoft. Jede Person meldet sich mit ihrem eigenen Konto in Microsoft Entra ID an und erreicht nur, worauf sie in Microsoft 365 Zugriff hat. Erfordert eine App-Registrierung im Entra-Mandanten der Organisation mit Zustimmung eines Administrators, Work IQ für den Mandanten und die Abrechnung von Work IQ in Copilot Credits mit einer Ausgabenrichtlinie, die die Personen abdeckt. Work IQ blockiert Schreibvorgänge standardmäßig; ein Administrator kann sie über die Mandantenrichtlinie freigeben."
+  },
+  "checkedAt": "2026-12-02",
+  "transport": "streamable_http",
+  "url": {
+    "pattern": "https://workiq.svc.cloud.microsoft/mcp",
+    "variables": [
+      {
+        "name": "tenantId",
+        "label": {
+          "en": "Directory (tenant) ID of Microsoft Entra ID",
+          "de": "Verzeichnis-ID (Mandanten-ID) von Microsoft Entra ID"
+        },
+        "pattern": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+        "example": "00000000-0000-0000-0000-000000000000"
+      }
+    ]
+  },
+  "credentialMode": "oauth_per_person",
+  "oauth": {
+    "authorizationServer": {
+      "discovery": "issuer",
+      "issuer": "https://login.microsoftonline.com/{tenantId}/v2.0"
+    },
+    "clientRegistration": "pre_registered",
+    "scopes": [
+      "api://workiq.svc.cloud.microsoft/WorkIQAgent.Ask",
+      "api://workiq.svc.cloud.microsoft/WorkIQ.Read",
+      "offline_access"
+    ]
+  },
+  "suggestedPrefix": "m365",
+  "recommendedPermissions": [
+    {
+      "id": "read",
+      "audience": "everyone",
+      "tools": [
+        "fetch",
+        "fetch_blob",
+        "call_function",
+        "ask",
+        "retrieve",
+        "list_agents",
+        "get_schema",
+        "search_paths"
+      ],
+      "description": {
+        "en": "Read and search the mail, events, chats and files the signed-in person can access, and ask Microsoft 365 Copilot about them.",
+        "de": "E-Mails, Termine, Chats und Dateien lesen und durchsuchen, auf die die angemeldete Person Zugriff hat, und Microsoft 365 Copilot dazu befragen."
+      }
+    },
+    {
+      "id": "write",
+      "audience": "selected_teams",
+      "tools": ["create_entity", "update_entity"],
+      "description": {
+        "en": "Create and change items, such as drafts, events and folders, in the name of the signed-in person. Work IQ blocks writes by default; an administrator can enable them in its tenant policy.",
+        "de": "Elemente wie Entwürfe, Termine und Ordner anlegen und ändern, im Namen der angemeldeten Person. Work IQ blockiert Schreibvorgänge standardmäßig; ein Administrator kann sie über die Mandantenrichtlinie freigeben."
+      }
+    },
+    {
+      "id": "delete",
+      "audience": "selected_teams",
+      "tools": ["delete_entity"],
+      "description": {
+        "en": "Delete items in the name of the signed-in person. Work IQ blocks this by default; an administrator can enable it in its tenant policy.",
+        "de": "Elemente im Namen der angemeldeten Person löschen. Work IQ blockiert das standardmäßig; ein Administrator kann es über die Mandantenrichtlinie freigeben."
+      }
+    },
+    {
+      "id": "act",
+      "audience": "selected_teams",
+      "tools": ["do_action"],
+      "description": {
+        "en": "Run actions that reach other people or move content, such as sending, replying, forwarding, copying or moving, in the name of the signed-in person. Work IQ blocks this by default; an administrator can enable it in its tenant policy.",
+        "de": "Aktionen ausführen, die andere Personen erreichen oder Inhalte verschieben, etwa Senden, Antworten, Weiterleiten, Kopieren oder Verschieben, im Namen der angemeldeten Person. Work IQ blockiert das standardmäßig; ein Administrator kann es über die Mandantenrichtlinie freigeben."
+      }
+    }
+  ],
+  "toolDescriptions": {
+    "fetch": {
+      "en": "Reads Microsoft 365 items, such as messages, events, chats, files or sites, by their Microsoft Graph path.",
+      "de": "Liest Elemente von Microsoft 365 wie Nachrichten, Termine, Chats, Dateien oder Websites über ihren Microsoft-Graph-Pfad."
+    },
+    "fetch_blob": {
+      "en": "Downloads the content of a file or attachment.",
+      "de": "Lädt den Inhalt einer Datei oder eines Anhangs herunter."
+    },
+    "call_function": {
+      "en": "Calls a read-only Microsoft Graph function, such as a free/busy lookup, or reads from a connector.",
+      "de": "Ruft eine lesende Microsoft-Graph-Funktion auf, etwa eine Frei/Gebucht-Abfrage, oder liest aus einem Connector."
+    },
+    "create_entity": {
+      "en": "Creates an item, such as a draft, an event or a folder.",
+      "de": "Legt ein Element an, etwa einen Entwurf, einen Termin oder einen Ordner."
+    },
+    "update_entity": {
+      "en": "Changes an existing item.",
+      "de": "Ändert ein vorhandenes Element."
+    },
+    "delete_entity": {
+      "en": "Deletes an item.",
+      "de": "Löscht ein Element."
+    },
+    "do_action": {
+      "en": "Runs an action on an item, such as sending, replying, forwarding, copying or moving.",
+      "de": "Führt eine Aktion an einem Element aus, etwa Senden, Antworten, Weiterleiten, Kopieren oder Verschieben."
+    },
+    "ask": {
+      "en": "Asks Microsoft 365 Copilot a question in natural language about the person's work data.",
+      "de": "Stellt Microsoft 365 Copilot eine Frage in natürlicher Sprache zu den Arbeitsdaten der Person."
+    },
+    "retrieve": {
+      "en": "Retrieves passages relevant to a query from the person's Microsoft 365 content (preview).",
+      "de": "Ruft zu einer Anfrage passende Abschnitte aus den Microsoft-365-Inhalten der Person ab (Vorschau)."
+    },
+    "list_agents": {
+      "en": "Lists the Copilot agents the person can use.",
+      "de": "Listet die Copilot-Agenten, die die Person nutzen kann."
+    },
+    "get_schema": {
+      "en": "Returns the schema of a Microsoft Graph resource, for building requests.",
+      "de": "Liefert das Schema einer Microsoft-Graph-Ressource, um Anfragen aufzubauen."
+    },
+    "search_paths": {
+      "en": "Finds the Microsoft Graph paths that fit a task.",
+      "de": "Findet die Microsoft-Graph-Pfade, die zu einer Aufgabe passen."
+    }
+  }
+}

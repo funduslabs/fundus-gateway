@@ -11,6 +11,10 @@ Then("that gateway does not start", function (this: GatewayWorld) {
   failedStartOf(this);
 });
 
+Then("that gateway starts", function (this: GatewayWorld) {
+  if (this.failedStart !== undefined) throw new Error(`The gateway did not start:\n${this.failedStart}`);
+});
+
 Then("its log names the problem {string}", function (this: GatewayWorld, problem: string) {
   if (!failedStartOf(this).includes(problem))
     throw new Error(`The log does not name ${problem}:\n${this.failedStart}`);

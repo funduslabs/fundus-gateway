@@ -7,6 +7,7 @@ import {
   urlVariableCharacters,
 } from "../templateConstants.ts";
 import { fillPattern } from "../services/fillPattern.ts";
+import { isFixedIssuer } from "../services/isFixedIssuer.ts";
 import { placeholdersOf } from "../services/placeholdersOf.ts";
 import { localizedTextSchema } from "./localizedTextSchema.ts";
 import { templateIdSchema } from "./templateIdSchema.ts";
@@ -20,9 +21,12 @@ function compiles(pattern: string): boolean {
   }
 }
 
-/** A tenant-specific part of a template's URL, such as the site of a cloud product. */
+/**
+ * A tenant-specific part of a template's URL, such as the site of a cloud
+ * product, or of its fixed OAuth issuer, such as a directory's tenant ID.
+ */
 const urlVariableSchema = z.strictObject({
-  /** The placeholder's name in `url.pattern`. */
+  /** The placeholder's name in `url.pattern` or `oauth.authorizationServer.issuer`. */
   name: z.string().regex(/^[a-z][A-Za-z0-9]{0,31}$/u, "Must be a camelCase name."),
   /** What the administrator enters. */
   label: localizedTextSchema(100),
@@ -36,7 +40,7 @@ const urlVariableSchema = z.strictObject({
 const authorizationServerSchema = z.discriminatedUnion("discovery", [
   /** Named by the server's OAuth protected resource metadata. */
   z.strictObject({ discovery: z.literal("protected_resource_metadata") }),
-  /** A fixed issuer; it may hold the URL's placeholders. */
+  /** A fixed issuer; it may hold placeholders of `url.variables`. */
   z.strictObject({ discovery: z.literal("issuer"), issuer: z.string().min(1).max(2048) }),
 ]);
 
@@ -71,6 +75,7 @@ export const templateObjectSchema = z.strictObject({
   url: z.strictObject({
     /** The MCP endpoint with `{name}` placeholders for tenant-specific parts. */
     pattern: z.string().min(1).max(2048),
+    /** The variables of a registration: the placeholders of `pattern` and of a fixed issuer. */
     variables: z.array(urlVariableSchema).max(10),
   }),
   credentialMode: z.enum(templateCredentialModes),
@@ -109,7 +114,11 @@ export const templateSchema = templateObjectSchema.superRefine((template, contex
     });
   }
   const declared = template.url.variables.map((variable) => variable.name);
-  const used = placeholdersOf(template.url.pattern);
+  const issuer =
+    template.oauth?.authorizationServer.discovery === "issuer"
+      ? template.oauth.authorizationServer.issuer
+      : "";
+  const used = [...placeholdersOf(template.url.pattern), ...placeholdersOf(issuer)];
   if (new Set(declared).size !== declared.length) {
     context.addIssue({ code: "custom", path: ["url", "variables"], message: "Names must be unique." });
   }
@@ -119,6 +128,42 @@ export const templateSchema = templateObjectSchema.superRefine((template, contex
       path: ["url", "pattern"],
       message: "Every placeholder must be declared in url.variables and every variable used.",
     });
+  }
+  if (issuer !== "") {
+    // A variable may stand in the issuer's host only when it stands in the server's host too.
+    const authority = /^https?:\/\/([^/?#]*)/u.exec(issuer)?.[1] ?? "";
+    if (placeholdersOf(authority).some((name) => !placeholdersOf(template.url.pattern).includes(name))) {
+      context.addIssue({
+        code: "custom",
+        path: ["oauth", "authorizationServer", "issuer"],
+        message: "Must have in its host only placeholders that stand in url.pattern too.",
+      });
+    }
+    const dotSegment = template.url.variables.find(
+      (variable) =>
+        placeholdersOf(issuer).includes(variable.name) &&
+        compiles(variable.pattern) &&
+        [".", ".."].some((value) => new RegExp(`^(?:${variable.pattern})$`, "u").test(value)),
+    );
+    if (dotSegment !== undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["url", "variables", template.url.variables.indexOf(dotSegment), "pattern"],
+        message: "Must not match . or .. when the variable stands in the issuer.",
+      });
+    }
+    const filled = fillPattern(
+      issuer,
+      Object.fromEntries(template.url.variables.map((variable) => [variable.name, variable.example])),
+    );
+    if (!/^https?:\/\//u.test(issuer) || !isFixedIssuer(filled)) {
+      context.addIssue({
+        code: "custom",
+        path: ["oauth", "authorizationServer", "issuer"],
+        message:
+          "Must start with a literal http:// or https:// and, filled with the examples, be a URL without user info, query, fragment or dot segments.",
+      });
+    }
   }
   for (const [index, variable] of template.url.variables.entries()) {
     if (compiles(variable.pattern) && !new RegExp(`^(?:${variable.pattern})$`, "u").test(variable.example)) {

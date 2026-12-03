@@ -4,6 +4,7 @@ import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
 import type { TemplateRegistration } from "../interfaces/TemplateRegistration.ts";
 import { urlVariableCharacters } from "../templateConstants.ts";
 import { fillPattern } from "./fillPattern.ts";
+import { isFixedIssuer } from "./isFixedIssuer.ts";
 
 /** The `400` of a template reference that does not fit the template, at the member it names. */
 function invalid(path: readonly string[], message: string): Error {
@@ -17,7 +18,7 @@ function invalid(path: readonly string[], message: string): Error {
  * What registering from a template takes from it (ADR 0010 §5): the URL,
  * its pattern filled with the given variables, the credential mode with
  * its OAuth setup (a fixed issuer filled the same way, and the scopes, ADR
- * 0020 §1), the template's id and version, and the defaults of name, English description
+ * 0025 §1), the template's id and version, and the defaults of name, English description
  * and prefix. An unknown template, a missing, undeclared or invalid
  * variable is a `400` at `/data/attributes/template/…`. A variable holds
  * only letters, digits, `.` and `-` and must match its pattern, so it can
@@ -53,6 +54,12 @@ export function resolveTemplateRegistration(
     throw invalid(["variables"], "Must give a valid host and port.");
   }
   const { oauth } = template;
+  const issuer =
+    oauth?.authorizationServer.discovery === "issuer"
+      ? fillPattern(oauth.authorizationServer.issuer, reference.variables)
+      : null;
+  // The values passed their patterns and characters; the filled issuer must still stay as written.
+  if (issuer !== null && !isFixedIssuer(issuer)) throw invalid(["variables"], "Must give a valid issuer.");
   return {
     url,
     credentialMode: template.credentialMode,
@@ -60,10 +67,7 @@ export function resolveTemplateRegistration(
       oauth === null
         ? null
         : {
-            issuer:
-              oauth.authorizationServer.discovery === "issuer"
-                ? fillPattern(oauth.authorizationServer.issuer, reference.variables)
-                : null,
+            issuer,
             scopes: oauth.scopes.length === 0 ? null : oauth.scopes,
           },
     name: template.name,

@@ -5,7 +5,9 @@
 - Builds on: [ADR 0001](./0001-access-model-and-spicedb-schema.md) §2, §3,
   [ADR 0008](./0008-server-registration-and-tool-discovery.md)
 - Amended by: [ADR 0014](./0014-catalog-api.md) §4 (`toolDescriptions`:
-  the catalog descriptions of the server's tools in English and German)
+  the catalog descriptions of the server's tools in English and German);
+  FUN-86 (2026-12-03, §2: a fixed issuer may have variables of its own,
+  such as a directory's tenant ID)
 
 ## Context
 
@@ -50,6 +52,20 @@ applied while the permissions API (FUN-71) is built in parallel.
      credentials work (FUN-82); this decision stores and shows it only. A
      registration takes the issuer and the scopes into the server's OAuth
      configuration ([ADR 0025](./0025-oauth-per-person-connections.md) §1).
+   - A fixed `issuer` may hold placeholders of `url.variables`, also ones
+     that stand nowhere else: a tenant-specific authority whose part is
+     not in the server's URL, such as the tenant ID of Microsoft Entra ID
+     (`https://login.microsoftonline.com/{tenantId}/v2.0`, FUN-86). Every
+     variable must stand in `url.pattern` or the issuer, and one in the
+     issuer's host must stand in the server's host too. The issuer starts
+     with a literal `http://` or `https://` (the OAuth client calls `http`
+     only on loopback for development, ADR 0025 §11); a variable that stands in it may not
+     accept `.` or `..`; and filled, with the examples at start and with
+     the given values at registration, it must be a URL the parser keeps
+     as written: no user info, query, fragment, default port or dot
+     segment. So a value can never move the issuer to another host or
+     climb its path. The variables keep their name `url.variables`
+     so the API and the console's registration form stay as they are.
    - A recommended permission names a group of the server's tools by
      their upstream names, the intended `audience` (`everyone` or
      `selected_teams`) and a description in both languages.

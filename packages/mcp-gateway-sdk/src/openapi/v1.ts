@@ -1724,6 +1724,7 @@ export interface components {
       url: {
         /** @description The MCP endpoint with `{name}` placeholders for the tenant-specific parts, only in the host and port, e.g. `https://{site}.example.com/mcp`. */
         pattern: string;
+        /** @description What a registration from the template gives: the placeholders of `pattern` and of a fixed OAuth issuer. */
         variables: {
           name: string;
           label: components["schemas"]["LocalizedText"];
@@ -1739,7 +1740,7 @@ export interface components {
         authorizationServer: {
           /** @enum {string} */
           discovery: "protected_resource_metadata" | "issuer";
-          /** @description With `issuer`: the authorization server, with the URL's placeholders. */
+          /** @description With `issuer`: the authorization server, with placeholders of `url.variables`, e.g. a directory's tenant ID; a registration stores it filled as the server's OAuth issuer. */
           issuer?: string;
         };
         /** @enum {string} */

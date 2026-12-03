@@ -13,8 +13,11 @@ import { testConnectionKeys } from "../testConnectionKeys.ts";
 import { testSecrets } from "../testSecrets.ts";
 import { valkeyUrlOf } from "./valkeyUrlOf.ts";
 
-/** The vendor templates an installation adds through `templates.files` (FUN-87). */
-const optInTemplateFiles = [join(appDirectory, "../../docs/templates/servicenow.json")];
+/** The vendor templates an installation adds through `templates.files` (FUN-87, FUN-86). */
+const optInTemplateFiles = [
+  join(appDirectory, "../../docs/templates/servicenow.json"),
+  join(appDirectory, "../../docs/templates/microsoft-365.json"),
+];
 
 /**
  * Writes the `fundus.config.yaml` of a gateway process: the fake platform
