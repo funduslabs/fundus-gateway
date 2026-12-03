@@ -18,6 +18,8 @@ export function callApi(input: {
   readonly bearerToken?: string;
   /** The body's media type when it is not a JSON:API document. */
   readonly contentType?: string;
+  /** Further request headers, such as `if-match`. */
+  readonly headers?: Readonly<Record<string, string>>;
 }): Promise<HttpResponse> {
   return sendRequest({
     method: input.method ?? "GET",
@@ -26,6 +28,7 @@ export function callApi(input: {
       accept: JSON_API,
       ...(input.body === undefined ? {} : { "content-type": input.contentType ?? JSON_API }),
       ...(input.bearerToken === undefined ? {} : { authorization: `Bearer ${input.bearerToken}` }),
+      ...input.headers,
     },
     ...(input.body === undefined ? {} : { body: JSON.stringify(input.body) }),
     ...(input.jar === undefined ? {} : { jar: input.jar }),

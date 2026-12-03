@@ -23,12 +23,13 @@ function requireValue<T>(value: T | undefined, what: string): T {
 }
 
 /** Calls the gateway's API through the platform proxy with the owner's console session, as the console does. */
-function callConsole(method: string, path: string, body?: unknown) {
+function callConsole(method: string, path: string, body?: unknown, headers?: Record<string, string>) {
   return callApi({
     method,
     path: `/api/mcp-gateway/v1${path}`,
     jar: installation.get().consoleSession,
     ...(body === undefined ? {} : { body }),
+    ...(headers === undefined ? {} : { headers }),
   });
 }
 
@@ -202,7 +203,15 @@ Then(
 // the tools to be granted to nobody.
 After(async function (this: E2eWorld) {
   for (const id of this.grantIds ?? []) {
-    expectStatus(await callConsole("DELETE", `/permissions/${id}`), 204, "Revoking the scenario's grant");
+    const grant = await callConsole("GET", `/permissions/${id}`);
+    expectStatus(grant, 200, "The scenario's grant");
+    expectStatus(
+      await callConsole("DELETE", `/permissions/${id}`, undefined, {
+        "if-match": grant.headers["etag"] ?? "",
+      }),
+      204,
+      "Revoking the scenario's grant",
+    );
   }
 });
 
