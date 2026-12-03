@@ -18,7 +18,7 @@ import {
   Switch,
 } from "@funduslabs/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { refetchAccess } from "./accessData.ts";
 
 /** Texts of `pages.access.observe`. */
@@ -44,6 +44,8 @@ export function ObserveModeSwitch({ server: current }: { readonly server: Versio
   const queryClient = useQueryClient();
   // The version the confirmation was opened for: a change meanwhile is refused (`412`).
   const [confirming, setConfirming] = useState<VersionedServer | undefined>(undefined);
+  // The confirmation has no trigger of its own: closing it gives the focus back to the switch.
+  const switchRef = useRef<HTMLButtonElement>(null);
   const change = useMutation({
     mutationFn: (target: VersionedServer) =>
       client.servers.update(target.id, { observed: !target.observed }, { ifMatch: target.etag }),
@@ -80,7 +82,7 @@ export function ObserveModeSwitch({ server: current }: { readonly server: Versio
         orientation="horizontal"
         controlPlacement="start"
       >
-        <Switch checked={current.observed} onCheckedChange={() => setConfirming(current)} />
+        <Switch ref={switchRef} checked={current.observed} onCheckedChange={() => setConfirming(current)} />
       </Field>
       <AlertDialog
         open={confirming !== undefined}
@@ -90,7 +92,12 @@ export function ObserveModeSwitch({ server: current }: { readonly server: Versio
           if (!next) setConfirming(undefined);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            switchRef.current?.focus();
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{i18n.t(`${OBSERVE}.${key}Title`, { name: target.name })}</AlertDialogTitle>
             <AlertDialogDescription>{i18n.t(`${OBSERVE}.${key}Description`)}</AlertDialogDescription>

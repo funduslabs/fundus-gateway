@@ -208,7 +208,8 @@ export function fakeGateway(
     if (replay !== undefined)
       return replay.body === body ? replay.answer.clone() : failure(422, "idempotency_key_reused");
     const answer = create(body);
-    if (key !== null) replays.set(key, { body, answer: answer.clone() });
+    // Only a create that happened is replayed; a refused one may be sent again with the same key.
+    if (key !== null && answer.ok) replays.set(key, { body, answer: answer.clone() });
     return answer;
   };
 

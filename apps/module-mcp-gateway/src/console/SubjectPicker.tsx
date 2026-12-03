@@ -167,7 +167,11 @@ function DirectorySearch({
           value={search}
           maxLength={100}
           autoComplete="off"
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            // A new search drops the choice, so nobody is chosen who is no longer shown.
+            onChange(undefined);
+          }}
           leading={<NavigationIcon name="search" />}
         />
       </Field>

@@ -16,6 +16,7 @@ import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { useAllServers } from "../virtualServers/useServerDirectory.ts";
+import { stopPermission } from "./accessData.ts";
 
 /** Texts of `pages.access.wouldBeDenials`. */
 const DENIALS = "pages.access.wouldBeDenials";
@@ -36,8 +37,12 @@ export function WouldBeDenialsSection({ serverId }: { readonly serverId?: string
 }
 
 function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undefined }) {
-  const { i18n } = usePlatform();
+  const { i18n, permissions: granted } = usePlatform();
   const path = useConsolePath();
+  // Only who may open a server's access gets a link to it.
+  const linkServers = [permissions.manageServers, permissions.approveServers, stopPermission].some(
+    (permission) => granted.has(permission),
+  );
   const summary = useWouldBeDenials(serverId === undefined ? undefined : { serverIds: [serverId] });
   const servers = useAllServers();
   const serverName = (id: string) => servers.data?.find((server) => server.id === id)?.name ?? id;
@@ -74,7 +79,7 @@ function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undef
       )}
       {data === undefined || data.calls === 0 ? null : (
         <DataTable
-          columns={denialColumns(i18n, path, serverName, { from: data.from, to: data.to })}
+          columns={denialColumns(i18n, path, serverName, { from: data.from, to: data.to }, linkServers)}
           rows={[...data.groups]}
           getRowId={(row) => row.id}
           caption={i18n.t(`${DENIALS}.caption`)}
@@ -89,6 +94,7 @@ function denialColumns(
   path: ReturnType<typeof useConsolePath>,
   serverName: (id: string) => string,
   range: { readonly from: string; readonly to: string },
+  linkServers: boolean,
 ): DataTableColumn<WouldBeDenials>[] {
   return [
     {
@@ -97,11 +103,15 @@ function denialColumns(
       cell: (row) => (
         <>
           <Code>{row.toolName ?? row.toolId ?? row.id}</Code>{" "}
-          <Link asChild>
-            <RouterLink to={path(consoleAreas.access, "servers", row.serverId)}>
-              {serverName(row.serverId)}
-            </RouterLink>
-          </Link>
+          {linkServers ? (
+            <Link asChild>
+              <RouterLink to={path(consoleAreas.access, "servers", row.serverId)}>
+                {serverName(row.serverId)}
+              </RouterLink>
+            </Link>
+          ) : (
+            serverName(row.serverId)
+          )}
         </>
       ),
     },

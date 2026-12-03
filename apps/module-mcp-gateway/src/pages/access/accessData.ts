@@ -33,7 +33,8 @@ export function useKillSwitchesInEffect(
 ): UseQueryResult<readonly KillSwitch[]> {
   const { client, ...scope } = useMcpGatewayClient();
   const { permissions: granted } = usePlatform();
-  return useQuery({
+  const mayRead = granted.has(stopPermission);
+  const query = useQuery({
     queryKey: mcpGatewayQueryKey(scope, "killSwitches", "inEffect", filter),
     queryFn: () =>
       collect(
@@ -43,8 +44,10 @@ export function useKillSwitchesInEffect(
           pageSize: PAGE_SIZE,
         }),
       ),
-    enabled: granted.has(stopPermission),
+    enabled: mayRead,
   });
+  // A disabled query still holds what it read before: a session that lost the permission sees none of it.
+  return mayRead ? query : ({ ...query, data: undefined } as UseQueryResult<readonly KillSwitch[]>);
 }
 
 /**

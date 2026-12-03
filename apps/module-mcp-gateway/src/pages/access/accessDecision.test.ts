@@ -82,6 +82,19 @@ describe("accessDecisionOf", () => {
     expect(accessDecisionOf(unavailable)).toEqual({ tone: "danger", key: "notAvailable" });
   });
 
+  it("names a kill switch the check does not show yet, since the call path reads it first", () => {
+    expect(accessDecisionOf(allowed, { killSwitches: [stop("person", "Leak")] })).toEqual({
+      tone: "danger",
+      key: "stoppedPerson",
+      values: { reason: "Leak" },
+    });
+    expect(accessDecisionOf(allowed, { killSwitches: [stop("tool", "Tool")] })).toEqual({
+      tone: "danger",
+      key: "stoppedTool",
+      values: { reason: "Tool" },
+    });
+  });
+
   it("ignores released kill switches", () => {
     const unavailable = { ...allowed, allowed: false, call: false, available: false };
     expect(

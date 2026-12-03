@@ -241,7 +241,61 @@ describe("access in the console", () => {
   });
 });
 
+describe("access forms", () => {
+  it("drops the chosen grantee when the search changes", async () => {
+    const { test } = openAccess(`/access/servers/${fixtureId("srv", 1)}`);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Grant access" }));
+    const dialog = await screen.findByRole("dialog", { name: "Grant access to Jira" });
+    await pick(dialog, "Team", "sup", "Support");
+    fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "platf" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Grant" }));
+
+    expect(await within(dialog).findByText("Choose who receives the access.")).toBeDefined();
+    expect(test.requests.filter((request) => request.method === "POST")).toEqual([]);
+  });
+
+  it("gives the focus back to the observe-mode switch when the confirmation closes", async () => {
+    openAccess(`/access/servers/${fixtureId("srv", 2)}`);
+
+    fireEvent.click(await screen.findByRole("switch", { name: "Observe mode" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("switch", { name: "Observe mode" })),
+    );
+  });
+});
+
+/** Stops the person of the page with `reason` and waits until the stop shows. */
+async function stopPerson(reason: string) {
+  fireEvent.click(await screen.findByRole("button", { name: "Stop this person" }));
+  const dialog = await screen.findByRole("dialog", { name: "Stop this person?" });
+  fireEvent.change(within(dialog).getByLabelText(/^Reason/u), { target: { value: reason } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Stop now" }));
+  expect(await screen.findByRole("button", { name: "Lift the stop" })).toBeDefined();
+}
+
 describe("kill switches in the console", () => {
+  it("stops a person again after the stop was lifted, as a new request", async () => {
+    const { test } = openAccess(`/access/subjects/user/${fixtureId("usr", 2)}`);
+
+    await stopPerson("Leaked token.");
+    fireEvent.click(screen.getByRole("button", { name: "Lift the stop" }));
+    const lift = await screen.findByRole("dialog", { name: "Lift this kill switch?" });
+    fireEvent.change(within(lift).getByLabelText(/^Why lift it/u), { target: { value: "Rotated." } });
+    fireEvent.click(within(lift).getByRole("button", { name: "Lift the stop" }));
+    expect(await screen.findByRole("button", { name: "Stop this person" })).toBeDefined();
+    await stopPerson("Leaked token.");
+
+    const triggers = test.requests.filter(
+      (request) => request.method === "POST" && request.url.endsWith("/kill-switches"),
+    );
+    expect(triggers).toHaveLength(2);
+    expect(triggers[0]!.headers.get("idempotency-key")).not.toBe(triggers[1]!.headers.get("idempotency-key"));
+  });
+
   it("lifts a kill switch only with a reason and keeps it in the history", async () => {
     const { test } = openAccess("/kill-switches");
 

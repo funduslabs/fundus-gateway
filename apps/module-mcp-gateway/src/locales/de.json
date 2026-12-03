@@ -742,7 +742,8 @@
         "revoked": "Zugriff entzogen",
         "errorNotApplied": "Der Entzug ist eingereiht, aber noch nicht bestätigt; die Berechtigung erscheint als „wird entzogen“. Entziehen Sie sie erneut, wenn das so bleibt.",
         "errorGone": "Die Berechtigung existiert nicht mehr.",
-        "errorUnknown": "Das Gateway hat den Entzug abgelehnt. Versuchen Sie es gleich noch einmal."
+        "errorUnknown": "Das Gateway hat den Entzug abgelehnt. Versuchen Sie es gleich noch einmal.",
+        "errorChanged": "Jemand anderes hat die Berechtigung inzwischen geändert. Schließen Sie diesen Dialog und versuchen Sie es erneut."
       },
       "decision": {
         "allowed": "Erlaubt: direkt oder über ein Team berechtigt.",
@@ -816,7 +817,8 @@
         "errorChanged": "Die Tools oder die Vorlage des Servers haben sich inzwischen geändert. Schließen Sie diesen Dialog und versuchen Sie es erneut.",
         "errorGrantee": "Diese Person oder dieses Team gehört nicht zur Organisation.",
         "errorNotDiscovered": "Die Tools des Servers sind noch nicht erkannt.",
-        "errorUnknown": "Das Gateway hat die Empfehlung abgelehnt. Versuchen Sie es gleich noch einmal."
+        "errorUnknown": "Das Gateway hat die Empfehlung abgelehnt. Versuchen Sie es gleich noch einmal.",
+        "errorNoTemplate": "Der Server hat keine Vorlage mit empfohlenen Berechtigungen mehr."
       },
       "server": {
         "title": "Server",

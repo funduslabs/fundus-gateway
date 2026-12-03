@@ -58,6 +58,8 @@ function Recommendations({ server }: { readonly server: Server }) {
 function refusalKeyOf(error: unknown): string {
   if (isFundusError(error) && error.status === 412) return `${RECOMMENDED}.errorChanged`;
   if (isFundusError(error) && error.code === "grantee_unknown") return `${RECOMMENDED}.errorGrantee`;
+  if (isFundusError(error) && error.code === "server_without_template")
+    return `${RECOMMENDED}.errorNoTemplate`;
   if (isFundusError(error) && error.code === "server_tools_not_discovered")
     return `${RECOMMENDED}.errorNotDiscovered`;
   return `${RECOMMENDED}.errorUnknown`;
@@ -75,26 +77,37 @@ function Recommendation({
   const { i18n, notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [subject, setSubject] = useState<Subject | undefined>(undefined);
   const [includeSubteams, setIncludeSubteams] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const keys = useRef(new Map<string, string>());
+  // What the dialog was opened for: a refetch while it is open must not change the tools that are granted.
+  const [confirming, setConfirming] = useState<
+    { readonly recommendation: RecommendedPermission; readonly etag: string } | undefined
+  >(undefined);
+  const shown = confirming?.recommendation ?? recommendation;
   const description =
-    (recommendation.description as Readonly<Record<string, string>>)[i18n.language] ??
-    recommendation.description.en;
+    (shown.description as Readonly<Record<string, string>>)[i18n.language] ?? shown.description.en;
   const apply = useMutation({
-    mutationFn: (grant: RecommendedPermissionGrant) => {
+    mutationFn: ({
+      grant,
+      etag: ifMatch,
+    }: {
+      readonly grant: RecommendedPermissionGrant;
+      readonly etag: string;
+    }) => {
       const payload = JSON.stringify(grant);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);
       return client.servers.applyRecommendedPermissions(server.id, [grant], {
-        ifMatch: etag,
+        ifMatch,
         idempotencyKey,
       });
     },
     onSuccess: async () => {
-      setOpen(false);
+      // A retry of a failed request repeats its key; the next request after a success is a new one.
+      keys.current.clear();
+      setConfirming(undefined);
       notifications.toast({ title: i18n.t(`${RECOMMENDED}.applied`), tone: "success" });
       await refetchAccess(queryClient, scope);
     },
@@ -103,14 +116,17 @@ function Recommendation({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (subject === undefined || subject.type === "service_account") return;
+    if (subject === undefined || subject.type === "service_account" || confirming === undefined) return;
     apply.mutate({
-      recommendation: recommendation.recommendation,
-      grantees: [
-        subject.type === "team"
-          ? { type: "team", id: subject.id, includeSubteams }
-          : { type: "user", id: subject.id },
-      ],
+      grant: {
+        recommendation: confirming.recommendation.recommendation,
+        grantees: [
+          subject.type === "team"
+            ? { type: "team", id: subject.id, includeSubteams }
+            : { type: "user", id: subject.id },
+        ],
+      },
+      etag: confirming.etag,
     });
   };
   return (
@@ -119,14 +135,14 @@ function Recommendation({
       title={description}
       actions={
         <Dialog
-          open={open}
+          open={confirming !== undefined}
           onOpenChange={(next) => {
             if (apply.isPending) return;
             apply.reset();
             setSubject(undefined);
             setIncludeSubteams(false);
             setSubmitted(false);
-            setOpen(next);
+            setConfirming(next ? { recommendation, etag } : undefined);
           }}
         >
           <DialogTrigger asChild>
@@ -139,6 +155,7 @@ function Recommendation({
                 <DialogDescription>{description}</DialogDescription>
               </DialogHeader>
               <DialogBody>
+                <ToolList recommendation={shown} />
                 <SubjectPicker
                   legend={i18n.t(`${RECOMMENDED}.grantee`)}
                   types={["team", "user"]}
@@ -167,7 +184,11 @@ function Recommendation({
                 ) : null}
               </DialogBody>
               <DialogFooter>
-                <Button variant="secondary" disabled={apply.isPending} onClick={() => setOpen(false)}>
+                <Button
+                  variant="secondary"
+                  disabled={apply.isPending}
+                  onClick={() => setConfirming(undefined)}
+                >
                   {i18n.t("pages.access.grant.cancel")}
                 </Button>
                 <Button type="submit" variant="primary" loading={apply.isPending}>
@@ -179,6 +200,16 @@ function Recommendation({
         </Dialog>
       }
     >
+      <ToolList recommendation={recommendation} />
+    </Alert>
+  );
+}
+
+/** The tools a recommendation grants and the ones the server does not list. */
+function ToolList({ recommendation }: { readonly recommendation: RecommendedPermission }) {
+  const { i18n } = usePlatform();
+  return (
+    <>
       <Text>
         {i18n.t(`${RECOMMENDED}.audience_${recommendation.audience}`)}{" "}
         {recommendation.tools.map((tool, index) => (
@@ -193,6 +224,6 @@ function Recommendation({
           {i18n.t(`${RECOMMENDED}.missing`, { tools: recommendation.missingTools.join(", ") })}
         </Text>
       )}
-    </Alert>
+    </>
   );
 }

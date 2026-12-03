@@ -112,6 +112,8 @@ function useTrigger(onDone: () => void) {
       return client.killSwitches.trigger(trigger, { idempotencyKey });
     },
     onSuccess: async () => {
+      // A retry of a failed request repeats its key; the next request after a success is a new one.
+      keys.current.clear();
       onDone();
       notifications.toast({ title: i18n.t(`${STOP}.stopped`), tone: "success" });
       await refetchAccess(queryClient, scope);

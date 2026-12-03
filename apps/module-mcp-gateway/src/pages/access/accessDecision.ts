@@ -34,7 +34,9 @@ export interface AccessDecisionContext {
  * the checked person (ADR 0001 §3, ADR 0023 §7, ADR 0026 §2): the first
  * reason in the order the call path refuses, the person before the tool and
  * a kill switch before the approval; a missing grant last, since observe
- * mode lets it through.
+ * mode lets it through. A kill switch not yet released refuses even where
+ * the check, which reads SpiceDB, does not show it yet: the call path reads
+ * it from PostgreSQL first (ADR 0023 §7).
  */
 export function accessDecisionOf(
   check: ToolPermissionCheck,
@@ -44,18 +46,16 @@ export function accessDecisionOf(
     context.killSwitches?.find(
       (killSwitch) => killSwitch.scope === scope && killSwitch.status !== "released",
     );
-  if (!check.admitted) {
-    const person = stop("person");
-    return person === undefined
-      ? { tone: "danger", key: "notAdmitted" }
-      : { tone: "danger", key: "stoppedPerson", values: { reason: person.reason } };
-  }
+  const person = stop("person");
+  if (person !== undefined)
+    return { tone: "danger", key: "stoppedPerson", values: { reason: person.reason } };
+  if (!check.admitted) return { tone: "danger", key: "notAdmitted" };
+  const server = stop("server");
+  if (server !== undefined)
+    return { tone: "danger", key: "stoppedServer", values: { reason: server.reason } };
+  const tool = stop("tool");
+  if (tool !== undefined) return { tone: "danger", key: "stoppedTool", values: { reason: tool.reason } };
   if (!check.available) {
-    const server = stop("server");
-    if (server !== undefined)
-      return { tone: "danger", key: "stoppedServer", values: { reason: server.reason } };
-    const tool = stop("tool");
-    if (tool !== undefined) return { tone: "danger", key: "stoppedTool", values: { reason: tool.reason } };
     if (context.server?.status === "blocked") return { tone: "danger", key: "serverBlocked" };
     if (context.tool !== undefined && context.tool.status !== "approved")
       return { tone: "danger", key: "toolNotApproved" };

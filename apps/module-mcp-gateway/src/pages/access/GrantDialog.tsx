@@ -84,10 +84,14 @@ export function GrantDialog({ server, tools, toolId }: GrantDialogProps) {
       return client.permissions.grant(request, { idempotencyKey });
     },
     onSuccess: async () => {
+      // A retry of a failed request repeats its key; the next request after a success is a new one.
+      keys.current.clear();
       setOpen(false);
       notifications.toast({ title: i18n.t(`${GRANT}.granted`, { name: server.name }), tone: "success" });
       await refetchAccess(queryClient, scope);
     },
+    // A grant held up in the outbox (`503`) is stored: show it as it stands.
+    onError: () => void refetchAccess(queryClient, scope),
   });
   const reset = () => {
     grant.reset();

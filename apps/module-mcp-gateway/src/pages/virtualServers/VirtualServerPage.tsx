@@ -218,6 +218,19 @@ function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer
  */
 function PermissionsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
   const { i18n } = usePlatform();
+  return (
+    <PageSection
+      title={i18n.t(`${DETAIL}.permissionsTitle`)}
+      description={i18n.t(`${DETAIL}.permissionsDescription`)}
+    >
+      {virtualServer.tools.length === 0 ? null : <ToolGrants virtualServer={virtualServer} />}
+    </PageSection>
+  );
+}
+
+/** The grants on the virtual server's tools and on their servers' tools. */
+function ToolGrants({ virtualServer }: { readonly virtualServer: VirtualServer }) {
+  const { i18n } = usePlatform();
   const serverIds = [...new Set(virtualServer.tools.map((tool) => tool.serverId))];
   const toolIds = new Set(virtualServer.tools.map((tool) => tool.toolId));
   const servers = useAllServers();
@@ -225,35 +238,28 @@ function PermissionsSection({ virtualServer }: { readonly virtualServer: Virtual
   const relevant = (grants.data ?? []).filter((grant) =>
     grant.toolId === null ? grant.access === "tools" : toolIds.has(grant.toolId),
   );
-  return (
-    <PageSection
-      title={i18n.t(`${DETAIL}.permissionsTitle`)}
-      description={i18n.t(`${DETAIL}.permissionsDescription`)}
+  return grants.isError ? (
+    <Alert
+      tone="danger"
+      role="alert"
+      title={i18n.t("pages.access.server.grantsFailedTitle")}
+      actions={
+        <Button variant="secondary" onClick={() => void grants.refetch()}>
+          {i18n.t("pages.virtualServers.retry")}
+        </Button>
+      }
     >
-      {serverIds.length === 0 ? null : grants.isError ? (
-        <Alert
-          tone="danger"
-          role="alert"
-          title={i18n.t("pages.access.server.grantsFailedTitle")}
-          actions={
-            <Button variant="secondary" onClick={() => void grants.refetch()}>
-              {i18n.t("pages.virtualServers.retry")}
-            </Button>
-          }
-        >
-          {i18n.t("pages.access.loadFailedDescription")}
-        </Alert>
-      ) : (
-        <GrantsTable
-          grants={relevant}
-          caption={i18n.t(`${DETAIL}.permissionsCaption`)}
-          tools={virtualServer.tools.map((tool) => ({ id: tool.toolId, exposedName: tool.exposedName }))}
-          servers={servers.data ?? []}
-          loading={grants.isPending}
-          empty={i18n.t(`${DETAIL}.noPermissions`)}
-        />
-      )}
-    </PageSection>
+      {i18n.t("pages.access.loadFailedDescription")}
+    </Alert>
+  ) : (
+    <GrantsTable
+      grants={relevant}
+      caption={i18n.t(`${DETAIL}.permissionsCaption`)}
+      tools={virtualServer.tools.map((tool) => ({ id: tool.toolId, exposedName: tool.exposedName }))}
+      servers={servers.data ?? []}
+      loading={grants.isPending}
+      empty={i18n.t(`${DETAIL}.noPermissions`)}
+    />
   );
 }
 

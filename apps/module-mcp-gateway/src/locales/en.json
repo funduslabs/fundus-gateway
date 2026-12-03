@@ -742,7 +742,8 @@
         "revoked": "Access revoked",
         "errorNotApplied": "The revocation is queued but not confirmed yet; the grant shows as being revoked. Revoke it again if it stays.",
         "errorGone": "The grant no longer exists.",
-        "errorUnknown": "The gateway refused the revocation. Try again in a moment."
+        "errorUnknown": "The gateway refused the revocation. Try again in a moment.",
+        "errorChanged": "Someone else changed the grant in the meantime. Close this dialog and try again."
       },
       "decision": {
         "allowed": "Allowed: granted to them directly or through a team.",
@@ -816,7 +817,8 @@
         "errorChanged": "The server's tools or template changed in the meantime. Close this dialog and try again.",
         "errorGrantee": "This person or team does not belong to the organisation.",
         "errorNotDiscovered": "The server's tools are not discovered yet.",
-        "errorUnknown": "The gateway refused the recommendation. Try again in a moment."
+        "errorUnknown": "The gateway refused the recommendation. Try again in a moment.",
+        "errorNoTemplate": "The server no longer has a template with recommended permissions."
       },
       "server": {
         "title": "Server",

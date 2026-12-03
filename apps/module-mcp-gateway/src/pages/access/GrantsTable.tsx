@@ -141,6 +141,7 @@ function grantColumns({
 /** The message of a refused revocation, naming the next step. */
 function refusalKeyOf(error: unknown): string {
   if (isFundusError(error) && error.code === "relationships_not_applied") return `${GRANTS}.errorNotApplied`;
+  if (isFundusError(error) && error.status === 412) return `${GRANTS}.errorChanged`;
   if (isFundusError(error) && error.status === 404) return `${GRANTS}.errorGone`;
   return `${GRANTS}.errorUnknown`;
 }
