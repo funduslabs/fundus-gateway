@@ -309,6 +309,11 @@ server of `@funduslabs/mcp-gateway-upstream/testing` on loopback (`Given an
 MCP server "jira" with the tools "search"`, its URL as `{jira}`); requests
 with headers of their own (`If-Match`, `Idempotency-Key`) go through the
 fake platform's proxy with `… with the header "If-Match" "{serverEtag}"`.
+Cucumber runs 4 workers (`parallel` in `cucumber.json`), each with its own
+containers, fake platform and service process; every scenario starts with
+a reset fake platform and empty gateway tables, so the servers of earlier
+scenarios do not keep the service's background workers busy.
+`npx cucumber-js features/mcp/callTool.feature` runs one file.
 After the run, the API coverage gate fails unless every documented
 status of every operation was answered, and `c8` reports the line coverage
 of the service processes in `coverage/lines/`.
