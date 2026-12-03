@@ -12,15 +12,15 @@ core of [`@funduslabs/api-client`](https://github.com/funduslabs/fundusstack/tre
 `FundusError`s. This package holds only what is the gateway's: its origin,
 transports, resources and hooks.
 
-| Export                              | Purpose                                                                                                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates, permissions, killSwitches, virtualServers, catalog, audit, reidentifications }` |
-| `moduleFetch`                       | Transport of the console in the browser (from `@funduslabs/api-client`)                                                                                                                     |
-| `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform                                                                                                   |
-| `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`                                                                                                                |
-| `paths`, `components`, `operations` | The generated OpenAPI types                                                                                                                                                                 |
-| `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                                                                                                            |
-| `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                                                                                                                  |
+| Export                              | Purpose                                                                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates, permissions, killSwitches, virtualServers, catalog, audit, reidentifications, auditRecords, overview }` |
+| `moduleFetch`                       | Transport of the console in the browser (from `@funduslabs/api-client`)                                                                                                                                             |
+| `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform                                                                                                                           |
+| `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`                                                                                                                                        |
+| `paths`, `components`, `operations` | The generated OpenAPI types                                                                                                                                                                                         |
+| `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                                                                                                                                    |
+| `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                                                                                                                                          |
 
 The sub-path `@funduslabs/mcp-gateway-sdk/react` holds the TanStack Query
 hooks (see [React hooks](#react-hooks)).
@@ -106,6 +106,8 @@ the same pull request (`docs/api.md` §4).
 | `auditRecords.list(input?)`, `auditRecords.page(input?)`                         | `GET /v1/audit-records`: the audit log, pseudonymised, each record with the explanation of its decision; `filter` `{ from?, to?, decision?, reason?, outcome?, virtualServer?, server?, tool?, principal? }`, `sort` `startedAt` (newest first by default)                                                                                                 |
 | `auditRecords.get(id)`                                                           | `GET /v1/audit-records/{id}`: one record with `explanation` (rule, permission, summary, next step)                                                                                                                                                                                                                                                         |
 | `auditRecords.exportRecords({ format?, filter })`                                | `GET /v1/audit-records/export`: the final records of a range (`filter.from` required) as a stream of JSON lines, `json` (records) or `ocsf` (OCSF 1.10.0 API Activity events); emits `mcp_gateway.audit_records_exported`                                                                                                                                  |
+| `overview.denials(range?)`, `overview.usage(range?)`                             | `GET /v1/overview/denials`, `GET /v1/overview/usage`: what was blocked per reason, server and tool, and the calls per server and virtual server, of a range `{ from?, to? }` (default the last seven days, at most 92); counts only, callers never named; `403` without `read_audit`                                                                       |
+| `overview.pending()`, `overview.stopped()`                                       | `GET /v1/overview/pending`, `GET /v1/overview/stopped`: the approval requests and re-identifications the caller may decide, and the kill switches in effect and blocked servers; a part the caller may not see is `null`                                                                                                                                   |
 | `virtualServers.list(input?)`, `virtualServers.page(input?)`                     | `GET /v1/virtual-servers`: the tenant's virtual servers with their tools; `filter` `{ search? }`, `sort` `createdAt`, `name`                                                                                                                                                                                                                               |
 | `virtualServers.create(creation, { idempotencyKey? })`                           | `POST /v1/virtual-servers`: bundles tools of approved servers under one MCP URL; `409` `virtual_server_slug_taken`; `422` `tool_not_selectable`                                                                                                                                                                                                            |
 | `virtualServers.get(id)`                                                         | `GET /v1/virtual-servers/{id}`: one virtual server with its `etag`; each tool with its exposed name and `available`                                                                                                                                                                                                                                        |
@@ -178,33 +180,35 @@ function Whoami() {
 }
 ```
 
-| Hook                                                                    | Reads                                        |
-| ----------------------------------------------------------------------- | -------------------------------------------- |
-| `useMe`                                                                 | The caller                                   |
-| `useServers(input?)`                                                    | One page of the servers (`{ items, after }`) |
-| `useServer(id)`                                                         | One server with its `etag`                   |
-| `useServerTools(id, input?)`                                            | One page of the tools of a server            |
-| `useApprovals(input?)`                                                  | One page of the approval requests            |
-| `useApproval(id)`                                                       | One approval request                         |
-| `useReidentifications(input?)`                                          | One page of the re-identifications           |
-| `useReidentification(id)`                                               | One re-identification, never the identity    |
-| `useRecommendedPermissions(id)`                                         | The recommended permissions of a server      |
-| `useTemplates()`, `useTemplate(id)`                                     | The catalog templates, one template          |
-| `usePermissions(input?)`                                                | One page of the grants                       |
-| `usePermission(id)`                                                     | One grant with its `etag`                    |
-| `useToolPermissionCheck(toolId, subject)`                               | Whether the subject may call the tool now    |
-| `useConnections(input?)`                                                | One page of the caller's connections         |
-| `useKillSwitches(input?)`                                               | One page of the kill switches                |
-| `useKillSwitch(id)`                                                     | One kill switch with its `etag`              |
-| `useWouldBeDenials(filter?)`                                            | What enforcement would have blocked          |
-| `useAuditRecords(input?)`                                               | One page of the audit records                |
-| `useAuditRecord(id)`                                                    | One audit record with its explanation        |
-| `useVirtualServers(input?)`                                             | One page of the virtual servers              |
-| `useVirtualServer(id)`                                                  | One virtual server with its `etag`           |
-| `useCatalogVirtualServers(input?)`                                      | One page of the catalog                      |
-| `useCatalogVirtualServer(id)`                                           | One virtual server of the catalog            |
-| `useClientSetup(id)`                                                    | How clients connect to a virtual server      |
-| `McpGatewayClientProvider`, `useMcpGatewayClient`, `mcpGatewayQueryKey` | Client and tenant for the hooks, query keys  |
+| Hook                                                                    | Reads                                                     |
+| ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| `useMe`                                                                 | The caller                                                |
+| `useServers(input?)`                                                    | One page of the servers (`{ items, after }`)              |
+| `useServer(id)`                                                         | One server with its `etag`                                |
+| `useServerTools(id, input?)`                                            | One page of the tools of a server                         |
+| `useApprovals(input?)`                                                  | One page of the approval requests                         |
+| `useApproval(id)`                                                       | One approval request                                      |
+| `useReidentifications(input?)`                                          | One page of the re-identifications                        |
+| `useReidentification(id)`                                               | One re-identification, never the identity                 |
+| `useRecommendedPermissions(id)`                                         | The recommended permissions of a server                   |
+| `useTemplates()`, `useTemplate(id)`                                     | The catalog templates, one template                       |
+| `usePermissions(input?)`                                                | One page of the grants                                    |
+| `usePermission(id)`                                                     | One grant with its `etag`                                 |
+| `useToolPermissionCheck(toolId, subject)`                               | Whether the subject may call the tool now                 |
+| `useConnections(input?)`                                                | One page of the caller's connections                      |
+| `useKillSwitches(input?)`                                               | One page of the kill switches                             |
+| `useKillSwitch(id)`                                                     | One kill switch with its `etag`                           |
+| `useWouldBeDenials(filter?)`                                            | What enforcement would have blocked                       |
+| `useAuditRecords(input?)`                                               | One page of the audit records                             |
+| `useAuditRecord(id)`                                                    | One audit record with its explanation                     |
+| `useDenialsOverview(range?)`, `useUsageOverview(range?)`                | What was blocked; the calls per server and virtual server |
+| `usePendingOverview()`, `useStoppedOverview()`                          | What waits for the caller; what is stopped                |
+| `useVirtualServers(input?)`                                             | One page of the virtual servers                           |
+| `useVirtualServer(id)`                                                  | One virtual server with its `etag`                        |
+| `useCatalogVirtualServers(input?)`                                      | One page of the catalog                                   |
+| `useCatalogVirtualServer(id)`                                           | One virtual server of the catalog                         |
+| `useClientSetup(id)`                                                    | How clients connect to a virtual server                   |
+| `McpGatewayClientProvider`, `useMcpGatewayClient`, `mcpGatewayQueryKey` | Client and tenant for the hooks, query keys               |
 
 Every query key starts with `["fundus-mcp-gateway", tenantId, principalId]`:
 answers depend on the principal's permissions, so cached answers never

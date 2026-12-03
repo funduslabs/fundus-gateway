@@ -2957,6 +2957,131 @@ describe("audit", () => {
   });
 });
 
+describe("overview", () => {
+  const BASE = "/api/mcp-gateway/v1/overview";
+  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zv";
+
+  /** A `DenialsOverviewsDocument`. */
+  const DENIALS = {
+    data: {
+      type: "denials-overviews",
+      id: "org_acme",
+      attributes: {
+        from: "2026-11-25T00:00:00.000Z",
+        to: "2026-12-02T00:00:00.000Z",
+        calls: 4,
+        people: 2,
+        tools: 1,
+        servers: 1,
+        byReason: [{ reason: "permission_missing", calls: 4, people: 2 }],
+        byServer: [{ serverId: SERVER_ID, serverName: "Jira", calls: 4, people: 2 }],
+        byTool: [
+          {
+            toolId: TOOL_ID,
+            toolName: "search",
+            serverId: SERVER_ID,
+            serverName: "Jira",
+            calls: 4,
+            people: 2,
+          },
+        ],
+        truncated: { servers: false, tools: false },
+      },
+    },
+  };
+
+  it("counts the denials of a range", async () => {
+    gateway.answer(`${BASE}/denials`, () => ({ status: 200, body: DENIALS }));
+
+    const overview = await serversClient().overview.denials({ from: "2026-11-25T00:00:00.000Z" });
+
+    expect(overview).toEqual(DENIALS.data.attributes);
+    expect(gateway.requests[0]?.url.searchParams.get("filter[from]")).toBe("2026-11-25T00:00:00.000Z");
+    expect(gateway.requests[0]?.url.searchParams.has("filter[to]")).toBe(false);
+  });
+
+  it("counts the usage of a range", async () => {
+    const attributes = {
+      from: "2026-11-25T00:00:00.000Z",
+      to: "2026-12-02T00:00:00.000Z",
+      calls: 9,
+      people: 3,
+      denied: 1,
+      observed: 2,
+      servers: 1,
+      virtualServers: 0,
+      byServer: [{ serverId: SERVER_ID, serverName: null, calls: 9, people: 3, denied: 1, observed: 2 }],
+      byVirtualServer: [],
+      truncated: { servers: false, virtualServers: false },
+    };
+    gateway.answer(`${BASE}/usage`, () => ({
+      status: 200,
+      body: { data: { type: "usage-overviews", id: "org_acme", attributes } },
+    }));
+
+    const overview = await serversClient().overview.usage({ to: "2026-12-02T00:00:00.000Z" });
+
+    expect(overview).toEqual(attributes);
+    expect(gateway.requests[0]?.url.searchParams.get("filter[to]")).toBe("2026-12-02T00:00:00.000Z");
+  });
+
+  it("reads what waits and what is stopped, with the parts the caller may not see as null", async () => {
+    const pending = {
+      approvals: {
+        servers: { count: 2, oldestCreatedAt: "2026-12-01T08:00:00.000Z" },
+        tools: { count: 0, oldestCreatedAt: null },
+      },
+      reidentifications: null,
+    };
+    const stopped = {
+      killSwitches: null,
+      blockedServers: { count: 1, latest: [{ serverId: SERVER_ID, serverName: "Jira" }] },
+    };
+    gateway.answer(`${BASE}/pending`, () => ({
+      status: 200,
+      body: { data: { type: "pending-overviews", id: "org_acme", attributes: pending } },
+    }));
+    gateway.answer(`${BASE}/stopped`, () => ({
+      status: 200,
+      body: { data: { type: "stopped-overviews", id: "org_acme", attributes: stopped } },
+    }));
+
+    expect(await serversClient().overview.pending()).toEqual(pending);
+    expect(await serversClient().overview.stopped()).toEqual(stopped);
+  });
+
+  it.each([
+    ["another type", { data: { ...DENIALS.data, type: "usage-overviews" } }],
+    [
+      "a missing list",
+      { data: { ...DENIALS.data, attributes: { ...DENIALS.data.attributes, byTool: null } } },
+    ],
+    [
+      "a missing total",
+      { data: { ...DENIALS.data, attributes: { byReason: [], byServer: [], byTool: [] } } },
+    ],
+    ["a null body", null],
+  ])("refuses an answer with %s", async (_, body) => {
+    gateway.answer(`${BASE}/denials`, () => ({ status: 200, body }));
+
+    const error = await rejectionOf(serversClient().overview.denials());
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+
+  it("fails with the gateway's error without the permission", async () => {
+    gateway.answer(`${BASE}/usage`, () => ({
+      status: 403,
+      body: { errors: [{ status: "403", code: "permission_missing", title: "Forbidden", detail: "No." }] },
+    }));
+
+    const error = await rejectionOf(serversClient().overview.usage());
+
+    expect([error.code, error.status]).toEqual(["permission_missing", 403]);
+  });
+});
+
 describe("auditRecords", () => {
   /** The paths of the audit records resource. */
   const AUDIT_RECORDS = "/api/mcp-gateway/v1/audit-records";

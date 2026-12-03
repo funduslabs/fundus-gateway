@@ -1,0 +1,68 @@
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  getUsageOverview,
+  overviewRangeQuerySchema,
+  usageOverviewsDocumentSchema,
+} from "../../../modules/overview/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getUsageOverview",
+    tags: ["overview"],
+    summary: "Count the calls per server and virtual server",
+    description:
+      '"Which clients access which systems?" for the console\'s overview (ADR 0031 §3): the calls of a time range from the audit records, whatever their decision, in total and per server and per virtual server (the endpoint an MCP client is set up with), most calls first, the ten with the most, each with the distinct callers, the denied calls and the calls observe mode let through. Never per MCP client, which can name its only user (ADR 0003 §2.7). Callers are counted by pseudonym or service account and never named. Server names are shown to callers who may read servers, virtual server names to holders of `manage_servers`, `null` otherwise or once removed. The range is `[filter[from], filter[to])`, by default the seven days before now, and at most 92 days (`400`). Needs `mcp_gateway.read_audit`.',
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      {
+        name: "filter[from]",
+        in: "query",
+        schema: { type: "string", format: "date-time" },
+        description: "Start of the range, inclusive; seven days before its end when left out.",
+      },
+      {
+        name: "filter[to]",
+        in: "query",
+        schema: { type: "string", format: "date-time" },
+        description: "End of the range, exclusive; now when left out.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/UsageOverviewsDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.read_audit",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/overview/usage`: Count the calls per server and virtual server. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getUsageOverview"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: usageOverviewsDocumentSchema },
+    }),
+  ],
+  handler: async (event) =>
+    getUsageOverview(
+      readRequestContext(event),
+      await readValidatedQuery(event, { schema: overviewRangeQuerySchema }),
+    ),
+});

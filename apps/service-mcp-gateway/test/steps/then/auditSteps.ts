@@ -244,6 +244,7 @@ async function seedCalls(
     readonly principalName: string;
     readonly tool: string;
     readonly startedAt?: string;
+    readonly reason?: string;
   },
 ): Promise<void> {
   const tenantId = requireOrganization(world, input.name).tenantId;
@@ -254,10 +255,12 @@ async function seedCalls(
   const pseudonym = world.values.get(pseudonymKey) ?? createId("psn");
   world.values.set(pseudonymKey, pseudonym);
   const observed = input.decision === "observed";
+  const denied = input.decision === "denied";
   ok(
-    observed || input.decision === "allowed",
-    `A seeded call is observed or allowed, not ${input.decision}.`,
+    observed || denied || input.decision === "allowed",
+    `A seeded call is observed, denied or allowed, not ${input.decision}.`,
   );
+  const reason = input.reason ?? (observed ? "permission_missing" : "granted");
   for (let index = 0; index < input.count; index += 1) {
     await useDatabase(
       world.environment.postgres.url,
@@ -267,8 +270,8 @@ async function seedCalls(
           decision, reason, permission, credential_kind, outcome, request_bytes, trace_id)
         select tool.tenant_id, ${createId("aud")}, 'final', ${startedAt}, ${startedAt}, 'user', ${pseudonym},
           ${world.values.get("support") ?? "vsv_unknown"}, tool.server_id, 'tools/call', 'tool', tool.id,
-          tool.name, tool.name, ${input.decision}, ${observed ? "permission_missing" : "granted"},
-          'mcp_gateway/tool#call', 'none', 'succeeded', 2, ${"0".repeat(32)}
+          tool.name, tool.name, ${input.decision}, ${reason},
+          'mcp_gateway/tool#call', 'none', ${denied ? "denied" : "succeeded"}, 2, ${"0".repeat(32)}
         from mcp_gateway.servers_tool tool where tool.tenant_id = ${tenantId} and tool.id = ${toolId}`,
     );
   }
@@ -300,6 +303,20 @@ Given(
     startedAt: string,
   ) {
     await seedCalls(this, { name, count, decision, principalName, tool, startedAt });
+  },
+);
+
+Given(
+  "the audit log of {string} holds {int} denied call(s) of {string} to the tool {string} for {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    count: number,
+    principalName: string,
+    tool: string,
+    reason: string,
+  ) {
+    await seedCalls(this, { name, count, decision: "denied", principalName, tool, reason });
   },
 );
 

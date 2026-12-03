@@ -19,3 +19,5 @@ export { listApprovals } from "./services/listApprovals.ts";
 export { openApproval } from "./services/openApproval.ts";
 export { withdrawApproval } from "./services/withdrawApproval.ts";
 export { withdrawOpenApproval } from "./services/withdrawOpenApproval.ts";
+export type { PendingApprovalCount } from "./interfaces/PendingApprovalCounts.ts";
+export { countPendingApprovals } from "./repositories/countPendingApprovals.ts";

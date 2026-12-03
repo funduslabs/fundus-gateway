@@ -1,4 +1,3 @@
-import { FundusError } from "@funduslabs/core";
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { type OperationResult, parseFilters } from "@funduslabs/server";
 import type { z } from "zod";
@@ -11,16 +10,9 @@ import type { listWouldBeDenialsQuerySchema } from "../schemas/listWouldBeDenial
 import {
   defaultWouldBeDenialRangeMs,
   maxWouldBeDenialGroups,
-  maxWouldBeDenialRangeMs,
+  maxWouldBeDenialRangeDays,
 } from "../wouldBeDenialConstants.ts";
-
-/** `400` `invalid_request` for a time range the operation does not count over. */
-function invalidRange(message: string): FundusError {
-  return new FundusError("invalid_request", message, {
-    status: 400,
-    details: { source: { parameter: "filter[from]" } },
-  });
-}
+import { auditTimeRangeOf } from "./auditTimeRangeOf.ts";
 
 /**
  * `listWouldBeDenials`: what enforcement would have blocked in a time range
@@ -34,22 +26,10 @@ export async function listWouldBeDenials(
   context: RequestContext,
   query: z.output<typeof listWouldBeDenialsQuerySchema>,
 ): Promise<OperationResult> {
-  const to = query["filter[to]"] === undefined ? new Date() : new Date(query["filter[to]"]);
-  const from =
-    query["filter[from]"] === undefined
-      ? new Date(to.getTime() - defaultWouldBeDenialRangeMs)
-      : new Date(query["filter[from]"]);
-  // An offset can carry a valid timestamp past the years PostgreSQL stores.
-  for (const bound of [from, to]) {
-    const year = bound.getUTCFullYear();
-    if (Number.isNaN(year) || year < 1 || year > 9999) {
-      throw invalidRange("The time range must lie between the years 1 and 9999.");
-    }
-  }
-  if (from.getTime() >= to.getTime()) throw invalidRange("filter[from] must be before filter[to].");
-  if (to.getTime() - from.getTime() > maxWouldBeDenialRangeMs) {
-    throw invalidRange("The time range must not be longer than 92 days.");
-  }
+  const { from, to } = auditTimeRangeOf(query, {
+    defaultMs: defaultWouldBeDenialRangeMs,
+    maxDays: maxWouldBeDenialRangeDays,
+  });
   await requireTenantPermission(context, permissions.readAudit);
   const { groupBy } = query;
   const counted = await withTenantTransaction(context, (transaction) =>

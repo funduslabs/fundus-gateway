@@ -1,0 +1,104 @@
+Feature: Count what waits for the caller's decision
+  For the console's "What is waiting for me?": the open approval requests
+  of servers and tools for a caller who may approve them, and the
+  re-identifications other people requested for a person who may decide
+  them. A part the caller may not decide is `null`; who asked is never
+  shown (ADR 0003 §3, ADR 0031 §4).
+
+  Background:
+    Given the organization "acme" holds a license of "mcp-gateway"
+    And "alice" is a user of "acme"
+    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "mia" is a user of "acme"
+    And "mia" holds the permission "mcp_gateway.use"
+    And "mia" holds the permission "mcp_gateway.manage_servers"
+    And "carol" is a user of "acme"
+    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp_gateway.reidentify_audit"
+    And "carol" holds the permission "mcp_gateway.read_audit"
+    And "dave" is a user of "acme"
+    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp_gateway.reidentify_audit"
+    And "dave" holds the permission "mcp_gateway.read_audit"
+    And "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And an MCP server "jira" with the tools "search"
+    And "alice" registered the MCP server "jira" as "jiraServer"
+    And an MCP server "wiki" with the tools "read_page"
+    And "alice" registered the MCP server "wiki" as "wikiServer"
+    And the audit log of "acme" holds the record "bobCall" with:
+      """
+      { "decision": "denied", "reason": "permission_missing", "outcome": "denied" }
+      """
+    And "carol" requested the re-identification "request" of the audit record "bobCall"
+
+  Scenario: An approver sees the open approval requests of servers and tools
+    When "alice" calls GET "/v1/overview/pending" on "mcp-gateway"
+    Then the response status is 200
+    And the response content type is "application/vnd.api+json"
+    And the response matches the documented schema
+    And the response value "/data/type" is "pending-overviews"
+    And the response value "/data/id" is "{acme}"
+    And the response value "/data/attributes/approvals/servers/count" is "2"
+    And the response value "/data/attributes/approvals/tools/count" is "0"
+    And the response value "/data/attributes/approvals/tools/oldestCreatedAt" is "null"
+    And the response value "/data/attributes/reidentifications" is "null"
+    And I remember the response value "/data/attributes/approvals/servers/oldestCreatedAt" as "oldest"
+    When "alice" calls GET "/v1/approvals?filter[status]=pending&sort=createdAt" on "mcp-gateway"
+    Then the response lists 2 resources
+    And the response value "/data/0/attributes/createdAt" is "{oldest}"
+
+  Scenario: A decided request no longer waits
+    Given "alice" calls GET "/v1/approvals?filter[subject]={jiraServer}" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "approval"
+    And "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    When "alice" calls GET "/v1/overview/pending" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/data/attributes/approvals/servers/count" is "1"
+
+  Scenario: Another person sees the re-identification they may decide
+    When "dave" calls GET "/v1/overview/pending" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/data/attributes/reidentifications/count" is "1"
+    And the response value "/data/attributes/approvals" is "null"
+    And the response does not contain "{carol}"
+    And the response does not contain "{request}"
+
+  Scenario: The requester's own request does not wait for them
+    When "carol" calls GET "/v1/overview/pending" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/data/attributes/reidentifications/count" is "0"
+    And the response value "/data/attributes/reidentifications/oldestCreatedAt" is "null"
+
+  Scenario Outline: A caller who may decide nothing sees no part
+    When "<caller>" calls GET "/v1/overview/pending" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/data/attributes/approvals" is "null"
+    And the response value "/data/attributes/reidentifications" is "null"
+
+    Examples:
+      | caller |
+      | bob    |
+      | mia    |
+
+  Scenario: Another organization's requests do not wait
+    Given the organization "globex" holds a license of "mcp-gateway"
+    And "gil" is a user of "globex"
+    And "gil" holds the permission "mcp_gateway.use"
+    And "gil" holds the permission "mcp_gateway.approve_servers"
+    And "gil" holds the permission "mcp_gateway.reidentify_audit"
+    And "gil" holds the permission "mcp_gateway.read_audit"
+    When "gil" calls GET "/v1/overview/pending" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/data/attributes/approvals/servers/count" is "0"
+    And the response value "/data/attributes/reidentifications/count" is "0"
+
+  Scenario: Without a product JWT the gateway answers 401
+    When I call GET "/v1/overview/pending" on the gateway
+    Then the response status is 401
+    And the response matches the documented schema

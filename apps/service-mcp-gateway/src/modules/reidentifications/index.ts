@@ -11,3 +11,5 @@ export { listReidentifications } from "./services/listReidentifications.ts";
 export { requestReidentification } from "./services/requestReidentification.ts";
 export { revealReidentification } from "./services/revealReidentification.ts";
 export { startReidentificationSweeper } from "./services/startReidentificationSweeper.ts";
+export { countDecidableReidentifications } from "./repositories/countDecidableReidentifications.ts";
+export { canReidentify } from "./services/canReidentify.ts";

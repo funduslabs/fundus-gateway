@@ -98,3 +98,25 @@ Given(
     );
   },
 );
+
+Given(
+  "the audit log of {string} holds {word} calls to {int} servers",
+  async function (this: GatewayWorld, name: string, decision: string, count: number) {
+    // One call to one tool of each of `count` servers, server n with n calls, so the order is known.
+    const tenantId = requireOrganization(this, name).tenantId;
+    const reason = decision === "allowed" ? "granted" : "permission_missing";
+    const outcome = decision === "denied" ? "denied" : "succeeded";
+    await useDatabase(
+      this.environment.postgres.url,
+      (sql) => sql`
+        insert into mcp_gateway.audit_record (tenant_id, id, state, started_at, finished_at, principal_type,
+          principal, virtual_server_id, server_id, method, item_type, item_id, decision, reason, outcome,
+          request_bytes, trace_id)
+        select ${tenantId}, 'aud_' || lpad(n::text, 13, '0') || lpad(c::text, 13, '0'), 'final',
+          now() - interval '1 hour', now() - interval '1 hour', 'user', 'psn_' || lpad(n::text, 26, '0'),
+          'vsr_' || lpad(n::text, 26, '0'), 'srv_' || lpad(n::text, 26, '0'), 'tools/call', 'tool',
+          'tol_' || lpad(n::text, 26, '0'), ${decision}, ${reason}, ${outcome}, 64, ${"0".repeat(32)}
+        from generate_series(1, ${count}) as n, generate_series(1, n) as c`,
+    );
+  },
+);

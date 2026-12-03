@@ -95,6 +95,10 @@ export const auditRecord = mcpGatewaySchema.table(
     index("audit_record_observed")
       .on(table.tenantId, table.startedAt)
       .where(sql`decision = 'observed'`),
+    // The denied calls, counted over a time range for the console's overview (ADR 0031 §2).
+    index("audit_record_denials")
+      .on(table.tenantId, table.startedAt)
+      .where(sql`decision = 'denied'`),
     check("audit_record_state", sql`state in ('in_flight', 'final')`),
     check("audit_record_principal_type", sql`principal_type in ('user', 'service_account')`),
     check(

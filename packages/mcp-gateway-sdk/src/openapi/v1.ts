@@ -468,6 +468,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/overview/denials": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Count what was blocked
+     * @description "What was blocked?" for the console's overview (ADR 0031 §2): the denied calls of a time range from the audit records, in total and per reason, per server and per tool, most calls first, the ten servers and tools with the most. Callers are counted by pseudonym or service account (`people`) and never named. Server and tool names are their current names, shown to callers who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`) and `null` otherwise or once removed. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). Needs `mcp_gateway.read_audit`.
+     */
+    get: operations["getDenialsOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/overview/pending": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Count what waits for the caller's decision
+     * @description "What is waiting for me?" for the console's overview (ADR 0031 §4): the open approval requests of servers and of tools with the oldest of each, for a caller with `mcp_gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` (ADR 0003 §3.2). A part the caller may not decide is `null`. Who asked is never shown.
+     */
+    get: operations["getPendingOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/overview/stopped": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Count what is stopped
+     * @description "Is anything stopped?" for the console's overview (ADR 0031 §5): the kill switches in effect (`active` or `releasing`) per scope with the ten newest of servers and tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked servers with the ten most recently changed, for a caller who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`). A part the caller may not read is `null`. Kill switches of a person are only counted, and no reason is shown, since either may name a person.
+     */
+    get: operations["getStoppedOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/overview/usage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Count the calls per server and virtual server
+     * @description "Which clients access which systems?" for the console's overview (ADR 0031 §3): the calls of a time range from the audit records, whatever their decision, in total and per server and per virtual server (the endpoint an MCP client is set up with), most calls first, the ten with the most, each with the distinct callers, the denied calls and the calls observe mode let through. Never per MCP client, which can name its only user (ADR 0003 §2.7). Callers are counted by pseudonym or service account and never named. Server names are shown to callers who may read servers, virtual server names to holders of `manage_servers`, `null` otherwise or once removed. The range is `[filter[from], filter[to])`, by default the seven days before now, and at most 92 days (`400`). Needs `mcp_gateway.read_audit`.
+     */
+    get: operations["getUsageOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/permissions": {
     parameters: {
       query?: never;
@@ -1389,6 +1469,60 @@ export interface components {
       data: components["schemas"]["Connections"][];
       links: components["schemas"]["ListLinks"];
     };
+    DenialsOverviewsDocument: {
+      /** @description The denied calls of the time range (ADR 0031 §2). The id is the tenant's; the aggregate has no pages. */
+      data: {
+        /** @constant */
+        type: "denials-overviews";
+        id: string;
+        attributes: {
+          from: components["schemas"]["Timestamp"];
+          to: components["schemas"]["Timestamp"];
+          calls: components["schemas"]["OverviewCount"];
+          people: components["schemas"]["OverviewPeople"];
+          tools: components["schemas"]["OverviewCount"];
+          servers: components["schemas"]["OverviewCount"];
+          /** @description Per reason of ADR 0003 §1, most calls first. */
+          byReason: {
+            /** @enum {string} */
+            reason:
+              | "granted"
+              | "permission_missing"
+              | "awaiting_approval"
+              | "stopped"
+              | "server_unchecked"
+              | "connection_missing"
+              | "invalid_request"
+              | "input_refused";
+            calls: components["schemas"]["OverviewCount"];
+            people: components["schemas"]["OverviewPeople"];
+          }[];
+          /** @description The ten servers with the most denied calls, most first. */
+          byServer: {
+            serverId: string;
+            /** @description Shown to callers who may read servers; `null` otherwise or once removed. */
+            serverName: string | null;
+            calls: components["schemas"]["OverviewCount"];
+            people: components["schemas"]["OverviewPeople"];
+          }[];
+          /** @description The ten tools with the most denied calls, most first. */
+          byTool: {
+            toolId: string;
+            /** @description The tool's name at its server, shown to callers who may read servers; `null` otherwise or once removed. */
+            toolName: string | null;
+            serverId: string;
+            serverName: string | null;
+            calls: components["schemas"]["OverviewCount"];
+            people: components["schemas"]["OverviewPeople"];
+          }[];
+          /** @description Whether more servers or tools than those listed had denied calls. */
+          truncated: {
+            servers: boolean;
+            tools: boolean;
+          };
+        };
+      };
+    };
     Error: {
       id?: string;
       /** @example 404 */
@@ -1577,6 +1711,34 @@ export interface components {
           id: components["schemas"]["JsonRpcId"];
           error: components["schemas"]["JsonRpcError"];
         };
+    OverviewCount: number;
+    /** @description Distinct callers, counted by pseudonym or service account; never named. */
+    OverviewPeople: number;
+    PendingOverview: {
+      count: components["schemas"]["OverviewCount"];
+      /**
+       * Format: date-time
+       * @description When the oldest open request was created; `null` without one.
+       */
+      oldestCreatedAt: string | null;
+    };
+    PendingOverviewsDocument: {
+      /** @description What waits for the caller's decision (ADR 0031 §4). The id is the tenant's. */
+      data: {
+        /** @constant */
+        type: "pending-overviews";
+        id: string;
+        attributes: {
+          /** @description Open approval requests of servers and of tools; `null` without `mcp_gateway.approve_servers`. */
+          approvals: {
+            servers: components["schemas"]["PendingOverview"];
+            tools: components["schemas"]["PendingOverview"];
+          } | null;
+          /** @description Re-identifications other people requested; `null` unless the caller is a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`. */
+          reidentifications: components["schemas"]["PendingOverview"] | null;
+        };
+      };
+    };
     /** @description Who receives the grant (ADR 0001 §5): a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else. */
     PermissionSubject: {
       /** @enum {string} */
@@ -2033,6 +2195,44 @@ export interface components {
             };
       };
     };
+    StoppedOverviewsDocument: {
+      /** @description What is stopped now (ADR 0031 §5). The id is the tenant's. */
+      data: {
+        /** @constant */
+        type: "stopped-overviews";
+        id: string;
+        attributes: {
+          /** @description The kill switches in effect; `null` without `mcp_gateway.use_kill_switch`. */
+          killSwitches: {
+            servers: components["schemas"]["OverviewCount"];
+            tools: components["schemas"]["OverviewCount"];
+            persons: components["schemas"]["OverviewCount"];
+            /** @description The ten newest kill switches of a server or a tool. */
+            latest: {
+              killSwitchId: components["schemas"]["Id"];
+              /** @enum {string} */
+              scope: "server" | "tool";
+              /** @enum {string} */
+              status: "active" | "releasing";
+              serverId: string;
+              serverName: string | null;
+              toolId: string | null;
+              toolName: string | null;
+              triggeredAt: components["schemas"]["Timestamp"];
+            }[];
+          } | null;
+          /** @description The blocked servers; `null` without `manage_servers`, `approve_servers` or `use_kill_switch`. */
+          blockedServers: {
+            count: components["schemas"]["OverviewCount"];
+            /** @description The ten most recently changed blocked servers. */
+            latest: {
+              serverId: string;
+              serverName: string;
+            }[];
+          } | null;
+        };
+      };
+    };
     Templates: {
       /** @constant */
       type: "templates";
@@ -2183,6 +2383,44 @@ export interface components {
     ToolsListDocument: {
       data: components["schemas"]["Tools"][];
       links: components["schemas"]["ListLinks"];
+    };
+    UsageOverviewCount: {
+      calls: components["schemas"]["OverviewCount"];
+      people: components["schemas"]["OverviewPeople"];
+      denied: components["schemas"]["OverviewCount"];
+      /** @description Calls observe mode let through that enforcement would have denied (ADR 0026). */
+      observed: number;
+    };
+    UsageOverviewsDocument: {
+      /** @description The calls of the time range per server and virtual server (ADR 0031 §3). The id is the tenant's; the aggregate has no pages. */
+      data: {
+        /** @constant */
+        type: "usage-overviews";
+        id: string;
+        attributes: components["schemas"]["UsageOverviewCount"] & {
+          from: components["schemas"]["Timestamp"];
+          to: components["schemas"]["Timestamp"];
+          servers: components["schemas"]["OverviewCount"];
+          virtualServers: components["schemas"]["OverviewCount"];
+          /** @description The ten servers with the most calls, most first. */
+          byServer: (components["schemas"]["UsageOverviewCount"] & {
+            serverId: string;
+            /** @description Shown to callers who may read servers; `null` otherwise or once removed. */
+            serverName: string | null;
+          })[];
+          /** @description The ten virtual servers with the most calls, most first. */
+          byVirtualServer: (components["schemas"]["UsageOverviewCount"] & {
+            virtualServerId: string;
+            /** @description Shown to holders of `mcp_gateway.manage_servers`; `null` otherwise or once deleted. */
+            virtualServerName: string | null;
+          })[];
+          /** @description Whether more servers or virtual servers than those listed had calls. */
+          truncated: {
+            servers: boolean;
+            virtualServers: boolean;
+          };
+        };
+      };
     };
     VirtualServerTool: {
       toolId: components["schemas"]["Id"];
@@ -3377,6 +3615,104 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+    };
+  };
+  getDenialsOverview: {
+    parameters: {
+      query?: {
+        /** @description Start of the range, inclusive; seven days before its end when left out. */
+        "filter[from]"?: string;
+        /** @description End of the range, exclusive; now when left out. */
+        "filter[to]"?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["DenialsOverviewsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  getPendingOverview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["PendingOverviewsDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  getStoppedOverview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["StoppedOverviewsDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  getUsageOverview: {
+    parameters: {
+      query?: {
+        /** @description Start of the range, inclusive; seven days before its end when left out. */
+        "filter[from]"?: string;
+        /** @description End of the range, exclusive; now when left out. */
+        "filter[to]"?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["UsageOverviewsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   listPermissions: {

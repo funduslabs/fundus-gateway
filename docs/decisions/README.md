@@ -40,6 +40,7 @@ Context, Decision, Consequences, Alternatives considered.
 | [0028](./0028-my-connections.md)                                     | "My connections": list and revoke a person's connections        | accepted |
 | [0029](./0029-vault-and-azure-key-vault-providers.md)                | Vault and Azure Key Vault providers and dynamic secret leases   | accepted |
 | [0030](./0030-audit-api-and-export.md)                               | The audit API, "why was this blocked?" and the export as OCSF   | accepted |
+| [0031](./0031-overview-aggregates.md)                                | The overview aggregates of the console's question cards         | accepted |
 
 The MCP sign-in at the platform (OAuth with PKCE) is the platform's
 (`fundusstack`); [0021](./0021-client-setup-and-sign-in-end-to-end.md) proves it end to end with the gateway.

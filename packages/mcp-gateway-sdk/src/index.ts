@@ -50,6 +50,14 @@ export type { KillSwitchTrigger } from "./interfaces/KillSwitchTrigger.ts";
 export type { McpGatewayClient } from "./interfaces/McpGatewayClient.ts";
 export type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.ts";
 export type { MeResource } from "./interfaces/MeResource.ts";
+export type { OverviewRange } from "./interfaces/OverviewRange.ts";
+export type { OverviewResource } from "./interfaces/OverviewResource.ts";
+export type {
+  DenialsOverview,
+  PendingOverview,
+  StoppedOverview,
+  UsageOverview,
+} from "./interfaces/Overviews.ts";
 export type { Permission } from "./interfaces/Permission.ts";
 export type { PermissionFilter } from "./interfaces/PermissionFilter.ts";
 export type { PermissionGrant } from "./interfaces/PermissionGrant.ts";

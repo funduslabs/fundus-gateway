@@ -6,6 +6,7 @@ import type { ConnectionsResource } from "./ConnectionsResource.ts";
 import type { GatewayResource } from "./GatewayResource.ts";
 import type { KillSwitchesResource } from "./KillSwitchesResource.ts";
 import type { MeResource } from "./MeResource.ts";
+import type { OverviewResource } from "./OverviewResource.ts";
 import type { PermissionsResource } from "./PermissionsResource.ts";
 import type { ReidentificationsResource } from "./ReidentificationsResource.ts";
 import type { ServersResource } from "./ServersResource.ts";
@@ -43,4 +44,6 @@ export interface McpGatewayClient {
   readonly reidentifications: ReidentificationsResource;
   /** The audit log of the caller's tenant: read and exported, pseudonymised. */
   readonly auditRecords: AuditRecordsResource;
+  /** The aggregates of the console's overview: what was blocked, which systems are used, what waits, what is stopped. */
+  readonly overview: OverviewResource;
 }

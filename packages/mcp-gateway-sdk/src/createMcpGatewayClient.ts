@@ -12,6 +12,7 @@ import { createKillSwitchesResource } from "./killSwitches/createKillSwitchesRes
 import type { McpGatewayClient } from "./interfaces/McpGatewayClient.ts";
 import type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.ts";
 import type { paths } from "./openapi/v1.ts";
+import { createOverviewResource } from "./overview/createOverviewResource.ts";
 import { createMeResource } from "./me/createMeResource.ts";
 import { createPermissionsResource } from "./permissions/createPermissionsResource.ts";
 import { createReidentificationsResource } from "./reidentifications/createReidentificationsResource.ts";
@@ -48,5 +49,6 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     audit: createAuditResource(api),
     reidentifications: createReidentificationsResource(api),
     auditRecords: createAuditRecordsResource(api),
+    overview: createOverviewResource(api),
   };
 }
