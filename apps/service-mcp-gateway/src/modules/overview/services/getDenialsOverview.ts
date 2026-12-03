@@ -6,7 +6,7 @@ import { withTenantTransaction } from "../../../shared/database/withTenantTransa
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { auditTimeRangeOf, countDenials } from "../../audit/index.ts";
 import { canReadServers, findServerNames, findToolNames } from "../../servers/index.ts";
-import { defaultOverviewRangeMs, maxOverviewRangeDays, overviewTopCount } from "../overviewConstants.ts";
+import { defaultOverviewRangeMs, maxDenialsRangeDays, overviewTopCount } from "../overviewConstants.ts";
 import type { denialsOverviewsDocumentSchema } from "../schemas/denialsOverviewsDocumentSchema.ts";
 import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySchema.ts";
 
@@ -23,7 +23,7 @@ export async function getDenialsOverview(
   context: RequestContext,
   query: z.output<typeof overviewRangeQuerySchema>,
 ): Promise<OperationResult> {
-  const range = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxOverviewRangeDays });
+  const range = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxDenialsRangeDays });
   await requireTenantPermission(context, permissions.readAudit);
   const named = await canReadServers(context);
   const { counted, serverNames, toolNames } = await withTenantTransaction(context, async (transaction) => {

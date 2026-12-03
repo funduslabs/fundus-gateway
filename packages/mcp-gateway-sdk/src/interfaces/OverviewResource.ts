@@ -13,7 +13,7 @@ export interface OverviewResource {
   /**
    * `GET /v1/overview/usage`: the calls of a time range per server and
    * virtual server; `403` without `mcp_gateway.read_audit`, `400` for a
-   * range longer than 92 days.
+   * range longer than 31 days.
    */
   readonly usage: (range?: OverviewRange, options?: RequestOptions) => Promise<UsageOverview>;
   /** `GET /v1/overview/pending`: the approval requests and re-identifications the caller may decide. */

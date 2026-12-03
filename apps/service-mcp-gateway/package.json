@@ -8,6 +8,7 @@
   "scripts": {
     "build": "nitro build",
     "start": "node .output/server/index.mjs",
+    "bench:overview": "node scripts/measureOverviewQueries.ts",
     "config:check": "node scripts/checkConfig.ts",
     "db:generate": "drizzle-kit generate && oxfmt migrations",
     "openapi:export": "node scripts/exportOpenApi.ts && oxfmt openapi/v1.json",

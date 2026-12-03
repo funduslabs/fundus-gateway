@@ -24,7 +24,8 @@ const BY_VIRTUAL_SERVER = 2;
 
 /**
  * Counts the calls of the transaction's tenant in `[from, to)` (ADR 0031
- * §3), whatever their decision, on the index `audit_record_started_at`:
+ * §3), whatever their decision, on the index `audit_record_started_at`,
+ * counted per server, virtual server and caller first:
  * the totals, and per server and per virtual server, each most calls
  * first and at most `limit` groups, with how many were denied and how many
  * observe mode let through. One statement (`grouping sets`), so all counts
@@ -35,24 +36,27 @@ export async function countUsage(
   transaction: TenantTransaction,
   input: AuditTimeRange & { readonly limit: number },
 ): Promise<UsageCounts> {
-  const grouping = sql`grouping(${auditRecord.serverId}, ${auditRecord.virtualServerId})`;
+  // The calls per server, virtual server and caller first, by hash; the grouping sets then sort far fewer rows.
+  const calls = sql`select ${auditRecord.serverId} as server_id, ${auditRecord.virtualServerId} as virtual_server_id,
+      ${auditRecord.principal} as principal, count(*) as calls,
+      count(*) filter (where ${auditRecord.decision} = 'denied') as denied,
+      count(*) filter (where ${auditRecord.decision} = 'observed') as observed
+    from ${auditRecord}
+    where ${auditRecord.tenantId} = ${transaction.tenantId}
+      and ${auditRecord.startedAt} >= ${input.from.toISOString()}::timestamptz
+      and ${auditRecord.startedAt} < ${input.to.toISOString()}::timestamptz
+    group by 1, 2, 3`;
   const rows = (await transaction.database.execute(sql`
     select * from (
-      select ${grouping}::int as grouping_set, ${auditRecord.serverId} as server_id,
-        ${auditRecord.virtualServerId} as virtual_server_id,
-        count(*) as calls, count(distinct ${auditRecord.principal}) as people,
-        count(*) filter (where ${auditRecord.decision} = 'denied') as denied,
-        count(*) filter (where ${auditRecord.decision} = 'observed') as observed,
-        count(distinct ${auditRecord.serverId}) as servers,
-        count(distinct ${auditRecord.virtualServerId}) as virtual_servers,
+      select grouping(server_id, virtual_server_id)::int as grouping_set, server_id, virtual_server_id,
+        sum(calls) as calls, count(distinct principal) as people,
+        sum(denied) as denied, sum(observed) as observed,
+        count(distinct server_id) as servers, count(distinct virtual_server_id) as virtual_servers,
         -- Calls that never reached a server (an unknown tool) rank last, so they never push a server out.
-        row_number() over (partition by ${grouping}
-          order by ${auditRecord.serverId} is null, count(*) desc,
-            ${auditRecord.serverId}, ${auditRecord.virtualServerId}) as rank
-      from ${auditRecord}
-      where ${auditRecord.tenantId} = ${transaction.tenantId}
-        and ${auditRecord.startedAt} >= ${input.from.toISOString()}::timestamptz and ${auditRecord.startedAt} < ${input.to.toISOString()}::timestamptz
-      group by grouping sets ((), (${auditRecord.serverId}), (${auditRecord.virtualServerId}))
+        row_number() over (partition by grouping(server_id, virtual_server_id)
+          order by server_id is null, sum(calls) desc, server_id, virtual_server_id) as rank
+      from (${calls}) as calls
+      group by grouping sets ((), (server_id), (virtual_server_id))
     ) as groups
     where rank <= ${input.limit}
     order by grouping_set, rank`)) as unknown as readonly UsageRow[];

@@ -120,14 +120,14 @@ Feature: Count the calls per server and virtual server
     And the response does not contain "{support}"
 
   Scenario Outline: A time range the operation does not count over is refused
-    Given I remember the time 100 days ago as "hundredDaysAgo"
+    Given I remember the time 40 days ago as "fortyDaysAgo"
     When "ada" calls GET "/v1/overview/usage?<query>" on "mcp-gateway"
     Then the response status is 400
     And the response matches the documented schema
 
     Examples:
       | query                                                                  |
-      | filter[from]={hundredDaysAgo}                                          |
+      | filter[from]={fortyDaysAgo}                                            |
       | filter[from]=2026-01-02T00:00:00Z&filter[to]=2026-01-01T00:00:00Z      |
       | filter[to]=tomorrow                                                    |
       | groupBy=client                                                         |

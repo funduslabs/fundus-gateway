@@ -7,7 +7,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { auditTimeRangeOf, countUsage } from "../../audit/index.ts";
 import { canReadServers, findServerNames } from "../../servers/index.ts";
 import { canManageVirtualServers, findVirtualServerNames } from "../../virtual_servers/index.ts";
-import { defaultOverviewRangeMs, maxOverviewRangeDays, overviewTopCount } from "../overviewConstants.ts";
+import { defaultOverviewRangeMs, maxUsageRangeDays, overviewTopCount } from "../overviewConstants.ts";
 import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySchema.ts";
 import type { usageOverviewsDocumentSchema } from "../schemas/usageOverviewsDocumentSchema.ts";
 
@@ -25,7 +25,7 @@ export async function getUsageOverview(
   context: RequestContext,
   query: z.output<typeof overviewRangeQuerySchema>,
 ): Promise<OperationResult> {
-  const range = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxOverviewRangeDays });
+  const range = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxUsageRangeDays });
   await requireTenantPermission(context, permissions.readAudit);
   const [serversNamed, virtualServersNamed] = await Promise.all([
     canReadServers(context),

@@ -58,7 +58,7 @@ for a removed one, it is `null` and the id remains. An auditor with only
 
 The records with `decision = 'denied'` in `[filter[from], filter[to])`, the
 range rules of ADR 0026 §3 (default the last seven days, at most 92,
-milliseconds at most; `400` otherwise): the totals of calls, distinct
+milliseconds at most; `400` otherwise; usage at most 31, section 6): the totals of calls, distinct
 callers (`people`, by pseudonym or service account), tools and servers;
 per reason of ADR 0003 §1; and the ten servers and the ten tools with the
 most denials, with `truncated` when there were more. A call refused before
@@ -114,10 +114,19 @@ the same statement, since they cannot be summed from groups.
   `audit_record_denials (tenant_id, started_at) where decision = 'denied'`,
   like `audit_record_observed` of ADR 0026, so they read only the denied
   records of the range.
-- Usage runs on `audit_record_started_at (tenant_id, started_at)`.
+- Usage reads every call of its range on
+  `audit_record_started_at (tenant_id, started_at)`. It counts per server,
+  virtual server and caller first and rolls that up with the grouping
+  sets; counting distinct callers in the grouping sets directly sorted
+  every record once per set and took five times as long.
 
-Measured on PostgreSQL 18 with realistic volumes in
-[`bench/overview-queries`](../../bench/overview-queries/REPORT.md).
+Measured on PostgreSQL 18 with 400,000 calls in seven days for one tenant
+and another tenant beside it
+([`bench/overview-queries`](../../bench/overview-queries/REPORT.md)):
+denials take about 40 ms, usage about 570 ms for seven days and 57 ms for
+one. Usage grows linearly with the calls in its range, so its range is
+capped at **31 days**; denials, which read only denied records through
+their partial index, keep the 92 days of the would-be denials.
 
 ## Consequences
 
@@ -127,7 +136,7 @@ Measured on PostgreSQL 18 with realistic volumes in
 - Decisions taken as the more restrictive option and open to revision: no
   count by client; names only to callers who may read the named resource;
   no reasons and no persons in the stopped card; `403` rather than an
-  empty aggregate without `read_audit`.
+  empty aggregate without `read_audit`; usage at most 31 days.
 
 ## Alternatives considered
 
