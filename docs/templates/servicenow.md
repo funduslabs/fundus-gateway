@@ -1,8 +1,19 @@
 # Catalog template: ServiceNow
 
-The template `servicenow` (`apps/service-mcp-gateway/src/modules/templates/data/serviceNowTemplate.ts`,
-FUN-87, ADR 0010) registers ServiceNow's own MCP server. Vendor data checked
-on **2026-12-02** and **2026-12-03**.
+The template `servicenow` ([`servicenow.json`](./servicenow.json), FUN-87,
+ADR 0010) registers ServiceNow's own MCP server. Vendor data checked on
+**2026-12-02** and **2026-12-03**.
+
+## Status: opt-in, not shipped
+
+The vendor's server exists, but no client has yet been shown to call it,
+and two of its answers do not fit the gateway (see "What fails today").
+The template is therefore **not part of the shipped catalog**: an
+installation that wants it lists the file in `templates.files`
+(ADR 0010 §3), the way the features load it. It moves into
+`src/modules/templates/data/` once the manual check below succeeds. This
+was decided as the more restrictive option and can be revisited by the
+product owner.
 
 ## Findings
 
@@ -16,6 +27,7 @@ on **2026-12-02** and **2026-12-03**.
 | Discovery metadata       | ServiceNow's documentation gives the endpoints explicitly for a manually registered client. A spike against an Australia instance with Now Assist (2026-10-14) found protected resource metadata (RFC 9728) at `/.well-known/oauth-protected-resource/<mcp path>`, naming the MCP URL itself as authorization server, and authorization server metadata (RFC 8414) at `/.well-known/oauth-authorization-server/<mcp path>` with `/oauth_auth.do`, `/oauth_token.do`, PKCE S256 and no `registration_endpoint`; its `issuer` is the bare instance URL, not the URL it was found under. Whether the metadata is also served at the host root was not reported. | [1] [10]        |
 | Unauthenticated requests | The same spike: a request without a token gets `302` to `/auth_redirect.do`, not `401` with `WWW-Authenticate` as MCP requires.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | [10]            |
 | Client registration      | An OAuth inbound integration of the Machine Identity Console (roles `oauth_admin`, `mi_admin` or `admin`). No dynamic client registration. Client ID metadata documents (CIMD) from Zurich Patch 7 or Australia Patch 1, each approved by an administrator.                                                                                                                                                                                                                                                                                                                                                                                                  | [1] [2] [3] [4] |
+| Intended use             | The FAQ reportedly positions the Quickstart server for proofs of concept and non-production use (quoted in review; the page refuses automated reads). The template's descriptions say so.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | [5]             |
 | Release and licence      | Zurich or later (MCP Apps from Zurich Patch 9 or Australia Patch 2); a Now Assist or AI Native entitlement; not available on personal developer instances.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | [2] [3]         |
 | Quickstart tools         | Available by default depending on the applications installed (ServiceNow Otto for ITSM, for CSM): `lookup_incident_records` and `incident_summarization` (ITSM), `lookup_case_records` and `case_summarization` (CSM; the FAQ also names HRSD). The tools page also lists `lookup_kb_records` and `email_recommendation`; which tools the Quickstart server holds is not listed, so the template recommends only the incident and case tools the configuration guide names for it.                                                                                                                                                                           | [1] [5] [8]     |
 | Data processing          | MCP Server Console transfers data from the instance to a central ServiceNow environment, possibly in another data centre region and at a third-party cloud provider such as Microsoft Azure; ServiceNow uses inputs and outputs to improve its technologies unless the customer opts out.                                                                                                                                                                                                                                                                                                                                                                    | [9]             |
@@ -45,55 +57,93 @@ on **2026-12-02** and **2026-12-03**.
   `selected_teams`, since they hold personal data. Names a server does not list
   are shown as missing (ADR 0010 §6), so a wrong or changed name grants nothing.
 - **The descriptions name the data transfer** to ServiceNow's central
-  environment, so the approver sees it before incident or case data flows.
+  environment, so the approver sees it before incident or case data flows,
+  and the Quickstart server's intended non-production use.
 
 ## Setting it up
 
-1. In ServiceNow, activate the Quickstart server and create an OAuth inbound
-   integration in the Machine Identity Console: authorization code grant,
-   token format **JWT**, "access only to APIs in selected scope" cleared, the
-   scope `mcp_server`, and as redirect URL the `oauth.redirectUri` the
-   gateway shows on the server's credentials.
-2. Register the server from the template with the instance name.
-3. Set the client on the server's credentials (`PATCH /v1/servers/{id}/credentials`):
-   `issuer` as the template filled it, `clientId`, `clientSecretReference` (a
-   secret reference, never the value) and `tokenEndpointAuthMethod`
-   `client_secret_post`. With `connections.allowedHosts`, add the instance's host.
+1. In ServiceNow, activate the Quickstart server.
+2. In the gateway, list `servicenow.json` in `templates.files` and register
+   the server from the template with the instance name. With
+   `connections.allowedHosts`, add the instance's host.
+3. Read the server's credentials (`GET /v1/servers/{id}/credentials`) for
+   `oauth.redirectUri` and the `ETag`.
+4. In ServiceNow, create an OAuth inbound integration in the Machine
+   Identity Console: authorization code grant, token format **JWT**, that
+   redirect URL, and "access only to APIs in selected scope" cleared (the
+   MCP server lists no tools otherwise; it also means the token is not
+   limited to the MCP APIs, and the person's roles and ACLs are the only
+   bound).
+5. Set the client on the server's credentials with `If-Match`. The `oauth`
+   object replaces the configuration, so repeat the template's issuer and
+   scope:
 
-## Open before the template is usable
+   ```json
+   {
+     "data": {
+       "type": "server-credentials",
+       "id": "<server id>",
+       "attributes": {
+         "oauth": {
+           "issuer": "https://<instance>.service-now.com",
+           "clientId": "<client id>",
+           "clientSecretReference": "vault://<path>#client_secret",
+           "tokenEndpointAuthMethod": "client_secret_post",
+           "scopes": ["mcp_server"]
+         }
+       }
+     }
+   }
+   ```
 
-The OAuth setup the gateway needs is complete since FUN-82. The vendor's
-server may still not work with the gateway; these follow-ups are outside the
-template:
+## What fails today
 
-- **`302` instead of `401`** (if the spike [10] holds for current releases):
-  the gateway follows only `307`/`308` to the same origin, so the
-  registration's discovery fails with `422` `discovery_failed`
-  (`upstream_redirect_refused`) and nothing is stored. A fix would treat
-  such a redirect, for a server with protected resource metadata, as
-  wanting a credential (gateway, ADR 0002 §6.4, ADR 0008).
-- **Authorization server metadata at the host root:** with the instance as
-  issuer, `@funduslabs/secrets` reads
-  `https://<instance>.service-now.com/.well-known/oauth-authorization-server`
-  (then `openid-configuration`). The spike found the metadata only under the
-  MCP path. If the root has none, connecting fails with
-  `oauth_discovery_failed`; a fix would let a pinned issuer's metadata be read
-  at the path-suffixed URL, as the spike's client does (`@funduslabs/secrets`).
-- **A manual check against a real instance** (needs a Now Assist entitlement):
-  1. Activate the Quickstart server and create the inbound integration
-     (authorization code grant, JWT, the gateway's redirect URL, scope
-     `mcp_server`).
-  2. Register a server from the template, connect an account and confirm that
-     the instance answers an authenticated `tools/list` and one `tools/call`
-     with MCP 2026-07-28 and lists the four tool names above.
-     Note whether the instance answers `401` or `302` and whether it serves
-     authorization server metadata at the host root.
-  3. Record the release, patch and plugin version, the date and the result here and raise the template's `version`
-     with every change.
+In the order a registration meets them, from the spike [10] and its
+follow-up [11] (one demo instance, 2026-10-14):
+
+1. **`302` instead of `401`.** A request without a token is redirected to
+   `/auth_redirect.do`. The gateway follows only `307`/`308` to the same
+   origin (ADR 0002 §6.4), so the registration's discovery fails with
+   `422` `discovery_failed` (`upstream_redirect_refused`) and nothing is
+   stored. With a `401`, the server would wait with `connect_account`
+   (ADR 0008). A fix would recognise such a redirect, for a server with
+   protected resource metadata, as wanting a credential, without following
+   it (gateway).
+2. **Authorization server metadata.** With the instance as issuer,
+   `@funduslabs/secrets` reads
+   `https://<instance>.service-now.com/.well-known/oauth-authorization-server`,
+   then `/.well-known/openid-configuration`. The spike observed the metadata
+   under the MCP path; whether the root serves it is unknown, and without it
+   connecting fails with `oauth_discovery_failed`. The observed metadata
+   also has `registration_endpoint: null`, which the client's metadata
+   schema refuses as malformed (it accepts the field absent, not `null`).
+   Discovery through the protected resource metadata would also fail: it
+   names the MCP URL as authorization server, while the metadata's `issuer`
+   is the instance, and the client checks that they are equal. Fixes would
+   accept `null` for optional metadata fields and let a pinned issuer's
+   metadata be read at the path-suffixed URL (`@funduslabs/secrets`).
+3. **MCP itself.** After the spike's client completed consent and the token
+   exchange, every authenticated `initialize` got an HTML "Page not found".
+   Its author put this down to the instance's server not being provisioned
+   or licensed; that is a hypothesis, not a finding. No public report shows
+   a working `tools/list`, and the MCP protocol version is undocumented.
+
+## Manual check before shipping
+
+Needs an instance with a Now Assist entitlement:
+
+1. Set the server up as above.
+2. Note whether the MCP endpoint answers `401` or `302` without a token and
+   whether the instance serves authorization server metadata at the root.
+3. Connect an account and confirm an authenticated `tools/list` and one
+   `tools/call` with MCP 2026-07-28, listing the four tool names above.
+4. Record the release, patch and plugin version, the date and the result
+   here, raise the template's `version` with every change, and move the
+   template into the shipped catalog.
 
 ## Sources
 
-Checked on 2026-12-02; the metadata findings [10] and the OAuth setup on 2026-12-03. The ServiceNow Community pages [5] and [6] refuse automated reads; what
+Checked on 2026-12-02; the metadata findings [10], [11] and the OAuth setup on 2026-12-03. The ServiceNow Community pages [5] and [6] refuse automated reads; what
 they say was taken from search results quoting them.
 
 1. ServiceNow, "Configure an MCP client to connect to an MCP server" (Brazil, updated 2026-07-29), <https://www.servicenow.com/docs/r/intelligent-experiences/configure-client-connect-server.html>
@@ -106,3 +156,4 @@ they say was taken from search results quoting them.
 8. ServiceNow, "MCP Server Console tools" (Brazil, updated 2026-09-10), <https://www.servicenow.com/docs/r/intelligent-experiences/mcp-server-tools.html>
 9. ServiceNow, "MCP Server Console" overview, "Data Processing" (Zurich, updated 2026-07-29), <https://www.servicenow.com/docs/r/zurich/intelligent-experiences/mcp-platform-manager-landing.html>
 10. Siphon (an open-source MCP gateway), issue #104 "ServiceNow official MCP server: OAuth login can't start (302 instead of 401)" (2026-10-14), <https://github.com/olafkfreund/siphon/issues/104>
+11. Siphon, pull request #106 "fix(mcpoauth): log in to ServiceNow's official MCP server (redirect challenge, pinned issuer)" (2026-10-14), <https://github.com/olafkfreund/siphon/pull/106>

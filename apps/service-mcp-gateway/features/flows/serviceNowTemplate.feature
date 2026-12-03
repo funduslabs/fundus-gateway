@@ -1,8 +1,9 @@
 Feature: The ServiceNow catalog template
-  The gateway ships a template for ServiceNow's own MCP server: the
-  Quickstart server of the MCP Server Console on the organisation's
-  instance, which each person signs in to (FUN-87,
-  docs/templates/servicenow.md). The vendor's server is not reachable from
+  ServiceNow's own MCP server, the Quickstart server of the MCP Server
+  Console on the organisation's instance, has an opt-in template: an
+  installation lists docs/templates/servicenow.json in templates.files, as
+  the test configuration does (FUN-87, docs/templates/servicenow.md). It is
+  not shipped until a check against a real instance succeeds. The vendor's server is not reachable from
   the tests, so the test template "stub-servicenow" repeats the shipped
   template's credential mode, OAuth setup and recommendations for a stub
   MCP server, with the stub's address as its instance and issuer.
@@ -13,7 +14,7 @@ Feature: The ServiceNow catalog template
     And "alice" holds the permission "mcp_gateway.use"
     And "alice" holds the permission "mcp_gateway.manage_servers"
 
-  Scenario: The catalog ships the ServiceNow template
+  Scenario: The template file adds ServiceNow to the catalog
     When "alice" calls GET "/v1/templates/servicenow" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
@@ -76,6 +77,7 @@ Feature: The ServiceNow catalog template
     And the response value "/data/0/attributes/tools/1/exposedName" is "servicenow__incident_summarization"
     And the response value "/data/0/attributes/missingTools" is '[]'
     And the response value "/data/1/attributes/audience" is "selected_teams"
+    And the response value "/data/1/attributes/tools/0/exposedName" is "servicenow__lookup_case_records"
     And the response value "/data/1/attributes/missingTools" is '["case_summarization"]'
 
   Scenario Outline: An instance name that is not one is refused before any request

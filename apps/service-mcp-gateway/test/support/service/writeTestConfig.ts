@@ -1,6 +1,7 @@
 import { postgresUrl } from "@funduslabs/testing";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { appDirectory } from "../appDirectory.ts";
 import type { TestConfigInput } from "../interfaces/TestConfigInput.ts";
 import { testPseudonymKey } from "../testPseudonymKey.ts";
 import { testTemplates } from "../testTemplates.ts";
@@ -11,6 +12,9 @@ import { unreachableAddress } from "./unreachableAddress.ts";
 import { testConnectionKeys } from "../testConnectionKeys.ts";
 import { testSecrets } from "../testSecrets.ts";
 import { valkeyUrlOf } from "./valkeyUrlOf.ts";
+
+/** The vendor templates an installation adds through `templates.files` (FUN-87). */
+const optInTemplateFiles = [join(appDirectory, "../../docs/templates/servicenow.json")];
 
 /**
  * Writes the `fundus.config.yaml` of a gateway process: the fake platform
@@ -24,7 +28,8 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
  * With `unreachable`, that dependency points at an address nothing listens
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings, `prometheusPort`
  * opens the Prometheus endpoint on loopback. The catalog
- * templates (`templates`, else the test templates) are written as files next to it. The test secret
+ * templates (`templates`, else the test templates and the opt-in vendor templates of
+ * `docs/templates/`, listed as an installation lists them) are written as files next to it. The test secret
  * provider answers `testSecrets`, or the entries of `secrets`. People's tokens are encrypted with
  * `testConnectionKeys`, unless `connections` is `null`. Returns the file's path.
  */
@@ -58,7 +63,9 @@ export function writeTestConfig(input: TestConfigInput): string {
           ...input.upstream,
         },
         mcp: { streamHeartbeat: "200ms" },
-        templates: { files: templateFiles },
+        templates: {
+          files: input.templates === undefined ? [...templateFiles, ...optInTemplateFiles] : templateFiles,
+        },
         secrets: { static: input.secrets?.static ?? testSecrets },
         ...(input.connections === null ? {} : { connections: { encryptionKeys: testConnectionKeys } }),
         ...(input.prometheusPort === undefined
