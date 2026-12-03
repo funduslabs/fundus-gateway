@@ -19,6 +19,7 @@ defineRouteMeta({
               "title",
               "description",
               "descriptionSource",
+              "serverId",
               "serverName",
               "usable",
               "reason",
@@ -45,6 +46,11 @@ defineRouteMeta({
                 type: "string",
                 enum: ["template", "server"],
                 description: "Whether the description comes from the catalog template or from the server.",
+              },
+              serverId: {
+                $ref: "#/components/schemas/Id",
+                description:
+                  "The tool's server; the one a personal connection is made for (`POST /v1/connection-authorizations`).",
               },
               serverName: { type: "string", description: "The display name of the tool's server." },
               usable: {

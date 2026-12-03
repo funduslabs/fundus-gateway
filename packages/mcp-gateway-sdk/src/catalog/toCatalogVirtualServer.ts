@@ -32,6 +32,7 @@ function isCatalogTool(value: unknown): boolean {
     (tool.title === null || typeof tool.title === "string") &&
     isLocalizedText(tool.description) &&
     (tool.descriptionSource === "template" || tool.descriptionSource === "server") &&
+    typeof tool.serverId === "string" &&
     typeof tool.serverName === "string" &&
     typeof tool.usable === "boolean" &&
     REASONS.includes(tool.reason) &&

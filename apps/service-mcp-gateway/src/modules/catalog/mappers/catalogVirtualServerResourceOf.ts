@@ -50,6 +50,7 @@ export function catalogVirtualServerResourceOf(input: {
           name: tool.name,
           title: titleOf(tool.definition),
           ...catalogDescriptionOf(tool, input.templates),
+          serverId: tool.serverId,
           serverName: tool.serverName,
           usable: access.usable,
           reason: access.reason,

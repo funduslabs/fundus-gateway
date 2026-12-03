@@ -15,6 +15,7 @@ export const catalogVirtualServersAttributesSchema = z.strictObject({
       title: z.string().nullable(),
       description: z.strictObject({ en: z.string(), de: z.string() }),
       descriptionSource: z.enum(["template", "server"]),
+      serverId: z.string(),
       serverName: z.string(),
       usable: z.boolean(),
       reason: z.enum(catalogToolReasons).nullable(),

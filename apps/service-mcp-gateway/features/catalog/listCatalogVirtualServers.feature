@@ -59,6 +59,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/attributes/tools/1/description/en" is "The search tool."
     And the response value "/data/1/attributes/tools/1/description/de" is "The search tool."
     And the response value "/data/1/attributes/tools/1/descriptionSource" is "server"
+    And the response value "/data/1/attributes/tools/1/serverId" is "{jiraServer}"
     And the response value "/data/1/attributes/tools/1/serverName" is "The jira server"
     And the response value "/data/1/attributes/tools/1/usable" is "false"
     And the response value "/data/1/attributes/tools/1/reason" is "permission_missing"

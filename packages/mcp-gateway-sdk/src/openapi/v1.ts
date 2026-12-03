@@ -1238,6 +1238,8 @@ export interface components {
        * @enum {string}
        */
       descriptionSource: "template" | "server";
+      /** @description The tool's server; the one a personal connection is made for (`POST /v1/connection-authorizations`). */
+      serverId: components["schemas"]["Id"];
       /** @description The display name of the tool's server. */
       serverName: string;
       /** @description Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call` (ADR 0001 §3). */

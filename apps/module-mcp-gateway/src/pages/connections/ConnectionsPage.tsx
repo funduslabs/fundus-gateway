@@ -26,6 +26,7 @@ import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
+import { useConnectAccount } from "../../console/useConnectAccount.ts";
 
 /** Texts of `pages.connections`. */
 const TEXTS = "pages.connections";
@@ -99,21 +100,10 @@ export function ConnectionsPage({ serverId, connectedServerId, error }: Connecti
   );
 }
 
-/** Starts connecting the person's account to a server's target system and sends the browser there. */
-function useAuthorize(serverId: string) {
-  const { client } = useMcpGatewayClient();
-  return useMutation({
-    mutationFn: () => client.connections.authorize(serverId),
-    onSuccess: (authorization) => {
-      window.location.assign(authorization.authorizationUrl);
-    },
-  });
-}
-
 /** Connecting the person's account for the server a refused call or a failed callback named. */
 function ConnectAccount({ serverId }: { readonly serverId: string }) {
   const { i18n } = usePlatform();
-  const authorize = useAuthorize(serverId);
+  const authorize = useConnectAccount(serverId);
   return (
     <PageSection title={i18n.t(`${TEXTS}.connectTitle`)}>
       <Text>{i18n.t(`${TEXTS}.connectDescription`)}</Text>
@@ -124,7 +114,11 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
             : i18n.t(`${TEXTS}.connectFailed`)}
         </Alert>
       ) : null}
-      <Button loading={authorize.isPending} onClick={() => authorize.mutate()}>
+      <Button
+        loading={authorize.isPending}
+        disabled={authorize.busy && !authorize.isPending}
+        onClick={authorize.connect}
+      >
         {i18n.t(`${TEXTS}.connect`)}
       </Button>
     </PageSection>
@@ -239,9 +233,14 @@ function listColumns(i18n: PlatformI18n): DataTableColumn<Connection>[] {
 /** Connects a broken connection's account again. */
 function ConnectAgain({ serverId }: { readonly serverId: string }) {
   const { i18n } = usePlatform();
-  const authorize = useAuthorize(serverId);
+  const authorize = useConnectAccount(serverId);
   return (
-    <Button variant="secondary" loading={authorize.isPending} onClick={() => authorize.mutate()}>
+    <Button
+      variant="secondary"
+      loading={authorize.isPending}
+      disabled={authorize.busy && !authorize.isPending}
+      onClick={authorize.connect}
+    >
       {i18n.t(authorize.isError ? `${TEXTS}.connectAgainFailed` : `${TEXTS}.connectAgain`)}
     </Button>
   );

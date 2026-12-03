@@ -89,7 +89,10 @@ connections are stored (FUN-82).
    tool's server uses `oauth_per_person`; then it is `connected` or
    `missing`. Personal connections are stored by FUN-82; until then nobody
    has one, so such a tool always answers `missing`. That is true today
-   and needs no change of the API when connections arrive.
+   and needs no change of the API when connections arrive. Each tool
+   also names its server by `serverId` (added with FUN-95), the server a
+   personal connection is started for (`POST /v1/connection-authorizations`,
+   ADR 0025), so the catalog can offer "Connect your account".
 6. **Search and filters.** `filter[search]` matches, ignoring case, a
    virtual server's name, slug or description, or a catalog tool's exposed
    name, upstream name, approved title (its own or that of its
