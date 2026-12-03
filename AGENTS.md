@@ -30,6 +30,7 @@ Layout and naming follow ADR G-0008, ADR G-0011 and `fundusstack/docs/convention
 | `deploy/`                     | Open-source bundle: platform images plus the gateway image; `charts/`: Helm chart |
 | `docs/decisions/`             | Product ADRs                                                                      |
 | `docs/api.md`                 | Gateway API: resource model, tags, permissions per resource (ADR G-0013)          |
+| `docs/*.md`                   | Operator guide, SIEM forwarding, data and pseudonymisation, user guide            |
 | `docs/templates/`             | Vendor research of the catalog templates; opt-in templates as JSON files          |
 
 ## Reusable code becomes a module

@@ -89,7 +89,7 @@ services:
   # ghcr.io` first. The replicas share PostgreSQL, SpiceDB and Valkey and
   # migrate once under an advisory lock.
   platform:
-    image: ghcr.io/funduslabs/fundus-platform:0.2.1
+    image: ghcr.io/funduslabs/fundus-platform:0.2.2
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:

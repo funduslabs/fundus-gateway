@@ -10,7 +10,7 @@ set -eu
 
 cd "$(dirname "$0")"
 config=$(docker compose config --format json)
-project=$(echo "$config" | jq -r .name)
+project=$(printf '%s\n' "$config" | jq -r .name)
 base="http://$(docker compose port proxy 3000)"
 
 # Polls a command once a second until it succeeds or the seconds run out.
@@ -34,12 +34,30 @@ all_healthy() {
   done
 }
 for service in platform mcp-gateway; do
-  replicas=$(echo "$config" | jq -r --arg service "$service" '.services[$service].deploy.replicas // 1')
+  replicas=$(printf '%s\n' "$config" | jq -r --arg service "$service" '.services[$service].deploy.replicas // 1')
   echo "Waiting for $replicas $service replicas to be healthy"
   retry 180 all_healthy "$service" "$replicas" || {
     echo "Not every $service replica became healthy." >&2
     exit 1
   }
+done
+
+# Every replica joined every network of its service: Compose before 2.20
+# attaches the further replicas of a scaled service to only one, and the
+# platform then cannot reach the gateway.
+for service in platform mcp-gateway; do
+  expected=$(printf '%s\n' "$config" | jq -r --arg service "$service" \
+    '. as $config | .services[$service].networks | keys[] | $config.networks[.].name' | sort | tr '\n' ' ')
+  ids=$(docker compose ps --quiet "$service") || exit 1
+  for id in $ids; do
+    actual=$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "$id" |
+      tr ' ' '\n' | sed '/^$/d' | sort | tr '\n' ' ')
+    [ "$actual" = "$expected" ] || {
+      echo "$(docker inspect --format '{{.Name}}' "$id" | tr -d /) is in the networks $actual instead of $expected;" \
+        "Compose 2.20 or later attaches every replica to all of them (docker compose version)." >&2
+      exit 1
+    }
+  done
 done
 
 # The gateway's networks must not hold Mailpit, SpiceDB or the platform's

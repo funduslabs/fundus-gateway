@@ -7,6 +7,17 @@
 **Status:** in development, not released yet. Part of the
 [Fundus Stack](https://github.com/funduslabs/fundusstack).
 
+## Documentation
+
+| Guide                                                  | For                                                                                                                   |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| [Operator guide](./docs/operator-guide.md)             | Install with Docker Compose or Helm, configuration, first run, upgrades, backups                                      |
+| [SIEM forwarding](./docs/siem-forwarding.md)           | Events to a SIEM through tenant webhooks, signature checks, JSON and OCSF export                                      |
+| [Data and pseudonymisation](./docs/data-protection.md) | What is stored, the pseudonym, four-eyes re-identification, deletion: for works councils and data protection officers |
+| [User guide](./docs/user-guide.md)                     | Catalog, connecting Claude, Cursor and VS Code, My connections, blocked calls                                         |
+| [Gateway API](./docs/api.md)                           | Resources, paths and permissions of the API                                                                           |
+| [Decisions](./docs/decisions/README.md)                | Architecture decision records                                                                                         |
+
 ## Problem
 
 Employees connect Claude, Copilot, Cursor or their own agents via MCP to
@@ -71,6 +82,23 @@ First release:
   the platform's webhooks
 - Self-hosted: container image, PostgreSQL, Helm chart for Kubernetes
 
+**Built so far** ([known limitations](./docs/operator-guide.md#12-known-limitations)):
+
+- Built: the MCP endpoint for tools (`server/discover`, `tools/list`,
+  `tools/call`), virtual servers, the catalog and its templates, approval
+  and definition pinning, tool permissions, observe mode, kill switches,
+  client setup and sign-in, credentials (secret references, Vault and
+  Azure Key Vault, OAuth per person with My connections), the audit log
+  with its API, JSON and OCSF export and four-eyes re-identification,
+  events and SIEM forwarding through the platform's webhooks, the compose
+  bundle and the Helm chart.
+- Pending: prompts, resources, completion and sampling on the MCP
+  endpoint; erasing a deleted user's pseudonym; the retention of audit
+  records; the console's audit page. The images and charts are not
+  published yet.
+- With `fundus-platform` 0.2.2 a tool cannot be granted yet, because the
+  platform refuses the wildcard relationships of a server's approval.
+
 **Out of scope:** chat client, agent framework, general integration
 platform, hosting stdio servers, model access (LLM gateway).
 
@@ -126,7 +154,7 @@ audiences in the contracts package):
   `mcp_gateway.prompt_retrieved`, `mcp_gateway.prompt_denied`, `mcp_gateway.resource_read`, `mcp_gateway.resource_denied`,
   `mcp_gateway.completion_requested`, `mcp_gateway.completion_denied`
 
-## Architecture (proposed)
+## Architecture
 
 | Path                               | What                                                                                                                                                                                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

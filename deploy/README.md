@@ -1,5 +1,9 @@
 # Open-source bundle
 
+> The [operator guide](../docs/operator-guide.md) walks through installing,
+> configuring, upgrading and backing up the gateway; this page is the
+> reference of the bundle itself.
+
 The MCP Gateway self-hosted with Docker Compose: the platform image
 `fundus-platform` and two replicas of the gateway image
 `fundus-mcp-gateway`, with PostgreSQL, SpiceDB, Valkey and Mailpit
@@ -35,6 +39,7 @@ sign-in codes. Until the images and packages move to public registries
 
 ```bash
 cd deploy
+docker compose version                   # 2.20 or later
 ./generate-env.sh                        # writes .env with random secrets (or: cp .env.example .env and fill it in)
 docker login ghcr.io -u <github-user>    # password: the token; pulls fundus-platform
 export NODE_AUTH_TOKEN=<token>           # installs the @funduslabs packages while building the gateway image
@@ -130,7 +135,10 @@ servers are never reached at the bundle's own services
 
 The proxy has a fixed address (`10.89.251.10`), which the platform's
 `http.trustedProxies` trusts; change both if the subnet `10.89.251.0/24`
-clashes with a network of yours.
+clashes with a network of yours (`docker compose up` fails with `Pool
+overlaps with other one on this address space`): the network's `subnet`
+and `ip_range` and the proxy's `ipv4_address` in `compose.yaml`, and
+`platform.http.trustedProxies` in `fundus.config.yaml`.
 
 ## First run
 
@@ -182,7 +190,7 @@ arrive in Mailpit (`http://localhost:8025`).
 
 **Not yet possible: the grant.** Approving a server writes
 `mcp_gateway/server#approved@user:*` (ADR 0009 §5), which
-`fundus-platform` 0.2.1 refuses (no wildcard subjects), so the grant
+`fundus-platform` 0.2.2 refuses (no wildcard subjects), so the grant
 answers `404` and the tool is never listed. Until the platform accepts
 them, `first-run.sh` skips the grant and checks that the call is refused,
 recorded `denied` and sent as `mcp_gateway.tool_denied`;
