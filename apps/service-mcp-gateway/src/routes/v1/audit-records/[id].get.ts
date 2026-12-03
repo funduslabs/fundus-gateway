@@ -1,0 +1,54 @@
+import { jsonApiMediaType, readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  auditRecordPathSchema,
+  auditRecordsDocumentSchema,
+  getAuditRecord,
+} from "../../../modules/audit/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getAuditRecord",
+    tags: ["audit"],
+    summary: "Get an audit record",
+    description:
+      'One audit record with the explanation of its decision ("why was this blocked?"): the rule that applied, the permission evaluated, a summary and the next step. A call stopped by a kill switch or a blocked server says "stopped by an administrator", without the kill switch or its reason. Readable with `mcp_gateway.read_audit`; a record that is missing, of another tenant or not readable is `404`.',
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [{ $ref: "#/components/parameters/Id" }],
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/AuditRecordsDocument" } },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "404": { $ref: "#/components/responses/NotFound" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.read_audit",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/audit-records/{id}`: Get an audit record. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getAuditRecord"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: auditRecordsDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, auditRecordPathSchema);
+    return getAuditRecord(readRequestContext(event), path.id);
+  },
+});

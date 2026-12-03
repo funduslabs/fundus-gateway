@@ -56,6 +56,13 @@ const gatewayConfigFieldsSchema = z.object({
     ownerUrl: z.string().regex(/^postgres(?:ql)?:\/\/./u, "Must be a postgres:// URL."),
     /** Maximum number of connections of the application role. */
     poolSize: z.number().int().positive().default(10),
+    /**
+     * Connections for audit exports, apart from `poolSize`: each running
+     * export holds one for its snapshot while the client downloads, so
+     * exports neither wait on nor starve the pool of calls; further exports
+     * wait for a free one (ADR 0030 §4).
+     */
+    exportPoolSize: z.number().int().positive().default(2),
   }),
   /** Valkey, shared by every replica: `Idempotency-Key` records. */
   valkey: z.object({
@@ -210,7 +217,7 @@ const gatewayConfigFieldsSchema = z.object({
     .prefault({}),
   /**
    * The providers that resolve the secret references of server credentials
-   * (ADR 0019, ADR 0029): HashiCorp Vault for `vault://`, Azure Key Vault
+   * (ADR 0019, ADR 0030): HashiCorp Vault for `vault://`, Azure Key Vault
    * for `azkv://`, and `static` entries for a scheme neither serves.
    */
   secrets: z

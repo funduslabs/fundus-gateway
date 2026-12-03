@@ -1,5 +1,6 @@
 import type { ApprovalsResource } from "./ApprovalsResource.ts";
 import type { AuditResource } from "./AuditResource.ts";
+import type { AuditRecordsResource } from "./AuditRecordsResource.ts";
 import type { CatalogResource } from "./CatalogResource.ts";
 import type { ConnectionsResource } from "./ConnectionsResource.ts";
 import type { GatewayResource } from "./GatewayResource.ts";
@@ -40,4 +41,6 @@ export interface McpGatewayClient {
   readonly audit: AuditResource;
   /** The four-eyes re-identifications of pseudonyms in the audit log of the caller's tenant. */
   readonly reidentifications: ReidentificationsResource;
+  /** The audit log of the caller's tenant: read and exported, pseudonymised. */
+  readonly auditRecords: AuditRecordsResource;
 }

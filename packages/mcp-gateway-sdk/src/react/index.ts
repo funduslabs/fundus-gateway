@@ -10,6 +10,8 @@ export { McpGatewayClientProvider } from "./McpGatewayClientProvider.ts";
 export { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 export { useApproval } from "./useApproval.ts";
 export { useApprovals } from "./useApprovals.ts";
+export { useAuditRecord } from "./useAuditRecord.ts";
+export { useAuditRecords } from "./useAuditRecords.ts";
 export { useCatalogVirtualServer } from "./useCatalogVirtualServer.ts";
 export { useCatalogVirtualServers } from "./useCatalogVirtualServers.ts";
 export { useClientSetup } from "./useClientSetup.ts";

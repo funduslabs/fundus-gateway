@@ -9,4 +9,6 @@ export interface BackgroundTenantTransactionInput<TResult> {
   readonly tenantId: string;
   /** Reads and writes of the tenant; the transaction commits when it resolves. */
   readonly work: (transaction: TenantTransaction) => Promise<TResult>;
+  /** A read-only transaction on one snapshot (`repeatable read`), for reads that must agree; default read committed. */
+  readonly snapshot?: boolean;
 }

@@ -160,6 +160,10 @@ erasure journal of the pseudonymisation) is
 re-identification (request, approval by a second person, one reveal to the
 requester, closing by a sweeper) is
 [ADR 0027](./docs/decisions/0027-reidentification-workflow.md).
+The audit API filters the log, explains each decision ("why was this
+blocked?") and exports it as JSON lines or OCSF 1.10.0 API Activity events,
+pseudonyms kept
+([ADR 0030](./docs/decisions/0030-audit-api-and-export.md)).
 The MCP endpoint, names, pinning, upstream address checks, limits and error
 mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md);
 the upstream client and its address guard by

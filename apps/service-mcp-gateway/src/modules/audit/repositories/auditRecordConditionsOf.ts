@@ -1,0 +1,29 @@
+import { and, eq, gte, inArray, lt, lte, type SQL } from "drizzle-orm";
+import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
+import { auditRecord } from "../tables/auditRecord.ts";
+
+/** A condition that the column is one of the values; none filters nothing. */
+function anyOf(column: Parameters<typeof inArray>[0], values: readonly string[]) {
+  return values.length > 0 ? inArray(column, [...values]) : undefined;
+}
+
+/** The conditions of the filters on the records of the tenant. */
+export function auditRecordConditionsOf(tenantId: string, filters: AuditRecordFilters): SQL | undefined {
+  return and(
+    eq(auditRecord.tenantId, tenantId),
+    filters.from === undefined ? undefined : gte(auditRecord.startedAt, filters.from),
+    filters.to === undefined ? undefined : lt(auditRecord.startedAt, filters.to),
+    filters.finishedBy === undefined
+      ? undefined
+      : and(eq(auditRecord.state, "final"), lte(auditRecord.finishedAt, filters.finishedBy)),
+    anyOf(auditRecord.decision, filters.decisions),
+    anyOf(auditRecord.reason, filters.reasons),
+    anyOf(auditRecord.outcome, filters.outcomes),
+    anyOf(auditRecord.virtualServerId, filters.virtualServerIds),
+    anyOf(auditRecord.serverId, filters.serverIds),
+    filters.toolIds.length > 0
+      ? and(eq(auditRecord.itemType, "tool"), anyOf(auditRecord.itemId, filters.toolIds))
+      : undefined,
+    anyOf(auditRecord.principal, filters.principals),
+  );
+}

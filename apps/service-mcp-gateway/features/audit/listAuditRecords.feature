@@ -1,0 +1,119 @@
+Feature: List the audit records
+  The tenant's audit log, one record per call, newest first, filtered by
+  time range, decision, reason, outcome, virtual server, server, tool and
+  principal. A person is named by their pseudonym only; the client and the
+  trace id are not shown, and there is no filter by client (ADR 0003 §2).
+  Readable with `mcp_gateway.read_audit` only (ADR 0003 §4, §7).
+
+  Background:
+    Given the organization "acme" holds a license of "mcp-gateway"
+    And "ada" is a user of "acme"
+    And "ada" holds the permission "mcp_gateway.use"
+    And "ada" holds the permission "mcp_gateway.read_audit"
+    And "bob" is a user of "acme"
+    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp_gateway.manage_servers"
+    And I remember "psn_01kbx2b7a0q9m4ngr5y8h3c6zt" as "pseudonym"
+    And I remember "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt" as "support"
+    And I remember "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" as "jira"
+    And I remember "tol_01kbx2b7a0q9m4ngr5y8h3c6zt" as "search"
+    And the audit log of "acme" holds the record "allowed" with:
+      """
+      { "startedAt": "2026-11-30T08:00:00.000Z", "principal": "{pseudonym}", "virtualServerId": "{support}",
+        "serverId": "{jira}", "itemId": "{search}", "clientId": "app_secret_client", "clientName": "Jane's agent",
+        "traceId": "4bf92f3577b34da6a3ce929d0e0e4736" }
+      """
+    And the audit log of "acme" holds the record "denied" with:
+      """
+      { "startedAt": "2026-11-30T09:00:00.000Z", "decision": "denied", "reason": "permission_missing",
+        "outcome": "denied", "errorCode": -31001, "serverId": "{jira}" }
+      """
+    And the audit log of "acme" holds the record "observed" with:
+      """
+      { "startedAt": "2026-11-30T10:00:00.000Z", "decision": "observed", "reason": "permission_missing",
+        "outcome": "failed", "errorCode": -31005, "virtualServerId": "{support}", "principal": "{pseudonym}" }
+      """
+    And the audit log of "acme" holds the record "agent" with:
+      """
+      { "startedAt": "2026-11-30T11:00:00.000Z", "principalType": "service_account",
+        "principal": "sac_01kbx2b7a0q9m4ngr5y8h3c6zt", "itemId": "{search}", "decision": "denied", "reason": "stopped",
+        "outcome": "denied", "errorCode": -31003 }
+      """
+
+  Scenario: An auditor sees every record, newest first, under pseudonyms and without the client
+    When "ada" calls GET "/v1/audit-records" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response lists the resources "{agent}, {observed}, {denied}, {allowed}" in this order
+    And the response value "/data/3/attributes/principal" is "{pseudonym}"
+    And the response value "/data/3/attributes/decision" is "allowed"
+    And the response value "/data/3/relationships/virtualServer/data/id" is "{support}"
+    And the response value "/data/3/relationships/tool/data/id" is "{search}"
+    And the response value "/data/0/attributes/principalType" is "service_account"
+    And the response never holds "app_secret_client"
+    And the response never holds "Jane's agent"
+    And the response never holds "4bf92f3577b34da6a3ce929d0e0e4736"
+
+  Scenario Outline: Records are filtered and sorted
+    When "ada" calls GET "/v1/audit-records?<query>" on "mcp-gateway"
+    Then the response status is 200
+    And the response lists the resources "<listed>" in this order
+
+    Examples:
+      | query                                                                    | listed                                    |
+      | filter[from]=2026-11-30T09:00:00Z&filter[to]=2026-11-30T11:00:00Z        | {observed}, {denied}                      |
+      | filter[from]=2026-11-30T10:00:00.000Z                                    | {agent}, {observed}                       |
+      | filter[to]=2026-11-30T09:30:00%2B01:00                                   | {allowed}                                 |
+      | filter[decision]=denied                                                  | {agent}, {denied}                         |
+      | filter[decision]=observed,allowed                                        | {observed}, {allowed}                     |
+      | filter[reason]=stopped                                                   | {agent}                                   |
+      | filter[outcome]=failed                                                   | {observed}                                |
+      | filter[virtualServer]={support}                                          | {observed}, {allowed}                     |
+      | filter[server]={jira}                                                    | {denied}, {allowed}                       |
+      | filter[tool]={search}                                                    | {agent}, {allowed}                        |
+      | filter[principal]={pseudonym}                                            | {observed}, {allowed}                     |
+      | filter[principal]=sac_01kbx2b7a0q9m4ngr5y8h3c6zt                         | {agent}                                   |
+      | filter[decision]=denied&filter[tool]={search}                            | {agent}                                   |
+      | sort=startedAt                                                           | {allowed}, {denied}, {observed}, {agent}  |
+      | sort=-startedAt&page[size]=1                                             | {agent}                                   |
+
+  Scenario: The next page continues after the cursor
+    When "ada" calls GET "/v1/audit-records?page[size]=3" on "mcp-gateway"
+    Then the response lists the resources "{agent}, {observed}, {denied}" in this order
+    And I remember the response value "/links/next" as "next"
+    When "ada" follows the link "{next}" on "mcp-gateway"
+    Then the response status is 200
+    And the response lists the resources "{allowed}" in this order
+    And I remember the response value "/links/prev" as "prev"
+    When "ada" follows the link "{prev}" on "mcp-gateway"
+    Then the response status is 200
+    And the response lists the resources "{agent}, {observed}, {denied}" in this order
+
+  Scenario: Without mcp_gateway.read_audit the list is empty
+    When "bob" calls GET "/v1/audit-records" on "mcp-gateway"
+    Then the response status is 200
+    And the response lists 0 resources
+
+  Scenario Outline: A filter the audit log does not know is refused
+    When "ada" calls GET "/v1/audit-records?<query>" on "mcp-gateway"
+    Then the response status is 400
+    And the response value "/errors/0/code" is "invalid_request"
+    And the response matches the documented schema
+
+    Examples:
+      | query                                                             |
+      | filter[decision]=maybe                                            |
+      | filter[reason]=bored                                              |
+      | filter[outcome]=exploded                                          |
+      | filter[client]=app_secret_client                                  |
+      | filter[from]=yesterday                                            |
+      | filter[from]=2026-11-30T10:00:00Z&filter[to]=2026-11-30T09:00:00Z |
+      | sort=principal                                                    |
+      | filter[principal]=                                                |
+      | filter[decision]=,                                                |
+      | filter[to]=2026-11-30T09:00:00.0001Z                              |
+
+  Scenario: Without a product JWT the gateway answers 401
+    When I call GET "/v1/audit-records" on the gateway
+    Then the response status is 401
+    And the response matches the documented schema

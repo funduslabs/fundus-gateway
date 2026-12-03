@@ -1,0 +1,83 @@
+import { readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  exportAuditRecords,
+  exportAuditRecordsQuerySchema,
+  jsonLinesMediaType,
+} from "../../../modules/audit/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "exportAuditRecords",
+    tags: ["audit"],
+    summary: "Export the audit records",
+    description:
+      "The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`, mapping in ADR 0030). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp_gateway.audit_records_exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp_gateway.read_audit`; without it the export is empty and emits no event.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      {
+        name: "format",
+        in: "query",
+        schema: { type: "string", enum: ["json", "ocsf"], default: "json" },
+        description: "`json`: one audit record per line; `ocsf`: one OCSF API Activity event per line.",
+      },
+      {
+        name: "filter[from]",
+        in: "query",
+        required: true,
+        schema: { type: "string", format: "date-time" },
+        description: "Records started at or after this time (ISO 8601 with an offset).",
+      },
+      { $ref: "#/components/parameters/AuditFilterTo" },
+      { $ref: "#/components/parameters/AuditFilterDecision" },
+      { $ref: "#/components/parameters/AuditFilterReason" },
+      { $ref: "#/components/parameters/AuditFilterOutcome" },
+      { $ref: "#/components/parameters/AuditFilterVirtualServer" },
+      { $ref: "#/components/parameters/AuditFilterServer" },
+      { $ref: "#/components/parameters/AuditFilterTool" },
+      { $ref: "#/components/parameters/AuditFilterPrincipal" },
+    ],
+    responses: {
+      "200": {
+        description:
+          "The records as JSON lines, oldest first; `Content-Disposition` names a file. With `format=json` each line is an `AuditRecordExportLine` (see that schema); with `format=ocsf` an OCSF 1.10.0 API Activity event (class 6003, profile Security Control) as the OCSF schema defines it.",
+        headers: {
+          "Content-Disposition": {
+            schema: { type: "string" },
+            description:
+              "`attachment` with the file name `audit-records.jsonl` or `audit-records.ocsf.jsonl`.",
+          },
+        },
+        content: {
+          "application/x-ndjson": {
+            schema: { type: "string", description: "One JSON object per line." },
+          },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.read_audit",
+    "x-fundus-events": ["mcp_gateway.audit_records_exported"],
+  },
+});
+
+/** `GET /v1/audit-records/export`: Export the audit records. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("exportAuditRecords"),
+    operationResponses({ "200": { contentType: jsonLinesMediaType } }),
+  ],
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: exportAuditRecordsQuerySchema });
+    return exportAuditRecords(readRequestContext(event), query);
+  },
+});
