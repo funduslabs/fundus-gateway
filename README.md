@@ -7,6 +7,17 @@
 **Status:** in development, not released yet. Part of the
 [Fundus Stack](https://github.com/funduslabs/fundusstack).
 
+## Documentation
+
+| Guide                                                  | For                                                                                                                   |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| [Operator guide](./docs/operator-guide.md)             | Install with Docker Compose or Helm, configuration, first run, upgrades, backups                                      |
+| [SIEM forwarding](./docs/siem-forwarding.md)           | Events to a SIEM through tenant webhooks, signature checks, JSON and OCSF export                                      |
+| [Data and pseudonymisation](./docs/data-protection.md) | What is stored, the pseudonym, four-eyes re-identification, deletion: for works councils and data protection officers |
+| [User guide](./docs/user-guide.md)                     | Catalog, connecting Claude, Cursor and VS Code, My connections, blocked calls                                         |
+| [Gateway API](./docs/api.md)                           | Resources, paths and permissions of the API                                                                           |
+| [Decisions](./docs/decisions/README.md)                | Architecture decision records                                                                                         |
+
 ## Problem
 
 Employees connect Claude, Copilot, Cursor or their own agents via MCP to
@@ -71,6 +82,13 @@ First release:
   the platform's webhooks
 - Self-hosted: container image, PostgreSQL, Helm chart for Kubernetes
 
+**Built so far** ([known limitations](./docs/operator-guide.md#12-known-limitations)):
+everything above except prompts, resources, completion and sampling (the
+MCP endpoint serves `tools/list` and `tools/call`), the deletion of a
+deleted user's pseudonym and the retention of audit records. With
+`fundus-platform` 0.2.1 a tool cannot be granted yet, because the platform
+refuses the wildcard relationships of a server's approval.
+
 **Out of scope:** chat client, agent framework, general integration
 platform, hosting stdio servers, model access (LLM gateway).
 
@@ -126,7 +144,7 @@ audiences in the contracts package):
   `mcp_gateway.prompt_retrieved`, `mcp_gateway.prompt_denied`, `mcp_gateway.resource_read`, `mcp_gateway.resource_denied`,
   `mcp_gateway.completion_requested`, `mcp_gateway.completion_denied`
 
-## Architecture (proposed)
+## Architecture
 
 | Path                               | What                                                                                                                                                                                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -42,6 +42,22 @@ for service in platform mcp-gateway; do
   }
 done
 
+# Every replica joined every network of its service: Compose before 2.20
+# attaches the further replicas of a scaled service to only one, and the
+# platform then cannot reach the gateway.
+for service in platform mcp-gateway; do
+  expected=$(echo "$config" | jq -r --arg service "$service" '.services[$service].networks | keys[]' | sort | tr '\n' ' ')
+  for id in $(docker compose ps --quiet "$service"); do
+    actual=$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "$id" |
+      tr ' ' '\n' | sed -n "s/^${project}_//p" | sort | tr '\n' ' ')
+    [ "$actual" = "$expected" ] || {
+      echo "$(docker inspect --format '{{.Name}}' "$id" | tr -d /) is not in every network it needs ($actual instead of $expected);" \
+        "Compose 2.20 or later attaches every replica to all of them (docker compose version)." >&2
+      exit 1
+    }
+  done
+done
+
 # The gateway's networks must not hold Mailpit, SpiceDB or the platform's
 # Valkey; the gateway must not be in the platform's network.
 for network in fundus database gateway; do

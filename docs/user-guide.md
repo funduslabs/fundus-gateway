@@ -1,0 +1,182 @@
+# User guide
+
+For people who use AI assistants such as Claude, Cursor or VS Code with
+their organisation's internal tools through the Fundus MCP Gateway. Your
+administrators decide which tools are offered and who may use them; this
+guide shows how to find them, connect your assistant, and what to do when a
+call is blocked.
+
+## Contents
+
+1. [How it works](#1-how-it-works)
+2. [Find your tools: the catalog](#2-find-your-tools-the-catalog)
+3. [Connect your MCP client](#3-connect-your-mcp-client)
+4. [My connections](#4-my-connections)
+5. [When a call is blocked](#5-when-a-call-is-blocked)
+6. [What is recorded about you](#6-what-is-recorded-about-you)
+
+## 1. How it works
+
+- Your organisation runs the gateway at its own address, e.g.
+  `https://fundus.example.com`. You sign in there with your organisation
+  account, as for every Fundus product.
+- Administrators bundle approved tools in **virtual servers**. Each has
+  one MCP URL, such as `https://fundus.example.com/api/mcp-gateway/mcp/jira-tools`.
+  You add that URL to your AI assistant once.
+- When the assistant connects, it opens your browser, you sign in and
+  allow the access. You never copy a password or token into the assistant,
+  and you can remove the access at any time.
+- Every call goes through the gateway, which checks that you may use the
+  tool and records the call under a pseudonym.
+
+To use the gateway at all you need the permission `mcp_gateway.use`; ask
+your administrator if **MCP Gateway** is missing from the navigation.
+
+## 2. Find your tools: the catalog
+
+Open **MCP Gateway → Catalog**. It lists the virtual servers and tools
+your organisation offers you, with what each tool does and whether you may
+call it already. Tools you may not call yet are shown too, so you can ask
+for access.
+
+Pick a virtual server and choose **Connect** to see its MCP URL and the
+setup for your client (next section).
+
+## 3. Connect your MCP client
+
+The **Connect** dialog of a virtual server shows the exact setup for each
+client, with a copy button or an install link. The examples below use the
+virtual server `jira-tools` at `https://fundus.example.com`; use the name
+and URL the dialog shows you.
+
+Your client must support MCP over Streamable HTTP with OAuth sign-in
+(current versions of the clients below do). The first time it connects, a
+browser window opens: sign in with your organisation account and allow the
+access for the client.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http jira-tools 'https://fundus.example.com/api/mcp-gateway/mcp/jira-tools'
+```
+
+or in the project's `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/mcp-gateway/mcp/jira-tools" }
+  }
+}
+```
+
+Then run `/mcp` in Claude Code and choose the server to sign in.
+
+### Claude Desktop and claude.ai
+
+Add the MCP URL as a **custom connector** in Claude's settings
+(**Connectors → Add custom connector**), then **Connect** to sign in.
+Claude connects to custom connectors from Anthropic's cloud, so this works
+only if your organisation's gateway is reachable from the internet; ask
+your administrator. Claude Code connects from your own machine and has no
+such requirement.
+
+### Cursor
+
+Use the install link of the **Connect** dialog, or add to
+`~/.cursor/mcp.json`:
+
+```json
+{ "mcpServers": { "jira-tools": { "url": "https://fundus.example.com/api/mcp-gateway/mcp/jira-tools" } } }
+```
+
+Cursor shows the server in **Settings → MCP** with a button to sign in.
+
+### VS Code
+
+Use the install link of the **Connect** dialog, or run:
+
+```bash
+code --add-mcp '{"name":"jira-tools","type":"http","url":"https://fundus.example.com/api/mcp-gateway/mcp/jira-tools"}'
+```
+
+or add to the workspace's `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/mcp-gateway/mcp/jira-tools" }
+  }
+}
+```
+
+Start the server from the `MCP: List Servers` command; VS Code asks you to
+sign in.
+
+### Other clients
+
+Any MCP client that supports Streamable HTTP and OAuth sign-in works with
+the MCP URL. Many read an `mcpServers` entry like the Claude Code example.
+
+### Remove a client's access
+
+In the platform, **My applications** lists the clients you allowed;
+revoking one signs that client out at once. Removing the server from the
+client alone does not revoke its access.
+
+## 4. My connections
+
+Some tools act in a target system (such as Jira) with **your own account**
+there, so the target system's permissions and history stay yours. The
+first time you call such a tool, the gateway answers that your account is
+not connected yet and gives you a link.
+
+1. Open the link, or **MCP Gateway → My connections**.
+2. Choose **Connect account**. You are sent to the target system to sign
+   in and allow the access, then back.
+3. Call the tool again.
+
+**My connections** lists every account the gateway holds for you, with
+its status, when you connected it and when it was last used:
+
+- **Active:** your calls use it.
+- **Connect again:** the target system no longer accepts it (it expired or
+  the server changed). Choose **Connect again**.
+- **Revoke** asks the target system to withdraw the gateway's access and
+  deletes your tokens from the gateway at once. Calls to that server are
+  refused until you connect again.
+
+Only you see your connections. The gateway uses them only for your own
+calls.
+
+## 5. When a call is blocked
+
+The gateway refuses a call with a message that says why and what to do.
+Your assistant usually shows it; the code helps your administrator.
+
+| Code              | What the message says                                                       | What to do                                                                                         |
+| ----------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `-31001`          | Calling the tool needs a permission you do not have                         | Ask an administrator of the MCP Gateway to grant it; the catalog shows which tools you can use     |
+| `-31002`          | The tool (or its server) is not approved, e.g. after its definition changed | Wait until an administrator approves it                                                            |
+| `-31003`          | An administrator has stopped the tool, its server or your access            | Ask your administrator; stops are deliberate, often during an incident                             |
+| `-31004`          | Your account at the target system is not connected, or no longer accepted   | Open the link in the message, connect your account ([My connections](#4-my-connections)) and retry |
+| `-31004`          | The gateway could not get the target system's credential                    | Ask an administrator: the server's credential needs fixing                                         |
+| `-31005`          | The target system did not answer, or has not been reachable recently        | Try again later; tell your administrator if it persists                                            |
+| `-31006`          | The answer was larger than the gateway allows                               | Ask for less at once (a narrower search, fewer results)                                            |
+| `-31007`          | The tool asked for input the gateway does not pass on                       | Tell the tool's owner; the tool needs to change                                                    |
+| `-32602`          | The request did not fit the tool's input                                    | Rephrase the request; if it keeps failing, report the tool                                         |
+| sign-in           | The client is asked to sign in again (`401`)                                | Sign in again in the browser window; your access may have been revoked or expired                  |
+| `mcp_gateway.use` | Using the MCP gateway needs a permission                                    | Ask an administrator of your organisation for access to the MCP Gateway                            |
+
+Administrators can look the call up in the audit log, where it shows the
+same reason and the next step.
+
+## 6. What is recorded about you
+
+For every call, the gateway records which tool was called, whether it was
+allowed and how it ended, under a **pseudonym** instead of your name. It
+never records what you sent to the tool or what the tool answered.
+Finding out who is behind a pseudonym needs two people to agree and is
+itself recorded. The details are in
+[Data and pseudonymisation](./data-protection.md); your organisation's
+data protection officer can tell you more.
