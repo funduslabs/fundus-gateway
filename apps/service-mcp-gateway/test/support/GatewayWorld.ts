@@ -53,6 +53,8 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   readonly authorizationServers = new Map<string, StubAuthorizationServer>();
   /** The tools each stub MCP server serves now, by its name. */
   readonly mcpServerTools = new Map<string, readonly StubTool[]>();
+  /** Whether the fake platform's proxy forwards to a gateway of the scenario instead of the shared one. */
+  proxiedToReplica = false;
   /** The gateway process the scenario's direct requests go to: the shared one unless a step started another. */
   target: ServiceProcess | undefined;
 

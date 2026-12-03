@@ -11,14 +11,36 @@ import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
 /** Codes of a stored grant the key ring no longer decrypts: the person connects again. */
 const UNREADABLE: readonly string[] = ["secret_decryption_failed", "encryption_key_unknown"];
 
-/** `-31004` for a server whose shared credential the gateway cannot provide: an administrator has to fix it. */
+/**
+ * What the client is told to do about a credential the gateway could not
+ * get, by the provider's code (ADR 0029 §4): wait for a vault that is
+ * down, or have an administrator fix the vault's policy, the gateway's
+ * login or the server's configuration.
+ */
+function nextStepOf(cause: string): string {
+  switch (cause) {
+    case "secret_provider_unavailable":
+      return "the vault holding it is unreachable; try again later, and ask an administrator to check the gateway's secret providers if it persists.";
+    case "secret_forbidden":
+      return "the vault refused the MCP gateway access to it; ask an administrator to check the vault's policy for the gateway and the server's credential configuration.";
+    case "secret_provider_auth_failed":
+      return "the MCP gateway could not log in to the vault holding it; ask an administrator to check the gateway's secret providers.";
+    default:
+      return "ask an administrator to check the server's credential configuration.";
+  }
+}
+
+/** `-31004` for a server whose shared credential the gateway cannot provide, with the next step. */
 function credentialUnavailable(exposedName: string, cause: string): JsonRpcErrorObject {
   return {
     code: mcpErrorCodes.connectionMissing,
-    message: `The MCP gateway could not get the credential of the target system of ${exposedName} (${cause}); ask an administrator to check the server's credential configuration.`,
+    message: `The MCP gateway could not get the credential of the target system of ${exposedName} (${cause}); ${nextStepOf(cause)}`,
     data: { reason: "credential_unavailable" },
   };
 }
+
+/** Nothing to give back: a credential without a lease. */
+const keep = async (): Promise<void> => {};
 
 /**
  * `-31004` `connection_missing` for a call that needs the person's
@@ -56,9 +78,11 @@ export function connectionMissing(
  * credential of the target system as upstream headers, never the client's
  * (ADR 0002 §6.3). A server reached without a credential (`none`) gets none.
  * The secret reference of a `secret_reference` or `dynamic_secret` server
- * is resolved for this call only and sent as configured; a server without
- * one, or whose reference does not resolve, is `-31004` with
- * `credential_unavailable`, naming only the provider's code. An
+ * is resolved, or a dynamic secret issued, for this call only and sent as
+ * configured; the caller releases it when the upstream call is over (ADR
+ * 0029 §3). A server without one, or whose reference does not resolve, is
+ * `-31004` with `credential_unavailable`, naming only the provider's code
+ * and the next step (`nextStepOf`). An
  * `oauth_per_person` server gets the caller's access token, renewed when
  * it expires; without a usable connection the call is `-31004`
  * `connection_missing` with the link to connect, and a target whose
@@ -69,11 +93,15 @@ export async function credentialHeadersOf(
   context: McpRequestContext,
   call: ToolCallRequest,
 ): Promise<
-  | { readonly headers: Readonly<Record<string, string>>; readonly rejected?: () => Promise<void> }
+  | {
+      readonly headers: Readonly<Record<string, string>>;
+      readonly release: () => Promise<void>;
+      readonly rejected?: () => Promise<void>;
+    }
   | { readonly error: JsonRpcErrorObject }
 > {
   const { tool } = call;
-  if (tool.credentialMode === "none") return { headers: {} };
+  if (tool.credentialMode === "none") return { headers: {}, release: keep };
   if (tool.credentialMode === "oauth_per_person") {
     let credential: Awaited<ReturnType<typeof personalCredentialOf>>;
     try {
@@ -101,17 +129,17 @@ export async function credentialHeadersOf(
         },
       };
     }
-    return credential;
+    return { ...credential, release: keep };
   }
   if (tool.credential === undefined)
     return { error: credentialUnavailable(call.exposedName, "not_configured") };
   try {
-    const headers = await serverCredentialHeadersOf(context, {
+    return await serverCredentialHeadersOf(context, {
       tenantId: context.caller.tenantId,
+      mode: tool.credentialMode,
       credential: tool.credential,
       signal: context.request.signal,
     });
-    return { headers };
   } catch (error) {
     const reason = isFundusError(error)
       ? String(error.details?.["reason"] ?? error.code)

@@ -1,6 +1,8 @@
 import { isIP } from "node:net";
 import { durationSchema } from "@funduslabs/config";
-import { keyRingSchema, parseSecretReference } from "@funduslabs/secrets";
+import { keyRingSchema, parseSecretReference, type SecretScheme } from "@funduslabs/secrets";
+import { azureKeyVaultConfigSchema } from "@funduslabs/secrets-azure-key-vault";
+import { vaultConfigSchema } from "@funduslabs/secrets-vault";
 import { telemetryConfigSchema } from "@funduslabs/server";
 import { z } from "zod";
 import { normalizedReferenceOf } from "../shared/secrets/normalizedReferenceOf.ts";
@@ -208,18 +210,32 @@ const gatewayConfigFieldsSchema = z.object({
     .prefault({}),
   /**
    * The providers that resolve the secret references of server credentials
-   * (ADR 0019). Vault and Azure Key Vault join with FUN-81; until then the
-   * only provider is `static`.
+   * (ADR 0019, ADR 0029): HashiCorp Vault for `vault://`, Azure Key Vault
+   * for `azkv://`, and `static` entries for a scheme neither serves.
    */
   secrets: z
     .object({
       /**
+       * HashiCorp Vault (`@funduslabs/secrets-vault`): address, login
+       * (`token`, `approle`, `kubernetes`, credentials by reference), the
+       * tenants it serves and the mounts it may read, `kv` for secret
+       * references and `dynamic` for dynamic secrets.
+       */
+      vault: vaultConfigSchema.optional(),
+      /**
+       * Azure Key Vault (`@funduslabs/secrets-azure-key-vault`): the cloud,
+       * the Entra login (credentials by reference) and the vaults it may
+       * read with their tenants.
+       */
+      azureKeyVault: azureKeyVaultConfigSchema.optional(),
+      /**
        * Secret references answered from this file, for development, tests
        * and installations without a vault: each maps a reference
-       * (`vault://…`, `azkv://…`) to its value, itself a reference such as
-       * `${env:NAME}`. `tenantIds` limits an entry to those tenants and is
-       * required with `platform.tenancy: multi`; another tenant's
-       * reference resolves to nothing.
+       * (`vault://…`, `azkv://…`) of a scheme no provider above serves to
+       * its value, itself a reference such as `${env:NAME}`. `tenantIds`
+       * limits an entry to those tenants and is required with
+       * `platform.tenancy: multi`; another tenant's reference resolves to
+       * nothing.
        */
       static: z
         .array(
@@ -344,14 +360,41 @@ const gatewayConfigFieldsSchema = z.object({
   telemetry: telemetryConfigSchema,
 });
 
+/** The `{tenantId}` placeholder of a Vault path prefix or an Azure Key Vault secret prefix. */
+const TENANT_PLACEHOLDER = "{tenantId}";
+
+/** Whether several tenants use a vault: every tenant (`*`) or more than one named. */
+function sharesProvider(tenants: "*" | readonly string[]): boolean {
+  return tenants === "*" || tenants.length > 1;
+}
+
 /**
  * zod schema of the gateway's own section with the rules across its parts:
- * with several tenants, every static secret names its tenants, so one
- * tenant's secret is never handed to another.
+ * a scheme is resolved by one provider, so a `static` entry never shadows
+ * a secret in Vault or Azure Key Vault; with several tenants, every static
+ * secret names its tenants, and a vault several tenants use (`*` or more
+ * than one named) keeps each tenant to its own paths or secret names with
+ * `{tenantId}`, so one tenant's secret is never handed to another.
  */
 export const gatewayConfigSchema = gatewayConfigFieldsSchema.superRefine((config, context) => {
+  const { secrets } = config;
+  const served = new Map<SecretScheme, string>([
+    ...(secrets.vault === undefined ? [] : [["vault", "secrets.vault"] as const]),
+    ...(secrets.azureKeyVault === undefined ? [] : [["azkv", "secrets.azureKeyVault"] as const]),
+  ]);
+  secrets.static.forEach((entry, index) => {
+    const scheme = parseSecretReference(entry.reference)?.scheme;
+    const provider = scheme === undefined ? undefined : served.get(scheme);
+    if (provider !== undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["secrets", "static", index, "reference"],
+        message: `Must not name a ${scheme}:// secret while ${provider} resolves them.`,
+      });
+    }
+  });
   if (config.platform.tenancy !== "multi") return;
-  config.secrets.static.forEach((entry, index) => {
+  secrets.static.forEach((entry, index) => {
     if (entry.tenantIds === undefined) {
       context.addIssue({
         code: "custom",
@@ -360,4 +403,22 @@ export const gatewayConfigSchema = gatewayConfigFieldsSchema.superRefine((config
       });
     }
   });
+  if (secrets.vault !== undefined && sharesProvider(secrets.vault.tenants)) {
+    for (const [mount, { pathPrefix }] of Object.entries(secrets.vault.mounts)) {
+      if (pathPrefix?.includes(TENANT_PLACEHOLDER) === true) continue;
+      context.addIssue({
+        code: "custom",
+        path: ["secrets", "vault", "mounts", mount, "pathPrefix"],
+        message: `Must contain ${TENANT_PLACEHOLDER} with platform.tenancy multi while several tenants use this Vault, or name one tenant.`,
+      });
+    }
+  }
+  for (const [vault, { tenants, secretPrefix }] of Object.entries(secrets.azureKeyVault?.vaults ?? {})) {
+    if (!sharesProvider(tenants) || secretPrefix?.includes(TENANT_PLACEHOLDER) === true) continue;
+    context.addIssue({
+      code: "custom",
+      path: ["secrets", "azureKeyVault", "vaults", vault, "secretPrefix"],
+      message: `Must contain ${TENANT_PLACEHOLDER} with platform.tenancy multi while several tenants read this vault, or name one tenant.`,
+    });
+  }
 });

@@ -6,9 +6,11 @@ const READINESS_TIMEOUT_MS = 60_000;
 /**
  * Waits until `/health/ready` of the gateway on the port answers `200`,
  * so the first scenario does not race the connections to PostgreSQL and
- * Valkey. Not recorded for the coverage gate: it is setup, not a scenario.
+ * Valkey; with `except`, until every other check passes, for a gateway
+ * that is cut off from that dependency on purpose. Not recorded for the
+ * coverage gate: it is setup, not a scenario.
  */
-export async function waitForReadiness(port: number): Promise<void> {
+export async function waitForReadiness(port: number, except?: string): Promise<void> {
   await waitUntil(
     async () => {
       const response = await sendHttpRequest({
@@ -17,7 +19,11 @@ export async function waitForReadiness(port: number): Promise<void> {
         method: "GET",
         path: "/health/ready",
       });
-      return response.status === 200 ? true : undefined;
+      if (response.status === 200) return true;
+      if (except === undefined) return undefined;
+      const checks = (response.json as { checks?: Record<string, { status: string }[]> }).checks ?? {};
+      const failing = Object.entries(checks).filter(([, [check]]) => check?.status !== "pass");
+      return failing.every(([name]) => name === except) ? true : undefined;
     },
     { timeoutMs: READINESS_TIMEOUT_MS, description: "the gateway to be ready", intervalMs: 250 },
   );

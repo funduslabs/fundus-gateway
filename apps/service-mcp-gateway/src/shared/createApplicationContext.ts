@@ -14,6 +14,7 @@ import { createErasureJournalDatabase } from "./pseudonyms/createErasureJournalD
 import { createGatewayPseudonymizer } from "./pseudonyms/createGatewayPseudonymizer.ts";
 import { createMigrationReadinessCheck } from "./startup/createMigrationReadinessCheck.ts";
 import { createDatabaseReadinessCheck } from "./startup/createDatabaseReadinessCheck.ts";
+import { createSecretProviderReadinessChecks } from "./startup/createSecretProviderReadinessChecks.ts";
 import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck.ts";
 import { createGatewaySecrets } from "./secrets/createGatewaySecrets.ts";
 import { createOAuthConnections } from "./secrets/createOAuthConnections.ts";
@@ -31,7 +32,8 @@ const SERVICE_NAME = "service-mcp-gateway";
  * `Idempotency-Key` store, the outbox dispatcher with the modules' ZedToken
  * stores, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey, and the client for upstream MCP servers with its address
- * guard, the secret resolver of server credentials, the OAuth client of
+ * guard, the secret providers of server credentials (Vault, Azure Key
+ * Vault, `static`) with their readiness checks, the OAuth client of
  * people's connections, the catalog templates (failing when one is
  * invalid), and the pseudonymisation with the pool of its erasure journal
  * (failing when a key is misconfigured). Nothing connects yet: the pool on its first query, Valkey in the
@@ -49,7 +51,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     logger.warn("valkey connection failed", { reason: error.message });
   });
   const start = { databaseReady: false };
-  const secrets = createGatewaySecrets(config);
+  const gatewaySecrets = createGatewaySecrets(config, logger);
   const context = {
     config,
     logger,
@@ -73,13 +75,13 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     valkey,
     idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
     ...createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase }),
-    ...secrets,
+    ...gatewaySecrets,
     oauthConnections: createOAuthConnections({
       config,
       database,
       valkey,
       erasureJournalDatabase,
-      ...secrets,
+      ...gatewaySecrets,
     }),
     templates: loadTemplateCatalog(config.templates.files),
     erasureJournalDatabase,
@@ -90,6 +92,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
       createDatabaseReadinessCheck({ database, config }),
       createMigrationReadinessCheck({ start }),
       createValkeyReadinessCheck({ valkey, config }),
+      ...createSecretProviderReadinessChecks({ config }),
     ],
   };
   return { ...context, outboxDispatcher: createOutboxDispatcher(context) };

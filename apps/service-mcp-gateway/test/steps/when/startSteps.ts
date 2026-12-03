@@ -5,6 +5,7 @@ import type { TestConfigInput } from "../../support/interfaces/TestConfigInput.t
 import { startGateway } from "../../support/service/startGateway.ts";
 import { writeTestConfig } from "../../support/service/writeTestConfig.ts";
 import { testTemplates } from "../../support/testTemplates.ts";
+import { providerSecretsOf } from "../../support/vault/providerSecretsOf.ts";
 
 When(
   /^a gateway starts with the (Valkey|database) URL "([^"]*)"$/,
@@ -44,6 +45,16 @@ When(
   { timeout: 60_000 },
   async function (this: GatewayWorld, tenancy: string, entries: string) {
     await startWithConfig(this, { secrets: { tenancy, static: JSON.parse(entries) as unknown[] } });
+  },
+);
+
+When(
+  "a gateway starts with the secret providers changed by {string}",
+  { timeout: 60_000 },
+  async function (this: GatewayWorld, changes: string) {
+    await startWithConfig(this, {
+      secrets: providerSecretsOf(this.environment, JSON.parse(changes) as Record<string, never>),
+    });
   },
 );
 

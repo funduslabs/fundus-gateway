@@ -46,7 +46,8 @@ import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
  * input schema, credential, the `in_flight` audit record, forward, and the
  * final record with its one event (ADR 0002 §8, ADR 0003, ADR 0022). A call
  * that ends before the forward is recorded too, unless its tool never
- * resolved (malformed params, an unknown name), a protocol error. The forward runs while the
+ * resolved (malformed params, an unknown name), a protocol error. A dynamic
+ * secret is released as soon as the upstream call is over. The forward runs while the
  * answer streams: the upstream request carries the client's progress
  * token and a child of its trace, relays progress, is timed per server
  * (`measureUpstream`), and is closed when the client goes away. Before
@@ -144,6 +145,8 @@ export async function callTool(
     record = await openCallRecord(context, { call: audited, decision });
   } catch (cause) {
     context.logger.error("tool call not recorded", { reason: reasonOf(cause) });
+    // No upstream request follows: a dynamic secret's lease ends here.
+    await credential.release();
     return { error: notRecorded(false) };
   }
 
@@ -156,6 +159,7 @@ export async function callTool(
       try {
         let outcome: McpOutcome;
         try {
+          // A dynamic secret's lease ends with the upstream call (ADR 0029 §3).
           const answer = await measureUpstream(
             context.telemetry,
             { serverId: tool.serverId, method: "tools/call" },
@@ -181,7 +185,7 @@ export async function callTool(
                 },
                 { headers: credential.headers, trace: context.trace, signal: stream.signal },
               ),
-          );
+          ).finally(() => credential.release());
           upstreamDurationMs = Math.round(performance.now() - started);
           outcome =
             answer.result !== undefined && nestingExceeds(answer.result, MAX_RESULT_NESTING)

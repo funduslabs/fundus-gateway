@@ -15,6 +15,7 @@ import type { OutboxDispatcher } from "@funduslabs/events-server";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import type { TemplateCatalog } from "../../modules/templates/index.ts";
 import type { GatewayDatabase } from "../database/interfaces/GatewayDatabase.ts";
+import type { SecretSource } from "../secrets/interfaces/SecretSource.ts";
 import type { ZedTokenStores } from "../outbox/interfaces/ZedTokenStores.ts";
 import type { StartState } from "../startup/interfaces/StartState.ts";
 
@@ -49,8 +50,14 @@ export interface ApplicationContext
   readonly upstream: UpstreamClient;
   /** The address guard of upstream connections, with the gateway's own infrastructure resolved. */
   readonly upstreamGuard: ProtectedAddressGuard;
-  /** Resolves the secret references of server credentials with the configured providers (ADR 0019). */
+  /**
+   * Resolves stored secrets (Vault KV, Azure Key Vault, `static`) with the
+   * configured providers (ADR 0019); a reference on a dynamic Vault mount
+   * is refused, since nothing would revoke its lease (ADR 0029 §2).
+   */
   readonly secretResolver: SecretResolver;
+  /** Server credentials: stored secrets resolved and dynamic secrets issued, for one upstream operation each (ADR 0029). */
+  readonly secrets: SecretSource;
   /** The schemes of secret references a configured provider resolves. */
   readonly secretSchemes: readonly SecretScheme[];
   /** The OAuth client of people's connections to target systems; `undefined` without a key ring (ADR 0025). */

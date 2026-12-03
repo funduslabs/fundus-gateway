@@ -34,7 +34,8 @@ const optInTemplateFiles = [
  * templates (`templates`, else the test templates and the opt-in vendor templates of
  * `docs/templates/`, listed as an installation lists them) are written as files next to it. The test secret
  * provider answers `testSecrets`, or the entries of `secrets`. People's tokens are encrypted with
- * `testConnectionKeys`, unless `connections` is `null`. Returns the file's path.
+ * `testConnectionKeys`, unless `connections` is `null`. `secrets` may add the Vault and Azure Key
+ * Vault providers. Returns the file's path.
  */
 export function writeTestConfig(input: TestConfigInput): string {
   const name = input.name ?? "fundus.config";
@@ -69,7 +70,13 @@ export function writeTestConfig(input: TestConfigInput): string {
         templates: {
           files: input.templates === undefined ? [...templateFiles, ...optInTemplateFiles] : templateFiles,
         },
-        secrets: { static: input.secrets?.static ?? testSecrets },
+        secrets: {
+          static: input.secrets?.static ?? testSecrets,
+          ...(input.secrets?.vault === undefined ? {} : { vault: input.secrets.vault }),
+          ...(input.secrets?.azureKeyVault === undefined
+            ? {}
+            : { azureKeyVault: input.secrets.azureKeyVault }),
+        },
         ...(input.connections === null ? {} : { connections: { encryptionKeys: testConnectionKeys } }),
         ...(input.prometheusPort === undefined
           ? {}

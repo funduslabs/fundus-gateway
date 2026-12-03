@@ -185,11 +185,35 @@ products:
       streamHeartbeat: 15s # keep-alive comment on a forwarded call's stream; below the platform proxy's idle timeout
     templates: # catalog templates (ADR 0010)
       files: [] # JSON files with one template each, next to the shipped ones: the installation's own MCP servers
-    secrets: # providers of the secret references of server credentials (ADR 0019); vault and azkv: FUN-81
-      static: # development, tests and installations without a vault
-        - reference: vault://secret/mcp/jira#token # what a server's credential configuration names
-          value: "${env:JIRA_MCP_TOKEN}"
-          tenantIds: [ten_…] # required with platform.tenancy multi
+    secrets: # providers of the secret references of server credentials (ADR 0019, ADR 0029)
+      vault: # HashiCorp Vault for vault:// (@funduslabs/secrets-vault)
+        address: https://vault.example.com:8200
+        auth:
+          {
+            method: approle,
+            roleId: "${env:VAULT_ROLE_ID}",
+            secretId: "${file:/run/secrets/vault-secret-id}",
+          } # or token, kubernetes
+        tenants: "*" # or a list of tenant ids
+        mounts:
+          secret: { kind: kv, pathPrefix: "fundus/{tenantId}/" } # secret_reference servers; {tenantId} required with tenants "*" in multi
+          database: { kind: dynamic } # dynamic_secret servers: a new secret per upstream request, revoked after it
+          # With platform.tenancy multi and several tenants on this Vault, every mount needs a {tenantId} pathPrefix,
+          # which a database engine's creds/<role> paths cannot carry: dynamic secrets then need tenants: [<one tenant>].
+        cacheTtl: 30s
+      azureKeyVault: # Azure Key Vault for azkv:// (@funduslabs/secrets-azure-key-vault)
+        auth:
+          {
+            method: workloadIdentity,
+            entraTenantId: "${env:AZURE_TENANT_ID}",
+            clientId: "${env:AZURE_CLIENT_ID}",
+          }
+        vaults:
+          example-kv: { tenants: "*", secretPrefix: "fundus-{tenantId}--" }
+      static: [] # development, tests and installations without a vault, only for a scheme no provider above serves; e.g. without vault:
+      # - reference: vault://secret/mcp/jira#token # what a server's credential configuration names
+      #   value: "${env:JIRA_MCP_TOKEN}"
+      #   tenantIds: [ten_…] # required with platform.tenancy multi
     audit: # required: the audit log of calls (ADR 0003, ADR 0022)
       pseudonymKeys: # one entry per key version: base64 of 32 random bytes (openssl rand -base64 32)
         - version: 1
@@ -220,7 +244,15 @@ as a secret reference, never a value (ADR 0019). The gateway resolves it
 for the server's tenant right before each upstream request (discovery,
 definition check, call) and sends it as `Authorization: Bearer` or in a
 named header; the value is never stored, logged, answered or put in an
-event.
+event. A `dynamic_secret` server gets a new Vault secret for every
+upstream request, renewed while it runs and revoked when it is over
+(ADR 0029). A credential the gateway cannot get refuses the call with
+`-31004` `credential_unavailable`, the provider's code and the next step.
+`/health/ready` reports `vault:connection` and
+`azure-key-vault:connection` for the configured providers. The features
+run Vault in dev mode (KV, AppRole, the database engine on the test
+PostgreSQL) and a local stub of Entra ID and Key Vault
+(`test/support/azureKeyVault`).
 
 Losing a pseudonym key makes every pseudonym of its tenants unlinkable:
 back it up like the database. The erasure journal must be kept at least as
