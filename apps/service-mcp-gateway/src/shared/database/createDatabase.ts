@@ -5,17 +5,24 @@ import { invalidConnectionUrl } from "../../config/invalidConnectionUrl.ts";
 import type { GatewayDatabase } from "./interfaces/GatewayDatabase.ts";
 
 /**
- * Creates the Drizzle database on the connection pool of the application
- * role. It connects lazily, on the first query, so the service starts while
+ * Creates the Drizzle database on a connection pool of the application
+ * role: the pool of `database.poolSize` by default, or another one, such
+ * as the pool of audit exports. It connects lazily, on the first query, so the service starts while
  * PostgreSQL is still unreachable and reports it through readiness. A URL
  * the driver cannot parse fails without repeating it.
  */
-export function createDatabase(config: Pick<GatewayConfig, "database">): GatewayDatabase {
+export function createDatabase(
+  config: Pick<GatewayConfig, "database">,
+  pool: { readonly size: number; readonly name: string } = {
+    size: config.database.poolSize,
+    name: "service-mcp-gateway",
+  },
+): GatewayDatabase {
   try {
     const client = postgres(config.database.url, {
-      max: config.database.poolSize,
+      max: pool.size,
       onnotice: () => {},
-      connection: { application_name: "service-mcp-gateway" },
+      connection: { application_name: pool.name },
     });
     return drizzle({ client });
   } catch {

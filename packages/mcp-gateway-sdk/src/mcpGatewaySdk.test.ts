@@ -2955,3 +2955,159 @@ describe("audit", () => {
     expect([error.code, error.status]).toEqual(["permission_missing", 403]);
   });
 });
+
+describe("auditRecords", () => {
+  /** The paths of the audit records resource. */
+  const AUDIT_RECORDS = "/api/mcp-gateway/v1/audit-records";
+  const RECORD_ID = "aud_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const VIRTUAL_SERVER_ID = "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const PSEUDONYM = "psn_01kbx2b7a0q9m4ngr5y8h3c6zt";
+
+  /** An `audit-records` resource object as the gateway answers it: a call denied for a missing grant. */
+  const RECORD_RESOURCE = {
+    type: "audit-records",
+    id: RECORD_ID,
+    attributes: {
+      tenantId: "ten_A1",
+      startedAt: "2026-12-02T08:00:00.000Z",
+      finishedAt: "2026-12-02T08:00:00.012Z",
+      principalType: "user",
+      principal: PSEUDONYM,
+      method: "tools/call",
+      itemType: "tool",
+      exposedName: "jira__search",
+      upstreamName: "search",
+      definitionHash: "sha256:abc",
+      decision: "denied",
+      reason: "permission_missing",
+      permission: "mcp_gateway/tool#call",
+      credentialKind: null,
+      outcome: "denied",
+      errorCode: -31001,
+      upstreamError: false,
+      rounds: 1,
+      inputRequests: [],
+      durationMs: 12,
+      upstreamDurationMs: null,
+      requestBytes: 120,
+      responseBytes: null,
+      explanation: {
+        rule: "permission_missing",
+        permission: "mcp_gateway/tool#call",
+        summary: "Denied: the caller lacks mcp_gateway/tool#call on the item.",
+        nextStep: "Grant the permission.",
+      },
+    },
+    relationships: {
+      virtualServer: { data: { type: "virtual-servers", id: VIRTUAL_SERVER_ID } },
+      server: { data: { type: "servers", id: SERVER_ID } },
+      tool: { data: { type: "tools", id: TOOL_ID } },
+      prompt: { data: null },
+    },
+  };
+
+  it("reads a page with the filters and the cursor of the next one", async () => {
+    gateway.answer(AUDIT_RECORDS, () => ({
+      status: 200,
+      body: {
+        data: [RECORD_RESOURCE],
+        links: { next: `${AUDIT_RECORDS}?page%5Bafter%5D=cursor-2`, prev: null },
+      },
+    }));
+
+    const page = await serversClient().auditRecords.page({
+      filter: {
+        from: "2026-12-01T00:00:00Z",
+        decision: ["denied", "observed"],
+        tool: [TOOL_ID],
+        principal: [PSEUDONYM],
+      },
+      sort: "startedAt",
+    });
+
+    expect(page.items[0]).toMatchObject({
+      id: RECORD_ID,
+      principal: PSEUDONYM,
+      decision: "denied",
+      virtualServerId: VIRTUAL_SERVER_ID,
+      serverId: SERVER_ID,
+      toolId: TOOL_ID,
+      promptId: null,
+      explanation: { rule: "permission_missing" },
+    });
+    expect(page.after).toBe("cursor-2");
+    const query = gateway.requests[0]?.url.searchParams;
+    expect(query?.get("filter[from]")).toBe("2026-12-01T00:00:00Z");
+    expect(query?.get("filter[decision]")).toBe("denied,observed");
+    expect(query?.get("filter[tool]")).toBe(TOOL_ID);
+    expect(query?.get("filter[principal]")).toBe(PSEUDONYM);
+    expect(query?.get("sort")).toBe("startedAt");
+  });
+
+  it("reads one record with the explanation of its decision", async () => {
+    gateway.answer(`${AUDIT_RECORDS}/${RECORD_ID}`, () => ({ status: 200, body: { data: RECORD_RESOURCE } }));
+
+    const record = await serversClient().auditRecords.get(RECORD_ID);
+
+    expect(record.explanation).toMatchObject({
+      rule: "permission_missing",
+      nextStep: "Grant the permission.",
+    });
+  });
+
+  it("refuses an id that is not an audit record's before sending anything", async () => {
+    const error = await rejectionOf(serversClient().auditRecords.get(TOOL_ID));
+
+    expect(error.code).toBe("bad_request");
+    expect(gateway.requests).toHaveLength(0);
+  });
+
+  it("refuses a record whose decision it does not know", async () => {
+    gateway.answer(`${AUDIT_RECORDS}/${RECORD_ID}`, () => ({
+      status: 200,
+      body: {
+        data: { ...RECORD_RESOURCE, attributes: { ...RECORD_RESOURCE.attributes, decision: "maybe" } },
+      },
+    }));
+
+    const error = await rejectionOf(serversClient().auditRecords.get(RECORD_ID));
+
+    expect(error.code).toBe("internal");
+  });
+
+  it("streams an export as JSON lines with the format and the range", async () => {
+    gateway.answer(`${AUDIT_RECORDS}/export`, () => ({
+      status: 200,
+      body: '{"id":"aud_1"}\n{"id":"aud_2"}\n',
+      headers: { "content-type": "application/x-ndjson" },
+    }));
+
+    const stream = await serversClient().auditRecords.exportRecords({
+      format: "ocsf",
+      filter: { from: "2026-12-01T00:00:00Z", to: "2026-12-02T00:00:00Z", decision: ["denied"] },
+    });
+
+    expect(await new Response(stream).text()).toBe('{"id":"aud_1"}\n{"id":"aud_2"}\n');
+    const request = gateway.requests[0];
+    expect(request?.headers.accept).toBe("application/x-ndjson");
+    expect(request?.url.searchParams.get("format")).toBe("ocsf");
+    expect(request?.url.searchParams.get("filter[from]")).toBe("2026-12-01T00:00:00Z");
+    expect(request?.url.searchParams.get("filter[to]")).toBe("2026-12-02T00:00:00Z");
+    expect(request?.url.searchParams.get("filter[decision]")).toBe("denied");
+  });
+
+  it("fails with the gateway's error when an export is refused", async () => {
+    gateway.answer(`${AUDIT_RECORDS}/export`, () => ({
+      status: 400,
+      body: { errors: [{ status: "400", code: "invalid_request", title: "Bad Request" }] },
+    }));
+
+    const error = await rejectionOf(
+      serversClient().auditRecords.exportRecords({ filter: { from: "2026-12-01T00:00:00Z" } }),
+    );
+
+    expect([error.code, error.status]).toEqual(["invalid_request", 400]);
+  });
+});

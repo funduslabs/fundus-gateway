@@ -22,6 +22,10 @@ export type { ApprovalDecisionOptions } from "./interfaces/ApprovalDecisionOptio
 export type { ApprovalFilter } from "./interfaces/ApprovalFilter.ts";
 export type { ApprovalRejectionOptions } from "./interfaces/ApprovalRejectionOptions.ts";
 export type { ApprovalsResource } from "./interfaces/ApprovalsResource.ts";
+export type { AuditExportInput } from "./interfaces/AuditExportInput.ts";
+export type { AuditRecord } from "./interfaces/AuditRecord.ts";
+export type { AuditRecordFilter } from "./interfaces/AuditRecordFilter.ts";
+export type { AuditRecordsResource } from "./interfaces/AuditRecordsResource.ts";
 export type { AuthorizeConnectionOptions } from "./interfaces/AuthorizeConnectionOptions.ts";
 export type { AuditResource } from "./interfaces/AuditResource.ts";
 export type { BearerTokenTransport } from "./interfaces/BearerTokenTransport.ts";

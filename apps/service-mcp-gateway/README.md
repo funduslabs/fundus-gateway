@@ -147,6 +147,7 @@ products:
       url: "${env:MCP_GATEWAY_DATABASE_URL}" # application role: owns no table, no BYPASSRLS
       ownerUrl: "${env:MCP_GATEWAY_DATABASE_OWNER_URL}" # migration role: creates mcp_gateway, owns its tables
       poolSize: 10
+      exportPoolSize: 2 # connections of audit exports, apart from poolSize (ADR 0030)
     valkey:
       url: "${env:MCP_GATEWAY_VALKEY_URL}" # shared by every replica
     logLevel: info
@@ -337,7 +338,11 @@ The data layer follows ADR G-0011 §7.4 and [ADR 0006](../../docs/decisions/0006
   of `@funduslabs/pseudonymization` (`audit_pseudonym_*`, a custom
   migration); the erasure journal is in its own database, schema
   `mcp_gateway_journal`, created at start
-  ([ADR 0022](../../docs/decisions/0022-audit-write-path.md)).
+  ([ADR 0022](../../docs/decisions/0022-audit-write-path.md)). It also
+  serves the audit API: the list with its filters, one record with the
+  explanation of its decision, and the export as JSON lines or OCSF 1.10.0
+  events from one snapshot on a pool of its own
+  ([ADR 0030](../../docs/decisions/0030-audit-api-and-export.md)).
 - The reidentifications module keeps `reidentifications_request` and the
   deadlines of open requests in `reidentifications_deadline`, which the
   sweeper reads across tenants (`app.reidentification_sweeper`); reason,

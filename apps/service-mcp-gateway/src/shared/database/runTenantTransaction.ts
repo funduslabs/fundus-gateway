@@ -24,10 +24,13 @@ export function runTenantTransaction<TResult>(
     );
   }
   return context.database
-    .transaction(async (database) => {
-      await database.execute(sql`select set_config(${tenantIdSetting}, ${input.tenantId}, true)`);
-      return input.work({ tenantId: input.tenantId, database });
-    })
+    .transaction(
+      async (database) => {
+        await database.execute(sql`select set_config(${tenantIdSetting}, ${input.tenantId}, true)`);
+        return input.work({ tenantId: input.tenantId, database });
+      },
+      input.snapshot === true ? { isolationLevel: "repeatable read", accessMode: "read only" } : undefined,
+    )
     .catch((error: unknown) => {
       throw withoutQueryParameters(error);
     });

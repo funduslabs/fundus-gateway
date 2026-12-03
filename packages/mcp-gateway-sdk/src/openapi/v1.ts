@@ -164,6 +164,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/audit-records": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the audit records
+     * @description The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown (ADR 0003 §2). There is no filter by client. Readable with `mcp_gateway.read_audit`; without it the list is empty. Default order: newest first.
+     */
+    get: operations["listAuditRecords"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/audit-records/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export the audit records
+     * @description The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`, mapping in ADR 0030). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp_gateway.audit_records_exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp_gateway.read_audit`; without it the export is empty and emits no event.
+     */
+    get: operations["exportAuditRecords"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/audit-records/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get an audit record
+     * @description One audit record with the explanation of its decision ("why was this blocked?"): the rule that applied, the permission evaluated, a summary and the next step. A call stopped by a kill switch or a blocked server says "stopped by an administrator", without the kill switch or its reason. Readable with `mcp_gateway.read_audit`; a record that is missing, of another tenant or not readable is `404`.
+     */
+    get: operations["getAuditRecord"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/catalog/virtual-servers": {
     parameters: {
       query?: never;
@@ -963,10 +1023,205 @@ export interface components {
         reason?: string;
       };
     };
+    /** @description Why the call was decided as it was, and the next step ("why was this blocked?"). */
+    AuditExplanation: {
+      /**
+       * @description The rule that applied: the reason, or `observe_mode` for a call admitted only by observe mode. `stopped` is a kill switch or a blocked server; which one is not recorded.
+       * @enum {string}
+       */
+      rule:
+        | "granted"
+        | "observe_mode"
+        | "permission_missing"
+        | "awaiting_approval"
+        | "stopped"
+        | "server_unchecked"
+        | "connection_missing"
+        | "invalid_request"
+        | "input_refused";
+      /** @description The permission evaluated. */
+      permission: string | null;
+      /** @description What happened, in a sentence or two. */
+      summary: string;
+      /** @description What to do about it; `null` for an allowed call. */
+      nextStep: string | null;
+    };
+    /** @description One line of a JSON export: the record's id, the fields of the audit API and the ids of its virtual server, server and item. */
+    AuditRecordExportLine: {
+      id: components["schemas"]["Id"];
+      /** @description The tenant of the record. */
+      tenantId: string;
+      startedAt: components["schemas"]["Timestamp"];
+      /** @description When the record reached its final state; `null` while the call runs. */
+      finishedAt: components["schemas"]["Timestamp"] | null;
+      /** @enum {string} */
+      principalType: "user" | "service_account";
+      /** @description A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes. */
+      principal: string;
+      /** @enum {string} */
+      method: "tools/call" | "prompts/get" | "resources/read" | "completion/complete";
+      /** @enum {string} */
+      itemType: "tool" | "prompt" | "resource";
+      /** @description The exposed name (`jira__create_issue`); `null` for resources. */
+      exposedName: string | null;
+      /** @description The upstream name of the tool or prompt. */
+      upstreamName: string | null;
+      /** @description The pinned definition hash the call was served under. */
+      definitionHash: string | null;
+      /**
+       * @description `observed`: admitted only because the server is in observe mode (a would-be denial).
+       * @enum {string}
+       */
+      decision: "allowed" | "denied" | "observed";
+      /** @enum {string} */
+      reason:
+        | "granted"
+        | "permission_missing"
+        | "awaiting_approval"
+        | "stopped"
+        | "server_unchecked"
+        | "connection_missing"
+        | "invalid_request"
+        | "input_refused";
+      /** @description The per-object permission evaluated, e.g. `mcp_gateway/tool#call`. */
+      permission: string | null;
+      credentialKind: ("personal" | "shared" | "none") | null;
+      /** @description How the call ended; `null` while it runs. */
+      outcome:
+        | ("succeeded" | "failed" | "denied" | "timed_out" | "cancelled" | "abandoned" | "unknown")
+        | null;
+      /** @description The JSON-RPC code the client got. */
+      errorCode: number | null;
+      upstreamError: boolean;
+      rounds: number;
+      /** @description The input requests of the call, never their fields. */
+      inputRequests: {
+        /** @enum {string} */
+        type: "elicitation" | "sampling" | "other";
+        mode: string | null;
+        /** @enum {string} */
+        disposition: "accepted" | "declined" | "cancelled" | "refused";
+      }[];
+      durationMs: number | null;
+      upstreamDurationMs: number | null;
+      requestBytes: number;
+      responseBytes: number | null;
+      virtualServerId: components["schemas"]["Id"];
+      serverId: components["schemas"]["Id"] | null;
+      itemId: components["schemas"]["Id"] | null;
+    };
     AuditRecordIdentifier: {
       /** @constant */
       type: "audit-records";
       id: components["schemas"]["Id"];
+    };
+    /** @description The audit record of one call (ADR 0003 §1): who as a pseudonym or service account, on which virtual server, server and item, the decision and why, and how the call ended; never arguments, results, the client or a user id. */
+    AuditRecords: {
+      /** @constant */
+      type: "audit-records";
+      id: components["schemas"]["Id"];
+      attributes: components["schemas"]["AuditRecordsAttributes"];
+      relationships: {
+        /** @description The virtual server of the call. */
+        virtualServer: {
+          data: {
+            /** @constant */
+            type: "virtual-servers";
+            id: components["schemas"]["Id"];
+          };
+        };
+        /** @description The server of the item; `null` when the call ended before it was known. */
+        server: {
+          data: {
+            /** @constant */
+            type: "servers";
+            id: components["schemas"]["Id"];
+          } | null;
+        };
+        /** @description The tool called; `null` for other items. */
+        tool: {
+          data: {
+            /** @constant */
+            type: "tools";
+            id: components["schemas"]["Id"];
+          } | null;
+        };
+        /** @description The prompt retrieved; `null` for other items. */
+        prompt: {
+          data: {
+            /** @constant */
+            type: "prompts";
+            id: components["schemas"]["Id"];
+          } | null;
+        };
+      };
+    };
+    AuditRecordsAttributes: {
+      /** @description The tenant of the record. */
+      tenantId: string;
+      startedAt: components["schemas"]["Timestamp"];
+      /** @description When the record reached its final state; `null` while the call runs. */
+      finishedAt: components["schemas"]["Timestamp"] | null;
+      /** @enum {string} */
+      principalType: "user" | "service_account";
+      /** @description A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes. */
+      principal: string;
+      /** @enum {string} */
+      method: "tools/call" | "prompts/get" | "resources/read" | "completion/complete";
+      /** @enum {string} */
+      itemType: "tool" | "prompt" | "resource";
+      /** @description The exposed name (`jira__create_issue`); `null` for resources. */
+      exposedName: string | null;
+      /** @description The upstream name of the tool or prompt. */
+      upstreamName: string | null;
+      /** @description The pinned definition hash the call was served under. */
+      definitionHash: string | null;
+      /**
+       * @description `observed`: admitted only because the server is in observe mode (a would-be denial).
+       * @enum {string}
+       */
+      decision: "allowed" | "denied" | "observed";
+      /** @enum {string} */
+      reason:
+        | "granted"
+        | "permission_missing"
+        | "awaiting_approval"
+        | "stopped"
+        | "server_unchecked"
+        | "connection_missing"
+        | "invalid_request"
+        | "input_refused";
+      /** @description The per-object permission evaluated, e.g. `mcp_gateway/tool#call`. */
+      permission: string | null;
+      credentialKind: ("personal" | "shared" | "none") | null;
+      /** @description How the call ended; `null` while it runs. */
+      outcome:
+        | ("succeeded" | "failed" | "denied" | "timed_out" | "cancelled" | "abandoned" | "unknown")
+        | null;
+      /** @description The JSON-RPC code the client got. */
+      errorCode: number | null;
+      upstreamError: boolean;
+      rounds: number;
+      /** @description The input requests of the call, never their fields. */
+      inputRequests: {
+        /** @enum {string} */
+        type: "elicitation" | "sampling" | "other";
+        mode: string | null;
+        /** @enum {string} */
+        disposition: "accepted" | "declined" | "cancelled" | "refused";
+      }[];
+      durationMs: number | null;
+      upstreamDurationMs: number | null;
+      requestBytes: number;
+      responseBytes: number | null;
+      explanation: components["schemas"]["AuditExplanation"];
+    };
+    AuditRecordsDocument: {
+      data: components["schemas"]["AuditRecords"];
+    };
+    AuditRecordsListDocument: {
+      data: components["schemas"]["AuditRecords"][];
+      links: components["schemas"]["ListLinks"];
     };
     CatalogTool: {
       toolId: components["schemas"]["Id"];
@@ -2136,6 +2391,24 @@ export interface components {
     };
   };
   parameters: {
+    /** @description Comma-separated decisions (`allowed`, `denied`, `observed`). */
+    AuditFilterDecision: string;
+    /** @description Records started at or after this time (ISO 8601 with an offset). */
+    AuditFilterFrom: string;
+    /** @description Comma-separated outcomes (`succeeded`, `failed`, `denied`, `timed_out`, `cancelled`, `abandoned`, `unknown`). */
+    AuditFilterOutcome: string;
+    /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`. */
+    AuditFilterPrincipal: string;
+    /** @description Comma-separated reasons (`granted`, `permission_missing`, `awaiting_approval`, `stopped`, `server_unchecked`, `connection_missing`, `invalid_request`, `input_refused`). */
+    AuditFilterReason: string;
+    /** @description Comma-separated server ids. */
+    AuditFilterServer: string;
+    /** @description Records started before this time (ISO 8601 with an offset); after `filter[from]`. */
+    AuditFilterTo: string;
+    /** @description Comma-separated tool ids. */
+    AuditFilterTool: string;
+    /** @description Comma-separated virtual server ids. */
+    AuditFilterVirtualServer: string;
     Id: components["schemas"]["Id"];
     IdempotencyKey: string;
     /** @description Strong `ETag` of the resource. */
@@ -2519,6 +2792,124 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["ApprovalConflict"];
+    };
+  };
+  listAuditRecords: {
+    parameters: {
+      query?: {
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Records started at or after this time (ISO 8601 with an offset). */
+        "filter[from]"?: components["parameters"]["AuditFilterFrom"];
+        /** @description Records started before this time (ISO 8601 with an offset); after `filter[from]`. */
+        "filter[to]"?: components["parameters"]["AuditFilterTo"];
+        /** @description Comma-separated decisions (`allowed`, `denied`, `observed`). */
+        "filter[decision]"?: components["parameters"]["AuditFilterDecision"];
+        /** @description Comma-separated reasons (`granted`, `permission_missing`, `awaiting_approval`, `stopped`, `server_unchecked`, `connection_missing`, `invalid_request`, `input_refused`). */
+        "filter[reason]"?: components["parameters"]["AuditFilterReason"];
+        /** @description Comma-separated outcomes (`succeeded`, `failed`, `denied`, `timed_out`, `cancelled`, `abandoned`, `unknown`). */
+        "filter[outcome]"?: components["parameters"]["AuditFilterOutcome"];
+        /** @description Comma-separated virtual server ids. */
+        "filter[virtualServer]"?: components["parameters"]["AuditFilterVirtualServer"];
+        /** @description Comma-separated server ids. */
+        "filter[server]"?: components["parameters"]["AuditFilterServer"];
+        /** @description Comma-separated tool ids. */
+        "filter[tool]"?: components["parameters"]["AuditFilterTool"];
+        /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`. */
+        "filter[principal]"?: components["parameters"]["AuditFilterPrincipal"];
+        /** @description Comma-separated, `-` for descending. Fields: `startedAt`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["AuditRecordsListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  exportAuditRecords: {
+    parameters: {
+      query: {
+        /** @description `json`: one audit record per line; `ocsf`: one OCSF API Activity event per line. */
+        format?: "json" | "ocsf";
+        /** @description Records started at or after this time (ISO 8601 with an offset). */
+        "filter[from]": string;
+        /** @description Records started before this time (ISO 8601 with an offset); after `filter[from]`. */
+        "filter[to]"?: components["parameters"]["AuditFilterTo"];
+        /** @description Comma-separated decisions (`allowed`, `denied`, `observed`). */
+        "filter[decision]"?: components["parameters"]["AuditFilterDecision"];
+        /** @description Comma-separated reasons (`granted`, `permission_missing`, `awaiting_approval`, `stopped`, `server_unchecked`, `connection_missing`, `invalid_request`, `input_refused`). */
+        "filter[reason]"?: components["parameters"]["AuditFilterReason"];
+        /** @description Comma-separated outcomes (`succeeded`, `failed`, `denied`, `timed_out`, `cancelled`, `abandoned`, `unknown`). */
+        "filter[outcome]"?: components["parameters"]["AuditFilterOutcome"];
+        /** @description Comma-separated virtual server ids. */
+        "filter[virtualServer]"?: components["parameters"]["AuditFilterVirtualServer"];
+        /** @description Comma-separated server ids. */
+        "filter[server]"?: components["parameters"]["AuditFilterServer"];
+        /** @description Comma-separated tool ids. */
+        "filter[tool]"?: components["parameters"]["AuditFilterTool"];
+        /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`. */
+        "filter[principal]"?: components["parameters"]["AuditFilterPrincipal"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The records as JSON lines, oldest first; `Content-Disposition` names a file. With `format=json` each line is an `AuditRecordExportLine` (see that schema); with `format=ocsf` an OCSF 1.10.0 API Activity event (class 6003, profile Security Control) as the OCSF schema defines it. */
+      200: {
+        headers: {
+          /** @description `attachment` with the file name `audit-records.jsonl` or `audit-records.ocsf.jsonl`. */
+          "Content-Disposition"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/x-ndjson": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  getAuditRecord: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["AuditRecordsDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
     };
   };
   listCatalogVirtualServers: {

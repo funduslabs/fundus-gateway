@@ -1,6 +1,7 @@
 import createClient from "openapi-fetch";
 import { createAuditResource } from "./audit/createAuditResource.ts";
 import { createApprovalsResource } from "./approvals/createApprovalsResource.ts";
+import { createAuditRecordsResource } from "./auditRecords/createAuditRecordsResource.ts";
 import { createCatalogResource } from "./catalog/createCatalogResource.ts";
 import { createConnectionsResource } from "./connections/createConnectionsResource.ts";
 import { createGatewayResource } from "./gateway/createGatewayResource.ts";
@@ -46,5 +47,6 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     connections: createConnectionsResource(api),
     audit: createAuditResource(api),
     reidentifications: createReidentificationsResource(api),
+    auditRecords: createAuditRecordsResource(api),
   };
 }

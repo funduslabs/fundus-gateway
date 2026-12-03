@@ -38,6 +38,7 @@ export default definePlugin((nitroApp) => {
       await running.stop();
       await Promise.allSettled([
         application.database.$client.end({ timeout: 5 }),
+        application.exportDatabase.$client.end({ timeout: 5 }),
         application.erasureJournalDatabase.end({ timeout: 5 }),
         application.valkey.quit(),
       ]);

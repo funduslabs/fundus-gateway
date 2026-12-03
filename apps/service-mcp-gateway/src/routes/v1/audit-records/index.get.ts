@@ -1,0 +1,70 @@
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../http/readRequestContext.ts";
+import {
+  auditRecordsListDocumentSchema,
+  listAuditRecords,
+  listAuditRecordsQuerySchema,
+} from "../../../modules/audit/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "listAuditRecords",
+    tags: ["audit"],
+    summary: "List the audit records",
+    description:
+      "The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown (ADR 0003 §2). There is no filter by client. Readable with `mcp_gateway.read_audit`; without it the list is empty. Default order: newest first.",
+    servers: [
+      {
+        url: "https://{tenantHost}/api/mcp-gateway",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      { $ref: "#/components/parameters/PageSize" },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
+      { $ref: "#/components/parameters/AuditFilterFrom" },
+      { $ref: "#/components/parameters/AuditFilterTo" },
+      { $ref: "#/components/parameters/AuditFilterDecision" },
+      { $ref: "#/components/parameters/AuditFilterReason" },
+      { $ref: "#/components/parameters/AuditFilterOutcome" },
+      { $ref: "#/components/parameters/AuditFilterVirtualServer" },
+      { $ref: "#/components/parameters/AuditFilterServer" },
+      { $ref: "#/components/parameters/AuditFilterTool" },
+      { $ref: "#/components/parameters/AuditFilterPrincipal" },
+      {
+        name: "sort",
+        in: "query",
+        schema: { type: "string" },
+        description: "Comma-separated, `-` for descending. Fields: `startedAt`.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/AuditRecordsListDocument" } },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp_gateway.read_audit",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/audit-records`: List the audit records. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("listAuditRecords"),
+    operationResponses({ "200": { contentType: jsonApiMediaType, schema: auditRecordsListDocumentSchema } }),
+  ],
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: listAuditRecordsQuerySchema });
+    return listAuditRecords(readRequestContext(event), query);
+  },
+});

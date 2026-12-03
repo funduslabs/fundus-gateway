@@ -9,6 +9,8 @@ import {
   mcpGatewayQueryKey,
   useApproval,
   useApprovals,
+  useAuditRecord,
+  useAuditRecords,
   useCatalogVirtualServer,
   useCatalogVirtualServers,
   useClientSetup,
@@ -662,6 +664,99 @@ describe("kill switch hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toMatchObject({ reason: "Runaway agent", etag: '"v1"' });
+  });
+});
+
+describe("audit hooks", () => {
+  const RECORD_ID = "aud_01kbx2b7a0q9m4ngr5y8h3c6zt";
+
+  /** An `audit-records` resource object as the gateway answers it: an allowed call of a service account. */
+  const RECORD = {
+    type: "audit-records",
+    id: RECORD_ID,
+    attributes: {
+      tenantId: "ten_A1",
+      startedAt: "2026-12-02T08:00:00.000Z",
+      finishedAt: "2026-12-02T08:00:00.040Z",
+      principalType: "service_account",
+      principal: "sac_01kbx2b7a0q9m4ngr5y8h3c6zt",
+      method: "tools/call",
+      itemType: "tool",
+      exposedName: "jira__search",
+      upstreamName: "search",
+      definitionHash: "sha256:abc",
+      decision: "allowed",
+      reason: "granted",
+      permission: "mcp_gateway/tool#call",
+      credentialKind: "none",
+      outcome: "succeeded",
+      errorCode: null,
+      upstreamError: false,
+      rounds: 1,
+      inputRequests: [],
+      durationMs: 40,
+      upstreamDurationMs: 30,
+      requestBytes: 120,
+      responseBytes: 800,
+      explanation: {
+        rule: "granted",
+        permission: "mcp_gateway/tool#call",
+        summary: "Allowed: the caller holds mcp_gateway/tool#call on the item.",
+        nextStep: null,
+      },
+    },
+    relationships: {
+      virtualServer: { data: { type: "virtual-servers", id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt" } },
+      server: { data: { type: "servers", id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" } },
+      tool: { data: { type: "tools", id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zt" } },
+      prompt: { data: null },
+    },
+  };
+
+  /** Renders the hooks under a client whose `fetch` answers the audit records resource. */
+  function auditSetup(): { wrapper: (props: { children: ReactNode }) => ReactNode; requests: URL[] } {
+    const requests: URL[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) => {
+        const url = new URL(request.url);
+        requests.push(url);
+        return url.pathname === "/api/mcp-gateway/v1/audit-records"
+          ? Response.json({ data: [RECORD], links: { next: null, prev: null } })
+          : Response.json({ data: RECORD });
+      }),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    return { wrapper, requests };
+  }
+
+  it("reads a page of the denied calls", async () => {
+    const { wrapper, requests } = auditSetup();
+    const { result } = renderHook(() => useAuditRecords({ filter: { decision: ["denied"] } }), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.items.map((record) => record.principalType)).toEqual(["service_account"]);
+    expect(requests[0]?.searchParams.get("filter[decision]")).toBe("denied");
+  });
+
+  it("reads one record with its explanation", async () => {
+    const { wrapper } = auditSetup();
+    const { result } = renderHook(() => useAuditRecord(RECORD_ID), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.explanation).toMatchObject({ rule: "granted", nextStep: null });
   });
 });
 

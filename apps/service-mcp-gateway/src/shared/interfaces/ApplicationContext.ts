@@ -38,6 +38,8 @@ export interface ApplicationContext
   readonly platformCredentials: ProductCredentials;
   /** The Drizzle database on the connection pool of the application role. */
   readonly database: GatewayDatabase;
+  /** The pool of audit exports' snapshots (`database.exportPoolSize`), apart from `database` (ADR 0030 §4). */
+  readonly exportDatabase: GatewayDatabase;
   /** The dispatcher of the outbox; its loop starts once the database is migrated. */
   readonly outboxDispatcher: OutboxDispatcher;
   /** The modules' ZedToken stores by SpiceDB object type, for the dispatcher. */
@@ -53,10 +55,10 @@ export interface ApplicationContext
   /**
    * Resolves stored secrets (Vault KV, Azure Key Vault, `static`) with the
    * configured providers (ADR 0019); a reference on a dynamic Vault mount
-   * is refused, since nothing would revoke its lease (ADR 0029 §2).
+   * is refused, since nothing would revoke its lease (ADR 0030 §2).
    */
   readonly secretResolver: SecretResolver;
-  /** Server credentials: stored secrets resolved and dynamic secrets issued, for one upstream operation each (ADR 0029). */
+  /** Server credentials: stored secrets resolved and dynamic secrets issued, for one upstream operation each (ADR 0030). */
   readonly secrets: SecretSource;
   /** The schemes of secret references a configured provider resolves. */
   readonly secretSchemes: readonly SecretScheme[];

@@ -2,7 +2,7 @@ Feature: Tenants stay apart in the gateway's data
   Every row carries its tenant, keys start with it and row-level security
   admits only the tenant of the transaction, which comes from the product
   JWT alone (ADR G-0011 §7.4). One tenant's gateway, servers, tools,
-  grants, kill switches and connections neither block nor reveal another's: they are not found across
+  grants, kill switches, connections and audit records neither block nor reveal another's: they are not found across
   tenants, and nobody grants on another tenant's objects.
 
   Background:
@@ -208,6 +208,30 @@ Feature: Tenants stay apart in the gateway's data
     And SpiceDB has no relationship "mcp_gateway/gateway:{acme}#blocked@user:{erin}"
     And the outbox holds 0 events "mcp_gateway.kill_switch_released" of "globex"
     And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"
+
+  Scenario: One tenant's audit records are neither found, listed nor exported by another
+    Given "erin" holds the permission "mcp_gateway.read_audit"
+    And "alice" holds the permission "mcp_gateway.read_audit"
+    And the audit log of "globex" holds the record "globexRecord" with:
+      """
+      { "startedAt": "2026-11-30T08:00:00.000Z", "decision": "denied", "reason": "stopped", "outcome": "denied" }
+      """
+    When "erin" calls GET "/v1/audit-records/{globexRecord}" on "mcp-gateway"
+    Then the response status is 200
+    When "alice" calls GET "/v1/audit-records/{globexRecord}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls GET "/v1/audit-records" on "mcp-gateway"
+    Then the response lists nothing of the other organization
+    When "alice" calls GET "/v1/audit-records?filter[decision]=denied&filter[from]=2026-11-30T00:00:00Z" on "mcp-gateway"
+    Then the response lists nothing of the other organization
+    When "alice" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
+    Then the response status is 200
+    And the export holds 0 lines
+    And the platform received the event "mcp_gateway.audit_records_exported" with:
+      """
+      { "tenantId": "{acme}", "data": { "recordCount": 0 } }
+      """
+    And the outbox holds 0 events "mcp_gateway.audit_records_exported" of "globex"
 
   Scenario: One tenant's virtual servers and tools are neither found nor selected by another
     Given an MCP server "jira" with the tools "search"

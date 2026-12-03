@@ -759,6 +759,255 @@
         "x-fundus-events": ["mcp_gateway.server_rejected", "mcp_gateway.tool_rejected"]
       }
     },
+    "/v1/audit-records": {
+      "get": {
+        "tags": ["audit"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterFrom"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterTo"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterDecision"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterReason"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterOutcome"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterVirtualServer"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterServer"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterTool"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterPrincipal"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated, `-` for descending. Fields: `startedAt`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditRecordsListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "listAuditRecords",
+        "summary": "List the audit records",
+        "description": "The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown (ADR 0003 §2). There is no filter by client. Readable with `mcp_gateway.read_audit`; without it the list is empty. Default order: newest first.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.read_audit",
+        "x-fundus-events": []
+      }
+    },
+    "/v1/audit-records/export": {
+      "get": {
+        "tags": ["audit"],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["json", "ocsf"],
+              "default": "json"
+            },
+            "description": "`json`: one audit record per line; `ocsf`: one OCSF API Activity event per line."
+          },
+          {
+            "name": "filter[from]",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Records started at or after this time (ISO 8601 with an offset)."
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterTo"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterDecision"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterReason"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterOutcome"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterVirtualServer"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterServer"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterTool"
+          },
+          {
+            "$ref": "#/components/parameters/AuditFilterPrincipal"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The records as JSON lines, oldest first; `Content-Disposition` names a file. With `format=json` each line is an `AuditRecordExportLine` (see that schema); with `format=ocsf` an OCSF 1.10.0 API Activity event (class 6003, profile Security Control) as the OCSF schema defines it.",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "`attachment` with the file name `audit-records.jsonl` or `audit-records.ocsf.jsonl`."
+              }
+            },
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string",
+                  "description": "One JSON object per line."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "operationId": "exportAuditRecords",
+        "summary": "Export the audit records",
+        "description": "The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`, mapping in ADR 0030). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp_gateway.audit_records_exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp_gateway.read_audit`; without it the export is empty and emits no event.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.read_audit",
+        "x-fundus-events": ["mcp_gateway.audit_records_exported"]
+      }
+    },
+    "/v1/audit-records/{id}": {
+      "get": {
+        "tags": ["audit"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditRecordsDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getAuditRecord",
+        "summary": "Get an audit record",
+        "description": "One audit record with the explanation of its decision (\"why was this blocked?\"): the rule that applied, the permission evaluated, a summary and the next step. A call stopped by a kill switch or a blocked server says \"stopped by an administrator\", without the kill switch or its reason. Readable with `mcp_gateway.read_audit`; a record that is missing, of another tenant or not readable is `404`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp_gateway.read_audit",
+        "x-fundus-events": []
+      }
+    },
     "/v1/catalog/virtual-servers": {
       "get": {
         "tags": ["catalog"],
@@ -4016,6 +4265,80 @@
       }
     },
     "parameters": {
+      "AuditFilterDecision": {
+        "name": "filter[decision]",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Comma-separated decisions (`allowed`, `denied`, `observed`)."
+      },
+      "AuditFilterFrom": {
+        "name": "filter[from]",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "description": "Records started at or after this time (ISO 8601 with an offset)."
+      },
+      "AuditFilterOutcome": {
+        "name": "filter[outcome]",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Comma-separated outcomes (`succeeded`, `failed`, `denied`, `timed_out`, `cancelled`, `abandoned`, `unknown`)."
+      },
+      "AuditFilterPrincipal": {
+        "name": "filter[principal]",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`."
+      },
+      "AuditFilterReason": {
+        "name": "filter[reason]",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Comma-separated reasons (`granted`, `permission_missing`, `awaiting_approval`, `stopped`, `server_unchecked`, `connection_missing`, `invalid_request`, `input_refused`)."
+      },
+      "AuditFilterServer": {
+        "name": "filter[server]",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Comma-separated server ids."
+      },
+      "AuditFilterTo": {
+        "name": "filter[to]",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "description": "Records started before this time (ISO 8601 with an offset); after `filter[from]`."
+      },
+      "AuditFilterTool": {
+        "name": "filter[tool]",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Comma-separated tool ids."
+      },
+      "AuditFilterVirtualServer": {
+        "name": "filter[virtualServer]",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Comma-separated virtual server ids."
+      },
       "Id": {
         "name": "id",
         "in": "path",
@@ -4500,6 +4823,308 @@
           }
         }
       },
+      "AuditExplanation": {
+        "type": "object",
+        "description": "Why the call was decided as it was, and the next step (\"why was this blocked?\").",
+        "required": ["rule", "permission", "summary", "nextStep"],
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "observe_mode",
+              "permission_missing",
+              "awaiting_approval",
+              "stopped",
+              "server_unchecked",
+              "connection_missing",
+              "invalid_request",
+              "input_refused"
+            ],
+            "description": "The rule that applied: the reason, or `observe_mode` for a call admitted only by observe mode. `stopped` is a kill switch or a blocked server; which one is not recorded."
+          },
+          "permission": {
+            "description": "The permission evaluated.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "description": "What happened, in a sentence or two."
+          },
+          "nextStep": {
+            "description": "What to do about it; `null` for an allowed call.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "AuditRecordExportLine": {
+        "type": "object",
+        "description": "One line of a JSON export: the record's id, the fields of the audit API and the ids of its virtual server, server and item.",
+        "required": [
+          "id",
+          "tenantId",
+          "startedAt",
+          "finishedAt",
+          "principalType",
+          "principal",
+          "method",
+          "itemType",
+          "exposedName",
+          "upstreamName",
+          "definitionHash",
+          "decision",
+          "reason",
+          "permission",
+          "credentialKind",
+          "outcome",
+          "errorCode",
+          "upstreamError",
+          "rounds",
+          "inputRequests",
+          "durationMs",
+          "upstreamDurationMs",
+          "requestBytes",
+          "responseBytes",
+          "virtualServerId",
+          "serverId",
+          "itemId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "The tenant of the record."
+          },
+          "startedAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "finishedAt": {
+            "description": "When the record reached its final state; `null` while the call runs.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "principalType": {
+            "type": "string",
+            "enum": ["user", "service_account"]
+          },
+          "principal": {
+            "type": "string",
+            "description": "A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes."
+          },
+          "method": {
+            "type": "string",
+            "enum": ["tools/call", "prompts/get", "resources/read", "completion/complete"]
+          },
+          "itemType": {
+            "type": "string",
+            "enum": ["tool", "prompt", "resource"]
+          },
+          "exposedName": {
+            "description": "The exposed name (`jira__create_issue`); `null` for resources.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upstreamName": {
+            "description": "The upstream name of the tool or prompt.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "definitionHash": {
+            "description": "The pinned definition hash the call was served under.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["allowed", "denied", "observed"],
+            "description": "`observed`: admitted only because the server is in observe mode (a would-be denial)."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "permission_missing",
+              "awaiting_approval",
+              "stopped",
+              "server_unchecked",
+              "connection_missing",
+              "invalid_request",
+              "input_refused"
+            ]
+          },
+          "permission": {
+            "description": "The per-object permission evaluated, e.g. `mcp_gateway/tool#call`.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credentialKind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["personal", "shared", "none"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "description": "How the call ended; `null` while it runs.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["succeeded", "failed", "denied", "timed_out", "cancelled", "abandoned", "unknown"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "description": "The JSON-RPC code the client got.",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upstreamError": {
+            "type": "boolean"
+          },
+          "rounds": {
+            "type": "integer"
+          },
+          "inputRequests": {
+            "type": "array",
+            "description": "The input requests of the call, never their fields.",
+            "items": {
+              "type": "object",
+              "required": ["type", "mode", "disposition"],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["elicitation", "sampling", "other"]
+                },
+                "mode": {
+                  "type": ["string", "null"]
+                },
+                "disposition": {
+                  "type": "string",
+                  "enum": ["accepted", "declined", "cancelled", "refused"]
+                }
+              }
+            }
+          },
+          "durationMs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upstreamDurationMs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestBytes": {
+            "type": "integer"
+          },
+          "responseBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "virtualServerId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "serverId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "itemId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "AuditRecordIdentifier": {
         "type": "object",
         "required": ["type", "id"],
@@ -4510,6 +5135,380 @@
           },
           "id": {
             "$ref": "#/components/schemas/Id"
+          }
+        }
+      },
+      "AuditRecords": {
+        "type": "object",
+        "description": "The audit record of one call (ADR 0003 §1): who as a pseudonym or service account, on which virtual server, server and item, the decision and why, and how the call ended; never arguments, results, the client or a user id.",
+        "required": ["type", "id", "attributes", "relationships"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "audit-records"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/AuditRecordsAttributes"
+          },
+          "relationships": {
+            "type": "object",
+            "required": ["virtualServer", "server", "tool", "prompt"],
+            "properties": {
+              "virtualServer": {
+                "type": "object",
+                "required": ["data"],
+                "description": "The virtual server of the call.",
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "required": ["type", "id"],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "virtual-servers"
+                      },
+                      "id": {
+                        "$ref": "#/components/schemas/Id"
+                      }
+                    }
+                  }
+                }
+              },
+              "server": {
+                "type": "object",
+                "required": ["data"],
+                "description": "The server of the item; `null` when the call ended before it was known.",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "servers"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "tool": {
+                "type": "object",
+                "required": ["data"],
+                "description": "The tool called; `null` for other items.",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "tools"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "prompt": {
+                "type": "object",
+                "required": ["data"],
+                "description": "The prompt retrieved; `null` for other items.",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "prompts"
+                          },
+                          "id": {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "AuditRecordsAttributes": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "startedAt",
+          "finishedAt",
+          "principalType",
+          "principal",
+          "method",
+          "itemType",
+          "exposedName",
+          "upstreamName",
+          "definitionHash",
+          "decision",
+          "reason",
+          "permission",
+          "credentialKind",
+          "outcome",
+          "errorCode",
+          "upstreamError",
+          "rounds",
+          "inputRequests",
+          "durationMs",
+          "upstreamDurationMs",
+          "requestBytes",
+          "responseBytes",
+          "explanation"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "description": "The tenant of the record."
+          },
+          "startedAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "finishedAt": {
+            "description": "When the record reached its final state; `null` while the call runs.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "principalType": {
+            "type": "string",
+            "enum": ["user", "service_account"]
+          },
+          "principal": {
+            "type": "string",
+            "description": "A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes."
+          },
+          "method": {
+            "type": "string",
+            "enum": ["tools/call", "prompts/get", "resources/read", "completion/complete"]
+          },
+          "itemType": {
+            "type": "string",
+            "enum": ["tool", "prompt", "resource"]
+          },
+          "exposedName": {
+            "description": "The exposed name (`jira__create_issue`); `null` for resources.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upstreamName": {
+            "description": "The upstream name of the tool or prompt.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "definitionHash": {
+            "description": "The pinned definition hash the call was served under.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["allowed", "denied", "observed"],
+            "description": "`observed`: admitted only because the server is in observe mode (a would-be denial)."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "permission_missing",
+              "awaiting_approval",
+              "stopped",
+              "server_unchecked",
+              "connection_missing",
+              "invalid_request",
+              "input_refused"
+            ]
+          },
+          "permission": {
+            "description": "The per-object permission evaluated, e.g. `mcp_gateway/tool#call`.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credentialKind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["personal", "shared", "none"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "description": "How the call ended; `null` while it runs.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["succeeded", "failed", "denied", "timed_out", "cancelled", "abandoned", "unknown"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "description": "The JSON-RPC code the client got.",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upstreamError": {
+            "type": "boolean"
+          },
+          "rounds": {
+            "type": "integer"
+          },
+          "inputRequests": {
+            "type": "array",
+            "description": "The input requests of the call, never their fields.",
+            "items": {
+              "type": "object",
+              "required": ["type", "mode", "disposition"],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["elicitation", "sampling", "other"]
+                },
+                "mode": {
+                  "type": ["string", "null"]
+                },
+                "disposition": {
+                  "type": "string",
+                  "enum": ["accepted", "declined", "cancelled", "refused"]
+                }
+              }
+            }
+          },
+          "durationMs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upstreamDurationMs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestBytes": {
+            "type": "integer"
+          },
+          "responseBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/AuditExplanation"
+          }
+        }
+      },
+      "AuditRecordsDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuditRecords"
+          }
+        }
+      },
+      "AuditRecordsListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditRecords"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
           }
         }
       },

@@ -45,6 +45,10 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
   const build = { name: SERVICE_NAME, version: packageJson.version, apiVersions: ["v1"] };
   const platformUrl = config.platform.url ?? config.platform.baseUrl;
   const database = createDatabase(config);
+  const exportDatabase = createDatabase(config, {
+    size: config.database.exportPoolSize,
+    name: "service-mcp-gateway-export",
+  });
   const erasureJournalDatabase = createErasureJournalDatabase(config);
   const valkey = createValkeyConnection(config);
   valkey.on("error", (error: Error) => {
@@ -72,6 +76,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
       clientSecret: config.platform.clientSecret,
     }),
     database,
+    exportDatabase,
     valkey,
     idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
     ...createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase }),
