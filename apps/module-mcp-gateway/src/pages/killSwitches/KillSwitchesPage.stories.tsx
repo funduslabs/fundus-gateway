@@ -1,8 +1,8 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../console/PrincipalName.tsx";
-import { fakeGateway } from "../../testing/fakeGateway.ts";
 import { emptyGatewayFixtures } from "../../testing/gatewayFixtures.ts";
+import { gatewayHandlers } from "../../testing/gatewayHandlers.ts";
 import KillSwitchesPage from "./KillSwitchesPage.tsx";
 
 /** Someone who may stop, with the directory's names. */
@@ -11,7 +11,7 @@ const stopper = [permissions.useKillSwitch, viewDirectory];
 const meta = {
   title: "Pages/Kill switches",
   component: KillSwitchesPage,
-  parameters: { platform: { permissions: stopper, fetch: fakeGateway() } },
+  parameters: { platform: { permissions: stopper }, mockApi: { handlers: { gateway: gatewayHandlers() } } },
 } satisfies Meta<typeof KillSwitchesPage>;
 
 export default meta;
@@ -22,12 +22,18 @@ export const Default: Story = {};
 
 /** Nothing is stopped. */
 export const Empty: Story = {
-  parameters: { platform: { permissions: stopper, fetch: fakeGateway(emptyGatewayFixtures) } },
+  parameters: {
+    platform: { permissions: stopper },
+    mockApi: { handlers: { gateway: gatewayHandlers(emptyGatewayFixtures) } },
+  },
 };
 
 /** Without `mcp_gateway.use_kill_switch` the page says why it is empty. */
 export const WithoutPermission: Story = { parameters: { platform: { permissions: [] } } };
 
 export const German: Story = {
-  parameters: { platform: { language: "de", permissions: stopper, fetch: fakeGateway() } },
+  parameters: {
+    platform: { language: "de", permissions: stopper },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 };

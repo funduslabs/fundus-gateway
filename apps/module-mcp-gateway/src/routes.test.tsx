@@ -1,7 +1,11 @@
+import { slug } from "@funduslabs/mcp-gateway-contracts";
 import { isModuleRoutes } from "@funduslabs/module-sdk";
+import { createModuleStoryRouter, uncoveredRoutes } from "@funduslabs/storybook";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { eventRefetchDelayMs } from "./console/useGatewayEvents.ts";
+import * as routeStories from "./routes.stories.tsx";
+import type { RouteParameter } from "./routes.stories.tsx";
 import routes from "./routes.tsx";
 import { gatewayFetch } from "./testing/gatewayFetch.ts";
 import { openConsole } from "./testing/openConsole.tsx";
@@ -12,6 +16,15 @@ describe("./routes", () => {
   it("is a defineRoutes result with English and German texts", () => {
     expect(isModuleRoutes(routes)).toBe(true);
     expect(Object.keys(routes.translations)).toEqual(["en", "de"]);
+  });
+
+  it("has a story in routes.stories.tsx for every route", () => {
+    const { router } = createModuleStoryRouter({ routes, product: { slug } });
+    const paths = Object.entries(routeStories)
+      .filter(([name]) => name !== "default")
+      .map(([, story]) => `/${slug}${(story.parameters as { route: RouteParameter }).route.path}`);
+
+    expect(uncoveredRoutes(router, paths)).toEqual([]);
   });
 
   it.each([

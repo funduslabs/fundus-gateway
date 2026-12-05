@@ -1,12 +1,15 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fakeGateway } from "../../testing/fakeGateway.ts";
+import { gatewayHandlers } from "../../testing/gatewayHandlers.ts";
 import RegisterServerPage from "./RegisterServerPage.tsx";
 
 const meta = {
   title: "Pages/Servers/Register",
   component: RegisterServerPage,
-  parameters: { platform: { permissions: [permissions.manageServers], fetch: fakeGateway() } },
+  parameters: {
+    platform: { permissions: [permissions.manageServers] },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 } satisfies Meta<typeof RegisterServerPage>;
 
 export default meta;
@@ -17,6 +20,7 @@ export const Default: Story = {};
 
 export const German: Story = {
   parameters: {
-    platform: { language: "de", permissions: [permissions.manageServers], fetch: fakeGateway() },
+    platform: { language: "de", permissions: [permissions.manageServers] },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

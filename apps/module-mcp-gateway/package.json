@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@funduslabs/build": "catalog:",
+    "@funduslabs/storybook": "catalog:",
     "@funduslabs/tsconfig": "catalog:",
     "@rsbuild/core": "catalog:",
     "@storybook/addon-a11y": "catalog:",
@@ -37,6 +38,7 @@
     "@types/react-dom": "catalog:",
     "axe-core": "catalog:",
     "jsdom": "catalog:",
+    "msw": "catalog:",
     "storybook": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

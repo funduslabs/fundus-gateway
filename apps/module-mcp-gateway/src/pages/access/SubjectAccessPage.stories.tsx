@@ -1,8 +1,8 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../console/PrincipalName.tsx";
-import { fakeGateway } from "../../testing/fakeGateway.ts";
 import { fixtureId } from "../../testing/gatewayFixtures.ts";
+import { gatewayHandlers } from "../../testing/gatewayHandlers.ts";
 import { SubjectAccessPage } from "./SubjectAccessPage.tsx";
 
 /** A security lead who may grant, stop and read the directory's names. */
@@ -12,7 +12,10 @@ const meta = {
   title: "Pages/Access/Person or team",
   component: SubjectAccessPage,
   args: { subjectType: "user", subjectId: fixtureId("usr", 2) },
-  parameters: { platform: { permissions: securityLead, fetch: fakeGateway() } },
+  parameters: {
+    platform: { permissions: securityLead },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 } satisfies Meta<typeof SubjectAccessPage>;
 
 export default meta;
@@ -27,7 +30,8 @@ export const Team: Story = { args: { subjectType: "team", subjectId: fixtureId("
 /** Without the directory, the person is named by kind and id. */
 export const WithoutDirectory: Story = {
   parameters: {
-    platform: { permissions: [permissions.manageServers, permissions.useKillSwitch], fetch: fakeGateway() },
+    platform: { permissions: [permissions.manageServers, permissions.useKillSwitch] },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };
 
@@ -35,5 +39,8 @@ export const WithoutDirectory: Story = {
 export const Missing: Story = { args: { subjectType: "user", subjectId: "nobody" } };
 
 export const German: Story = {
-  parameters: { platform: { language: "de", permissions: securityLead, fetch: fakeGateway() } },
+  parameters: {
+    platform: { language: "de", permissions: securityLead },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 };

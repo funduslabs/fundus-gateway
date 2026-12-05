@@ -27,14 +27,15 @@ provides them, and the module talks to the platform only through
 
 ## Layout
 
-| Path                | Contents                                                                         |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `src/routes.tsx`    | `./routes`: `defineRoutes`, one lazy page per area, the English and German texts |
-| `src/console/`      | Areas, the page frame, the gateway and platform client scope, realtime refresh   |
-| `src/pages/<area>/` | One page per area, with its stories                                              |
-| `src/locales/`      | `en.json`, `de.json`: the i18n namespace `mcp-gateway`                           |
-| `src/testing/`      | The test platform, `openConsole` and a fake gateway for tests and stories        |
-| `.storybook/`       | Storybook: every story renders inside the test platform                          |
+| Path                     | Contents                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `src/routes.tsx`         | `./routes`: `defineRoutes`, one lazy page per area, the English and German texts            |
+| `src/routes.stories.tsx` | A story per route: `./routes` mounted as the host mounts it, at the route's path            |
+| `src/console/`           | Areas, the page frame, the gateway and platform client scope, realtime refresh              |
+| `src/pages/<area>/`      | One page per area, with its stories                                                         |
+| `src/locales/`           | `en.json`, `de.json`: the i18n namespace `mcp-gateway`                                      |
+| `src/testing/`           | The test platform, `openConsole`, a fake gateway and its MSW handlers for tests and stories |
+| `.storybook/`            | Storybook (`@funduslabs/storybook`): the API of every story mocked with MSW                 |
 
 ## The areas
 
@@ -260,13 +261,17 @@ revealed.
    `context.queryClient`. Every `mcp_gateway.*` event refetches the
    gateway's queries (`useGatewayEvents`); events are never read as data.
 5. Stories next to the page; parameters `platform` set permissions,
-   language and `fetch` (`gatewayFetch()` answers `/v1/me` like the
-   gateway, `fakeGateway()` also servers, tools, credentials, templates,
-   approvals, virtual servers, grants and permission checks, kill
-   switches, would-be denials and the platform's directory, with the
-   service's rules, and
-   `changeDefinition` stands in for the definition check). Stories render
-   inside a router, so links work.
+   language and the initial path, `mockApi.handlers` the API through MSW,
+   as named lists a story replaces by name (`{ gateway: gatewayHandlers() }`).
+   `gatewayHandlers(fixtures)` answers like `fakeGateway(fixtures)`:
+   servers, tools, credentials, templates, approvals, virtual servers,
+   grants and permission checks, kill switches, would-be denials, the
+   audit log and the platform's directory, with the service's rules;
+   `unavailableGatewayHandlers()` answers `503`. Tests pass
+   `fakeGateway()` as `fetch` where they need `changeDefinition` or
+   `actAs`. Stories render inside a router, so links work. A new route
+   also gets a story in `src/routes.stories.tsx` (`parameters.route`:
+   path, permissions, language); a test fails for a route without one.
 6. A changeset for `@funduslabs/mcp-gateway-contracts` (at least a
    patch): the module is served under the manifest's version, and files
    below one version never change (ADR G-0016 §3.2).
@@ -291,9 +296,18 @@ only, so `requiredPlatformVersion` stays `^0.2`.
 ```bash
 pnpm build             # dist/ with mf-manifest.json
 pnpm test              # Vitest: routes in a router as the host mounts them, every story with axe
-pnpm storybook         # http://localhost:6007
+pnpm storybook         # http://localhost:6007, every page and route with its API mocked by MSW
+pnpm build-storybook   # storybook-static/ with MSW's worker, for end-to-end tests
 pnpm dev               # the remote on http://localhost:3001
 ```
+
+Storybook needs neither the host, the service nor a sign-in: each story's
+handlers (`parameters.mockApi.handlers`) answer its requests, in the
+browser through MSW's service worker and in Vitest through MSW's server,
+where a request below `/api/` that no handler answers fails the test. An
+end-to-end test opens a route's story in a built Storybook,
+`iframe.html?id=routes--servers&viewMode=story`, and drives the page with
+the fake gateway's data.
 
 With `pnpm dev`, start the host of `fundusstack` with
 `FUNDUS_DEV_REMOTES=mcp-gateway=http://localhost:3001` (see

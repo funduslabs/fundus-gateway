@@ -34,6 +34,7 @@ catalog:
   "@funduslabs/secrets-azure-key-vault": ^0.1.0
   "@funduslabs/secrets-vault": ^0.1.1
   "@funduslabs/server": ^0.4.0
+  "@funduslabs/storybook": ^0.1.0
   "@funduslabs/testing": ^0.5.0
   "@funduslabs/tsconfig": ^0.1.0
   "@funduslabs/ui": ^1.1.0
@@ -57,6 +58,7 @@ catalog:
   jsdom: ^31.0.1
   knip: ^6.48.0
   lint-staged: ^17.6.2
+  msw: ^3.0.8
   nitro: 3.0.261103-rc
   openapi-fetch: ^0.17.0
   openapi-typescript: ^7.13.0
