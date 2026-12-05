@@ -147,8 +147,10 @@ jobs:
   # from this checkout, passes ci/smoke-test.sh, with the scripted first run
   # (deploy/first-run.sh) inside, before and after an upgrade to three
   # replicas.
+  # Runs on GitHub's runners, not the self-hosted one: kind's node image
+  # cannot mount inside a Sysbox container (nestybox/sysbox#1060).
   chart:
-    runs-on: [self-hosted, fundus-hetzner]
+    runs-on: ubuntu-latest
     env:
       CHART: deploy/charts/fundus-mcp-gateway
     steps:
