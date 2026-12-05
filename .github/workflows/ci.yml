@@ -15,9 +15,12 @@ permissions:
   contents: read
   packages: read
 
+# The jobs run on the self-hosted runner on FundusCloud while this repository
+# is private (workspace ADR G-0019). Before it becomes public, they move back
+# to GitHub-hosted runners: a fork's pull request must never run there.
 jobs:
   check:
-    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
+    runs-on: [self-hosted, fundus-hetzner]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,7 +67,7 @@ jobs:
   # (ADR 0007): the image is built from this checkout and scanned, then the
   # platform and two gateway replicas must become healthy.
   bundle:
-    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
+    runs-on: [self-hosted, fundus-hetzner]
     defaults:
       run:
         working-directory: deploy
@@ -145,7 +148,7 @@ jobs:
   # (deploy/first-run.sh) inside, before and after an upgrade to three
   # replicas.
   chart:
-    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
+    runs-on: [self-hosted, fundus-hetzner]
     env:
       CHART: deploy/charts/fundus-mcp-gateway
     steps:

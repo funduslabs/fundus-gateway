@@ -29,7 +29,9 @@ jobs:
   benchmark:
     # The target needs a larger runner than the standard one (ADR 0024 §6):
     # the repository variable BENCHMARK_RUNNER names its label, x64 or ARM.
-    runs-on: ${{ vars.BENCHMARK_RUNNER || 'blacksmith-2vcpu-ubuntu-2404-arm' }}
+    # The default is the self-hosted runner (2.5 CPUs, shared with other
+    # jobs), so results from it are not comparable with earlier ARM runs.
+    runs-on: ${{ vars.BENCHMARK_RUNNER || 'fundus-hetzner' }}
     timeout-minutes: 30
     if: github.ref == 'refs/heads/main'
     concurrency:
@@ -118,7 +120,7 @@ jobs:
           BENCH_RATE: ${{ inputs.rate || '500' }}
           BENCH_DURATION: ${{ inputs.duration || '30' }}
           BENCH_RESULTS_DIR: ${{ env.RESULTS }}
-          BENCH_RUNNER: ${{ vars.BENCHMARK_RUNNER || 'blacksmith-2vcpu-ubuntu-2404-arm' }}
+          BENCH_RUNNER: ${{ vars.BENCHMARK_RUNNER || 'fundus-hetzner' }}
       # The results of the last runs on main, for the trend.
       - name: Trend
         if: always() && steps.changed.outputs.run == 'true'

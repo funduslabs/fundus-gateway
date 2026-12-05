@@ -21,7 +21,7 @@ jobs:
 
   release:
     needs: check
-    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
+    runs-on: [self-hosted, fundus-hetzner]
     permissions:
       contents: write
       pull-requests: write
@@ -70,7 +70,7 @@ jobs:
   # service-mcp-gateway, like the packages after their version PR is merged.
   gateway-image:
     needs: check
-    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
+    runs-on: [self-hosted, fundus-hetzner]
     permissions:
       contents: read
       packages: write
@@ -168,7 +168,7 @@ jobs:
   # like the image.
   gateway-chart:
     needs: gateway-image
-    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
+    runs-on: [self-hosted, fundus-hetzner]
     permissions:
       contents: read
       packages: write
