@@ -320,5 +320,5 @@ inputs `rate` and `duration`), never on pull requests. The job summary
 shows the results and the trend of the last ten runs; `results.json` and
 `summary.md` are kept as the artifact `benchmark-results` for 90 days. The
 runner is the repository variable `BENCHMARK_RUNNER`
-(`blacksmith-2vcpu-ubuntu-2404-arm`, the standard runner, when unset); ADR 0024 says why the standard runner cannot reach the target and
+(`fundus-hetzner`, the self-hosted standard runner with 2.5 CPUs shared with other jobs, when unset); ADR 0024 says why the standard runner cannot reach the target and
 what to size.
