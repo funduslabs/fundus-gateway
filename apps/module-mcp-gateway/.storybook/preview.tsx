@@ -1,21 +1,29 @@
 // oxlint-disable-next-line import/no-unassigned-import -- the host's design system styles, for stories only
 import "@funduslabs/ui/styles.css";
+import { mockApiLoader } from "@funduslabs/storybook";
 import type { Preview } from "@storybook/react-vite";
 import { ConsoleTestProvider, type ConsoleTestProviderProps } from "../src/testing/ConsoleTestProvider.tsx";
 
 /**
- * Every story renders inside what the host gives a page: a query client and
- * a test platform, configured per story with `parameters.platform`
- * (permissions, language, `fetch`). The remote itself ships no CSS; the
- * stylesheet stands in for the host's.
+ * Every story answers its API requests with MSW's handlers of
+ * `parameters.mockApi.handlers` (`mockApiLoader`). A page's story renders
+ * inside what the host gives a page: a query client and a test platform,
+ * configured per story with `parameters.platform` (permissions, language,
+ * initial path). A route's story (`parameters.route`) mounts `./routes`
+ * itself. The remote itself ships no CSS; the stylesheet stands in for the
+ * host's.
  */
 const preview: Preview = {
+  loaders: [mockApiLoader],
   decorators: [
-    (Story, { parameters }) => (
-      <ConsoleTestProvider {...(parameters["platform"] as ConsoleTestProviderProps | undefined)}>
+    (Story, { parameters }) =>
+      parameters["route"] === undefined ? (
+        <ConsoleTestProvider {...(parameters["platform"] as ConsoleTestProviderProps | undefined)}>
+          <Story />
+        </ConsoleTestProvider>
+      ) : (
         <Story />
-      </ConsoleTestProvider>
-    ),
+      ),
   ],
 };
 

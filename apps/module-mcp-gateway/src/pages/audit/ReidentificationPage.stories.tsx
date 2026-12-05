@@ -1,8 +1,8 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../console/PrincipalName.tsx";
-import { fakeGateway } from "../../testing/fakeGateway.ts";
 import { fixtureId } from "../../testing/gatewayFixtures.ts";
+import { gatewayHandlers } from "../../testing/gatewayHandlers.ts";
 import { ReidentificationPage } from "./ReidentificationPage.tsx";
 
 /** Someone who may re-identify, with the directory's names. */
@@ -12,7 +12,10 @@ const meta = {
   title: "Pages/Audit/Re-identification",
   component: ReidentificationPage,
   args: { reidentificationId: fixtureId("rid", 1) },
-  parameters: { platform: { permissions: reidentifier, fetch: fakeGateway() } },
+  parameters: {
+    platform: { permissions: reidentifier },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 } satisfies Meta<typeof ReidentificationPage>;
 
 export default meta;
@@ -30,5 +33,8 @@ export const Rejected: Story = { args: { reidentificationId: fixtureId("rid", 3)
 export const Missing: Story = { args: { reidentificationId: fixtureId("rid", 99) } };
 
 export const German: Story = {
-  parameters: { platform: { language: "de", permissions: reidentifier, fetch: fakeGateway() } },
+  parameters: {
+    platform: { language: "de", permissions: reidentifier },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 };

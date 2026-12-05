@@ -1,8 +1,8 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../console/PrincipalName.tsx";
-import { fakeGateway } from "../../testing/fakeGateway.ts";
 import { emptyGatewayFixtures } from "../../testing/gatewayFixtures.ts";
+import { gatewayHandlers } from "../../testing/gatewayHandlers.ts";
 import ReidentificationsPage from "./ReidentificationsPage.tsx";
 
 /** Someone who may re-identify, with the directory's names. */
@@ -11,7 +11,10 @@ const reidentifier = [permissions.readAudit, permissions.reidentifyAudit, viewDi
 const meta = {
   title: "Pages/Audit/Re-identifications",
   component: ReidentificationsPage,
-  parameters: { platform: { permissions: reidentifier, fetch: fakeGateway() } },
+  parameters: {
+    platform: { permissions: reidentifier },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 } satisfies Meta<typeof ReidentificationsPage>;
 
 export default meta;
@@ -22,12 +25,18 @@ export const Default: Story = {};
 
 /** Nothing is open. */
 export const Empty: Story = {
-  parameters: { platform: { permissions: reidentifier, fetch: fakeGateway(emptyGatewayFixtures) } },
+  parameters: {
+    platform: { permissions: reidentifier },
+    mockApi: { handlers: { gateway: gatewayHandlers(emptyGatewayFixtures) } },
+  },
 };
 
 /** Reading the audit log alone is not enough. */
 export const ReaderOnly: Story = { parameters: { platform: { permissions: [permissions.readAudit] } } };
 
 export const German: Story = {
-  parameters: { platform: { language: "de", permissions: reidentifier, fetch: fakeGateway() } },
+  parameters: {
+    platform: { language: "de", permissions: reidentifier },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 };

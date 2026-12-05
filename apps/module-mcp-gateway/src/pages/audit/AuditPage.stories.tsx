@@ -1,8 +1,8 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../console/PrincipalName.tsx";
-import { fakeGateway } from "../../testing/fakeGateway.ts";
 import { emptyGatewayFixtures, fixtureId } from "../../testing/gatewayFixtures.ts";
+import { gatewayHandlers } from "../../testing/gatewayHandlers.ts";
 import AuditPage from "./AuditPage.tsx";
 
 /** A security analyst: reads the log and may ask for a re-identification, with the names of servers. */
@@ -16,7 +16,7 @@ const analyst = [
 const meta = {
   title: "Pages/Audit",
   component: AuditPage,
-  parameters: { platform: { permissions: analyst, fetch: fakeGateway() } },
+  parameters: { platform: { permissions: analyst }, mockApi: { handlers: { gateway: gatewayHandlers() } } },
 } satisfies Meta<typeof AuditPage>;
 
 export default meta;
@@ -30,9 +30,9 @@ export const Denials: Story = {
   parameters: {
     platform: {
       permissions: analyst,
-      fetch: fakeGateway(),
       initialPath: "/mcp-gateway/audit?decision=denied",
     },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };
 
@@ -41,9 +41,9 @@ export const OnePseudonym: Story = {
   parameters: {
     platform: {
       permissions: analyst,
-      fetch: fakeGateway(),
       initialPath: `/mcp-gateway/audit?principal=${fixtureId("psn", 1)}`,
     },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };
 
@@ -52,26 +52,35 @@ export const InvalidRange: Story = {
   parameters: {
     platform: {
       permissions: analyst,
-      fetch: fakeGateway(),
       initialPath:
         "/mcp-gateway/audit?range=custom&from=2026-12-02T10:00:00.000Z&to=2026-12-01T10:00:00.000Z",
     },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };
 
 /** Someone who reads the log only: no re-identification, ids instead of server names. */
 export const ReaderOnly: Story = {
-  parameters: { platform: { permissions: [permissions.readAudit], fetch: fakeGateway() } },
+  parameters: {
+    platform: { permissions: [permissions.readAudit] },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 };
 
 /** Nothing was called yet. */
 export const Empty: Story = {
-  parameters: { platform: { permissions: analyst, fetch: fakeGateway(emptyGatewayFixtures) } },
+  parameters: {
+    platform: { permissions: analyst },
+    mockApi: { handlers: { gateway: gatewayHandlers(emptyGatewayFixtures) } },
+  },
 };
 
 /** Without `mcp_gateway.read_audit` the page says why it is empty; the service refuses the requests anyway. */
 export const WithoutPermission: Story = { parameters: { platform: { permissions: [] } } };
 
 export const German: Story = {
-  parameters: { platform: { language: "de", permissions: analyst, fetch: fakeGateway() } },
+  parameters: {
+    platform: { language: "de", permissions: analyst },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 };

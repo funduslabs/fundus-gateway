@@ -26,9 +26,16 @@ function RenderPage() {
  * What the host gives a console page, for tests and stories: a query
  * client, the platform object of the product `mcp-gateway` with the
  * console's English and German texts, and a router, so links render; a
- * followed link changes nothing but the router's memory history.
+ * followed link changes nothing but the router's memory history. Without
+ * `fetch`, the platform's requests go to the browser's `fetch`, which
+ * MSW answers.
  */
-export function ConsoleTestProvider({ children, initialPath = "/", ...options }: ConsoleTestProviderProps) {
+export function ConsoleTestProvider({
+  children,
+  initialPath = "/",
+  fetch = (request) => globalThis.fetch(request),
+  ...options
+}: ConsoleTestProviderProps) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   const [router] = useState(() =>
     createRouter({
@@ -38,7 +45,12 @@ export function ConsoleTestProvider({ children, initialPath = "/", ...options }:
   );
   return (
     <QueryClientProvider client={queryClient}>
-      <TestPlatformProvider {...options} product={{ slug: "mcp-gateway" }} translations={{ en, de }}>
+      <TestPlatformProvider
+        {...options}
+        fetch={fetch}
+        product={{ slug: "mcp-gateway" }}
+        translations={{ en, de }}
+      >
         <PageContext.Provider value={children}>
           <RouterProvider router={router} />
         </PageContext.Provider>

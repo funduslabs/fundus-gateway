@@ -1,9 +1,13 @@
+import { setupMockApi } from "@funduslabs/storybook/vitest";
 import { setProjectAnnotations } from "@storybook/react-vite";
 import { configure } from "@testing-library/react";
 import preview from "./.storybook/preview.tsx";
 
 // Stories rendered in tests get the decorators of Storybook's preview.
 setProjectAnnotations(preview);
+
+// MSW's server answers the stories' `parameters.mockApi.handlers`; an unanswered request below `/api/` fails.
+setupMockApi();
 
 // The first render of a test file loads its page lazily, which takes more than
 // the default second on a CI runner with two CPUs.

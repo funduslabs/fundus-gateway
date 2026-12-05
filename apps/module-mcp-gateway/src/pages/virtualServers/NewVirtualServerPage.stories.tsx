@@ -1,13 +1,16 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fakeGateway } from "../../testing/fakeGateway.ts";
 import { gatewayFixtures } from "../../testing/gatewayFixtures.ts";
+import { gatewayHandlers } from "../../testing/gatewayHandlers.ts";
 import NewVirtualServerPage from "./NewVirtualServerPage.tsx";
 
 const meta = {
   title: "Pages/Virtual servers/New",
   component: NewVirtualServerPage,
-  parameters: { platform: { permissions: [permissions.manageServers], fetch: fakeGateway() } },
+  parameters: {
+    platform: { permissions: [permissions.manageServers] },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 } satisfies Meta<typeof NewVirtualServerPage>;
 
 export default meta;
@@ -21,16 +24,21 @@ export const NoApprovedServers: Story = {
   parameters: {
     platform: {
       permissions: [permissions.manageServers],
-      fetch: fakeGateway({
-        ...gatewayFixtures,
-        servers: gatewayFixtures.servers.filter((server) => server.status !== "approved"),
-      }),
+    },
+    mockApi: {
+      handlers: {
+        gateway: gatewayHandlers({
+          ...gatewayFixtures,
+          servers: gatewayFixtures.servers.filter((server) => server.status !== "approved"),
+        }),
+      },
     },
   },
 };
 
 export const German: Story = {
   parameters: {
-    platform: { language: "de", permissions: [permissions.manageServers], fetch: fakeGateway() },
+    platform: { language: "de", permissions: [permissions.manageServers] },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

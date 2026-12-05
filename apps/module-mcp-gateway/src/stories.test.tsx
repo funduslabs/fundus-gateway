@@ -5,8 +5,8 @@ import type { ComponentType } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 /**
- * Every story is a test: it must render its page heading, and axe must find
- * no WCAG 2.2 AA violations. Colour contrast cannot be measured in jsdom;
+ * Every story is a test: with its loaders run (MSW's handlers), it must
+ * render its page heading, and axe must find no WCAG 2.2 AA violations. Colour contrast cannot be measured in jsdom;
  * the Storybook a11y panel checks it in a real browser.
  */
 const modules = import.meta.glob<Parameters<typeof composeStories>[0]>("./**/*.stories.tsx", {
@@ -18,8 +18,11 @@ afterEach(cleanup);
 for (const [path, module] of Object.entries(modules)) {
   // oxlint-disable-next-line vitest/valid-title -- titles are the story file paths
   describe(path, () => {
-    for (const [name, Story] of Object.entries(composeStories(module) as Record<string, ComponentType>)) {
+    for (const [name, Story] of Object.entries(
+      composeStories(module) as Record<string, ComponentType & { load(): Promise<void> }>,
+    )) {
       it(`${name} renders accessibly`, async () => {
+        await Story.load();
         render(<Story />);
         await screen.findByRole("heading", { level: 1 });
         const { violations } = await axe.run(document.body, {

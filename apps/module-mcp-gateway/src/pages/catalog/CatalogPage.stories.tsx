@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fakeGateway } from "../../testing/fakeGateway.ts";
-import { gatewayFetch } from "../../testing/gatewayFetch.ts";
 import { emptyGatewayFixtures, gatewayFixtures } from "../../testing/gatewayFixtures.ts";
+import { gatewayHandlers, unavailableGatewayHandlers } from "../../testing/gatewayHandlers.ts";
 import CatalogPage from "./CatalogPage.tsx";
 
 const meta = {
   title: "Pages/Catalog",
   component: CatalogPage,
-  parameters: { platform: { fetch: fakeGateway() } },
+  parameters: { mockApi: { handlers: { gateway: gatewayHandlers() } } },
 } satisfies Meta<typeof CatalogPage>;
 
 export default meta;
@@ -18,15 +17,24 @@ export const Default: Story = {};
 
 /** Tools that act with the person's own Jira account, which is not connected yet. */
 export const AccountNotConnected: Story = {
-  parameters: { platform: { fetch: fakeGateway({ ...gatewayFixtures, connections: [] }) } },
+  parameters: {
+    mockApi: { handlers: { gateway: gatewayHandlers({ ...gatewayFixtures, connections: [] }) } },
+  },
 };
 
 /** Nothing offered through a virtual server yet. */
-export const Empty: Story = { parameters: { platform: { fetch: fakeGateway(emptyGatewayFixtures) } } };
+export const Empty: Story = {
+  parameters: { mockApi: { handlers: { gateway: gatewayHandlers(emptyGatewayFixtures) } } },
+};
 
 /** The gateway does not answer. */
-export const LoadFailed: Story = { parameters: { platform: { fetch: gatewayFetch(503) } } };
+export const LoadFailed: Story = {
+  parameters: { mockApi: { handlers: { gateway: unavailableGatewayHandlers() } } },
+};
 
 export const German: Story = {
-  parameters: { platform: { language: "de", fetch: fakeGateway({ ...gatewayFixtures, connections: [] }) } },
+  parameters: {
+    platform: { language: "de" },
+    mockApi: { handlers: { gateway: gatewayHandlers({ ...gatewayFixtures, connections: [] }) } },
+  },
 };

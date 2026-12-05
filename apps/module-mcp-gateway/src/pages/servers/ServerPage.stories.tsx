@@ -1,7 +1,7 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fakeGateway } from "../../testing/fakeGateway.ts";
 import { fixtureId } from "../../testing/gatewayFixtures.ts";
+import { gatewayHandlers } from "../../testing/gatewayHandlers.ts";
 import { ServerPage } from "./ServerPage.tsx";
 
 /** A manager who may also approve: the block and unblock actions show. */
@@ -11,7 +11,7 @@ const meta = {
   title: "Pages/Servers/Server",
   component: ServerPage,
   args: { serverId: fixtureId("srv", 2) },
-  parameters: { platform: { permissions: approver, fetch: fakeGateway() } },
+  parameters: { platform: { permissions: approver }, mockApi: { handlers: { gateway: gatewayHandlers() } } },
 } satisfies Meta<typeof ServerPage>;
 
 export default meta;
@@ -31,16 +31,25 @@ export const WaitingForCredential: Story = { args: { serverId: fixtureId("srv", 
 
 /** A manager who may not approve sees no block action. */
 export const WithoutApproval: Story = {
-  parameters: { platform: { permissions: [permissions.manageServers], fetch: fakeGateway() } },
+  parameters: {
+    platform: { permissions: [permissions.manageServers] },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 };
 
 /** An approver who may not manage servers: block and approvals, no credentials or virtual servers. */
 export const ApproverOnly: Story = {
-  parameters: { platform: { permissions: [permissions.approveServers], fetch: fakeGateway() } },
+  parameters: {
+    platform: { permissions: [permissions.approveServers] },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 };
 
 export const Missing: Story = { args: { serverId: fixtureId("srv", 99) } };
 
 export const German: Story = {
-  parameters: { platform: { language: "de", permissions: approver, fetch: fakeGateway() } },
+  parameters: {
+    platform: { language: "de", permissions: approver },
+    mockApi: { handlers: { gateway: gatewayHandlers() } },
+  },
 };
