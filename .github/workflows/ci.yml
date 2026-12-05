@@ -57,6 +57,17 @@ jobs:
       - run: pnpm test:spicedb
       # Version PRs only change versions, changelogs and changesets, and main
       # runs the features before anything is published.
+      # TEMPORARY: the Vault URL the tests get on the self-hosted runner.
+      - name: vault url debug
+        working-directory: apps/service-mcp-gateway
+        run: |
+          env | grep -iE "testcontainers|docker" || true
+          DEBUG='testcontainers' node --input-type=module -e '
+            const { startVault } = await import("@funduslabs/testing");
+            const v = await startVault();
+            console.log("VAULT_URL=" + v.endpoint.url, JSON.stringify(new URL(v.endpoint.url).hostname));
+            await v.container.stop();
+          ' 2>&1 | grep -E "VAULT_URL|host|Error" | head -20
       - name: Cucumber features
         if: ${{ !startsWith(github.head_ref || github.ref_name, 'changeset-release/') }}
         run: pnpm test:features
