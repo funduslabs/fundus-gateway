@@ -1,6 +1,6 @@
 # Overview queries on the audit log (FUN-115)
 
-The evidence for [ADR 0031](../../docs/decisions/0031-overview-aggregates.md) §6:
+The evidence for ADR 0031 §6:
 how long the aggregates of the console's overview take on the audit table.
 
 ## Setup

@@ -3,7 +3,7 @@
 The backend of the MCP Gateway: its API and the MCP proxy in one service,
 shipped in one image with the console module (ADR G-0011 §2.1). It is built
 code first on Nitro file routing
-([ADR G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md)),
+(ADR G-0013),
 like `service-platform` in `fundusstack`: zod schemas in the modules validate
 input and give the types, each operation is one route file, and Nitro
 produces the OpenAPI document from the routes' metadata. The exported
@@ -47,8 +47,8 @@ services through the platform's authorisation API, never in middleware.
 
 `POST /mcp/{virtualServer}` (`src/routes/mcp/[virtualServer].post.ts`,
 module `mcp`) speaks MCP 2026-07-28 over Streamable HTTP
-([ADR 0002](../../docs/decisions/0002-mcp-proxy-design.md),
-[ADR 0015](../../docs/decisions/0015-mcp-endpoint.md)). Its first route
+(ADR 0002,
+ADR 0015). Its first route
 middleware, `jsonRpcErrors()`, has the `errorHandler` write every error of
 the route as a JSON-RPC error with the request's id. In order: the product
 JWT, `Origin` against the forwarded tenant origin (route middleware
@@ -58,29 +58,29 @@ headers compared with the body, `_meta`, the method, the virtual server by
 slug in the caller's tenant, `gateway#admitted`, then the method's handler
 in `mcpMethods`; `tools/list` and `tools/call` ask `gateway#admitted` in
 their own one evaluation (`evaluateForCaller`,
-[ADR 0020](../../docs/decisions/0020-call-path-authorisation.md)), timed
+ADR 0020), timed
 in `mcp_gateway.authz.duration`, uncached and fully consistent. Handlers get an `McpRequestContext`: the caller, the virtual
 server, the client (`act` and its declared info and capabilities), the
 `Mcp-Param-*` headers and the message. Served today: `server/discover`,
 `tools/list`, which lists the approved, pinned definitions from PostgreSQL
 the caller is admitted to (`tool#admit`) and names servers whose
 definitions could not be checked in `_meta`
-([ADR 0016](../../docs/decisions/0016-tools-list.md)), and `tools/call`; a
+(ADR 0016), and `tools/call`; a
 notification `notifications/cancelled` is accepted with `202`. Upstream
 requests are timed per server with `measureUpstream`
 (`mcp_gateway.upstream.duration`).
 
-`tools/call` (`callTool`, [ADR 0017](../../docs/decisions/0017-tool-call-forwarding.md))
+`tools/call` (`callTool`, ADR 0017)
 resolves the exposed name among the virtual server's selected tools,
 reads the tool and its server (`findCallableTool` of the servers module)
 and refuses unavailable ones (`toolRefusalOf`; a tool stopped by a kill
 switch, on its own or with its server, is refused as stopped from
-PostgreSQL, [ADR 0023](../../docs/decisions/0023-kill-switch.md)), then runs the call path in
+PostgreSQL, ADR 0023), then runs the call path in
 its fixed order, one function per step: `authorizeToolCall` (one
 evaluation of `gateway#admitted`, `tool#admit` and `tool#call`; the
 decision `allowed`, `observed` or `denied` goes to the audit seam; observe
 mode admits an ungranted call only while the server's PostgreSQL record is
-observed too, [ADR 0026](../../docs/decisions/0026-observe-mode.md)),
+observed too, ADR 0026),
 `paramHeadersOf` and `argumentErrorsOf` (the pinned input schema, Ajv in
 worker threads with a one-second deadline),
 `credentialHeadersOf`, the `in_flight` audit record (`openCallRecord` of
@@ -89,8 +89,8 @@ final record with its one event (`finishCallRecord`). A call that ends
 before the forward is recorded by `recordToolCall` in one transaction
 (`mcp_gateway.tool_denied` for a refusal); a user is named by a pseudonym
 of `@funduslabs/pseudonymization`, never by their id
-([ADR 0003](../../docs/decisions/0003-audit-record-pseudonymisation-and-reidentification.md),
-[ADR 0022](../../docs/decisions/0022-audit-write-path.md)). A handler that forwards returns
+(ADR 0003,
+ADR 0022). A handler that forwards returns
 `{ forward }`; `writeMcpReply` then answers with an event stream that opens
 at once, carries `: keep-alive` every `mcp.streamHeartbeat` and relayed
 progress, ends with the response, and aborts the forward when the client
@@ -279,7 +279,7 @@ and deletes its tokens (ADR 0028). Keys are rotated like every key ring of
 The platform delivers `user.deleted`, `user.deactivated` and `license.*` to
 `POST /webhooks/platform` at the service address (the platform's
 `products[].webhooks`, signed with `platform.webhookSecret`; module
-`lifecycle`, [ADR 0032](../../docs/decisions/0032-platform-lifecycle-events.md)).
+`lifecycle`, ADR 0032).
 Only tenants that hold the gateway's license, as the platform reports it to
 the gateway's product credential, are acted on, and each delivery once by its
 `webhook-id`. A deleted person's grants are revoked, their kill switches
@@ -329,7 +329,7 @@ environment as well.
 
 ## Data and events
 
-The data layer follows ADR G-0011 §7.4 and [ADR 0006](../../docs/decisions/0006-data-layer-and-outbox.md):
+The data layer follows ADR G-0011 §7.4 and ADR 0006:
 
 - Schema `mcp_gateway`, migrated at start by the migration role under an
   advisory lock (forward only); `/health/ready` fails until then. The
@@ -355,22 +355,22 @@ The data layer follows ADR G-0011 §7.4 and [ADR 0006](../../docs/decisions/0006
   of `@funduslabs/pseudonymization` (`audit_pseudonym_*`, a custom
   migration); the erasure journal is in its own database, schema
   `mcp_gateway_journal`, created at start
-  ([ADR 0022](../../docs/decisions/0022-audit-write-path.md)). It also
+  (ADR 0022). It also
   serves the audit API: the list with its filters, one record with the
   explanation of its decision, and the export as JSON lines or OCSF 1.10.0
   events from one snapshot on a pool of its own
-  ([ADR 0030](../../docs/decisions/0030-audit-api-and-export.md)).
+  (ADR 0030).
 - The lifecycle module keeps the platform events it handled
   (`lifecycle_delivery`, 30 days) and whether the tenant's license gave
   access (`lifecycle_license`); `tenant_purge` marks a tenant whose data is
   being purged, read by every request transaction together with its tenant
-  setting ([ADR 0032](../../docs/decisions/0032-platform-lifecycle-events.md)).
+  setting (ADR 0032).
 - The reidentifications module keeps `reidentifications_request` and the
   deadlines of open requests in `reidentifications_deadline`, which the
   sweeper reads across tenants (`app.reidentification_sweeper`); reason,
   decision and comment are in the request's approval in `approvals_request`
   (subject `pseudonym`), which `/v1/approvals` never shows
-  ([ADR 0027](../../docs/decisions/0027-reidentification-workflow.md)).
+  (ADR 0027).
 
 ## Running and testing
 

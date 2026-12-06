@@ -11,5 +11,5 @@
 4. Run `pnpm check` before opening a pull request. Dependency updates come from
    Renovate and merge automatically when CI is green.
 5. Add a changeset (`pnpm changeset`) for every change to a published package.
-6. Architecture decisions get an ADR in `docs/decisions/`; decisions that span
-   repositories get a global ADR in the `workspace` repository.
+6. Architecture decisions get an ADR in the `workspace` repository, in
+   `docs/products/mcp-gateway/decisions/`; this repository has no ADRs of its own.

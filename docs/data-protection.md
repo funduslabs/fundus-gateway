@@ -5,11 +5,11 @@ see it, how a person is re-identified, and when data is deleted. It is
 written for works councils and data protection officers who review the
 gateway before it is introduced, and for the administrators who answer
 their questions. The binding decisions are
-[ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md)
+ADR 0003
 (audit record, pseudonymisation, re-identification, deletion),
-[ADR 0027](./decisions/0027-reidentification-workflow.md) (the
+ADR 0027 (the
 re-identification workflow) and
-[ADR 0025](./decisions/0025-oauth-per-person-connections.md) (people's
+ADR 0025 (people's
 connections); this guide summarises them and says what is built today.
 
 The gateway is self-hosted: everything below is stored in the operator's
@@ -55,7 +55,7 @@ One record per tool call that reaches the gateway's checks, in the table
 `mcp_gateway.audit_record` of the operator's database. Requests that never
 name a callable tool (malformed parameters, an unknown tool name, protocol
 errors) get no record; they appear only in the access log
-([ADR 0022](./decisions/0022-audit-write-path.md) §2).
+(ADR 0022 §2).
 
 | Field                                                                                    | Content                                                                                                                              | Shown to audit readers |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |

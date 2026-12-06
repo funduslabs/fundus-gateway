@@ -7,7 +7,7 @@
 The MCP Gateway self-hosted with Docker Compose: the platform image
 `fundus-platform` and two replicas of the gateway image
 `fundus-mcp-gateway`, with PostgreSQL, SpiceDB, Valkey and Mailpit
-([ADR 0007](../docs/decisions/0007-gateway-image-and-open-source-bundle.md),
+(ADR 0007,
 ADR G-0011 §2.3). One tenant (`single` mode) on
 `http://fundus.localhost:3000`, and Mailpit, which catches every mail. It is
 built on the platform's compose setup (`deploy/compose` of `fundusstack`).
@@ -217,7 +217,7 @@ header of the script lists its variables (`MCP_SERVER_URL`, `WEBHOOK_URL`,
 
 [`e2e/`](./e2e) signs an MCP client in against this bundle, with the real
 platform image and the gateway image of the checkout
-([ADR 0021](../docs/decisions/0021-client-setup-and-sign-in-end-to-end.md)):
+(ADR 0021):
 the client setup of a virtual server, the `401` challenge, Protected
 Resource and authorization server metadata, dynamic registration, sign-in
 with the mail code, consent, the token exchange with PKCE, `tools/list`
@@ -246,8 +246,8 @@ its diff and the approver's decision on it.
 ## Benchmark
 
 [`e2e/benchmark/`](./e2e/benchmark) checks the performance target of 1.0
-against this bundle ([ADR 0024](../docs/decisions/0024-call-path-benchmark-in-ci.md),
-[ADR 0004](../docs/decisions/0004-call-path-capacity-and-event-delivery.md)):
+against this bundle (ADR 0024,
+ADR 0004):
 under 20 ms p95 and 50 ms p99 added latency at 500 calls/s per gateway
 instance, with the audit record, the event at the platform and the
 tenant's webhook delivery of every call. It reuses the first run of the

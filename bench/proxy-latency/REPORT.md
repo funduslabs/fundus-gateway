@@ -20,7 +20,7 @@ reachable:
 **Recommendation: proceed with the architecture** (proxy, platform JWT,
 uncached check per call, outbox) and make the changes in
 [Recommendation](#recommendation). ADR
-[0004](../../docs/decisions/0004-call-path-capacity-and-event-delivery.md)
+0004
 records them. FUN-92 (benchmark in CI, on a dedicated runner) is the gate.
 
 ## Setup
@@ -352,5 +352,5 @@ For change 7, FUN-92 should record per scenario:
 - event delivery lag and backlog over time;
 - the pseudonym lookup and the event `audience` included.
 
-ADR [0004](../../docs/decisions/0004-call-path-capacity-and-event-delivery.md)
+ADR 0004
 records the gateway's side of these decisions.

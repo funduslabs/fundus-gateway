@@ -288,7 +288,7 @@ curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   from the decision (`Allowed`, `Denied`/`Blocked`, `Observed`/`Detected`),
   `severity` Informational, Low or Medium, `status` from the outcome,
   `actor.user.uid` the pseudonym. The full mapping is
-  [ADR 0030 §5](./decisions/0030-audit-api-and-export.md).
+  ADR 0030 §5.
 - Every export is itself recorded as the event
   `mcp_gateway.audit_records_exported` (who, format, range, count).
 - An exported file is outside the gateway's retention and deletion:
