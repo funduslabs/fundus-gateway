@@ -1,8 +1,8 @@
 # @funduslabs/mcp-gateway-sdk
 
 The client of the Fundus MCP Gateway API, for the gateway's console and for
-automation ([ADR G-0012](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md) §11,
-[G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md) §1.6):
+automation (ADR G-0012 §11,
+G-0013 §1.6):
 hand-written and domain-shaped, on types generated with `openapi-typescript`
 from the service's OpenAPI snapshot
 ([`apps/service-mcp-gateway/openapi/v1.json`](../../apps/service-mcp-gateway/openapi/v1.json)),

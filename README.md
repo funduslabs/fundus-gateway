@@ -16,7 +16,6 @@
 | [Data and pseudonymisation](./docs/data-protection.md) | What is stored, the pseudonym, four-eyes re-identification, deletion: for works councils and data protection officers |
 | [User guide](./docs/user-guide.md)                     | Catalog, connecting Claude, Cursor and VS Code, My connections, blocked calls                                         |
 | [Gateway API](./docs/api.md)                           | Resources, paths and permissions of the API                                                                           |
-| [Decisions](./docs/decisions/README.md)                | Architecture decision records                                                                                         |
 
 ## Problem
 
@@ -125,7 +124,7 @@ needs that is useful beyond MCP is built as a shared package in
 instead of the apps): the manifest served at `/fundus-manifest.json`
 (id `mcp-gateway`, OAuth resources `/mcp/{virtualServer}`), the tenant-wide
 permissions and the SpiceDB schema fragment of
-[ADR 0001](./docs/decisions/0001-access-model-and-spicedb-schema.md), the
+ADR 0001, the
 event prefix `mcp_gateway`, source `fundus-mcp-gateway` and the event
 catalogue with a zod schema per event type, the `createId` prefixes of every
 record, and the plugin slots the console offers
@@ -155,17 +154,17 @@ audiences in the contracts package):
 
 ## Architecture
 
-| Path                               | What                                                                                                                                                                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/module-mcp-gateway`          | Console: overview, catalog, servers, approvals, virtual servers, access, kill switches, audit, my connections (Module Federation remote)                                                                                              |
-| `apps/service-mcp-gateway`         | API and MCP proxy in one service, shipped together with the module as one image                                                                                                                                                       |
-| `packages/mcp-gateway-contracts`   | `@funduslabs/mcp-gateway-contracts`: manifest, events, ID prefixes, SpiceDB fragment, slots                                                                                                                                           |
-| `packages/mcp-gateway-sdk`         | `@funduslabs/mcp-gateway-sdk`, API client                                                                                                                                                                                             |
-| `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers and the stub MCP server for tests (ADR 0005)                                                                                                                                                |
-| `deploy/`                          | Open-source bundle: the platform image and two gateway replicas ([README](./deploy/README.md))                                                                                                                                        |
-| `deploy/charts/fundus-mcp-gateway` | Helm chart on top of `fundus-platform` ([README](./deploy/charts/fundus-mcp-gateway/README.md))                                                                                                                                       |
-| `deploy/e2e`                       | End-to-end sign-in of an MCP client against the bundle ([ADR 0021](./docs/decisions/0021-client-setup-and-sign-in-end-to-end.md)) and the benchmark of the call path ([ADR 0024](./docs/decisions/0024-call-path-benchmark-in-ci.md)) |
-| `bench/proxy-latency`              | Report and results of the latency spike FUN-47 (its harness was replaced by the benchmark)                                                                                                                                            |
+| Path                               | What                                                                                                                                     |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/module-mcp-gateway`          | Console: overview, catalog, servers, approvals, virtual servers, access, kill switches, audit, my connections (Module Federation remote) |
+| `apps/service-mcp-gateway`         | API and MCP proxy in one service, shipped together with the module as one image                                                          |
+| `packages/mcp-gateway-contracts`   | `@funduslabs/mcp-gateway-contracts`: manifest, events, ID prefixes, SpiceDB fragment, slots                                              |
+| `packages/mcp-gateway-sdk`         | `@funduslabs/mcp-gateway-sdk`, API client                                                                                                |
+| `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers and the stub MCP server for tests (ADR 0005)                                                   |
+| `deploy/`                          | Open-source bundle: the platform image and two gateway replicas ([README](./deploy/README.md))                                           |
+| `deploy/charts/fundus-mcp-gateway` | Helm chart on top of `fundus-platform` ([README](./deploy/charts/fundus-mcp-gateway/README.md))                                          |
+| `deploy/e2e`                       | End-to-end sign-in of an MCP client against the bundle (ADR 0021) and the benchmark of the call path (ADR 0024)                          |
+| `bench/proxy-latency`              | Report and results of the latency spike FUN-47 (its harness was replaced by the benchmark)                                               |
 
 The console is a remote of the platform host: the platform loads it below
 `/mcp-gateway` for users with `mcp_gateway.use` and draws its navigation
@@ -177,50 +176,50 @@ sends its personal access token to the tenant origin, the platform
 authenticates it and forwards the request with its short-lived JWT. Every
 `tools/call`, prompt, resource and sampling request is checked in SpiceDB,
 without a cache, and every list is filtered the same way (access model:
-[ADR 0001](./docs/decisions/0001-access-model-and-spicedb-schema.md)).
+ADR 0001).
 Each audited call's final state and its `FundusEvent` are committed in one transaction;
 what the record holds, how it is pseudonymised, re-identified and deleted is
-[ADR 0003](./docs/decisions/0003-audit-record-pseudonymisation-and-reidentification.md),
+ADR 0003,
 how a call writes it (an `in_flight` record before the forward, keys and the
 erasure journal of the pseudonymisation) is
-[ADR 0022](./docs/decisions/0022-audit-write-path.md), and the four-eyes
+ADR 0022, and the four-eyes
 re-identification (request, approval by a second person, one reveal to the
 requester, closing by a sweeper) is
-[ADR 0027](./docs/decisions/0027-reidentification-workflow.md).
+ADR 0027.
 The audit API filters the log, explains each decision ("why was this
 blocked?") and exports it as JSON lines or OCSF 1.10.0 API Activity events,
 pseudonyms kept
-([ADR 0030](./docs/decisions/0030-audit-api-and-export.md)); the console's
+(ADR 0030); the console's
 audit explorer, its export and the re-identification screens build on it
 (`apps/module-mcp-gateway/README.md`, "Audit").
 The platform's `user.deleted`, `user.deactivated` and `license.*` arrive as
 signed webhooks: a deleted person is erased (grants, kill switches,
 connections, pseudonym), an expired license pauses background work, and
 `license.data_purge_due` purges the tenant
-([ADR 0032](./docs/decisions/0032-platform-lifecycle-events.md)).
+(ADR 0032).
 The MCP endpoint, names, pinning, upstream address checks, limits and error
-mapping are set by [ADR 0002](./docs/decisions/0002-mcp-proxy-design.md);
+mapping are set by ADR 0002;
 the upstream client and its address guard by
-[ADR 0005](./docs/decisions/0005-upstream-client-package-and-address-guard.md).
+ADR 0005.
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
 500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
-that includes event delivery ([ADR 0024](./docs/decisions/0024-call-path-benchmark-in-ci.md),
+that includes event delivery (ADR 0024,
 [deploy/README.md](./deploy/README.md#benchmark)). The spike FUN-47
 ([report](./bench/proxy-latency/REPORT.md)) found what the target needs:
 batched event delivery, SpiceDB on its own PostgreSQL and platform capacity
 of about 5 ms CPU per checked call
-([ADR 0004](./docs/decisions/0004-call-path-capacity-and-event-delivery.md)).
+(ADR 0004).
 The service is code first on Nitro file routing (ADR G-0013) and accepts
 only the platform's product JWT; its layout, configuration and tests:
 [apps/service-mcp-gateway](./apps/service-mcp-gateway/README.md).
 API resources, paths and permissions per operation: [docs/api.md](./docs/api.md).
-Decisions: [docs/decisions/](./docs/decisions/README.md).
+Architecture decisions are recorded in the internal `workspace` repository.
 
 The service and the console ship as one image,
 `ghcr.io/funduslabs/fundus-mcp-gateway` (`apps/service-mcp-gateway/Dockerfile`);
 [`deploy/`](./deploy/README.md) runs it with the platform, PostgreSQL,
 SpiceDB, Valkey and Mailpit
-([ADR 0007](./docs/decisions/0007-gateway-image-and-open-source-bundle.md)).
+(ADR 0007).
 
 ## Development
 
@@ -258,7 +257,7 @@ publishes the image `ghcr.io/funduslabs/fundus-mcp-gateway`. A change to
 the service or the console adds a changeset for
 `@funduslabs/service-mcp-gateway`, and a change to the console one for
 `@funduslabs/mcp-gateway-contracts` too, whose version names the module's
-URL ([ADR 0007](./docs/decisions/0007-gateway-image-and-open-source-bundle.md)). CI reads the `fundusstack` packages
+URL (ADR 0007). CI reads the `fundusstack` packages
 with the repository secret `PACKAGES_READ_TOKEN`; publishing uses
 `GITHUB_TOKEN`.
 

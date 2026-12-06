@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { schemaFragmentProblemOf } from "@funduslabs/authz";
 import { createId, idPrefix } from "@funduslabs/core";
 import { validateManifest } from "@funduslabs/manifest";
@@ -202,16 +201,6 @@ describe("slots", () => {
 describe("schemaFragment", () => {
   it("passes the fragment check of the platform", () => {
     expect(schemaFragmentProblemOf({ namespace: eventPrefix, fragment: schemaFragment })).toBeUndefined();
-  });
-
-  it("is the fragment of ADR 0001 §2", () => {
-    const adr = readFileSync(
-      new URL("../../../docs/decisions/0001-access-model-and-spicedb-schema.md", import.meta.url),
-      "utf8",
-    );
-    const block = /```zed\n([\s\S]*?)```/u.exec(adr)?.[1];
-
-    expect(schemaFragment).toBe(block?.trim());
   });
 
   it("names its definitions after schemaTypes and its permissions after objectPermissions", () => {

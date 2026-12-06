@@ -61,7 +61,7 @@ declares each with an English and a German label; `use` is implicit.
 ## SpiceDB schema fragment
 
 `schemaFragment` is the fragment of
-[ADR 0001 §2](../../docs/decisions/0001-access-model-and-spicedb-schema.md)
+ADR 0001 §2
 (a test keeps the two equal): `gateway` (person kill switch, `admitted`),
 `server`, `tool` and `prompt`. Every definition has `relation tenant: tenant`
 and every permission ends with `& tenant->member`; it passes

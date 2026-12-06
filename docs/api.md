@@ -14,15 +14,15 @@ The stack-wide rules, in short (the sources are linked):
   every creating `POST`, errors as JSON:API `errors` with the `FundusError`
   code, and a missing or denied resource as `404`
   ([conventions, "HTTP APIs"](https://github.com/funduslabs/fundusstack/blob/main/docs/conventions.md#http-apis),
-  [ADR G-0012 §1](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0012-platform-api-and-access-model.md)).
+  ADR G-0012 §1).
 - A service declares its contract code first: Nitro file routing, zod in
   code, OpenAPI from `defineRouteMeta`, the snapshot `openapi/v1.json`
   checked in CI, one Cucumber feature per operation and a coverage gate
   over every documented status
-  ([ADR G-0013](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0013-code-first-services.md)).
+  (ADR G-0013).
 - Permissions, the SpiceDB fragment and what each MCP request checks:
-  [ADR 0001](./decisions/0001-access-model-and-spicedb-schema.md).
-- The MCP endpoint: [ADR 0002](./decisions/0002-mcp-proxy-design.md).
+  ADR 0001.
+- The MCP endpoint: ADR 0002.
 
 The OpenAPI document of the running service is the contract. This page is
 the plan it is built to; a feature that adds operations updates the
@@ -228,23 +228,23 @@ Rules that hold across the table:
    configuration or the audit. FUN-114's "only the tools the caller may
    call" is replaced by this (it remains as `filter[usable]=true`).
    A tool stopped by a kill switch, on its own or with its server, is left
-   out ([ADR 0023](./decisions/0023-kill-switch.md) §10). `tools/list` on the
+   out (ADR 0023 §10). `tools/list` on the
    MCP endpoint stays filtered (ADR 0001 §3). The
    operations, reasons and descriptions:
-   [ADR 0014](./decisions/0014-catalog-api.md).
+   ADR 0014.
 7. **Mapping to the access model.** Permissions (FUN-71) are relationships
    in SpiceDB shown as resources: creating one grants, deleting one revokes.
    Kill switches (FUN-80) are resources with a scope (`server`, `tool`,
    `person`, later `prompt`; ADR 0001 §6) and a reason; releasing is the
    command `POST /v1/kill-switches/{id}/release` with a reason, and the kill
    switch stays as the record of a past stop
-   ([ADR 0023](./decisions/0023-kill-switch.md)). Creating and revoking a
+   (ADR 0023). Creating and revoking a
    grant, and triggering and releasing a kill switch, return only after the
    SpiceDB write is applied and its ZedToken stored (ADR 0001 §6). Observe mode is an
    attribute of the server (`observed`), changed on its own and only with
    `approve_servers` (ADR 0001 §7); it counts only while PostgreSQL and
    SpiceDB both say so, and `GET /v1/would-be-denials` counts what it let
-   through ([ADR 0026](./decisions/0026-observe-mode.md)).
+   through (ADR 0026).
 8. **Four eyes for re-identification.** A re-identification is approved
    only by a different user of the same tenant who holds
    `reidentify_audit` and `read_audit`, compared by user ID; service
@@ -253,28 +253,28 @@ Rules that hold across the table:
    through an account they control. Four eyes means two accountable user
    accounts: a personal access token acts as its user, since the product
    JWT does not say which credential was used. The rest of the workflow is
-   [ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md) §3.
+   ADR 0003 §3.
 9. **Deferred decisions.** Operation-level details (filters, attributes,
    commands, the exact events of updates and removals) belong to the
    feature that builds them; the event catalogue is in `mcp-gateway-contracts`. Servers and
-   their tools: [ADR 0008](./decisions/0008-server-registration-and-tool-discovery.md);
-   approvals and the server status: [ADR 0009](./decisions/0009-server-approval-and-status.md);
+   their tools: ADR 0008;
+   approvals and the server status: ADR 0009;
    catalog templates and recommended permissions:
-   [ADR 0010](./decisions/0010-catalog-templates.md);
-   grants and the effective check: [ADR 0011](./decisions/0011-tool-permissions-as-grant-records.md);
-   virtual servers: [ADR 0012](./decisions/0012-virtual-servers.md);
-   pinned tool definitions and their re-approval: [ADR 0013](./decisions/0013-tool-definition-pinning.md);
-   server credentials and secret references: [ADR 0019](./decisions/0019-server-credentials.md);
-   kill switches: [ADR 0023](./decisions/0023-kill-switch.md);
-   OAuth per person and connections: [ADR 0025](./decisions/0025-oauth-per-person-connections.md);
-   observe mode and would-be denials: [ADR 0026](./decisions/0026-observe-mode.md);
-   "My connections": [ADR 0028](./decisions/0028-my-connections.md);
+   ADR 0010;
+   grants and the effective check: ADR 0011;
+   virtual servers: ADR 0012;
+   pinned tool definitions and their re-approval: ADR 0013;
+   server credentials and secret references: ADR 0019;
+   kill switches: ADR 0023;
+   OAuth per person and connections: ADR 0025;
+   observe mode and would-be denials: ADR 0026;
+   "My connections": ADR 0028;
    the Vault and Azure Key Vault providers and dynamic secret leases:
-   [ADR 0029](./decisions/0029-vault-and-azure-key-vault-providers.md);
-   the audit API, its explanation and the OCSF export: [ADR 0030](./decisions/0030-audit-api-and-export.md);
-   the overview aggregates of the console: [ADR 0031](./decisions/0031-overview-aggregates.md). Whether
+   ADR 0029;
+   the audit API, its explanation and the OCSF export: ADR 0030;
+   the overview aggregates of the console: ADR 0031. Whether
    a person reads their own audit records without `read_audit` is decided
-   by [ADR 0003](./decisions/0003-audit-record-pseudonymisation-and-reidentification.md) §4:
+   by ADR 0003 §4:
    they do not, `read_audit` is required for every audit read.
 
 ## 4. Adding an operation
@@ -299,7 +299,7 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead
 ## 5. The MCP endpoint
 
 `POST /mcp/{virtualServer}` is the one protocol exception (G-0012 §1.6),
-specified by [ADR 0002 §1](./decisions/0002-mcp-proxy-design.md):
+specified by ADR 0002 §1:
 `operationId: callMcp`, tag `mcp`. Following Streamable HTTP:
 
 - the request body is exactly one JSON-RPC message, `application/json`;
@@ -311,13 +311,13 @@ specified by [ADR 0002 §1](./decisions/0002-mcp-proxy-design.md):
 
 Statuses `200`, `202`, `400`, `401`, `403`, `404`, `406`, `413`; errors as
 JSON-RPC error objects with the codes of `mcpErrorCodes`
-([ADR 0015](./decisions/0015-mcp-endpoint.md)) and `data.reason`;
+(ADR 0015) and `data.reason`;
 `x-fundus-permission: mcp_gateway.use` with the per-item checks of ADR 0001
 §3 inside the request; `x-fundus-events` listing the call events of ADR 0002
 §8 once they are emitted (FUN-78), empty until then. `GET` and `DELETE` on
 the path answer Nitro's `405`. Built: the protocol checks, the virtual
 server, `gateway#admitted` and `server/discover` (FUN-73); `tools/list`
-(FUN-74, [ADR 0016](./decisions/0016-tools-list.md)); `tools/call` (FUN-75,
-[ADR 0017](./decisions/0017-tool-call-forwarding.md)), which always answers
+(FUN-74, ADR 0016); `tools/call` (FUN-75,
+ADR 0017), which always answers
 a forwarded call as an event stream. Prompts, resources and completion
 join the method table with their own work.

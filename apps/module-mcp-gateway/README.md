@@ -3,8 +3,8 @@
 The console of the MCP Gateway: the Module Federation remote
 `fundus_mcp_gateway` that the platform host `module-platform` loads below
 `/mcp-gateway` for users with `mcp_gateway.use`
-([ADR G-0011](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0011-reference-architecture.md) §4;
-[ADR G-0016](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0016-module-contract-and-manifest-schema.md)).
+(ADR G-0011 §4;
+ADR G-0016).
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
 `usePlatform()` of `@funduslabs/module-sdk`.

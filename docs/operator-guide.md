@@ -56,12 +56,12 @@ browser   ──►   │      ▲                      │      │
 ```
 
 Architecture and decisions: [README](../README.md#architecture),
-[decisions](./decisions/README.md).
+decisions.
 
 ## 2. Before you start
 
 **Registry access.** Until the move to public registries
-([ADR G-0015](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0015-interim-github-packages-registry.md)),
+(ADR G-0015),
 the platform image, the Helm charts and the `@funduslabs/*` npm packages
 are private on GitHub. You need a classic GitHub personal access token with
 `read:packages` for the `funduslabs` organisation:
@@ -306,7 +306,7 @@ E2E_SUITE=first-run e2e/run.sh
 ## 6. Configuration reference
 
 `fundus.config.yaml` is the installation's one configuration file
-([ADR G-0011](https://github.com/funduslabs/workspace/blob/main/docs/decisions/G-0011-reference-architecture.md)
+(ADR G-0011
 §3). Every platform and gateway replica mounts it read-only at
 `/etc/fundus/fundus.config.yaml` (`FUNDUS_CONFIG` names another path) and
 reads its own section: the platform `platform`, the gateway
@@ -381,7 +381,7 @@ the whole section as one YAML example.
 | `upstream.nat64Prefixes`                              | `[]`                                  | Your network's NAT64 `/96` prefixes, checked as the IPv4 address they carry                                                                                                                                                                                                                         |
 | `mcp.requestBodyLimit`                                | `1048576`                             | Bytes of one MCP request; `413` above                                                                                                                                                                                                                                                               |
 | `mcp.streamHeartbeat`                                 | `15s`                                 | _timer_. Keep-alive on a forwarded call's stream; below the platform proxy's idle timeout                                                                                                                                                                                                           |
-| `templates.files`                                     | `[]`                                  | JSON files with your own catalog templates, next to the shipped ones ([ADR 0010](./decisions/0010-catalog-templates.md))                                                                                                                                                                            |
+| `templates.files`                                     | `[]`                                  | JSON files with your own catalog templates, next to the shipped ones (ADR 0010)                                                                                                                                                                                                                     |
 | `secrets.vault`                                       | unset                                 | HashiCorp Vault for `vault://` references and dynamic secrets: `address`, `namespace`, `auth` (`token`, `approle`, `kubernetes`; credentials by reference), `tenants` (`"*"` or ids), `mounts` (`kv` with `pathPrefix`, or `dynamic`), `cacheTtl` (`30s`), `timeout` (`10s`), `maxLeases` (`10000`) |
 | `secrets.azureKeyVault`                               | unset                                 | Azure Key Vault for `azkv://` references: `cloud` (`public`, `usgov`, `china`), `authorityHost`, `auth` (`workloadIdentity`, `managedIdentity`, `clientSecret`, `clientCertificate`), `vaults` (per vault `tenants`, `secretPrefix`, `url`), `cacheTtl` (`30s`), `timeout` (`10s`)                  |
 | `secrets.static`                                      | `[]`                                  | References answered from configuration (`reference`, `value` as `${env:…}`, `tenantIds`), for installations without a vault and only for a scheme no provider above serves                                                                                                                          |
@@ -439,7 +439,7 @@ of each.
 - **Sizing.** The target of 1.0 is under 20 ms p95 and 50 ms p99 added
   latency at 500 calls/s per gateway instance. The platform needs about
   5 ms CPU per checked call, and SpiceDB should have its own PostgreSQL at
-  that load ([ADR 0004](./decisions/0004-call-path-capacity-and-event-delivery.md),
+  that load (ADR 0004,
   [benchmark](../deploy/README.md#benchmark)).
 
 ## 8. Upgrades and migrations

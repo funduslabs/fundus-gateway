@@ -14,8 +14,8 @@ It is one product of the Fundus Stack. Shared building blocks (`@funduslabs/core
 `@funduslabs/auth`, `@funduslabs/ui`, ...; the scope is `@fundusstack` after
 the move to public npm, ADR G-0015) and stack-wide conventions live in the
 `fundusstack` repository. Work from the `workspace` checkout (ADR G-0009): its
-`AGENTS.md` holds the rules for every repository and its `docs/decisions/` the
-global ADRs. Read first: `README.md`, then `fundusstack/docs/architecture.md`
+`AGENTS.md` holds the rules for every repository and its Obsidian vault `docs/`
+all documentation, including this product's ADRs. Read first: `README.md`, then `fundusstack/docs/architecture.md`
 and `fundusstack/docs/conventions.md`.
 
 ## Layout
@@ -28,7 +28,6 @@ Layout and naming follow ADR G-0008, ADR G-0011 and `fundusstack/docs/convention
 | `apps/service-mcp-gateway`    | Backend: API and MCP proxy; built into the one image with the module (ADR G-0011) |
 | `packages/mcp-gateway-<part>` | `contracts` and `sdk` (published), `domain` (internal)                            |
 | `deploy/`                     | Open-source bundle: platform images plus the gateway image; `charts/`: Helm chart |
-| `docs/decisions/`             | Product ADRs                                                                      |
 | `docs/api.md`                 | Gateway API: resource model, tags, permissions per resource (ADR G-0013)          |
 | `docs/*.md`                   | Operator guide, SIEM forwarding, data and pseudonymisation, user guide            |
 | `docs/templates/`             | Vendor research of the catalog templates; opt-in templates as JSON files          |
@@ -85,8 +84,8 @@ navigation, tables, forms).
    extension points (`FundusEvent`, webhooks, plugin slots) instead (ADR G-0004, G-0011).
 6. **Self-hosting first:** runs from a container image with PostgreSQL and
    environment config, without any Fundus Cloud service or other Fundus product.
-7. **Product decisions get an ADR** in `docs/decisions/`; decisions for more than
-   one repository are global ADRs in the `workspace` repository.
+7. **Decisions get an ADR in the workspace vault**, in
+   `docs/products/mcp-gateway/decisions/`, never in this repository. The ADRs cited in this repository (`ADR NNNN`, `ADR G-NNNN`) are being rewritten; until then they are kept read-only in `workspace/tmp/adrs/`.
 
 ## Rules
 
