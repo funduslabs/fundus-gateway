@@ -12,6 +12,7 @@ import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useRefreshOnFocus } from "../../console/useRefreshOnFocus.ts";
 import { OpenButton } from "./AuditLink.tsx";
 import { DeniedCard } from "./DeniedCard.tsx";
 import { visibleOverviewCards } from "./overviewCards.ts";
@@ -51,6 +52,8 @@ function Questions() {
   const period = overviewPeriodOf(useSearch({ strict: false }));
   // The counted period ends when it is chosen or refreshed, so the answers' queries stay the same while they are shown.
   const [now, setNow] = useState(() => Date.now());
+  // A call is no event, so the counts move up to now when the viewer comes back to the page.
+  useRefreshOnFocus(() => setNow(Date.now()));
   const range = overviewRangeOf(period, now);
   const cards = visibleOverviewCards(granted);
   if (cards.length === 0) {

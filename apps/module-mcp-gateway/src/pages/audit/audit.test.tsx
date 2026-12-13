@@ -1,5 +1,5 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { viewDirectory } from "../../console/PrincipalName.tsx";
 import { fakeGateway } from "../../testing/fakeGateway.ts";
@@ -161,6 +161,41 @@ describe("the audit explorer", () => {
     expect(screen.getByRole("button", { name: "Next page" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
     await waitFor(async () => expect(await rows()).toHaveLength(50));
+  });
+
+  it("shows newer calls when the viewer comes back, as a call is no event, but keeps a later page", async () => {
+    const many = Array.from({ length: 55 }, (_, index) => ({
+      ...gatewayFixtures.auditRecords[1]!,
+      id: fixtureId("aud", 100 + index),
+      startedAt: new Date(Date.now() - (300 + index) * 60 * 1000).toISOString(),
+    }));
+    const { test } = openConsole("/audit", {
+      permissions: analyst,
+      fetch: fakeGateway({ ...gatewayFixtures, auditRecords: [...gatewayFixtures.auditRecords, ...many] }),
+    });
+    const ends = () =>
+      test.requests
+        .map((request) => new URL(request.url))
+        .filter((url) => url.pathname.endsWith("/audit-records") && url.searchParams.has("filter[to]"))
+        .map((url) => Date.parse(url.searchParams.get("filter[to]")!));
+    expect(await rows()).toHaveLength(50);
+    const first = ends()[0]!;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    act(() => void window.dispatchEvent(new Event("visibilitychange")));
+
+    await waitFor(() => expect(Math.max(...ends())).toBeGreaterThan(first));
+    expect(await rows()).toHaveLength(50);
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(async () => expect(await rows()).toHaveLength(12));
+    const latest = Math.max(...ends());
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    act(() => void window.dispatchEvent(new Event("visibilitychange")));
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(Math.max(...ends())).toBe(latest);
+    expect(await rows()).toHaveLength(12);
   });
 
   it("gives the focus back to the call's link when its details close", async () => {

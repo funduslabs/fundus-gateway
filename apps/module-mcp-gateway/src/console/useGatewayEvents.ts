@@ -9,10 +9,10 @@ export const eventRefetchDelayMs = 500;
 
 /**
  * Refetches the gateway's answers of this session (and no other tenant's or
- * principal's) after events of the gateway arrive (`mcp_gateway.*`). A
- * busy gateway sends an event per tool call, so events within
- * `eventRefetchDelayMs` cause one refetch, and a refetch that is already
- * running is not restarted. The realtime channel may miss events, so they
+ * principal's) after events of the gateway arrive (`mcp_gateway.*`): changes
+ * of state, never calls, which go only to the audit log. Events within
+ * `eventRefetchDelayMs`, such as those of a bulk change, cause one refetch,
+ * and a refetch that is already running is not restarted. The realtime channel may miss events, so they
  * only trigger a refetch through the API; they are never read as data.
  */
 export function useGatewayEvents(scope: McpGatewayQueryScope): void {
