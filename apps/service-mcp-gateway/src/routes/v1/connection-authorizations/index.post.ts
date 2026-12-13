@@ -44,7 +44,7 @@ defineRouteMeta({
       "401": { $ref: "#/components/responses/Unauthorized" },
       "403": {
         description:
-          "The caller is a service account, which cannot authorize in a browser (`code`: `connection_needs_user`).",
+          "The caller lacks `mcp_gateway.use` (`code`: `permission_missing`), or is a service account, which cannot authorize in a browser (`connection_needs_user`).",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },

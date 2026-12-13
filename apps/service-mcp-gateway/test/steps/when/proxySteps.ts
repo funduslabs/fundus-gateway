@@ -115,3 +115,19 @@ When(
     );
   },
 );
+
+When(
+  "{string} calls {word} {string} on {string} through the application {string} with:",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    method: string,
+    path: string,
+    product: string,
+    application: string,
+    body: string,
+  ) {
+    requireProductSlug(this, product);
+    await callThroughProxy(this, { name, method, path, application, body });
+  },
+);

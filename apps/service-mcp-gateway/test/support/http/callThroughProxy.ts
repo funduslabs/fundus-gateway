@@ -1,3 +1,4 @@
+import { createId } from "@funduslabs/core";
 import { type HttpExchange, interpolate, sendHttpRequest } from "@funduslabs/testing";
 import { recordApiCall } from "../../coverage/recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
@@ -15,10 +16,16 @@ export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInpu
   const { fakePlatform } = world;
   world.values.set("tenantOrigin", new URL(fakePlatform.url).origin);
   const principal = requirePrincipal(world, input.name);
+  let token = principal.token;
+  if (input.application !== undefined) {
+    const applicationId = world.values.get(input.application) ?? createId("app");
+    world.values.set(input.application, applicationId);
+    token = fakePlatform.issueAccessToken({ principalId: principal.id, applicationId });
+  }
   const path = interpolate(input.path, world.values);
   const body = input.body === undefined ? undefined : interpolate(input.body, world.values);
   const headers: Record<string, string> = {
-    authorization: `Bearer ${principal.token}`,
+    authorization: `Bearer ${token}`,
     accept: "application/vnd.api+json",
     ...(body === undefined ? {} : { "content-type": "application/vnd.api+json" }),
   };

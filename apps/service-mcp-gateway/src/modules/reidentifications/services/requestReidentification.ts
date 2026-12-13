@@ -42,6 +42,7 @@ export async function requestReidentification(
   context: RequestContext,
   document: z.output<typeof reidentificationsCreateDocumentSchema>,
 ): Promise<OperationResult> {
+  // Until FUN-272: people-only permissions in the platform.
   if (!isPerson(context)) throw personRequired();
   if (!(await holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit]))) {
     throw new FundusError(

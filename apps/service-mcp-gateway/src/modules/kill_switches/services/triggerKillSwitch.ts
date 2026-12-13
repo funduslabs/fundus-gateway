@@ -36,10 +36,11 @@ const MISSING = { server: "The server", tool: "The tool", person: "The person" }
  * `subject_not_found`); a target is
  * stopped by one kill switch at a time (`409` `kill_switch_exists`). In
  * one tenant transaction the kill switch, `mcp_gateway.kill_switch_triggered`
- * and the `blocked` relationships are stored; from its commit the call
- * path refuses a stopped server's or tool's calls as stopped. The answer
- * comes once SpiceDB applied the relationships and their ZedToken is
- * stored (`503` otherwise), so every replica's next check denies.
+ * and the `blocked` relationships are queued; the call path refuses a
+ * stopped server's, tool's or person's calls once SpiceDB has applied that
+ * exclusion, and PostgreSQL only tells such a refusal as a stop. The
+ * answer comes once SpiceDB applied the relationships and their ZedToken
+ * is stored (`503` otherwise), so every replica's next check denies.
  */
 export async function triggerKillSwitch(
   context: RequestContext,

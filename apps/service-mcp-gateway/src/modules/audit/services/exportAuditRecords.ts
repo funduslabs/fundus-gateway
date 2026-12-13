@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
 import { createValidationError, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
@@ -17,6 +18,7 @@ import { listAuditRecordRows } from "../repositories/listAuditRecordRows.ts";
 import type { exportAuditRecordsQuerySchema } from "../schemas/exportAuditRecordsQuerySchema.ts";
 import { auditRecordFiltersOf } from "./auditRecordFiltersOf.ts";
 import { canReadAudit } from "./canReadAudit.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 type ExportQuery = z.output<typeof exportAuditRecordsQuerySchema>;
 
@@ -88,13 +90,13 @@ function streamRecords(
  * leaves the gateway, `mcp_gateway.audit_records_exported` is committed with the real actor, the format, the range and the number of
  * records, without the other filters, which can name a pseudonym
  * (ADR 0003 §7). Pseudonyms stay pseudonyms. Without
- * `mcp_gateway.read_audit` the export is empty and emits no event, like
- * the list.
+ * `mcp_gateway.read_audit` it is `403` and emits no event, like the list.
  */
 export async function exportAuditRecords(
   context: RequestContext,
   query: ExportQuery,
 ): Promise<OperationResult> {
+  if (!(await canReadAudit(context))) throw permissionMissingError([permissions.readAudit]);
   const requested = auditRecordFiltersOf(query);
   const exportedAt = new Date();
   const from = requested.from as Date;
@@ -110,13 +112,6 @@ export async function exportAuditRecords(
   const headers = {
     "content-disposition": `attachment; filename="audit-records.${query.format === "ocsf" ? "ocsf." : ""}jsonl"`,
   };
-  if (!(await canReadAudit(context))) {
-    return {
-      status: 200,
-      headers,
-      stream: new ReadableStream({ start: (controller) => controller.close() }),
-    };
-  }
   // A record belongs to the export once it reached its final state by the end of the range.
   const filters: AuditRecordFilters = { ...requested, from, to, finishedBy: to };
   const snapshot = await openTenantSnapshot(context);

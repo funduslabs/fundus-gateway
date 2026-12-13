@@ -27,6 +27,7 @@ import { upstreamFailureOf } from "../mappers/upstreamFailureOf.ts";
 import { findSelectedTool } from "../repositories/findSelectedTool.ts";
 import { toolCallParamsSchema } from "../schemas/toolCallParamsSchema.ts";
 import { admitCaller } from "./admitCaller.ts";
+import { readmissionRefusalOf } from "./readmissionRefusalOf.ts";
 import { argumentErrorsOf } from "./argumentErrorsOf.ts";
 import { authorizeToolCall } from "./authorizeToolCall.ts";
 import { connectionMissing, credentialHeadersOf } from "./credentialHeadersOf.ts";
@@ -286,7 +287,9 @@ async function finishToolCall(
  * error, once the tool is no longer selected under its name, approved
  * under the same pin and approval, or reached at the same URL (ADR 0013
  * §2.5; a new URL withdraws the approval, ADR 0009 §4, and approving it
- * again must not release an answer of the old one); and never a request
+ * again must not release an answer of the old one); none either once
+ * SpiceDB no longer admits the caller to the tool (`readmissionRefusalOf`:
+ * a kill switch, a revoked grant or a stop that took effect meanwhile); and never a request
  * for input, which the gateway does not relay yet (`-31007`, ADR 0002
  * §5.1).
  */
@@ -310,6 +313,8 @@ async function finalOutcomeOf(
     samePin(call.tool, now.tool) ? now.tool : { ...now.tool, status: "changed" },
   );
   if (refusal !== undefined) return { error: refusal };
+  const withdrawn = await readmissionRefusalOf(context, now.tool);
+  if (withdrawn !== undefined) return { error: withdrawn };
   if ("result" in outcome && outcome.result["resultType"] === "input_required") {
     return { error: inputRefused(call.exposedName) };
   }

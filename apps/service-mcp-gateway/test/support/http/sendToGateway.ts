@@ -11,8 +11,18 @@ import type { GatewayRequestInput } from "../interfaces/GatewayRequestInput.ts";
 export async function sendToGateway(world: GatewayWorld, input: GatewayRequestInput): Promise<void> {
   const service = world.target ?? world.environment.service;
   const path = interpolate(input.path, world.values);
-  const headers = input.bearerToken === undefined ? {} : { authorization: `Bearer ${input.bearerToken}` };
-  const request = { method: input.method, host: "127.0.0.1", path, headers };
+  const body = input.body === undefined ? undefined : interpolate(input.body, world.values);
+  const headers = {
+    ...(input.bearerToken === undefined ? {} : { authorization: `Bearer ${input.bearerToken}` }),
+    ...(body === undefined ? {} : { "content-type": "application/vnd.api+json" }),
+  };
+  const request = {
+    method: input.method,
+    host: "127.0.0.1",
+    path,
+    headers,
+    ...(body === undefined ? {} : { body }),
+  };
   const response = await sendHttpRequest({ port: service.port, ...request });
   const operation = recordApiCall({ method: input.method, path, status: response.status });
   world.exchanges.push({ request, response, ...(operation === undefined ? {} : { operation }) });

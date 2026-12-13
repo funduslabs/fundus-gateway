@@ -1,5 +1,5 @@
 import { createId, FundusError, isFundusError } from "@funduslabs/core";
-import { idPrefixes } from "@funduslabs/mcp-gateway-contracts";
+import { idPrefixes, permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { AuthorizationRequest, OAuthConnectionClient } from "@funduslabs/secrets";
 import type { z } from "zod";
@@ -10,6 +10,7 @@ import { findServer, type ServerRow } from "../../servers/index.ts";
 import { connectionNeedsUser } from "../connectionNeedsUser.ts";
 import { connectionNotRequired } from "../connectionNotRequired.ts";
 import { connectionsUnavailable } from "../connectionsUnavailable.ts";
+import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { insertAuthorization } from "../repositories/insertAuthorization.ts";
 import type { connectionAuthorizationsCreateDocumentSchema } from "../schemas/connectionAuthorizationsCreateDocumentSchema.ts";
 import { resolveTarget } from "./resolveTarget.ts";
@@ -50,7 +51,8 @@ async function authorizationOf(
 /**
  * `startConnectionAuthorization`: starts a person's authorization at the
  * target system of an `oauth_per_person` server (ADR 0025 §3). Only users
- * connect accounts (`403` `connection_needs_user`); a server the person may
+ * connect accounts (`403` `connection_needs_user`), with `mcp_gateway.use`
+ * (`403` `permission_missing`); a server the person may
  * not connect to, missing or of another tenant is `404`, one of another mode
  * `409` `connection_not_required`, and without a key ring for tokens or a
  * known tenant origin `409` `connections_unavailable`. The target is found
@@ -67,7 +69,9 @@ export async function startConnectionAuthorization(
   document: z.output<typeof connectionAuthorizationsCreateDocumentSchema>,
 ): Promise<OperationResult> {
   const { caller } = context;
+  // Until FUN-272: people-only permissions in the platform.
   if (caller.principal.type !== "user") throw connectionNeedsUser();
+  await requireTenantPermission(context, permissions.use);
   const { serverId } = document.data.attributes;
   const server = await withTenantTransaction(context, (transaction) => findServer(transaction, { serverId }));
   if (server === undefined || !mayConnect(server, caller.principal.id)) throw notFoundError("The server");

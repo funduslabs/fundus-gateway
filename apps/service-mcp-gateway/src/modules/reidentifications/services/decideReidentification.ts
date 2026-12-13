@@ -10,15 +10,18 @@ import { readReidentification } from "./readReidentification.ts";
 import { updateReidentification } from "../repositories/updateReidentification.ts";
 import { reidentificationRestored } from "../reidentificationRestored.ts";
 import { subjectErased } from "../subjectErased.ts";
-import { canReidentify } from "./canReidentify.ts";
+import { canReidentify, requireReidentificationAccess } from "./canReidentify.ts";
 import { closeReidentification } from "./closeReidentification.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
 
 /**
  * `approveReidentification` and `rejectReidentification` (ADR 0003 §3.2):
- * a second person with both permissions decides with a comment. Anyone else
- * gets `404`; the requester `409` `approver_is_requester` (four eyes,
+ * a second person with both permissions decides with a comment. Before the
+ * request is looked up, a service account is refused with `403`
+ * `person_required` and anyone without both permissions with `403`
+ * `permission_missing`; a request that is missing or of another tenant is
+ * `404`; the requester `409` `approver_is_requester` (four eyes,
  * compared by user id), a request no longer waiting `409`
  * `approval_closed` or `approval_expired`. The pseudonym's mapping row is
  * locked first (ADR 0027 §3); when the person was deleted meanwhile, the
@@ -37,7 +40,7 @@ export async function decideReidentification(
   },
 ): Promise<OperationResult> {
   const { reidentificationId } = input;
-  if (!(await canReidentify(context))) throw notFoundError("The re-identification");
+  await requireReidentificationAccess(context);
   const approver = { type: "user", id: context.caller.principal.id } as const;
   const revealWindowMs = context.config.audit.reidentification.revealWindowHours * 3_600_000;
   const decided = await withTenantTransaction(context, async (transaction) => {

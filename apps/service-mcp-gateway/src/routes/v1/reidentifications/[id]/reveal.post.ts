@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["reidentifications"],
     summary: "Reveal a re-identification",
     description:
-      "Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp_gateway.pseudonym_reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone but the requester is `403` `not_requester`. A re-identification that is missing, of another tenant or not readable is `404`.",
+      "Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp_gateway.pseudonym_reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone but the requester is `403` `not_requester`. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -37,7 +37,8 @@ defineRouteMeta({
       },
       "401": { $ref: "#/components/responses/Unauthorized" },
       "403": {
-        description: "Only the requester reveals the identity (`code`: `not_requester`).",
+        description:
+          "A service account (`code`: `person_required`), a caller without `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` (`permission_missing`), both before anything is looked up; or anyone but the requester (`not_requester`).",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },

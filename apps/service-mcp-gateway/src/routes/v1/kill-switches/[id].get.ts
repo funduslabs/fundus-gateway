@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["kill-switches"],
     summary: "Get a kill switch",
     description:
-      "One kill switch: what it stops, who triggered and released it, when and why. Readable with `mcp_gateway.use_kill_switch`; a kill switch that is missing, of another tenant or not readable is `404`.",
+      "One kill switch: what it stops, who triggered and released it, when and why. Readable with `mcp_gateway.use_kill_switch`; without it the caller is refused with `403` before anything is looked up, and a kill switch that is missing or of another tenant is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -31,6 +31,7 @@ defineRouteMeta({
         },
       },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],

@@ -1,13 +1,13 @@
 import { FundusError } from "@funduslabs/core";
 
 /**
- * `403` `person_required`: a service account, or an application acting for
- * a person (`act`), takes no step of a re-identification (docs/api.md rule 8).
+ * `403` `person_required`: a service account takes no step of a
+ * re-identification (docs/api.md rule 8); a client acting for a person may.
  */
 export function personRequired(): FundusError {
   return new FundusError(
     "person_required",
-    "Only a person signed in as themselves can take part in a re-identification, not a service account or an application acting for someone.",
+    "Only a person can take part in a re-identification, not a service account.",
     { status: 403 },
   );
 }

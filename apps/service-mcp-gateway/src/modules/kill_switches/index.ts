@@ -6,7 +6,6 @@ export { killSwitchesDocumentSchema } from "./schemas/killSwitchesDocumentSchema
 export { killSwitchesListDocumentSchema } from "./schemas/killSwitchesListDocumentSchema.ts";
 export { listKillSwitchesQuerySchema } from "./schemas/listKillSwitchesQuerySchema.ts";
 export { releaseKillSwitchDocumentSchema } from "./schemas/releaseKillSwitchDocumentSchema.ts";
-export { isCallerStopped } from "./services/isCallerStopped.ts";
 export { getKillSwitch } from "./services/getKillSwitch.ts";
 export { listKillSwitches } from "./services/listKillSwitches.ts";
 export { releaseKillSwitch } from "./services/releaseKillSwitch.ts";

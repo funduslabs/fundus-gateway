@@ -133,10 +133,10 @@ Feature: Export the audit records as JSON lines and as OCSF
       { "data": { "recordCount": 3 } }
       """
 
-  Scenario: Without mcp_gateway.read_audit the export is empty and no event
+  Scenario: Without mcp_gateway.read_audit the export is refused and no event
     When "bob" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
-    Then the response status is 200
-    And the export holds 0 lines
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
     And the outbox holds 0 events "mcp_gateway.audit_records_exported" of "acme"
 
   Scenario Outline: An export without a valid range or format is refused

@@ -89,10 +89,11 @@ Feature: List the audit records
     Then the response status is 200
     And the response lists the resources "{agent}, {observed}, {denied}" in this order
 
-  Scenario: Without mcp_gateway.read_audit the list is empty
+  Scenario: Without mcp_gateway.read_audit the list is refused
     When "bob" calls GET "/v1/audit-records" on "mcp-gateway"
-    Then the response status is 200
-    And the response lists 0 resources
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
 
   Scenario Outline: A filter the audit log does not know is refused
     When "ada" calls GET "/v1/audit-records?<query>" on "mcp-gateway"

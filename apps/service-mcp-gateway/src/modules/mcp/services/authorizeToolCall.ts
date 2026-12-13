@@ -5,6 +5,7 @@ import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
 import { catalogPath } from "../mcpConstants.ts";
 import { refusalReasonOf } from "../mappers/refusalReasonOf.ts";
+import { isToolStopped, toolStopped } from "../mappers/toolRefusalOf.ts";
 import { admissionRefusalOf } from "./admissionRefusalOf.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { evaluateForCaller } from "./evaluateForCaller.ts";
@@ -14,10 +15,13 @@ import { forwardedOriginOf } from "../../../shared/http/forwardedOriginOf.ts";
  * Step 1 of the call path (ADR 0017 §2): the authorisation of the call.
  * The precedence is the caller's admission, then the refusal
  * PostgreSQL's state of the tool and its server gives (`refusal`, from
- * `toolRefusalOf`: moved, kill switch, approval, freshness), then
+ * `toolRefusalOf`: moved, approval, freshness), then
  * `tool#admit`, which observe mode widens only while the server's
  * PostgreSQL record is observed too: without it the call is `-31001`, naming
- * `mcp_gateway/tool#call` and linking the catalog (ADR 0002 §9). A tool
+ * `mcp_gateway/tool#call` and linking the catalog (ADR 0002 §9). A kill
+ * switch on the tool or its server is decided by `tool#admit` alone (the
+ * exclusion `blocked`); when PostgreSQL holds the tool as stopped
+ * (`isToolStopped`), that refusal is told as `-31003` instead. A tool
  * the state refuses costs the admission check on its own, as an unknown
  * name does, so a stopped person cannot tell such a tool from an unknown
  * one by the time the answer takes; only a callable tool, which the
@@ -56,6 +60,9 @@ export async function authorizeToolCall(
   }
   if (admit === true && call.tool.serverObserved) {
     return { decision: { decision: "observed", reason: "permission_missing", permission } };
+  }
+  if (isToolStopped(call.tool)) {
+    return { decision: { decision: "denied", reason: "stopped", permission }, error: toolStopped };
   }
   const origin = forwardedOriginOf(context.request.headers);
   const url = origin === undefined ? undefined : `${origin}${catalogPath}`;

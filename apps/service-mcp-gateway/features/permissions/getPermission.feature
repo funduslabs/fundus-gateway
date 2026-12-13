@@ -53,7 +53,7 @@ Feature: Get a permission
     When "alice" calls GET "/v1/permissions/{permission}" on "mcp-gateway"
     Then the response status is 200
 
-  Scenario Outline: A grant that does not exist or may not be read is not found
+  Scenario Outline: A grant that does not exist is not found
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
     And "carol" holds the permission "mcp_gateway.approve_servers"
@@ -66,7 +66,20 @@ Feature: Get a permission
       | caller | id                             |
       | alice  | pgr_00000000000000000000000000 |
       | alice  | not-an-id                      |
+
+  Scenario Outline: A caller without manage_servers is refused before the grant is looked up
+    Given "carol" is a user of "acme"
+    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp_gateway.approve_servers"
+    When "<caller>" calls GET "/v1/permissions/<id>" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+
+    Examples:
+      | caller | id                             |
       | carol  | {permission}                   |
+      | carol  | pgr_00000000000000000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/permissions/{permission}" on the gateway

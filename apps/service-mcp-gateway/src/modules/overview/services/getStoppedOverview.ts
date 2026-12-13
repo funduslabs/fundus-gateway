@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { withTenantSnapshot } from "../../../shared/database/withTenantSnapshot.ts";
@@ -11,6 +12,7 @@ import {
 import { canReadServers, findBlockedServers, findServerNames, findToolNames } from "../../servers/index.ts";
 import { overviewTopCount } from "../overviewConstants.ts";
 import type { stoppedOverviewsDocumentSchema } from "../schemas/stoppedOverviewsDocumentSchema.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /** The attributes of the document. */
 type StoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["attributes"];
@@ -20,7 +22,8 @@ type StoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["a
  * switches in effect, counted per scope with the ten newest of servers and
  * tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked
  * servers with the ten most recently changed, for a caller who may read
- * servers (docs/api.md rule 4). A part the caller may not read is `null`.
+ * servers (docs/api.md rule 4). A part the caller may not read is `null`;
+ * a caller who may read neither is refused with `403`.
  * Kill switches of a person are only counted, and no reason is shown,
  * since either may name a person. One snapshot, so counts and lists agree.
  */
@@ -29,6 +32,13 @@ export async function getStoppedOverview(context: RequestContext): Promise<Opera
     canReadKillSwitches(context),
     canReadServers(context),
   ]);
+  if (!readsKillSwitches && !readsServers) {
+    throw permissionMissingError([
+      permissions.manageServers,
+      permissions.approveServers,
+      permissions.useKillSwitch,
+    ]);
+  }
   const attributes = await withTenantSnapshot(context, async (transaction): Promise<StoppedOverview> => {
     let killSwitches: StoppedOverview["killSwitches"] = null;
     if (readsKillSwitches) {

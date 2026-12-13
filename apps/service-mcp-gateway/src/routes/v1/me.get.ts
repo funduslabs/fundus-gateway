@@ -56,9 +56,10 @@ defineRouteMeta({
         },
       },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.use (checked by the platform proxy)",
+    "x-fundus-permission": "mcp_gateway.use",
     "x-fundus-events": [],
   },
 });

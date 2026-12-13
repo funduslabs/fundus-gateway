@@ -12,7 +12,9 @@ The stack-wide rules, in short (the sources are linked):
   `sort`, `include`, `fields[<type>]`, a strong `ETag` on every resource and
   `If-Match` on `PATCH` and `DELETE` of configuration, `Idempotency-Key` on
   every creating `POST`, errors as JSON:API `errors` with the `FundusError`
-  code, and a missing or denied resource as `404`
+  code, a missing resource or one a per-object permission denies as `404`,
+  and a caller without the operation's tenant-wide permission as `403`
+  (rule 4)
   ([conventions, "HTTP APIs"](https://github.com/funduslabs/fundusstack/blob/main/docs/conventions.md#http-apis),
   ADR G-0012 §1).
 - A service declares its contract code first: Nitro file routing, zod in
@@ -87,7 +89,9 @@ this description:
 > authenticates the caller's platform credential, may answer `401`, `403`,
 > `404` and `429` itself, and forwards a product JWT; the tenant is the one
 > in that token. SpiceDB decides access through the platform's
-> authorisation API, and a missing or denied resource is a `404`. A `400`
+> authorisation API: a missing resource or one a per-object permission
+> denies is a `404`, a caller without the operation's tenant-wide
+> permission gets `403` (rule 4). A `400`
 > `invalid_request` lists one error object per problem, with
 > `source.parameter`, `source.header` or `source.pointer`. Statuses every
 > operation can answer are not repeated per operation: `405` for another
@@ -206,7 +210,15 @@ Rules that hold across the table:
    target; approvals with `manage_servers` or `approve_servers`; virtual
    servers, permissions and templates with `manage_servers` only; a
    server's credential configuration only with `server#manage`, since its
-   secret reference says where a secret lies (ADR 0019 §6). These
+   secret reference says where a secret lies (ADR 0019 §6). A caller who
+   holds none of the permissions an operation names is refused with `403`
+   `permission_missing`, lists, overviews, single reads and the approval,
+   rejection and reveal of a re-identification included (policy § 9.8 (7));
+   these check it before they look the resource up,
+   so the answer says nothing about whether the id exists, and only a
+   resource that is missing or of another tenant is `404`. A caller who
+   holds one gets the items or parts it covers, and an overview part the
+   caller may not read is `null`. These
    reads never contain secret values (rule 5). This is the restrictive
    choice and can be revisited, by amending this page, when the console
    needs more.
@@ -248,9 +260,10 @@ Rules that hold across the table:
 8. **Four eyes for re-identification.** A re-identification is approved
    only by a different user of the same tenant who holds
    `reidentify_audit` and `read_audit`, compared by user ID; service
-   accounts and requests with an `act` claim can neither request, approve
-   nor reveal one, so the requester cannot approve their own request
-   through an account they control. Four eyes means two accountable user
+   accounts can neither request, approve nor reveal one (`403`
+   `person_required`), so the requester cannot approve their own request
+   through an account they control. A client acting for a person (`act`)
+   may, when that person holds the permissions. Four eyes means two accountable user
    accounts: a personal access token acts as its user, since the product
    JWT does not say which credential was used. The rest of the workflow is
    ADR 0003 §3.

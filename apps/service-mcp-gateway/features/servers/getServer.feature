@@ -1,7 +1,8 @@
 Feature: Get a server
   One server with its strong `ETag`, which a change of it must send back
-  as `If-Match`. A server that is missing, of another tenant or not
-  readable by the caller is `404`, so nothing about it is revealed.
+  as `If-Match`. A caller without a console permission is refused with
+  `403` before the server is looked up, and a server that is missing or of
+  another tenant is `404`, so nothing about it is revealed.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
@@ -29,7 +30,7 @@ Feature: Get a server
     When "kim" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response status is 200
 
-  Scenario Outline: A server that does not exist or may not be read is not found
+  Scenario Outline: A server that does not exist is not found
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
     When "<caller>" calls GET "/v1/servers/<id>" on "mcp-gateway"
@@ -41,7 +42,19 @@ Feature: Get a server
       | caller | id                             |
       | alice  | srv_00000000000000000000000000 |
       | alice  | not-a-server-id                |
+
+  Scenario Outline: A caller without a console permission is refused before the server is looked up
+    Given "dave" is a user of "acme"
+    And "dave" holds the permission "mcp_gateway.use"
+    When "<caller>" calls GET "/v1/servers/<id>" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+
+    Examples:
+      | caller | id                             |
       | dave   | {server}                       |
+      | dave   | srv_00000000000000000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/servers/{server}" on the gateway

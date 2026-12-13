@@ -103,7 +103,7 @@ Feature: Check whether a person may call a tool
       | subjectType=service_account&subjectId={bob}             |
       | subjectType=user                                        |
 
-  Scenario Outline: A tool that does not exist or may not be read is not found
+  Scenario Outline: A tool that does not exist is not found
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
     And "carol" holds the permission "mcp_gateway.approve_servers"
@@ -115,7 +115,20 @@ Feature: Check whether a person may call a tool
     Examples:
       | caller | id                             |
       | alice  | tol_00000000000000000000000000 |
+
+  Scenario Outline: A caller without manage_servers is refused before the tool is looked up
+    Given "carol" is a user of "acme"
+    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp_gateway.approve_servers"
+    When "<caller>" calls GET "/v1/tools/<id>/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+
+    Examples:
+      | caller | id                             |
       | carol  | {tool}                         |
+      | carol  | tol_00000000000000000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on the gateway

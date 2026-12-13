@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["approvals"],
     summary: "List the approvals",
     description:
-      "The tenant's approval requests: what was asked to be approved, by whom and why, and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one the list is empty. Default order: newest first.",
+      "The tenant's approval requests: what was asked to be approved, by whom and why, and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one it is `403`. Default order: newest first.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -60,6 +60,7 @@ defineRouteMeta({
       },
       "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp_gateway.manage_servers or mcp_gateway.approve_servers",

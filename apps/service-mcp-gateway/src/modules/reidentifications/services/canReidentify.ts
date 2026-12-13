@@ -1,10 +1,12 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { holdsAllTenantPermissions } from "../../../shared/access/holdsAllTenantPermissions.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { personRequired } from "../personRequired.ts";
 
 /**
  * Whether the caller takes part in re-identifications (ADR 0003 §3.2,
- * §3.7): a person acting as themselves, a user without `act`, holding both
+ * §3.7): a person, also through a client acting for them, holding both
  * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`. Anyone else
  * sees no request and cannot tell whether a pseudonym was re-identified.
  */
@@ -15,8 +17,22 @@ export async function canReidentify(context: RequestContext): Promise<boolean> {
   );
 }
 
-/** Whether the caller is a user acting as themselves, not a service account or an application (`act`). */
+/** Whether the caller is a user, not a service account; a client acting for a user (`act`) counts as that user. */
 export function isPerson(context: Pick<RequestContext, "caller">): boolean {
-  const { caller } = context;
-  return caller.principal.type === "user" && caller.actingClientId === undefined;
+  // Until FUN-272: people-only permissions in the platform.
+  return context.caller.principal.type === "user";
+}
+
+/**
+ * Fails unless the caller takes part in re-identifications (`canReidentify`),
+ * before any re-identification is looked up (policy § 9.8 (7)): a service
+ * account with `403` `person_required`, anyone without both permissions with
+ * `403` `permission_missing`.
+ */
+export async function requireReidentificationAccess(context: RequestContext): Promise<void> {
+  // Until FUN-272: people-only permissions in the platform.
+  if (!isPerson(context)) throw personRequired();
+  if (!(await canReidentify(context))) {
+    throw permissionMissingError([permissions.reidentifyAudit, permissions.readAudit]);
+  }
 }

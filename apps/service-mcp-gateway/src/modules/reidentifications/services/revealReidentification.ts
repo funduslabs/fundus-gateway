@@ -17,7 +17,7 @@ import { updateReidentification } from "../repositories/updateReidentification.t
 import { revealRefused } from "../revealRefused.ts";
 import { reidentificationRestored } from "../reidentificationRestored.ts";
 import { subjectErased } from "../subjectErased.ts";
-import { canReidentify } from "./canReidentify.ts";
+import { canReidentify, requireReidentificationAccess } from "./canReidentify.ts";
 import { closeReidentification } from "./closeReidentification.ts";
 import { displayNameOf } from "./displayNameOf.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
@@ -48,8 +48,11 @@ type Revealed =
  * `mcp_gateway.pseudonym_reidentified` (the approval id only) is queued.
  * The identity is answered after the commit, never cached, and stored,
  * logged or sent nowhere else. Requester, state, deadline and permissions
- * are checked again once the subject lock is held. Anyone without both
- * permissions gets `404`, anyone but the requester `403` `not_requester`;
+ * are checked again once the subject lock is held. Before the request is
+ * looked up, a service account is refused with `403` `person_required` and
+ * anyone without both permissions with `403` `permission_missing`; a request
+ * that is missing or of another tenant is `404`, anyone but the requester
+ * gets `403` `not_requester`;
  * a deleted person closes the request as `subject_erased` (`409`), one
  * requested before a database restore as `restored` (`409`
  * `reidentification_restored`).
@@ -58,7 +61,7 @@ export async function revealReidentification(
   context: RequestContext,
   reidentificationId: string,
 ): Promise<OperationResult> {
-  if (!(await canReidentify(context))) throw notFoundError("The re-identification");
+  await requireReidentificationAccess(context);
   const requester = { type: "user", id: context.caller.principal.id } as const;
   const revealed = await withTenantTransaction(
     context,

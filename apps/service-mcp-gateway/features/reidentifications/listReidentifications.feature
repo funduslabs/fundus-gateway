@@ -59,15 +59,26 @@ Feature: List the re-identifications
     Then the response lists 1 resource
     And the response lists the resource "{second}"
 
-  Scenario Outline: Without both permissions the list is empty
+  Scenario Outline: Without both permissions the list is refused
     When "<caller>" calls GET "/v1/reidentifications" on "mcp-gateway"
-    Then the response status is 200
-    And the response lists 0 resources
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
 
     Examples:
       | caller |
       | erin   |
       | alice  |
+
+  Scenario: A service account is refused as no person, whatever it holds
+    Given "auditor" is a service account of "acme"
+    And "auditor" holds the permission "mcp_gateway.use"
+    And "auditor" holds the permission "mcp_gateway.reidentify_audit"
+    And "auditor" holds the permission "mcp_gateway.read_audit"
+    When "auditor" calls GET "/v1/reidentifications" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "person_required"
+    And the response matches the documented schema
 
   Scenario: An unknown status is refused
     When "carol" calls GET "/v1/reidentifications?filter[status]=pending" on "mcp-gateway"

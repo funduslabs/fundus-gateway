@@ -27,6 +27,8 @@ export interface CatalogToolRow {
   readonly templateId: string | null;
   /** Whether the server is in observe mode in PostgreSQL (ADR 0026 §2). */
   readonly serverObserved: boolean;
+  /** Whether PostgreSQL holds the tool as stopped by a kill switch, on its own or with its server; only explains a refusal. */
+  readonly stopped: boolean;
   /** Whether the server's last successful definition check is recent enough to serve its tools (ADR 0002 §4.4). */
   readonly serving: boolean;
   /** Whether the tool matches the search; `true` without one. */

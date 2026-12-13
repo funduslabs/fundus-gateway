@@ -150,8 +150,8 @@ Feature: Approve a re-identification
       | { "meta": {} }               |
       | { "meta": { "reason": "" } } |
 
-  Scenario Outline: A request that does not exist or may not be decided is not found
-    When "<caller>" calls POST "/v1/reidentifications/<id>/approve" on "mcp-gateway" with:
+  Scenario: A request that does not exist is not found
+    When "dave" calls POST "/v1/reidentifications/rid_00000000000000000000000000/approve" on "mcp-gateway" with:
       """
       { "meta": { "reason": "Approved." } }
       """
@@ -160,11 +160,49 @@ Feature: Approve a re-identification
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.reidentification_approved" of "acme"
 
+  Scenario Outline: A person without both permissions is refused before the request is looked up
+    When "<caller>" calls POST "/v1/reidentifications/<id>/approve" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "Approved." } }
+      """
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+    And the outbox holds 0 events "mcp_gateway.reidentification_approved" of "acme"
+
     Examples:
       | caller | id                             |
-      | dave   | rid_00000000000000000000000000 |
       | erin   | {request}                      |
       | alice  | {request}                      |
+      | erin   | rid_00000000000000000000000000 |
+
+  Scenario Outline: A service account is refused as no person before the request is looked up
+    Given "auditor" is a service account of "acme"
+    And "auditor" holds the permission "mcp_gateway.use"
+    And "auditor" holds the permission "mcp_gateway.reidentify_audit"
+    And "auditor" holds the permission "mcp_gateway.read_audit"
+    When "auditor" calls POST "/v1/reidentifications/<id>/approve" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "Approved." } }
+      """
+    Then the response status is 403
+    And the response value "/errors/0/code" is "person_required"
+    And the response matches the documented schema
+
+    Examples:
+      | id                             |
+      | {request}                      |
+      | rid_00000000000000000000000000 |
+
+  Scenario: A client acting for the second person approves for him
+    When "dave" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" through the application "agent" with:
+      """
+      { "meta": { "reason": "The occasion is documented in the incident ticket." } }
+      """
+    Then the response status is 200
+    And the response value "/data/attributes/status" is "approved"
+    And the response value "/data/attributes/decision/approver/id" is "{dave}"
+    And the response does not contain "{bob}"
 
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/reidentifications/{request}/approve" on the gateway

@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -15,12 +16,13 @@ import { killSwitchSortValueOf } from "../mappers/killSwitchSortValueOf.ts";
 import { listKillSwitchRows } from "../repositories/listKillSwitchRows.ts";
 import type { listKillSwitchesQuerySchema } from "../schemas/listKillSwitchesQuerySchema.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
  * `listKillSwitches`: a page of the tenant's kill switches, active and
  * past, with who triggered and released them, when and why; filtered by
  * status, scope, server (with its tools), tool and person; by default
- * newest first. Without `mcp_gateway.use_kill_switch` the list is empty
+ * newest first. Without `mcp_gateway.use_kill_switch` it is `403`
  * (docs/api.md rule 4).
  */
 export async function listKillSwitches(
@@ -32,7 +34,7 @@ export async function listKillSwitches(
   rejectUndeclared("filter[status]", statuses, killSwitchStatuses);
   const scopes = filters["scope"] ?? [];
   rejectUndeclared("filter[scope]", scopes, killSwitchScopes);
-  const permitted = await canReadKillSwitches(context);
+  if (!(await canReadKillSwitches(context))) throw permissionMissingError([permissions.useKillSwitch]);
   const page = await withTenantTransaction(context, (transaction) =>
     readListPage({
       query,
@@ -40,16 +42,14 @@ export async function listKillSwitches(
       defaultSort: [{ field: "triggeredAt", direction: "descending" }],
       timestampFields: ["triggeredAt"],
       readRows: async (request) =>
-        permitted
-          ? listKillSwitchRows(transaction, {
-              ...request,
-              statuses,
-              scopes,
-              serverIds: filters["server"] ?? [],
-              toolIds: filters["tool"] ?? [],
-              personIds: filters["person"] ?? [],
-            })
-          : [],
+        listKillSwitchRows(transaction, {
+          ...request,
+          statuses,
+          scopes,
+          serverIds: filters["server"] ?? [],
+          toolIds: filters["tool"] ?? [],
+          personIds: filters["person"] ?? [],
+        }),
       valueOf: killSwitchSortValueOf,
     }),
   );

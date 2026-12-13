@@ -171,6 +171,17 @@ Feature: Request a re-identification
     Then the response status is 403
     And the response value "/errors/0/code" is "person_required"
 
+  Scenario: A client acting for a person requests a re-identification for her
+    When "carol" calls POST "/v1/reidentifications" on "mcp-gateway" through the application "agent" with:
+      """
+      { "data": { "type": "reidentifications",
+        "attributes": { "reason": "Suspected data exfiltration through the ticket search." },
+        "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "{bobCall}" } ] } } } }
+      """
+    Then the response status is 201
+    And the response value "/data/attributes/status" is "requested"
+    And the response value "/data/attributes/requester/id" is "{carol}"
+
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/reidentifications" on the gateway
     Then the response status is 401

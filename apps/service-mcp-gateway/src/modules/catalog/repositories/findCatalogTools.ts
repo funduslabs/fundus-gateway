@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { stoppedCondition } from "../../kill_switches/index.ts";
 import { serversDefinitionCheck, serversServer, serversTool } from "../../servers/index.ts";
 import { virtualServersTool } from "../../virtual_servers/index.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
@@ -45,6 +46,12 @@ export async function findCatalogTools(
       credentialMode: serversServer.credentialMode,
       templateId: serversServer.templateId,
       serverObserved: serversServer.observed,
+      // Only to tell a refusal SpiceDB made as a stop (`toolAccessOf`), never to decide one.
+      stopped: stoppedCondition({
+        tenantId: serversTool.tenantId,
+        serverId: serversTool.serverId,
+        toolId: serversTool.id,
+      }),
       serving: sql<boolean>`coalesce(${serversDefinitionCheck.checkedAt} >= now() - make_interval(secs => ${input.staleAfterMs / 1000}), false)`,
       matches:
         input.search === undefined ? sql<boolean>`true` : sql<boolean>`${catalogToolMatches(input.search)}`,

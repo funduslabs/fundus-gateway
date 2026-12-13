@@ -67,13 +67,14 @@ Feature: List the permissions
       | filter[access]=resources,sampling           | {platformJira}            |
       | filter[server]={wikiServer}&filter[subject]={bob} | {bobWiki}           |
 
-  Scenario Outline: Without mcp_gateway.manage_servers the list is empty
+  Scenario Outline: Without mcp_gateway.manage_servers the list is refused
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
     And "carol" holds the permission "<permission>"
     When "carol" calls GET "/v1/permissions" on "mcp-gateway"
-    Then the response status is 200
-    And the response lists 0 resources
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
 
     Examples:
       | permission                  |

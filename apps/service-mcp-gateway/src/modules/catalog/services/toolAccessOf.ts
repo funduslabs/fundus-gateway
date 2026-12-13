@@ -4,19 +4,30 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { concurrentEvaluations, maxChecksPerEvaluation } from "../catalogConstants.ts";
 import type { ToolAccess } from "../interfaces/ToolAccess.ts";
 
-/** The access to one tool from its checks, refusals in the precedence of ADR 0002 §9. */
+/**
+ * The access to one tool from its checks, refusals in the precedence of
+ * ADR 0002 §9, or `undefined` when the tool is hidden (docs/api.md rule
+ * 6). Hidden is a tool SpiceDB does not admit the caller to that
+ * PostgreSQL holds as stopped by a kill switch, whoever asks, a stopped
+ * person included; and, for an admitted caller, a tool SpiceDB holds
+ * unavailable (`tool#available`) that PostgreSQL does not explain as
+ * awaiting approval. PostgreSQL never hides a tool SpiceDB admits.
+ */
 function accessOf(checks: {
   readonly admitted: boolean;
+  readonly stopped: boolean;
   readonly awaiting: boolean;
   readonly serving: boolean;
   readonly available: boolean;
   readonly admit: boolean;
-}): ToolAccess {
+}): ToolAccess | undefined {
+  if (!checks.admit && checks.stopped) return undefined;
   if (!checks.admitted) return { usable: false, reason: "stopped" };
   if (checks.awaiting) return { usable: false, reason: "awaiting_approval" };
+  if (!checks.available) return undefined;
   if (!checks.serving) return { usable: false, reason: "server_unavailable" };
   if (checks.admit) return { usable: true, reason: null };
-  return { usable: false, reason: checks.available ? "permission_missing" : "unavailable" };
+  return { usable: false, reason: "permission_missing" };
 }
 
 /**
@@ -28,7 +39,8 @@ function accessOf(checks: {
  * with the caller's own token, fully consistent and never cached:
  * `gateway#admitted`, and per tool `tool#available` and `tool#admit`, or
  * `tool#call` for a tool of a server not in observe mode in PostgreSQL, as a
- * call is decided (ADR 0026 §2). Many
+ * call is decided (ADR 0026 §2). A hidden tool (`accessOf`) has no entry,
+ * and the catalog leaves it out. Many
  * tools take several evaluations of at most 500 checks.
  */
 export async function toolAccessOf(
@@ -38,12 +50,14 @@ export async function toolAccessOf(
     readonly status: string;
     readonly serving: boolean;
     readonly serverObserved: boolean;
+    readonly stopped: boolean;
   }[],
 ): Promise<ReadonlyMap<string, ToolAccess>> {
   const access = new Map<string, ToolAccess>();
   const awaiting = new Set(tools.filter((tool) => tool.status !== "approved").map((tool) => tool.toolId));
   const stale = new Set(tools.filter((tool) => !tool.serving).map((tool) => tool.toolId));
   const observed = new Set(tools.filter((tool) => tool.serverObserved).map((tool) => tool.toolId));
+  const stopped = new Set(tools.filter((tool) => tool.stopped).map((tool) => tool.toolId));
   const toolIds = [...new Set(tools.map((tool) => tool.toolId))];
   if (toolIds.length === 0) return access;
   const gateway = `${schemaTypes.gateway}:${context.caller.tenantId}`;
@@ -72,16 +86,15 @@ export async function toolAccessOf(
   for (const [index, chunk] of chunks.entries()) {
     const [admitted, ...checks] = results[index] ?? [];
     for (const [position, toolId] of chunk.entries()) {
-      access.set(
-        toolId,
-        accessOf({
-          admitted: admitted === true,
-          awaiting: awaiting.has(toolId),
-          serving: !stale.has(toolId),
-          available: checks[position * 2] === true,
-          admit: checks[position * 2 + 1] === true,
-        }),
-      );
+      const toolAccess = accessOf({
+        admitted: admitted === true,
+        stopped: stopped.has(toolId),
+        awaiting: awaiting.has(toolId),
+        serving: !stale.has(toolId),
+        available: checks[position * 2] === true,
+        admit: checks[position * 2 + 1] === true,
+      });
+      if (toolAccess !== undefined) access.set(toolId, toolAccess);
     }
   }
   return access;

@@ -63,10 +63,11 @@ Feature: List the kill switches
       | sort=triggeredAt                       | {toolSwitch}, {personSwitch} |
       | sort=-triggeredAt&page[size]=1         | {personSwitch}               |
 
-  Scenario: Without mcp_gateway.use_kill_switch the list is empty
+  Scenario: Without mcp_gateway.use_kill_switch the list is refused
     When "alice" calls GET "/v1/kill-switches" on "mcp-gateway"
-    Then the response status is 200
-    And the response lists 0 resources
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
 
   Scenario Outline: A filter with an unknown value is refused
     When "kim" calls GET "/v1/kill-switches?<query>" on "mcp-gateway"
