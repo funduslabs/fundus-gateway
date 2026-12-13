@@ -29,7 +29,7 @@ Layout and naming follow ADR G-0008, ADR G-0011 and `fundusstack/docs/convention
 | `packages/mcp-gateway-<part>` | `contracts` and `sdk` (published), `domain` (internal)                            |
 | `deploy/`                     | Open-source bundle: platform images plus the gateway image; `charts/`: Helm chart |
 | `docs/api.md`                 | Gateway API: resource model, tags, permissions per resource (ADR G-0013)          |
-| `docs/*.md`                   | Operator guide, SIEM forwarding, data and pseudonymisation, user guide            |
+| `docs/*.md`                   | Operator guide, SIEM export, data and pseudonymisation, user guide                |
 | `docs/templates/`             | Vendor research of the catalog templates; opt-in templates as JSON files          |
 
 ## Reusable code becomes a module
@@ -91,7 +91,7 @@ navigation, tables, forms).
 
 - Naming, permissions, events and package rules: `fundusstack/docs/conventions.md`.
   Event types `mcp_gateway.<snake_resource>_<past_tense>` (ADR G-0014), for
-  example `mcp_gateway.tool_called`. Tenant-wide permissions
+  example `mcp_gateway.server_approved`. Tenant-wide permissions
   `mcp_gateway.<verb>_<noun>`, declared in the manifest and given through roles
   (ADR G-0012 §6.6), for example `mcp_gateway.approve_servers`. Per-object
   permissions only in the SpiceDB fragment as `mcp_gateway/<definition>#<permission>`,

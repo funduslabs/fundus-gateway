@@ -12,7 +12,7 @@
 | Guide                                                  | For                                                                                                                   |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | [Operator guide](./docs/operator-guide.md)             | Install with Docker Compose or Helm, configuration, first run, upgrades, backups                                      |
-| [SIEM forwarding](./docs/siem-forwarding.md)           | Events to a SIEM through tenant webhooks, signature checks, JSON and OCSF export                                      |
+| [SIEM export](./docs/siem-export.md)                   | The audit log into a SIEM as a JSON or OCSF export; changes of state through tenant webhooks                          |
 | [Data and pseudonymisation](./docs/data-protection.md) | What is stored, the pseudonym, four-eyes re-identification, deletion: for works councils and data protection officers |
 | [User guide](./docs/user-guide.md)                     | Catalog, connecting Claude, Cursor and VS Code, My connections, blocked calls                                         |
 | [Gateway API](./docs/api.md)                           | Resources, paths and permissions of the API                                                                           |
@@ -77,8 +77,8 @@ First release:
   dynamic secrets from Vault
 - Supply-chain controls: tool and prompt definitions pinned by hash, re-approval on change
 - Audit log of every call, pseudonymised by default, four-eyes
-  re-identification, export as JSON and OCSF, forwarding to a SIEM through
-  the platform's webhooks
+  re-identification, export as JSON and OCSF for a SIEM; changes of state
+  as events through the platform's webhooks
 - Self-hosted: container image, PostgreSQL, Helm chart for Kubernetes
 
 **Built so far** ([known limitations](./docs/operator-guide.md#12-known-limitations)):
@@ -89,7 +89,7 @@ First release:
   client setup and sign-in, credentials (secret references, Vault and
   Azure Key Vault, OAuth per person with My connections), the audit log
   with its API, JSON and OCSF export and four-eyes re-identification,
-  events and SIEM forwarding through the platform's webhooks, the compose
+  events of changes of state through the platform's webhooks, the compose
   bundle and the Helm chart.
 - Pending: prompts, resources, completion and sampling on the MCP
   endpoint; erasing a deleted user's pseudonym; the retention of audit
@@ -132,7 +132,8 @@ record, and the plugin slots the console offers
 [README](./packages/mcp-gateway-contracts/README.md).
 
 **Emits events** (`FundusEvent` types; one per state change, schemas and
-audiences in the contracts package):
+audiences in the contracts package). A call changes nothing, so it is no
+event: it goes only to the audit log.
 
 - Gateway: `mcp_gateway.gateway_provisioned`
 - Servers: `mcp_gateway.server_registered`, `mcp_gateway.server_updated`, `mcp_gateway.server_credentials_changed`,
@@ -148,9 +149,6 @@ audiences in the contracts package):
 - Platform lifecycle: `mcp_gateway.person_erased`, `mcp_gateway.background_work_paused`, `mcp_gateway.background_work_resumed`
 - Re-identification: `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`,
   `mcp_gateway.reidentification_rejected`, `mcp_gateway.reidentification_closed`, `mcp_gateway.pseudonym_reidentified`
-- Calls (pseudonymised, one event per call): `mcp_gateway.tool_called`, `mcp_gateway.tool_denied`,
-  `mcp_gateway.prompt_retrieved`, `mcp_gateway.prompt_denied`, `mcp_gateway.resource_read`, `mcp_gateway.resource_denied`,
-  `mcp_gateway.completion_requested`, `mcp_gateway.completion_denied`
 
 ## Architecture
 
@@ -177,7 +175,7 @@ authenticates it and forwards the request with its short-lived JWT. Every
 `tools/call`, prompt, resource and sampling request is checked in SpiceDB,
 without a cache, and every list is filtered the same way (access model:
 ADR 0001).
-Each audited call's final state and its `FundusEvent` are committed in one transaction;
+Each audited call's final state is committed in one transaction, without an event;
 what the record holds, how it is pseudonymised, re-identified and deleted is
 ADR 0003,
 how a call writes it (an `in_flight` record before the forward, keys and the
@@ -203,7 +201,7 @@ the upstream client and its address guard by
 ADR 0005.
 Performance target for 1.0: under 20 ms p95 and 50 ms p99 added latency at
 500 calls/s per instance, scaling horizontally, checked by a benchmark in CI
-that includes event delivery (ADR 0024,
+that includes every call's audit record (ADR 0024,
 [deploy/README.md](./deploy/README.md#benchmark)). The spike FUN-47
 ([report](./bench/proxy-latency/REPORT.md)) found what the target needs:
 batched event delivery, SpiceDB on its own PostgreSQL and platform capacity
