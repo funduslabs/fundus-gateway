@@ -14,8 +14,8 @@ connections); this guide summarises them and says what is built today.
 
 The gateway is self-hosted: everything below is stored in the operator's
 own PostgreSQL. Nothing is sent to Fundus or to any other third party,
-unless the operator forwards events to a system of their own
-([SIEM forwarding](./siem-forwarding.md)).
+unless the operator forwards events or exports the audit log to a system
+of their own ([SIEM export](./siem-export.md)).
 
 ## Contents
 
@@ -37,7 +37,7 @@ unless the operator forwards events to a system of their own
   pass through the gateway to and from the target system, as they must,
   but are not written to the audit record, events or logs
   ([2.6](#26-what-passes-through-and-what-leaves-the-gateway)).
-- People appear in the audit log and in call events only under a
+- People appear in the audit log and in its export only under a
   **pseudonym** (`psn_…`). Readers of the audit log do not see names,
   email addresses, user ids or the MCP client used.
 - Finding out who is behind a pseudonym needs a **re-identification**:
@@ -96,12 +96,12 @@ confirm the revocation.
 
 ### 2.3 Events
 
-Every call produces one event (`mcp_gateway.tool_called` or
-`tool_denied`) with a subset of the record: the pseudonym, the virtual
-server, server and tool, the decision, reason, outcome, error code and
-duration. Events stay inside the platform unless the tenant subscribes a
-webhook ([SIEM forwarding](./siem-forwarding.md)). They never carry the
-client, the trace id, sizes, or anything of the "never stored" list.
+A call changes nothing, so it is no event: it is recorded only in the
+audit log, which a SIEM imports as an export
+([SIEM export](./siem-export.md)). Only changes of state are events. They
+stay inside the platform unless the tenant subscribes a webhook, and they
+never carry the client, the trace id, sizes, or anything of the "never
+stored" list.
 
 Administrative events (server approved, tool granted, kill switch
 triggered, …) carry the administrator's user id (`usr_…`) as actor, never a
@@ -224,16 +224,16 @@ audit log.
 
 ## 6. Who can see what
 
-| Role (permission)                                   | Sees                                                                                                                                                                                                                                 |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Every user (`mcp_gateway.use`)                      | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                  |
-| `mcp_gateway.read_audit`                            | the audit log and its export, with pseudonyms, and the would-be-denial counts of observe mode; no client, no identity                                                                                                                |
-| `mcp_gateway.read_audit` + `reidentify_audit`       | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                               |
-| `mcp_gateway.manage_servers`                        | configuration and grants, with the grantee                                                                                                                                                                                           |
-| `mcp_gateway.approve_servers`                       | approvals and observe mode                                                                                                                                                                                                           |
-| `mcp_gateway.use_kill_switch`                       | kill switches, with the person stopped                                                                                                                                                                                               |
-| Webhook administrators (`platform.manage_webhooks`) | can forward every event type to a system of their choice: pseudonymised call events, and administrative events with the user ids of administrators and grantees. Webhooks filter by event type only, not by the audience of an event |
-| Operators of the installation                       | the database, backups, `.env` with the pseudonym key, and the logs of every service                                                                                                                                                  |
+| Role (permission)                                   | Sees                                                                                                                                                                                                                                                            |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every user (`mcp_gateway.use`)                      | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                                             |
+| `mcp_gateway.read_audit`                            | the audit log and its export, with pseudonyms, and the would-be-denial counts of observe mode; no client, no identity                                                                                                                                           |
+| `mcp_gateway.read_audit` + `reidentify_audit`       | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                                                          |
+| `mcp_gateway.manage_servers`                        | configuration and grants, with the grantee                                                                                                                                                                                                                      |
+| `mcp_gateway.approve_servers`                       | approvals and observe mode                                                                                                                                                                                                                                      |
+| `mcp_gateway.use_kill_switch`                       | kill switches, with the person stopped                                                                                                                                                                                                                          |
+| Webhook administrators (`platform.manage_webhooks`) | can forward every event type to a system of their choice: pseudonymised connection events, and administrative events with the user ids of administrators and grantees. Calls are no events. Webhooks filter by event type only, not by the audience of an event |
+| Operators of the installation                       | the database, backups, `.env` with the pseudonym key, and the logs of every service                                                                                                                                                                             |
 
 A person cannot read their own audit records in this release; "why was my
 call blocked?" is answered by the error the person's client shows at call
@@ -317,15 +317,15 @@ officer.
 
 ## 9. What the operator decides
 
-| Setting or practice                                           | Where                                                                     |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Who holds `read_audit`, `reidentify_audit`, `use_kill_switch` | roles in the platform ([operator guide](./operator-guide.md#5-first-run)) |
-| Reveal window of re-identifications                           | `audit.reidentification.revealWindowHours`                                |
-| Retention of audit records                                    | planned `audit.retentionDays`, once the retention job ships               |
-| Forwarding events to a SIEM, and that system's retention      | tenant webhooks ([SIEM forwarding](./siem-forwarding.md))                 |
-| Backup retention                                              | the operator's backups                                                    |
-| Access to the platform's and the gateway's logs               | the operator's infrastructure                                             |
-| Observe mode (log who would be refused, without refusing)     | per server, `approve_servers`                                             |
+| Setting or practice                                              | Where                                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Who holds `read_audit`, `reidentify_audit`, `use_kill_switch`    | roles in the platform ([operator guide](./operator-guide.md#5-first-run)) |
+| Reveal window of re-identifications                              | `audit.reidentification.revealWindowHours`                                |
+| Retention of audit records                                       | planned `audit.retentionDays`, once the retention job ships               |
+| Importing the audit log into a SIEM, and that system's retention | audit export ([SIEM export](./siem-export.md))                            |
+| Backup retention                                                 | the operator's backups                                                    |
+| Access to the platform's and the gateway's logs                  | the operator's infrastructure                                             |
+| Observe mode (log who would be refused, without refusing)        | per server, `approve_servers`                                             |
 
 A works agreement typically fixes these, together with the purpose of the
 log (security and compliance, not performance monitoring of individuals)

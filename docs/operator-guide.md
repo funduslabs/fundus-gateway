@@ -4,7 +4,7 @@ How to install, configure, run, upgrade and back up the open-source edition
 of the Fundus MCP Gateway. It is written for the platform team that runs
 it. Related guides:
 
-- [SIEM forwarding](./siem-forwarding.md): the gateway's events in a SIEM.
+- [SIEM export](./siem-export.md): the audit log in a SIEM.
 - [Data and pseudonymisation](./data-protection.md): what the gateway
   stores, for works councils and data protection officers.
 - [User guide](./user-guide.md): for the people who connect their MCP
@@ -213,9 +213,9 @@ the same through the API and is what CI runs.
 > **What to expect in this release.** With `fundus-platform` 0.2.2 a tool
 > cannot be granted yet ([Known limitations](#12-known-limitations)), so
 > the first call ends **refused** with `-31001` (`permission_missing`),
-> recorded as `denied` and sent as `mcp_gateway.tool_denied`. Everything up
-> to it works: tenant, license, server, virtual server, client sign-in, the
-> audit record and the event. Your MCP client must speak MCP `2026-07-28`
+> recorded as `denied` in the audit log. Everything up to it works:
+> tenant, license, server, virtual server, client sign-in and the audit
+> record. Your MCP client must speak MCP `2026-07-28`
 > (the version the gateway serves); `first-run.sh` contains a scripted
 > client that does.
 
@@ -273,8 +273,8 @@ the same through the API and is what CI runs.
    Cursor and VS Code. The client signs the person in through the
    browser; no token is copied by hand.
 6. **Check the audit log.** Every tool call the gateway accepted for
-   checking, allowed or refused, has an audit record and an event, which
-   you can forward to a SIEM ([SIEM forwarding](./siem-forwarding.md)).
+   checking, allowed or refused, has an audit record, which you can export
+   to a SIEM ([SIEM export](./siem-export.md)). A call is no event.
    The console's **Audit** page is still being built; read the records
    through the API, e.g. with an API token of a service account that holds
    `mcp_gateway.read_audit`:
@@ -616,9 +616,8 @@ These hold for the current release and are tracked for the first one:
 
 - **The MCP endpoint serves tools only:** `server/discover`, `tools/list`
   and `tools/call`. Prompts, resources, completion and sampling, which the
-  scope lists, are not served yet, so their event types
-  (`prompt_*`, `resource_*`, `completion_*`) are declared in the contracts
-  but never sent; so is `audit_records_expired` until retention ships.
+  scope lists, are not served yet. `audit_records_expired` is declared in
+  the contracts but never sent until retention ships.
 - **Deleting a user erases them only with `platform.webhookSecret`** and the
   platform's `webhooks` registration above; **audit records are not yet
   deleted after a retention period**; see

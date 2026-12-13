@@ -178,7 +178,8 @@ arrive in Mailpit (`http://localhost:8025`).
    permission, `mcp_gateway.use` and the console permissions
    (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers`, …)
    included; give other people a role with them. To forward the gateway's
-   events, e.g. to a SIEM, subscribe a tenant webhook to `mcp_gateway.*`
+   events of changes of state (approvals, grants, kill switches, …),
+   subscribe a tenant webhook to `mcp_gateway.*`
    in the organisation settings (`POST P/webhook/subscriptions`); the
    platform signs each delivery with the subscription's secret (Standard
    Webhooks). Its URL must be `https` unless `platform.webhooks.allowHttp` is
@@ -200,8 +201,11 @@ arrive in Mailpit (`http://localhost:8025`).
    and approves the access, and the client exchanges the code for a token.
    It lists the tools and calls the granted one through the platform proxy.
 5. **The call is recorded.** The gateway writes the call's audit record
-   (ADR 0003) and sends `mcp_gateway.tool_called`
-   (`mcp_gateway.tool_denied` for a refused call) to the tenant's webhook.
+   (ADR 0003), which the owner reads through the audit API
+   (`GET G/audit-records`). A call changes nothing, so it is no event; the
+   tenant's webhook gets only changes of state, such as
+   `mcp_gateway.virtual_server_created`. A SIEM imports the calls as an
+   export of the audit log ([SIEM export](../docs/siem-export.md)).
 
 ```bash
 cd deploy
@@ -249,11 +253,10 @@ its diff and the approver's decision on it.
 against this bundle (ADR 0024,
 ADR 0004):
 under 20 ms p95 and 50 ms p99 added latency at 500 calls/s per gateway
-instance, with the audit record, the event at the platform and the
-tenant's webhook delivery of every call. It reuses the first run of the
-end-to-end suite, grants the stub's tool to the owner, subscribes a webhook
-receiver to `mcp_gateway.*` and gets an OAuth access token as an MCP client
-does, then runs with [oha](https://github.com/hatoo/oha) at a fixed rate
+instance, with the audit record of every call. A call is no event, so
+nothing is delivered per call. It reuses the first run of the end-to-end
+suite, grants the stub's tool to the owner and gets an OAuth access token
+as an MCP client does, then runs with [oha](https://github.com/hatoo/oha) at a fixed rate
 (latency corrected):
 
 | Scenario            | Instances | Rate | What                                                                                          |
@@ -261,7 +264,7 @@ does, then runs with [oha](https://github.com/hatoo/oha) at a fixed rate
 | `direct`            | –         | 500  | `tools/call` straight to the stub: the baseline                                               |
 | `direct tools/list` | –         | 500  | `tools/list` straight to the stub: the baseline of `tools/list`                               |
 | `tools/list`        | 1         | 500  | through the platform proxy and the gateway                                                    |
-| `tools/call`        | 1         | 500  | the same; every call's audit record, its event at the platform and its webhook delivery       |
+| `tools/call`        | 1         | 500  | the same; every call's audit record                                                           |
 | `direct x2`         | –         | 1000 | the baseline at twice the rate                                                                |
 | `tools/call x2`     | 2         | 1000 | the horizontal check: the gateway scaled to two instances, the platform restarted to use both |
 
@@ -269,15 +272,13 @@ Added latency is a scenario's percentile minus the `direct` percentile of
 the same method and rate.
 Each scenario records CPU per call by service, SQL statements per call by
 database role (`pg_stat_statements` on both clusters), SpiceDB's cache
-counters and the queues between a call and its webhook (the gateway's
-outbox, the platform's outbox and its webhook deliveries) every second.
+counters and the queues of events (the gateway's outbox, the platform's
+outbox and its webhook deliveries) every second.
 A scenario fails when its added p95 or p99 is not below the thresholds, on
 an answer other than `200`, when fewer answers than the rate arrive, when
 its baseline is not valid, when an instance of the horizontal check
-answered too few of the calls, when the queues grew during the window (delivery does not keep up),
-or when a call has no succeeded audit record or its event did not reach
-the platform once and the receiver within `BENCH_DELIVERY_BOUND` seconds
-after the window. ADR 0024 §3 lists every check; `pnpm test` runs their
+answered too few of the calls, when the queues grew during the window,
+or when a call has no succeeded audit record. ADR 0024 §3 lists every check; `pnpm test` runs their
 fixture tests.
 
 ```bash
@@ -286,7 +287,7 @@ e2e/benchmark.sh --build     # oha, Docker and `pnpm install` needed; BENCH_RATE
 ```
 
 `e2e/benchmark.sh` writes the bundle's configuration with plain HTTP to
-the stub and the receiver, and with request limits that one load generator
+the stub, and with request limits that one load generator
 with one token does not hit: per client address
 (`platform.rateLimits.requestsPerClient`, 600 a minute by default) and
 the proxy's limits of the gateway per tenant and per credential
@@ -294,25 +295,24 @@ the proxy's limits of the gateway per tenant and per credential
 and 600 a minute). Real traffic comes from many clients; the counters
 still run on every request. It starts the bundle from empty volumes as the Compose
 project `fundus-mcp-gateway-benchmark` with one gateway instance and
-`e2e/benchmark/compose.yaml`, which adds a fast stub MCP server, the
-webhook receiver at `10.89.251.20`, SpiceDB on a PostgreSQL cluster of its
-own (ADR 0004 §3), `pg_stat_statements`, and ports on 127.0.0.1 (47301,
-47302, 47432, 47433, 47443, 47490). The gateway image gets the tag
+`e2e/benchmark/compose.yaml`, which adds a fast stub MCP server, SpiceDB
+on a PostgreSQL cluster of its own (ADR 0004 §3), `pg_stat_statements`,
+and ports on 127.0.0.1 (47301, 47432, 47433, 47443, 47490). The gateway image gets the tag
 `fundus-mcp-gateway:benchmark`. Like the end-to-end suite it needs the
 bundle's ports and subnet free. Results go to
 `e2e/benchmark/results/<time>/` (`results.json`, `summary.md`).
 
-| Variable                  | Default | Meaning                                                     |
-| ------------------------- | ------- | ----------------------------------------------------------- |
-| `BENCH_RATE`              | `500`   | calls/s against one instance; twice that against two        |
-| `BENCH_DURATION`          | `30`    | seconds measured per scenario                               |
-| `BENCH_WARMUP`            | `10`    | seconds of the same load before each window, not measured   |
-| `BENCH_CONNECTIONS`       | `64`    | connections of the load generator                           |
-| `BENCH_DELIVERY_BOUND`    | `60`    | seconds after a window within which every event must arrive |
-| `BENCH_MAX_P95_MS`        | `20`    | added p95 threshold                                         |
-| `BENCH_MAX_P99_MS`        | `50`    | added p99 threshold                                         |
-| `BENCH_PLATFORM_REPLICAS` | `2`     | platform replicas                                           |
-| `BENCH_RESULTS_DIR`       |         | where results go                                            |
+| Variable                  | Default | Meaning                                                         |
+| ------------------------- | ------- | --------------------------------------------------------------- |
+| `BENCH_RATE`              | `500`   | calls/s against one instance; twice that against two            |
+| `BENCH_DURATION`          | `30`    | seconds measured per scenario                                   |
+| `BENCH_WARMUP`            | `10`    | seconds of the same load before each window, not measured       |
+| `BENCH_CONNECTIONS`       | `64`    | connections of the load generator                               |
+| `BENCH_DRAIN_BOUND`       | `60`    | seconds the queues of events may take to drain after a scenario |
+| `BENCH_MAX_P95_MS`        | `20`    | added p95 threshold                                             |
+| `BENCH_MAX_P99_MS`        | `50`    | added p99 threshold                                             |
+| `BENCH_PLATFORM_REPLICAS` | `2`     | platform replicas                                               |
+| `BENCH_RESULTS_DIR`       |         | where results go                                                |
 
 CI runs it in the workflow `Benchmark` on main, every weekday night (skipped
 when a scheduled run already finished every scenario for the commit) and on demand (`gh workflow run benchmark.yml`,
