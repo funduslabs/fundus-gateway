@@ -85,7 +85,7 @@ user, `{ type: "user", id: "psn_…", pseudonymous: true }` (ADR 0003 §2.4,
 §2.5); _gateway_ is `{ type: "system", id: "fundus-mcp-gateway" }`: a
 definition check, the erasure of a user (FUN-89), closing, retention and
 purge. Re-identifications are requested, decided and revealed only by
-users (api.md rule 8). On usage events a service account carries `act`,
+users (api.md rule 8). On connection events a service account carries `act`,
 the OAuth application of its token, when the token has one (ADR 0003
 §2.5); a pseudonym never does.
 
@@ -133,27 +133,10 @@ rule 4).
 | `mcp_gateway.reidentification_rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
 | `mcp_gateway.reidentification_closed`     | `reidentificationId`, `approvalId`, `reason` (`expired`, `not_revealed`, `subject_erased`, `restored`)              | gateway                     | `reidentify_audit` |
 | `mcp_gateway.pseudonym_reidentified`      | `approvalId` only                                                                                                   | user                        | `reidentify_audit` |
-| `mcp_gateway.tool_called`                 | call fields; `decision` `allowed` or `observed` (then `wouldHaveBeenDenied: true`)                                  | pseudonym, account          | `read_audit`       |
-| `mcp_gateway.tool_denied`                 | call fields; `decision` and `outcome` `denied`                                                                      | pseudonym, account          | `read_audit`       |
-| `mcp_gateway.prompt_retrieved`            | call fields; `decision` `allowed`                                                                                   | pseudonym, account          | `read_audit`       |
-| `mcp_gateway.prompt_denied`               | call fields; `decision` and `outcome` `denied`                                                                      | pseudonym, account          | `read_audit`       |
-| `mcp_gateway.resource_read`               | call fields without `itemId` and `exposedName`                                                                      | pseudonym, account          | `read_audit`       |
-| `mcp_gateway.resource_denied`             | as `resource_read`, denied                                                                                          | pseudonym, account          | `read_audit`       |
-| `mcp_gateway.completion_requested`        | call fields; `itemType` `prompt` or `resource`                                                                      | pseudonym, account          | `read_audit`       |
-| `mcp_gateway.completion_denied`           | as `completion_requested`, denied                                                                                   | pseudonym, account          | `read_audit`       |
 
-**Call fields** are the allowlist of ADR 0003 §2.5: `auditRecordId`,
-`virtualServerId`, `serverId`, `method`, `itemType`, `itemId` and
-`exposedName` (tools and prompts only), `decision`, `reason`, `permission`
-(one that decides the method), `wouldHaveBeenDenied`, `outcome`, `errorCode`
-and `durationMs`. A refusal carries `errorCode`, the code of its `reason`;
-its `serverId`, item and `permission` are absent when it came before they
-resolved or before SpiceDB was asked, and is required for
-`permission_missing`. `permission` may be `gateway#admitted`, or
-`server#sample` for a refused later round of a tool call, prompt or resource
-read; a completion names the permission of its item type. `exposedName`
-follows ADR 0002 §3.3 (`[A-Za-z0-9_-]`, at most 64 characters). Never the client, trace or request ids, the credential kind,
-sizes, arguments, results or resource URIs.
+A call of an MCP tool, prompt or resource changes nothing and is no event:
+it goes only to the audit log (`audit_record`), which is read through the
+audit API and exported as JSON or OCSF.
 
 Adding an event type or an optional field is a minor change of this package;
 removing a type, adding a required field or narrowing a field is a major one.

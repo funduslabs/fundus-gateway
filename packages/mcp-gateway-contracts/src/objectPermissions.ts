@@ -2,7 +2,7 @@
  * The per-object permissions of the schema fragment that the gateway checks
  * (ADR 0001 §1, §3), named `mcp_gateway/<definition>#<permission>`. They
  * are never given through roles; the gateway writes their relationships.
- * The audit record and the call events name the one that was evaluated.
+ * The audit record of a call names the one that was evaluated.
  */
 export const objectPermissions = {
   /** May use the gateway and is not stopped: checked on every MCP request. */

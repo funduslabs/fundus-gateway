@@ -22,7 +22,6 @@ const promptId = createId(idPrefixes.prompt);
 const virtualServerId = createId(idPrefixes.virtualServer);
 const approvalId = createId(idPrefixes.approval);
 const reidentificationId = createId(idPrefixes.reidentificationRequest);
-const auditRecordId = createId(idPrefixes.auditRecord);
 const hash = "a".repeat(64);
 const time = "2026-12-02T08:00:00.000Z";
 
@@ -30,9 +29,6 @@ const admin: Actor = { type: "user", id: createId("usr") };
 const system: Actor = { type: "system", id: "fundus-mcp-gateway" };
 const pseudonym: Actor = { type: "user", id: createId("psn"), pseudonymous: true };
 const agent: Actor = { type: "service_account", id: createId("sac") };
-
-/** Fields every call event shares. */
-const call = { auditRecordId, virtualServerId, durationMs: 12 };
 
 /** At least one valid `data` per event type; the type makes sure none is missing. */
 const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } = {
@@ -127,137 +123,6 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
   "mcp_gateway.reidentification_rejected": [{ reidentificationId, approvalId }],
   "mcp_gateway.reidentification_closed": [{ reidentificationId, approvalId, reason: "subject_erased" }],
   "mcp_gateway.pseudonym_reidentified": [{ approvalId }],
-  "mcp_gateway.tool_called": [
-    {
-      ...call,
-      serverId,
-      method: "tools/call",
-      itemType: "tool",
-      itemId: toolId,
-      exposedName: "jira__create_issue",
-      decision: "allowed",
-      reason: "granted",
-      permission: "mcp_gateway/tool#admit",
-      outcome: "succeeded",
-    },
-    {
-      ...call,
-      serverId,
-      method: "tools/call",
-      itemType: "tool",
-      itemId: toolId,
-      exposedName: "db__query",
-      decision: "observed",
-      reason: "permission_missing",
-      permission: "mcp_gateway/tool#call",
-      wouldHaveBeenDenied: true,
-      outcome: "failed",
-      errorCode: -31005,
-    },
-  ],
-  "mcp_gateway.tool_denied": [
-    {
-      ...call,
-      serverId,
-      method: "tools/call",
-      itemType: "tool",
-      itemId: toolId,
-      exposedName: "jira__create_issue",
-      decision: "denied",
-      reason: "stopped",
-      permission: "mcp_gateway/tool#admit",
-      outcome: "denied",
-      errorCode: -31003,
-    },
-  ],
-  "mcp_gateway.prompt_retrieved": [
-    {
-      ...call,
-      serverId,
-      method: "prompts/get",
-      itemType: "prompt",
-      itemId: promptId,
-      exposedName: "jira__triage",
-      decision: "allowed",
-      reason: "granted",
-      permission: "mcp_gateway/prompt#get",
-      outcome: "succeeded",
-    },
-  ],
-  "mcp_gateway.prompt_denied": [
-    {
-      ...call,
-      method: "prompts/get",
-      itemType: "prompt",
-      decision: "denied",
-      reason: "awaiting_approval",
-      permission: "mcp_gateway/prompt#get",
-      outcome: "denied",
-      errorCode: -31002,
-    },
-  ],
-  "mcp_gateway.resource_read": [
-    {
-      ...call,
-      serverId,
-      method: "resources/read",
-      itemType: "resource",
-      decision: "allowed",
-      reason: "granted",
-      permission: "mcp_gateway/server#read_resources",
-      outcome: "timed_out",
-    },
-  ],
-  "mcp_gateway.resource_denied": [
-    {
-      ...call,
-      serverId,
-      method: "resources/read",
-      itemType: "resource",
-      decision: "denied",
-      reason: "permission_missing",
-      permission: "mcp_gateway/server#read_resources",
-      outcome: "denied",
-      errorCode: -31001,
-    },
-  ],
-  "mcp_gateway.completion_requested": [
-    {
-      ...call,
-      serverId,
-      method: "completion/complete",
-      itemType: "prompt",
-      itemId: promptId,
-      exposedName: "jira__triage",
-      decision: "allowed",
-      reason: "granted",
-      permission: "mcp_gateway/prompt#get",
-      outcome: "succeeded",
-    },
-    {
-      ...call,
-      serverId,
-      method: "completion/complete",
-      itemType: "resource",
-      decision: "allowed",
-      reason: "granted",
-      permission: "mcp_gateway/server#read_resources",
-      outcome: "succeeded",
-    },
-  ],
-  "mcp_gateway.completion_denied": [
-    {
-      ...call,
-      serverId,
-      method: "completion/complete",
-      itemType: "resource",
-      decision: "denied",
-      reason: "connection_missing",
-      permission: "mcp_gateway/server#read_resources",
-      outcome: "denied",
-      errorCode: -31004,
-    },
-  ],
 };
 
 /** A whole event of `type` with `data`, its audience and a fitting actor. */
@@ -338,14 +203,6 @@ describe("event types", () => {
       "pseudonym_reidentified",
       "audit_records_exported",
       "audit_records_expired",
-      "tool_called",
-      "tool_denied",
-      "prompt_retrieved",
-      "prompt_denied",
-      "resource_read",
-      "resource_denied",
-      "completion_requested",
-      "completion_denied",
     ];
     expect(eventTypes).toEqual(expect.arrayContaining(named.map((type) => `${eventPrefix}.${type}`)));
   });
@@ -363,21 +220,14 @@ describe("event types", () => {
   it("type the envelope as the schema accepts it", () => {
     expectTypeOf<McpGatewayEvent["source"]>().toEqualTypeOf<"fundus-mcp-gateway">();
     expectTypeOf<McpGatewayEvent["audience"]>().toEqualTypeOf<EventAudience[]>();
-    expectTypeOf<
-      McpGatewayEvent<"mcp_gateway.tool_called">["data"]["outcome"]
-    >().not.toEqualTypeOf<"denied">();
   });
 
   it("type the data of each event type narrowly", () => {
-    expectTypeOf<McpGatewayEventData<"mcp_gateway.resource_read">["itemType"]>().toEqualTypeOf<"resource">();
-    expectTypeOf<
-      McpGatewayEventData<"mcp_gateway.resource_read">["permission"]
-    >().toEqualTypeOf<"mcp_gateway/server#read_resources">();
-    expectTypeOf<McpGatewayEventData<"mcp_gateway.tool_called">["decision"]>().toEqualTypeOf<
-      "allowed" | "observed"
+    expectTypeOf<McpGatewayEventData<"mcp_gateway.audit_records_exported">["format"]>().toEqualTypeOf<
+      "json" | "ocsf"
     >();
-    expectTypeOf<McpGatewayEventData<"mcp_gateway.tool_called">["wouldHaveBeenDenied"]>().toEqualTypeOf<
-      true | undefined
+    expectTypeOf<McpGatewayEventData<"mcp_gateway.kill_switch_triggered">["scope"]>().toEqualTypeOf<
+      "server" | "tool" | "prompt" | "person"
     >();
 
     expectTypeOf<McpGatewayEventData<"mcp_gateway.server_observe_mode_changed">>().toEqualTypeOf<{
@@ -432,7 +282,7 @@ describe("eventSchema", () => {
   });
 
   it("requires the actor of a usage event to be a pseudonym or a service account", () => {
-    const type = "mcp_gateway.tool_called";
+    const type = "mcp_gateway.connection_created";
     const data = sampleOf(type);
 
     expect(accepts(eventWith(type, data, pseudonym))).toBe(true);
@@ -440,8 +290,7 @@ describe("eventSchema", () => {
     expect(accepts(eventWith(type, data, admin))).toBe(false);
     expect(accepts(eventWith(type, data, { ...pseudonym, displayName: "Jane" }))).toBe(false);
     expect(accepts(eventWith(type, data, { type: "user", id: pseudonym.id }))).toBe(false);
-    expect(accepts(eventWith("mcp_gateway.connection_created", { serverId }, admin))).toBe(false);
-    expect(accepts(eventWith("mcp_gateway.connection_created", { serverId }, system))).toBe(false);
+    expect(accepts(eventWith(type, data, system))).toBe(false);
     expect(accepts(eventWith("mcp_gateway.connection_revoked", { serverId }, system))).toBe(true);
   });
 
@@ -504,70 +353,12 @@ describe("eventSchema", () => {
   });
 
   it("rejects an audience other than the event type's", () => {
-    const type = "mcp_gateway.tool_called";
+    const type = "mcp_gateway.connection_created";
     const event = eventWith(type, sampleOf(type));
 
     expect(accepts({ ...event, audience: [{ kind: "user", id: admin.id }] })).toBe(false);
     expect(accepts({ ...event, audience: [{ kind: "tenant" }] })).toBe(false);
     expect(accepts({ ...event, audience: eventAudienceOf(type, createId("ten")) })).toBe(false);
-  });
-
-  it("keeps decision, reason and outcome of a call consistent", () => {
-    const [allowed, observed] = samples["mcp_gateway.tool_called"] as Record<string, unknown>[];
-    const denied = sampleOf("mcp_gateway.tool_denied");
-
-    expect(acceptsData("mcp_gateway.tool_called", { ...allowed, reason: "permission_missing" })).toBe(false);
-    expect(acceptsData("mcp_gateway.tool_called", { ...allowed, wouldHaveBeenDenied: true })).toBe(false);
-    expect(acceptsData("mcp_gateway.tool_called", { ...allowed, outcome: "denied" })).toBe(false);
-    expect(acceptsData("mcp_gateway.tool_called", { ...observed, wouldHaveBeenDenied: undefined })).toBe(
-      false,
-    );
-    expect(acceptsData("mcp_gateway.tool_called", { ...observed, reason: "granted" })).toBe(false);
-    expect(acceptsData("mcp_gateway.tool_denied", { ...denied, decision: "allowed" })).toBe(false);
-    expect(acceptsData("mcp_gateway.tool_denied", { ...denied, outcome: "succeeded" })).toBe(false);
-    expect(acceptsData("mcp_gateway.tool_denied", { ...denied, reason: "granted" })).toBe(false);
-  });
-
-  it("accepts refusals before SpiceDB was asked and in a later round, with the code of their reason", () => {
-    const denied = sampleOf("mcp_gateway.tool_denied");
-    const { permission: _permission, ...unchecked } = denied;
-
-    expect(
-      acceptsData("mcp_gateway.tool_denied", { ...unchecked, reason: "server_unchecked", errorCode: -31005 }),
-    ).toBe(true);
-    expect(
-      acceptsData("mcp_gateway.tool_denied", {
-        ...denied,
-        reason: "permission_missing",
-        permission: "mcp_gateway/server#sample",
-        errorCode: -31001,
-      }),
-    ).toBe(true);
-    expect(
-      acceptsData("mcp_gateway.tool_denied", { ...unchecked, reason: "server_unchecked", errorCode: -31004 }),
-    ).toBe(false);
-    expect(acceptsData("mcp_gateway.tool_denied", { ...denied, errorCode: undefined })).toBe(false);
-  });
-
-  it("names only a permission that decides the method", () => {
-    const tool = sampleOf("mcp_gateway.tool_called");
-    const resource = sampleOf("mcp_gateway.resource_read");
-
-    expect(acceptsData("mcp_gateway.tool_called", { ...tool, permission: "mcp_gateway/gateway#stop" })).toBe(
-      false,
-    );
-    expect(acceptsData("mcp_gateway.tool_called", { ...tool, permission: "mcp_gateway/prompt#get" })).toBe(
-      false,
-    );
-    expect(
-      acceptsData("mcp_gateway.resource_read", { ...resource, permission: "mcp_gateway/tool#call" }),
-    ).toBe(false);
-    expect(
-      acceptsData("mcp_gateway.tool_denied", {
-        ...sampleOf("mcp_gateway.tool_denied"),
-        permission: "mcp_gateway/server#manage",
-      }),
-    ).toBe(false);
   });
 
   it("carries old and new values of server limits only as numbers and booleans", () => {
@@ -603,7 +394,7 @@ describe("eventSchema", () => {
   });
 
   it("carries act for a service account using the gateway, never for a pseudonym or an administrator", () => {
-    const type = "mcp_gateway.tool_called";
+    const type = "mcp_gateway.connection_created";
     const data = sampleOf(type);
 
     expect(acceptsWith(type, data, { ...agent, act: "app_01jh5xclient" })).toBe(true);
@@ -625,78 +416,6 @@ describe("eventSchema", () => {
         limits: { responseSizeBytes: { from: 1, to: 2 } },
       }),
     ).toBe(false);
-  });
-
-  it("ties the permission of a completion to its item type, and sampling to calls with rounds", () => {
-    const [prompt, resource] = samples["mcp_gateway.completion_requested"] as Record<string, unknown>[];
-    const denied = sampleOf("mcp_gateway.completion_denied");
-
-    expect(
-      acceptsData("mcp_gateway.completion_requested", {
-        ...prompt,
-        permission: "mcp_gateway/server#read_resources",
-      }),
-    ).toBe(false);
-    expect(
-      acceptsData("mcp_gateway.completion_requested", { ...resource, permission: "mcp_gateway/prompt#get" }),
-    ).toBe(false);
-    expect(
-      acceptsData("mcp_gateway.completion_denied", {
-        ...denied,
-        reason: "permission_missing",
-        permission: "mcp_gateway/server#sample",
-        errorCode: -31001,
-      }),
-    ).toBe(false);
-    const { permission: _permission, ...withoutPermission } = sampleOf("mcp_gateway.resource_denied");
-    expect(acceptsData("mcp_gateway.resource_denied", withoutPermission)).toBe(false);
-  });
-
-  it("accepts only exposed names of ADR 0002 §3.3", () => {
-    const tool = sampleOf("mcp_gateway.tool_called");
-
-    expect(acceptsData("mcp_gateway.tool_called", { ...tool, exposedName: "jira.create_issue" })).toBe(false);
-    expect(acceptsData("mcp_gateway.tool_called", { ...tool, exposedName: "a".repeat(65) })).toBe(false);
-  });
-
-  it("allows observe mode on tool calls only", () => {
-    const prompt = sampleOf("mcp_gateway.prompt_retrieved");
-
-    expect(
-      accepts(
-        eventWith("mcp_gateway.prompt_retrieved", {
-          ...prompt,
-          decision: "observed",
-          reason: "permission_missing",
-        }),
-      ),
-    ).toBe(false);
-  });
-
-  it("names the item of a tool or prompt call and never one of a resource", () => {
-    const tool = sampleOf("mcp_gateway.tool_called");
-    const resource = sampleOf("mcp_gateway.resource_read");
-
-    expect(accepts(eventWith("mcp_gateway.tool_called", { ...tool, itemId: undefined }))).toBe(false);
-    expect(accepts(eventWith("mcp_gateway.tool_called", { ...tool, itemId: promptId }))).toBe(false);
-    expect(accepts(eventWith("mcp_gateway.tool_called", { ...tool, method: "prompts/get" }))).toBe(false);
-    expect(accepts(eventWith("mcp_gateway.resource_read", { ...resource, itemId: toolId }))).toBe(false);
-    expect(accepts(eventWith("mcp_gateway.resource_read", { ...resource, exposedName: "x" }))).toBe(false);
-  });
-
-  it("carries no client, trace or request id in a call event", () => {
-    const tool = sampleOf("mcp_gateway.tool_called");
-
-    for (const field of [
-      "clientId",
-      "clientName",
-      "traceId",
-      "principal",
-      "credentialKind",
-      "requestBytes",
-    ]) {
-      expect(accepts(eventWith("mcp_gateway.tool_called", { ...tool, [field]: "x" }))).toBe(false);
-    }
   });
 
   it("names the target of a kill switch by scope, and never a person", () => {
@@ -757,7 +476,6 @@ describe("eventAudienceOf", () => {
   });
 
   it("sends usage to audit readers and re-identifications to their holders", () => {
-    expect(audiencePermissionsOf("mcp_gateway.tool_called")).toEqual(["mcp_gateway_read_audit"]);
     expect(audiencePermissionsOf("mcp_gateway.connection_created")).toEqual(["mcp_gateway_read_audit"]);
     expect(audiencePermissionsOf("mcp_gateway.pseudonym_reidentified")).toEqual([
       "mcp_gateway_reidentify_audit",
@@ -792,24 +510,11 @@ describe("eventAudienceOf", () => {
 });
 
 describe("eventCatalogue", () => {
-  it("pseudonymises exactly the eight call events and the two connection events", () => {
+  it("pseudonymises exactly the two connection events", () => {
     const pseudonymous = eventTypes.filter((type) => eventCatalogue[type].actors.includes("pseudonym"));
 
     expect(pseudonymous.toSorted()).toEqual(
-      [
-        "tool_called",
-        "tool_denied",
-        "prompt_retrieved",
-        "prompt_denied",
-        "resource_read",
-        "resource_denied",
-        "completion_requested",
-        "completion_denied",
-        "connection_created",
-        "connection_revoked",
-      ]
-        .map((type) => `${eventPrefix}.${type}`)
-        .toSorted(),
+      ["connection_created", "connection_revoked"].map((type) => `${eventPrefix}.${type}`).toSorted(),
     );
   });
 });
