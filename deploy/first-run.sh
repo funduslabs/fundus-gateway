@@ -16,9 +16,10 @@
 #  4. An MCP client signs the owner in with OAuth and PKCE (a new browser,
 #     code from Mailpit, consent), lists the tools and calls the tool
 #     through the platform proxy.
-#  5. The call has its audit record (FUNDUS_PSQL), and the webhook receiver
-#     got the gateway's events, signed, among them the call's
-#     `mcp_gateway.tool_called`.
+#  5. The call has its audit record, read through the audit API and, with
+#     FUNDUS_PSQL, in the database. A call is no event: only changes of
+#     state reach the webhook receiver, signed, among them the virtual
+#     server's `mcp_gateway.virtual_server_created`.
 #
 # Run it once, on a fresh installation: the tenant is created here (single
 # mode has one), and the operator's authenticator is enrolled here.
@@ -394,7 +395,7 @@ expect 200 "tools/list"
 jq -e '.result.tools | type == "array"' "$tmp/rpc" > /dev/null || fail "tools/list failed: $(jq -c .error "$tmp/rpc")"
 jq -e --arg name "$exposed_name" '.result.tools | any(.name == $name)' "$tmp/rpc" > /dev/null ||
   fail "tools/list does not list $exposed_name."
-decision=allowed reason=granted permission=mcp_gateway/tool#call event=mcp_gateway.tool_called
+decision=allowed reason=granted permission=mcp_gateway/tool#call
 
 step "The MCP client calls $exposed_name through the platform proxy"
 mcp tools/call "$(jq -cn --arg name "$exposed_name" '{name: $name, arguments: {}}')" "$access_token" "$exposed_name"
@@ -403,19 +404,32 @@ expect 200 "tools/call"
 jq -e '.result and (.result.isError | not)' "$tmp/rpc" > /dev/null ||
   fail "tools/call failed: $(jq -c '.error.code // "isError"' "$tmp/rpc")"
 
-# 5. The call's audit record (ADR 0003), a superuser's read past the
-# tenant's row-level security.
+# 5. The call's audit record (ADR 0003): a call is no event, it goes only
+# to the audit log. The owner reads it as the console does.
+# audit_record: the call is the one record of the tool, and it has ended.
+audit_record() {
+  call GET "$gateway/audit-records?filter%5Btool%5D=$(uri "$tool_id")" console
+  [ "$status" = 200 ] &&
+    jq -e --arg decision "$decision" --arg reason "$reason" --arg permission "$permission" '
+      .data | length == 1 and (.[0].attributes | .method == "tools/call" and .decision == $decision
+        and .reason == $reason and .permission == $permission and .outcome == "succeeded")' \
+      "$tmp/body" > /dev/null
+}
+step "The audit log shows the call, $decision"
+retry 30 audit_record || fail "The audit log does not show the call as one $decision record that succeeded: $status $(errors)"
+
+# A superuser's read past the tenant's row-level security.
 if [ -n "${FUNDUS_PSQL:-}" ]; then
-  step "The call has its audit record, $decision"
+  step "The call has its audit record in the database, $decision"
   # shellcheck disable=SC2086
   record=$($FUNDUS_PSQL -tA -v ON_ERROR_STOP=1 -c "select id || ' ' || state || ' ' || decision || ' ' || reason || ' ' || permission || ' ' || outcome
     from mcp_gateway.audit_record where tenant_id = '$tenant_id' and item_id = '$tool_id' and method = 'tools/call'")
   [ "$(printf '%s\n' "$record" | grep -c .)" = 1 ] || fail "Not one audit record of the call: '$record'"
-  record_id=${record%% *}
   [ "${record#* }" = "final allowed granted $permission succeeded" ] || fail "The audit record is '$record'."
 fi
 
-# 5. The tenant's webhook got the gateway's events, signed with its secret.
+# 5. The tenant's webhook got the gateway's events of changes of state,
+# signed with its secret.
 if [ -n "$webhook_url" ]; then
   # delivered TYPE DATA: the newest delivery of an event of the tenant
   # from the gateway, of type TYPE, whose `data` holds every field of the
@@ -445,14 +459,6 @@ sys.exit(0 if expected in (delivery["signature"] or "").split(" ") else 1)
   retry 120 delivered mcp_gateway.virtual_server_created \
     "$(jq -cn --arg id "$virtual_server_id" '{virtualServerId: $id}')" ||
     fail "No mcp_gateway.virtual_server_created of $virtual_server_id reached the webhook receiver."
-  signed || fail "The delivery's signature does not match the subscription's secret."
-
-  step "The webhook receiver got $event"
-  retry 120 delivered "$event" "$(jq -cn --arg tool "$tool_id" --arg decision "$decision" --arg reason "$reason" \
-    --arg permission "$permission" --arg record "${record_id:-}" \
-    '{itemId: $tool, decision: $decision, reason: $reason, permission: $permission}
-      + (if $record == "" then {} else {auditRecordId: $record} end)')" ||
-    fail "No $event of the call ($decision, $reason${record_id:+, audit record $record_id}) reached the webhook receiver."
   signed || fail "The delivery's signature does not match the subscription's secret."
 fi
 
