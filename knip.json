@@ -21,7 +21,7 @@
       "ignore": ["src/openapi/v1.ts"]
     },
     "deploy/e2e": {
-      "entry": ["steps/**/*.ts", "benchmark/stub.ts", "benchmark/receiver.ts"],
+      "entry": ["steps/**/*.ts", "benchmark/stub.ts"],
       "ignore": ["stub/**"]
     },
     "deploy/demo": {

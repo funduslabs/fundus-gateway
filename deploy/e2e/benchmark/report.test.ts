@@ -6,7 +6,6 @@ import { type Criteria, outcomeOf, verdictsOf } from "./report.ts";
 const criteria: Criteria = {
   thresholds: { p95: 20, p99: 50 },
   duration: 30,
-  deliveryBound: 60,
   connections: 64,
 };
 
@@ -35,35 +34,17 @@ function scenarioOf(
       gatewayOutbox: 10,
       platformOutbox: 0,
       webhookDeliveries: 0,
-      delivered: 0,
     })),
     drainedAfterSeconds: 1,
     ...overrides,
   };
 }
 
-const delivered = {
-  audited: 15_000,
-  outcomes: { "allowed/succeeded": 15_000 },
-  atPlatform: 15_000,
-  duplicatesAtPlatform: 0,
-  delivered: 15_000,
-  missing: 0,
-  late: 0,
-  duplicates: 0,
-  lagMs: { p50: 10, p95: 20, p99: 30, max: 40 },
-  completeAfterSeconds: 2,
-};
+const audited = { audited: 15_000, outcomes: { "allowed/succeeded": 15_000 } };
 
-/** `delivered` for `count` calls, every one recorded and delivered. */
-function recorded(count: number): typeof delivered {
-  return {
-    ...delivered,
-    audited: count,
-    outcomes: { "allowed/succeeded": count },
-    atPlatform: count,
-    delivered: count,
-  };
+/** `audited` for `count` calls, every one recorded as succeeded. */
+function recorded(count: number): typeof audited {
+  return { audited: count, outcomes: { "allowed/succeeded": count } };
 }
 
 const direct = scenarioOf({ name: "direct", path: "direct" });
@@ -71,7 +52,7 @@ const direct = scenarioOf({ name: "direct", path: "direct" });
 /** The failures of one `tools/call` scenario through the gateway next to `baseline`. */
 function failuresOf(call: Partial<ScenarioResult>, baseline: ScenarioResult = direct): readonly string[] {
   const [verdict] = verdictsOf(
-    [baseline, scenarioOf({ name: "tools/call", path: "gateway", delivery: delivered, ...call })],
+    [baseline, scenarioOf({ name: "tools/call", path: "gateway", audit: audited, ...call })],
     criteria,
   );
   ok(verdict);
@@ -115,43 +96,30 @@ describe("verdictsOf", () => {
   it("counts only answers 200 towards the rate, not aborted calls", () => {
     const failures = failuresOf({
       load: { ...direct.load, achieved: 500, statuses: { "200": 14_000 }, aborted: 1_000 },
-      delivery: { ...delivered, audited: 14_000, outcomes: { "allowed/succeeded": 14_000 } },
+      audit: recorded(14_000),
     });
     match(failures.join("\n"), /466\.7 answers\/s of 500\/s/u);
   });
 
   it("tolerates calls straddling the window, one per connection, but not more", () => {
     const within = recorded(15_064);
-    deepStrictEqual(failuresOf({ delivery: within }), []);
+    deepStrictEqual(failuresOf({ audit: within }), []);
     const beyond = recorded(15_065);
-    match(failuresOf({ delivery: beyond }).join("\n"), /15000 calls answered, 15065 recorded as succeeded/u);
+    match(failuresOf({ audit: beyond }).join("\n"), /15000 calls answered, 15065 recorded as succeeded/u);
   });
 
-  it("fails when records are not succeeded, or events are missing or twice", () => {
+  it("fails when records are not succeeded", () => {
     const failures = failuresOf({
-      delivery: {
-        ...delivered,
-        outcomes: { "allowed/succeeded": 14_999, "allowed/failed": 1 },
-        atPlatform: 14_999,
-        duplicatesAtPlatform: 1,
-        delivered: 14_998,
-        missing: 2,
-        duplicates: 1,
-        completeAfterSeconds: null,
-      },
+      audit: { ...audited, outcomes: { "allowed/succeeded": 14_999, "allowed/failed": 1 } },
     }).join("\n");
     match(failures, /calls not recorded as succeeded/u);
-    match(failures, /1 events not at the platform/u);
-    match(failures, /1 events received twice by the platform/u);
-    match(failures, /2 of 15000 events never delivered/u);
-    match(failures, /1 events delivered twice/u);
   });
 
-  it("fails when an event arrived after the bound", () => {
-    match(
-      failuresOf({ delivery: { ...delivered, late: 1, completeAfterSeconds: 60.049 } }).join("\n"),
-      /1 of 15000 events delivered later than 60 s after the window/u,
-    );
+  it("fails when more calls were given up than recorded as cancelled", () => {
+    const failures = failuresOf({
+      audit: { ...audited, outcomes: { "allowed/succeeded": 14_998, "allowed/cancelled": 2 } },
+    }).join("\n");
+    match(failures, /calls not recorded as succeeded/u);
   });
 
   it("fails when the backlog grew during the window or was not sampled", () => {

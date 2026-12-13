@@ -1,14 +1,13 @@
 # Added to the bundle for the benchmark (README.md, ADR 0024):
 # `COMPOSE_FILE=compose.yaml:e2e/benchmark/compose.yaml` from `deploy/`,
 # which `e2e/benchmark.sh` sets. Paths are relative to `deploy/`. It adds
-# the fast stub MCP server in a network of its own with the gateway, the
-# tenant's webhook receiver at a fixed address in `fundus` (the platform
-# posts to it), and SpiceDB on a PostgreSQL cluster of its own (ADR 0004
+# the fast stub MCP server in a network of its own with the gateway, and
+# SpiceDB on a PostgreSQL cluster of its own (ADR 0004
 # §3). Platform and gateway read the bundle's configuration with what the
 # benchmark needs (`.generated/fundus.config.yaml`, written by
 # `e2e/benchmark.sh`). Both PostgreSQL clusters count statements
-# (`pg_stat_statements`). The benchmark reaches the stub, the receiver,
-# PostgreSQL and SpiceDB on 127.0.0.1 only.
+# (`pg_stat_statements`). The benchmark reaches the stub, PostgreSQL and
+# SpiceDB on 127.0.0.1 only.
 services:
   mcp-stub:
     image: node:24.11.1-alpine
@@ -27,23 +26,6 @@ services:
       timeout: 2s
       retries: 30
     networks: [upstream]
-
-  receiver:
-    image: node:24.11.1-alpine
-    command: ["node", "/benchmark/receiver.ts"]
-    user: node
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    volumes:
-      - ./e2e/benchmark/receiver.ts:/benchmark/receiver.ts:ro
-    ports:
-      - "127.0.0.1:47302:4001"
-    networks:
-      fundus:
-        # Below the containers' range (10.89.251.128/25), like the proxy's
-        # address; the platform's `webhooks.allowedPrivateAddresses` names it.
-        ipv4_address: 10.89.251.20
 
   # SpiceDB's datastore on a cluster of its own: the gateway's writes on the
   # shared cluster would make every `full` check miss SpiceDB's caches.
@@ -89,7 +71,7 @@ services:
 
   postgres:
     command: *statements
-    # Counts of audit records, events, deliveries, backlogs and statements.
+    # Counts of audit records, backlogs and statements.
     ports:
       - "127.0.0.1:47432:5432"
 

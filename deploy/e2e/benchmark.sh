@@ -1,8 +1,7 @@
 #!/bin/sh
 # Runs the benchmark of the call path (README.md, ADR 0024) against the
 # bundle: writes the configuration it needs (`upstream.allowHttp` for the
-# stub, plain HTTP to the webhook receiver's fixed address, and request
-# limits per client address, tenant and credential that one load
+# stub, and request limits per client address, tenant and credential that one load
 # generator with one token does not hit; the counters still run on every
 # request), starts the bundle with one gateway instance from empty volumes unless
 # `BENCH_KEEP_RUNNING` names a running one, waits until it is healthy and
@@ -23,7 +22,7 @@ export MCP_GATEWAY_REPLICAS=1
 export PLATFORM_REPLICAS="${BENCH_PLATFORM_REPLICAS:-2}"
 
 mkdir -p e2e/benchmark/.generated
-for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    upstream:$' '^  webhooks:$'; do
+for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    upstream:$'; do
   grep -q "$line" fundus.config.yaml || {
     echo "fundus.config.yaml has no line matching $line." >&2
     exit 1
@@ -38,9 +37,6 @@ sed -e 's/^platform:$/platform:\
         perCredential: 100000000/' \
   -e 's/^    upstream:$/    upstream:\
       allowHttp: true/' \
-  -e 's/^  webhooks:$/  webhooks:\
-    allowHttp: true\
-    allowedPrivateAddresses: [10.89.251.20]/' \
   fundus.config.yaml > e2e/benchmark/.generated/fundus.config.yaml
 
 [ -e .env ] || ./generate-env.sh
