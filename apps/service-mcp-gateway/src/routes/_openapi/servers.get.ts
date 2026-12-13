@@ -73,7 +73,7 @@ defineRouteMeta({
               observed: {
                 type: "boolean",
                 description:
-                  "Observe mode (ADR 0001 §7, ADR 0026): tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded as `observed` (`mcp_gateway.tool_called` with `wouldHaveBeenDenied`), and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server.",
+                  "Observe mode (ADR 0001 §7, ADR 0026): tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded in the audit log as `observed`, and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server.",
               },
               discoveryNextStep: {
                 type: ["string", "null"],

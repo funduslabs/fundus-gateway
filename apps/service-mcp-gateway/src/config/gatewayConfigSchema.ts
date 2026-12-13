@@ -319,7 +319,7 @@ const gatewayConfigFieldsSchema = z.object({
     /**
      * The sweeper of ADR 0002 §8.5: a record still `in_flight` longer than
      * `upstream.maxTimeout` plus `grace` lost its final write (a crash, a
-     * failed commit); it is finalised as `unknown` with its event.
+     * failed commit); it is finalised as `unknown`.
      */
     sweeper: z
       .object({

@@ -3,9 +3,6 @@ import { sql } from "drizzle-orm";
 import { withAuditSweeperTransaction } from "../../../shared/database/withAuditSweeperTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { callEventOf } from "../mappers/callEventOf.ts";
 import { deleteInFlight } from "../repositories/deleteInFlight.ts";
 import { findStaleCallRecords } from "../repositories/findStaleCallRecords.ts";
 import { finishAuditRecord } from "../repositories/finishAuditRecord.ts";
@@ -15,11 +12,11 @@ import { auditRecord } from "../tables/auditRecord.ts";
  * Starts this replica's audit sweeper (ADR 0002 §8.5, ADR 0022 §1): every
  * `audit.sweeper.poll` it reads the deadlines of `in_flight` records of
  * every tenant (`audit_in_flight`, ids and times only) and finalises each
- * record past its deadline as `unknown` with its one event, in its tenant's
+ * record past its deadline as `unknown`, in its tenant's
  * transaction (its call's final write was lost: a crash, a failed commit).
  * The update is conditional on the record still being `in_flight`, so a
  * call that finishes meanwhile, or another replica's sweeper, wins without
- * a second event. A record that fails is logged and left for the next
+ * a second write. A record that fails is logged and left for the next
  * round; the others go on.
  */
 export function startAuditSweeper(context: ApplicationContext): PollingWorker {
@@ -43,7 +40,6 @@ export function startAuditSweeper(context: ApplicationContext): PollingWorker {
               });
               await deleteInFlight(transaction, record.id);
               if (row === undefined) return;
-              await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), callEventOf(row));
               context.logger.warn("audit record finalised as unknown", { auditRecordId: row.id });
             },
           });

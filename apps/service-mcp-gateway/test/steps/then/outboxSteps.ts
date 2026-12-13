@@ -1,5 +1,5 @@
-import { strictEqual } from "node:assert/strict";
-import { Then } from "@cucumber/cucumber";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { Given, Then } from "@cucumber/cucumber";
 import { useDatabase, waitUntil } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
@@ -54,6 +54,41 @@ Then(
     );
   },
 );
+
+/** The key under which a scenario remembers the last outbox position of an organisation. */
+function outboxMarkOf(name: string): string {
+  return `outboxMark:${name}`;
+}
+
+/** The highest outbox position of an organisation's messages, `0` without any. */
+async function lastOutboxPositionOf(world: GatewayWorld, name: string): Promise<number> {
+  const tenantId = requireOrganization(world, name).tenantId;
+  const rows = await useDatabase(
+    world.environment.postgres.url,
+    (sql) => sql<{ position: number }[]>`
+      select coalesce(max(position), 0)::int as position from mcp_gateway.outbox_message
+      where tenant_id = ${tenantId}`,
+  );
+  return rows[0]?.position ?? 0;
+}
+
+Given("I mark the end of the outbox of {string}", async function (this: GatewayWorld, name: string) {
+  this.values.set(outboxMarkOf(name), String(await lastOutboxPositionOf(this, name)));
+});
+
+Then("the outbox of {string} holds no row after the mark", async function (this: GatewayWorld, name: string) {
+  const mark = this.values.get(outboxMarkOf(name));
+  ok(mark !== undefined, `The end of the outbox of ${name} was not marked.`);
+  const tenantId = requireOrganization(this, name).tenantId;
+  const rows = await useDatabase(
+    this.environment.postgres.url,
+    (sql) => sql<{ type: string | null }[]>`
+        select coalesce(payload->'event'->>'type', payload->>'kind') as type from mcp_gateway.outbox_message
+        where tenant_id = ${tenantId} and position > ${Number(mark)}`,
+  );
+  const types = Array.from(rows, (row) => row.type);
+  deepStrictEqual(types, [], `The outbox of ${name} holds new rows: ${types.join(", ")}.`);
+});
 
 Then("the platform received the event {string} once", function (this: GatewayWorld, type: string) {
   const received = this.fakePlatform.receivedEvents().filter((event) => event.type === type);

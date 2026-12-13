@@ -85,9 +85,9 @@ observed too, ADR 0026),
 worker threads with a one-second deadline),
 `credentialHeadersOf`, the `in_flight` audit record (`openCallRecord` of
 the audit module), the forward through `application.upstream`, and the
-final record with its one event (`finishCallRecord`). A call that ends
-before the forward is recorded by `recordToolCall` in one transaction
-(`mcp_gateway.tool_denied` for a refusal); a user is named by a pseudonym
+final record (`finishCallRecord`). A call that ends
+before the forward is recorded by `recordToolCall` in one transaction.
+A call is no event: it goes only to the audit log. A user is named by a pseudonym
 of `@funduslabs/pseudonymization`, never by their id
 (ADR 0003,
 ADR 0022). A handler that forwards returns

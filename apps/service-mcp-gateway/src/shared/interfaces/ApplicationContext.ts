@@ -66,7 +66,7 @@ export interface ApplicationContext
   readonly oauthConnections: OAuthConnectionClient | undefined;
   /** The catalog templates, shipped and configured, validated at start (ADR 0010). */
   readonly templates: TemplateCatalog;
-  /** The pseudonymisation of people in audit records and call events (ADR 0003 §2). */
+  /** The pseudonymisation of people in audit records and connection events (ADR 0003 §2). */
   readonly pseudonymizer: Pseudonymizer;
   /** The pool of the erasure journal's application role, in a database of its own (ADR 0019 §3). */
   readonly erasureJournalDatabase: postgres.Sql;
