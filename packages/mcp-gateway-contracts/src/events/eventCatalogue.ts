@@ -70,14 +70,6 @@ const DEFINITIONS: Record<ShortType, Omit<EventDefinition, "data">> = {
   reidentification_rejected: { actors: PERSON, audience: REIDENTIFIERS },
   reidentification_closed: { actors: GATEWAY, audience: REIDENTIFIERS },
   pseudonym_reidentified: { actors: PERSON, audience: REIDENTIFIERS },
-  tool_called: { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
-  tool_denied: { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
-  prompt_retrieved: { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
-  prompt_denied: { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
-  resource_read: { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
-  resource_denied: { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
-  completion_requested: { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
-  completion_denied: { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
 };
 
 /**
