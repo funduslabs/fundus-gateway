@@ -35,7 +35,7 @@ catalog:
   "@funduslabs/secrets-vault": ^0.1.1
   "@funduslabs/server": ^0.4.0
   "@funduslabs/storybook": ^0.1.0
-  "@funduslabs/testing": ^0.5.0
+  "@funduslabs/testing": ^0.5.2
   "@funduslabs/tsconfig": ^0.1.0
   "@funduslabs/ui": ^1.1.0
   "@rsbuild/core": ^2.3.5
