@@ -6,4 +6,6 @@ export interface GatewayRequestInput {
   readonly path: string;
   /** The bearer token of `Authorization`, if any. */
   readonly bearerToken?: string;
+  /** A JSON:API body, with `{name}` values not yet filled in. */
+  readonly body?: string;
 }

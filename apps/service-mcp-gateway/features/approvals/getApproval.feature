@@ -56,7 +56,7 @@ Feature: Get an approval
     When "bob" calls GET "/v1/approvals/{approval}" on "mcp-gateway"
     Then the response status is 200
 
-  Scenario Outline: An approval that does not exist or may not be read is not found
+  Scenario Outline: An approval that does not exist is not found
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
     And "carol" holds the permission "mcp_gateway.use_kill_switch"
@@ -69,7 +69,20 @@ Feature: Get an approval
       | caller | id                             |
       | alice  | apv_00000000000000000000000000 |
       | alice  | {server}                       |
+
+  Scenario Outline: A caller without manage_servers or approve_servers is refused before the approval is looked up
+    Given "carol" is a user of "acme"
+    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp_gateway.use_kill_switch"
+    When "<caller>" calls GET "/v1/approvals/<id>" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+
+    Examples:
+      | caller | id                             |
       | carol  | {approval}                     |
+      | carol  | apv_00000000000000000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/approvals/{approval}" on the gateway

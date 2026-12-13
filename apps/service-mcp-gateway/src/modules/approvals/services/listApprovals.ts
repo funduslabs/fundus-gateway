@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -15,11 +16,12 @@ import { approvalSortValueOf } from "../mappers/approvalSortValueOf.ts";
 import { listApprovalRows } from "../repositories/listApprovalRows.ts";
 import type { listApprovalsQuerySchema } from "../schemas/listApprovalsQuerySchema.ts";
 import { canReadApprovals } from "./canReadApprovals.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
  * `listApprovals`: a page of the tenant's approval requests, filtered by
  * status, subject type and subject; by default newest first. Without
- * `manage_servers` or `approve_servers` the list is empty (docs/api.md rule 4).
+ * `manage_servers` or `approve_servers` it is `403` (docs/api.md rule 4).
  */
 export async function listApprovals(
   context: RequestContext,
@@ -30,7 +32,9 @@ export async function listApprovals(
   rejectUndeclared("filter[status]", statuses, approvalStatuses);
   const subjectTypes = filters["subjectType"] ?? [];
   rejectUndeclared("filter[subjectType]", subjectTypes, approvalSubjectTypes);
-  const permitted = await canReadApprovals(context);
+  if (!(await canReadApprovals(context))) {
+    throw permissionMissingError([permissions.manageServers, permissions.approveServers]);
+  }
   const page = await withTenantTransaction(context, (transaction) =>
     readListPage({
       query,
@@ -38,15 +42,13 @@ export async function listApprovals(
       defaultSort: [{ field: "createdAt", direction: "descending" }],
       timestampFields: ["createdAt"],
       readRows: async (request) =>
-        permitted
-          ? listApprovalRows(transaction, {
-              ...request,
-              statuses,
-              // Requests of re-identifications are never listed here (ADR 0003 §3.7).
-              subjectTypes: subjectTypes.length > 0 ? subjectTypes : approvalSubjectTypes,
-              subjectIds: filters["subject"] ?? [],
-            })
-          : [],
+        listApprovalRows(transaction, {
+          ...request,
+          statuses,
+          // Requests of re-identifications are never listed here (ADR 0003 §3.7).
+          subjectTypes: subjectTypes.length > 0 ? subjectTypes : approvalSubjectTypes,
+          subjectIds: filters["subject"] ?? [],
+        }),
       valueOf: approvalSortValueOf,
     }),
   );

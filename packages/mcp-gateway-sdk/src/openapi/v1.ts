@@ -93,7 +93,7 @@ export interface paths {
     };
     /**
      * List the approvals
-     * @description The tenant's approval requests: what was asked to be approved, by whom and why, and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one the list is empty. Default order: newest first.
+     * @description The tenant's approval requests: what was asked to be approved, by whom and why, and every decision. Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one it is `403`. Default order: newest first.
      */
     get: operations["listApprovals"];
     put?: never;
@@ -113,7 +113,7 @@ export interface paths {
     };
     /**
      * Get an approval
-     * @description One approval request with what it approves (`snapshot`), its warnings and every decision. A tool's request shows the diff of its definition: the pinned definition it replaces (`previous`, `null` for a new tool), the new one (`current`), each with its hash, and the names of the members that differ (`changedFields`). Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; an approval that is missing, of another tenant or not readable is `404`.
+     * @description One approval request with what it approves (`snapshot`), its warnings and every decision. A tool's request shows the diff of its definition: the pinned definition it replaces (`previous`, `null` for a new tool), the new one (`current`), each with its hash, and the names of the members that differ (`changedFields`). Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one the caller is refused with `403` before anything is looked up, and an approval that is missing or of another tenant is `404`.
      */
     get: operations["getApproval"];
     put?: never;
@@ -173,7 +173,7 @@ export interface paths {
     };
     /**
      * List the audit records
-     * @description The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown (ADR 0003 §2). There is no filter by client. Readable with `mcp_gateway.read_audit`; without it the list is empty. Default order: newest first.
+     * @description The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown (ADR 0003 §2). There is no filter by client. Readable with `mcp_gateway.read_audit`; without it it is `403`. Default order: newest first.
      */
     get: operations["listAuditRecords"];
     put?: never;
@@ -193,7 +193,7 @@ export interface paths {
     };
     /**
      * Export the audit records
-     * @description The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`, mapping in ADR 0030). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp_gateway.audit_records_exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp_gateway.read_audit`; without it the export is empty and emits no event.
+     * @description The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`, mapping in ADR 0030). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp_gateway.audit_records_exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp_gateway.read_audit`; without it it is `403` and emits no event.
      */
     get: operations["exportAuditRecords"];
     put?: never;
@@ -313,7 +313,7 @@ export interface paths {
     };
     /**
      * Complete connecting your account to a target system
-     * @description The callback (redirect URI) of an authorization started with `startConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session (ADR 0025 §4). The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp_gateway.connection_created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp_gateway.server_updated`. Answers `303` to the console's "My connections" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A server that is missing, of another tenant or not `oauth_per_person` is `404`.
+     * @description The callback (redirect URI) of an authorization started with `startConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session (ADR 0025 §4). The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp_gateway.connection_created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp_gateway.server_updated`. Answers `303` to the console's "My connections" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A person without `mcp_gateway.use` is `403`. A server that is missing, of another tenant or not `oauth_per_person` is `404`.
      */
     get: operations["completeConnectionAuthorization"];
     put?: never;
@@ -393,7 +393,7 @@ export interface paths {
     };
     /**
      * List the kill switches
-     * @description The tenant's kill switches, active and past, with who triggered and released them, when and why. `filter[status]=active,releasing` lists what stops something now. Readable with `mcp_gateway.use_kill_switch`; without it the list is empty. A kill switch goes with its server or tool when that is removed. Default order: newest first.
+     * @description The tenant's kill switches, active and past, with who triggered and released them, when and why. `filter[status]=active,releasing` lists what stops something now. Readable with `mcp_gateway.use_kill_switch`; without it it is `403`. A kill switch goes with its server or tool when that is removed. Default order: newest first.
      */
     get: operations["listKillSwitches"];
     put?: never;
@@ -417,7 +417,7 @@ export interface paths {
     };
     /**
      * Get a kill switch
-     * @description One kill switch: what it stops, who triggered and released it, when and why. Readable with `mcp_gateway.use_kill_switch`; a kill switch that is missing, of another tenant or not readable is `404`.
+     * @description One kill switch: what it stops, who triggered and released it, when and why. Readable with `mcp_gateway.use_kill_switch`; without it the caller is refused with `403` before anything is looked up, and a kill switch that is missing or of another tenant is `404`.
      */
     get: operations["getKillSwitch"];
     put?: never;
@@ -497,7 +497,7 @@ export interface paths {
     };
     /**
      * Count what waits for the caller's decision
-     * @description "What is waiting for me?" for the console's overview (ADR 0031 §4): the open approval requests of servers and of tools with the oldest of each, for a caller with `mcp_gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` (ADR 0003 §3.2). A part the caller may not decide is `null`. Who asked is never shown.
+     * @description "What is waiting for me?" for the console's overview (ADR 0031 §4): the open approval requests of servers and of tools with the oldest of each, for a caller with `mcp_gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` (ADR 0003 §3.2). A part the caller may not decide is `null`; a caller who may decide neither is `403`. Who asked is never shown.
      */
     get: operations["getPendingOverview"];
     put?: never;
@@ -517,7 +517,7 @@ export interface paths {
     };
     /**
      * Count what is stopped
-     * @description "Is anything stopped?" for the console's overview (ADR 0031 §5): the kill switches in effect (`active` or `releasing`) per scope with the ten newest of servers and tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked servers with the ten most recently changed, for a caller who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`). A part the caller may not read is `null`. Kill switches of a person are only counted, and no reason is shown, since either may name a person.
+     * @description "Is anything stopped?" for the console's overview (ADR 0031 §5): the kill switches in effect (`active` or `releasing`) per scope with the ten newest of servers and tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked servers with the ten most recently changed, for a caller who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`). A part the caller may not read is `null`; a caller who may read neither is `403`. Kill switches of a person are only counted, and no reason is shown, since either may name a person.
      */
     get: operations["getStoppedOverview"];
     put?: never;
@@ -557,7 +557,7 @@ export interface paths {
     };
     /**
      * List the permissions
-     * @description The tenant's grants: of a server (with its tools), of a tool, or of a user, service account or team. A subject filter lists the grants to that subject directly; whether a person may call a tool through their teams answers `checkToolPermission`. Readable with `mcp_gateway.manage_servers`; without it the list is empty. Default order: oldest first.
+     * @description The tenant's grants: of a server (with its tools), of a tool, or of a user, service account or team. A subject filter lists the grants to that subject directly; whether a person may call a tool through their teams answers `checkToolPermission`. Readable with `mcp_gateway.manage_servers`; without it it is `403`. Default order: oldest first.
      */
     get: operations["listPermissions"];
     put?: never;
@@ -581,7 +581,7 @@ export interface paths {
     };
     /**
      * Get a permission
-     * @description One grant with its strong `ETag`, which `revokePermission` needs. Readable with `mcp_gateway.manage_servers`; a grant that is missing, of another tenant or not readable is `404`.
+     * @description One grant with its strong `ETag`, which `revokePermission` needs. Readable with `mcp_gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a grant that is missing or of another tenant is `404`.
      */
     get: operations["getPermission"];
     put?: never;
@@ -605,13 +605,13 @@ export interface paths {
     };
     /**
      * List the re-identifications
-     * @description The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; for anyone else the list is empty, so holders of `mcp_gateway.read_audit` alone cannot tell whether a pseudonym was re-identified (ADR 0003 §3.7). Default order: newest first.
+     * @description The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone else is refused with `403` (a service account with `person_required`), so holders of `mcp_gateway.read_audit` alone cannot tell whether a pseudonym was re-identified (ADR 0003 §3.7). Default order: newest first.
      */
     get: operations["listReidentifications"];
     put?: never;
     /**
      * Request a re-identification
-     * @description Asks who is behind the pseudonym of the cited audit records (ADR 0003 §3). The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`, as a person signed in as themselves: a service account or an application acting for someone (`act`) is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.
+     * @description Asks who is behind the pseudonym of the cited audit records (ADR 0003 §3). The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.
      */
     post: operations["requestReidentification"];
     delete?: never;
@@ -629,7 +629,7 @@ export interface paths {
     };
     /**
      * Get a re-identification
-     * @description One re-identification with its reason, cited records, decision and deadline (`expiresAt`), never the identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; for anyone else, and when it is missing or of another tenant, it is `404`.
+     * @description One re-identification with its reason, cited records, decision and deadline (`expiresAt`), never the identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone else is refused with `403` before anything is looked up (a service account with `person_required`), and a re-identification that is missing or of another tenant is `404`.
      */
     get: operations["getReidentification"];
     put?: never;
@@ -651,7 +651,7 @@ export interface paths {
     put?: never;
     /**
      * Approve a re-identification
-     * @description Approves a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). The approver judges the reason and the cited records and never sees the identity. The requester then has `audit.reidentification.revealWindowHours` (24 by default) to reveal it once. A re-identification that is missing, of another tenant or not readable is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
+     * @description Approves a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). The approver judges the reason and the cited records and never sees the identity. The requester then has `audit.reidentification.revealWindowHours` (24 by default) to reveal it once. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
      */
     post: operations["approveReidentification"];
     delete?: never;
@@ -671,7 +671,7 @@ export interface paths {
     put?: never;
     /**
      * Reject a re-identification
-     * @description Rejects a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). A rejection is final. A re-identification that is missing, of another tenant or not readable is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
+     * @description Rejects a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). A rejection is final. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
      */
     post: operations["rejectReidentification"];
     delete?: never;
@@ -691,7 +691,7 @@ export interface paths {
     put?: never;
     /**
      * Reveal a re-identification
-     * @description Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp_gateway.pseudonym_reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone but the requester is `403` `not_requester`. A re-identification that is missing, of another tenant or not readable is `404`.
+     * @description Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp_gateway.pseudonym_reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone but the requester is `403` `not_requester`. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`.
      */
     post: operations["revealReidentification"];
     delete?: never;
@@ -709,7 +709,7 @@ export interface paths {
     };
     /**
      * List the servers
-     * @description The tenant's registered servers. Readable with any console permission (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers` or `mcp_gateway.use_kill_switch`); without one the list is empty. Default order: oldest first.
+     * @description The tenant's registered servers. Readable with any console permission (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers` or `mcp_gateway.use_kill_switch`); without one it is `403`. Default order: oldest first.
      */
     get: operations["listServers"];
     put?: never;
@@ -733,7 +733,7 @@ export interface paths {
     };
     /**
      * Get a server
-     * @description One registered server with its strong `ETag`, which `updateServer` and `removeServer` need. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`.
+     * @description One registered server with its strong `ETag`, which `updateServer` and `removeServer` need. Readable with any console permission; without one the caller is refused with `403` before anything is looked up, and a server that is missing or of another tenant is `404`.
      */
     get: operations["getServer"];
     put?: never;
@@ -825,7 +825,7 @@ export interface paths {
     };
     /**
      * List the tools of a server
-     * @description The tools of a server as its last discovery or definition check found them: each definition as the server listed it (name, title, description, input and output schema, annotations), the name clients see and its pin (ADR 0013): `status` (`pending_approval`, `approved`, `changed` while a new definition waits for re-approval, `rejected`), the hash of the listed definition and of the approved one. Only an `approved` tool is served. Readable with any console permission; a server that is missing, of another tenant or not readable is `404`. Default order: by name.
+     * @description The tools of a server as its last discovery or definition check found them: each definition as the server listed it (name, title, description, input and output schema, annotations), the name clients see and its pin (ADR 0013): `status` (`pending_approval`, `approved`, `changed` while a new definition waits for re-approval, `rejected`), the hash of the listed definition and of the approved one. Only an `approved` tool is served. Readable with any console permission; without one the caller is refused with `403` before anything is looked up, and a server that is missing or of another tenant is `404`. Default order: by name.
      */
     get: operations["listServerTools"];
     put?: never;
@@ -885,7 +885,7 @@ export interface paths {
     };
     /**
      * Check whether a person may call a tool
-     * @description Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too, ADR 0026 §2), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (ADR 0013 §2; PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; a tool that is missing, of another tenant or not readable is `404`. A subject outside the organization is allowed nothing.
+     * @description Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too, ADR 0026 §2), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (ADR 0013 §2; PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a tool that is missing or of another tenant is `404`. A subject outside the organization is allowed nothing.
      */
     get: operations["checkToolPermission"];
     put?: never;
@@ -905,7 +905,7 @@ export interface paths {
     };
     /**
      * List the virtual servers
-     * @description The tenant's virtual servers with their tools. Readable with `mcp_gateway.manage_servers`; without it the list is empty. Default order: oldest first.
+     * @description The tenant's virtual servers with their tools. Readable with `mcp_gateway.manage_servers`; without it it is `403`. Default order: oldest first.
      */
     get: operations["listVirtualServers"];
     put?: never;
@@ -929,7 +929,7 @@ export interface paths {
     };
     /**
      * Get a virtual server
-     * @description One virtual server with its tools and its strong `ETag`, which `updateVirtualServer` and `deleteVirtualServer` need. Readable with `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not readable is `404`.
+     * @description One virtual server with its tools and its strong `ETag`, which `updateVirtualServer` and `deleteVirtualServer` need. Readable with `mcp_gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a virtual server that is missing or of another tenant is `404`.
      */
     get: operations["getVirtualServer"];
     put?: never;
@@ -2977,6 +2977,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getApproval: {
@@ -3001,6 +3002,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -3121,6 +3123,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   exportAuditRecords: {
@@ -3166,6 +3169,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getAuditRecord: {
@@ -3190,6 +3194,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -3227,6 +3232,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getCatalogVirtualServer: {
@@ -3252,6 +3258,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -3278,6 +3285,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -3308,7 +3316,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
-      /** @description The caller is a service account, which cannot authorize in a browser (`code`: `connection_needs_user`). */
+      /** @description The caller lacks `mcp_gateway.use` (`code`: `permission_missing`), or is a service account, which cannot authorize in a browser (`connection_needs_user`). */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3374,6 +3382,7 @@ export interface operations {
         content?: never;
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -3407,6 +3416,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   revokeConnection: {
@@ -3422,6 +3432,7 @@ export interface operations {
     responses: {
       204: components["responses"]["NoContent"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -3506,6 +3517,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   triggerKillSwitch: {
@@ -3579,6 +3591,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -3656,6 +3669,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getDenialsOverview: {
@@ -3705,6 +3719,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getStoppedOverview: {
@@ -3726,6 +3741,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getUsageOverview: {
@@ -3792,6 +3808,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   grantPermission: {
@@ -3865,6 +3882,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -3920,6 +3938,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   requestReidentification: {
@@ -3955,7 +3974,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
-      /** @description The caller lacks `mcp_gateway.reidentify_audit` or `mcp_gateway.read_audit` (`code`: `permission_missing`), or is no person acting as themselves (`person_required`). */
+      /** @description The caller lacks `mcp_gateway.reidentify_audit` or `mcp_gateway.read_audit` (`code`: `permission_missing`), or is no person (`person_required`). */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4006,6 +4025,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -4036,6 +4056,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["ReidentificationDecisionConflict"];
     };
@@ -4067,6 +4088,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["ReidentificationDecisionConflict"];
     };
@@ -4094,7 +4116,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
-      /** @description Only the requester reveals the identity (`code`: `not_requester`). */
+      /** @description A service account (`code`: `person_required`), a caller without `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` (`permission_missing`), both before anything is looked up; or anyone but the requester (`not_requester`). */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4149,6 +4171,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   registerServer: {
@@ -4221,6 +4244,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -4476,6 +4500,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -4555,6 +4580,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };
@@ -4588,6 +4614,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   createVirtualServer: {
@@ -4660,6 +4687,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
     };
   };

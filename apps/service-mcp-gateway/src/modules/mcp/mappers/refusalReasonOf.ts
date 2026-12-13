@@ -4,6 +4,7 @@ import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 /** The audit reasons (ADR 0003 §2) of the gateway's refusals of a known tool, by their `data.reason`. */
 const REASONS: Readonly<Record<string, ToolCallDecision["reason"]>> = {
   stopped: "stopped",
+  permission_missing: "permission_missing",
   awaiting_approval: "awaiting_approval",
   server_unchecked: "server_unchecked",
   input_refused: "input_refused",

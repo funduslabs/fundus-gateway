@@ -1,6 +1,5 @@
-import { and, eq, not, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { stoppedCondition } from "../../kill_switches/index.ts";
 import { serversDefinitionCheck, serversServer, serversTool } from "../../servers/index.ts";
 import { virtualServersTool } from "../../virtual_servers/index.ts";
 import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
@@ -11,7 +10,9 @@ import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
  * pinned definitions only when `definitions` is set:
  * selected, still stored with the server they were selected from,
  * `approved` with their pinned definition, of an `approved` server (ADR
- * 0012 §4, ADR 0013 §2), neither stopped by a kill switch (ADR 0023). Each says how long its server's last successful
+ * 0012 §4, ADR 0013 §2). Whether a kill switch stopped one is not read
+ * here: `tools/list` evaluates each in SpiceDB, whose exclusion decides.
+ * Each says how long its server's last successful
  * definition check still vouches for it, at most `staleAfterMs` after the
  * check (ADR 0002 §4.4).
  */
@@ -67,13 +68,6 @@ export async function findListedTools(
         eq(virtualServersTool.virtualServerId, input.virtualServerId),
         eq(serversServer.status, "approved"),
         eq(serversTool.status, "approved"),
-        not(
-          stoppedCondition({
-            tenantId: serversTool.tenantId,
-            serverId: serversTool.serverId,
-            toolId: serversTool.id,
-          }),
-        ),
         input.toolIds === undefined
           ? undefined
           : sql`${serversTool.id} = any(${sql.param([...input.toolIds])}::text[])`,

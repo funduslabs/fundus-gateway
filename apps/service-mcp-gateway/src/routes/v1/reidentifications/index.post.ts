@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["reidentifications"],
     summary: "Request a re-identification",
     description:
-      "Asks who is behind the pseudonym of the cited audit records (ADR 0003 §3). The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`, as a person signed in as themselves: a service account or an application acting for someone (`act`) is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.",
+      "Asks who is behind the pseudonym of the cited audit records (ADR 0003 §3). The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -47,7 +47,7 @@ defineRouteMeta({
       "401": { $ref: "#/components/responses/Unauthorized" },
       "403": {
         description:
-          "The caller lacks `mcp_gateway.reidentify_audit` or `mcp_gateway.read_audit` (`code`: `permission_missing`), or is no person acting as themselves (`person_required`).",
+          "The caller lacks `mcp_gateway.reidentify_audit` or `mcp_gateway.read_audit` (`code`: `permission_missing`), or is no person (`person_required`).",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },

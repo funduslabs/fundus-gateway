@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["audit"],
     summary: "List the audit records",
     description:
-      "The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown (ADR 0003 §2). There is no filter by client. Readable with `mcp_gateway.read_audit`; without it the list is empty. Default order: newest first.",
+      "The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown (ADR 0003 §2). There is no filter by client. Readable with `mcp_gateway.read_audit`; without it it is `403`. Default order: newest first.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -50,6 +50,7 @@ defineRouteMeta({
       },
       "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp_gateway.read_audit",

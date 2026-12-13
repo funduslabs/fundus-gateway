@@ -10,7 +10,7 @@ defineRouteMeta({
     tags: ["overview"],
     summary: "Count what is stopped",
     description:
-      '"Is anything stopped?" for the console\'s overview (ADR 0031 §5): the kill switches in effect (`active` or `releasing`) per scope with the ten newest of servers and tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked servers with the ten most recently changed, for a caller who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`). A part the caller may not read is `null`. Kill switches of a person are only counted, and no reason is shown, since either may name a person.',
+      '"Is anything stopped?" for the console\'s overview (ADR 0031 §5): the kill switches in effect (`active` or `releasing`) per scope with the ten newest of servers and tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked servers with the ten most recently changed, for a caller who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`). A part the caller may not read is `null`; a caller who may read neither is `403`. Kill switches of a person are only counted, and no reason is shown, since either may name a person.',
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -25,6 +25,7 @@ defineRouteMeta({
         },
       },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission":

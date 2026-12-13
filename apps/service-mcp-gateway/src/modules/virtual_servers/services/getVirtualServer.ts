@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -5,17 +6,19 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { findVirtualServer } from "../repositories/findVirtualServer.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
  * `getVirtualServer`: one virtual server of the tenant with its tools and
- * strong `ETag`. Missing, of another tenant or without
- * `mcp_gateway.manage_servers` it is `404`.
+ * strong `ETag`. Without `mcp_gateway.manage_servers` it is `403`, before
+ * the virtual server is looked up; missing or of another tenant it is
+ * `404`.
  */
 export async function getVirtualServer(
   context: RequestContext,
   virtualServerId: string,
 ): Promise<OperationResult> {
-  if (!(await canManageVirtualServers(context))) throw notFoundError("The virtual server");
+  if (!(await canManageVirtualServers(context))) throw permissionMissingError([permissions.manageServers]);
   const resource = await withTenantTransaction(context, async (transaction) => {
     const row = await findVirtualServer(transaction, { virtualServerId });
     return row === undefined ? undefined : (await virtualServerResourcesOf(transaction, [row]))[0];

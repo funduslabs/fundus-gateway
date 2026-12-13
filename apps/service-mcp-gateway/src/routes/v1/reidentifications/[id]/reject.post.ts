@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["reidentifications"],
     summary: "Reject a re-identification",
     description:
-      "Rejects a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). A rejection is final. A re-identification that is missing, of another tenant or not readable is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).",
+      "Rejects a re-identification as the second person (four eyes): a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). A rejection is final. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -41,6 +41,7 @@ defineRouteMeta({
       },
       "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
       "404": { $ref: "#/components/responses/NotFound" },
       "409": { $ref: "#/components/responses/ReidentificationDecisionConflict" },
     },

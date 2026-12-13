@@ -114,22 +114,45 @@ Feature: Reveal a re-identification
       """
     And the outbox holds 0 events "mcp_gateway.pseudonym_reidentified" of "acme"
 
-  Scenario Outline: A request that does not exist or may not be revealed is not found
-    When "<caller>" calls POST "/v1/reidentifications/<id>/reveal" on "mcp-gateway"
+  Scenario: A request that does not exist is not found
+    When "carol" calls POST "/v1/reidentifications/rid_00000000000000000000000000/reveal" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
-    Examples:
-      | caller | id                             |
-      | carol  | rid_00000000000000000000000000 |
-      | erin   | {request}                      |
+  Scenario Outline: A person without both permissions is refused before the request is looked up
+    When "erin" calls POST "/v1/reidentifications/<id>/reveal" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+    And the response does not contain "{bob}"
 
-  Scenario: An application acting for the requester sees nothing
+    Examples:
+      | id                             |
+      | {request}                      |
+      | rid_00000000000000000000000000 |
+
+  Scenario Outline: A service account is refused as no person before the request is looked up
+    Given "auditor" is a service account of "acme"
+    And "auditor" holds the permission "mcp_gateway.use"
+    And "auditor" holds the permission "mcp_gateway.reidentify_audit"
+    And "auditor" holds the permission "mcp_gateway.read_audit"
+    When "auditor" calls POST "/v1/reidentifications/<id>/reveal" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "person_required"
+    And the response matches the documented schema
+
+    Examples:
+      | id                             |
+      | {request}                      |
+      | rid_00000000000000000000000000 |
+
+  Scenario: An application acting for the requester reveals the identity for her
     Given "dave" approved the re-identification "request"
     When "carol" calls POST "/v1/reidentifications/{request}/reveal" on "mcp-gateway" through the application "agent"
-    Then the response status is 404
-    And the response does not contain "{bob}"
+    Then the response status is 200
+    And the response value "/meta/identity/userId" is "{bob}"
+    And the response value "/data/attributes/status" is "revealed"
 
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/reidentifications/{request}/reveal" on the gateway

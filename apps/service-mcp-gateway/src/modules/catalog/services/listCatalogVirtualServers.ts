@@ -1,8 +1,10 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, readListPage } from "@funduslabs/server";
 import type { z } from "zod";
 import { likePatternOf } from "../../../shared/database/likePatternOf.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
+import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
 import { catalogSortValueOf } from "../mappers/catalogSortValueOf.ts";
@@ -26,6 +28,7 @@ export async function listCatalogVirtualServers(
   context: RequestContext,
   query: z.output<typeof listCatalogVirtualServersQuerySchema>,
 ): Promise<OperationResult> {
+  await requireTenantPermission(context, permissions.use);
   const text = query["filter[search]"]?.trim();
   const search: CatalogSearch | undefined =
     text === undefined || text === ""

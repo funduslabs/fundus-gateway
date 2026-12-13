@@ -82,14 +82,55 @@ Feature: Reject a re-identification
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
-  Scenario: Reading the audit log alone is not enough to reject
-    When "erin" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
+  Scenario Outline: Reading the audit log alone is not enough to reject, and is refused before the request is looked up
+    When "erin" calls POST "/v1/reidentifications/<id>/reject" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "No." } }
+      """
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+
+    Examples:
+      | id                             |
+      | {request}                      |
+      | rid_00000000000000000000000000 |
+
+  Scenario: A request that does not exist is not found
+    When "dave" calls POST "/v1/reidentifications/rid_00000000000000000000000000/reject" on "mcp-gateway" with:
       """
       { "meta": { "reason": "No." } }
       """
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
+
+  Scenario Outline: A service account is refused as no person before the request is looked up
+    Given "auditor" is a service account of "acme"
+    And "auditor" holds the permission "mcp_gateway.use"
+    And "auditor" holds the permission "mcp_gateway.reidentify_audit"
+    And "auditor" holds the permission "mcp_gateway.read_audit"
+    When "auditor" calls POST "/v1/reidentifications/<id>/reject" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "No." } }
+      """
+    Then the response status is 403
+    And the response value "/errors/0/code" is "person_required"
+    And the response matches the documented schema
+
+    Examples:
+      | id                             |
+      | {request}                      |
+      | rid_00000000000000000000000000 |
+
+  Scenario: A client acting for the second person rejects for him
+    When "dave" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" through the application "agent" with:
+      """
+      { "meta": { "reason": "The occasion does not justify it." } }
+      """
+    Then the response status is 200
+    And the response value "/data/attributes/status" is "rejected"
+    And the response value "/data/attributes/decision/outcome" is "rejected"
 
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/reidentifications/{request}/reject" on the gateway

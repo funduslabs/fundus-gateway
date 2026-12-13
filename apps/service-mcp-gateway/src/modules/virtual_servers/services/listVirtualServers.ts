@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, readListPage } from "@funduslabs/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -8,11 +9,12 @@ import { listVirtualServerRows } from "../repositories/listVirtualServerRows.ts"
 import type { listVirtualServersQuerySchema } from "../schemas/listVirtualServersQuerySchema.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
  * `listVirtualServers`: a page of the tenant's virtual servers with their
  * tools, filtered by a search in name, slug and description; by default
- * oldest first. Without `mcp_gateway.manage_servers` the list is empty
+ * oldest first. Without `mcp_gateway.manage_servers` it is `403`
  * (docs/api.md rule 4).
  */
 export async function listVirtualServers(
@@ -20,7 +22,7 @@ export async function listVirtualServers(
   query: z.output<typeof listVirtualServersQuerySchema>,
 ): Promise<OperationResult> {
   const search = query["filter[search]"]?.trim();
-  const permitted = await canManageVirtualServers(context);
+  if (!(await canManageVirtualServers(context))) throw permissionMissingError([permissions.manageServers]);
   const { page, resources } = await withTenantTransaction(context, async (transaction) => {
     const listed = await readListPage({
       query,
@@ -28,9 +30,7 @@ export async function listVirtualServers(
       defaultSort: [{ field: "createdAt", direction: "ascending" }],
       timestampFields: ["createdAt"],
       readRows: async (request) =>
-        permitted
-          ? listVirtualServerRows(transaction, { ...request, search: search === "" ? undefined : search })
-          : [],
+        listVirtualServerRows(transaction, { ...request, search: search === "" ? undefined : search }),
       valueOf: virtualServerSortValueOf,
     });
     return { page: listed, resources: await virtualServerResourcesOf(transaction, listed.rows) };

@@ -91,12 +91,11 @@ Feature: Count what waits for the caller's decision
     And the response value "/data/attributes/reidentifications/count" is "0"
     And the response value "/data/attributes/reidentifications/oldestCreatedAt" is "null"
 
-  Scenario Outline: A caller who may decide nothing sees no part
+  Scenario Outline: A caller who may decide nothing is refused
     When "<caller>" calls GET "/v1/overview/pending" on "mcp-gateway"
-    Then the response status is 200
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
-    And the response value "/data/attributes/approvals" is "null"
-    And the response value "/data/attributes/reidentifications" is "null"
 
     Examples:
       | caller |

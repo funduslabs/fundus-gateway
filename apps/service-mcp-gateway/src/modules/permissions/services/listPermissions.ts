@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -15,11 +16,12 @@ import { accesses } from "../permissionConstants.ts";
 import { listGrantRows } from "../repositories/listGrantRows.ts";
 import type { listPermissionsQuerySchema } from "../schemas/listPermissionsQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
  * `listPermissions`: a page of the tenant's grants, filtered by server
  * (with its tools), tool, subject and access; by default oldest first.
- * Without `mcp_gateway.manage_servers` the list is empty (docs/api.md
+ * Without `mcp_gateway.manage_servers` it is `403` (docs/api.md
  * rule 4). A subject filter lists direct grants; what a person may do
  * through their teams is `checkToolPermission`'s answer.
  */
@@ -30,7 +32,7 @@ export async function listPermissions(
   const filters = parseFilters(query);
   const accessFilter = filters["access"] ?? [];
   rejectUndeclared("filter[access]", accessFilter, accesses);
-  const permitted = await canReadPermissions(context);
+  if (!(await canReadPermissions(context))) throw permissionMissingError([permissions.manageServers]);
   const page = await withTenantTransaction(context, (transaction) =>
     readListPage({
       query,
@@ -38,15 +40,13 @@ export async function listPermissions(
       defaultSort: [{ field: "createdAt", direction: "ascending" }],
       timestampFields: ["createdAt"],
       readRows: async (request) =>
-        permitted
-          ? listGrantRows(transaction, {
-              ...request,
-              serverIds: filters["server"] ?? [],
-              toolIds: filters["tool"] ?? [],
-              subjectIds: filters["subject"] ?? [],
-              accesses: accessFilter,
-            })
-          : [],
+        listGrantRows(transaction, {
+          ...request,
+          serverIds: filters["server"] ?? [],
+          toolIds: filters["tool"] ?? [],
+          subjectIds: filters["subject"] ?? [],
+          accesses: accessFilter,
+        }),
       valueOf: permissionSortValueOf,
     }),
   );

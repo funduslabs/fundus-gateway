@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, readListPage } from "@funduslabs/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -10,17 +11,24 @@ import { findServer } from "../repositories/findServer.ts";
 import { listToolRows } from "../repositories/listToolRows.ts";
 import type { listServerToolsQuerySchema } from "../schemas/listServerToolsQuerySchema.ts";
 import { canReadServers } from "./canReadServers.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
  * `listServerTools`: a page of the tools of one server as its last
- * discovery found them, by name. A server that is missing, of another
- * tenant or not readable by the caller is `404`, like `getServer`.
+ * discovery found them, by name. Like `getServer`: without a console
+ * permission it is `403`; a server that is missing or of another tenant
+ * is `404`.
  */
 export async function listServerTools(
   context: RequestContext,
   input: { readonly serverId: string; readonly query: z.output<typeof listServerToolsQuerySchema> },
 ): Promise<OperationResult> {
-  if (!(await canReadServers(context))) throw notFoundError("The server");
+  if (!(await canReadServers(context)))
+    throw permissionMissingError([
+      permissions.manageServers,
+      permissions.approveServers,
+      permissions.useKillSwitch,
+    ]);
   const page = await withTenantTransaction(context, async (transaction) => {
     if ((await findServer(transaction, { serverId: input.serverId })) === undefined) return undefined;
     return readListPage({

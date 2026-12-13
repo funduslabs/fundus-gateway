@@ -54,7 +54,7 @@ Feature: Get a re-identification
     And the response has the value "/data/attributes/expiresAt"
     And the response does not contain "{bob}"
 
-  Scenario Outline: A request that does not exist or may not be read is not found
+  Scenario Outline: A request that does not exist is not found
     When "<caller>" calls GET "/v1/reidentifications/<id>" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
@@ -64,12 +64,25 @@ Feature: Get a re-identification
       | caller | id                             |
       | dave   | rid_00000000000000000000000000 |
       | dave   | not-an-id                      |
+
+  Scenario Outline: A person without both permissions is refused before the request is looked up
+    When "<caller>" calls GET "/v1/reidentifications/<id>" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+
+    Examples:
+      | caller | id                             |
       | erin   | {request}                      |
       | bob    | {request}                      |
+      | erin   | rid_00000000000000000000000000 |
+      | bob    | rid_00000000000000000000000000 |
 
-  Scenario: An application acting for a person reads nothing
+  Scenario: An application acting for a person reads what the person may read
     When "dave" calls GET "/v1/reidentifications/{request}" on "mcp-gateway" through the application "agent"
-    Then the response status is 404
+    Then the response status is 200
+    And the response value "/data/id" is "{request}"
+    And the response does not contain "{bob}"
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/reidentifications/{request}" on the gateway

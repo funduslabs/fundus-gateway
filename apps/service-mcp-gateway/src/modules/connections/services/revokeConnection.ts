@@ -1,7 +1,9 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
 import type { OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -21,11 +23,13 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * the target refuses or does not answer. The person's next call to the
  * server is refused with the link to connect again (`-31004`). A connection
  * that is missing, of another person or of another tenant is `404`.
+ * Needs `mcp_gateway.use` (`403`).
  */
 export async function revokeConnection(
   context: RequestContext,
   connectionId: string,
 ): Promise<OperationResult> {
+  await requireTenantPermission(context, permissions.use);
   const principalId = context.caller.principal.id;
   const revoked = await withTenantTransaction(context, async (transaction) => {
     const row = await findOwnConnection(transaction, { connectionId, principalId, lock: true });

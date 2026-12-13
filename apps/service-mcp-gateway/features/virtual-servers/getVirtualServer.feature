@@ -2,8 +2,9 @@ Feature: Get a virtual server
   One virtual server with its tools and its strong `ETag`. A tool whose
   server is blocked, rejected or removed stays selected but is shown as
   unavailable: it is neither listed nor callable through the virtual
-  server. A virtual server that is missing, of another tenant or not
-  readable by the caller is `404`.
+  server. A caller without `mcp_gateway.manage_servers` is refused with
+  `403` before the virtual server is looked up; one that is missing or of
+  another tenant is `404`.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
@@ -60,7 +61,7 @@ Feature: Get a virtual server
     And the response value "/data/attributes/tools/1/available" is "false"
     And the response value "/data/attributes/tools/0/available" is "true"
 
-  Scenario Outline: A virtual server that does not exist or may not be read is not found
+  Scenario Outline: A virtual server that does not exist is not found
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
     And "dave" holds the permission "mcp_gateway.approve_servers"
@@ -73,7 +74,20 @@ Feature: Get a virtual server
       | caller | id                             |
       | alice  | vsr_00000000000000000000000000 |
       | alice  | support                        |
+
+  Scenario Outline: A caller without manage_servers is refused before the virtual server is looked up
+    Given "dave" is a user of "acme"
+    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp_gateway.approve_servers"
+    When "<caller>" calls GET "/v1/virtual-servers/<id>" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+
+    Examples:
+      | caller | id                             |
       | dave   | {virtualServer}                |
+      | dave   | vsr_00000000000000000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/virtual-servers/{virtualServer}" on the gateway

@@ -1,5 +1,4 @@
 import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
-import { isCallerStopped } from "../../kill_switches/index.ts";
 import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { maxChecksPerEvaluation } from "../mcpConstants.ts";
@@ -12,9 +11,9 @@ import { measureAuthorization } from "./measureAuthorization.ts";
  * revoked grant or a kill switch counts on the next request. More than
  * `maxChecksPerEvaluation - 1` checks run as further evaluations, one
  * after another, each asking `gateway#admitted` again, so a stop that
- * one of them sees discards every answer, and so does a person kill switch
- * PostgreSQL holds and SpiceDB may not have applied yet (`isCallerStopped`,
- * asked at the same time as the first evaluation). `results` holds one answer per
+ * one of them sees discards every answer. SpiceDB alone decides: a person
+ * kill switch counts once its exclusion (`gateway#blocked`) is applied,
+ * which its trigger waits for. `results` holds one answer per
  * check, in order, and is empty when the caller is not admitted. Each
  * evaluation is timed (`measureAuthorization`).
  */
@@ -30,13 +29,10 @@ export async function evaluateForCaller(
   const admission = { resource: `${schemaTypes.gateway}:${context.caller.tenantId}`, permission: "admitted" };
   const perEvaluation = maxChecksPerEvaluation - 1;
   const results: boolean[] = [];
-  const stopped = isCallerStopped(context);
-  // Awaited below; a failed evaluation must not leave its rejection unhandled.
-  stopped.catch(() => undefined);
   let start = 0;
   do {
     const [admitted, ...answers] = await evaluate([admission, ...checks.slice(start, start + perEvaluation)]);
-    if (admitted !== true || (start === 0 && (await stopped))) return { admitted: false, results: [] };
+    if (admitted !== true) return { admitted: false, results: [] };
     results.push(...answers.map((answer) => answer === true));
     start += perEvaluation;
   } while (start < checks.length);

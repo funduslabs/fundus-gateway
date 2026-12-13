@@ -4,18 +4,20 @@ import { withTenantTransaction } from "../../../shared/database/withTenantTransa
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
-import { canReidentify } from "./canReidentify.ts";
+import { requireReidentificationAccess } from "./canReidentify.ts";
 
 /**
  * `getReidentification`: one re-identification of the tenant, without the
- * identity. Missing, of another tenant, or for anyone but a person with
- * both permissions of ADR 0003 §3.2, it is `404`.
+ * identity. Before it is looked up, a service account is refused with
+ * `403` `person_required` and anyone without both permissions of ADR 0003
+ * §3.2 with `403` `permission_missing`; missing or of another tenant it
+ * is `404`.
  */
 export async function getReidentification(
   context: RequestContext,
   reidentificationId: string,
 ): Promise<OperationResult> {
-  if (!(await canReidentify(context))) throw notFoundError("The re-identification");
+  await requireReidentificationAccess(context);
   const view = await withTenantTransaction(context, (transaction) =>
     readReidentification(transaction, { reidentificationId, lock: "share" }),
   );

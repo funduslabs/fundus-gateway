@@ -13,7 +13,7 @@ defineRouteMeta({
     tags: ["connections"],
     summary: "Complete connecting your account to a target system",
     description:
-      "The callback (redirect URI) of an authorization started with `startConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session (ADR 0025 §4). The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp_gateway.connection_created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp_gateway.server_updated`. Answers `303` to the console's \"My connections\" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A server that is missing, of another tenant or not `oauth_per_person` is `404`.",
+      "The callback (redirect URI) of an authorization started with `startConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session (ADR 0025 §4). The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp_gateway.connection_created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp_gateway.server_updated`. Answers `303` to the console's \"My connections\" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A person without `mcp_gateway.use` is `403`. A server that is missing, of another tenant or not `oauth_per_person` is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -46,6 +46,7 @@ defineRouteMeta({
         },
       },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],

@@ -25,7 +25,8 @@ const INVALID_CURSOR: JsonRpcErrorObject = {
  * served from the pinned catalog in PostgreSQL, never from a live
  * upstream list (ADR 0002 §4.2, ADR 0016). Listed are the selected tools
  * whose pinned definition is approved, of `approved` servers, that the
- * caller is admitted to (`tool#admit`, or `tool#call` for a server not in
+ * caller is admitted to, which also leaves out a tool or server a kill
+ * switch stopped, by SpiceDB's exclusion alone (`tool#admit`, or `tool#call` for a server not in
  * observe mode in PostgreSQL, ADR 0026 §2), under their stored exposed names;
  * that permission of every tool after the cursor and `gateway#admitted` are
  * one evaluation for the caller (`evaluateForCaller`), uncached and fully
@@ -90,7 +91,7 @@ export async function listTools(
     page.push(row);
     bytes += row.definitionBytes;
   }
-  // Read again for the page: a tool deselected, changed, of a server blocked or no longer
+  // Read again for the page: a tool deselected, changed, of a server blocked (its status) or no longer
   // checked in time since the first read is withheld, and its time left counts from now.
   const listed = await withTenantTransaction(context, (transaction) =>
     findListedTools(transaction, {

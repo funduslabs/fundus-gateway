@@ -1,4 +1,4 @@
-import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
+import { schemaTypes, permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -9,6 +9,7 @@ import { findServer, findTool } from "../../servers/index.ts";
 import { serverGrantRelations, toolGrantRelation } from "../permissionConstants.ts";
 import type { checkToolPermissionQuerySchema } from "../schemas/checkToolPermissionQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
  * `checkToolPermission`: whether a person or agent may call a tool now, and
@@ -17,8 +18,9 @@ import { canReadPermissions } from "./canReadPermissions.ts";
  * revocation shows on the next check. A tool whose listed definition is not
  * its approved, pinned one is not available, whatever SpiceDB holds yet
  * (ADR 0013 §2), and observe mode widens `allowed` only while the server's
- * record is observed too (ADR 0026 §2). Needs `mcp_gateway.manage_servers`;
- * a tool that is missing, of another tenant or without it is `404`. The
+ * record is observed too (ADR 0026 §2). Needs `mcp_gateway.manage_servers`
+ * (`403`, before the tool is looked up); a tool that is missing or of
+ * another tenant is `404`. The
  * gateway asks with its own credential, since the caller asks about
  * someone else of the tenant.
  */
@@ -26,7 +28,7 @@ export async function checkToolPermission(
   context: RequestContext,
   input: { readonly toolId: string; readonly query: z.output<typeof checkToolPermissionQuerySchema> },
 ): Promise<OperationResult> {
-  if (!(await canReadPermissions(context))) throw notFoundError("The tool");
+  if (!(await canReadPermissions(context))) throw permissionMissingError([permissions.manageServers]);
   const found = await withTenantTransaction(context, async (transaction) => {
     const tool = await findTool(transaction, input.toolId);
     if (tool === undefined) return undefined;

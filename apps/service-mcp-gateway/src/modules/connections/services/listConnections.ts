@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -7,6 +8,7 @@ import {
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
+import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
 import { connectionSortValueOf } from "../mappers/connectionSortValueOf.ts";
@@ -21,12 +23,14 @@ import type { listConnectionsQuerySchema } from "../schemas/listConnectionsQuery
  * changed, or its token expired and cannot be renewed), when the person
  * connected and when the gateway last sent its token. Never a token. A
  * revoked connection is gone, so it is not listed. Nobody lists another
- * person's connections; a service account has none.
+ * person's connections; a service account has none. Needs
+ * `mcp_gateway.use` (`403`).
  */
 export async function listConnections(
   context: RequestContext,
   query: z.output<typeof listConnectionsQuerySchema>,
 ): Promise<OperationResult> {
+  await requireTenantPermission(context, permissions.use);
   const filters = parseFilters(query);
   const principalId = context.caller.principal.id;
   const page = await withTenantTransaction(context, (transaction) =>

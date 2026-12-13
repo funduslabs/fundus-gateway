@@ -2,9 +2,10 @@ Feature: Authorisation in the call path
   Default-deny: every `tools/call` is checked in SpiceDB through the
   platform's authorisation API, and `tools/list` is filtered the same way,
   so what a person may not use they do not see (ADR 0001 §3). A call costs
-  one evaluation (`gateway#admitted`, `tool#admit`, `tool#call`), a list one
-  evaluation for all its tools, and nothing is cached, so a revoked grant
-  denies the next call. A refusal says which permission is missing and
+  one evaluation (`gateway#admitted`, `tool#admit`, `tool#call`) before it
+  is forwarded and one check of `tool#admit` before its outcome is passed
+  on, a list one evaluation for all its tools, and nothing is cached, so a
+  revoked grant denies the next call. A refusal says which permission is missing and
   where to look next (ADR 0002 §9).
 
   Background:
@@ -98,7 +99,7 @@ Feature: Authorisation in the call path
     When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
-  Scenario: A call is one evaluation
+  Scenario: A call is one evaluation before the forward and one check after it
     Given "alice" granted the permission "bobJira" with:
       """
       { "data": { "type": "permissions",
@@ -109,7 +110,7 @@ Feature: Authorisation in the call path
     And I note the authorisation requests the gateway sent for "tools/call"
     When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
-    And the gateway sent 1 authorisation request for "tools/call" since
+    And the gateway sent 2 authorisation requests for "tools/call" since
 
   Scenario: A list with many tools is one bulk evaluation
     Given an MCP server "docs" with the tools "t01, t02, t03, t04, t05, t06, t07, t08, t09, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40"

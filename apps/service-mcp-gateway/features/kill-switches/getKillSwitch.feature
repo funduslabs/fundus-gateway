@@ -35,7 +35,7 @@ Feature: Get a kill switch
     And the response value "/data/attributes/reason" is "The vendor reported a breach."
     And the response value "/data/relationships/server/data/id" is "{server}"
 
-  Scenario Outline: A kill switch that does not exist or may not be read is not found
+  Scenario Outline: A kill switch that does not exist is not found
     When "<caller>" calls GET "/v1/kill-switches/<id>" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
@@ -45,7 +45,17 @@ Feature: Get a kill switch
       | caller | id                             |
       | kim    | ksw_00000000000000000000000000 |
       | kim    | not-a-kill-switch              |
+
+  Scenario Outline: A caller without use_kill_switch is refused before the kill switch is looked up
+    When "<caller>" calls GET "/v1/kill-switches/<id>" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+
+    Examples:
+      | caller | id                             |
       | alice  | {killSwitch}                   |
+      | alice  | ksw_00000000000000000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/kill-switches/{killSwitch}" on the gateway

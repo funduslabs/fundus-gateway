@@ -71,12 +71,12 @@ Feature: List the servers
     Then the response status is 200
     And the response lists 3 resources
 
-  Scenario: Without a console permission the list is empty
+  Scenario: Without a console permission the list is refused
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
     When "dave" calls GET "/v1/servers" on "mcp-gateway"
-    Then the response status is 200
-    And the response lists 0 resources
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
   Scenario Outline: Invalid list parameters are refused

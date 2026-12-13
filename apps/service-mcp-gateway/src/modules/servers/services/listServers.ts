@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -15,11 +16,12 @@ import { listServerRows } from "../repositories/listServerRows.ts";
 import type { listServersQuerySchema } from "../schemas/listServersQuerySchema.ts";
 import { serverStatuses } from "../serverConstants.ts";
 import { canReadServers } from "./canReadServers.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
  * `listServers`: a page of the tenant's servers, filtered by status, owner
  * and a search in name, description and prefix; by default oldest first.
- * Without a console permission the list is empty (docs/api.md rule 4).
+ * Without a console permission it is `403` (docs/api.md rule 4).
  */
 export async function listServers(
   context: RequestContext,
@@ -29,7 +31,13 @@ export async function listServers(
   const statuses = filters["status"] ?? [];
   rejectUndeclared("filter[status]", statuses, serverStatuses);
   const search = query["filter[search]"]?.trim();
-  const permitted = await canReadServers(context);
+  if (!(await canReadServers(context))) {
+    throw permissionMissingError([
+      permissions.manageServers,
+      permissions.approveServers,
+      permissions.useKillSwitch,
+    ]);
+  }
   const page = await withTenantTransaction(context, (transaction) =>
     readListPage({
       query,
@@ -37,14 +45,12 @@ export async function listServers(
       defaultSort: [{ field: "createdAt", direction: "ascending" }],
       timestampFields: ["createdAt"],
       readRows: async (request) =>
-        permitted
-          ? listServerRows(transaction, {
-              ...request,
-              statuses,
-              ownerIds: filters["owner"] ?? [],
-              search: search === "" ? undefined : search,
-            })
-          : [],
+        listServerRows(transaction, {
+          ...request,
+          statuses,
+          ownerIds: filters["owner"] ?? [],
+          search: search === "" ? undefined : search,
+        }),
       valueOf: serverSortValueOf,
     }),
   );

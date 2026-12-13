@@ -1,3 +1,4 @@
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -5,14 +6,15 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { killSwitchResourceOf } from "../mappers/killSwitchResourceOf.ts";
 import { findKillSwitch } from "../repositories/findKillSwitch.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
  * `getKillSwitch`: one kill switch of the tenant with its strong `ETag`.
- * Missing, of another tenant or without `mcp_gateway.use_kill_switch` it
- * is `404`.
+ * Without `mcp_gateway.use_kill_switch` it is `403`, before the kill
+ * switch is looked up; missing or of another tenant it is `404`.
  */
 export async function getKillSwitch(context: RequestContext, killSwitchId: string): Promise<OperationResult> {
-  if (!(await canReadKillSwitches(context))) throw notFoundError("The kill switch");
+  if (!(await canReadKillSwitches(context))) throw permissionMissingError([permissions.useKillSwitch]);
   const row = await withTenantTransaction(context, (transaction) =>
     findKillSwitch(transaction, { killSwitchId }),
   );

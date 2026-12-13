@@ -68,7 +68,7 @@ Feature: List the tools of a server
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
-  Scenario Outline: The tools of a server that does not exist or may not be read are not found
+  Scenario Outline: The tools of a server that does not exist are not found
     Given an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
     And "dave" is a user of "acme"
@@ -81,7 +81,21 @@ Feature: List the tools of a server
     Examples:
       | caller | id                             |
       | alice  | srv_00000000000000000000000000 |
+
+  Scenario Outline: A caller without a console permission is refused before the server is looked up
+    Given an MCP server "jira" with the tools "search"
+    And "alice" registered the MCP server "jira" as "server"
+    And "dave" is a user of "acme"
+    And "dave" holds the permission "mcp_gateway.use"
+    When "<caller>" calls GET "/v1/servers/<id>/tools" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
+
+    Examples:
+      | caller | id                             |
       | dave   | {server}                       |
+      | dave   | srv_00000000000000000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/servers/srv_00000000000000000000000000/tools" on the gateway

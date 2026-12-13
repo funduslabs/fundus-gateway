@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["approvals"],
     summary: "Get an approval",
     description:
-      "One approval request with what it approves (`snapshot`), its warnings and every decision. A tool's request shows the diff of its definition: the pinned definition it replaces (`previous`, `null` for a new tool), the new one (`current`), each with its hash, and the names of the members that differ (`changedFields`). Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; an approval that is missing, of another tenant or not readable is `404`.",
+      "One approval request with what it approves (`snapshot`), its warnings and every decision. A tool's request shows the diff of its definition: the pinned definition it replaces (`previous`, `null` for a new tool), the new one (`current`), each with its hash, and the names of the members that differ (`changedFields`). Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one the caller is refused with `403` before anything is looked up, and an approval that is missing or of another tenant is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -31,6 +31,7 @@ defineRouteMeta({
         },
       },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],

@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["servers"],
     summary: "List the servers",
     description:
-      "The tenant's registered servers. Readable with any console permission (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers` or `mcp_gateway.use_kill_switch`); without one the list is empty. Default order: oldest first.",
+      "The tenant's registered servers. Readable with any console permission (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers` or `mcp_gateway.use_kill_switch`); without one it is `403`. Default order: oldest first.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -60,6 +60,7 @@ defineRouteMeta({
       },
       "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission":

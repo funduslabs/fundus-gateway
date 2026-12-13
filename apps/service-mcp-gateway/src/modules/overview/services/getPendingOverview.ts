@@ -2,6 +2,7 @@ import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import type { OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
+import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 import { withTenantSnapshot } from "../../../shared/database/withTenantSnapshot.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { countPendingApprovals, type PendingApprovalCount } from "../../approvals/index.ts";
@@ -19,13 +20,17 @@ function pendingOf(count: PendingApprovalCount) {
  * (`mcp_gateway.approve_servers`, which `server#approve` requires), and
  * the re-identifications another person requested, for a person who may
  * decide them (`reidentify_audit` and `read_audit`, ADR 0003 §3.2). A
- * part the caller may not decide is `null`; who requested is never shown.
+ * part the caller may not decide is `null`; a caller who may decide
+ * neither is refused with `403`. Who requested is never shown.
  */
 export async function getPendingOverview(context: RequestContext): Promise<OperationResult> {
   const [approves, reidentifies] = await Promise.all([
     holdsAnyTenantPermission(context, [permissions.approveServers]),
     canReidentify(context),
   ]);
+  if (!approves && !reidentifies) {
+    throw permissionMissingError([permissions.approveServers, permissions.reidentifyAudit]);
+  }
   const { approvals, reidentifications } = await withTenantSnapshot(context, async (transaction) => ({
     approvals: approves ? await countPendingApprovals(transaction) : null,
     reidentifications: reidentifies

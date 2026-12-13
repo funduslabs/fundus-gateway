@@ -50,13 +50,13 @@ Feature: List the virtual servers
       | eng          | {engineering}   |
       | fin          | {finance}       |
 
-  Scenario: Without mcp_gateway.manage_servers the list is empty
+  Scenario: Without mcp_gateway.manage_servers the list is refused
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
     And "bob" holds the permission "mcp_gateway.approve_servers"
     When "bob" calls GET "/v1/virtual-servers" on "mcp-gateway"
-    Then the response status is 200
-    And the response lists 0 resources
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
   Scenario Outline: Invalid list parameters are refused

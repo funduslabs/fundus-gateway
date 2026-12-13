@@ -80,12 +80,11 @@ Feature: Count what is stopped
     And the response value "/data/attributes/killSwitches" is "null"
     And the response value "/data/attributes/blockedServers/count" is "1"
 
-  Scenario: A caller without a console permission sees no part
+  Scenario: A caller without a console permission is refused
     When "bob" calls GET "/v1/overview/stopped" on "mcp-gateway"
-    Then the response status is 200
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
-    And the response value "/data/attributes/killSwitches" is "null"
-    And the response value "/data/attributes/blockedServers" is "null"
 
   Scenario: Another organization's stops are not counted
     Given the organization "globex" holds a license of "mcp-gateway"

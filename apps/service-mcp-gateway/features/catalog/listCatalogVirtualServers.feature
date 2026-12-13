@@ -118,7 +118,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/attributes/tools/0/exposedName" is "wiki__read"
     And the response has no value "/data/1/attributes/tools/1"
 
-  Scenario: A stopped tool and a stopped person are not usable, and the catalog says why
+  Scenario: A stopped tool is not shown, and a stopped person's tools are not usable, and the catalog says why
     Given "alice" granted the permission "serverGrant" with:
       """
       { "data": { "type": "permissions",
@@ -127,13 +127,40 @@ Feature: List the virtual servers of the catalog
       """
     And the relationship "mcp_gateway/tool:{jiraCreateIssue}#blocked@mcp_gateway/gateway:{acme}" exists
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
-    Then the response value "/data/1/attributes/tools/0/reason" is "unavailable"
-    And the response value "/data/1/attributes/tools/1/usable" is "true"
+    Then the response value "/data/1/attributes/tools/0/exposedName" is "jira__search"
+    And the response value "/data/1/attributes/tools/0/usable" is "true"
+    And the response value "/data/1/attributes/tools/1/exposedName" is "wiki__read"
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response value "/data/1/attributes/tools/0/reason" is "stopped"
     And the response value "/data/1/attributes/tools/1/usable" is "false"
     And the response value "/data/1/attributes/tools/1/reason" is "stopped"
+
+  Scenario: A tool stopped by a kill switch stays hidden, also when its definition changed and for a stopped person
+    Given "kim" is a user of "acme"
+    And "kim" holds the permission "mcp_gateway.use"
+    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" triggered the kill switch "createSwitch" with:
+      """
+      { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Creates duplicates." },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraCreateIssue}" } } } } }
+      """
+    And the MCP server "jira" now lists the tools "search" and the tool:
+      """
+      { "name": "create_issue", "description": "Creates an issue, changed while it is stopped.", "inputSchema": { "type": "object" } }
+      """
+    And the platform received the event "mcp_gateway.tool_definition_changed"
+    When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
+    Then the response value "/data/1/attributes/tools/0/exposedName" is "jira__search"
+    And the response value "/data/1/attributes/tools/1/exposedName" is "wiki__read"
+    And the response has no value "/data/1/attributes/tools/2"
+    Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
+    When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
+    Then the response value "/data/1/attributes/tools/0/exposedName" is "jira__search"
+    And the response value "/data/1/attributes/tools/0/reason" is "stopped"
+    And the response value "/data/1/attributes/tools/1/exposedName" is "wiki__read"
+    And the response value "/data/1/attributes/tools/1/reason" is "stopped"
+    And the response has no value "/data/1/attributes/tools/2"
 
   Scenario: A tool whose changed definition awaits approval is shown with its approved description
     Given "alice" granted the permission "serverGrant" with:

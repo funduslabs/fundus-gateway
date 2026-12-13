@@ -19,7 +19,8 @@ const mcpBasePath = `/api/${slug}/mcp`;
 /**
  * The catalog resources of virtual servers with the tools each shows,
  * asked of SpiceDB for the caller after the transaction ended, and whether
- * the caller is connected to the servers that need a personal connection. With
+ * the caller is connected to the servers that need a personal connection. A
+ * tool SpiceDB holds unavailable is not shown (`toolAccessOf`); with
  * `usable`, only the tools whose usability is that remain, and a virtual
  * server left without tools is not shown.
  */
@@ -47,8 +48,11 @@ export async function catalogResourcesOf(
           }),
         );
   return entries.flatMap(({ row, tools }) => {
-    const shown =
-      usable === undefined ? tools : tools.filter((tool) => access.get(tool.toolId)?.usable === usable);
+    // A tool without access is one SpiceDB holds unavailable: it is not shown.
+    const shown = tools.filter((tool) => {
+      const toolAccess = access.get(tool.toolId);
+      return toolAccess !== undefined && (usable === undefined || toolAccess.usable === usable);
+    });
     if (shown.length === 0) return [];
     return [
       catalogVirtualServerResourceOf({

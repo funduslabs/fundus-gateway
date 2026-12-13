@@ -1,5 +1,5 @@
 import { createId, isFundusError } from "@funduslabs/core";
-import { eventPrefix, idPrefixes } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, idPrefixes, permissions } from "@funduslabs/mcp-gateway-contracts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -9,6 +9,7 @@ import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import { discoverConnectedServer, findServer, type ServerRow } from "../../servers/index.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import { connectionsPagePath } from "../connectionConstants.ts";
+import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { connectionRowOf } from "../mappers/connectionRowOf.ts";
 import { consumeAuthorization } from "../repositories/consumeAuthorization.ts";
 import { findTarget } from "../repositories/findTarget.ts";
@@ -30,7 +31,9 @@ function pageOf(
 /**
  * `completeConnectionAuthorization`: the callback of an authorization at a
  * server's target system, reached through the platform with the person's
- * session (ADR 0025 §4). The `state` must have been issued to the caller for
+ * session (ADR 0025 §4). A caller without `mcp_gateway.use` is `403`
+ * `permission_missing`; a service account is sent back with
+ * `error=connection_needs_user`. The `state` must have been issued to the caller for
  * this server and is used once, at this tenant's callback URL of the server; the code is exchanged with PKCE and the
  * grant stored encrypted as the caller's connection to the server
  * (connecting again replaces it) while the server is still reached at the
@@ -49,6 +52,7 @@ export async function completeConnectionAuthorization(
   input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
 ): Promise<string> {
   const { serverId } = input;
+  await requireTenantPermission(context, permissions.use);
   try {
     return await complete(context, input);
   } catch (error) {
@@ -77,6 +81,7 @@ async function complete(
   const { serverId, parameters } = input;
   const { caller } = context;
   const fail = (code: string) => pageOf(serverId, { error: code });
+  // Until FUN-272: people-only permissions in the platform.
   if (caller.principal.type !== "user") return fail("connection_needs_user");
   const oauth = context.oauthConnections;
   if (oauth === undefined) return fail("connections_unavailable");

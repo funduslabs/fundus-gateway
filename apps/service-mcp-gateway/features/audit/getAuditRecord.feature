@@ -90,15 +90,18 @@ Feature: Get an audit record and why it was decided so
     And the response never holds "Leaks confidential tickets"
     And the response never holds "{bob}"
 
-  Scenario: Without mcp_gateway.read_audit a record is not found
+  Scenario: Without mcp_gateway.read_audit a record is refused, as one that does not exist is
     Given the audit log of "acme" holds the record "record" with:
       """
       { "decision": "denied", "reason": "permission_missing", "outcome": "denied" }
       """
     When "bob" calls GET "/v1/audit-records/{record}" on "mcp-gateway"
-    Then the response status is 404
-    And the response value "/errors/0/code" is "not_found"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
+    When "bob" calls GET "/v1/audit-records/aud_01kbx2b7a0q9m4ngr5y8h3c6zt" on "mcp-gateway"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
 
   Scenario Outline: A record that does not exist is not found
     When "ada" calls GET "/v1/audit-records/<id>" on "mcp-gateway"

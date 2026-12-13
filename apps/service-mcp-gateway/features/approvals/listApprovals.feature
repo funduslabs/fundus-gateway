@@ -36,13 +36,14 @@ Feature: List the approvals
     When "bob" calls GET "/v1/approvals?sort=createdAt&page[size]=1" on "mcp-gateway"
     Then the response lists the resources "{jiraApproval}" in this order
 
-  Scenario: A principal without a console permission for approvals sees an empty list
+  Scenario: A principal without a console permission for approvals is refused
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
     And "carol" holds the permission "mcp_gateway.use_kill_switch"
     When "carol" calls GET "/v1/approvals" on "mcp-gateway"
-    Then the response status is 200
-    And the response lists 0 resources
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response matches the documented schema
 
   Scenario Outline: An unknown filter value is refused
     When "bob" calls GET "/v1/approvals?<query>" on "mcp-gateway"

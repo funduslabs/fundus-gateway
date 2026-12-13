@@ -184,6 +184,19 @@ Feature: Call a tool of a virtual server
     And the call in the background has been answered
     Then the event stream's last message has the value "-31002" at "/error/code"
 
+  Scenario: A grant revoked during the call loses its result
+    Given the MCP server "jira" answers a call of "search" with:
+      """
+      { "delayMs": 2500 }
+      """
+    When "bob" starts calling the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway"
+    And the MCP server "jira" has received a call
+    And "alice" calls DELETE "/v1/permissions/{bobSearch}" on "mcp-gateway" with the header "If-Match" "{bobSearchEtag}"
+    And the call in the background has been answered
+    Then the event stream's last message has the value "-31001" at "/error/code"
+    And the event stream's last message has the value "permission_missing" at "/error/data/reason"
+    And the event stream's last message has the value "mcp_gateway/tool#call" at "/error/data/permission"
+
   Scenario: A server that has not answered its checks is unavailable
     Given the MCP server "jira" has not answered for two check intervals
     When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
