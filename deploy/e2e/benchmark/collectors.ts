@@ -112,7 +112,7 @@ export function deltaOf(
   return Object.fromEntries(Object.entries(after).map(([key, value]) => [key, value - (before[key] ?? 0)]));
 }
 
-/** One sample of the queues between a call and its webhook delivery. */
+/** One sample of the queues of events: a call is no event, so they hold only changes of state. */
 export interface BacklogSample {
   /** Seconds since the window started. */
   readonly second: number;
@@ -122,13 +122,11 @@ export interface BacklogSample {
   readonly platformOutbox: number;
   /** Tenant webhook deliveries pending or waiting for a retry at the platform. */
   readonly webhookDeliveries: number;
-  /** Events the receiver got since its last reset. */
-  readonly delivered: number;
 }
 
-/** The queues now: the gateway's outbox, the platform's webhook deliveries and the receiver's count. */
+/** The queues now: the gateway's outbox, the platform's outbox and its webhook deliveries. */
 export async function backlogOf(database: Sql, second: number): Promise<BacklogSample> {
-  const [[outbox], [platformOutbox], [deliveries], stats] = await Promise.all([
+  const [[outbox], [platformOutbox], [deliveries]] = await Promise.all([
     database<{ n: number }[]>`
       select count(*)::int as n from mcp_gateway.outbox_message
       where status = 'pending' and payload->>'kind' = 'event'`,
@@ -137,35 +135,11 @@ export async function backlogOf(database: Sql, second: number): Promise<BacklogS
     >`select count(*)::int as n from platform.outbox_message where status = 'pending'`,
     database<{ n: number }[]>`
       select count(*)::int as n from platform.webhooks_delivery where status in ('pending', 'failed')`,
-    receiverStats(),
   ]);
   return {
     second,
     gatewayOutbox: outbox?.n ?? 0,
     platformOutbox: platformOutbox?.n ?? 0,
     webhookDeliveries: deliveries?.n ?? 0,
-    delivered: stats.delivered,
   };
-}
-
-/** What the webhook receiver counted since its last reset. */
-async function receiverStats(): Promise<{ readonly delivered: number; readonly duplicates: number }> {
-  return (await (await fetch(`${settings.receiverUrl}/stats`)).json()) as {
-    delivered: number;
-    duplicates: number;
-  };
-}
-
-/** By audit record id: how long after `occurredAt` the event first arrived at the receiver, when (epoch milliseconds), and how often. */
-export async function receiverLags(): Promise<
-  Readonly<Record<string, { readonly lag: number; readonly at: number; readonly count: number }>>
-> {
-  return (await (await fetch(`${settings.receiverUrl}/lags`)).json()) as Record<
-    string,
-    { lag: number; at: number; count: number }
-  >;
-}
-
-export async function resetReceiver(): Promise<void> {
-  await fetch(`${settings.receiverUrl}/reset`, { method: "POST" });
 }

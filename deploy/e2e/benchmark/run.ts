@@ -1,8 +1,8 @@
 /**
  * @file The benchmark of the call path (README.md, ADR 0024), run by
  * `e2e/benchmark.sh` against the bundle with one gateway instance: the
- * first run of the end-to-end suite, a grant of the stub's tool, a tenant
- * webhook for `mcp_gateway.*` and an MCP client with an OAuth access token;
+ * first run of the end-to-end suite, a grant of the stub's tool and an MCP
+ * client with an OAuth access token;
  * then the `direct` baselines of `tools/call` and `tools/list`, `tools/list`
  * and `tools/call` through the gateway at the rate, the gateway
  * scaled to two instances, and `direct` and `tools/call` at twice the
@@ -109,21 +109,6 @@ expectStatus(
   }),
   201,
   "Granting the stub's tools to the owner",
-);
-expectStatus(
-  await callApi({
-    method: "POST",
-    path: "/api/platform/v1/webhook/subscriptions",
-    jar: consoleSession,
-    body: {
-      data: {
-        type: "webhook-subscriptions",
-        attributes: { url: settings.webhookUrl, eventTypes: ["mcp_gateway.*"] },
-      },
-    },
-  }),
-  201,
-  "Subscribing the receiver to mcp_gateway.*",
 );
 const setup = expectStatus<{ data: { attributes: { mcpUrl: string } } }>(
   await callApi({

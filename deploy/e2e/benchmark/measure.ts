@@ -6,37 +6,20 @@ import {
   callsByInstance,
   cpuByService,
   deltaOf,
-  receiverLags,
-  resetReceiver,
   spiceDbCacheCounters,
   statementsByRole,
 } from "./collectors.ts";
 import { type LoadResult, loadTest } from "./loadTest.ts";
 import { settings } from "./settings.ts";
 
-/** Whether the events of a scenario's calls reached the platform and the tenant's webhook in time. */
-interface DeliveryResult {
+/**
+ * The audit records of a scenario's calls: a call is no event, so it is
+ * checked in the audit log, not at the platform or a webhook.
+ */
+interface AuditResult {
   /** Audit records of calls started in the window, and how they ended (`decision/outcome`). */
   readonly audited: number;
   readonly outcomes: Readonly<Record<string, number>>;
-  /** Of those, events the platform received (once each, and how many more than once) and the webhook receiver got. */
-  readonly atPlatform: number;
-  readonly duplicatesAtPlatform: number;
-  readonly delivered: number;
-  /** Audit records whose event never reached the receiver, or later than the bound after the window. */
-  readonly missing: number;
-  readonly late: number;
-  /** Audit records whose event reached the receiver more than once, by the time the queues drained. */
-  readonly duplicates: number;
-  /** From `occurredAt` to the receiver, for the window's events that arrived. */
-  readonly lagMs: {
-    readonly p50: number | null;
-    readonly p95: number | null;
-    readonly p99: number | null;
-    readonly max: number | null;
-  };
-  /** Seconds (unrounded) after the window until the last event arrived, or `null` if not all arrived. */
-  readonly completeAfterSeconds: number | null;
 }
 
 /** One scenario: a load at a fixed rate and what it cost. */
@@ -57,18 +40,12 @@ export interface ScenarioResult {
   readonly statementsPerCall: Readonly<Record<string, number>>;
   /** SpiceDB's cache counters over the window. */
   readonly spiceDbCache: Readonly<Record<string, number>>;
-  /** The queues every second, from the window's start until delivery ended. */
+  /** The queues every second, from the window's start until its calls were recorded. */
   readonly backlog: readonly BacklogSample[];
-  readonly delivery?: DeliveryResult;
+  readonly audit?: AuditResult;
   /** Seconds to drain the queues afterwards; `null` when they did not drain within the bound, and what was left then. */
   readonly drainedAfterSeconds: number | null;
   readonly leftOver?: BacklogSample;
-}
-
-/** The `q` quantile of sorted values, or `null` without values. */
-function quantile(sorted: readonly number[], q: number): number | null {
-  if (sorted.length === 0) return null;
-  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? null;
 }
 
 /** Divides every value by `calls`, rounded to two decimals. */
@@ -101,26 +78,11 @@ async function databaseNow(database: Sql): Promise<Date> {
   return row.now;
 }
 
-/** The calls of a window: its audit records and how they ended. */
-interface WindowCalls {
-  readonly ids: readonly string[];
-  readonly outcomes: Readonly<Record<string, number>>;
-}
-
-/**
- * Waits for every call of the window to be recorded, then until the
- * receiver got the event of every audit record of the window or the
- * delivery bound passed.
- */
-async function awaitDelivery(
+/** Waits for every call of the window to be recorded, then counts its audit records by how they ended. */
+async function auditOf(
   database: Sql,
-  window: {
-    readonly from: Date;
-    readonly to: Date;
-    readonly ended: number;
-    readonly virtualServerId: string;
-  },
-): Promise<WindowCalls> {
+  window: { readonly from: Date; readonly to: Date; readonly virtualServerId: string },
+): Promise<AuditResult> {
   const { from, to, virtualServerId } = window;
   const settle = Date.now() + 15_000;
   while (Date.now() < settle) {
@@ -131,8 +93,8 @@ async function awaitDelivery(
     if (open?.n === 0) break;
     await delay(250);
   }
-  const records = await database<{ id: string; decision: string; outcome: string | null }[]>`
-    select id, decision, outcome from mcp_gateway.audit_record
+  const records = await database<{ decision: string; outcome: string | null }[]>`
+    select decision, outcome from mcp_gateway.audit_record
     where virtual_server_id = ${virtualServerId} and method = 'tools/call'
       and started_at >= ${from} and started_at <= ${to}`;
   const outcomes: Record<string, number> = {};
@@ -140,62 +102,15 @@ async function awaitDelivery(
     const key = `${decision}/${outcome ?? "in_flight"}`;
     outcomes[key] = (outcomes[key] ?? 0) + 1;
   }
-  const ids = records.map(({ id }) => id);
-  // Polls a little past the bound: the arrival times, not the poll, decide whether delivery was in time.
-  const deadline = window.ended + settings.deliveryBound * 1000 + 5000;
-  for (;;) {
-    const lags = await receiverLags();
-    if (ids.every((id) => id in lags) || Date.now() > deadline) break;
-    await delay(1000);
-  }
-  return { ids, outcomes };
-}
-
-/**
- * Reconciles the window's audit records with the platform's received
- * events and the receiver's deliveries once the queues drained, so late
- * retries count: each id once at the platform, at the receiver by the
- * receiver's own arrival time within the bound, and never twice.
- */
-async function reconcileDelivery(database: Sql, calls: WindowCalls, ended: number): Promise<DeliveryResult> {
-  const { ids, outcomes } = calls;
-  const [platform] = await database<{ distinct: number; all: number }[]>`
-    select count(distinct payload->'data'->>'auditRecordId')::int as distinct, count(*)::int as all
-    from platform.events_received_event
-    where product = 'mcp-gateway' and payload->'data'->>'auditRecordId' = any(${ids})`;
-  const lags = await receiverLags();
-  const arrivals = ids.flatMap((id) => {
-    const arrival = lags[id];
-    return arrival === undefined ? [] : [arrival];
-  });
-  const bound = ended + settings.deliveryBound * 1000;
-  const sorted = arrivals.map(({ lag }) => lag).toSorted((a, b) => a - b);
-  const lastArrival = Math.max(ended, ...arrivals.map(({ at }) => at));
-  return {
-    audited: ids.length,
-    outcomes,
-    atPlatform: platform?.distinct ?? 0,
-    duplicatesAtPlatform: (platform?.all ?? 0) - (platform?.distinct ?? 0),
-    delivered: arrivals.length,
-    missing: ids.length - arrivals.length,
-    late: arrivals.filter(({ at }) => at > bound).length,
-    duplicates: arrivals.filter(({ count }) => count > 1).length,
-    lagMs: {
-      p50: quantile(sorted, 0.5),
-      p95: quantile(sorted, 0.95),
-      p99: quantile(sorted, 0.99),
-      max: quantile(sorted, 1),
-    },
-    completeAfterSeconds: arrivals.length === ids.length ? (lastArrival - ended) / 1000 : null,
-  };
+  return { audited: records.length, outcomes };
 }
 
 /**
  * Waits until the gateway's outbox, the platform's outbox and its webhook
  * deliveries are empty, so a scenario does not pay for the previous one.
- * After the delivery bound it gives up and says what was left: nothing is
+ * After the drain bound it gives up and says what was left: nothing is
  * deleted, the next scenario starts with that backlog (its checks compare
- * the queues with their start and reconcile its own ids).
+ * the queues with their start).
  */
 async function drain(database: Sql): Promise<{ seconds: number | null; leftOver?: BacklogSample }> {
   const started = Date.now();
@@ -204,7 +119,7 @@ async function drain(database: Sql): Promise<{ seconds: number | null; leftOver?
     if (left.gatewayOutbox + left.platformOutbox + left.webhookDeliveries === 0) {
       return { seconds: left.second };
     }
-    if (Date.now() - started > settings.deliveryBound * 1000) return { seconds: null, leftOver: left };
+    if (Date.now() - started > settings.drainBound * 1000) return { seconds: null, leftOver: left };
     await delay(1000);
   }
 }
@@ -212,7 +127,7 @@ async function drain(database: Sql): Promise<{ seconds: number | null; leftOver?
 /**
  * Runs one scenario: `warmup` seconds of load, then the measured window
  * with CPU, statements, SpiceDB's caches and the queues recorded; for
- * `tools/call` through the gateway also the delivery of every call's event.
+ * `tools/call` through the gateway also the audit record of every call.
  */
 export async function measure(input: {
   readonly name: string;
@@ -228,9 +143,8 @@ export async function measure(input: {
   readonly virtualServerId: string;
 }): Promise<ScenarioResult> {
   const { database, spiceDbDatabase } = input;
-  const withDelivery = input.method === "tools/call" && input.path === "gateway";
+  const withAudit = input.method === "tools/call" && input.path === "gateway";
   console.log(`${input.name}: ${input.rate}/s for ${settings.warmup} s warm-up and ${settings.duration} s`);
-  if (withDelivery) await resetReceiver();
   await loadTest({ url: input.url, rate: input.rate, seconds: settings.warmup, ...input.request });
 
   const [cpuBefore, statementsBefore, spiceDbStatementsBefore, cacheBefore, from] = await Promise.all([
@@ -259,14 +173,12 @@ export async function measure(input: {
     spiceDbCacheCounters(),
     databaseNow(database),
   ]);
-  const awaited = withDelivery
-    ? await awaitDelivery(database, { from, to, ended: windowEnded, virtualServerId: input.virtualServerId })
+  const audit = withAudit
+    ? await auditOf(database, { from, to, virtualServerId: input.virtualServerId })
     : undefined;
   sampling.abort();
   const calls = Object.values(load.statuses).reduce((sum, count) => sum + count, 0) + load.aborted;
   const drained = await drain(database);
-  const delivery =
-    awaited === undefined ? undefined : await reconcileDelivery(database, awaited, windowEnded);
   return {
     name: input.name,
     method: input.method,
@@ -286,7 +198,7 @@ export async function measure(input: {
     },
     spiceDbCache: deltaOf(cacheBefore, cacheAfter),
     backlog: await backlog,
-    ...(delivery === undefined ? {} : { delivery }),
+    ...(audit === undefined ? {} : { audit }),
     drainedAfterSeconds: drained.seconds,
     ...(drained.leftOver === undefined ? {} : { leftOver: drained.leftOver }),
   };

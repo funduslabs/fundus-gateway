@@ -12,16 +12,15 @@ export interface Verdict {
 /** What the verdicts judge against (`settings`). */
 export interface Criteria {
   readonly thresholds: { readonly p95: number; readonly p99: number };
-  /** Seconds of the measured window and of the delivery bound after it. */
+  /** Seconds of the measured window. */
   readonly duration: number;
-  readonly deliveryBound: number;
   /** Connections of the load generator: calls that may straddle a window's boundaries. */
   readonly connections: number;
 }
 
 const round = (value: number): number => Math.round(value * 10) / 10;
 
-/** Messages and deliveries queued between the calls and the tenant's webhook. */
+/** Events and webhook deliveries queued at the gateway and the platform: changes of state, never calls. */
 const queued = (sample: BacklogSample): number =>
   sample.gatewayOutbox + sample.platformOutbox + sample.webhookDeliveries;
 
@@ -50,9 +49,9 @@ function loadFailuresOf(result: ScenarioResult, duration: number): string[] {
  * of the same method and rate, which must itself be a valid measurement:
  * added p95 and p99 below the target, every answer `200` and the rate kept;
  * for `tools/call` also every answered call recorded as succeeded (calls
- * the load generator gave up are `cancelled`), each audit record's event
- * once at the platform and at the tenant's webhook within the bound, and
- * queues that did not grow during the window (ADR 0004 §7).
+ * the load generator gave up are `cancelled`) and queues that did not grow
+ * during the window (ADR 0004 §7). A call is no event, so it is checked in
+ * the audit log only.
  */
 export function verdictsOf(results: readonly ScenarioResult[], criteria: Criteria): Verdict[] {
   return results
@@ -84,27 +83,16 @@ export function verdictsOf(results: readonly ScenarioResult[], criteria: Criteri
         (served.length < result.instances || served.some((count) => count < total / (2 * result.instances)))
       )
         failures.push(`not every gateway instance took calls: ${JSON.stringify(result.callsByInstance)}`);
-      const delivery = result.delivery;
-      if (delivery !== undefined) {
-        const succeeded = delivery.outcomes["allowed/succeeded"] ?? 0;
-        const cancelled = delivery.outcomes["allowed/cancelled"] ?? 0;
-        if (succeeded + cancelled !== delivery.audited || cancelled > result.load.aborted)
-          failures.push(`calls not recorded as succeeded: ${JSON.stringify(delivery.outcomes)}`);
+      const audit = result.audit;
+      if (audit !== undefined) {
+        const succeeded = audit.outcomes["allowed/succeeded"] ?? 0;
+        const cancelled = audit.outcomes["allowed/cancelled"] ?? 0;
+        if (succeeded + cancelled !== audit.audited || cancelled > result.load.aborted)
+          failures.push(`calls not recorded as succeeded: ${JSON.stringify(audit.outcomes)}`);
         // Up to one call per connection can straddle each end of the window (oha has no request ids).
         const answered = result.load.statuses["200"] ?? 0;
         if (Math.abs(succeeded - answered) > criteria.connections)
           failures.push(`${answered} calls answered, ${succeeded} recorded as succeeded`);
-        if (delivery.atPlatform !== delivery.audited)
-          failures.push(`${delivery.audited - delivery.atPlatform} events not at the platform`);
-        if (delivery.duplicatesAtPlatform > 0)
-          failures.push(`${delivery.duplicatesAtPlatform} events received twice by the platform`);
-        if (delivery.missing > 0)
-          failures.push(`${delivery.missing} of ${delivery.audited} events never delivered`);
-        if (delivery.late > 0)
-          failures.push(
-            `${delivery.late} of ${delivery.audited} events delivered later than ${criteria.deliveryBound} s after the window`,
-          );
-        if (delivery.duplicates > 0) failures.push(`${delivery.duplicates} events delivered twice`);
         const inWindow = result.backlog.filter((sample) => sample.second <= criteria.duration);
         const first = inWindow[0];
         const last = inWindow.at(-1);
@@ -162,7 +150,7 @@ export function summaryOf(input: {
     ...(input.aborted === undefined ? [] : ["", `The run ended early: ${input.aborted}`]),
     "",
     `Target: added latency < ${settings.thresholds.p95} ms p95 and < ${settings.thresholds.p99} ms p99 at ` +
-      `${settings.rate} calls/s per gateway instance, every event delivered within ${settings.deliveryBound} s ` +
+      `${settings.rate} calls/s per gateway instance, every call in the audit log ` +
       `(ADR 0004, ADR 0024). Window ${settings.duration} s after ${settings.warmup} s warm-up, ` +
       `${settings.connections} connections.`,
     "",
@@ -179,21 +167,21 @@ export function summaryOf(input: {
       );
     }),
     "",
-    "### Event delivery",
+    "### Audit log",
     "",
-    "| Scenario | Audited | Outcomes | At the platform | Delivered | Lag p50 / p95 / p99 / max ms | Complete after s | Peak backlog (gateway / platform / webhooks) |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| Scenario | Audited | Outcomes | Peak backlog (gateway / platform / webhooks) |",
+    "| --- | --- | --- | --- |",
     ...results.flatMap((result) => {
-      const delivery = result.delivery;
-      if (delivery === undefined) return [];
+      const audit = result.audit;
+      if (audit === undefined) return [];
       const peak = (key: "gatewayOutbox" | "platformOutbox" | "webhookDeliveries"): number =>
         Math.max(0, ...result.backlog.map((sample) => sample[key]));
       return [
-        `| ${result.name} | ${delivery.audited} | ${Object.entries(delivery.outcomes)
+        `| ${result.name} | ${audit.audited} | ${Object.entries(audit.outcomes)
           .map(([key, count]) => `${key}: ${count}`)
-          .join(", ")} | ${delivery.atPlatform} | ${delivery.delivered} | ` +
-          `${cell(delivery.lagMs.p50)} / ${cell(delivery.lagMs.p95)} / ${cell(delivery.lagMs.p99)} / ${cell(delivery.lagMs.max)} | ` +
-          `${cell(delivery.completeAfterSeconds)} | ${peak("gatewayOutbox")} / ${peak("platformOutbox")} / ${peak("webhookDeliveries")} |`,
+          .join(
+            ", ",
+          )} | ${peak("gatewayOutbox")} / ${peak("platformOutbox")} / ${peak("webhookDeliveries")} |`,
       ];
     }),
     "",

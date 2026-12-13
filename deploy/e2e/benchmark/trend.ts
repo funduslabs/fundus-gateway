@@ -2,7 +2,7 @@
  * @file The trend of the benchmark (README.md): reads the `results.json`
  * of this run and of earlier runs (the artifacts CI downloaded into the
  * directory given as the first argument, one folder per run) and prints a
- * Markdown table of the added latency and the event delivery, newest first.
+ * Markdown table of the added latency and the audited calls, newest first.
  * Usage: `node benchmark/trend.ts <earlier-runs> <this-run>/results.json`.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -50,23 +50,21 @@ function costOf(run: Results): string {
   return `${gateway} / ${platform} · ${gatewayCpu} / ${platformCpu}`;
 }
 
-/** Seconds until every event of a scenario arrived, or how many were missing. */
-function deliveryOf(run: Results, scenario: string): string {
-  const delivery = run.results.find((entry) => entry.name === scenario)?.delivery;
-  if (delivery === undefined) return "–";
-  return delivery.completeAfterSeconds === null
-    ? `${delivery.missing} of ${delivery.audited} missing`
-    : `${delivery.completeAfterSeconds} s`;
+/** The calls of a scenario in the audit log, and how many of them succeeded. */
+function auditOf(run: Results, scenario: string): string {
+  const audit = run.results.find((entry) => entry.name === scenario)?.audit;
+  if (audit === undefined) return "–";
+  return `${audit.outcomes["allowed/succeeded"] ?? 0} of ${audit.audited}`;
 }
 
 console.log(
   [
     "### Trend",
     "",
-    "Added latency p95 / p99 in ms (✗: a check failed), when the last event of the window arrived, and per " +
+    "Added latency p95 / p99 in ms (✗: a check failed), the window's calls recorded as succeeded, and per " +
       "`tools/call` the SQL statements of gateway / platform · their CPU ms (a regression signal on any runner).",
     "",
-    "| When | Commit | Runner | Rate | Outcome | tools/list | tools/call | tools/call x2 | Delivery | Delivery x2 | Cost per tools/call |",
+    "| When | Commit | Runner | Rate | Outcome | tools/list | tools/call | tools/call x2 | Audited | Audited x2 | Cost per tools/call |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...runs.map(
       (run) =>
@@ -74,8 +72,8 @@ console.log(
         `${run.environment.runner ?? "–"} | ${run.environment.settings?.rate ?? "–"} | ` +
         `${outcomeOf(run.verdicts, { rate: run.environment.settings?.rate ?? 0, ...(run.environment.aborted === undefined ? {} : { aborted: run.environment.aborted }) })} | ` +
         `${addedOf(run, "tools/list")} | ` +
-        `${addedOf(run, "tools/call")} | ${addedOf(run, "tools/call x2")} | ${deliveryOf(run, "tools/call")} | ` +
-        `${deliveryOf(run, "tools/call x2")} | ${costOf(run)} |`,
+        `${addedOf(run, "tools/call")} | ${addedOf(run, "tools/call x2")} | ${auditOf(run, "tools/call")} | ` +
+        `${auditOf(run, "tools/call x2")} | ${costOf(run)} |`,
     ),
     "",
   ].join("\n"),

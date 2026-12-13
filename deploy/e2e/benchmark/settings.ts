@@ -33,8 +33,8 @@ export const settings = {
   warmup: number("BENCH_WARMUP", 10),
   /** Connections of the load generator. */
   connections: number("BENCH_CONNECTIONS", 64),
-  /** Seconds after a window within which every call's event must have reached the receiver. */
-  deliveryBound: number("BENCH_DELIVERY_BOUND", 60),
+  /** Seconds the queues of the outboxes may take to drain after a scenario. */
+  drainBound: number("BENCH_DRAIN_BOUND", 60),
   /** The target (README "Performance", ADR 0004): added latency in milliseconds. */
   thresholds: { p95: number("BENCH_MAX_P95_MS", 20), p99: number("BENCH_MAX_P99_MS", 50) },
   /** Where results go; `results/<time>` by default. */
@@ -42,9 +42,6 @@ export const settings = {
     process.env["BENCH_RESULTS_DIR"] ??
     join(import.meta.dirname, "results", new Date().toISOString().replaceAll(":", "-")),
   stubUrl: "http://127.0.0.1:47301/mcp",
-  receiverUrl: "http://127.0.0.1:47302",
-  /** The receiver as the platform reaches it (`benchmark/compose.yaml`). */
-  webhookUrl: "http://10.89.251.20:4001/hook",
   /** The bundle's cluster (platform and gateway) and SpiceDB's own, as superusers. */
   postgresUrl: `postgres://postgres:${secret("POSTGRES_PASSWORD")}@127.0.0.1:47432/fundus`,
   spiceDbPostgresUrl: `postgres://spicedb:${secret("SPICEDB_DATABASE_PASSWORD")}@127.0.0.1:47433/spicedb`,
