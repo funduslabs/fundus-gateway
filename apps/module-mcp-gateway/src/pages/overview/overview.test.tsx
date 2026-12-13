@@ -1,5 +1,5 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { viewDirectory } from "../../console/PrincipalName.tsx";
 import { fakeGateway } from "../../testing/fakeGateway.ts";
@@ -293,6 +293,22 @@ describe("the overview", () => {
 
     await waitFor(() => expect(ends().length).toBe(2));
     expect(Date.parse(ends()[1]!)).toBeGreaterThan(Date.parse(first));
+  });
+
+  it("counts up to now again when the viewer comes back, as a call is no event", async () => {
+    const { test } = openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
+    await within(await card("What was blocked?")).findByText(/were blocked/u);
+    const ends = () =>
+      test.requests
+        .map((request) => new URL(request.url))
+        .filter((url) => url.pathname.endsWith("/overview/denials"))
+        .map((url) => Date.parse(url.searchParams.get("filter[to]")!));
+    const first = ends()[0]!;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    act(() => void window.dispatchEvent(new Event("visibilitychange")));
+
+    await waitFor(() => expect(Math.max(...ends())).toBeGreaterThan(first));
   });
 
   it("says what is stopped and opens the kill switches", async () => {

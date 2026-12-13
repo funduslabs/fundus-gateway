@@ -87,7 +87,7 @@ describe("./routes", () => {
 
     act(() => void test.emit({ type: "platform.user_invited" }));
     act(() => {
-      for (let call = 0; call < 20; call += 1) test.emit({ type: "mcp_gateway.tool_called" });
+      for (let call = 0; call < 20; call += 1) test.emit({ type: "mcp_gateway.server_approved" });
     });
 
     await waitFor(() => expect(urls()).toEqual([answers[0], answers[0], answers[1], answers[1]]));

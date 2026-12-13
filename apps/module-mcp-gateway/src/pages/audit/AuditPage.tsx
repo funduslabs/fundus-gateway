@@ -19,6 +19,7 @@ import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useRefreshOnFocus } from "../../console/useRefreshOnFocus.ts";
 import { AuditFilters } from "./AuditFilters.tsx";
 import { AuditRecordPanel } from "./AuditRecordPanel.tsx";
 import {
@@ -124,7 +125,13 @@ function AuditExplorer({ search, setSearch, filter, now, onRefresh }: AuditExplo
         <Alert tone="info" title={i18n.t(`${AUDIT}.range.${problem ?? "fromMissing"}`)} />
       ) : (
         // A new filter starts at the first page again.
-        <AuditList key={JSON.stringify(filter)} search={listed} filter={filter} names={names} />
+        <AuditList
+          key={JSON.stringify(filter)}
+          search={listed}
+          filter={filter}
+          names={names}
+          onRefresh={search.range === "custom" ? undefined : onRefresh}
+        />
       )}
       <AuditRecordPanel
         recordId={record}
@@ -141,13 +148,22 @@ interface AuditListProps {
   readonly search: AuditSearch;
   readonly filter: AuditRecordFilter;
   readonly names: AuditNames;
+  /** Moves a preset range to end now; absent for a custom range. */
+  readonly onRefresh: (() => void) | undefined;
 }
 
-/** The calls of the filtered range, newest first, a page at a time. */
-function AuditList({ search, filter, names }: AuditListProps) {
+/**
+ * The calls of the filtered range, newest first, a page at a time. A call is
+ * no event, so the first page of a preset range moves up to now when the
+ * viewer comes back to it; a later page stays where the viewer left it.
+ */
+function AuditList({ search, filter, names, onRefresh }: AuditListProps) {
   const { i18n, permissions: granted } = usePlatform();
   const path = useConsolePath();
   const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
+  useRefreshOnFocus(() => {
+    if (cursors.length === 1) onRefresh?.();
+  });
   const after = cursors.at(-1);
   const records = useAuditRecords({ filter, pageSize: PAGE_SIZE, ...(after === undefined ? {} : { after }) });
   const page = records.data;
