@@ -3,7 +3,7 @@
  * `mcp_gateway.<verb>_<noun>`. They are given through roles in the
  * platform; in the composed SpiceDB schema each is
  * `tenant#mcp_gateway_<verb>_<noun>`. `use` is implicit: the platform adds
- * it and its proxy checks it on every request. The manifest declares the
+ * it, and the gateway checks it on every request. The manifest declares the
  * others with their labels.
  */
 export const permissions = {
