@@ -45,7 +45,7 @@ import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
  * `tool#call`, which decides before the tool's availability is told),
  * `Mcp-Param-*` headers and arguments against the pinned
  * input schema, credential, the `in_flight` audit record, forward, and the
- * final record with its one event (ADR 0002 §8, ADR 0003, ADR 0022). A call
+ * final record, without an event (ADR 0002 §8, ADR 0003, ADR 0022). A call
  * that ends before the forward is recorded too, unless its tool never
  * resolved (malformed params, an unknown name), a protocol error. A dynamic
  * secret is released as soon as the upstream call is over. The forward runs while the

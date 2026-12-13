@@ -2,7 +2,6 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { createId } from "@funduslabs/core";
-import { eventSchema } from "@funduslabs/mcp-gateway-contracts";
 import { interpolate, useDatabase, waitUntil } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
@@ -122,64 +121,30 @@ Then(
 );
 
 Then(
-  "the audit records and the events of {string} never name {string}",
+  "the audit records of {string} never name {string}",
   async function (this: GatewayWorld, name: string, principalName: string) {
     await assertNeverHeld(this, name, requirePrincipal(this, principalName).id);
   },
 );
 
 Then(
-  "the audit records and the events of {string} never hold {string}",
+  "the audit records of {string} never hold {string}",
   async function (this: GatewayWorld, name: string, text: string) {
     await assertNeverHeld(this, name, text);
   },
 );
 
 /**
- * Fails when an audit record, a call event in the outbox or a call event
- * the platform received for the organisation holds the text, e.g. a user id
- * or an argument (ADR 0003 §1: neither is stored).
+ * Fails when an audit record of the organisation holds the text, e.g. a
+ * user id or an argument (ADR 0003 §1: neither is stored), or when it has
+ * no record. A call is no event: that it wrote nothing to the outbox is
+ * checked by "the outbox of … holds no row after the mark".
  */
 async function assertNeverHeld(world: GatewayWorld, name: string, text: string): Promise<void> {
-  const tenantId = requireOrganization(world, name).tenantId;
   const records = await auditRecordsOf(world, name);
-  const outbox = await useDatabase(
-    world.environment.postgres.url,
-    (sql) => sql<{ payload: unknown }[]>`
-      select payload from mcp_gateway.outbox_message
-      where tenant_id = ${tenantId} and payload->>'kind' = 'event'
-        and payload->'event'->>'type' in ('mcp_gateway.tool_called', 'mcp_gateway.tool_denied')`,
-  );
-  const delivered = world.fakePlatform
-    .receivedEvents()
-    .filter((event) => event.tenantId === tenantId && event.type.startsWith("mcp_gateway.tool_"));
-  ok(outbox.length > 0, `The outbox of ${name} holds no call event.`);
-  for (const [where, value] of [
-    ["an audit record", records],
-    ["the outbox", outbox],
-    ["a delivered event", delivered],
-  ] as const) {
-    ok(!JSON.stringify(value).includes(text), `${where} of ${name} holds ${text}.`);
-  }
+  ok(records.length > 0, `The audit log of ${name} holds no record.`);
+  ok(!JSON.stringify(records).includes(text), `An audit record of ${name} holds ${text}.`);
 }
-
-Then(
-  "every call event the platform received for {string} matches its contract and its audit record",
-  async function (this: GatewayWorld, name: string) {
-    const tenantId = requireOrganization(this, name).tenantId;
-    const records = new Set((await auditRecordsOf(this, name)).map((record) => record["id"]));
-    const delivered = this.fakePlatform
-      .receivedEvents()
-      .filter((event) => event.tenantId === tenantId && event.type.startsWith("mcp_gateway.tool_"));
-    ok(delivered.length > 0, `The platform received no call event of ${name}.`);
-    for (const { receivedAt: _receivedAt, ...event } of delivered) {
-      const parsed = eventSchema.safeParse(event);
-      ok(parsed.success, `${event.type} breaks its contract: ${parsed.error?.message ?? ""}`);
-      const data = event.data as Record<string, unknown>;
-      ok(records.has(data["auditRecordId"]), `${event.type} names no audit record of ${name}.`);
-    }
-  },
-);
 
 Then(
   "the audit record of {string} names the service account {string}",

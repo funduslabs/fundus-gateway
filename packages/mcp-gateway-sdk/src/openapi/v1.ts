@@ -2166,7 +2166,7 @@ export interface components {
        * @enum {string}
        */
       status: "discovery_pending" | "pending_approval" | "approved" | "rejected" | "blocked";
-      /** @description Observe mode (ADR 0001 §7, ADR 0026): tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded as `observed` (`mcp_gateway.tool_called` with `wouldHaveBeenDenied`), and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server. */
+      /** @description Observe mode (ADR 0001 §7, ADR 0026): tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded in the audit log as `observed`, and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server. */
       observed: boolean;
       /**
        * @description What lets a pending discovery run: the registering person connects their account (`oauth_per_person`), or an administrator configures the server's credential. `null` unless the status is `discovery_pending`.

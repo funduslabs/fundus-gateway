@@ -7,12 +7,12 @@ import { callEndingOf } from "../mappers/callEndingOf.ts";
 
 /**
  * The audit step of a call that ends before any upstream request (ADR 0017
- * §2, ADR 0002 §8.2): its final record and its one event in one
- * transaction, before the outcome reaches the client. `decision` is the
+ * §2, ADR 0002 §8.2): its final record in one transaction, before the
+ * outcome reaches the client; a call is no event. `decision` is the
  * authorisation's (`authorizeToolCall`), turned `denied` by a later step
  * that refused the call; a `denied` call ends `denied` with the error's
- * code (`mcp_gateway.tool_denied`), any other is a failure of the gateway
- * under its decision (`mcp_gateway.tool_called`, `failed`). When the call
+ * code, any other is a failure of the gateway under its decision
+ * (`failed`). When the call
  * cannot be recorded, also for a user who was erased (ADR 0003 §2.1), the
  * client gets `-32603` instead, and nothing ran.
  */

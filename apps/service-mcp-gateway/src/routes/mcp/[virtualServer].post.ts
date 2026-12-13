@@ -119,7 +119,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { oauth: [] }],
     "x-fundus-permission": "mcp_gateway.use; per item ADR 0001 §3",
-    "x-fundus-events": ["mcp_gateway.tool_called", "mcp_gateway.tool_denied"],
+    "x-fundus-events": [],
   },
 });
 
