@@ -57,29 +57,36 @@ NIS2 Art. 21 (supply chain, access control), ISO/IEC 27001:2022 Annex A
 
 ## Scope of the open-source edition
 
-First release:
+First release, the MVP of the product:
 
-- Gateway for MCP 2026-07-28 over Streamable HTTP (remote servers),
-  virtual servers that bundle tools, prompts and resources from several servers,
-  filtered discovery
+- Gateway for MCP 2026-07-28 over Streamable HTTP (remote servers) that
+  serves tools: `server/discover`, `tools/list` and `tools/call`; virtual
+  servers that bundle tools from several servers, filtered discovery
 - Catalog with an approval process and templates for vendor MCP servers
   (Microsoft 365, Jira, Confluence, ServiceNow)
-- Permissions per user, team and service account for tools, prompts,
-  resources and sampling, each with its own permission; completion follows
-  the prompt or resource it completes; observe mode per server; kill switch
-  for a server, a tool or prompt, or a person
-- Sign-in for MCP clients: "Connect" in Claude, Cursor or VS Code opens the
-  platform login in the browser (OAuth with PKCE); one platform account
-  signs in to the console and every MCP client, and the client receives a
-  personal access token limited to the gateway, revocable at any time
+- Permissions per tool for users, teams and service accounts, checked on
+  every call without a cache; observe mode per server; kill switch for a
+  server, a tool or a person
+- Sign-in for people and MCP clients through the platform: email code or
+  OIDC single sign-on; "Connect" in Claude, Cursor or VS Code opens the
+  platform login in the browser (OAuth with PKCE); automation uses service
+  accounts
 - Credentials: OAuth per person to the target system with "My connections"
-  and revocation, secret references to HashiCorp Vault and Azure Key Vault,
-  dynamic secrets from Vault
-- Supply-chain controls: tool and prompt definitions pinned by hash, re-approval on change
+  and revocation; other secrets stored encrypted
+- Supply-chain controls: tool definitions pinned by hash, re-approval on change
 - Audit log of every call, pseudonymised by default, four-eyes
   re-identification, export as JSON and OCSF for a SIEM; changes of state
   as events through the platform's webhooks
-- Self-hosted: container image, PostgreSQL, Helm chart for Kubernetes
+- Console with an overview page: what was blocked, which clients use which
+  systems, what waits for a decision, what is stopped
+- Self-hosted: container image, PostgreSQL, Docker Compose and a Helm chart
+  for Kubernetes, several replicas
+
+Prepared, but later: prompts, resources, sampling and completion. Their
+permissions, the pinning of prompt definitions, their events, audit fields,
+API and console exist, but the MCP endpoint does not serve them yet; their
+methods answer `-32601` (method not found). The retention of audit records
+comes later too.
 
 **Built so far** ([known limitations](./docs/operator-guide.md#12-known-limitations)):
 
@@ -91,19 +98,17 @@ First release:
   with its API, JSON and OCSF export and four-eyes re-identification,
   events of changes of state through the platform's webhooks, the compose
   bundle and the Helm chart.
-- Pending: prompts, resources, completion and sampling on the MCP
-  endpoint; erasing a deleted user's pseudonym; the retention of audit
+- Pending: erasing a deleted user's pseudonym; the retention of audit
   records; the console's audit page. The images and charts are not
   published yet.
 
 **Out of scope:** chat client, agent framework, general integration
 platform, hosting stdio servers, model access (LLM gateway).
 
-The open-source edition runs standalone. Fundus Cloud adds sign-in with
-the organisation's identity provider (single sign-on) and what builds on it,
-such as token exchange (RFC 8693) for internal APIs, a tamper-evident
-audit trail with retention, compliance reports, additional login methods,
-integration with other Fundus products and SLAs.
+The open-source edition runs standalone. Fundus Cloud adds references to
+secrets in a customer's Vault or OpenBao, servers in an internal network
+through the Connector, and later a tamper-evident audit trail, compliance
+reports, token exchange (RFC 8693) for internal APIs and ID-JAG.
 
 ## In the Fundus Stack
 
@@ -172,9 +177,9 @@ from the manifest; the service image serves its files
 MCP traffic reaches the gateway through the platform proxy: the client
 sends its personal access token to the tenant origin, the platform
 authenticates it and forwards the request with its short-lived JWT. Every
-`tools/call`, prompt, resource and sampling request is checked in SpiceDB,
-without a cache, and every list is filtered the same way (access model:
-ADR 0001).
+`tools/call` is checked in SpiceDB, without a cache, and every list is
+filtered the same way; prompt, resource and sampling requests will be
+checked alike once the endpoint serves them (access model: ADR 0001).
 Each audited call's final state is committed in one transaction, without an event;
 what the record holds, how it is pseudonymised, re-identified and deleted is
 ADR 0003,
