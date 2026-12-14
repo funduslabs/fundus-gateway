@@ -1,1 +1,4 @@
+# Git sets GIT_DIR for its hooks; the checks call git from package directories,
+# where a set GIT_DIR makes the package directory the work tree.
+unset GIT_DIR GIT_WORK_TREE
 pnpm check:push
