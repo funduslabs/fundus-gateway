@@ -1,0 +1,55 @@
+# @funduslabs/module-mcp-gateway
+
+## 0.1.0
+
+### Minor Changes
+
+- d309870: "My connections": `GET /v1/connections` lists the caller's own connections to target systems with their server, `status` (`active`, or `broken` when the person has to connect again), when they connected and when the gateway last sent the token (`lastUsedAt`, new column `connections_connection.last_used_at`), never a token. `DELETE /v1/connections/{id}` revokes one: the grant is revoked at the target where it offers revocation (RFC 7009), the encrypted tokens are deleted also when the target does not answer, and `mcp_gateway.connection_revoked` names the person by pseudonym; the next call is refused with the link to connect again. Another person's connection is `404`. The console's "My connections" page lists the connections, revokes them after a confirmation and connects a broken one again.
+
+### Patch Changes
+
+- Updated dependencies [cd343cf]
+- Updated dependencies [9de2807]
+- Updated dependencies [300a7bf]
+- Updated dependencies [701676d]
+- Updated dependencies [016b1fb]
+- Updated dependencies [622f521]
+- Updated dependencies [e2e5cad]
+- Updated dependencies [df4d3f4]
+- Updated dependencies [de23250]
+- Updated dependencies [73bda30]
+- Updated dependencies [d7f5165]
+- Updated dependencies [7d5b7bb]
+- Updated dependencies [ad9e035]
+- Updated dependencies [a3d8b59]
+- Updated dependencies [695263e]
+- Updated dependencies [8deabe7]
+- Updated dependencies [13d61c5]
+- Updated dependencies [2c6f6ca]
+- Updated dependencies [d214625]
+- Updated dependencies [2772dda]
+- Updated dependencies [cf033ef]
+- Updated dependencies [360ab58]
+- Updated dependencies [73bda30]
+- Updated dependencies [ffafefb]
+- Updated dependencies [eedfc9d]
+- Updated dependencies [13d61c5]
+- Updated dependencies [d309870]
+- Updated dependencies [86cd8f2]
+- Updated dependencies [489e6d5]
+- Updated dependencies [72d2386]
+- Updated dependencies [7d5b7bb]
+- Updated dependencies [1d25e05]
+- Updated dependencies [5d1bb01]
+- Updated dependencies [494b52d]
+- Updated dependencies [491fc8c]
+- Updated dependencies [2169331]
+- Updated dependencies [8eba0a3]
+- Updated dependencies [275fdc5]
+- Updated dependencies [ad9e035]
+- Updated dependencies [fd30509]
+- Updated dependencies [37112e3]
+- Updated dependencies [f6e6651]
+- Updated dependencies [b88ce3c]
+  - @funduslabs/mcp-gateway-contracts@0.2.0
+  - @funduslabs/mcp-gateway-sdk@0.2.0
