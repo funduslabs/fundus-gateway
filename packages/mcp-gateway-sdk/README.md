@@ -28,7 +28,7 @@ hooks (see [React hooks](#react-hooks)).
 Every request goes to the tenant origin, `<tenantUrl>/api/mcp-gateway/v1/…`.
 The platform proxy authenticates the caller's credential, checks
 `mcp_gateway.use` and forwards the request with a product JWT
-(`docs/api.md` §1); the gateway never sees the caller's own credential. The
+(`.docs/api.md` §1); the gateway never sees the caller's own credential. The
 transport is chosen when the client is created.
 
 ```ts
@@ -66,7 +66,7 @@ const gateway = createMcpGatewayClient({
 ## Resources
 
 Each feature that adds operations to the service adds its resource here in
-the same pull request (`docs/api.md` §4).
+the same pull request (`.docs/api.md` §4).
 
 | Call                                                                             | Operation                                                                                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

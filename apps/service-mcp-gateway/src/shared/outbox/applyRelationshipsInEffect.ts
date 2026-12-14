@@ -12,7 +12,7 @@ const APPLY_ATTEMPTS = 3;
 /**
  * Applies the relationship change of a committed state change right away
  * and stores its ZedToken, for changes that answer only once they are in
- * effect (docs/api.md rule 7): grants, revocations and kill switches. When
+ * effect (.docs/api.md rule 7): grants, revocations and kill switches. When
  * it could not be applied, the outbox dispatcher keeps it and the request
  * fails with `503`.
  */

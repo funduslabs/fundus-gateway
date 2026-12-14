@@ -7,12 +7,12 @@ like `service-platform` in `fundusstack`: zod schemas in the modules validate
 input and give the types, each operation is one route file, and Nitro
 produces the OpenAPI document from the routes' metadata. The exported
 snapshot [`openapi/v1.json`](./openapi/v1.json) is the contract; the plan it
-is built to is [`docs/api.md`](../../docs/api.md).
+is built to is [`.docs/api.md`](../../.docs/api.md).
 
 ## Requests
 
 Every request reaches the service through the platform proxy, which strips
-`/api/mcp-gateway`, so the service serves `/v1/…` and `/mcp/…` (docs/api.md
+`/api/mcp-gateway`, so the service serves `/v1/…` and `/mcp/…` (.docs/api.md
 §1). Probes and the platform call `/health/*`, `/version` and
 `/fundus-manifest.json` at the service address directly, and the platform
 delivers its events to `/webhooks/platform` there; Nitro serves the
@@ -91,7 +91,7 @@ goes away.
 
 ## Adding an operation
 
-Follow docs/api.md §4: the zod schemas in `src/modules/<module>/schemas/`,
+Follow .docs/api.md §4: the zod schemas in `src/modules/<module>/schemas/`,
 one route file under `src/routes/v1/…` with its `defineRouteMeta`
 (`operationId`, tag, `servers`, `security`, every status,
 `x-fundus-permission`, `x-fundus-events`), starting its middleware with
@@ -296,10 +296,10 @@ used twice. The features load the templates of
 Opt-in templates are not shipped: an installation lists their file in
 `templates.files`. They wait for a check against the vendor's real server.
 
-| Template        | Server                                                    | File and research                                                                                                                       |
-| --------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `servicenow`    | ServiceNow MCP Server Console, Quickstart server (FUN-87) | [docs/templates/servicenow.json](../../docs/templates/servicenow.json), [servicenow.md](../../docs/templates/servicenow.md)             |
-| `microsoft-365` | Microsoft 365, Microsoft's Work IQ MCP server (FUN-86)    | [docs/templates/microsoft-365.json](../../docs/templates/microsoft-365.json), [microsoft-365.md](../../docs/templates/microsoft-365.md) |
+| Template        | Server                                                    | File and research                                                                                                                          |
+| --------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `servicenow`    | ServiceNow MCP Server Console, Quickstart server (FUN-87) | [.docs/templates/servicenow.json](../../.docs/templates/servicenow.json), [servicenow.md](../../.docs/templates/servicenow.md)             |
+| `microsoft-365` | Microsoft 365, Microsoft's Work IQ MCP server (FUN-86)    | [.docs/templates/microsoft-365.json](../../.docs/templates/microsoft-365.json), [microsoft-365.md](../../.docs/templates/microsoft-365.md) |
 
 Upstream requests never reach link-local addresses with the cloud metadata
 endpoints, loopback or the unspecified addresses, nor the gateway's own

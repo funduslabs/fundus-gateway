@@ -23,7 +23,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
  * past, with who triggered and released them, when and why; filtered by
  * status, scope, server (with its tools), tool and person; by default
  * newest first. Without `mcp_gateway.use_kill_switch` it is `403`
- * (docs/api.md rule 4).
+ * (.docs/api.md rule 4).
  */
 export async function listKillSwitches(
   context: RequestContext,

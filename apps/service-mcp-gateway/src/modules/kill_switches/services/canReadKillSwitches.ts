@@ -4,7 +4,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 
 /**
  * Whether the caller may read kill switches: `mcp_gateway.use_kill_switch`
- * only (docs/api.md rule 4), since they name the persons stopped and why.
+ * only (.docs/api.md rule 4), since they name the persons stopped and why.
  */
 export function canReadKillSwitches(context: RequestContext): Promise<boolean> {
   return holdsAnyTenantPermission(context, [permissions.useKillSwitch]);

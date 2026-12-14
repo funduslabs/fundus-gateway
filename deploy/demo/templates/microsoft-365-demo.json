@@ -4,8 +4,8 @@
   "vendor": "Microsoft (demo stub)",
   "name": "Microsoft 365 (demo stub)",
   "description": {
-    "en": "The Microsoft 365 template of docs/templates/microsoft-365.json, pointed at a stub MCP server of the local demo (deploy/demo) without credentials. The stub answers with invented mail, meetings and files.",
-    "de": "Die Microsoft-365-Vorlage aus docs/templates/microsoft-365.json, auf einen Stub-MCP-Server der lokalen Demo (deploy/demo) ohne Anmeldedaten gerichtet. Der Stub antwortet mit erfundenen E-Mails, Terminen und Dateien."
+    "en": "The Microsoft 365 template of .docs/templates/microsoft-365.json, pointed at a stub MCP server of the local demo (deploy/demo) without credentials. The stub answers with invented mail, meetings and files.",
+    "de": "Die Microsoft-365-Vorlage aus .docs/templates/microsoft-365.json, auf einen Stub-MCP-Server der lokalen Demo (deploy/demo) ohne Anmeldedaten gerichtet. Der Stub antwortet mit erfundenen E-Mails, Terminen und Dateien."
   },
   "checkedAt": "2026-12-02",
   "transport": "streamable_http",

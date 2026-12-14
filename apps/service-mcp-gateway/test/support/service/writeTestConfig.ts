@@ -16,8 +16,8 @@ import { valkeyUrlOf } from "./valkeyUrlOf.ts";
 
 /** The vendor templates an installation adds through `templates.files` (FUN-87, FUN-86). */
 const optInTemplateFiles = [
-  join(appDirectory, "../../docs/templates/servicenow.json"),
-  join(appDirectory, "../../docs/templates/microsoft-365.json"),
+  join(appDirectory, "../../.docs/templates/servicenow.json"),
+  join(appDirectory, "../../.docs/templates/microsoft-365.json"),
 ];
 
 /**
@@ -33,7 +33,7 @@ const optInTemplateFiles = [
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings, `prometheusPort`
  * opens the Prometheus endpoint on loopback. The catalog
  * templates (`templates`, else the test templates and the opt-in vendor templates of
- * `docs/templates/`, listed as an installation lists them) are written as files next to it. The test secret
+ * `.docs/templates/`, listed as an installation lists them) are written as files next to it. The test secret
  * provider answers `testSecrets`, or the entries of `secrets`. People's tokens are encrypted with
  * `testConnectionKeys`, unless `connections` is `null`. `secrets` may add the Vault and Azure Key
  * Vault providers. Returns the file's path.

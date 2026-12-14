@@ -1,6 +1,6 @@
 # Open-source bundle
 
-> The [operator guide](../docs/operator-guide.md) walks through installing,
+> The [operator guide](../.docs/operator-guide.md) walks through installing,
 > configuring, upgrading and backing up the gateway; this page is the
 > reference of the bundle itself.
 
@@ -200,7 +200,7 @@ arrive in Mailpit (`http://localhost:8025`).
    (`GET G/audit-records`). A call changes nothing, so it is no event; the
    tenant's webhook gets only changes of state, such as
    `mcp_gateway.virtual_server_created`. A SIEM imports the calls as an
-   export of the audit log ([SIEM export](../docs/siem-export.md)).
+   export of the audit log ([SIEM export](../.docs/siem-export.md)).
 
 ```bash
 cd deploy

@@ -21,7 +21,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 /**
  * `listPermissions`: a page of the tenant's grants, filtered by server
  * (with its tools), tool, subject and access; by default oldest first.
- * Without `mcp_gateway.manage_servers` it is `403` (docs/api.md
+ * Without `mcp_gateway.manage_servers` it is `403` (.docs/api.md
  * rule 4). A subject filter lists direct grants; what a person may do
  * through their teams is `checkToolPermission`'s answer.
  */

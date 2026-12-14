@@ -4,7 +4,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 
 /**
  * Whether the caller may read servers and their tools: any console
- * permission, since approving and stopping need the target (docs/api.md
+ * permission, since approving and stopping need the target (.docs/api.md
  * rule 4). `mcp_gateway.use` alone reveals no administrative configuration.
  */
 export function canReadServers(context: RequestContext): Promise<boolean> {

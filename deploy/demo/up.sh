@@ -62,7 +62,7 @@ set +a
 # The installation's configuration with what the demo's stubs need, only
 # here: plain HTTP and loopback upstreams (the OAuth target is on the
 # gateway's loopback), the webhook receiver's address, the demo templates
-# and the opt-in ones of docs/templates, definition checks every 10
+# and the opt-in ones of .docs/templates, definition checks every 10
 # seconds, and request limits one seed from one address does not hit.
 # shellcheck disable=SC2016 # ${env:...} is literal text of the file
 for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    upstream:$' '^  webhooks:$' '^  mcp-gateway:$'; do

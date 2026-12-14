@@ -17,7 +17,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
  * explanation of its decision, filtered by time range, decision, reason,
  * outcome, virtual server, server, tool and principal; newest first by
  * default. Pseudonyms stay pseudonyms. Without `mcp_gateway.read_audit`
- * it is `403` (docs/api.md rule 4). A read is not an event.
+ * it is `403` (.docs/api.md rule 4). A read is not an event.
  */
 export async function listAuditRecords(
   context: RequestContext,

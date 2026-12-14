@@ -4,7 +4,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 
 /**
  * Whether the caller may read and change virtual servers:
- * `mcp_gateway.manage_servers` only (docs/api.md rule 4). A virtual server
+ * `mcp_gateway.manage_servers` only (.docs/api.md rule 4). A virtual server
  * is no SpiceDB object, so the tenant-wide permission decides.
  */
 export function canManageVirtualServers(context: RequestContext): Promise<boolean> {

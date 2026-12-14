@@ -1,6 +1,6 @@
 Feature: List the servers
   Holders of a console permission read the tenant's servers: approving and
-  stopping need the target (docs/api.md rule 4). `mcp_gateway.use` alone
+  stopping need the target (.docs/api.md rule 4). `mcp_gateway.use` alone
   reveals no administrative configuration, so the list is empty.
 
   Background:

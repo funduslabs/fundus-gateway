@@ -2,7 +2,7 @@ Feature: List the permissions
   Holders of `mcp_gateway.manage_servers` read the tenant's grants: of a
   server with its tools, of a tool, or of a user, service account or team.
   Grants show who may use what, so `mcp_gateway.use` and the other console
-  permissions see an empty list (docs/api.md rule 4).
+  permissions see an empty list (.docs/api.md rule 4).
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

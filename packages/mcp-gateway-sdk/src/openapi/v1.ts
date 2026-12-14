@@ -233,7 +233,7 @@ export interface paths {
     };
     /**
      * List the virtual servers of the catalog
-     * @description The tenant's virtual servers that offer at least one tool, each with the tools of its approved servers, their descriptions in English and German, and whether the caller can use each now and, if not, why (docs/api.md rule 6). Tools of blocked, rejected or removed servers are not shown. Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller on every request and never cached. A search matching a virtual server's own name, slug or description shows all its tools; one matching only some of its tools shows those. Default order: by name.
+     * @description The tenant's virtual servers that offer at least one tool, each with the tools of its approved servers, their descriptions in English and German, and whether the caller can use each now and, if not, why (.docs/api.md rule 6). Tools of blocked, rejected or removed servers are not shown. Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller on every request and never cached. A search matching a virtual server's own name, slug or description shows all its tools; one matching only some of its tools shows those. Default order: by name.
      */
     get: operations["listCatalogVirtualServers"];
     put?: never;

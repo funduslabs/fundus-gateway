@@ -2,7 +2,7 @@ import { FundusError } from "@funduslabs/core";
 
 /**
  * `403` `person_required`: a service account takes no step of a
- * re-identification (docs/api.md rule 8); a client acting for a person may.
+ * re-identification (.docs/api.md rule 8); a client acting for a person may.
  */
 export function personRequired(): FundusError {
   return new FundusError(

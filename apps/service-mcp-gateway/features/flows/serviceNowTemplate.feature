@@ -1,8 +1,8 @@
 Feature: The ServiceNow catalog template
   ServiceNow's own MCP server, the Quickstart server of the MCP Server
   Console on the organisation's instance, has an opt-in template: an
-  installation lists docs/templates/servicenow.json in templates.files, as
-  the test configuration does (FUN-87, docs/templates/servicenow.md). It is
+  installation lists .docs/templates/servicenow.json in templates.files, as
+  the test configuration does (FUN-87, .docs/templates/servicenow.md). It is
   not shipped until a check against a real instance succeeds. The vendor's server is not reachable from
   the tests, so the test template "stub-servicenow" repeats the shipped
   template's credential mode, OAuth setup and recommendations for a stub

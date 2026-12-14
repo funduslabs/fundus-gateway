@@ -21,7 +21,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 /**
  * `listApprovals`: a page of the tenant's approval requests, filtered by
  * status, subject type and subject; by default newest first. Without
- * `manage_servers` or `approve_servers` it is `403` (docs/api.md rule 4).
+ * `manage_servers` or `approve_servers` it is `403` (.docs/api.md rule 4).
  */
 export async function listApprovals(
   context: RequestContext,

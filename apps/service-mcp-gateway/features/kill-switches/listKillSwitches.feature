@@ -1,7 +1,7 @@
 Feature: List the kill switches
   The tenant's kill switches, active and past, with who triggered and
   released them, when and why; newest first. Readable with
-  `mcp_gateway.use_kill_switch` only (docs/api.md rule 4).
+  `mcp_gateway.use_kill_switch` only (.docs/api.md rule 4).
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

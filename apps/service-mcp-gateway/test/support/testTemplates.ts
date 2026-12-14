@@ -19,11 +19,11 @@ const stubUrl = {
  * shipped `atlassian-rovo` (features/flows/atlassianRovoTemplate.feature
  * asserts both), so the features check the `401` that leads to
  * `connect_account` and that the vendor's tool names resolve. `stub-servicenow`
- * does the same for the opt-in `servicenow` of `docs/templates/servicenow.json`
+ * does the same for the opt-in `servicenow` of `.docs/templates/servicenow.json`
  * (features/flows/serviceNowTemplate.feature),
  * its issuer filled with the port like the instance's host.
  * `stub-microsoft-365` does the same for the opt-in `microsoft-365` of
- * `docs/templates/microsoft-365.json` (features/flows/microsoft365Template.feature),
+ * `.docs/templates/microsoft-365.json` (features/flows/microsoft365Template.feature),
  * with its tenant ID in the issuer.
  */
 export const testTemplates: readonly Record<string, unknown>[] = [

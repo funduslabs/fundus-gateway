@@ -117,7 +117,7 @@ Use a private window per person to be signed in as several at once.
   - From the catalog templates, each pointed at a stub: ServiceNow, in
     **observe mode**; Microsoft 365; and Jira and Confluence (from the
     shipped Atlassian Rovo template), with OAuth per person. The opt-in
-    ServiceNow and Microsoft 365 templates of `docs/templates` are listed
+    ServiceNow and Microsoft 365 templates of `.docs/templates` are listed
     too.
 - **Virtual servers** "Sales assistant" (`sales-assistant`) and "Service
   desk" (`service-desk`), with tool grants to Maria and to the team, some

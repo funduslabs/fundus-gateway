@@ -7,7 +7,7 @@ import { serverOAuthConfigurationOf } from "./serverOAuthConfigurationOf.ts";
  * how its credential is found and sent, or, for `oauth_per_person`, how
  * people connect their accounts with the server's callback URL
  * (`redirectUri`). It holds references, never values
- * (docs/api.md rule 5).
+ * (.docs/api.md rule 5).
  */
 export function serverCredentialsResourceOf(
   row: ServerRow,

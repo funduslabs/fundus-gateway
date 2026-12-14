@@ -6,7 +6,7 @@ import type { ToolAccess } from "../interfaces/ToolAccess.ts";
 
 /**
  * The access to one tool from its checks, refusals in the precedence of
- * `catalogConstants.ts`, or `undefined` when the tool is hidden (docs/api.md rule
+ * `catalogConstants.ts`, or `undefined` when the tool is hidden (.docs/api.md rule
  * 6). Hidden is a tool SpiceDB does not admit the caller to that
  * PostgreSQL holds as stopped by a kill switch, whoever asks, a stopped
  * person included; and, for an admitted caller, a tool SpiceDB holds

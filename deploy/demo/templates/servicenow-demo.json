@@ -4,8 +4,8 @@
   "vendor": "ServiceNow (demo stub)",
   "name": "MCP Server Console (demo stub)",
   "description": {
-    "en": "The ServiceNow template of docs/templates/servicenow.json, pointed at a stub MCP server of the local demo (deploy/demo) without credentials. The stub answers with invented incidents and cases.",
-    "de": "Die ServiceNow-Vorlage aus docs/templates/servicenow.json, auf einen Stub-MCP-Server der lokalen Demo (deploy/demo) ohne Anmeldedaten gerichtet. Der Stub antwortet mit erfundenen Incidents und Cases."
+    "en": "The ServiceNow template of .docs/templates/servicenow.json, pointed at a stub MCP server of the local demo (deploy/demo) without credentials. The stub answers with invented incidents and cases.",
+    "de": "Die ServiceNow-Vorlage aus .docs/templates/servicenow.json, auf einen Stub-MCP-Server der lokalen Demo (deploy/demo) ohne Anmeldedaten gerichtet. Der Stub antwortet mit erfundenen Incidents und Cases."
   },
   "checkedAt": "2026-12-03",
   "transport": "streamable_http",

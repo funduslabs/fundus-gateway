@@ -4,7 +4,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 
 /**
  * Whether the caller may read grants and check another person's access:
- * `mcp_gateway.manage_servers` only (docs/api.md rule 4), since grants
+ * `mcp_gateway.manage_servers` only (.docs/api.md rule 4), since grants
  * show who may use what.
  */
 export function canReadPermissions(context: RequestContext): Promise<boolean> {

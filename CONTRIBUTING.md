@@ -1,7 +1,7 @@
 # Contributing
 
 1. Read [README.md](./README.md) for scope and architecture, and the
-   [Fundus Stack conventions](https://github.com/funduslabs/fundusstack/blob/main/docs/conventions.md).
+   [AGENTS.md](./AGENTS.md) for the layout, the commands and where the rules live.
 2. Shared functionality (useful beyond MCP) goes into
    [fundusstack](https://github.com/funduslabs/fundusstack), not here.
 3. Write commit messages and the pull request title as
@@ -12,5 +12,7 @@
 4. Run `pnpm check` and `pnpm check:commits main HEAD` before opening a pull request. Dependency updates come from
    Renovate and merge automatically when CI is green.
 5. Add a changeset (`pnpm changeset`) for every change to a published package.
-6. Architecture decisions get an ADR in the `workspace` repository, in
-   `docs/products/mcp-gateway/decisions/`; this repository has no ADRs of its own.
+6. Document what a user, an operator or a client of the API sees in [`.docs/`](./.docs/), in the same
+   pull request as the change.
+7. This repository will be public: no customer names, pricing or other confidential information, in code,
+   comments, documentation or commit messages.

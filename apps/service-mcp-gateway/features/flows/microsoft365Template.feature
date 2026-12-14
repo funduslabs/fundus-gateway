@@ -1,7 +1,7 @@
 Feature: The catalog template for Microsoft 365
   Microsoft's Work IQ MCP server has an opt-in template: an installation
-  lists docs/templates/microsoft-365.json in templates.files, as the test
-  configuration does (FUN-86, docs/templates/microsoft-365.md). It is not
+  lists .docs/templates/microsoft-365.json in templates.files, as the test
+  configuration does (FUN-86, .docs/templates/microsoft-365.md). It is not
   shipped until a person can connect through the gateway: Entra's metadata
   does not announce S256 PKCE, which the OAuth client requires. Each person
   signs in with their own Microsoft Entra ID account through a client the

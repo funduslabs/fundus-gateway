@@ -70,7 +70,7 @@ Feature: Get the client setup of a virtual server
 
   Scenario: A user without a grant for any of its tools gets the setup too
     The catalog shows the virtual server to every holder of `mcp_gateway.use`
-    (docs/api.md rule 6), so the person can connect and then ask for access.
+    (.docs/api.md rule 6), so the person can connect and then ask for access.
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
     When "carol" calls GET "/v1/catalog/virtual-servers/{support}/client-setup" on "mcp-gateway"

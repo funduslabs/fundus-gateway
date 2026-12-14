@@ -99,7 +99,7 @@ services:
     volumes:
       - ./demo/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
       - ./demo/templates:/etc/fundus/templates:ro
-      - ../docs/templates:/etc/fundus/opt-in-templates:ro
+      - ../.docs/templates:/etc/fundus/opt-in-templates:ro
     ports:
       - "127.0.0.1:4202:4202"
     depends_on:

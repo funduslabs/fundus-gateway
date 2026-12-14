@@ -3,7 +3,7 @@ import { FundusError } from "@funduslabs/core";
 /**
  * `503` `relationships_not_applied`: the change is stored and its event
  * emitted, but SpiceDB has not applied it yet; the outbox keeps applying
- * it, so the answer must not claim it is in effect (docs/api.md rule 7).
+ * it, so the answer must not claim it is in effect (.docs/api.md rule 7).
  */
 export function relationshipsNotApplied(): FundusError {
   return new FundusError(

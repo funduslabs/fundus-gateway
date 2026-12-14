@@ -18,7 +18,7 @@ import type { usageOverviewsDocumentSchema } from "../schemas/usageOverviewsDocu
  * observe mode let through. Never per client. Needs
  * `mcp_gateway.read_audit` (`403` without). Server names are shown to
  * callers who may read servers, virtual server names to those who may
- * read virtual servers (docs/api.md rule 4), `null` otherwise.
+ * read virtual servers (.docs/api.md rule 4), `null` otherwise.
  */
 export async function getUsageOverview(
   context: RequestContext,

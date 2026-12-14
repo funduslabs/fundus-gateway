@@ -4,7 +4,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 
 /**
  * Whether the caller may read approvals: `mcp_gateway.manage_servers` or
- * `mcp_gateway.approve_servers` (docs/api.md rule 4).
+ * `mcp_gateway.approve_servers` (.docs/api.md rule 4).
  */
 export function canReadApprovals(context: RequestContext): Promise<boolean> {
   return holdsAnyTenantPermission(context, [permissions.manageServers, permissions.approveServers]);

@@ -14,7 +14,7 @@ import { recommendationsOfServer } from "./recommendationsOfServer.ts";
  * `listRecommendedPermissions`: the recommended permissions of the
  * server's template, resolved against its tools. Granting is
  * managing the server, so reading what to grant needs
- * `mcp_gateway/server#manage` (docs/api.md rule 4); a server that is
+ * `mcp_gateway/server#manage` (.docs/api.md rule 4); a server that is
  * missing, of another tenant or not manageable is `404`. The `ETag`
  * covers the server's version and the resolved recommendations; applying
  * them needs it as `If-Match`.

@@ -16,7 +16,7 @@ import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySche
  * reason, per server and per tool, most calls first, the top ten servers
  * and tools. Needs `mcp_gateway.read_audit` (`403` without).
  * Callers are counted by pseudonym, never named; server and tool names
- * are shown to callers who may read servers (docs/api.md rule 4), `null`
+ * are shown to callers who may read servers (.docs/api.md rule 4), `null`
  * otherwise and for a removed one.
  */
 export async function getDenialsOverview(

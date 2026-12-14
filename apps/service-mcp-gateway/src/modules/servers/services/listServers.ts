@@ -21,7 +21,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 /**
  * `listServers`: a page of the tenant's servers, filtered by status, owner
  * and a search in name, description and prefix; by default oldest first.
- * Without a console permission it is `403` (docs/api.md rule 4).
+ * Without a console permission it is `403` (.docs/api.md rule 4).
  */
 export async function listServers(
   context: RequestContext,
