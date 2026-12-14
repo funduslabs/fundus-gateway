@@ -2,11 +2,11 @@ import { jsonApiMediaType } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, idempotency, operationResponses } from "../../http/middlewares/index.ts";
 import { readRequestContext } from "../../http/readRequestContext.ts";
-import { gatewaysDocumentSchema, provisionGateway } from "../../modules/gateway/index.ts";
+import { gatewaysDocumentSchema, createGateway } from "../../modules/gateway/index.ts";
 
 defineRouteMeta({
   openAPI: {
-    operationId: "provisionGateway",
+    operationId: "createGateway",
     tags: ["gateway"],
     summary: "Provision the tenant's gateway",
     description:
@@ -56,7 +56,7 @@ defineRouteMeta({
       },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": ["mcp_gateway.gateway_provisioned"],
   },
 });
@@ -64,11 +64,11 @@ defineRouteMeta({
 /** `POST /v1/gateway`: Provision the tenant's gateway. */
 export default defineHandler({
   middleware: [
-    ...authenticatedOperation("provisionGateway"),
+    ...authenticatedOperation("createGateway"),
     idempotency(),
     operationResponses({
       "201": { contentType: jsonApiMediaType, schema: gatewaysDocumentSchema, headers: ["ETag"] },
     }),
   ],
-  handler: (event) => provisionGateway(readRequestContext(event)),
+  handler: (event) => createGateway(readRequestContext(event)),
 });

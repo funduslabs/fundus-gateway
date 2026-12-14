@@ -55,7 +55,7 @@ defineRouteMeta({
       },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": ["mcp_gateway.virtual_server_created"],
   },
 });

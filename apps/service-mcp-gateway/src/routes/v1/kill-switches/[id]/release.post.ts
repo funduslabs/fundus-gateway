@@ -49,7 +49,7 @@ defineRouteMeta({
       "503": { $ref: "#/components/responses/RelationshipsNotApplied" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.use_kill_switch (server#stop, gateway#stop)",
+    "x-fundus-permission": "mcp-gateway.use_kill_switch",
     "x-fundus-events": ["mcp_gateway.kill_switch_released"],
   },
 });

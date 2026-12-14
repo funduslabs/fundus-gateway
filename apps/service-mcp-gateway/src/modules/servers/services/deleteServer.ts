@@ -15,7 +15,7 @@ import { applyRelationships } from "./applyRelationships.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 
 /**
- * `removeServer`: removes a server and its tools with `If-Match`. Needs
+ * `deleteServer`: removes a server and its tools with `If-Match`. Needs
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
  * or not manageable by the caller is `404`. In one tenant transaction the
  * rows go, the open approval requests of it and its tools are withdrawn (decided requests stay as
@@ -23,7 +23,7 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * of its tools and of the server is queued for deletion, grants and
  * states included, so nothing of it stays in SpiceDB.
  */
-export async function removeServer(
+export async function deleteServer(
   context: RequestContext,
   input: { readonly serverId: string; readonly ifMatch: string },
 ): Promise<OperationResult> {

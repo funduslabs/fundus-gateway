@@ -80,6 +80,7 @@ defineRouteMeta({
     },
     security: [],
     "x-fundus-permission": "public",
+    "x-fundus-protocol": "https://www.standardwebhooks.com/",
     "x-fundus-events": [
       "mcp_gateway.person_erased",
       "mcp_gateway.permission_revoked",

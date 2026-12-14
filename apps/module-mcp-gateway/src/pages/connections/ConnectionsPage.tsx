@@ -256,7 +256,7 @@ function RevokeConnection({ connection }: { readonly connection: Connection }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const revoke = useMutation({
-    mutationFn: () => client.connections.revoke(connection.id),
+    mutationFn: () => client.connections.delete(connection.id),
     onSuccess: async () => {
       setOpen(false);
       await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "connections", "page") });

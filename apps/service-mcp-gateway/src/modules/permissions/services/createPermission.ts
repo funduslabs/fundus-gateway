@@ -22,7 +22,7 @@ import { queueGrantWrites } from "./queueGrantChange.ts";
 import { resolveGrantTarget } from "./resolveGrantTarget.ts";
 
 /**
- * `grantPermission`: grants a user, service account or team access to a
+ * `createPermission`: grants a user, service account or team access to a
  * server or one tool of it. Needs `mcp_gateway/server#manage`
  * on the server; a server or tool that is missing, of another tenant or not
  * manageable is `404`, so nobody grants beyond what they manage. The subject
@@ -31,7 +31,7 @@ import { resolveGrantTarget } from "./resolveGrantTarget.ts";
  * grant, `mcp_gateway.permission_granted` and the relationship write are
  * stored; the answer comes once SpiceDB applied it (`503` otherwise).
  */
-export async function grantPermission(
+export async function createPermission(
   context: RequestContext,
   document: z.output<typeof permissionsCreateDocumentSchema>,
 ): Promise<OperationResult> {

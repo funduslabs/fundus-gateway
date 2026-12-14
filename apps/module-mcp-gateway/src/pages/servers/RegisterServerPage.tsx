@@ -114,7 +114,7 @@ function RegisterServer() {
       const payload = JSON.stringify(registration);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);
-      return client.servers.register(registration, { idempotencyKey });
+      return client.servers.create(registration, { idempotencyKey });
     },
     onSuccess: async (server) => {
       queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "get", server.id), server);

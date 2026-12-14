@@ -5,7 +5,7 @@ import type { ApplicationContext } from "../../../shared/interfaces/ApplicationC
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import { deleteAuthorizationsOf } from "../repositories/deleteAuthorizationsOf.ts";
-import { deleteConnection } from "../repositories/deleteConnection.ts";
+import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
 import { findConnectionsOf } from "../repositories/findConnectionsOf.ts";
 import { revokeAtTarget } from "./revokeAtTarget.ts";
 
@@ -31,7 +31,7 @@ export async function revokeConnectionsOfPerson(
   for (const row of rows) {
     const atTarget = await revokeAtTarget(context, { transaction, row });
     context.logger.info("connection revoked", { serverId: row.serverId, atTarget });
-    await deleteConnection(transaction, row.id);
+    await deleteConnectionRow(transaction, row.id);
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.connection_revoked`,
       actor: gatewayActor,

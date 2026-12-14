@@ -8,7 +8,7 @@ export { revealedReidentificationDocumentSchema } from "./schemas/revealedReiden
 export { decideReidentification } from "./services/decideReidentification.ts";
 export { getReidentification } from "./services/getReidentification.ts";
 export { listReidentifications } from "./services/listReidentifications.ts";
-export { requestReidentification } from "./services/requestReidentification.ts";
+export { createReidentification } from "./services/createReidentification.ts";
 export { revealReidentification } from "./services/revealReidentification.ts";
 export { startReidentificationSweeper } from "./services/startReidentificationSweeper.ts";
 export { countDecidableReidentifications } from "./repositories/countDecidableReidentifications.ts";

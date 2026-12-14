@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["catalog"],
     summary: "Get a virtual server of the catalog",
     description:
-      "One virtual server with the tools of its approved servers, their descriptions in English and German, whether the caller can use each now and, if not, why, and whether a tool needs a personal connection. Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller and never cached. A virtual server that is missing, of another tenant or without a tool of an approved server is `404`.",
+      "One virtual server with the tools of its approved servers, their descriptions in English and German, whether the caller can use each now and, if not, why, and whether a tool needs a personal connection. Readable by every holder of `mcp-gateway.use`; access is asked of SpiceDB for the caller and never cached. A virtual server that is missing, of another tenant or without a tool of an approved server is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -40,7 +40,7 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.use; per tool mcp_gateway/tool#admit",
+    "x-fundus-permission": "mcp-gateway.use",
     "x-fundus-events": [],
   },
 });

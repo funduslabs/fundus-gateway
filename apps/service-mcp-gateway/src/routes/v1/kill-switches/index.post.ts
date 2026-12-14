@@ -5,16 +5,16 @@ import { readRequestContext } from "../../../http/readRequestContext.ts";
 import {
   killSwitchesCreateDocumentSchema,
   killSwitchesDocumentSchema,
-  triggerKillSwitch,
+  createKillSwitch,
 } from "../../../modules/kill_switches/index.ts";
 
 defineRouteMeta({
   openAPI: {
-    operationId: "triggerKillSwitch",
+    operationId: "createKillSwitch",
     tags: ["kill-switches"],
     summary: "Trigger a kill switch",
     description:
-      "Stops a server, a tool or a person (a user or a service account) at once, with a reason: the `blocked` relationships in SpiceDB, shown as a resource. A stopped server or tool is refused to everyone, whatever they were granted and also in observe mode; a stopped person can make no request through the gateway. The scope names the target: `relationships.server` for `server`, `relationships.tool` for `tool`, `attributes.person` for `person`. Needs `mcp_gateway/server#stop` on the server or the tool's server, `mcp_gateway/gateway#stop` for a person (`mcp_gateway.use_kill_switch`); a target that is missing, of another tenant or not stoppable is `404`. A person must belong to the organization (`422` `subject_not_found`), and their tenant's gateway must be provisioned (`409` `gateway_not_provisioned`). One kill switch stops a target at a time (`409` `kill_switch_exists`). The answer comes once SpiceDB has applied the relationships and their ZedToken is stored, so the next request is refused on every instance of the gateway; when SpiceDB cannot apply them now, the kill switch is stored and applied later, the answer is `503` `relationships_not_applied`, and a stopped server or tool is already refused meanwhile. The reason is kept with the kill switch and is never part of an event, an MCP refusal or the audit log.",
+      "Stops a server, a tool or a person (a user or a service account) at once, with a reason: the `blocked` relationships in SpiceDB, shown as a resource. A stopped server or tool is refused to everyone, whatever they were granted and also in observe mode; a stopped person can make no request through the gateway. The scope names the target: `relationships.server` for `server`, `relationships.tool` for `tool`, `attributes.person` for `person`. Needs `mcp_gateway/server#stop` on the server or the tool's server, `mcp_gateway/gateway#stop` for a person (`mcp-gateway.use_kill_switch`); a target that is missing, of another tenant or not stoppable is `404`. A person must belong to the organization (`422` `subject_not_found`), and their tenant's gateway must be provisioned (`409` `gateway_not_provisioned`). One kill switch stops a target at a time (`409` `kill_switch_exists`). The answer comes once SpiceDB has applied the relationships and their ZedToken is stored, so the next request is refused on every instance of the gateway; when SpiceDB cannot apply them now, the kill switch is stored and applied later, the answer is `503` `relationships_not_applied`, and a stopped server or tool is already refused meanwhile. The reason is kept with the kill switch and is never part of an event, an MCP refusal or the audit log.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -56,7 +56,7 @@ defineRouteMeta({
       "503": { $ref: "#/components/responses/RelationshipsNotApplied" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.use_kill_switch (server#stop, gateway#stop)",
+    "x-fundus-permission": "mcp-gateway.use_kill_switch",
     "x-fundus-events": ["mcp_gateway.kill_switch_triggered"],
   },
 });
@@ -64,7 +64,7 @@ defineRouteMeta({
 /** `POST /v1/kill-switches`: Trigger a kill switch. */
 export default defineHandler({
   middleware: [
-    ...authenticatedOperation("triggerKillSwitch"),
+    ...authenticatedOperation("createKillSwitch"),
     idempotency(),
     operationResponses({
       "201": { contentType: jsonApiMediaType, schema: killSwitchesDocumentSchema, headers: ["ETag"] },
@@ -75,6 +75,6 @@ export default defineHandler({
       contentType: jsonApiMediaType,
       schema: killSwitchesCreateDocumentSchema,
     });
-    return triggerKillSwitch(readRequestContext(event), document);
+    return createKillSwitch(readRequestContext(event), document);
   },
 });

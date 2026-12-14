@@ -50,7 +50,7 @@ defineRouteMeta({
       },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.approve_servers (server#approve)",
+    "x-fundus-permission": "mcp-gateway.approve_servers",
     "x-fundus-events": ["mcp_gateway.server_approved", "mcp_gateway.tool_approved"],
   },
 });

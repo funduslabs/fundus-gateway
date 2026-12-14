@@ -5,7 +5,7 @@ import { permissionSubjectSchema } from "./permissionSubjectSchema.ts";
 
 /**
  * zod twin of `PermissionsCreateDocument`: the request body of
- * `grantPermission`. The grant is on exactly one of `server` and `tool`; a
+ * `createPermission`. The grant is on exactly one of `server` and `tool`; a
  * tool grant gives `tools` only.
  */
 export const permissionsCreateDocumentSchema = z.strictObject({

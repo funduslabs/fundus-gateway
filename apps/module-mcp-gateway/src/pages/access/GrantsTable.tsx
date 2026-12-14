@@ -159,7 +159,7 @@ function RevokeGrant({ grant, toolName }: { readonly grant: Permission; readonly
   const revoke = useMutation({
     mutationFn: async () => {
       const current = await client.permissions.get(grant.id);
-      await client.permissions.revoke(grant.id, { ifMatch: current.etag });
+      await client.permissions.delete(grant.id, { ifMatch: current.etag });
     },
     onSuccess: async () => {
       setOpen(false);

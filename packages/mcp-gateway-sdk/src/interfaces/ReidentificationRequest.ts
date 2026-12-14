@@ -1,4 +1,4 @@
-/** What `reidentifications.request` asks: the audit records of one pseudonym and why. */
+/** What `reidentifications.create` asks: the audit records of one pseudonym and why. */
 export interface ReidentificationRequest {
   /** 1 to 100 audit records, `aud_…`, all naming the same pseudonym. */
   readonly auditRecordIds: readonly string[];

@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["reidentifications"],
     summary: "List the re-identifications",
     description:
-      "The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone else is refused with `403` (a service account with `person_required`), so holders of `mcp_gateway.read_audit` alone cannot tell whether a pseudonym was re-identified. Default order: newest first.",
+      "The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone else is refused with `403` (a service account with `person_required`), so holders of `mcp-gateway.read_audit` alone cannot tell whether a pseudonym was re-identified. Default order: newest first.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -53,7 +53,7 @@ defineRouteMeta({
       "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.reidentify_audit and mcp_gateway.read_audit",
+    "x-fundus-permission": "mcp-gateway.reidentify_audit",
     "x-fundus-events": [],
   },
 });

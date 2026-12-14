@@ -7,7 +7,7 @@ import { toGateway } from "./toGateway.ts";
 /** The gateway of the caller's tenant (`/v1/gateway`). */
 export function createGatewayResource(api: GatewayApi): GatewayResource {
   return {
-    provision: (options) =>
+    create: (options) =>
       jsonApi.readDocument(
         () =>
           api.POST("/v1/gateway", {

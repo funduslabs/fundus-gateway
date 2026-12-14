@@ -1,4 +1,4 @@
-export { checkToolPermissionQuerySchema } from "./schemas/checkToolPermissionQuerySchema.ts";
+export { getToolPermissionCheckQuerySchema } from "./schemas/getToolPermissionCheckQuerySchema.ts";
 export { listPermissionsQuerySchema } from "./schemas/listPermissionsQuerySchema.ts";
 export { permissionPathSchema } from "./schemas/permissionPathSchema.ts";
 export { permissionsCreateDocumentSchema } from "./schemas/permissionsCreateDocumentSchema.ts";
@@ -6,12 +6,12 @@ export { permissionsDocumentSchema } from "./schemas/permissionsDocumentSchema.t
 export { permissionsListDocumentSchema } from "./schemas/permissionsListDocumentSchema.ts";
 export { toolPathSchema } from "./schemas/toolPathSchema.ts";
 export { toolPermissionChecksDocumentSchema } from "./schemas/toolPermissionChecksDocumentSchema.ts";
-export { checkToolPermission } from "./services/checkToolPermission.ts";
+export { getToolPermissionCheck } from "./services/getToolPermissionCheck.ts";
 export { getPermission } from "./services/getPermission.ts";
-export { grantPermission } from "./services/grantPermission.ts";
+export { createPermission } from "./services/createPermission.ts";
 export { listPermissions } from "./services/listPermissions.ts";
 export { recordToolGrants } from "./services/recordToolGrants.ts";
-export { revokePermission } from "./services/revokePermission.ts";
+export { deletePermission } from "./services/deletePermission.ts";
 export { storeGrantZedToken } from "./services/storeGrantZedToken.ts";
 export { grantRecordType } from "./permissionConstants.ts";
 export { purgePermissionRows } from "./repositories/purgePermissionRows.ts";

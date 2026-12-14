@@ -49,7 +49,7 @@ async function authorizationOf(
 }
 
 /**
- * `startConnectionAuthorization`: starts a person's authorization at the
+ * `createConnectionAuthorization`: starts a person's authorization at the
  * target system of an `oauth_per_person` server. Only users
  * connect accounts (`403` `connection_needs_user`), with `mcp_gateway.use`
  * (`403` `permission_missing`); a server the person may
@@ -64,7 +64,7 @@ async function authorizationOf(
  * answer `503` `oauth_target_unavailable`. Writes no event: the connection,
  * once authorized, is the state change (`mcp_gateway.connection_created`).
  */
-export async function startConnectionAuthorization(
+export async function createConnectionAuthorization(
   context: RequestContext,
   document: z.output<typeof connectionAuthorizationsCreateDocumentSchema>,
 ): Promise<OperationResult> {

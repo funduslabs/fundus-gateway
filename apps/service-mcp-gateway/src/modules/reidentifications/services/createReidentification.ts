@@ -26,7 +26,7 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
 
 /**
- * `requestReidentification`: a person with
+ * `createReidentification`: a person with
  * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` asks who is
  * behind the pseudonym of the audit records they cite, with a reason
  * (`403` for anyone else; the operation hides nothing). A cited id that is
@@ -38,7 +38,7 @@ const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
  * expiring after 7 days), the re-identification and
  * `mcp_gateway.reidentification_requested`.
  */
-export async function requestReidentification(
+export async function createReidentification(
   context: RequestContext,
   document: z.output<typeof reidentificationsCreateDocumentSchema>,
 ): Promise<OperationResult> {

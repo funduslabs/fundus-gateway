@@ -7,13 +7,13 @@ import { requireTenantPermission } from "../../../shared/access/requireTenantPer
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { deleteConnection } from "../repositories/deleteConnection.ts";
+import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
 import { findOwnConnection } from "../repositories/findOwnConnection.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { revokeAtTarget } from "./revokeAtTarget.ts";
 
 /**
- * `revokeConnection`: the caller revokes one of their own connections
+ * `deleteConnection`: the caller revokes one of their own connections
  * ("My connections", FUN-109). Under the connection's row lock, so a
  * renewal running now finishes first and the newest grant is the one
  * revoked, the gateway asks the target to revoke the grant where it offers
@@ -25,7 +25,7 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * that is missing, of another person or of another tenant is `404`.
  * Needs `mcp_gateway.use` (`403`).
  */
-export async function revokeConnection(
+export async function deleteConnection(
   context: RequestContext,
   connectionId: string,
 ): Promise<OperationResult> {
@@ -36,7 +36,7 @@ export async function revokeConnection(
     if (row === undefined) return false;
     const atTarget = await revokeAtTarget(context, { transaction, row });
     context.logger.info("connection revoked", { serverId: row.serverId, atTarget });
-    await deleteConnection(transaction, row.id);
+    await deleteConnectionRow(transaction, row.id);
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: `${eventPrefix}.connection_revoked`,
       actor: await connectionActorOf(context, transaction),

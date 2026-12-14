@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["reidentifications"],
     summary: "Get a re-identification",
     description:
-      "One re-identification with its reason, cited records, decision and deadline (`expiresAt`), never the identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone else is refused with `403` before anything is looked up (a service account with `person_required`), and a re-identification that is missing or of another tenant is `404`.",
+      "One re-identification with its reason, cited records, decision and deadline (`expiresAt`), never the identity. Readable only by a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone else is refused with `403` before anything is looked up (a service account with `person_required`), and a re-identification that is missing or of another tenant is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -35,7 +35,7 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.reidentify_audit and mcp_gateway.read_audit",
+    "x-fundus-permission": "mcp-gateway.reidentify_audit",
     "x-fundus-events": [],
   },
 });

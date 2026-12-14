@@ -66,7 +66,7 @@ function registrationOf(
 }
 
 /**
- * `registerServer`: registers a remote MCP server and takes a first
+ * `createServer`: registers a remote MCP server and takes a first
  * snapshot of its tools. Needs `mcp_gateway.manage_servers` and the
  * tenant's provisioned gateway (`409` `gateway_not_provisioned`); the prefix
  * is unique per tenant (`409` `server_prefix_taken`). The tool discovery
@@ -87,7 +87,7 @@ function registrationOf(
  * credential mode with its OAuth setup and the defaults of
  * name, description and prefix; the rest is the same.
  */
-export async function registerServer(
+export async function createServer(
   context: RequestContext,
   document: z.output<typeof serversCreateDocumentSchema>,
 ): Promise<OperationResult> {

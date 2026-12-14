@@ -11,7 +11,7 @@ import { gatewayResourceOf } from "../mappers/gatewayResourceOf.ts";
 import { insertGateway } from "../repositories/insertGateway.ts";
 
 /**
- * `provisionGateway`: creates the gateway of the caller's tenant with its
+ * `createGateway`: creates the gateway of the caller's tenant with its
  * SpiceDB object `mcp_gateway/gateway:<tenantId>#tenant@tenant:<tenantId>`,
  * which servers point to and the person kill switch is set on. Needs `mcp_gateway.manage_servers`. In one tenant transaction it
  * queues `mcp_gateway.gateway_provisioned` and the relationship write in
@@ -20,7 +20,7 @@ import { insertGateway } from "../repositories/insertGateway.ts";
  * After the commit it applies the relationship write right away, so the
  * next request is authorised with it; what fails stays for the dispatcher.
  */
-export async function provisionGateway(context: RequestContext): Promise<OperationResult> {
+export async function createGateway(context: RequestContext): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.manageServers);
   const { caller } = context;
   const gateway = `${schemaTypes.gateway}:${caller.tenantId}`;

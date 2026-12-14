@@ -357,7 +357,7 @@ describe("gateway", () => {
     }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    const provisioned = await client.gateway.provision({ idempotencyKey: "key-1" });
+    const provisioned = await client.gateway.create({ idempotencyKey: "key-1" });
 
     expect(provisioned).toEqual({ id: "ten_A1", createdAt: "2026-12-02T08:00:00.000Z" });
     const [request] = gateway.requests;
@@ -373,7 +373,7 @@ describe("gateway", () => {
     }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    const error = await rejectionOf(client.gateway.provision());
+    const error = await rejectionOf(client.gateway.create());
 
     expect(error.status).toBe(409);
   });
@@ -385,7 +385,7 @@ describe("gateway", () => {
     }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    const error = await rejectionOf(client.gateway.provision());
+    const error = await rejectionOf(client.gateway.create());
 
     expect([error.code, error.status]).toEqual(["internal", 502]);
   });
@@ -413,7 +413,7 @@ describe("connections", () => {
     }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    const authorization = await client.connections.authorize(SERVER_ID, { idempotencyKey: "key-2" });
+    const authorization = await client.connections.create(SERVER_ID, { idempotencyKey: "key-2" });
 
     expect(authorization).toEqual({
       id: "mca_01kbx2b7a0q9m4ngr5y8h3c6zv",
@@ -447,7 +447,7 @@ describe("connections", () => {
         transport: bearerToken("fpat_secret"),
       });
 
-      const error = await rejectionOf(client.connections.authorize(SERVER_ID));
+      const error = await rejectionOf(client.connections.create(SERVER_ID));
 
       expect([error.code, error.status]).toEqual(["internal", 502]);
     },
@@ -470,7 +470,7 @@ describe("connections", () => {
     }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    const error = await rejectionOf(client.connections.authorize(SERVER_ID));
+    const error = await rejectionOf(client.connections.create(SERVER_ID));
 
     expect([error.code, error.status]).toEqual(["internal", 502]);
   });
@@ -528,7 +528,7 @@ describe("my connections", () => {
     gateway.answer(`${CONNECTIONS}/${CONNECTION_ID}`, () => ({ status: 204 }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    await client.connections.revoke(CONNECTION_ID);
+    await client.connections.delete(CONNECTION_ID);
 
     expect(gateway.requests.map((request) => request.method)).toEqual(["DELETE"]);
   });
@@ -540,7 +540,7 @@ describe("my connections", () => {
     }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    const error = await rejectionOf(client.connections.revoke(CONNECTION_ID));
+    const error = await rejectionOf(client.connections.delete(CONNECTION_ID));
 
     expect([error.code, error.status]).toEqual(["not_found", 404]);
   });
@@ -548,7 +548,7 @@ describe("my connections", () => {
   it("refuses an id that is no connection id before sending a request", async () => {
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    const error = await rejectionOf(client.connections.revoke("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"));
+    const error = await rejectionOf(client.connections.delete("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"));
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toEqual([]);
@@ -595,7 +595,7 @@ describe("servers", () => {
       headers: { etag: '"v1"' },
     }));
 
-    const server = await serversClient().servers.register(
+    const server = await serversClient().servers.create(
       {
         name: "Jira",
         url: "https://jira.example.com/mcp",
@@ -771,7 +771,7 @@ describe("servers", () => {
   it("removes a server with If-Match", async () => {
     gateway.answer(SERVER, () => ({ status: 204 }));
 
-    await serversClient().servers.remove(SERVER_ID, { ifMatch: '"v1"' });
+    await serversClient().servers.delete(SERVER_ID, { ifMatch: '"v1"' });
 
     const [request] = gateway.requests;
     expect(request?.method).toBe("DELETE");
@@ -784,7 +784,7 @@ describe("servers", () => {
       body: { errors: [{ status: "412", code: "precondition_failed", title: "Precondition Failed" }] },
     }));
 
-    const error = await rejectionOf(serversClient().servers.remove(SERVER_ID, { ifMatch: '"v0"' }));
+    const error = await rejectionOf(serversClient().servers.delete(SERVER_ID, { ifMatch: '"v0"' }));
 
     expect([error.code, error.status]).toEqual(["precondition_failed", 412]);
   });
@@ -1137,7 +1137,7 @@ describe("servers", () => {
       headers: { etag: '"v1"' },
     }));
 
-    const server = await serversClient().servers.register({
+    const server = await serversClient().servers.create({
       owner: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
       template: { id: "jira-cloud", variables: { site: "acme" } },
     });
@@ -1781,7 +1781,7 @@ describe("reidentifications", () => {
       },
     }));
 
-    const requested = await serversClient().reidentifications.request({
+    const requested = await serversClient().reidentifications.create({
       auditRecordIds: [RECORD_ID],
       reason: "Suspected data exfiltration through the ticket search.",
     });
@@ -1950,7 +1950,7 @@ describe("permissions", () => {
       },
     });
 
-    const permission = await client.permissions.grant(
+    const permission = await client.permissions.create(
       { access: "tools", subject: { type: "user", id: USER_ID }, toolId: TOOL_ID },
       { idempotencyKey: "grant-search" },
     );
@@ -1987,7 +1987,7 @@ describe("permissions", () => {
       headers: { etag: '"v1"' },
     }));
 
-    const permission = await serversClient().permissions.grant({
+    const permission = await serversClient().permissions.create({
       access: "tools",
       subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", includeSubteams: true },
       serverId: SERVER_ID,
@@ -2004,7 +2004,7 @@ describe("permissions", () => {
     }));
 
     const error = await rejectionOf(
-      serversClient().permissions.grant({
+      serversClient().permissions.create({
         access: "sampling",
         subject: { type: "user", id: USER_ID },
         serverId: SERVER_ID,
@@ -2045,7 +2045,7 @@ describe("permissions", () => {
     const client = serversClient();
 
     const permission = await client.permissions.get(PERMISSION_ID);
-    await client.permissions.revoke(PERMISSION_ID, { ifMatch: permission.etag });
+    await client.permissions.delete(PERMISSION_ID, { ifMatch: permission.etag });
 
     expect(gateway.requests.map((request) => request.method)).toEqual(["GET", "DELETE"]);
     expect(gateway.requests[1]?.headers["if-match"]).toBe('"v1"');
@@ -2057,7 +2057,7 @@ describe("permissions", () => {
       body: { errors: [{ status: "404", code: "not_found", title: "Not Found" }] },
     }));
 
-    const error = await rejectionOf(serversClient().permissions.revoke(PERMISSION_ID, { ifMatch: '"v1"' }));
+    const error = await rejectionOf(serversClient().permissions.delete(PERMISSION_ID, { ifMatch: '"v1"' }));
 
     expect([error.code, error.status]).toEqual(["not_found", 404]);
   });
@@ -2068,7 +2068,7 @@ describe("permissions", () => {
       body: { errors: [{ status: "503", code: "relationships_not_applied", title: "Service Unavailable" }] },
     }));
 
-    const error = await rejectionOf(serversClient().permissions.revoke(PERMISSION_ID, { ifMatch: '"v1"' }));
+    const error = await rejectionOf(serversClient().permissions.delete(PERMISSION_ID, { ifMatch: '"v1"' }));
 
     expect([error.code, error.status]).toEqual(["relationships_not_applied", 503]);
   });
@@ -2160,7 +2160,7 @@ describe("permissions", () => {
       await rejectionOf(client.permissions.get("../servers")),
       await rejectionOf(client.permissions.checkTool(SERVER_ID, { type: "user", id: USER_ID })),
       await rejectionOf(
-        client.permissions.grant({
+        client.permissions.create({
           access: "tools",
           subject: { type: "user", id: USER_ID },
           toolId: SERVER_ID,
@@ -2232,7 +2232,7 @@ describe("killSwitches", () => {
       },
     });
 
-    const killSwitch = await client.killSwitches.trigger(
+    const killSwitch = await client.killSwitches.create(
       { toolId: TOOL_ID, reason: "Leaks customer data" },
       { idempotencyKey: "stop-search" },
     );
@@ -2277,8 +2277,8 @@ describe("killSwitches", () => {
     });
     const client = serversClient();
 
-    await client.killSwitches.trigger({ serverId: SERVER_ID, reason: "Incident" });
-    const person = await client.killSwitches.trigger({
+    await client.killSwitches.create({ serverId: SERVER_ID, reason: "Incident" });
+    const person = await client.killSwitches.create({
       person: { type: "user", id: USER_ID },
       reason: "Incident",
     });
@@ -2302,7 +2302,7 @@ describe("killSwitches", () => {
   });
 
   it("refuses an id that is not a tool's before sending anything", async () => {
-    const error = await rejectionOf(serversClient().killSwitches.trigger({ toolId: SERVER_ID, reason: "x" }));
+    const error = await rejectionOf(serversClient().killSwitches.create({ toolId: SERVER_ID, reason: "x" }));
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toHaveLength(0);
@@ -2315,7 +2315,7 @@ describe("killSwitches", () => {
     }));
 
     const error = await rejectionOf(
-      serversClient().killSwitches.trigger({ serverId: SERVER_ID, reason: "x" }),
+      serversClient().killSwitches.create({ serverId: SERVER_ID, reason: "x" }),
     );
 
     expect([error.code, error.status]).toEqual(["kill_switch_exists", 409]);

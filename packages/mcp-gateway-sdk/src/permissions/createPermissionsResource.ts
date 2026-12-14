@@ -28,7 +28,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
         (value) => toPermission(value, LIST),
       ),
     ),
-    grant: async (grant, options) => {
+    create: async (grant, options) => {
       const subject = { ...grant.subject, includeSubteams: grant.subject.includeSubteams ?? false };
       const relationships =
         grant.toolId === undefined
@@ -67,7 +67,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
           }),
         "GET /v1/permissions/{id}",
       ),
-    revoke: async (id, options) => {
+    delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
         api.DELETE("/v1/permissions/{id}", {
           params: {

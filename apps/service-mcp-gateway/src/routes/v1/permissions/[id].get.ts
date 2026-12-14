@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["permissions"],
     summary: "Get a permission",
     description:
-      "One grant with its strong `ETag`, which `revokePermission` needs. Readable with `mcp_gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a grant that is missing or of another tenant is `404`.",
+      "One grant with its strong `ETag`, which `deletePermission` needs. Readable with `mcp-gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a grant that is missing or of another tenant is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -35,7 +35,7 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": [],
   },
 });

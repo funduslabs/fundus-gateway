@@ -1,5 +1,5 @@
 import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
-import type { AuthorizeConnectionOptions } from "./AuthorizeConnectionOptions.ts";
+import type { CreateConnectionAuthorizationOptions } from "./CreateConnectionAuthorizationOptions.ts";
 import type { Connection } from "./Connection.ts";
 import type { ConnectionAuthorization } from "./ConnectionAuthorization.ts";
 import type { ConnectionFilter } from "./ConnectionFilter.ts";
@@ -15,14 +15,14 @@ export interface ConnectionsResource extends ListOperations<SortedListInput<Conn
    * a server the caller may not connect to, `409` `connection_not_required`
    * for another mode.
    */
-  readonly authorize: (
+  readonly create: (
     serverId: string,
-    options?: AuthorizeConnectionOptions,
+    options?: CreateConnectionAuthorizationOptions,
   ) => Promise<ConnectionAuthorization>;
   /**
    * `DELETE /v1/connections/{id}`: revokes one of the caller's connections,
    * at the target where it offers revocation, and deletes its tokens; `404`
    * for one that is missing or another person's.
    */
-  readonly revoke: (id: string, options?: RequestOptions) => Promise<void>;
+  readonly delete: (id: string, options?: RequestOptions) => Promise<void>;
 }

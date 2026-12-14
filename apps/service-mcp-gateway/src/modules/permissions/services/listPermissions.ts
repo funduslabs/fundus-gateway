@@ -23,7 +23,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
  * (with its tools), tool, subject and access; by default oldest first.
  * Without `mcp_gateway.manage_servers` it is `403` (.docs/api.md
  * rule 4). A subject filter lists direct grants; what a person may do
- * through their teams is `checkToolPermission`'s answer.
+ * through their teams is `getToolPermissionCheck`'s answer.
  */
 export async function listPermissions(
   context: RequestContext,

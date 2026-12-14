@@ -10,7 +10,7 @@ defineRouteMeta({
     tags: ["servers"],
     summary: "Get a server",
     description:
-      "One registered server with its strong `ETag`, which `updateServer` and `removeServer` need. Readable with any console permission; without one the caller is refused with `403` before anything is looked up, and a server that is missing or of another tenant is `404`.",
+      "One registered server with its strong `ETag`, which `updateServer` and `deleteServer` need. Needs `mcp-gateway.use` and, to read servers, any console permission as well; without them the caller is refused with `403` before anything is looked up, and a server that is missing or of another tenant is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -31,8 +31,7 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission":
-      "mcp_gateway.manage_servers, mcp_gateway.approve_servers or mcp_gateway.use_kill_switch",
+    "x-fundus-permission": "mcp-gateway.use",
     "x-fundus-events": [],
   },
 });

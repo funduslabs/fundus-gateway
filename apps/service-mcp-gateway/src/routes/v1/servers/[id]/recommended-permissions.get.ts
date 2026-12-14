@@ -36,7 +36,7 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+    "x-fundus-permission": "mcp_gateway/server#manage",
     "x-fundus-events": [],
   },
 });

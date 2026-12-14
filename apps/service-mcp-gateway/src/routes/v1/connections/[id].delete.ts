@@ -2,11 +2,11 @@ import { readValidatedPath } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../http/readRequestContext.ts";
-import { connectionPathSchema, revokeConnection } from "../../../modules/connections/index.ts";
+import { connectionPathSchema, deleteConnection } from "../../../modules/connections/index.ts";
 
 defineRouteMeta({
   openAPI: {
-    operationId: "revokeConnection",
+    operationId: "deleteConnection",
     tags: ["connections"],
     summary: "Revoke your connection",
     description:
@@ -25,16 +25,16 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.use; only the caller's own connections",
+    "x-fundus-permission": "mcp-gateway.use",
     "x-fundus-events": ["mcp_gateway.connection_revoked"],
   },
 });
 
 /** `DELETE /v1/connections/{id}`: Revoke your connection. */
 export default defineHandler({
-  middleware: [...authenticatedOperation("revokeConnection"), operationResponses({ "204": {} })],
+  middleware: [...authenticatedOperation("deleteConnection"), operationResponses({ "204": {} })],
   handler: async (event) => {
     const path = await readValidatedPath(event, connectionPathSchema);
-    return revokeConnection(readRequestContext(event), path.id);
+    return deleteConnection(readRequestContext(event), path.id);
   },
 });

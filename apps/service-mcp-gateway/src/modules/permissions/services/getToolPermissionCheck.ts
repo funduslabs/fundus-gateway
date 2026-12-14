@@ -7,12 +7,12 @@ import { withTenantTransaction } from "../../../shared/database/withTenantTransa
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findServer, findTool } from "../../servers/index.ts";
 import { serverGrantRelations, toolGrantRelation } from "../permissionConstants.ts";
-import type { checkToolPermissionQuerySchema } from "../schemas/checkToolPermissionQuerySchema.ts";
+import type { getToolPermissionCheckQuerySchema } from "../schemas/getToolPermissionCheckQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 
 /**
- * `checkToolPermission`: whether a person or agent may call a tool now, and
+ * `getToolPermissionCheck`: whether a person or agent may call a tool now, and
  * if not, why: the same checks as a `tools/call` and the grant
  * on their own, in one fully consistent evaluation, so a grant or
  * revocation shows on the next check. A tool whose listed definition is not
@@ -23,9 +23,9 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
  * gateway asks with its own credential, since the caller asks about
  * someone else of the tenant.
  */
-export async function checkToolPermission(
+export async function getToolPermissionCheck(
   context: RequestContext,
-  input: { readonly toolId: string; readonly query: z.output<typeof checkToolPermissionQuerySchema> },
+  input: { readonly toolId: string; readonly query: z.output<typeof getToolPermissionCheckQuerySchema> },
 ): Promise<OperationResult> {
   if (!(await canReadPermissions(context))) throw permissionMissingError([permissions.manageServers]);
   const found = await withTenantTransaction(context, async (transaction) => {

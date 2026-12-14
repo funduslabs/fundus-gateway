@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { callerTypes } from "../permissionConstants.ts";
 
-/** Query parameters of `checkToolPermission`: the person or agent asked about. */
-export const checkToolPermissionQuerySchema = z
+/** Query parameters of `getToolPermissionCheck`: the person or agent asked about. */
+export const getToolPermissionCheckQuerySchema = z
   .object({ subjectType: z.enum(callerTypes), subjectId: z.string() })
   .superRefine((query, context) => {
     const prefix = query.subjectType === "user" ? "usr" : "sac";

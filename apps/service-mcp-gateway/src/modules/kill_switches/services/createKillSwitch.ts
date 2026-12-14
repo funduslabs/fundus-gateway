@@ -27,7 +27,7 @@ import { resolveKillSwitchTarget } from "./resolveKillSwitchTarget.ts";
 const MISSING = { server: "The server", tool: "The tool", person: "The person" } as const;
 
 /**
- * `triggerKillSwitch`: stops a server, a tool or a person at once. Needs `mcp_gateway/server#stop` on the server (or
+ * `createKillSwitch`: stops a server, a tool or a person at once. Needs `mcp_gateway/server#stop` on the server (or
  * the tool's server), `mcp_gateway/gateway#stop` for a person; a target
  * that is missing, of another tenant or not stoppable is `404`. A person
  * is stopped on the tenant's gateway, which must be provisioned (`409`
@@ -41,7 +41,7 @@ const MISSING = { server: "The server", tool: "The tool", person: "The person" }
  * answer comes once SpiceDB applied the relationships and their ZedToken
  * is stored (`503` otherwise), so every replica's next check denies.
  */
-export async function triggerKillSwitch(
+export async function createKillSwitch(
   context: RequestContext,
   document: z.output<typeof killSwitchesCreateDocumentSchema>,
 ): Promise<OperationResult> {

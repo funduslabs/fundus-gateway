@@ -27,7 +27,7 @@ export function createKillSwitchesResource(api: GatewayApi): KillSwitchesResourc
         (value) => toKillSwitch(value, LIST),
       ),
     ),
-    trigger: async (trigger, options) => {
+    create: async (trigger, options) => {
       const data =
         trigger.person !== undefined
           ? {

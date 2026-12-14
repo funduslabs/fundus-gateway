@@ -16,7 +16,7 @@ export function useConnectAccount(serverId: string) {
   const { client } = useMcpGatewayClient();
   const mutation = useMutation({
     mutationKey: CONNECT_ACCOUNT,
-    mutationFn: () => client.connections.authorize(serverId),
+    mutationFn: () => client.connections.create(serverId),
   });
   const busy = useIsMutating({ mutationKey: CONNECT_ACCOUNT }) > 0;
   const connect = () => {

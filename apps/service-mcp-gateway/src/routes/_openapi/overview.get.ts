@@ -216,7 +216,7 @@ defineRouteMeta({
                             virtualServerName: {
                               type: ["string", "null"],
                               description:
-                                "Shown to holders of `mcp_gateway.manage_servers`; `null` otherwise or once deleted.",
+                                "Shown to holders of `mcp-gateway.manage_servers`; `null` otherwise or once deleted.",
                             },
                             calls: { $ref: "#/components/schemas/OverviewCount" },
                             people: { $ref: "#/components/schemas/OverviewPeople" },
@@ -271,7 +271,7 @@ defineRouteMeta({
                       approvals: {
                         type: ["object", "null"],
                         description:
-                          "Open approval requests of servers and of tools; `null` without `mcp_gateway.approve_servers`.",
+                          "Open approval requests of servers and of tools; `null` without `mcp-gateway.approve_servers`.",
                         required: ["servers", "tools"],
                         additionalProperties: false,
                         properties: {
@@ -281,7 +281,7 @@ defineRouteMeta({
                       },
                       reidentifications: {
                         description:
-                          "Re-identifications other people requested; `null` unless the caller is a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`.",
+                          "Re-identifications other people requested; `null` unless the caller is a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`.",
                         oneOf: [{ $ref: "#/components/schemas/PendingOverview" }, { type: "null" }],
                       },
                     },
@@ -310,7 +310,7 @@ defineRouteMeta({
                       killSwitches: {
                         type: ["object", "null"],
                         description:
-                          "The kill switches in effect; `null` without `mcp_gateway.use_kill_switch`.",
+                          "The kill switches in effect; `null` without `mcp-gateway.use_kill_switch`.",
                         required: ["servers", "tools", "persons", "latest"],
                         additionalProperties: false,
                         properties: {
