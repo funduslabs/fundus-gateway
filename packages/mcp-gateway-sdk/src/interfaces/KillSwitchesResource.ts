@@ -2,7 +2,7 @@ import type { ListOperations, RequestOptions, SortedListInput } from "@funduslab
 import type { KillSwitch } from "./KillSwitch.ts";
 import type { KillSwitchFilter } from "./KillSwitchFilter.ts";
 import type { KillSwitchTrigger } from "./KillSwitchTrigger.ts";
-import type { TriggerKillSwitchOptions } from "./TriggerKillSwitchOptions.ts";
+import type { CreateKillSwitchOptions } from "./CreateKillSwitchOptions.ts";
 import type { VersionedKillSwitch } from "./VersionedKillSwitch.ts";
 
 /**
@@ -19,9 +19,9 @@ export interface KillSwitchesResource extends ListOperations<SortedListInput<Kil
    * `subject_not_found`, `503` `relationships_not_applied` when it is
    * stored but not applied yet.
    */
-  readonly trigger: (
+  readonly create: (
     trigger: KillSwitchTrigger,
-    options?: TriggerKillSwitchOptions,
+    options?: CreateKillSwitchOptions,
   ) => Promise<VersionedKillSwitch>;
   /** `GET /v1/kill-switches/{id}`: one kill switch with its `ETag`. */
   readonly get: (id: string, options?: RequestOptions) => Promise<VersionedKillSwitch>;

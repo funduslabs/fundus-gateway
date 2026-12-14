@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["approvals"],
     summary: "Get an approval",
     description:
-      "One approval request with what it approves (`snapshot`), its warnings and every decision. A tool's request shows the diff of its definition: the pinned definition it replaces (`previous`, `null` for a new tool), the new one (`current`), each with its hash, and the names of the members that differ (`changedFields`). Readable with `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`; without one the caller is refused with `403` before anything is looked up, and an approval that is missing or of another tenant is `404`.",
+      "One approval request with what it approves (`snapshot`), its warnings and every decision. A tool's request shows the diff of its definition: the pinned definition it replaces (`previous`, `null` for a new tool), the new one (`current`), each with its hash, and the names of the members that differ (`changedFields`). Needs `mcp-gateway.use` and, to read approvals, `mcp-gateway.manage_servers` or `mcp-gateway.approve_servers` as well; without them the caller is refused with `403` before anything is looked up, and an approval that is missing or of another tenant is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -35,7 +35,7 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers or mcp_gateway.approve_servers",
+    "x-fundus-permission": "mcp-gateway.use",
     "x-fundus-events": [],
   },
 });

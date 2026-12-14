@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { serverIdSchema } from "../../servers/index.ts";
 
-/** zod twin of `ConnectionAuthorizationsCreateDocument`: the request body of `startConnectionAuthorization`. */
+/** zod twin of `ConnectionAuthorizationsCreateDocument`: the request body of `createConnectionAuthorization`. */
 export const connectionAuthorizationsCreateDocumentSchema = z.strictObject({
   data: z.strictObject({
     type: z.literal("connection-authorizations"),

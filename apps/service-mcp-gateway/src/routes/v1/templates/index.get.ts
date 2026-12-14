@@ -10,7 +10,7 @@ defineRouteMeta({
     tags: ["templates"],
     summary: "List the catalog templates",
     description:
-      "The catalog templates of the installation: those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. The whole catalog, ordered by vendor and name. Needs `mcp_gateway.manage_servers`.",
+      "The catalog templates of the installation: those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. The whole catalog, ordered by vendor and name. Needs `mcp-gateway.manage_servers`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -28,7 +28,7 @@ defineRouteMeta({
       "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": [],
   },
 });

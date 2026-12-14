@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["audit"],
     summary: "Get an audit record",
     description:
-      'One audit record with the explanation of its decision ("why was this blocked?"): the rule that applied, the permission evaluated, a summary and the next step. A call stopped by a kill switch or a blocked server says "stopped by an administrator", without the kill switch or its reason. Readable with `mcp_gateway.read_audit`; a record that is missing, of another tenant or not readable is `404`.',
+      'One audit record with the explanation of its decision ("why was this blocked?"): the rule that applied, the permission evaluated, a summary and the next step. A call stopped by a kill switch or a blocked server says "stopped by an administrator", without the kill switch or its reason. Readable with `mcp-gateway.read_audit`; a record that is missing, of another tenant or not readable is `404`.',
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -35,7 +35,7 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.read_audit",
+    "x-fundus-permission": "mcp-gateway.read_audit",
     "x-fundus-events": [],
   },
 });

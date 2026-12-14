@@ -34,7 +34,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
         (value) => toServer(value, LIST),
       ),
     ),
-    register: (registration, options) =>
+    create: (registration, options) =>
       readVersionedServer(
         () =>
           api.POST("/v1/servers", {
@@ -68,7 +68,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
           }),
         "PATCH /v1/servers/{id}",
       ),
-    remove: async (id, options) => {
+    delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
         api.DELETE("/v1/servers/{id}", {
           params: { path: { id: requireServerId(id) }, header: { "If-Match": options.ifMatch } },

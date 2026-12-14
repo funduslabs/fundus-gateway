@@ -1,7 +1,7 @@
 import type { components } from "../openapi/v1.ts";
 
 /**
- * What `servers.register` sends: either a server given directly (name, URL,
+ * What `servers.create` sends: either a server given directly (name, URL,
  * prefix, owner, credential mode and an optional description), or the
  * owner and a catalog `template` with its URL variables, which gives the
  * URL and credential mode; the two cannot be mixed.

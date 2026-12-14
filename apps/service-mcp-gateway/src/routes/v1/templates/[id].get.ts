@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["templates"],
     summary: "Get a catalog template",
     description:
-      "One catalog template. Needs `mcp_gateway.manage_servers`; an id the catalog does not have is `404`.",
+      "One catalog template. Needs `mcp-gateway.manage_servers`; an id the catalog does not have is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -43,7 +43,7 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": [],
   },
 });

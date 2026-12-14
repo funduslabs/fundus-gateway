@@ -43,7 +43,7 @@ defineRouteMeta({
       "409": { $ref: "#/components/responses/ApprovalConflict" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.approve_servers (server#approve)",
+    "x-fundus-permission": "mcp-gateway.approve_servers",
     "x-fundus-events": ["mcp_gateway.server_rejected", "mcp_gateway.tool_rejected"],
   },
 });

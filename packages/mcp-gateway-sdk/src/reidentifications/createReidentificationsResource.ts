@@ -27,7 +27,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
         (value) => toReidentification(value, LIST),
       ),
     ),
-    request: (request, options) => {
+    create: (request, options) => {
       const operation = "POST /v1/reidentifications";
       return jsonApi.readDocument(
         () =>

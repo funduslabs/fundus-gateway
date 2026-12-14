@@ -11,7 +11,7 @@ defineRouteMeta({
     tags: ["virtual-servers"],
     summary: "Delete a virtual server",
     description:
-      "Deletes a virtual server and its selection of tools; the servers, their tools and the grants on them stay. Its MCP URL answers `404` until another virtual server takes the slug. Needs `mcp_gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_deleted`.",
+      "Deletes a virtual server and its selection of tools; the servers, their tools and the grants on them stay. Its MCP URL answers `404` until another virtual server takes the slug. Needs `mcp-gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_deleted`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -28,7 +28,7 @@ defineRouteMeta({
       "428": { $ref: "#/components/responses/PreconditionRequired" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": ["mcp_gateway.virtual_server_deleted"],
   },
 });

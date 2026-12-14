@@ -2,12 +2,12 @@ import { readValidatedHeaders, readValidatedPath } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../http/readRequestContext.ts";
-import { permissionPathSchema, revokePermission } from "../../../modules/permissions/index.ts";
+import { permissionPathSchema, deletePermission } from "../../../modules/permissions/index.ts";
 import { ifMatchHeadersSchema } from "../../../modules/servers/index.ts";
 
 defineRouteMeta({
   openAPI: {
-    operationId: "revokePermission",
+    operationId: "deletePermission",
     tags: ["permissions"],
     summary: "Revoke a permission",
     description:
@@ -28,18 +28,18 @@ defineRouteMeta({
       "503": { $ref: "#/components/responses/RelationshipsNotApplied" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": ["mcp_gateway.permission_revoked"],
   },
 });
 
 /** `DELETE /v1/permissions/{id}`: Revoke a permission. */
 export default defineHandler({
-  middleware: [...authenticatedOperation("revokePermission"), operationResponses({ "204": {} })],
+  middleware: [...authenticatedOperation("deletePermission"), operationResponses({ "204": {} })],
   handler: async (event) => {
     const path = await readValidatedPath(event, permissionPathSchema);
     const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
-    return revokePermission(readRequestContext(event), {
+    return deletePermission(readRequestContext(event), {
       permissionId: path.id,
       ifMatch: headers["if-match"],
     });

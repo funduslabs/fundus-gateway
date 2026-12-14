@@ -1,0 +1,25 @@
+import { permissions as gatewayPermissions } from "@funduslabs/mcp-gateway-contracts";
+import type { RequestContext } from "../interfaces/RequestContext.ts";
+import { callerPlatformClientOf } from "../clients/platform/callerPlatformClientOf.ts";
+
+/**
+ * Whether the caller holds `mcp_gateway.use`, the `x-fundus-permission` of
+ * the operation, and at least one of the tenant-wide permissions given,
+ * which the operation requires as well; asked of SpiceDB in one batch
+ * through the platform's authorisation API as
+ * `tenant:<tenantId>#mcp_gateway_<verb>_<noun>`, fully consistent.
+ */
+export async function holdsUseAndAnyTenantPermission(
+  context: Pick<RequestContext, "config" | "caller">,
+  permissions: readonly string[],
+): Promise<boolean> {
+  const resource = `tenant:${context.caller.tenantId}`;
+  const [use, ...any] = await callerPlatformClientOf(context).authz.evaluate({
+    checks: [gatewayPermissions.use, ...permissions].map((permission) => ({
+      resource,
+      permission: permission.replaceAll(".", "_"),
+    })),
+    consistency: { kind: "full" },
+  });
+  return use === true && any.includes(true);
+}

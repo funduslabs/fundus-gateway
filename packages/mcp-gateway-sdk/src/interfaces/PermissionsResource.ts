@@ -1,9 +1,9 @@
 import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
-import type { GrantPermissionOptions } from "./GrantPermissionOptions.ts";
+import type { CreatePermissionOptions } from "./CreatePermissionOptions.ts";
 import type { Permission } from "./Permission.ts";
 import type { PermissionFilter } from "./PermissionFilter.ts";
 import type { PermissionGrant } from "./PermissionGrant.ts";
-import type { RevokePermissionOptions } from "./RevokePermissionOptions.ts";
+import type { DeletePermissionOptions } from "./DeletePermissionOptions.ts";
 import type { ToolPermissionCheck } from "./ToolPermissionCheck.ts";
 import type { ToolPermissionSubject } from "./ToolPermissionSubject.ts";
 import type { VersionedPermission } from "./VersionedPermission.ts";
@@ -20,7 +20,10 @@ export interface PermissionsResource extends ListOperations<SortedListInput<Perm
    * `409` `permission_exists`, `422` `subject_not_found`, `503`
    * `relationships_not_applied` when it is stored but not applied yet.
    */
-  readonly grant: (grant: PermissionGrant, options?: GrantPermissionOptions) => Promise<VersionedPermission>;
+  readonly create: (
+    grant: PermissionGrant,
+    options?: CreatePermissionOptions,
+  ) => Promise<VersionedPermission>;
   /** `GET /v1/permissions/{id}`: one grant with its `ETag`. */
   readonly get: (id: string, options?: RequestOptions) => Promise<VersionedPermission>;
   /**
@@ -28,7 +31,7 @@ export interface PermissionsResource extends ListOperations<SortedListInput<Perm
    * the revoked relationship no longer counts. `503` leaves it `revoking`;
    * revoking it again with its current `etag` queues the deletion again.
    */
-  readonly revoke: (id: string, options: RevokePermissionOptions) => Promise<void>;
+  readonly delete: (id: string, options: DeletePermissionOptions) => Promise<void>;
   /** `GET /v1/tools/{id}/permission-check`: whether the subject may call the tool now, and why not. */
   readonly checkTool: (
     toolId: string,

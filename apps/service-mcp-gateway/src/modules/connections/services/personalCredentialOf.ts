@@ -10,7 +10,7 @@ import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import type { PersonalCredential } from "../interfaces/PersonalCredential.ts";
 import { connectionRowOf } from "../mappers/connectionRowOf.ts";
 import { grantOf } from "../mappers/grantOf.ts";
-import { deleteConnection } from "../repositories/deleteConnection.ts";
+import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
 import { expireAccessToken } from "../repositories/expireAccessToken.ts";
 import { findServer } from "../../servers/index.ts";
 import { findConnection } from "../repositories/findConnection.ts";
@@ -113,7 +113,7 @@ export async function personalCredentialOf(
         if (!isFundusError(error) || !error.code.startsWith("oauth_")) throw error;
         context.logger.info("connection not renewed", { serverId: server.id, reason: error.code });
         if (error.code !== "oauth_grant_invalid") return { unavailable: error.code };
-        await deleteConnection(transaction, locked.id);
+        await deleteConnectionRow(transaction, locked.id);
         await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
           type: `${eventPrefix}.connection_revoked`,
           actor: { type: "system", id: eventSource },

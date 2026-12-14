@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["permissions"],
     summary: "List the permissions",
     description:
-      "The tenant's grants: of a server (with its tools), of a tool, or of a user, service account or team. A subject filter lists the grants to that subject directly; whether a person may call a tool through their teams answers `checkToolPermission`. Readable with `mcp_gateway.manage_servers`; without it it is `403`. Default order: oldest first.",
+      "The tenant's grants: of a server (with its tools), of a tool, or of a user, service account or team. A subject filter lists the grants to that subject directly; whether a person may call a tool through their teams answers `getToolPermissionCheck`. Readable with `mcp-gateway.manage_servers`; without it it is `403`. Default order: oldest first.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -68,7 +68,7 @@ defineRouteMeta({
       "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": [],
   },
 });

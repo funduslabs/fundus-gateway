@@ -3,14 +3,14 @@ import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, idempotency, operationResponses } from "../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../http/readRequestContext.ts";
 import {
-  grantPermission,
+  createPermission,
   permissionsCreateDocumentSchema,
   permissionsDocumentSchema,
 } from "../../../modules/permissions/index.ts";
 
 defineRouteMeta({
   openAPI: {
-    operationId: "grantPermission",
+    operationId: "createPermission",
     tags: ["permissions"],
     summary: "Grant a permission",
     description:
@@ -56,7 +56,7 @@ defineRouteMeta({
       "503": { $ref: "#/components/responses/RelationshipsNotApplied" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": ["mcp_gateway.permission_granted"],
   },
 });
@@ -64,7 +64,7 @@ defineRouteMeta({
 /** `POST /v1/permissions`: Grant a permission. */
 export default defineHandler({
   middleware: [
-    ...authenticatedOperation("grantPermission"),
+    ...authenticatedOperation("createPermission"),
     idempotency(),
     operationResponses({
       "201": { contentType: jsonApiMediaType, schema: permissionsDocumentSchema, headers: ["ETag"] },
@@ -75,6 +75,6 @@ export default defineHandler({
       contentType: jsonApiMediaType,
       schema: permissionsCreateDocumentSchema,
     });
-    return grantPermission(readRequestContext(event), document);
+    return createPermission(readRequestContext(event), document);
   },
 });

@@ -144,11 +144,17 @@ the move to public npm).
 
 **Extensions** on every operation:
 
-- `x-fundus-permission`: the tenant-wide permission that
-  the operation checks (`mcp_gateway.manage_servers`), or a short text when
-  it is not one permission (`mcp_gateway.use; only the caller's own
-  connections`). Where a per-object check decides, name both
-  (`mcp_gateway.approve_servers (server#approve)`).
+- `x-fundus-permission`: exactly one value of § 8.5 (3) of the HTTP API
+  policy, which the service checks first: a tenant-wide permission
+  (`mcp-gateway.manage_servers`, checked as `tenant#mcp_gateway_manage_servers`)
+  or a per-object permission named by the path parameter `{id}`
+  (`mcp_gateway/server#manage`). A further rule the operation applies
+  after it (another permission it requires too, only the caller's own
+  connections, not the requester) is stated in its `description`.
+- `x-fundus-protocol`: only on an operation that implements a protocol of
+  § 8.3 (2): the MCP endpoint, the manifest, the receiver of platform
+  events, the export of the audit log as NDJSON and the browser callback
+  of a connection.
 - `x-fundus-events`: the full event types the operation can emit
   (`mcp_gateway.server_registered`).
 
@@ -274,7 +280,9 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
    every status the operation answers (including `400` where it takes
    input and `401`), `x-fundus-permission`, `x-fundus-events`.
 2. Run the service's `openapi:export` and commit the changed
-   `openapi/v1.json`; CI's `openapi:check` fails on any drift.
+   `openapi/v1.json`; CI's `openapi:check` fails on any drift and on an
+   operation out of shape (`scripts/checkOpenApiShape.ts`: `operationId`
+   verb, tag, permission, events, protocol).
 3. One feature per operation in `features/<tag>/<operationId>.feature`
    covering every documented status, and the two-tenant feature.
 4. Update the table in section 3 when the resource or its permission
@@ -297,7 +305,7 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
 Statuses `200`, `202`, `400`, `401`, `403`, `404`, `406`, `413`; errors as
 JSON-RPC error objects with the codes of `mcpErrorCodes`
 and `data.reason`;
-`x-fundus-permission: mcp_gateway.use` with the per-item checks inside the request; `x-fundus-events` empty: a call changes nothing and
+`x-fundus-permission: mcp-gateway.use` with the per-item checks inside the request, `x-fundus-protocol` the MCP specification; `x-fundus-events` empty: a call changes nothing and
 is no event, it goes only to the audit log. `GET` and `DELETE` on
 the path answer Nitro's `405`. Built: the protocol checks, the virtual
 server, `gateway#admitted` and `server/discover` (FUN-73); `tools/list`

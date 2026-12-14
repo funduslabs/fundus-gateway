@@ -8,7 +8,7 @@ const ID_BODY = "[0-9a-hjkmnp-tv-z]{26}";
 
 /**
  * zod twin of `KillSwitchesCreateDocument`: the request body of
- * `triggerKillSwitch`. A server or tool kill switch names its target in
+ * `createKillSwitch`. A server or tool kill switch names its target in
  * `relationships`, a person kill switch in `attributes.person`; nothing
  * else.
  */

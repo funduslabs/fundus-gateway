@@ -2,11 +2,11 @@ import { readValidatedHeaders, readValidatedPath } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../http/readRequestContext.ts";
-import { ifMatchHeadersSchema, removeServer, serverPathSchema } from "../../../modules/servers/index.ts";
+import { ifMatchHeadersSchema, deleteServer, serverPathSchema } from "../../../modules/servers/index.ts";
 
 defineRouteMeta({
   openAPI: {
-    operationId: "removeServer",
+    operationId: "deleteServer",
     tags: ["servers"],
     summary: "Remove a server",
     description:
@@ -26,17 +26,17 @@ defineRouteMeta({
       "428": { $ref: "#/components/responses/PreconditionRequired" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+    "x-fundus-permission": "mcp_gateway/server#manage",
     "x-fundus-events": ["mcp_gateway.server_removed"],
   },
 });
 
 /** `DELETE /v1/servers/{id}`: Remove a server. */
 export default defineHandler({
-  middleware: [...authenticatedOperation("removeServer"), operationResponses({ "204": {} })],
+  middleware: [...authenticatedOperation("deleteServer"), operationResponses({ "204": {} })],
   handler: async (event) => {
     const path = await readValidatedPath(event, serverPathSchema);
     const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
-    return removeServer(readRequestContext(event), { serverId: path.id, ifMatch: headers["if-match"] });
+    return deleteServer(readRequestContext(event), { serverId: path.id, ifMatch: headers["if-match"] });
   },
 });

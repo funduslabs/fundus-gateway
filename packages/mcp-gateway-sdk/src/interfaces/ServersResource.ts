@@ -2,7 +2,7 @@ import type { ListOperations, RequestOptions, SortedListInput } from "@funduslab
 import type { ApplyRecommendedPermissionsOptions } from "./ApplyRecommendedPermissionsOptions.ts";
 import type { RecommendedPermissions } from "./RecommendedPermissions.ts";
 import type { RecommendedPermissionGrant } from "./RecommendedPermissionGrant.ts";
-import type { RegisterServerOptions } from "./RegisterServerOptions.ts";
+import type { CreateServerOptions } from "./CreateServerOptions.ts";
 import type { ServerChanges } from "./ServerChanges.ts";
 import type { ServerCredentialsChanges } from "./ServerCredentialsChanges.ts";
 import type { ServerFilter } from "./ServerFilter.ts";
@@ -25,9 +25,9 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
    * `409` `gateway_not_provisioned` or `server_prefix_taken`, `422`
    * `server_url_refused` or `discovery_failed`.
    */
-  readonly register: (
+  readonly create: (
     registration: ServerRegistration,
-    options?: RegisterServerOptions,
+    options?: CreateServerOptions,
   ) => Promise<VersionedServer>;
   /** `GET /v1/servers/{id}`: one server with its `ETag`; `404` when it is missing or not readable. */
   readonly get: (id: string, options?: RequestOptions) => Promise<VersionedServer>;
@@ -46,7 +46,7 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
     options: ServerWriteOptions,
   ) => Promise<VersionedServer>;
   /** `DELETE /v1/servers/{id}`: removes it with its tools, with `If-Match`. */
-  readonly remove: (id: string, options: ServerWriteOptions) => Promise<void>;
+  readonly delete: (id: string, options: ServerWriteOptions) => Promise<void>;
   /**
    * `GET /v1/servers/{id}/credentials`: its credential configuration with its
    * `ETag` (`mcp_gateway/server#manage`): the mode and, where it has one, the

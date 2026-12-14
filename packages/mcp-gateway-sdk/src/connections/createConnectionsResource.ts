@@ -27,7 +27,7 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
         (value) => toConnection(value, LIST),
       ),
     ),
-    authorize: (serverId, options) =>
+    create: (serverId, options) =>
       jsonApi.readDocument(
         () =>
           api.POST("/v1/connection-authorizations", {
@@ -41,7 +41,7 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
         "POST /v1/connection-authorizations",
         toConnectionAuthorization,
       ),
-    revoke: async (id, options) => {
+    delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
         api.DELETE("/v1/connections/{id}", {
           params: { path: { id: requirePrefixedId(id, "mcn", "a connection") } },

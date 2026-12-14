@@ -109,7 +109,7 @@ function useTrigger(onDone: () => void) {
       const payload = JSON.stringify(trigger);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);
-      return client.killSwitches.trigger(trigger, { idempotencyKey });
+      return client.killSwitches.create(trigger, { idempotencyKey });
     },
     onSuccess: async () => {
       // A retry of a failed request repeats its key; the next request after a success is a new one.

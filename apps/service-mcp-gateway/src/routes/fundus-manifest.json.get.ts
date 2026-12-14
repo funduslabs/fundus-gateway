@@ -73,6 +73,7 @@ defineRouteMeta({
     },
     security: [],
     "x-fundus-permission": "public",
+    "x-fundus-protocol": "fundus-manifest",
     "x-fundus-events": [],
   },
 });

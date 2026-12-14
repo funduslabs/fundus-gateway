@@ -14,7 +14,7 @@ import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelation
 import { queueGrantDeletion } from "./queueGrantChange.ts";
 
 /**
- * `revokePermission`: revokes a grant with `If-Match`. Needs
+ * `deletePermission`: revokes a grant with `If-Match`. Needs
  * `mcp_gateway/server#manage` on its server; a grant that is missing, of
  * another tenant or on a server the caller does not manage is `404`. In
  * one tenant transaction the grant becomes `revoking`,
@@ -24,7 +24,7 @@ import { queueGrantDeletion } from "./queueGrantChange.ts";
  * grant stays `revoking` and a repeated revocation queues the deletion
  * again), so the revoked relationship no longer counts on the next check.
  */
-export async function revokePermission(
+export async function deletePermission(
   context: RequestContext,
   input: { readonly permissionId: string; readonly ifMatch: string },
 ): Promise<OperationResult> {

@@ -50,7 +50,7 @@ defineRouteMeta({
       "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.use; only the caller's own connections",
+    "x-fundus-permission": "mcp-gateway.use",
     "x-fundus-events": [],
   },
 });

@@ -81,7 +81,7 @@ export function GrantDialog({ server, tools, toolId }: GrantDialogProps) {
       const payload = JSON.stringify(request);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);
-      return client.permissions.grant(request, { idempotencyKey });
+      return client.permissions.create(request, { idempotencyKey });
     },
     onSuccess: async () => {
       // A retry of a failed request repeats its key; the next request after a success is a new one.

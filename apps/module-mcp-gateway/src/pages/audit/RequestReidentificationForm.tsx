@@ -56,7 +56,7 @@ export function RequestReidentificationForm({
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const request = useMutation({
-    mutationFn: (text: string) => client.reidentifications.request({ auditRecordIds, reason: text }),
+    mutationFn: (text: string) => client.reidentifications.create({ auditRecordIds, reason: text }),
     onSuccess: async (requested) => {
       await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "reidentifications") });
       notifications.toast({ title: i18n.t(`${REQUEST}.sent`), tone: "success" });

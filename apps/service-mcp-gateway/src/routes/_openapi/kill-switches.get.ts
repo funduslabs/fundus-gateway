@@ -39,7 +39,7 @@ defineRouteMeta({
             minLength: 1,
             maxLength: 1000,
             description:
-              "Why: not blank after trimming, at most 1000 characters. Kept with the kill switch and shown only to holders of `mcp_gateway.use_kill_switch`; never part of an event, an MCP refusal or the audit log.",
+              "Why: not blank after trimming, at most 1000 characters. Kept with the kill switch and shown only to holders of `mcp-gateway.use_kill_switch`; never part of an event, an MCP refusal or the audit log.",
           },
           KillSwitchesAttributes: {
             type: "object",

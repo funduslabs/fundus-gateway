@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["kill-switches"],
     summary: "List the kill switches",
     description:
-      "The tenant's kill switches, active and past, with who triggered and released them, when and why. `filter[status]=active,releasing` lists what stops something now. Readable with `mcp_gateway.use_kill_switch`; without it it is `403`. A kill switch goes with its server or tool when that is removed. Default order: newest first.",
+      "The tenant's kill switches, active and past, with who triggered and released them, when and why. `filter[status]=active,releasing` lists what stops something now. Readable with `mcp-gateway.use_kill_switch`; without it it is `403`. A kill switch goes with its server or tool when that is removed. Default order: newest first.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -74,7 +74,7 @@ defineRouteMeta({
       "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.use_kill_switch",
+    "x-fundus-permission": "mcp-gateway.use_kill_switch",
     "x-fundus-events": [],
   },
 });

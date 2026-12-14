@@ -1,5 +1,5 @@
 import { FundusError } from "@funduslabs/core";
-import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, objectPermissions, permissions } from "@funduslabs/mcp-gateway-contracts";
 import {
   assertDocumentId,
   assertIfMatch,
@@ -10,6 +10,7 @@ import {
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
+import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -54,6 +55,7 @@ const URL_CHANGED = "The server's URL changed.";
 /**
  * `updateServer`: changes the name, description, owner or URL of a server
  * with `If-Match`, or its status alone (`changeServerStatus`). Needs
+ * `mcp_gateway.use`, the operation's permission (`403`), and then
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
  * or not manageable by the caller is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at
  * registration, without a credential), its credential configuration is
@@ -76,6 +78,7 @@ export async function updateServer(
     readonly document: z.output<typeof serversUpdateDocumentSchema>;
   },
 ): Promise<OperationResult> {
+  await requireTenantPermission(context, permissions.use);
   const { serverId } = input;
   assertDocumentId({ documentId: input.document.data.id, resourceId: serverId });
   const { status, reason, observed } = input.document.data.attributes;

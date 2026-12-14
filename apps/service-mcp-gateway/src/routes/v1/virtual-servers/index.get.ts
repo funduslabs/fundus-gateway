@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["virtual-servers"],
     summary: "List the virtual servers",
     description:
-      "The tenant's virtual servers with their tools. Readable with `mcp_gateway.manage_servers`; without it it is `403`. Default order: oldest first.",
+      "The tenant's virtual servers with their tools. Readable with `mcp-gateway.manage_servers`; without it it is `403`. Default order: oldest first.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -50,7 +50,7 @@ defineRouteMeta({
       "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers",
+    "x-fundus-permission": "mcp-gateway.manage_servers",
     "x-fundus-events": [],
   },
 });

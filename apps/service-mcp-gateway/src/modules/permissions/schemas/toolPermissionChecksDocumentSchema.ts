@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { callerTypes } from "../permissionConstants.ts";
 
-/** zod twin of `ToolPermissionChecksDocument`: the answer of `checkToolPermission`. */
+/** zod twin of `ToolPermissionChecksDocument`: the answer of `getToolPermissionCheck`. */
 export const toolPermissionChecksDocumentSchema = z.strictObject({
   data: z.strictObject({
     type: z.literal("tool-permission-checks"),

@@ -10,7 +10,7 @@ const templateReferenceSchema = z.strictObject({
 });
 
 /**
- * zod twin of `ServersCreateDocument`: the request body of `registerServer`.
+ * zod twin of `ServersCreateDocument`: the request body of `createServer`.
  * Either `url` and `credentialMode`, or a `template` that gives both;
  * without a template the prefix is required too.
  */

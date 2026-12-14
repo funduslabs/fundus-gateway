@@ -10,7 +10,7 @@ defineRouteMeta({
     tags: ["overview"],
     summary: "Count what waits for the caller's decision",
     description:
-      '"What is waiting for me?" for the console\'s overview: the open approval requests of servers and of tools with the oldest of each, for a caller with `mcp_gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`. A part the caller may not decide is `null`; a caller who may decide neither is `403`. Who asked is never shown.',
+      '"What is waiting for me?" for the console\'s overview: the open approval requests of servers and of tools with the oldest of each, for a caller with `mcp-gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`. Needs `mcp-gateway.use`. A part the caller may not decide is `null`; a caller who may decide neither is `403`. Who asked is never shown.',
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -28,8 +28,7 @@ defineRouteMeta({
       "403": { $ref: "#/components/responses/Forbidden" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission":
-      "mcp_gateway.approve_servers for approvals; mcp_gateway.reidentify_audit and mcp_gateway.read_audit, a person, for re-identifications",
+    "x-fundus-permission": "mcp-gateway.use",
     "x-fundus-events": [],
   },
 });

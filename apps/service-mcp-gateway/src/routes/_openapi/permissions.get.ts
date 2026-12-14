@@ -222,7 +222,7 @@ defineRouteMeta({
                       admitted: {
                         type: "boolean",
                         description:
-                          "May use the gateway (`mcp_gateway.use`) and is not stopped as a person (`gateway#admitted`).",
+                          "May use the gateway (`mcp-gateway.use`) and is not stopped as a person (`gateway#admitted`).",
                       },
                     },
                   },

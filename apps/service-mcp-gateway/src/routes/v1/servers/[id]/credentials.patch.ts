@@ -66,7 +66,7 @@ defineRouteMeta({
       "428": { $ref: "#/components/responses/PreconditionRequired" },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp_gateway.manage_servers (server#manage)",
+    "x-fundus-permission": "mcp_gateway/server#manage",
     "x-fundus-events": ["mcp_gateway.server_credentials_changed"],
   },
 });

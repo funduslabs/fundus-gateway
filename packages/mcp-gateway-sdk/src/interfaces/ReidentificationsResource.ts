@@ -22,7 +22,7 @@ export interface ReidentificationsResource extends ListOperations<
    * `409` `reidentification_open` while the request waits for its decision;
    * the request is in the list.
    */
-  readonly request: (request: ReidentificationRequest, options?: RequestOptions) => Promise<Reidentification>;
+  readonly create: (request: ReidentificationRequest, options?: RequestOptions) => Promise<Reidentification>;
   /** `GET /v1/reidentifications/{id}`: one request, without the identity; `404` when it is missing or not readable. */
   readonly get: (id: string, options?: RequestOptions) => Promise<Reidentification>;
   /** `POST /v1/reidentifications/{id}/approve`: approves it as the second person, with a comment. */
