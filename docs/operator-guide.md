@@ -612,11 +612,13 @@ database access like audit access
 
 ## 12. Known limitations
 
-These hold for the current release and are tracked for the first one:
+These hold for the current release. Prompts, resources, completion,
+sampling and the retention of audit records come after the first release;
+the rest is tracked for it:
 
 - **The MCP endpoint serves tools only:** `server/discover`, `tools/list`
-  and `tools/call`. Prompts, resources, completion and sampling, which the
-  scope lists, are not served yet. `audit_records_expired` is declared in
+  and `tools/call`. Prompts, resources, completion and sampling are
+  prepared for a later release and not served yet. `audit_records_expired` is declared in
   the contracts but never sent until retention ships.
 - **Deleting a user erases them only with `platform.webhookSecret`** and the
   platform's `webhooks` registration above; **audit records are not yet
