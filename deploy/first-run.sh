@@ -163,6 +163,7 @@ seen_mails() {
 # wait_for_mail TO SUBJECT FILE: the text of a mail to TO whose subject
 # contains SUBJECT and whose id FILE does not hold, once it arrives.
 wait_for_mail() {
+  # shellcheck disable=SC2329 # called by retry
   new_mail() {
     mail_ids "$1" "$2" > "$tmp/ids" || return 1
     grep -vxF -f "$3" "$tmp/ids" | head -1 > "$tmp/new-mail"

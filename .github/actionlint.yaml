@@ -1,0 +1,4 @@
+# The label of our runners (04 Continuous integration § 4.6).
+self-hosted-runner:
+  labels:
+    - fundus-hetzner

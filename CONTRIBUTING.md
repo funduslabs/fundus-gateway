@@ -7,8 +7,9 @@
 3. Write commit messages and the pull request title as
    [Conventional Commits](https://www.conventionalcommits.org/)
    (`feat(proxy): …`). Git hooks lint staged files on commit, check the
-   message, and run `pnpm check:push` on push.
-4. Run `pnpm check` before opening a pull request. Dependency updates come from
+   message, and run `pnpm check:push` on push,
+   which needs Docker and the tools of `mise.toml` (`mise install`).
+4. Run `pnpm check` and `pnpm check:commits main HEAD` before opening a pull request. Dependency updates come from
    Renovate and merge automatically when CI is green.
 5. Add a changeset (`pnpm changeset`) for every change to a published package.
 6. Architecture decisions get an ADR in the `workspace` repository, in

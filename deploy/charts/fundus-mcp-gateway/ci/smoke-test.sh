@@ -74,8 +74,9 @@ registered() {
 }
 retry 150 registered || { echo "The platform did not register the gateway as available." >&2; exit 1; }
 
+# Runs a command in the gateway container of $pod.
+run() { k exec "$pod" -c gateway -- "$@"; }
 for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=fundus-mcp-gateway,app.kubernetes.io/component=gateway" -o name); do
-  run() { k exec "$pod" -c gateway -- "$@"; }
   run wget -q -O /dev/null http://127.0.0.1:3000/health/ready || { echo "$pod is not ready." >&2; exit 1; }
   version=$(run wget -q -O - http://127.0.0.1:3000/fundus-manifest.json | jq -er .version)
   run wget -q -O /dev/null "http://127.0.0.1:3000/module/$version/mf-manifest.json" || {

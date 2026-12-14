@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreBinaries": ["actionlint", "gitleaks", "oasdiff"],
   "workspaces": {
     "apps/module-mcp-gateway": {
       "entry": ["src/routes.tsx", "src/**/*.test.{ts,tsx}", "src/**/*.stories.tsx", ".storybook/*.{ts,tsx}"]

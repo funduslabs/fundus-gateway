@@ -12,12 +12,18 @@
     "test:spicedb": "turbo run test:spicedb",
     "test:features": "turbo run test:features",
     "lint": "oxlint --no-error-on-unmatched-pattern",
+    "secrets": "node scripts/checkSecrets.ts",
+    "shellcheck": "git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 shellcheck",
+    "actionlint": "actionlint",
+    "yamllint": "git ls-files -z --cached --others --exclude-standard '*.yml' '*.yaml' ':(exclude,glob)deploy/charts/*/templates/**' | xargs -0 yamllint --strict",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "openapi:export": "turbo run openapi:export",
     "openapi:check": "turbo run openapi:check",
-    "check": "pnpm check:push && pnpm test:spicedb && pnpm test:features",
-    "check:push": "pnpm openapi:check && pnpm format:check && pnpm lint && pnpm sherif && pnpm knip && pnpm typecheck && pnpm test && pnpm build && pnpm publint",
+    "openapi:breaking": "node scripts/checkBreakingChanges.ts",
+    "check": "pnpm check:push && pnpm test:features",
+    "check:push": "pnpm openapi:check && pnpm openapi:breaking && pnpm format:check && pnpm lint && pnpm secrets && pnpm shellcheck && pnpm actionlint && pnpm yamllint && pnpm sherif && pnpm knip && pnpm typecheck && pnpm test && pnpm test:spicedb && pnpm build && pnpm publint",
+    "check:commits": "node scripts/checkCommits.ts",
     "changeset": "changeset",
     "changeset:version": "changeset version && node scripts/syncChartVersion.ts && pnpm format",
     "release": "scripts/release.sh",
@@ -39,7 +45,8 @@
     "oxlint": "catalog:",
     "sherif": "catalog:",
     "turbo": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "yaml": "catalog:"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [
@@ -54,7 +61,7 @@
     ]
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=24"
   },
   "packageManager": "pnpm@10.28.0"
 }

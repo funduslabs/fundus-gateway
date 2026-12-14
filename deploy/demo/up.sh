@@ -55,6 +55,7 @@ mkdir -p "$generated"
 # win over a .env of deploy/.
 [ -e "$generated/.env" ] || ./generate-env.sh "$generated/.env" > /dev/null
 set -a
+# shellcheck source=/dev/null # generated above
 . "./$generated/.env"
 set +a
 
@@ -63,12 +64,14 @@ set +a
 # gateway's loopback), the webhook receiver's address, the demo templates
 # and the opt-in ones of docs/templates, definition checks every 10
 # seconds, and request limits one seed from one address does not hit.
+# shellcheck disable=SC2016 # ${env:...} is literal text of the file
 for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    upstream:$' '^  webhooks:$' '^  mcp-gateway:$'; do
   grep -q "$line" fundus.config.yaml || {
     echo "fundus.config.yaml has no line matching $line." >&2
     exit 1
   }
 done
+# shellcheck disable=SC2016 # ${env:...} is literal text of the file
 sed -e 's/^platform:$/platform:\
   rateLimits:\
     requestsPerClient: 100000/' \
@@ -101,7 +104,8 @@ if [ -n "${DEMO_GATEWAY_IMAGE:-}" ]; then
   docker compose up -d --no-build
 else
   # One image per commit, so a newer checkout builds its own.
-  export FUNDUS_MCP_GATEWAY_IMAGE="fundus-mcp-gateway:demo-$(git rev-parse --short HEAD 2> /dev/null || echo local)"
+  commit=$(git rev-parse --short HEAD 2> /dev/null || echo local)
+  export FUNDUS_MCP_GATEWAY_IMAGE="fundus-mcp-gateway:demo-$commit"
   if [ "${1:-}" = --build ] || ! docker image inspect "$FUNDUS_MCP_GATEWAY_IMAGE" > /dev/null 2>&1; then
     if [ -z "${NODE_AUTH_TOKEN:-}" ] && [ -r "$HOME/.npmrc" ]; then
       NODE_AUTH_TOKEN=$(sed -n 's|^//npm.pkg.github.com/:_authToken=||p' "$HOME/.npmrc" | head -1)

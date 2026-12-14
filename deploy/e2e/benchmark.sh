@@ -22,12 +22,14 @@ export MCP_GATEWAY_REPLICAS=1
 export PLATFORM_REPLICAS="${BENCH_PLATFORM_REPLICAS:-2}"
 
 mkdir -p e2e/benchmark/.generated
+# shellcheck disable=SC2016 # ${env:...} is literal text of the file
 for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    upstream:$'; do
   grep -q "$line" fundus.config.yaml || {
     echo "fundus.config.yaml has no line matching $line." >&2
     exit 1
   }
 done
+# shellcheck disable=SC2016 # ${env:...} is literal text of the file
 sed -e 's/^platform:$/platform:\
   rateLimits:\
     requestsPerClient: 100000000/' \

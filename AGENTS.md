@@ -104,9 +104,11 @@ navigation, tables, forms).
 ## Commands
 
 ```bash
+mise install                       # the command-line tools of mise.toml (gitleaks, oasdiff, helm, …)
 pnpm install
-pnpm check:push                    # OpenAPI snapshot, format, lint, sherif, knip, typecheck, test, build, publint (pre-push hook)
-pnpm check                         # check:push, then the Cucumber features (needs Docker)
+pnpm check:push                    # OpenAPI, format, lint, secrets, shell and YAML, types, tests, build (pre-push hook, needs Docker)
+pnpm check                         # check:push, then the Cucumber features
+pnpm check:commits <base> <head>   # message, scope, secrets, changesets and breaking changes of every commit
 pnpm openapi:export                # after a change to route metadata: rewrite apps/service-mcp-gateway/openapi/v1.json
 pnpm format                        # oxfmt
 pnpm lint                          # oxlint

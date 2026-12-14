@@ -226,7 +226,7 @@ SpiceDB, Valkey and Mailpit
 
 ## Development
 
-Requires Node.js 22.18+ (see `.nvmrc`) and pnpm 10.
+Requires Node.js 24 (see `.nvmrc`), pnpm 10, [mise](https://mise.jdx.dev) and Docker.
 
 The `@funduslabs/*` packages come from the private GitHub Packages registry
 (`.npmrc` maps the scope, ADR G-0015). Add a classic personal access token
@@ -238,9 +238,11 @@ repository:
 ```
 
 ```bash
+mise install      # the command-line tools of mise.toml
 pnpm install
-pnpm check:push   # OpenAPI snapshot, format, lint, sherif, knip, typecheck, test, build, publint
-pnpm check        # check:push, then the Cucumber features of the service (needs Docker)
+pnpm check:push   # every check that needs no service tests (pre-push hook)
+pnpm check        # check:push, then the Cucumber features of the service
+pnpm check:commits <base> <head>   # checks every commit after the base
 ```
 
 For a change across repositories, `pnpm link ../fundusstack/packages/<name>`
