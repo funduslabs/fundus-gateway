@@ -2,7 +2,7 @@ Feature: List the catalog templates
   Catalog templates let the platform team register a vendor's MCP server
   without researching it: the URL with its tenant-specific parts, the
   credential mode and OAuth setup, recommended permissions and
-  descriptions in English and German (ADR 0010). They ship with the
+  descriptions in English and German. They ship with the
   gateway or come from files of its configuration, as the test templates
   do, and are the same for every tenant.
 

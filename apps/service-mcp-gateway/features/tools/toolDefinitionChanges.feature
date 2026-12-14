@@ -1,5 +1,5 @@
 Feature: Changed tool definitions
-  Every tool definition is pinned by a hash when it is approved (ADR 0013).
+  Every tool definition is pinned by a hash when it is approved.
   The gateway lists the tools of every approved server again every
   `definitionChecks.interval` (one second in the tests) and compares each
   definition with its pin. A changed or added tool is withheld until its

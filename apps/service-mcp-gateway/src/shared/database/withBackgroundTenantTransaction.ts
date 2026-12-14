@@ -9,7 +9,7 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * a tenant transaction, never from a request; requests use
  * `withTenantTransaction`. Like a request it holds the tenant writers' lock
  * and is refused while the tenant's data is being purged (`503`
- * `tenant_purging`, ADR 0032 §5), so a background job writes nothing behind
+ * `tenant_purging`), so a background job writes nothing behind
  * the purge; the job fails and is retried or dropped with its rows.
  */
 export function withBackgroundTenantTransaction<TResult>(

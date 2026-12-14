@@ -3,7 +3,7 @@ import { FundusError } from "@funduslabs/core";
 /**
  * `409` `connections_unavailable`: the gateway cannot connect accounts,
  * since it has no key ring for people's tokens (`connections.encryptionKeys`)
- * or does not know the tenant origin for the callback (ADR 0025 §12).
+ * or does not know the tenant origin for the callback.
  */
 export function connectionsUnavailable(reason: "no_key_ring" | "tenant_origin_unknown"): FundusError {
   return new FundusError(

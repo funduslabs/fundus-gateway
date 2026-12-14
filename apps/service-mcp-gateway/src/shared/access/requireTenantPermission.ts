@@ -6,7 +6,7 @@ import { callerPlatformClientOf } from "../clients/platform/callerPlatformClient
  * Fails with `403` `permission_missing` unless the caller holds a
  * tenant-wide permission of the gateway (`mcp_gateway.manage_servers`),
  * asked of SpiceDB through the platform's authorisation API as
- * `tenant:<tenantId>#mcp_gateway_manage_servers` (ADR 0001 §1), fully
+ * `tenant:<tenantId>#mcp_gateway_manage_servers`, fully
  * consistent. Nothing is
  * hidden by a tenant-wide permission, so the answer is `403`, not `404`.
  */
@@ -17,7 +17,7 @@ export async function requireTenantPermission(
   const allowed = await callerPlatformClientOf(context).authz.check({
     resource: `tenant:${context.caller.tenantId}`,
     permission: permission.replaceAll(".", "_"),
-    // Fully consistent: a permission revoked a moment ago must not let a state change through (G-0011 §7.4.9).
+    // Fully consistent: a permission revoked a moment ago must not let a state change through.
     consistency: { kind: "full" },
   });
   if (!allowed) {

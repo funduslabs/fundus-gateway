@@ -12,7 +12,7 @@ import { recommendationsOfServer } from "./recommendationsOfServer.ts";
 
 /**
  * `listRecommendedPermissions`: the recommended permissions of the
- * server's template, resolved against its tools (ADR 0010 §6). Granting is
+ * server's template, resolved against its tools. Granting is
  * managing the server, so reading what to grant needs
  * `mcp_gateway/server#manage` (docs/api.md rule 4); a server that is
  * missing, of another tenant or not manageable is `404`. The `ETag`

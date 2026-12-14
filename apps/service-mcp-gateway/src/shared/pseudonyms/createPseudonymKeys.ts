@@ -3,8 +3,7 @@ import type { PseudonymKeys } from "@funduslabs/pseudonymization";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 
 /**
- * The tenant keys of the pseudonymisation from `audit.pseudonymKeys`
- * (ADR 0022 §2): for a tenant and version, the entry of that version that
+ * The tenant keys of the pseudonymisation from `audit.pseudonymKeys`: for a tenant and version, the entry of that version that
  * names the tenant, else the one that names no tenant. With
  * `platform.tenancy: multi` every entry names exactly one tenant, and no
  * key is repeated in another entry (of another tenant or version), so a

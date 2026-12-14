@@ -5,8 +5,8 @@ import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 
 /**
  * The newest kill switches of the transaction's tenant that stop a server
- * or a tool (ADR 0023), at most `limit`. Kill switches of a person are
- * left out: they name the person (ADR 0031 §5).
+ * or a tool, at most `limit`. Kill switches of a person are
+ * left out: they name the person.
  */
 export async function findKillSwitchesInEffect(
   transaction: TenantTransaction,

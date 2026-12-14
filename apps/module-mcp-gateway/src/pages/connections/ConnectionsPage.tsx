@@ -57,7 +57,7 @@ function textOf(value: unknown): string | undefined {
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
-/** `/mcp-gateway/connections`: the query the gateway links and returns to (ADR 0025 §4, §7). */
+/** `/mcp-gateway/connections`: the query the gateway links and returns to. */
 export default function ConnectionsRoute() {
   const search: Record<string, unknown> = useSearch({ strict: false });
   const serverId = textOf(search["server"]);

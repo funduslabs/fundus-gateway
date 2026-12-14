@@ -19,7 +19,7 @@ export const catalogToolJoin = {
 };
 
 /**
- * Which selected tools are in the catalog (ADR 0014 §2): only approved
+ * Which selected tools are in the catalog: only approved
  * tools, or tools whose changed definition awaits approval, of an
  * `approved` server; a blocked, rejected or removed server shows nothing.
  * Whether a kill switch stopped a tool or its server is not read here:
@@ -33,7 +33,7 @@ export const catalogToolCondition: SQL = and(
 
 /**
  * The definition the catalog shows: the approved one, which a changed
- * definition awaiting approval does not replace (ADR 0013).
+ * definition awaiting approval does not replace.
  */
 export const shownDefinition: SQL = sql`coalesce(${serversTool.approvedDefinition}, ${serversTool.definition})`;
 

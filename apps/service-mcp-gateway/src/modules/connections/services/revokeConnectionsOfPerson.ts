@@ -13,8 +13,7 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
 const PERSON_LIMIT = 10_000;
 
 /**
- * Revokes every connection of a person the platform deleted or deactivated
- * (ADR 0032 §2, §3), inside the caller's tenant transaction: each grant is
+ * Revokes every connection of a person the platform deleted or deactivated, inside the caller's tenant transaction: each grant is
  * revoked at its target where the target offers revocation, its tokens are
  * deleted and `mcp_gateway.connection_revoked` is emitted with the gateway
  * as actor (the person is about to lose their pseudonym, and a pseudonymous

@@ -22,7 +22,7 @@ function exportFileName(format: ExportFormat, from: string): string {
 
 /**
  * Exports the filtered range as JSON lines of records or OCSF API Activity
- * events (ADR 0030 §4, §5). The gateway records every export as an event
+ * events. The gateway records every export as an event
  * before it sends the first line; the file holds the calls that had ended
  * by then.
  */

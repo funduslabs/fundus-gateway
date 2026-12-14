@@ -1,7 +1,7 @@
 Feature: Apply the recommended permissions of a server
   The administrator confirms the recommendations of a server's template in
   one action: each accepted recommendation is granted to the users and
-  teams chosen for it (ADR 0010 §7). A grant lets nobody call a tool before
+  teams chosen for it. A grant lets nobody call a tool before
   the server and the tool are approved.
 
   Background:

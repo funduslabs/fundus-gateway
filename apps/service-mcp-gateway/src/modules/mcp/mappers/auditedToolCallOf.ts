@@ -2,7 +2,7 @@ import type { AuditedCall } from "../../audit/index.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 
-/** How each credential mode reaches the target system, as the audit records it (ADR 0003 §1). */
+/** How each credential mode reaches the target system, as the audit records it. */
 const CREDENTIAL_KINDS: Readonly<Record<string, AuditedCall["credentialKind"]>> = {
   none: "none",
   secret_reference: "shared",
@@ -11,7 +11,7 @@ const CREDENTIAL_KINDS: Readonly<Record<string, AuditedCall["credentialKind"]>> 
 };
 
 /**
- * A `tools/call` as its audit record holds it (ADR 0003 §1): the route and
+ * A `tools/call` as its audit record holds it: the route and
  * request, the selected tool and its server, and, once the stored tool is
  * known, its upstream name, pinned hash and how its server is reached.
  */

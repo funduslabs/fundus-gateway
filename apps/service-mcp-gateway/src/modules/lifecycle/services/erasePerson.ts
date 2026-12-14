@@ -17,7 +17,7 @@ import { applyQueuedRelationships } from "./applyQueuedRelationships.ts";
 import { pseudonymOfErasedUser } from "./pseudonymOfErasedUser.ts";
 
 /**
- * `user.deleted` (ADR 0003 §5.1, ADR 0032 §2): erases a person the
+ * `user.deleted`: erases a person the
  * platform deleted. The pseudonym is found first, in a transaction of its
  * own; then, in one transaction of the event's tenant and with the
  * pseudonym's mapping row locked `FOR UPDATE`, it closes the pseudonym's

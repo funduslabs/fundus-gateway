@@ -13,8 +13,7 @@ function reasonOf(error: unknown): string {
 }
 
 /**
- * Holds the lease of a dynamic secret while its upstream operation runs
- * (ADR 0029 §3): renews it, while Vault says it is renewable, after half
+ * Holds the lease of a dynamic secret while its upstream operation runs: renews it, while Vault says it is renewable, after half
  * of its remaining time, asking for
  * its first lifetime again, until it is released or `limitMs` after it
  * was issued (an operation never runs longer; a holder that forgot to

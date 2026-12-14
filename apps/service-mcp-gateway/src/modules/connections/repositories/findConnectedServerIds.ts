@@ -8,7 +8,7 @@ import { currentTargetCondition } from "./currentTargetCondition.ts";
 /**
  * The servers among `serverIds` of the transaction's tenant a person has a
  * usable connection to: made for the server's current URL and for the
- * issuer and client of its current target, as a call would use it (ADR 0025 §13).
+ * issuer and client of its current target, as a call would use it.
  */
 export async function findConnectedServerIds(
   transaction: TenantTransaction,

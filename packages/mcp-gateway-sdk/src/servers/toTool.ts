@@ -14,7 +14,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Statuses of a tool's definition the client knows (ADR 0013 §2). */
+/** Statuses of a tool's definition the client knows. */
 const STATUSES: readonly unknown[] = ["pending_approval", "approved", "changed", "rejected"];
 
 /** The tool of a `tools` resource object; one without its names, input schema or pin is a malformed answer. */

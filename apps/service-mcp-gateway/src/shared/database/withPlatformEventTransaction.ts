@@ -3,7 +3,7 @@ import type { DatabaseContext } from "./interfaces/DatabaseContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
 
 /**
- * Runs the handling of a platform event (ADR 0032) in a transaction of the
+ * Runs the handling of a platform event in a transaction of the
  * event's tenant, like `withTenantTransaction`. The tenant comes from an
  * event whose Standard Webhooks signature was verified and whose tenant
  * holds a license of the gateway, never from an unverified request. Like a

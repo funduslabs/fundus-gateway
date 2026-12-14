@@ -179,7 +179,7 @@ describe("event types", () => {
     expect(manifest.events).toEqual(eventTypes);
   });
 
-  it("include the initial set of the README and every type the ADRs name", () => {
+  it("include the initial set of the README and every other named type", () => {
     const named = [
       "server_registered",
       "server_approved",

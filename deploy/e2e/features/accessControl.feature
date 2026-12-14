@@ -4,8 +4,7 @@ Feature: Security grants a team a tool, then stops a person with the kill switch
   console session, end to end against the real platform and gateway images
   of the bundle: the owner grants a team the tools of the stub server
   "jira", an MCP client of a member calls a tool, the owner stops that
-  person, and the next call is refused as stopped (ADR 0001 §5, §6;
-  ADR 0023).
+  person, and the next call is refused as stopped.
 
   Scenario: A team's grant lets a member call the tool until the member is stopped
     Given the person reads the client setup of the virtual server "support" in the console

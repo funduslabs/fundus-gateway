@@ -63,8 +63,7 @@ export default function ReidentificationRoute() {
 /**
  * One request to learn who is behind a pseudonym: who asked, why and for
  * which calls; a second person approves or rejects it with a comment; the
- * requester reveals the identity once, in a view marked as re-identified
- * (ADR 0003 §3, ADR 0027).
+ * requester reveals the identity once, in a view marked as re-identified.
  */
 export function ReidentificationPage({ reidentificationId }: { readonly reidentificationId: string }) {
   const { i18n, tenant, principal } = usePlatform();

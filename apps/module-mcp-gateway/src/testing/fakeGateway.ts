@@ -39,7 +39,7 @@ function base64Of(text: string): string {
   return btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(""));
 }
 
-/** The clients of the setup of the virtual server `slug` at `mcpUrl`, as the gateway builds them (ADR 0021 §3). */
+/** The clients of the setup of the virtual server `slug` at `mcpUrl`, as the gateway builds them. */
 function clientsOf(slug: string, mcpUrl: string): ClientSetup["clients"] {
   const http = { type: "http", url: mcpUrl };
   const vscodeServer = JSON.stringify({ name: slug, ...http });
@@ -125,7 +125,7 @@ function failure(status: number, code: string, pointer?: string): Response {
   );
 }
 
-/** An overview of the test tenant: its id is the tenant's (ADR 0031 §1). */
+/** An overview of the test tenant: its id is the tenant's. */
 function overviewResource<TOverview>(type: string, attributes: TOverview): unknown {
   return { type, id: "ten_test", attributes };
 }
@@ -189,7 +189,7 @@ function reidentificationResource({ auditRecordIds, ...request }: Reidentificati
   };
 }
 
-/** A line of an OCSF export of a record: the API Activity attributes the console's tests read (ADR 0030 §5). */
+/** A line of an OCSF export of a record: the API Activity attributes the console's tests read. */
 function ocsfOf(record: AuditRecord): unknown {
   const action = { allowed: [1, "Allowed"], denied: [2, "Denied"], observed: [3, "Observed"] }[
     record.decision
@@ -233,7 +233,7 @@ async function attributesOf(request: Request): Promise<Record<string, unknown>> 
 export type FakeGateway = NonNullable<CreateTestPlatformOptions["fetch"]> & {
   /**
    * The server with `prefix` lists the tool `name` with a new description,
-   * as the gateway's definition check would find it (ADR 0013 §3): the tool
+   * as the gateway's definition check would find it: the tool
    * is `changed` and an approval request with the diff is opened.
    */
   readonly changeDefinition: (prefix: string, name: string, description: string) => void;
@@ -268,13 +268,12 @@ export function fakeGateway(
   options: {
     /**
      * Whether the registering session holds `approve_servers`: then the
-     * service approves a registration at once, by its requester (ADR 0009 §2).
+     * service approves a registration at once, by its requester.
      */
     readonly registrantMayApprove?: boolean;
     /**
      * Virtual servers per page of the catalog, read before the filters as
-     * the service does, so a filtered page can be empty with a next one
-     * (ADR 0014 §6); all on one page when left out.
+     * the service does, so a filtered page can be empty with a next one; all on one page when left out.
      */
     readonly catalogPageSize?: number;
   } = {},
@@ -576,7 +575,7 @@ export function fakeGateway(
       updatedAt: now(),
     };
     tools.set(tool.id, changed);
-    // A newer definition withdraws the request of the one before (ADR 0013 §3).
+    // A newer definition withdraws the request of the one before.
     for (const open of approvals.values())
       if (open.subject.id === tool.id && open.status === "pending")
         approvals.set(open.id, {
@@ -643,7 +642,7 @@ export function fakeGateway(
   /** The kill switches not yet released. */
   const inEffect = () => [...killSwitches.values()].filter((killSwitch) => killSwitch.status !== "released");
 
-  /** `GET /v1/tools/{id}/permission-check`, computed like `tool#admit` and `tool#call` (ADR 0001 §3). */
+  /** `GET /v1/tools/{id}/permission-check`, computed like `tool#admit` and `tool#call`. */
   const checkTool = (toolId: string, query: URLSearchParams): Response => {
     const tool = tools.get(toolId);
     const server = servers.get(tool?.serverId ?? "");
@@ -1154,7 +1153,7 @@ export function fakeGateway(
     return document({ data: resource("connection-authorizations", authorization) }, 201);
   };
 
-  /** The records the `filter[…]` parameters select, newest first, as the gateway reads them (ADR 0030 §2). */
+  /** The records the `filter[…]` parameters select, newest first, as the gateway reads them. */
   const selectRecords = (query: URLSearchParams) => {
     const from = query.get("filter[from]");
     const to = query.get("filter[to]");
@@ -1204,7 +1203,7 @@ export function fakeGateway(
         format,
         filter: Object.fromEntries([...query.entries()].filter(([name]) => name.startsWith("filter["))),
       });
-      // Only the calls that had ended when the export ran (ADR 0030 §4).
+      // Only the calls that had ended when the export ran.
       const end = Math.min(Date.parse(query.get("filter[to]") ?? now()), Date.now());
       const lines = selectRecords(query)
         .filter((record) => record.finishedAt !== null && Date.parse(record.finishedAt) <= end)
@@ -1221,7 +1220,7 @@ export function fakeGateway(
     return record === undefined ? failure(404, "not_found") : document({ data: auditRecordResource(record) });
   };
 
-  /** The answers below `/v1/reidentifications`, with the four-eyes rules of ADR 0027. */
+  /** The answers below `/v1/reidentifications`, with the four-eyes rules. */
   const answerReidentifications = async (request: Request, path: string, query: URLSearchParams) => {
     if (path === "" && request.method === "GET") {
       const statuses = filterOf(query, "status");
@@ -1300,7 +1299,7 @@ export function fakeGateway(
       if (item.requester.id !== caller) return failure(403, "not_requester");
       if (item.status === "revealed") return failure(409, "already_revealed");
       if (item.status !== "approved") return failure(409, "reidentification_not_approved");
-      // Nothing is disclosed late, nor for a person who was deleted (ADR 0027 §4, §5).
+      // Nothing is disclosed late, nor for a person who was deleted.
       if (item.expiresAt === null || Date.parse(item.expiresAt) <= Date.now())
         return failure(409, "reveal_window_closed");
       const identity = fixtures.identities[item.pseudonym];
@@ -1336,7 +1335,7 @@ export function fakeGateway(
   /** The current name of a server, `null` for a removed one. */
   const serverName = (id: string) => servers.get(id)?.name ?? null;
 
-  /** The answers below `/v1/overview`, counted from the fixtures' audit records and state (ADR 0031). */
+  /** The answers below `/v1/overview`, counted from the fixtures' audit records and state. */
   const answerOverview = (path: string, query: URLSearchParams) => {
     if (path === "/denials" || path === "/usage") {
       const range = overviewRangeOf(query);
@@ -1410,7 +1409,7 @@ export function fakeGateway(
                 .map((approval) => approval.createdAt),
             ),
           },
-          // Requests of others only: the requester never decides their own (ADR 0003 §3.2).
+          // Requests of others only: the requester never decides their own.
           reidentifications: pendingOf(
             [...reidentifications.values()]
               .filter((request) => request.status === "requested" && request.requester.id !== caller)

@@ -8154,5 +8154,5 @@
   ],
   "title": "API Activity",
   "type": "object",
-  "$comment": "OCSF 1.10.0, class API Activity (6003) with the profile security_control, exported from https://schema.ocsf.io/schema/classes/api_activity?profiles=security_control (Apache-2.0). Used by the features to validate the OCSF export (ADR 0030)."
+  "$comment": "OCSF 1.10.0, class API Activity (6003) with the profile security_control, exported from https://schema.ocsf.io/schema/classes/api_activity?profiles=security_control (Apache-2.0). Used by the features to validate the OCSF export."
 }

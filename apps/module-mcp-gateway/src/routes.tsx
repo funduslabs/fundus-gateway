@@ -5,7 +5,7 @@ import { RoutePending } from "./console/RoutePending.tsx";
 import en from "./locales/en.json";
 
 /**
- * `./routes` of the remote `fundus_mcp_gateway` (ADR G-0016 §4): one lazy
+ * `./routes` of the remote `fundus_mcp_gateway`: one lazy
  * page per console area below `/mcp-gateway`, the English texts inline and
  * the German ones loaded lazily. Importing it has no side effects; pages
  * and their data load when they are opened. A feature adds its pages here

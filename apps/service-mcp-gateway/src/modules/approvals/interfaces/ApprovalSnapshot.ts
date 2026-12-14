@@ -17,7 +17,7 @@ export interface ServerApprovalSnapshot {
   readonly credentialMode: string;
   /**
    * The tools the approval covers, each with the definition approving pins;
-   * `definition` is `null` in requests opened before pinning (ADR 0013 §6),
+   * `definition` is `null` in requests opened before pinning,
    * which pin nothing.
    */
   readonly tools: readonly (ApprovalSnapshotTool & {
@@ -27,7 +27,7 @@ export interface ServerApprovalSnapshot {
 }
 
 /**
- * A tool's request (ADR 0013 §3): the tool, whether it was added or
+ * A tool's request: the tool, whether it was added or
  * changed, the pinned definition it replaces and the new one, and the names
  * of the members that differ, so the approver sees the diff.
  */
@@ -47,7 +47,7 @@ export interface ToolApprovalSnapshot {
 }
 
 /**
- * A re-identification's request (ADR 0003 §3.1): the audit records it
+ * A re-identification's request: the audit records it
  * cites as the occasion the approver judges. The pseudonym is the subject.
  */
 interface ReidentificationApprovalSnapshot {
@@ -69,6 +69,6 @@ interface ApprovalSnapshotTool {
 interface ApprovalSnapshotDefinition {
   /** Every member as the server listed it. */
   readonly definition: Readonly<Record<string, unknown>>;
-  /** SHA-256 of its canonical form (ADR 0013 §1). */
+  /** SHA-256 of its canonical form. */
   readonly definitionHash: string;
 }

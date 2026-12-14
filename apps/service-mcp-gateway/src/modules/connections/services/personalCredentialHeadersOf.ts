@@ -5,7 +5,7 @@ import { personalCredentialOf } from "./personalCredentialOf.ts";
 
 /**
  * The headers of a person's connection for a definition check of an
- * `oauth_per_person` server (ADR 0025 §9), in transactions of the server's
+ * `oauth_per_person` server, in transactions of the server's
  * tenant; `undefined` while the person has no usable connection.
  */
 export const personalCredentialHeadersOf: PersonalCredentialHeadersOf = async (context, input) => {

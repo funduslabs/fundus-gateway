@@ -3,7 +3,7 @@ import type { TenantTransaction } from "../../../shared/database/interfaces/Tena
 import { virtualServersServer } from "../tables/virtualServersServer.ts";
 import { virtualServersTool } from "../tables/virtualServersTool.ts";
 
-/** One batch of the tenant purge: up to `limit` selected tools, then virtual servers of the transaction's tenant (ADR 0032 §5). */
+/** One batch of the tenant purge: up to `limit` selected tools, then virtual servers of the transaction's tenant. */
 export function purgeVirtualServerRows(transaction: TenantTransaction, limit: number): Promise<number> {
   return deleteTenantRowsOf(transaction, { tables: [virtualServersTool, virtualServersServer], limit });
 }

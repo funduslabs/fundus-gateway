@@ -30,7 +30,7 @@ import { type FormEvent, useState } from "react";
 /** Texts of `pages.servers.credentials`. */
 const CREDENTIALS = "pages.servers.credentials";
 
-/** A secret reference the gateway resolves (ADR 0019 §2): Vault or Azure Key Vault. */
+/** A secret reference the gateway resolves: Vault or Azure Key Vault. */
 const REFERENCE = /^(vault|azkv):\/\/\S+$/u;
 
 /** A header name (RFC 9110 token). */

@@ -5,9 +5,9 @@ import type { ToolRow } from "../interfaces/ToolRow.ts";
 import { sharedCredentialModes } from "../serverConstants.ts";
 
 /**
- * What a server's approval request approves (ADR 0009 §1): its URL, its
+ * What a server's approval request approves: its URL, its
  * credential mode and the tools its discovery listed, each with its full
- * definition and the hash approving pins (ADR 0013 §2), and the warning that
+ * definition and the hash approving pins, and the warning that
  * one credential serves every user when it does.
  */
 export function approvalSnapshotOf(

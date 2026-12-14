@@ -6,7 +6,7 @@ import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
 
 /**
- * `user.deactivated` (ADR 0032 §3): revokes the person's connections to
+ * `user.deactivated`: revokes the person's connections to
  * target systems, at the target where it offers revocation, and deletes
  * their tokens, each with `mcp_gateway.connection_revoked`. Grants, kill
  * switches and the pseudonym stay: the platform already refuses the person,

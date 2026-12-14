@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-/** Longest exposed name; some clients refuse longer ones (ADR 0002 §3.3). */
+/** Longest exposed name; some clients refuse longer ones. */
 const MAX_LENGTH = 64;
 
 /** What an exposed name may hold; some clients reject dots. */
@@ -19,7 +19,7 @@ export function plainExposedNameOf(prefix: string, name: string): string | undef
 }
 
 /**
- * The exposed name of a tool of a server (ADR 0002 §3.3):
+ * The exposed name of a tool of a server:
  * `<prefix>__<name>`, or, when that does not fit or is taken within the
  * server, the name with invalid characters replaced by `_`, shortened, and
  * `_` plus the first 8 hex characters of the SHA-256 of the upstream name

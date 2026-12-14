@@ -1,7 +1,6 @@
 Feature: Reject a re-identification
   A second person with `mcp_gateway.reidentify_audit` and
-  `mcp_gateway.read_audit` rejects a re-identification with a comment
-  (ADR 0003 §3.2). A rejection is final; nobody sees the identity.
+  `mcp_gateway.read_audit` rejects a re-identification with a comment. A rejection is final; nobody sees the identity.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

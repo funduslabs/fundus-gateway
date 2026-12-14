@@ -3,9 +3,8 @@ import { idPrefixes } from "../idPrefixes.ts";
 import { idSchema } from "./idSchema.ts";
 
 /*
- * The zod schemas of `data`, one per event type (ADR 0001 §9, ADR 0002 §8.3,
- * ADR 0003 §2, §3.6, §6, §7). `data` carries ids, never names, email
- * addresses or free text (ADR G-0012 §9.1): every string is an id, a value
+ * The zod schemas of `data`, one per event type. `data` carries ids, never names, email
+ * addresses or free text: every string is an id, a value
  * of an enumeration, a time, a hash or an attribute name, and every object
  * is strict, so a field that is not listed is rejected.
  */
@@ -17,7 +16,7 @@ const promptId = idSchema(idPrefixes.prompt);
 const approvalId = idSchema(idPrefixes.approval);
 const reidentificationId = idSchema(idPrefixes.reidentificationRequest);
 
-/** SHA-256 of a pinned definition, lowercase hex (ADR 0002 §4.2). */
+/** SHA-256 of a pinned definition, lowercase hex. */
 const definitionHash = z.string().regex(/^[0-9a-f]{64}$/u, "must be a SHA-256 hex digest.");
 
 /** Names of the changed attributes of a resource, never their values. */
@@ -43,7 +42,7 @@ function changeOf<TValue extends z.ZodType>(value: TValue) {
 
 /**
  * A changed server: the names of its changed attributes, and the old and
- * new values of the settings whose change ADR 0002 §7.5 makes visible
+ * new values of the settings whose change is made visible
  * (call timeout, response size limit, argument validation).
  */
 const serverUpdatedData = z
@@ -88,7 +87,7 @@ const serverCredentialsChangedData = z.strictObject({
 
 const serverObserveModeChangedData = z.strictObject({ serverId, observed: z.boolean() });
 
-/** What happened to a pinned definition (ADR 0002 §4.3); a removed one has no hash. */
+/** What happened to a pinned definition; a removed one has no hash. */
 const definitionChange = {
   change: z.enum(["added", "changed", "removed"]),
   definitionHash: definitionHash.optional(),
@@ -131,10 +130,10 @@ const virtualServerData = z.strictObject({ virtualServerId });
 
 const virtualServerUpdatedData = z.strictObject({ virtualServerId, changedFields });
 
-/** Subject types of a grant and the prefix of their ids (ADR 0001 §5). */
+/** Subject types of a grant and the prefix of their ids. */
 const SUBJECT_PREFIXES = { user: "usr", service_account: "sac", team: "tea" } as const;
 
-/** What a grant on each object type may give (ADR 0001 §4). */
+/** What a grant on each object type may give. */
 const GRANTABLE_ACCESS = {
   server: ["tools", "prompts", "resources", "sampling"],
   tool: ["tools"],
@@ -149,8 +148,8 @@ const OBJECT_PREFIXES = {
 } as const;
 
 /**
- * A grant (ADR 0001 §4, §5). It names its grantee: granting is an
- * administrative action (ADR 0003 §2.8).
+ * A grant. It names its grantee: granting is an
+ * administrative action.
  */
 const permissionData = z
   .strictObject({
@@ -200,9 +199,9 @@ const permissionData = z
   });
 
 /**
- * A kill switch (ADR 0001 §6). A person kill switch does not name the
+ * A kill switch. A person kill switch does not name the
  * person: the event carries its id and scope only, and the person is read
- * through the kill-switch API (ADR 0003 §2.3). No reason text.
+ * through the kill-switch API. No reason text.
  */
 const killSwitchData = z
   .strictObject({
@@ -233,10 +232,10 @@ const killSwitchData = z
     }
   });
 
-/** A person connected or disconnected their account; pseudonymised, without the connection's id (ADR 0003 §2.4). */
+/** A person connected or disconnected their account; pseudonymised, without the connection's id. */
 const connectionData = z.strictObject({ serverId });
 
-/** An export: the time range and the number of records, without the other filters (ADR 0003 §7). */
+/** An export: the time range and the number of records, without the other filters. */
 const auditRecordsExportedData = z
   .strictObject({ format: z.enum(["json", "ocsf"]), from: time, to: time, recordCount: count })
   .refine((data) => Date.parse(data.from) <= Date.parse(data.to), {
@@ -244,7 +243,7 @@ const auditRecordsExportedData = z
     path: ["to"],
   });
 
-/** One batch of the retention job: the cutoff and the three counts (ADR 0003 §6). */
+/** One batch of the retention job: the cutoff and the three counts. */
 const auditRecordsExpiredData = z.strictObject({
   cutoff: time,
   recordCount: count,
@@ -252,11 +251,11 @@ const auditRecordsExpiredData = z.strictObject({
   pseudonymCount: count,
 });
 
-/** The purge after `license.data_purge_due` (ADR 0003 §5.3): one event, none per record. */
+/** The purge after `license.data_purge_due`: one event, none per record. */
 const tenantDataPurgedData = z.strictObject({ dataRetainedUntil: time });
 
 /**
- * A person deleted in the platform was erased (`user.deleted`, ADR 0032):
+ * A person deleted in the platform was erased (`user.deleted`):
  * counts only, never the user id or the pseudonym, which would pair the
  * pseudonym with the deletion the platform names.
  */
@@ -267,10 +266,10 @@ const personErasedData = z.strictObject({
   reidentificationCount: count,
 });
 
-/** The tenant's background work stopped or started again with its license (ADR 0032); the tenant is the event's. */
+/** The tenant's background work stopped or started again with its license; the tenant is the event's. */
 const backgroundWorkData = z.strictObject({});
 
-/** A re-identification and its approval; never the pseudonym, record ids, reason or comment (ADR 0003 §3.6). */
+/** A re-identification and its approval; never the pseudonym, record ids, reason or comment. */
 const reidentificationData = z.strictObject({ reidentificationId, approvalId });
 
 const reidentificationClosedData = z.strictObject({
@@ -279,7 +278,7 @@ const reidentificationClosedData = z.strictObject({
   reason: z.enum(["expired", "not_revealed", "subject_erased", "restored"]),
 });
 
-/** A reveal carries only the approval id (ADR 0003 §3.6). */
+/** A reveal carries only the approval id. */
 const pseudonymReidentifiedData = z.strictObject({ approvalId });
 
 /** `data` schema of every event type, keyed by the type without the prefix. */

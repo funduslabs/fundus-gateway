@@ -6,7 +6,7 @@ Feature: Security explains a blocked call, exports it and re-identifies the call
   denials and reads why the call was blocked, exports the denials as OCSF,
   and asks who is behind the call's pseudonym; a second person with a role
   that may read the audit log and re-identify approves, and only the owner
-  sees the identity, once (ADR 0003 §3, ADR 0027, ADR 0030).
+  sees the identity, once.
 
   Background:
     Given the person reads the client setup of the virtual server "support" in the console

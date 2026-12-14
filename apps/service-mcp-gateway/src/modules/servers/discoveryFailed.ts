@@ -5,7 +5,7 @@ import { FundusError } from "@funduslabs/core";
  * so it is not registered. The detail names the upstream client's code
  * (`upstream_unreachable`, `upstream_unauthorized`, `credential_rejected`
  * when it refused the configured credential, …); nothing the server
- * sent is repeated, since it may hold a rejected credential (ADR 0005 §8).
+ * sent is repeated, since it may hold a rejected credential.
  */
 export function discoveryFailed(reason: string): FundusError {
   return new FundusError(

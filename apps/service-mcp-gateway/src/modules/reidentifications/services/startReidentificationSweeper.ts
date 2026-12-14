@@ -11,7 +11,7 @@ const BATCH_SIZE = 50;
 const RETRY_ROUNDS = 10;
 
 /**
- * Starts this replica's re-identification sweeper (ADR 0003 §3.4): every
+ * Starts this replica's re-identification sweeper: every
  * `audit.reidentification.sweepInterval` it reads due deadlines of every
  * tenant, and those of requests older than a recorded restore, and closes
  * each re-identification in its tenant's transaction, with

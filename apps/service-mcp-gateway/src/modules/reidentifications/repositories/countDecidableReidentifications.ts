@@ -5,8 +5,7 @@ import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts"
 
 /**
  * Counts the re-identifications of the transaction's tenant that wait for
- * a decision someone other than their requester must take (`requested`,
- * ADR 0003 §3.2): those of other requesters than `userId` whose deadline
+ * a decision someone other than their requester must take (`requested`): those of other requesters than `userId` whose deadline
  * has not passed, with the oldest. One past its deadline can no longer be
  * decided, even before the sweeper closes it.
  */

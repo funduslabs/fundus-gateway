@@ -1,5 +1,5 @@
 /**
- * @file Runs after `changeset version` (ADR 0018). The chart
+ * @file Runs after `changeset version`. The chart
  * fundus-mcp-gateway is released with the image of the same version, so its
  * `version` and `appVersion` follow the version of service-mcp-gateway.
  * `--check` only reports a mismatch (CI).

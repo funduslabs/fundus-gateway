@@ -3,7 +3,7 @@ import { auditRecordFieldsOf } from "./auditRecordFieldsOf.ts";
 
 /**
  * One line of a JSON export: the record's id and the fields the audit API
- * shows, with the ids of its virtual server, server and item (ADR 0003 §7).
+ * shows, with the ids of its virtual server, server and item.
  */
 export function auditExportLineOf(row: AuditRecordRow): Record<string, unknown> {
   return {

@@ -180,7 +180,7 @@ function selected(selectedTool: FixtureTool, available: boolean): VirtualServer[
   };
 }
 
-/** The approval policy of servers and tools (ADR 0009 §1). */
+/** The approval policy of servers and tools. */
 const serverPolicy: Approval["policy"] = {
   requiredApprovals: 1,
   separation: "none",
@@ -404,7 +404,7 @@ function minutesAgo(minutes: number): string {
 /** The pseudonyms of three people in the audit log. */
 export const pseudonyms = [fixtureId("psn", 1), fixtureId("psn", 2), fixtureId("psn", 3)] as const;
 
-/** The explanation of each rule, as the gateway words it (ADR 0030 §3). */
+/** The explanation of each rule, as the gateway words it. */
 const explanations: Record<
   AuditRecord["explanation"]["rule"],
   Omit<AuditRecord["explanation"], "rule" | "permission">

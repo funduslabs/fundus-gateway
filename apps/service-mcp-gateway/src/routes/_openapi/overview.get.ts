@@ -22,7 +22,7 @@ defineRouteMeta({
           OverviewObserved: {
             type: "integer",
             minimum: 0,
-            description: "Calls observe mode let through that enforcement would have denied (ADR 0026).",
+            description: "Calls observe mode let through that enforcement would have denied.",
           },
           DenialsOverviewsDocument: {
             type: "object",
@@ -31,7 +31,7 @@ defineRouteMeta({
               data: {
                 type: "object",
                 description:
-                  "The denied calls of the time range (ADR 0031 §2). The id is the tenant's; the aggregate has no pages.",
+                  "The denied calls of the time range. The id is the tenant's; the aggregate has no pages.",
                 required: ["type", "id", "attributes"],
                 additionalProperties: false,
                 properties: {
@@ -61,7 +61,7 @@ defineRouteMeta({
                       servers: { $ref: "#/components/schemas/OverviewCount" },
                       byReason: {
                         type: "array",
-                        description: "Per reason of ADR 0003 §1, most calls first.",
+                        description: "Per audit reason, most calls first.",
                         items: {
                           type: "object",
                           required: ["reason", "calls", "people"],
@@ -145,7 +145,7 @@ defineRouteMeta({
               data: {
                 type: "object",
                 description:
-                  "The calls of the time range per server and virtual server (ADR 0031 §3). The id is the tenant's; the aggregate has no pages.",
+                  "The calls of the time range per server and virtual server. The id is the tenant's; the aggregate has no pages.",
                 required: ["type", "id", "attributes"],
                 additionalProperties: false,
                 properties: {
@@ -257,7 +257,7 @@ defineRouteMeta({
             properties: {
               data: {
                 type: "object",
-                description: "What waits for the caller's decision (ADR 0031 §4). The id is the tenant's.",
+                description: "What waits for the caller's decision. The id is the tenant's.",
                 required: ["type", "id", "attributes"],
                 additionalProperties: false,
                 properties: {
@@ -296,7 +296,7 @@ defineRouteMeta({
             properties: {
               data: {
                 type: "object",
-                description: "What is stopped now (ADR 0031 §5). The id is the tenant's.",
+                description: "What is stopped now. The id is the tenant's.",
                 required: ["type", "id", "attributes"],
                 additionalProperties: false,
                 properties: {

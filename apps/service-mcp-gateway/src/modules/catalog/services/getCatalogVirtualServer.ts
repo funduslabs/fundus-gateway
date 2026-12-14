@@ -10,8 +10,7 @@ import { catalogResourcesOf } from "./catalogResourcesOf.ts";
 
 /**
  * `getCatalogVirtualServer`: one virtual server of the catalog with all
- * its tools of approved servers and whether the caller can use each
- * (ADR 0014). Needs `mcp_gateway.use` (`403`). A virtual server that is missing, of another tenant or
+ * its tools of approved servers and whether the caller can use each. Needs `mcp_gateway.use` (`403`). A virtual server that is missing, of another tenant or
  * without a tool in the catalog is `404`.
  */
 export async function getCatalogVirtualServer(

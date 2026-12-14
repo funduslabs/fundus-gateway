@@ -14,7 +14,7 @@ export interface ConsoleArea {
  * The areas of the console, in sidebar order. The manifest's navigation
  * (`@funduslabs/mcp-gateway-contracts`) lists the same ids, paths and
  * permissions, which a test checks. Permissions only hide: the service
- * enforces every one (ADR G-0016 §4.5).
+ * enforces every one.
  */
 export const consoleAreas = {
   overview: { id: "overview", path: "/" },

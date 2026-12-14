@@ -1,11 +1,8 @@
 # Helm chart fundus-mcp-gateway
 
 The MCP Gateway on Kubernetes: the image `fundus-mcp-gateway`
-(ADR 0007)
 with several replicas, registered as a product of the platform chart
-`fundus-platform`, which it depends on (ADR G-0011 §2.3; the platform chart's
-ADR 0019 in `fundusstack`). Decisions:
-ADR 0018.
+`fundus-platform`, which it depends on.
 
 | Resource                                  | What it is                                                                                       |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -26,8 +23,7 @@ Release names have at most 49 characters (the ConfigMap
 
 ## Install
 
-The charts and images are private until the move to public registries
-(ADR G-0015):
+The charts and images are private until the move to public registries:
 log in with a classic personal access token with `read:packages`, and give
 the cluster the same token as an image pull secret.
 
@@ -163,8 +159,8 @@ through the platform with its sign-in challenge.
 
 ## Configuration
 
-`fundus.config.yaml` (ADR G-0011
-§3) is one file per installation, rendered by the platform chart into the
+`fundus.config.yaml`
+is one file per installation, rendered by the platform chart into the
 ConfigMap `<release>-fundus-config` and mounted read-only into every
 platform and gateway replica (`/etc/fundus/fundus.config.yaml`). This chart
 fills two parts of the platform chart's values:
@@ -194,35 +190,35 @@ protected host resolves. The Deployment sets only the Secret's variables
 the section references, so a secret taken from a file needs no key in the
 Secret. A changed configuration rolls the replicas of both charts.
 
-| Key of the gateway's section                                  | Default                                                                    | What it is                                                                                                                                          |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `platform.tenancy`                                            | `single`                                                                   | The platform's `tenancy.mode`                                                                                                                       |
-| `platform.baseUrl`                                            | (required)                                                                 | The platform's `baseUrl` (`single`) or base host (`multi`); the issuer of product JWTs                                                              |
-| `platform.url`                                                | unset                                                                      | Where the JWKS and API are reached, if not at `baseUrl` ([Platform address](#platform-address))                                                     |
-| `platform.clientSecret`                                       | `${env:MCP_GATEWAY_PLATFORM_SECRET}`                                       | From the Secret's `platform-client-secret`                                                                                                          |
-| `database.url`, `database.ownerUrl`                           | `${env:MCP_GATEWAY_DATABASE_URL}`, `${env:MCP_GATEWAY_DATABASE_OWNER_URL}` | The application role and the migration role ([External services](#external-services))                                                               |
-| `database.poolSize`, `database.exportPoolSize`                | `10`, `2`                                                                  | Connections of the application role per replica: for calls, and for audit exports (each holds one while it downloads, ADR 0030)                     |
-| `valkey.url`                                                  | `${env:MCP_GATEWAY_VALKEY_URL}`                                            | Shared by every replica                                                                                                                             |
-| `durations`                                                   | `readinessTimeout: 2s`, `idempotencyRetention: 24h`                        | Written like `5s`, `10m`, `24h`                                                                                                                     |
-| `outbox`                                                      | see the service README                                                     | Delivery of events and relationship changes to the platform                                                                                         |
-| `upstream.protectedHosts`                                     | the release `fundus`'s Services and `kubernetes.default.svc`               | Hosts upstream MCP servers never reach; add SpiceDB and any other internal service                                                                  |
-| `upstream.allowHttp`, `upstream.allowLoopback`                | `false`                                                                    | `http` upstream URLs; loopback (development only)                                                                                                   |
-| `upstream.timeout`, `upstream.maxTimeout`                     | `60s`                                                                      | Per upstream request; the most a server may be given                                                                                                |
-| `upstream.responseSizeLimit`, `upstream.maxResponseSizeLimit` | 10 MiB                                                                     | Per upstream answer                                                                                                                                 |
-| `upstream.nat64Prefixes`                                      | `[]`                                                                       | The network's NAT64 `/96` prefixes                                                                                                                  |
-| `upstream.discoveryTimeout`                                   | `25s`                                                                      | Tool discovery when a server is registered or its URL changes; below the platform proxy's timeout                                                   |
-| `definitionChecks`                                            | `interval: 5m`, `poll: 10s`, `lease: 2m`, `batchSize: 10`                  | The periodic check of pinned tool definitions                                                                                                       |
-| `mcp`                                                         | `requestBodyLimit: 1048576`, `streamHeartbeat: 15s`                        | The MCP endpoint `/mcp/{virtualServer}`                                                                                                             |
-| `audit.pseudonymKeys`, `audit.erasureJournal`                 | from the Secret's `pseudonym-key-v1`, `journal-url`, `journal-owner-url`   | The audit log's pseudonym keys (one entry per tenant with `multi`) and erasure journal ([Secrets](#secrets))                                        |
-| `connections.encryptionKeys`                                  | unset: nobody can connect an account                                       | The key ring of people's tokens (ADR 0025): `active` and `keys`, each `${env:NAME}` of a Secret's key (`openssl rand -base64 32`) set in `extraEnv` |
-| `connections.allowedHosts`                                    | unset: any host that is not internal                                       | The only authorization servers people connect at, e.g. `auth.atlassian.com` (ADR 0025 §11)                                                          |
-| `templates.files`                                             | `[]`                                                                       | JSON files with the installation's own catalog templates; mount them with `extraVolumes`                                                            |
-| `secrets.static`                                              | `[]`                                                                       | Secret references of server credentials answered from configuration (ADR 0019); values as `${env:NAME}` with `extraEnv`, `tenantIds` with `multi`   |
-| `secrets.vault`                                               | unset                                                                      | HashiCorp Vault for `vault://` references and dynamic secrets (ADR 0029); login credentials as `${env:NAME}` or `${file:…}`                         |
-| `secrets.azureKeyVault`                                       | unset                                                                      | Azure Key Vault for `azkv://` references (ADR 0029); workload identity fits AKS                                                                     |
-| `telemetry.prometheus`                                        | `{ host: 0.0.0.0, port: 9464 }`                                            | Must match `metrics`                                                                                                                                |
-| `telemetry.otlp`                                              | unset                                                                      | OTLP export; header secrets as `${env:NAME}` with `extraEnv`                                                                                        |
-| `http.trustedProxies`, `logLevel`                             | `[]`, `info`                                                               |                                                                                                                                                     |
+| Key of the gateway's section                                  | Default                                                                    | What it is                                                                                                                               |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform.tenancy`                                            | `single`                                                                   | The platform's `tenancy.mode`                                                                                                            |
+| `platform.baseUrl`                                            | (required)                                                                 | The platform's `baseUrl` (`single`) or base host (`multi`); the issuer of product JWTs                                                   |
+| `platform.url`                                                | unset                                                                      | Where the JWKS and API are reached, if not at `baseUrl` ([Platform address](#platform-address))                                          |
+| `platform.clientSecret`                                       | `${env:MCP_GATEWAY_PLATFORM_SECRET}`                                       | From the Secret's `platform-client-secret`                                                                                               |
+| `database.url`, `database.ownerUrl`                           | `${env:MCP_GATEWAY_DATABASE_URL}`, `${env:MCP_GATEWAY_DATABASE_OWNER_URL}` | The application role and the migration role ([External services](#external-services))                                                    |
+| `database.poolSize`, `database.exportPoolSize`                | `10`, `2`                                                                  | Connections of the application role per replica: for calls, and for audit exports (each holds one while it downloads)                    |
+| `valkey.url`                                                  | `${env:MCP_GATEWAY_VALKEY_URL}`                                            | Shared by every replica                                                                                                                  |
+| `durations`                                                   | `readinessTimeout: 2s`, `idempotencyRetention: 24h`                        | Written like `5s`, `10m`, `24h`                                                                                                          |
+| `outbox`                                                      | see the service README                                                     | Delivery of events and relationship changes to the platform                                                                              |
+| `upstream.protectedHosts`                                     | the release `fundus`'s Services and `kubernetes.default.svc`               | Hosts upstream MCP servers never reach; add SpiceDB and any other internal service                                                       |
+| `upstream.allowHttp`, `upstream.allowLoopback`                | `false`                                                                    | `http` upstream URLs; loopback (development only)                                                                                        |
+| `upstream.timeout`, `upstream.maxTimeout`                     | `60s`                                                                      | Per upstream request; the most a server may be given                                                                                     |
+| `upstream.responseSizeLimit`, `upstream.maxResponseSizeLimit` | 10 MiB                                                                     | Per upstream answer                                                                                                                      |
+| `upstream.nat64Prefixes`                                      | `[]`                                                                       | The network's NAT64 `/96` prefixes                                                                                                       |
+| `upstream.discoveryTimeout`                                   | `25s`                                                                      | Tool discovery when a server is registered or its URL changes; below the platform proxy's timeout                                        |
+| `definitionChecks`                                            | `interval: 5m`, `poll: 10s`, `lease: 2m`, `batchSize: 10`                  | The periodic check of pinned tool definitions                                                                                            |
+| `mcp`                                                         | `requestBodyLimit: 1048576`, `streamHeartbeat: 15s`                        | The MCP endpoint `/mcp/{virtualServer}`                                                                                                  |
+| `audit.pseudonymKeys`, `audit.erasureJournal`                 | from the Secret's `pseudonym-key-v1`, `journal-url`, `journal-owner-url`   | The audit log's pseudonym keys (one entry per tenant with `multi`) and erasure journal ([Secrets](#secrets))                             |
+| `connections.encryptionKeys`                                  | unset: nobody can connect an account                                       | The key ring of people's tokens: `active` and `keys`, each `${env:NAME}` of a Secret's key (`openssl rand -base64 32`) set in `extraEnv` |
+| `connections.allowedHosts`                                    | unset: any host that is not internal                                       | The only authorization servers people connect at, e.g. `auth.atlassian.com`                                                              |
+| `templates.files`                                             | `[]`                                                                       | JSON files with the installation's own catalog templates; mount them with `extraVolumes`                                                 |
+| `secrets.static`                                              | `[]`                                                                       | Secret references of server credentials answered from configuration; values as `${env:NAME}` with `extraEnv`, `tenantIds` with `multi`   |
+| `secrets.vault`                                               | unset                                                                      | HashiCorp Vault for `vault://` references and dynamic secrets; login credentials as `${env:NAME}` or `${file:…}`                         |
+| `secrets.azureKeyVault`                                       | unset                                                                      | Azure Key Vault for `azkv://` references; workload identity fits AKS                                                                     |
+| `telemetry.prometheus`                                        | `{ host: 0.0.0.0, port: 9464 }`                                            | Must match `metrics`                                                                                                                     |
+| `telemetry.otlp`                                              | unset                                                                      | OTLP export; header secrets as `${env:NAME}` with `extraEnv`                                                                             |
+| `http.trustedProxies`, `logLevel`                             | `[]`, `info`                                                               |                                                                                                                                          |
 
 Upstream MCP servers are reached on any address but loopback, link-local
 (cloud metadata) and the protected hosts: private networks stay reachable,
@@ -256,7 +252,7 @@ Secret with these keys:
 | `journal-owner-url`      | `postgres://mcp_gateway_journal_owner:<password>@<host>:5432/mcp_gateway_journal`: creates its schema at start                 |
 
 The erasure journal must not be the gateway's database, and is kept out of
-its backups for at least as long as the longest of them (ADR 0022 §3); the
+its backups for at least as long as the longest of them; the
 gateway refuses to become ready otherwise.
 
 ```bash
@@ -319,7 +315,7 @@ GitOps tools), use `secrets.existingSecret`.
 | `nodeSelector`, `tolerations`, `affinity`              | `{}`, `[]`, `{}`                              |                                                                                                 |
 | `priorityClassName`                                    | `""`                                          |                                                                                                 |
 | `terminationGracePeriodSeconds`                        | `30`                                          |                                                                                                 |
-| `networkPolicy.enabled`                                | `true`                                        | Only the platform reaches the gateway (ADR G-0011 §6.7)                                         |
+| `networkPolicy.enabled`                                | `true`                                        | Only the platform reaches the gateway                                                           |
 | `networkPolicy.platformPodLabels`                      | `{}`                                          | The platform's pod labels; derived from `fundus-platform` when empty                            |
 | `networkPolicy.metricsFrom`                            | `[]`                                          | NetworkPolicy peers that may scrape `/metrics`; nobody when empty                               |
 | `valkey.enabled`                                       | `false`                                       | Evaluation: the gateway's own Valkey with a password; `image`, `resources`                      |

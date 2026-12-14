@@ -405,7 +405,7 @@ expect 200 "tools/call"
 jq -e '.result and (.result.isError | not)' "$tmp/rpc" > /dev/null ||
   fail "tools/call failed: $(jq -c '.error.code // "isError"' "$tmp/rpc")"
 
-# 5. The call's audit record (ADR 0003): a call is no event, it goes only
+# 5. The call's audit record: a call is no event, it goes only
 # to the audit log. The owner reads it as the console does.
 # audit_record: the call is the one record of the tool, and it has ended.
 audit_record() {

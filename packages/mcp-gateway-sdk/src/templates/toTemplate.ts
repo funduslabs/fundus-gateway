@@ -58,7 +58,7 @@ export function toTemplate(value: unknown, operation: string): Template {
   ) {
     throw jsonApi.malformedAnswer(operation);
   }
-  // A gateway before `toolDescriptions` (ADR 0014 §4) answers without them: none.
+  // A gateway before `toolDescriptions` answers without them: none.
   const toolDescriptions = template.toolDescriptions === undefined ? {} : template.toolDescriptions;
   if (
     typeof toolDescriptions !== "object" ||

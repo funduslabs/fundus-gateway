@@ -3,8 +3,7 @@ import type { TenantTransaction } from "../../../shared/database/interfaces/Tena
 import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
 
 /**
- * Pauses or resumes every definition check of the transaction's tenant
- * (ADR 0032 §4); a resumed check is due at once, so a definition changed
+ * Pauses or resumes every definition check of the transaction's tenant; a resumed check is due at once, so a definition changed
  * meanwhile is found on the next round. A check a replica runs now still
  * finishes. Returns how many checks changed.
  */

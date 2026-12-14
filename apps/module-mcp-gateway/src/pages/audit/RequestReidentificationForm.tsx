@@ -11,7 +11,7 @@ import { useConsolePath } from "../../console/useConsolePath.ts";
 /** Texts of `pages.audit.request`. */
 const REQUEST = "pages.audit.request";
 
-/** The length a reason must have (ADR 0003 §3). */
+/** The length a reason must have. */
 const reasonLength = { min: 20, max: 2000 } as const;
 
 export interface RequestReidentificationFormProps {
@@ -41,7 +41,7 @@ function refusalKeyOf(error: unknown): string {
  * Asks who is behind a pseudonym, citing calls of it and saying why. A
  * second person with `mcp_gateway.reidentify_audit` decides; the request,
  * its decision and the reveal are recorded, and the identity is shown
- * once, to the requester only (ADR 0003 §3, ADR 0027).
+ * once, to the requester only.
  */
 export function RequestReidentificationForm({
   pseudonym,

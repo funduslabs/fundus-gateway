@@ -55,7 +55,7 @@ function without(search: AuditSearch, ...keys: (keyof AuditSearch)[]): AuditSear
  * The filters of the explorer: time range, decision, virtual server,
  * server, tool and caller (a pseudonym or a service account). There is no
  * filter by MCP client: the audit API keeps the client out, since a client
- * with a single user names that user (ADR 0030 §2).
+ * with a single user names that user.
  */
 export function AuditFilters({ search, setSearch, names }: AuditFiltersProps) {
   const { i18n } = usePlatform();

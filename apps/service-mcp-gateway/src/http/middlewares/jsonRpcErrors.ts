@@ -5,7 +5,7 @@ import type { Middleware } from "nitro/h3";
 const JSON_RPC_KEY = "mcpGateway.jsonRpc";
 
 /**
- * The first route middleware of the MCP endpoint (ADR 0002 §1.4): every
+ * The first route middleware of the MCP endpoint: every
  * later error of the request, a `401` of the product authentication
  * included, is written by the `errorHandler` as a JSON-RPC error object,
  * not as a JSON:API document.

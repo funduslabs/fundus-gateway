@@ -1,7 +1,7 @@
-/** The decisions of a call (ADR 0003 §1). */
+/** The decisions of a call. */
 export const auditDecisions = ["allowed", "denied", "observed"] as const;
 
-/** Why a call was decided as it was (ADR 0003 §1): `granted`, or the refusal. */
+/** Why a call was decided as it was: `granted`, or the refusal. */
 export const auditReasons = [
   "granted",
   "permission_missing",
@@ -13,7 +13,7 @@ export const auditReasons = [
   "input_refused",
 ] as const;
 
-/** How a call ended (ADR 0002 §8.4). */
+/** How a call ended. */
 export const auditOutcomes = [
   "succeeded",
   "failed",
@@ -28,7 +28,7 @@ export const auditOutcomes = [
  * The rule of the explanation of a record ("why was this blocked?"): the
  * reason, except a call admitted only by observe mode (`observe_mode`, a
  * would-be denial for a missing grant). `stopped` covers a kill switch and
- * a blocked server alike; the record does not say which (ADR 0003 §1).
+ * a blocked server alike; the record does not say which.
  */
 export const auditRules = [
   "granted",
@@ -42,7 +42,7 @@ export const auditRules = [
   "input_refused",
 ] as const;
 
-/** The formats of an export (ADR 0003 §7): the records as JSON lines, or OCSF events as JSON lines. */
+/** The formats of an export: the records as JSON lines, or OCSF events as JSON lines. */
 export const auditExportFormats = ["json", "ocsf"] as const;
 
 /** The media type of an export: one JSON object per line. */

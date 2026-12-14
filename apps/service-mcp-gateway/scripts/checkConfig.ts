@@ -1,6 +1,6 @@
 /**
  * @file Checks the gateway's section of a `fundus.config.yaml` against its
- * schema without its secrets (ADR 0018): `node scripts/checkConfig.ts <file>
+ * schema without its secrets: `node scripts/checkConfig.ts <file>
  * [NAME,…]`. The optional list names the environment variables the
  * deployment provides; a `${env:NAME}` reference outside it fails, so a
  * misspelled reference is found before a container starts. References not

@@ -5,7 +5,7 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 
 /**
  * A remote MCP server registered in the gateway, like its SpiceDB object
- * `mcp_gateway/server:<id>` (ADR 0001 §2). Its tools are `servers_tool`, the
+ * `mcp_gateway/server:<id>`. Its tools are `servers_tool`, the
  * schedule of its definition checks `servers_definition_check`.
  */
 export const serversServer = mcpGatewaySchema.table(
@@ -21,13 +21,13 @@ export const serversServer = mcpGatewaySchema.table(
     description: text("description").notNull().default(""),
     /** The MCP endpoint (Streamable HTTP). */
     url: text("url").notNull(),
-    /** Prefix of the exposed names of its tools and prompts, unique per tenant and immutable (ADR 0002 §3.2). */
+    /** Prefix of the exposed names of its tools and prompts, unique per tenant and immutable. */
     prefix: text("prefix").notNull(),
     /** Who is responsible for the server: `user` or `team`. */
     ownerType: text("owner_type").notNull(),
     /** The owning user (`usr_…`) or team (`tea_…`) of the platform. */
     ownerId: text("owner_id").notNull(),
-    /** How the target system is reached; set at registration (ADR 0019 §1). */
+    /** How the target system is reached; set at registration. */
     credentialMode: text("credential_mode").notNull(),
     /**
      * The secret reference (`vault://…`, `azkv://…`) of a `secret_reference`
@@ -40,7 +40,7 @@ export const serversServer = mcpGatewaySchema.table(
     credentialHeaderName: text("credential_header_name"),
     /**
      * The authorization server of an `oauth_per_person` server, for a target
-     * without Protected Resource Metadata; `null` discovers it (ADR 0025 §1).
+     * without Protected Resource Metadata; `null` discovers it.
      */
     oauthIssuer: text("oauth_issuer"),
     /** The client registered at the target beforehand; `null` registers one (Dynamic Client Registration). */
@@ -58,7 +58,7 @@ export const serversServer = mcpGatewaySchema.table(
     /** Why the server was last blocked or unblocked; `null` without a reason or once the status changed otherwise. */
     statusReason: text("status_reason"),
     /**
-     * Observe mode (ADR 0001 §7, ADR 0026): tool calls are evaluated and
+     * Observe mode: tool calls are evaluated and
      * recorded, not enforced. Mirrors `server#observed` in SpiceDB; the call
      * path admits a call without `tool#call` only while both say so.
      */
@@ -71,11 +71,11 @@ export const serversServer = mcpGatewaySchema.table(
     registeredByType: text("registered_by_type").notNull(),
     /** The registering principal's id. */
     registeredById: text("registered_by_id").notNull(),
-    /** The catalog template the server was registered from (ADR 0010 §5); `null` without one. */
+    /** The catalog template the server was registered from; `null` without one. */
     templateId: text("template_id"),
     /** The template's version at registration. */
     templateVersion: integer("template_version"),
-    /** ZedToken of the last relationship write of the server object (ADR G-0011 §7.4.9). */
+    /** ZedToken of the last relationship write of the server object. */
     zedToken: text("zed_token"),
     /** When the server was registered. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

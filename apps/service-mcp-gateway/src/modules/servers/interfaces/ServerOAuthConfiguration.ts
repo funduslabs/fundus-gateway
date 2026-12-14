@@ -1,7 +1,7 @@
 import type { oauthClientAuthMethods } from "../serverConstants.ts";
 
 /**
- * The OAuth configuration of an `oauth_per_person` server (ADR 0025 §1):
+ * The OAuth configuration of an `oauth_per_person` server:
  * what replaces discovery and Dynamic Client Registration where the target
  * needs it. Everything `null` discovers and registers.
  */

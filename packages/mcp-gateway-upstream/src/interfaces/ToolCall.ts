@@ -1,4 +1,4 @@
-/** A `tools/call` as the gateway sends it upstream, already translated to the upstream name (ADR 0002 §6.2). */
+/** A `tools/call` as the gateway sends it upstream, already translated to the upstream name. */
 export interface ToolCall {
   /** The upstream name of the tool (`Mcp-Name`). */
   readonly name: string;
@@ -6,7 +6,7 @@ export interface ToolCall {
   readonly arguments?: Readonly<Record<string, unknown>>;
   /** Headers mirroring arguments annotated with `x-mcp-header`, by name without the `Mcp-Param-` prefix. */
   readonly paramHeaders?: Readonly<Record<string, string>>;
-  /** Capabilities the gateway will relay (ADR 0002 §5.1); none when absent. */
+  /** Capabilities the gateway will relay; none when absent. */
   readonly clientCapabilities?: Readonly<Record<string, unknown>>;
   /** The client's progress token, kept on the upstream request. */
   readonly progressToken?: string | number;

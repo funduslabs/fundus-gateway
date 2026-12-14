@@ -20,7 +20,7 @@ import { readRequestMeta } from "./readRequestMeta.ts";
 
 /**
  * Answers one MCP message to a virtual server, after the product JWT and
- * the protocol headers were read, in the order of ADR 0002 §2.6: headers
+ * the protocol headers were read, in this order: headers
  * compared with the body, `_meta` read, the method looked up (`404`
  * `-32601`), the virtual server resolved in the caller's tenant (`404`,
  * the same for one of another tenant), `gateway#admitted` checked, then

@@ -10,7 +10,7 @@ import { serverOAuthUpdateSchema } from "./serverOAuthUpdateSchema.ts";
  * `updateServerCredentials`. The whole configuration is given each time:
  * for a secret, a `reference` with its `injection` (and `headerName` for
  * `header`), or `reference: null`, which removes it; for OAuth per person,
- * `oauth` (ADR 0025 §1), or `oauth: null`, which discovers and registers
+ * `oauth`, or `oauth: null`, which discovers and registers
  * again. References, never values.
  */
 export const serverCredentialsUpdateDocumentSchema = z.strictObject({

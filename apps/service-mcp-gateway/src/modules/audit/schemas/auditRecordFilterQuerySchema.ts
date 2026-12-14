@@ -7,7 +7,7 @@ const time = z.iso
 
 /**
  * The filters of `listAuditRecords` and `exportAuditRecords`. There is no
- * filter by client: the audit API does not show the client (ADR 0003 §2.7),
+ * filter by client: the audit API does not show the client,
  * so `filter[client]` is an undeclared parameter (`400`).
  */
 export const auditRecordFilterQuerySchema = z.object({

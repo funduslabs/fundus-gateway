@@ -43,7 +43,7 @@ interface Annotation {
 /**
  * Compares the `Mcp-Param-*` headers of a `tools/call` with the arguments
  * the pinned input schema annotates with `x-mcp-header`, as MCP 2026-07-28
- * defines (ADR 0002 §2.2, §2.3, ADR 0017 §3.4), and returns the headers to
+ * defines, and returns the headers to
  * send upstream, by annotated name. An annotation sits on a property
  * reached from the root through `properties` keys only, nested ones
  * included. An argument with a value (not `null`) must be repeated by its

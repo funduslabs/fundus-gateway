@@ -3,7 +3,7 @@ Feature: Count what waits for the caller's decision
   of servers and tools for a caller who may approve them, and the
   re-identifications other people requested for a person who may decide
   them. A part the caller may not decide is `null`; who asked is never
-  shown (ADR 0003 §3, ADR 0031 §4).
+  shown.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

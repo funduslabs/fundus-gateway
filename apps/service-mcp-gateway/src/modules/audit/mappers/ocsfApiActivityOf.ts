@@ -47,11 +47,11 @@ function present<TValue extends Record<string, unknown>>(value: TValue): Partial
 
 /**
  * One OCSF API Activity event (class 6003, OCSF 1.10.0, profile Security
- * Control) of an audit record, as ADR 0030 documents. The
+ * Control) of an audit record. The
  * actor is the pseudonym (`actor.user.uid`) with the principal type kept,
  * never a user id; the client is not named (`src_endpoint.name` is
- * `mcp-client`), as in the audit API (ADR 0003 §2.7, §7). Fields without an
- * OCSF attribute are in `unmapped` under their names of ADR 0003 §1, so the
+ * `mcp-client`), as in the audit API. Fields without an
+ * OCSF attribute are in `unmapped` under their names in the audit record, so the
  * export holds the same fields as the JSON export.
  */
 export function ocsfApiActivityOf(row: AuditRecordRow): Record<string, unknown> {

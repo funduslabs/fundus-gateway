@@ -1,13 +1,13 @@
 /**
- * The gateway's SpiceDB schema fragment (ADR 0001 §2), the `schema` of the
+ * The gateway's SpiceDB schema fragment, the `schema` of the
  * manifest. The platform composes it with its own schema. Every definition
  * has `relation tenant: tenant` and every permission ends with
- * `& tenant->member` (ADR G-0011 §7.4.6). Every positive condition is an
+ * `& tenant->member`. Every positive condition is an
  * intersection, so a missing relationship denies access (fail closed);
  * parent links use intersection arrows (`.all()`). No relation takes a
  * wildcard subject (`user:*`), which the platform refuses: a state that
  * holds for everyone (`approved`, `blocked`, `observed`) is a relationship
- * to the tenant's gateway and reaches everyone it admits (ADR 0001 §2).
+ * to the tenant's gateway and reaches everyone it admits.
  */
 export const schemaFragment = `
 /** The gateway of one tenant; its id is the tenant id. blocked is the kill switch for a person: it stops all their requests through the gateway. */

@@ -18,8 +18,7 @@ import type { SecretSource } from "./interfaces/SecretSource.ts";
 const LEASE_LIMIT_MARGIN_MS = 30_000;
 
 /**
- * The secret providers of the gateway from `secrets` of its configuration
- * (ADR 0019 §9, ADR 0029 §1): HashiCorp Vault and Azure Key Vault when
+ * The secret providers of the gateway from `secrets` of its configuration: HashiCorp Vault and Azure Key Vault when
  * configured, and the `static` entries, one provider per scheme (the
  * configuration schema refuses a `static` entry of a served scheme).
  * Nothing connects yet. A reference on a `dynamic` Vault mount issues a
@@ -28,7 +27,7 @@ const LEASE_LIMIT_MARGIN_MS = 30_000;
  * lease is lost, and is revoked when the caller has gone meanwhile. Every
  * other reference is resolved and its value held only by the operation
  * that asked for it. `secretResolver` resolves stored secrets only, for
- * the OAuth client of people's connections (ADR 0025).
+ * the OAuth client of people's connections.
  */
 export function createGatewaySecrets(
   config: GatewayConfig,

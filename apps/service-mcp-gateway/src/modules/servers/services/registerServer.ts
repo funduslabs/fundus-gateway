@@ -75,17 +75,17 @@ function registrationOf(
  * registered (`422`), one that wants a credential it does not have yet is
  * registered as `discovery_pending`. In one tenant transaction the server,
  * its tools, `mcp_gateway.server_registered` and the creation of their
- * SpiceDB objects (ADR 0001 §2) are written. A discovered server gets an
- * approval request (ADR 0009 §1) and is `pending_approval`, so nothing of
+ * SpiceDB objects are written. A discovered server gets an
+ * approval request and is `pending_approval`, so nothing of
  * it is available until it is approved; when the registering principal
  * holds `mcp_gateway.approve_servers`, the request is approved on
  * registration, the server is `approved` and `mcp_gateway.server_approved`
- * says it was approved by its requester (ADR 0009 §2), with its tools'
- * definitions pinned (ADR 0013 §2). The server's definition checks are
- * scheduled (ADR 0013 §4). After the commit the relationships are applied
+ * says it was approved by its requester, with its tools'
+ * definitions pinned. The server's definition checks are
+ * scheduled. After the commit the relationships are applied
  * right away. With a catalog template, the template gives the URL and the
- * credential mode with its OAuth setup (ADR 0025 §1) and the defaults of
- * name, description and prefix (ADR 0010 §5); the rest is the same.
+ * credential mode with its OAuth setup and the defaults of
+ * name, description and prefix; the rest is the same.
  */
 export async function registerServer(
   context: RequestContext,
@@ -102,7 +102,7 @@ export async function registerServer(
   const discovery = await discoverTools(context, attributes);
   // The discovery may take long; a permission revoked meanwhile must not let the registration through.
   await requireTenantPermission(context, permissions.manageServers);
-  // A schema the gateway cannot pin (ADR 0002 §7.4) leaves the server waiting for an approver, who rejects it.
+  // A schema the gateway cannot pin leaves the server waiting for an approver, who rejects it.
   const mayApprove =
     discovery.kind === "discovered" &&
     discovery.tools.every(isPinnableDefinition) &&

@@ -1,4 +1,4 @@
-/** The would-be denials of one tool, or of one server with all its tools, in a time range (ADR 0026 §3). */
+/** The would-be denials of one tool, or of one server with all its tools, in a time range. */
 export interface WouldBeDenialGroup {
   /** The server. */
   readonly serverId: string;

@@ -30,10 +30,10 @@ const REGISTER = "pages.servers.registration";
 /** The choice of "how": a template's id, or `manual`. */
 const MANUAL = "manual";
 
-/** The credential modes a server given directly may have (ADR 0019 §1). */
+/** The credential modes a server given directly may have. */
 const credentialModes = ["none", "secret_reference", "dynamic_secret", "oauth_per_person"] as const;
 
-/** A prefix the gateway accepts (ADR 0002 §3.2). */
+/** A prefix the gateway accepts. */
 const PREFIX = /^[a-z][a-z0-9-]{0,19}$/u;
 
 /** A team id of the platform. */

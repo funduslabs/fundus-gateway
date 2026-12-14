@@ -3,7 +3,7 @@ Feature: The connections of a deleted or deactivated person are revoked
   outlive the person's account in the platform. On `user.deleted` and on
   `user.deactivated` the gateway revokes each grant at its target where
   the target offers revocation and deletes the tokens, with
-  `mcp_gateway.connection_revoked` by the gateway (ADR 0032 §2, §3). A
+  `mcp_gateway.connection_revoked` by the gateway. A
   deactivated person keeps their grants and pseudonym and connects again
   once reactivated.
 

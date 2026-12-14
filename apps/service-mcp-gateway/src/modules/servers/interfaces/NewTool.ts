@@ -8,11 +8,11 @@ export interface NewTool {
   readonly serverId: string;
   /** Its name at the server. */
   readonly name: string;
-  /** The stored exposed name (ADR 0002 §3.3, §3.4). */
+  /** The stored exposed name. */
   readonly exposedName: string;
   /** The definition as the server listed it. */
   readonly definition: Readonly<Record<string, unknown>>;
-  /** SHA-256 of the definition's canonical form (ADR 0013 §1). */
+  /** SHA-256 of the definition's canonical form. */
   readonly definitionHash: string;
   /** `pending_approval`: a new tool is served only once a definition of it is approved. */
   readonly status: (typeof toolStatuses)[number];

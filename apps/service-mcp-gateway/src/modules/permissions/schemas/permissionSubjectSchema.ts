@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prefixedIdSchema } from "./idSchemas.ts";
 
 /**
- * zod twin of `PermissionSubject`: who receives a grant (ADR 0001 §5). A
+ * zod twin of `PermissionSubject`: who receives a grant. A
  * team grant reaches the team's direct members, or with `includeSubteams`
  * the members of its subteams at any depth too.
  */

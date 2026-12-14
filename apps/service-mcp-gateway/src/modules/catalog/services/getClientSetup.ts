@@ -10,7 +10,7 @@ import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServ
 
 /**
  * `getClientSetup`: how MCP clients connect to a virtual server of the
- * catalog (ADR 0021 §1). Needs `mcp_gateway.use` (`403`). Visible exactly when the virtual server is in the
+ * catalog. Needs `mcp_gateway.use` (`403`). Visible exactly when the virtual server is in the
  * catalog; otherwise `404`. The MCP URL is at the tenant origin the
  * platform names as OAuth issuer (`tenantOriginOf`).
  */

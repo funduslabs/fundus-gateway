@@ -3,7 +3,7 @@ Feature: Register a remote MCP server
   discovers its tools through the upstream client before anything is
   stored, then writes the server, a snapshot of every tool definition,
   `mcp_gateway.server_registered` and the creation of their SpiceDB objects
-  in one tenant transaction (ADR 0001 §2, ADR G-0011 §8.2). A new server
+  in one tenant transaction. A new server
   waits for approval; a server that wants a credential the gateway does
   not have yet waits for its discovery.
 

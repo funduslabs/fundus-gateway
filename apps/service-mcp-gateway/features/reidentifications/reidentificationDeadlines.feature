@@ -1,8 +1,7 @@
 Feature: Re-identifications close when their time has passed
   A request nobody decided within 7 days closes as `expired`, an approval
   the requester did not reveal within the window as `not_revealed`, each
-  with `mcp_gateway.reidentification_closed` from the gateway itself
-  (ADR 0003 §3.4). After a database restore the operator records, every
+  with `mcp_gateway.reidentification_closed` from the gateway itself. After a database restore the operator records, every
   request from before it closes as `restored`. The sweeper does it in the
   background, reading only the deadlines of every tenant.
 

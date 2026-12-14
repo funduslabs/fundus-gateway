@@ -1,6 +1,6 @@
 /**
  * A tool the catalog shows: selected for a virtual server, still stored
- * with the same server, and that server `approved` (ADR 0014 §2).
+ * with the same server, and that server `approved`.
  */
 export interface CatalogToolRow {
   /** The virtual server that selected it. */
@@ -13,7 +13,7 @@ export interface CatalogToolRow {
   readonly exposedName: string;
   /** The title, description and annotation title of the approved definition, which a change awaiting approval does not replace. */
   readonly definition: Record<string, unknown>;
-  /** `approved`, or `changed` while a changed definition awaits approval (ADR 0013 §2). */
+  /** `approved`, or `changed` while a changed definition awaits approval. */
   readonly status: string;
   /** The server that serves it. */
   readonly serverId: string;
@@ -25,11 +25,11 @@ export interface CatalogToolRow {
   readonly credentialMode: string;
   /** The catalog template the server was registered from; `null` without one. */
   readonly templateId: string | null;
-  /** Whether the server is in observe mode in PostgreSQL (ADR 0026 §2). */
+  /** Whether the server is in observe mode in PostgreSQL. */
   readonly serverObserved: boolean;
   /** Whether PostgreSQL holds the tool as stopped by a kill switch, on its own or with its server; only explains a refusal. */
   readonly stopped: boolean;
-  /** Whether the server's last successful definition check is recent enough to serve its tools (ADR 0002 §4.4). */
+  /** Whether the server's last successful definition check is recent enough to serve its tools. */
   readonly serving: boolean;
   /** Whether the tool matches the search; `true` without one. */
   readonly matches: boolean;

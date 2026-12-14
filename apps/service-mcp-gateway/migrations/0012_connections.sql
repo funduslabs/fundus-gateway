@@ -12,7 +12,7 @@ CREATE TABLE "mcp_gateway"."connections_authorization" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."connections_authorization" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."connections_authorization" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "mcp_gateway"."connections_connection" (
 	"tenant_id" text NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE "mcp_gateway"."connections_connection" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."connections_connection" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."connections_connection" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "mcp_gateway"."connections_target" (
 	"tenant_id" text NOT NULL,
@@ -47,7 +47,7 @@ CREATE TABLE "mcp_gateway"."connections_target" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."connections_target" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."connections_target" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."servers_server" ADD COLUMN "oauth_issuer" text;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."servers_server" ADD COLUMN "oauth_client_id" text;--> statement-breakpoint

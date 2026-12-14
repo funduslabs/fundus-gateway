@@ -1,7 +1,7 @@
 Feature: Call a tool of a virtual server
   `tools/call` on `/mcp/{slug}` maps the exposed name to the tool's server
   and upstream name through the stored mapping and forwards the call to
-  the upstream MCP server (ADR 0002, ADR 0017). Only an available tool is
+  the upstream MCP server. Only an available tool is
   called: selected in the virtual server, its server approved and checked
   recently, its definition approved, and `tool#admit` held by the caller;
   arguments and `Mcp-Param-*` headers must match the pinned input schema. A forwarded call always answers as

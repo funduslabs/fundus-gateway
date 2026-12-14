@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1
 #
-# The image fundus-mcp-gateway (ADR G-0011 §2.1, ADR 0007): service-mcp-gateway
+# The image fundus-mcp-gateway: service-mcp-gateway
 # and the build of module-mcp-gateway, which the service serves below
 # /module/<version>/. Built from the repository root with a read-only token
-# for the @funduslabs packages of GitHub Packages (ADR G-0015 §3):
+# for the @funduslabs packages of GitHub Packages:
 #
 #   docker build --secret id=npm_token,env=NODE_AUTH_TOKEN \
 #     -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway .
 #
-# The image holds no installation configuration (ADR G-0011 §3.2): mount
+# The image holds no installation configuration: mount
 # fundus.config.yaml at /etc/fundus/fundus.config.yaml (or set
 # FUNDUS_CONFIG) and pass its secrets as environment variables.
 

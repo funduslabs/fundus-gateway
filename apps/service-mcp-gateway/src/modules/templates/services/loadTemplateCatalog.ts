@@ -15,7 +15,7 @@ function templateOf(input: unknown, origin: string): Template {
 }
 
 /**
- * Loads the catalog once at start (ADR 0010 §1, §3): the templates that
+ * Loads the catalog once at start: the templates that
  * ship with the product and those of the files in `templates.files`, one
  * JSON template per file, each validated by `templateSchema`. An invalid
  * template, an unreadable file or an id used twice stops the start.

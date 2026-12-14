@@ -10,7 +10,7 @@ import { useGatewayEvents } from "./useGatewayEvents.ts";
  * Gives a page the gateway client of `@funduslabs/mcp-gateway-sdk/react`
  * and the platform client of `@funduslabs/platform-sdk/react` (the
  * directory's users and teams): requests go through `usePlatform().fetch`
- * to the tenant origin, so the module never sees a token (ADR G-0016 §4),
+ * to the tenant origin, so the module never sees a token,
  * and both query caches are scoped to the session's tenant and principal.
  * Events of the gateway refresh what the page shows.
  */

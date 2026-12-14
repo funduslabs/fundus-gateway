@@ -9,8 +9,7 @@ import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
 import { queueGrantDeletion } from "./queueGrantChange.ts";
 
 /**
- * Revokes every grant to a user the platform deleted (`user.deleted`, ADR
- * 0030 §2), inside the caller's tenant transaction, as the gateway: each
+ * Revokes every grant to a user the platform deleted (`user.deleted`), inside the caller's tenant transaction, as the gateway: each
  * grant becomes `revoking` with `mcp_gateway.permission_revoked`, and the
  * deletion of its relationship is queued, after which the grant is
  * deleted. A grant already revoking is queued again without a second

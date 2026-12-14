@@ -3,7 +3,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
 
 /**
- * The actor of a person's connection event (ADR 0003 §2.4, ADR 0025 §10):
+ * The actor of a person's connection event:
  * the person by the pseudonym the audit gives them, assigned in the
  * transaction that writes the event, never by their id.
  */

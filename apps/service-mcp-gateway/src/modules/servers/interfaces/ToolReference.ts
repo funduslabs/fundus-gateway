@@ -6,8 +6,8 @@ export interface ToolReference {
   readonly serverId: string;
   /** The tool's name at the server. */
   readonly name: string;
-  /** The stored exposed name (ADR 0002 §3.3). */
+  /** The stored exposed name. */
   readonly exposedName: string;
-  /** The server's status; only an `approved` server is available (ADR 0009). */
+  /** The server's status; only an `approved` server is available. */
   readonly serverStatus: string;
 }

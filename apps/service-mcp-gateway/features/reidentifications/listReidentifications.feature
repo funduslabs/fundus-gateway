@@ -1,7 +1,7 @@
 Feature: List the re-identifications
   A person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`
   lists the tenant's re-identifications, newest first; for anyone else the
-  list is empty (ADR 0003 §3.7).
+  list is empty.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

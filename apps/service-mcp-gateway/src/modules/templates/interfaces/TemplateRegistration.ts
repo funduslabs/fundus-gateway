@@ -10,8 +10,7 @@ export interface TemplateRegistration {
   readonly description: string;
   readonly prefix: string;
   /**
-   * The template's OAuth setup for an `oauth_per_person` server (ADR 0025
-   * §1): a fixed issuer with the URL's placeholders filled, and the scopes;
+   * The template's OAuth setup for an `oauth_per_person` server: a fixed issuer with the URL's placeholders filled, and the scopes;
    * `null` for the other modes.
    */
   readonly oauth: { readonly issuer: string | null; readonly scopes: readonly string[] | null } | null;

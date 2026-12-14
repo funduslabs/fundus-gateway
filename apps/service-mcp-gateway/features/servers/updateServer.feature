@@ -1,9 +1,9 @@
 Feature: Update a server
   The name, description, owner and URL of a server change with `If-Match`.
-  A new URL is a new definition (ADR 0001 §4): the tools are discovered
+  A new URL is a new definition: the tools are discovered
   again at it, the server needs approval again, and the stored tools follow
   the new list by name, so a tool listed again keeps its id and exposed
-  name (ADR 0002 §3.4). Changing a server needs `mcp_gateway/server#manage`.
+  name. Changing a server needs `mcp_gateway/server#manage`.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

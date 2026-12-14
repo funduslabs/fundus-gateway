@@ -5,8 +5,7 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 import { serversServer } from "./serversServer.ts";
 
 /**
- * When the definitions of a server were last listed and are checked next
- * (ADR 0013 §4), one row per server. Kept apart from `servers_server`, so a
+ * When the definitions of a server were last listed and are checked next, one row per server. Kept apart from `servers_server`, so a
  * check does not change the server's version (`ETag`). It holds ids and times only, so the definition checker, which
  * claims due rows of every tenant (`app.definition_checker`), learns
  * nothing else about a tenant; the check itself runs in a transaction of
@@ -21,7 +20,7 @@ export const serversDefinitionCheck = mcpGatewaySchema.table(
     serverId: text("server_id").notNull(),
     /** When the next check is due. */
     dueAt: timestamp("due_at", { withTimezone: true }).notNull().defaultNow(),
-    /** When a discovery or a check last listed every tool; `null` before the first (ADR 0002 §4.4). */
+    /** When a discovery or a check last listed every tool; `null` before the first. */
     checkedAt: timestamp("checked_at", { withTimezone: true }),
     /**
      * The claim of the replica that holds the check: a result is applied, and
@@ -31,7 +30,7 @@ export const serversDefinitionCheck = mcpGatewaySchema.table(
     leaseToken: text("lease_token"),
     /** Until when the replica that claimed the check holds it. */
     leasedUntil: timestamp("leased_until", { withTimezone: true }),
-    /** The tenant's license gives no access: the check is not claimed until it does again (ADR 0032 §4). */
+    /** The tenant's license gives no access: the check is not claimed until it does again. */
     paused: boolean("paused").notNull().default(false),
   },
   (table) => [

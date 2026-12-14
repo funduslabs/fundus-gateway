@@ -3,7 +3,7 @@ Feature: Trigger a kill switch
   person with a reason. In one tenant transaction the kill switch,
   `mcp_gateway.kill_switch_triggered` and its `blocked` relationships are
   stored; the answer comes once SpiceDB applied them, so the next request
-  is refused on every instance (ADR 0001 §6, ADR 0023).
+  is refused on every instance.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

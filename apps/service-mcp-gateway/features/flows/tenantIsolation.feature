@@ -1,7 +1,7 @@
 Feature: Tenants stay apart in the gateway's data
   Every row carries its tenant, keys start with it and row-level security
   admits only the tenant of the transaction, which comes from the product
-  JWT alone (ADR G-0011 §7.4). One tenant's gateway, servers, tools,
+  JWT alone. One tenant's gateway, servers, tools,
   grants, kill switches, connections and audit records neither block nor reveal another's: they are not found across
   tenants, and nobody grants on another tenant's objects.
 

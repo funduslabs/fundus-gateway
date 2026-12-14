@@ -1,13 +1,13 @@
 apiVersion: v2
 name: fundus-mcp-gateway
 description: >-
-  The Fundus MCP Gateway on Kubernetes (ADR G-0011 §2.3, ADR 0018): the image
+  The Fundus MCP Gateway on Kubernetes: the image
   fundus-mcp-gateway with several replicas, registered as a product of the
   fundus-platform chart it depends on, and an optional Valkey for evaluation.
 type: application
 # Both follow apps/service-mcp-gateway/package.json: `pnpm changeset:version`
 # sets them (scripts/syncChartVersion.ts), and the release workflow publishes
-# the chart with the image of the same version (ADR 0018).
+# the chart with the image of the same version.
 version: 0.0.0
 appVersion: "0.0.0"
 kubeVersion: ">=1.29.0-0"
@@ -23,7 +23,7 @@ keywords:
 annotations:
   org.opencontainers.image.licenses: Apache-2.0
 dependencies:
-  # One platform per installation (fundus-platform ADR 0019 §4): a bundle of
+  # One platform per installation: a bundle of
   # several products depends on it once and sets fundus-platform.enabled
   # to false here.
   - name: fundus-platform

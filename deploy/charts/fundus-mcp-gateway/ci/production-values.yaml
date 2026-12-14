@@ -67,7 +67,7 @@ fundus-platform:
             # From Vault, through the CSI driver's volume.
             ownerUrl: ${file:/etc/fundus-secrets/database-owner-url}
             poolSize: 20
-          # With tenancy multi, one pseudonym key per tenant (ADR 0022 §3);
+          # With tenancy multi, one pseudonym key per tenant;
           # each further tenant adds an entry and a variable in extraEnv.
           audit:
             pseudonymKeys:

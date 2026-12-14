@@ -1,6 +1,6 @@
 Feature: List the recommended permissions of a server
   A server registered from a template offers the template's recommended
-  permissions, resolved against the tools the server lists (ADR 0010 §6),
+  permissions, resolved against the tools the server lists,
   so the administrator sees what each recommendation would grant before
   confirming it.
 

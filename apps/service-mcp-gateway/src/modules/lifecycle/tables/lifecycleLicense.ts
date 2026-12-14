@@ -5,7 +5,7 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 
 /**
  * Whether the tenant's license of the gateway gave access when the gateway
- * last read it after a `license.*` event (ADR 0032 §4): at most one row per
+ * last read it after a `license.*` event: at most one row per
  * tenant, whose id is the tenant id. Without a row it is taken to give
  * access, as the platform admits the tenant's requests only then.
  */

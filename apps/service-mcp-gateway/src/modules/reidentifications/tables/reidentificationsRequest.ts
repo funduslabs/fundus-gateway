@@ -4,7 +4,7 @@ import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 
 /**
- * A request to re-identify the person behind a pseudonym (ADR 0003 §3): the
+ * A request to re-identify the person behind a pseudonym: the
  * pseudonym, the audit records it cites and who asks. The reason, the
  * decision and the approver's comment are in its approval request
  * (`approvals_request`, subject `pseudonym`), which `@funduslabs/approvals`

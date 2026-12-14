@@ -3,7 +3,7 @@ import type { TenantTransaction } from "../../../shared/database/interfaces/Tena
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 
-/** One batch of the tenant purge: up to `limit` deadlines, then re-identifications of the transaction's tenant (ADR 0032 §5). */
+/** One batch of the tenant purge: up to `limit` deadlines, then re-identifications of the transaction's tenant. */
 export function purgeReidentificationRows(transaction: TenantTransaction, limit: number): Promise<number> {
   return deleteTenantRowsOf(transaction, {
     tables: [reidentificationsDeadline, reidentificationsRequest],

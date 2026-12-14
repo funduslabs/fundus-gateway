@@ -5,7 +5,7 @@ export const overviewPeriods = ["24h", "7d", "30d"] as const;
 
 export type OverviewPeriod = (typeof overviewPeriods)[number];
 
-/** The period when the URL names none: the gateway's default range (ADR 0031 §2). */
+/** The period when the URL names none: the gateway's default range. */
 const defaultOverviewPeriod = "7d" satisfies OverviewPeriod;
 
 /** A time range as the gateway answers it. */

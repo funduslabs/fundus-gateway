@@ -13,7 +13,7 @@ import { mcpGatewaySchema } from "../database/mcpGatewaySchema.ts";
 import { pseudonymTablePrefix } from "./pseudonymTablePrefix.ts";
 
 /**
- * The pseudonymisation of the gateway (fundusstack ADR 0013, ADR 0003 §2):
+ * The pseudonymisation of the gateway:
  * the mapping tables `audit_pseudonym_*` in `mcp_gateway`, the tenant keys
  * of `audit.pseudonymKeys`, and the erasure journal in its own database,
  * each of its operations in a transaction of the journal's tenant.
@@ -36,9 +36,9 @@ export function createGatewayPseudonymizer(input: {
     }),
     eventPrefix,
     source: eventSource,
-    // An approval is revealed within this window or not at all (ADR 0003 §3.4).
+    // An approval is revealed within this window or not at all.
     approvalMaxAgeMs: input.config.audit.reidentification.revealWindowHours * 3_600_000,
-    // After a restore, no approval given before it is used (ADR 0003 §3.4, fundusstack 0013 §5.4).
+    // After a restore, no approval given before it is used.
     ...(input.config.audit.reidentification.restoredAt === undefined
       ? {}
       : { approvalsValidFrom: input.config.audit.reidentification.restoredAt }),

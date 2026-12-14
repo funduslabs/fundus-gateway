@@ -42,7 +42,7 @@ Not used:
 
 Microsoft's tool reference lists twelve tools [2]; the Agent 365 overview
 speaks of ten [3]. A recommendation names all twelve: the console shows a
-tool the server does not list as missing (ADR 0010 §6). `retrieve` is in
+tool the server does not list as missing. `retrieve` is in
 preview. Writes are blocked by Work IQ's own tenant policy until a
 Microsoft 365 administrator enables them [2]; the gateway's grants come on
 top of that, they do not replace it. Creating and changing, deleting, and
@@ -89,11 +89,11 @@ The server's protected resource metadata names
 `https://login.microsoftonline.com/organizations/v2.0`, but a single-tenant
 registration must sign in at its tenant's own authority [1]. The tenant ID
 is not part of the server's URL, so the template has a variable of its own
-for it, used only in the issuer (ADR 0010 §2, amended by FUN-86):
+for it, used only in the issuer (amended by FUN-86):
 
 1. Registering from the template asks for `tenantId` and stores
    `https://login.microsoftonline.com/<tenant ID>/v2.0` and the template's
-   scopes as the server's OAuth configuration (ADR 0025 §1). It must be the
+   scopes as the server's OAuth configuration. It must be the
    GUID, lowercase: Entra's metadata names the issuer with it, and the
    gateway accepts only metadata that names exactly the configured issuer.
    A domain name, `common` or `organizations` is refused.
@@ -101,13 +101,12 @@ for it, used only in the issuer (ADR 0010 §2, amended by FUN-86):
    the app registration's **Web** redirect URI.
 3. The administrator configures the client with
    `PATCH /v1/servers/{id}/credentials`: the same `issuer`, the app's
-   `clientId`, its secret as `clientSecretReference` (a secret reference,
-   ADR 0019) and `tokenEndpointAuthMethod` `client_secret_post` or
+   `clientId`, its secret as `clientSecretReference` (a secret reference) and `tokenEndpointAuthMethod` `client_secret_post` or
    `client_secret_basic` (both offered by Entra), and the scopes. A
    `PATCH` gives the whole configuration, so the issuer is repeated.
 
 With a configured issuer the gateway skips the protected resource metadata
-and sends no `resource` parameter (ADR 0025 §1). Entra's v2.0 endpoints
+and sends no `resource` parameter. Entra's v2.0 endpoints
 refuse a `resource` other than the scopes' resource (`AADSTS9010010`),
 and the server's URL is not `api://workiq.svc.cloud.microsoft`. It reads
 Entra's metadata through OpenID Connect Discovery: for the tenant-specific

@@ -1,4 +1,4 @@
-/** The open approval requests of one subject type (ADR 0031 §4). */
+/** The open approval requests of one subject type. */
 export interface PendingApprovalCount {
   /** Open requests. */
   readonly count: number;

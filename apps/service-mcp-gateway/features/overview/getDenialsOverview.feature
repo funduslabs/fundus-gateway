@@ -3,7 +3,7 @@ Feature: Count what was blocked
   in total and per reason, server and tool, from the pseudonymised audit
   records. It needs `mcp_gateway.read_audit`; callers are counted, never
   named, and names of servers and tools are shown only to callers who may
-  read servers (ADR 0003, ADR 0031 §2).
+  read servers.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

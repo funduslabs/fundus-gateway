@@ -5,7 +5,7 @@ import { PrincipalName } from "../../console/PrincipalName.tsx";
 
 /**
  * The caller of an audit record as the log names it: a person always by
- * their pseudonym, never by name (ADR 0003 §2); only a re-identification
+ * their pseudonym, never by name; only a re-identification
  * with four eyes reveals who it is. A service account is not pseudonymised
  * and keeps its name.
  */

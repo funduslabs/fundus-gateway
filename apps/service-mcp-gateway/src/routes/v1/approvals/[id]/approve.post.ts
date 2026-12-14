@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["approvals"],
     summary: "Approve an approval",
     description:
-      "Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp_gateway.server_approved` is emitted. For a tool's request (ADR 0013 §3) the tool's new definition is pinned, the tool becomes available again and `mcp_gateway.tool_approved` is emitted; the server is unchanged. The body and its reason are optional.",
+      "Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp_gateway.server_approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp_gateway.tool_approved` is emitted; the server is unchanged. The body and its reason are optional.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -43,7 +43,7 @@ defineRouteMeta({
       "409": { $ref: "#/components/responses/ApprovalConflict" },
       "422": {
         description:
-          "A tool definition to pin has an input or output schema above 256 KB or 32 levels of nesting (`code`: `tool_schema_too_large`, ADR 0002 §7.4); reject the approval instead.",
+          "A tool definition to pin has an input or output schema above 256 KB or 32 levels of nesting (`code`: `tool_schema_too_large`); reject the approval instead.",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },

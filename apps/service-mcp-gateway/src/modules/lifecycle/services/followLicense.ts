@@ -14,8 +14,7 @@ import { saveLicenseAccess } from "../repositories/saveLicenseAccess.ts";
 import { readTenantLicense } from "./readTenantLicense.ts";
 
 /**
- * `license.expired` and every other `license.*` of the gateway's license
- * (ADR 0032 §4): the tenant's background work follows whether the license,
+ * `license.expired` and every other `license.*` of the gateway's license: the tenant's background work follows whether the license,
  * as the platform reports it now, gives access, whatever order the events
  * arrive in: the events of a tenant are handled one at a time, each reading
  * the license under that lock. Without access the tenant's definition checks pause

@@ -3,7 +3,7 @@ import type { ServerRow } from "../interfaces/ServerRow.ts";
 
 /**
  * Turns a server row into its `servers` resource. The registering principal
- * and the ZedToken stay in the gateway (ADR G-0012 §6.5).
+ * and the ZedToken stay in the gateway.
  */
 export function serverResourceOf(row: ServerRow): ServerResource {
   return {

@@ -2,9 +2,8 @@ Feature: Count the calls per server and virtual server
   For the console's "Which clients access which systems?": the calls of a
   time range per server and per virtual server, the endpoint an MCP client
   is set up with, with the denied ones and those observe mode let through.
-  Never per MCP client, which can name its only user (ADR 0003 §2.7). It
-  needs `mcp_gateway.read_audit`; callers are counted, never named
-  (ADR 0031 §3).
+  Never per MCP client, which can name its only user. It
+  needs `mcp_gateway.read_audit`; callers are counted, never named.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

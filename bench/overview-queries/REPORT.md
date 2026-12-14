@@ -1,6 +1,6 @@
 # Overview queries on the audit log (FUN-115)
 
-The evidence for ADR 0031 §6:
+The evidence for the design of the overview:
 how long the aggregates of the console's overview take on the audit table.
 
 ## Setup
@@ -40,5 +40,5 @@ caller first and rolling that up is the form the service uses.
   1.4 µs per record with a realistic spread of callers. At this volume a
   31-day range takes about 2.5 s, so its range is capped at 31 days (92 for
   denials). A tenant with several times this traffic would want
-  pre-aggregated hourly counts (ADR 0031, alternatives); the measurement
+  pre-aggregated hourly counts (alternatives); the measurement
   is repeatable with a larger `seed.sql`.

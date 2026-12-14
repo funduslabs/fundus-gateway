@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["connections"],
     summary: "List your connections",
     description:
-      "The caller's own connections to target systems (\"My connections\", ADR 0025): per connection its server, whether calls use it (`active`) or the person has to connect again (`broken`), when they connected and when the gateway last sent its token. Never a token. Nobody lists another person's connections; a service account has none. Default order: newest first.",
+      "The caller's own connections to target systems (\"My connections\"): per connection its server, whether calls use it (`active`) or the person has to connect again (`broken`), when they connected and when the gateway last sent its token. Never a token. Nobody lists another person's connections; a service account has none. Default order: newest first.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",

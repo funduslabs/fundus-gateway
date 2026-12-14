@@ -1,6 +1,5 @@
 /**
- * @file The target system people connect to with OAuth in the local demo
- * (ADR 0025): a stub Jira and Confluence MCP server at
+ * @file The target system people connect to with OAuth in the local demo: a stub Jira and Confluence MCP server at
  * `http://127.0.0.1:4203/mcp` that accepts only tokens of its own
  * authorization server at `http://127.0.0.1:4202`.
  *

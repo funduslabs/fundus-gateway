@@ -14,7 +14,7 @@ const STREAM_HEADERS = {
  * without a body for an accepted notification; the JSON-RPC response as
  * `application/json`, or as a `text/event-stream` whose one event carries
  * it when the client prefers streams. A request forwarded upstream is
- * always an event stream (ADR 0017): it opens at once with a comment, so
+ * always an event stream: it opens at once with a comment, so
  * the platform proxy sees the response begin before its header timeout,
  * carries a comment every `heartbeatMs` so it never looks idle, then the
  * notifications of the request (progress) and last its response. When

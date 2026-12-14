@@ -4,8 +4,7 @@ import { reidentificationsSchema } from "./reidentificationsSchema.ts";
 
 /**
  * zod twin of `RevealedReidentificationDocument`: the answer of
- * `revealReidentification`, the re-identification and, once, the identity
- * (ADR 0003 §3.3).
+ * `revealReidentification`, the re-identification and, once, the identity.
  */
 export const revealedReidentificationDocumentSchema = z.strictObject({
   data: reidentificationsSchema,

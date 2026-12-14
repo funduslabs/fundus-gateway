@@ -3,8 +3,7 @@ Feature: Count what enforcement would have blocked
   observe mode let through without `mcp_gateway/tool#call`, counted per
   tool or per server over a time range, with the distinct callers. Read
   from the pseudonymised audit records, so it needs
-  `mcp_gateway.read_audit`, and callers are counted, never named
-  (ADR 0001 §7, ADR 0003, ADR 0026 §3).
+  `mcp_gateway.read_audit`, and callers are counted, never named.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

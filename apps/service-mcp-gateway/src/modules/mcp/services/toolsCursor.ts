@@ -1,4 +1,4 @@
-/** An exposed name (ADR 0002 §3.3), the only position a `tools/list` cursor holds. */
+/** An exposed name, the only position a `tools/list` cursor holds. */
 const EXPOSED_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
 
 /** The opaque cursor of the `tools/list` page after the tool `exposedName`. */

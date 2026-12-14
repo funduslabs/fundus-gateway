@@ -1,6 +1,5 @@
 /**
- * The per-object permissions of the schema fragment that the gateway checks
- * (ADR 0001 §1, §3), named `mcp_gateway/<definition>#<permission>`. They
+ * The per-object permissions of the schema fragment that the gateway checks, named `mcp_gateway/<definition>#<permission>`. They
  * are never given through roles; the gateway writes their relationships.
  * The audit record of a call names the one that was evaluated.
  */

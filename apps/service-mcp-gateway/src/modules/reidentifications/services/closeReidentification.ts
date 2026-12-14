@@ -12,7 +12,7 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 
 /**
  * Closes an open re-identification the caller locked, as the gateway, with
- * `mcp_gateway.reidentification_closed` (ADR 0003 §3.4, §3.6). A request
+ * `mcp_gateway.reidentification_closed`. A request
  * still waiting for its decision closes its approval request too: expired
  * once past its expiry (also when the person was erased meanwhile),
  * withdrawn otherwise; an approved one stays

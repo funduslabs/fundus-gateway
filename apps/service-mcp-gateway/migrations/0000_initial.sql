@@ -18,7 +18,7 @@ CREATE TABLE "mcp_gateway"."outbox_message" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."outbox_message" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."outbox_message" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "mcp_gateway"."gateway_tenant" (
 	"tenant_id" text NOT NULL,
@@ -31,7 +31,7 @@ CREATE TABLE "mcp_gateway"."gateway_tenant" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."gateway_tenant" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."gateway_tenant" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE INDEX "outbox_message_pending" ON "mcp_gateway"."outbox_message" USING btree ("available_at") WHERE status = 'pending';--> statement-breakpoint
 CREATE INDEX "outbox_message_pending_position" ON "mcp_gateway"."outbox_message" USING btree ("tenant_id","position") WHERE status = 'pending';--> statement-breakpoint

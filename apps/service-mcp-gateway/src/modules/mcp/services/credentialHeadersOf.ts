@@ -13,7 +13,7 @@ const UNREADABLE: readonly string[] = ["secret_decryption_failed", "encryption_k
 
 /**
  * What the client is told to do about a credential the gateway could not
- * get, by the provider's code (ADR 0029 §4): wait for a vault that is
+ * get, by the provider's code: wait for a vault that is
  * down, or have an administrator fix the vault's policy, the gateway's
  * login or the server's configuration.
  */
@@ -44,7 +44,7 @@ const keep = async (): Promise<void> => {};
 
 /**
  * `-31004` `connection_missing` for a call that needs the person's
- * connection to the target system (ADR 0002 §6.5, §9, ADR 0025 §7): the
+ * connection to the target system: the
  * message and `data.url` lead to the console's "My connections" page for
  * the tool's server, absolute on the tenant origin when it is known. The
  * gateway itself cannot connect accounts without a key ring: then an
@@ -74,13 +74,11 @@ export function connectionMissing(
 }
 
 /**
- * Step 2 of the call path (ADR 0017 §2, ADR 0019 §8, ADR 0025 §6): the
- * credential of the target system as upstream headers, never the client's
- * (ADR 0002 §6.3). A server reached without a credential (`none`) gets none.
+ * Step 2 of the call path: the
+ * credential of the target system as upstream headers, never the client's. A server reached without a credential (`none`) gets none.
  * The secret reference of a `secret_reference` or `dynamic_secret` server
  * is resolved, or a dynamic secret issued, for this call only and sent as
- * configured; the caller releases it when the upstream call is over (ADR
- * 0029 §3). A server without one, or whose reference does not resolve, is
+ * configured; the caller releases it when the upstream call is over. A server without one, or whose reference does not resolve, is
  * `-31004` with `credential_unavailable`, naming only the provider's code
  * and the next step (`nextStepOf`). An
  * `oauth_per_person` server gets the caller's access token, renewed when

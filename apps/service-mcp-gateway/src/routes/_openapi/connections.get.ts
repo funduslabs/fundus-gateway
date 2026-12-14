@@ -42,7 +42,7 @@ defineRouteMeta({
           Connections: {
             type: "object",
             description:
-              "A person's connection to the target system of an `oauth_per_person` server (ADR 0025): the gateway holds their tokens encrypted and sends the access token on their calls. Never contains a token.",
+              "A person's connection to the target system of an `oauth_per_person` server: the gateway holds their tokens encrypted and sends the access token on their calls. Never contains a token.",
             required: ["type", "id", "attributes", "relationships"],
             properties: {
               type: { type: "string", const: "connections" },

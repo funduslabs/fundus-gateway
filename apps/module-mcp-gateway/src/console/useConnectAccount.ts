@@ -6,7 +6,7 @@ const CONNECT_ACCOUNT = ["mcp-gateway", "connect-account"] as const;
 
 /**
  * Starts connecting the person's account to the target system of a server
- * that needs a personal connection (`oauth_per_person`, ADR 0025) and sends
+ * that needs a personal connection (`oauth_per_person`) and sends
  * the browser there; the gateway returns it to My connections. `connect`
  * navigates only while the component that started it is mounted, so a
  * late answer does not pull the person off the page they moved to, and

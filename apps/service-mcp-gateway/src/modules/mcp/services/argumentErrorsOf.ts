@@ -37,7 +37,7 @@ let nextId = 0;
 
 /**
  * Validates a tool call's arguments against the pinned input schema
- * (ADR 0002 §7.4, ADR 0017 §3) and returns the failing argument paths as
+ * and returns the failing argument paths as
  * JSON pointers (`""` for the arguments as a whole), at most 20; none when
  * they are valid. Validation runs in a pool of worker threads, so no
  * pinned schema can hold the event loop of the gateway (a pattern that

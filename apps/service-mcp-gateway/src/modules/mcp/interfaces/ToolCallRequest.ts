@@ -1,6 +1,6 @@
 import type { CallableTool } from "./CallableTool.ts";
 
-/** A `tools/call` once its tool is resolved: what each step of the call path reads (ADR 0017 §2). */
+/** A `tools/call` once its tool is resolved: what each step of the call path reads. */
 export interface ToolCallRequest {
   /** The name the client called, the tool's exposed name in the virtual server. */
   readonly exposedName: string;

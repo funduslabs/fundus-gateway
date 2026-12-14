@@ -15,7 +15,7 @@ import { currentTargetCondition } from "./currentTargetCondition.ts";
  * in `serverIds` (all when empty), in the sort order, starting after the
  * cursor (keyset pagination). A connection is usable while it was made for
  * the server's URL and current target, and its access token can be renewed
- * or does not expire within `refreshAheadMs`, as a call decides (ADR 0025 §5, §6).
+ * or does not expire within `refreshAheadMs`, as a call decides.
  */
 export async function listConnectionRows(
   transaction: TenantTransaction,

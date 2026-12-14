@@ -12,13 +12,13 @@ import { evaluateForCaller } from "./evaluateForCaller.ts";
 import { forwardedOriginOf } from "../../../shared/http/forwardedOriginOf.ts";
 
 /**
- * Step 1 of the call path (ADR 0017 §2): the authorisation of the call.
+ * Step 1 of the call path: the authorisation of the call.
  * The precedence is the caller's admission, then the refusal
  * PostgreSQL's state of the tool and its server gives (`refusal`, from
  * `toolRefusalOf`: moved, approval, freshness), then
  * `tool#admit`, which observe mode widens only while the server's
  * PostgreSQL record is observed too: without it the call is `-31001`, naming
- * `mcp_gateway/tool#call` and linking the catalog (ADR 0002 §9). A kill
+ * `mcp_gateway/tool#call` and linking the catalog. A kill
  * switch on the tool or its server is decided by `tool#admit` alone (the
  * exclusion `blocked`); when PostgreSQL holds the tool as stopped
  * (`isToolStopped`), that refusal is told as `-31003` instead. A tool
@@ -26,9 +26,8 @@ import { forwardedOriginOf } from "../../../shared/http/forwardedOriginOf.ts";
  * name does, so a stopped person cannot tell such a tool from an unknown
  * one by the time the answer takes; only a callable tool, which the
  * catalog shows anyway, is evaluated in one request of `gateway#admitted`,
- * `tool#admit` and `tool#call` (ADR 0001 §3). Uncached and fully
- * consistent, so a revoked grant or a kill switch stops the next call
- * (ADR 0001 §8). The decision is what the audit step records; `error` is
+ * `tool#admit` and `tool#call`. Uncached and fully
+ * consistent, so a revoked grant or a kill switch stops the next call. The decision is what the audit step records; `error` is
  * set when the call is refused.
  */
 export async function authorizeToolCall(
@@ -53,7 +52,7 @@ export async function authorizeToolCall(
   // `tool#admit` is what is enforced; `tool#call` only tells allowed from observed, so an answer
   // where `call` held but `admit` did not is a refusal, failing closed. Observe mode admits a call
   // without `call` only while PostgreSQL says so too: switching it off enforces the next call even
-  // before SpiceDB applied the deletion of `server#observed` (ADR 0026 §2).
+  // before SpiceDB applied the deletion of `server#observed`.
   const [admit, granted] = results;
   if (admit === true && granted === true) {
     return { decision: { decision: "allowed", reason: "granted", permission } };

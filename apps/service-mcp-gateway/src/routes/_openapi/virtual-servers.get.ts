@@ -20,7 +20,7 @@ defineRouteMeta({
               exposedName: {
                 type: "string",
                 description:
-                  "The name clients of the virtual server see, `<prefix>__<name>` (ADR 0002 §3), stored when the tool was selected.",
+                  "The name clients of the virtual server see, `<prefix>__<name>`, stored when the tool was selected.",
               },
               available: {
                 type: "boolean",

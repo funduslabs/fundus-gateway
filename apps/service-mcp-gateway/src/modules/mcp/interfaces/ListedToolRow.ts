@@ -1,8 +1,8 @@
 /**
  * A selected tool of a virtual server that `tools/list` may list: still
  * stored with the server it was selected from, the tool `approved` and
- * its server `approved` (ADR 0012 §4, ADR 0013 §2), neither stopped by a
- * kill switch (ADR 0023).
+ * its server `approved`, neither stopped by a
+ * kill switch.
  */
 export interface ListedToolRow {
   /** `tol_…`. */
@@ -19,11 +19,11 @@ export interface ListedToolRow {
   readonly serverPrefix: string;
   /** The server's display name. */
   readonly serverName: string;
-  /** Whether the server is in observe mode in PostgreSQL (ADR 0026 §2). */
+  /** Whether the server is in observe mode in PostgreSQL. */
   readonly serverObserved: boolean;
   /**
    * How long the server's last successful definition check still vouches
-   * for its definitions (ADR 0002 §4.4), in milliseconds; `0` once it no
+   * for its definitions, in milliseconds; `0` once it no
    * longer does, or when it was never checked.
    */
   readonly servingForMs: number;

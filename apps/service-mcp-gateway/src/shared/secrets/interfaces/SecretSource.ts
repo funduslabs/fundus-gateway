@@ -2,8 +2,7 @@ import type { SecretResolveContext } from "@funduslabs/secrets";
 import type { AcquiredSecret } from "./AcquiredSecret.ts";
 
 /**
- * The secret providers of the gateway behind one interface (ADR 0019,
- * ADR 0029): stored secrets (Vault KV, Azure Key Vault, `static`) are
+ * The secret providers of the gateway behind one interface: stored secrets (Vault KV, Azure Key Vault, `static`) are
  * resolved, dynamic secrets of Vault issued with a lease the holder
  * releases.
  */

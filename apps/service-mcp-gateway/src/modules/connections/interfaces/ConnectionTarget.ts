@@ -1,6 +1,6 @@
 import type { OAuthClientCredentials, OAuthTarget } from "@funduslabs/secrets";
 
-/** The target system of a server as the gateway found it (ADR 0025 §2). */
+/** The target system of a server as the gateway found it. */
 export interface ConnectionTarget {
   /** Its authorization server. */
   readonly target: OAuthTarget;

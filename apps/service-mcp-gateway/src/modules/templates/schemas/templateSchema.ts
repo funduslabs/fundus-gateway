@@ -80,13 +80,12 @@ export const templateObjectSchema = z.strictObject({
   }),
   credentialMode: z.enum(templateCredentialModes),
   oauth: oauthSchema.nullable(),
-  /** The prefix a registration takes unless it names one (ADR 0002 §3.2). */
+  /** The prefix a registration takes unless it names one. */
   suggestedPrefix: z.string().regex(/^[a-z][a-z0-9-]{0,19}$/u, "Must be a server prefix."),
   recommendedPermissions: z.array(recommendedPermissionSchema).max(50),
   /**
    * The catalog descriptions of the server's tools in both languages, by
-   * upstream tool name; a tool without one shows its server's description
-   * (ADR 0014 §4). None when left out.
+   * upstream tool name; a tool without one shows its server's description. None when left out.
    */
   toolDescriptions: z
     .record(z.string().min(1).max(512), localizedTextSchema(1000))
@@ -95,7 +94,7 @@ export const templateObjectSchema = z.strictObject({
 });
 
 /**
- * A catalog template (ADR 0010 §2): everything the platform team needs to
+ * A catalog template: everything the platform team needs to
  * register a vendor's MCP server, validated when the service starts.
  */
 export const templateSchema = templateObjectSchema.superRefine((template, context) => {

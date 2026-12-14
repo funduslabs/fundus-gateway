@@ -8,7 +8,7 @@ import { admitCaller } from "./admitCaller.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
 
 /**
- * The second look before a tool's outcome is passed on (ADR 0013 §2.5),
+ * The second look before a tool's outcome is passed on,
  * in SpiceDB and decided as `authorizeToolCall` decides a call: one
  * evaluation of `tool#admit` and `tool#call` for the caller, fully
  * consistent and uncached; the outcome passes when both hold, or when

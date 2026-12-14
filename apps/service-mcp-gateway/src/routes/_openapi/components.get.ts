@@ -1,8 +1,7 @@
 import { defineHandler, defineRouteMeta } from "nitro";
 import { answerNotFound } from "../../http/answerNotFound.ts";
 
-// The shared OpenAPI components of the gateway API (ADR G-0013 §1.3,
-// docs/api.md §2): security schemes, schemas, responses, parameters and
+// The shared OpenAPI components of the gateway API (docs/api.md §2): security schemes, schemas, responses, parameters and
 // headers that operations of more than one module reference with
 // `$ref: "#/components/..."`. Nitro reads route metadata only from route
 // files and merges every `$global.components` into `/_openapi.json`, so

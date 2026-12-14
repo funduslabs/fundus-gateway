@@ -24,7 +24,7 @@ export interface McpRequestContext extends RequestContext {
     readonly applicationId?: string;
     /** `_meta["io.modelcontextprotocol/clientInfo"]`, as the client declared it; not verified. */
     readonly info?: Readonly<Record<string, unknown>>;
-    /** `_meta["io.modelcontextprotocol/clientCapabilities"]`: what may be relayed to it (ADR 0002 §2.4). */
+    /** `_meta["io.modelcontextprotocol/clientCapabilities"]`: what may be relayed to it. */
     readonly capabilities: Readonly<Record<string, unknown>>;
   };
   /** The request's protocol version. */

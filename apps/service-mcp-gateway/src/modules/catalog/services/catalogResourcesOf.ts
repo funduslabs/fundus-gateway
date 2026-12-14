@@ -12,7 +12,7 @@ import { toolAccessOf } from "./toolAccessOf.ts";
  * The path of the MCP endpoint at the tenant origin. The request reaches the
  * service at its internal address through the platform proxy, so the origin
  * clients use is not known here; clients resolve the path against the
- * tenant URL they called (ADR 0014 §1).
+ * tenant URL they called.
  */
 const mcpBasePath = `/api/${slug}/mcp`;
 

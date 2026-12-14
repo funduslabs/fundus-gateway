@@ -5,11 +5,11 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 import { serversServer, serversTool } from "../../servers/index.ts";
 
 /**
- * A grant (ADR 0001 §4, §5): the record of one relationship the gateway
+ * A grant: the record of one relationship the gateway
  * wrote into SpiceDB, `mcp_gateway/server:<server>#<access>_grantee@<subject>`
  * or `mcp_gateway/tool:<tool>#grantee@<subject>`. SpiceDB decides access;
  * the row is what the API shows and revokes. It goes with its server or
- * tool, whose removal deletes the relationship by filter (ADR 0008 §7).
+ * tool, whose removal deletes the relationship by filter.
  */
 export const permissionsGrant = mcpGatewaySchema.table(
   "permissions_grant",

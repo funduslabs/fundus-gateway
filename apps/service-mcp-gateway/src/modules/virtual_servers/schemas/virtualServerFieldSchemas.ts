@@ -39,7 +39,7 @@ export const virtualServerFieldSchemas = {
 
 /**
  * The slug, the path segment of the MCP URL: a lowercase letter, then
- * lowercase letters, digits and `-`, 1 to 63 characters (ADR 0012 §2).
+ * lowercase letters, digits and `-`, 1 to 63 characters.
  */
 export const virtualServerSlugSchema = z
   .string()

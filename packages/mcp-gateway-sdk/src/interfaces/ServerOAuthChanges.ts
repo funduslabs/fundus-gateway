@@ -1,6 +1,6 @@
 /**
  * The OAuth configuration of an `oauth_per_person` server for
- * `servers.updateCredentials` (ADR 0025 §1): what replaces discovery,
+ * `servers.updateCredentials`: what replaces discovery,
  * registration or the target's scopes. Left-out members are discovered,
  * registered or the target's; the client's secret is a secret reference.
  */

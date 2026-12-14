@@ -31,12 +31,12 @@ export interface AccessDecisionContext {
 
 /**
  * Explains in one sentence what the gateway decides for a `tools/call` of
- * the checked person (ADR 0001 §3, ADR 0023 §7, ADR 0026 §2): the first
+ * the checked person: the first
  * reason in the order the call path refuses, the person before the tool and
  * a kill switch before the approval; a missing grant last, since observe
  * mode lets it through. A kill switch not yet released refuses even where
  * the check, which reads SpiceDB, does not show it yet: the call path reads
- * it from PostgreSQL first (ADR 0023 §7).
+ * it from PostgreSQL first.
  */
 export function accessDecisionOf(
   check: ToolPermissionCheck,

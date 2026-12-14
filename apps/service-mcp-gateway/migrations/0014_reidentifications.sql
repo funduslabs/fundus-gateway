@@ -7,7 +7,7 @@ CREATE TABLE "mcp_gateway"."reidentifications_deadline" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."reidentifications_deadline" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."reidentifications_deadline" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "mcp_gateway"."reidentifications_request" (
 	"tenant_id" text NOT NULL,
@@ -30,7 +30,7 @@ CREATE TABLE "mcp_gateway"."reidentifications_request" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."reidentifications_request" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."reidentifications_request" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."approvals_request" DROP CONSTRAINT "approvals_request_subject_type";--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."approvals_request" ADD COLUMN "expires_at" timestamp with time zone;--> statement-breakpoint

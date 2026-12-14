@@ -4,8 +4,7 @@ import { discoverServer } from "./discoverServer.ts";
 import { listTools } from "./listTools.ts";
 
 /**
- * The request methods the endpoint serves, each with its handler (ADR 0002
- * §2.5). Prompts, resources and completion join with their own work;
+ * The request methods the endpoint serves, each with its handler. Prompts, resources and completion join with their own work;
  * until then they answer `404` `-32601` like every
  * other method, and `server/discover` does not announce them.
  */

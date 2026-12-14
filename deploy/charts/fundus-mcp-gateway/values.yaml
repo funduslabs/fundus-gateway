@@ -1,5 +1,4 @@
-# Values of the fundus-mcp-gateway chart. README.md describes every key; ADR
-# 0018 the decisions behind them. The defaults are for production with the
+# Values of the fundus-mcp-gateway chart. README.md describes every key. The defaults are for production with the
 # release name `fundus`: the operator brings PostgreSQL, Valkey and a Secret
 # with the gateway's secrets, and those of the platform (fundus-platform's
 # README). ci/evaluation-values.yaml runs everything in the cluster instead.
@@ -16,11 +15,11 @@ image:
   # `sha256:…`; when set, the image is pulled by digest.
   digest: ""
   pullPolicy: IfNotPresent
-# The image is private until the move to public registries (ADR 0007, G-0015):
+# The image is private until the move to public registries:
 # a docker-registry Secret for ghcr.io with a token that has `read:packages`.
 imagePullSecrets: []
 
-# Several replicas by default (ADR G-0011 §2.3); the gateway is stateless.
+# Several replicas by default; the gateway is stateless.
 replicaCount: 2
 
 secrets:
@@ -47,7 +46,7 @@ extraVolumeMounts: []
 
 # The gateway's API, MCP endpoint and console module, reached by the
 # platform only (networkPolicy). Always ClusterIP: the platform is the one
-# entry point (ADR G-0011 §6.7).
+# entry point.
 service:
   port: 3000
 
@@ -135,7 +134,7 @@ priorityClassName: ""
 terminationGracePeriodSeconds: 30
 
 # A NetworkPolicy that admits only the platform's pods to the gateway's
-# port (ADR G-0011 §6.7), and only `metricsFrom` to its metrics port;
+# port, and only `metricsFrom` to its metrics port;
 # enforced where the network plugin supports it.
 networkPolicy:
   enabled: true
@@ -168,7 +167,7 @@ databaseInit:
 # for yours (the chart fails to render when they do not match).
 fundus-platform:
   enabled: true
-  # The gateway's registration with the platform (ADR G-0011 §3.4).
+  # The gateway's registration with the platform.
   products:
     mcp-gateway:
       # This chart's Service.
@@ -202,7 +201,7 @@ fundus-platform:
             ownerUrl: ${env:MCP_GATEWAY_DATABASE_OWNER_URL}
           valkey:
             url: ${env:MCP_GATEWAY_VALKEY_URL}
-          # The audit log (ADR 0003, ADR 0022): the tenant's pseudonym key
+          # The audit log: the tenant's pseudonym key
           # and the erasure journal, a database of its own outside the
           # backups of the gateway's (README: Secrets). With tenancy multi,
           # one entry per tenant with its `tenantIds`.

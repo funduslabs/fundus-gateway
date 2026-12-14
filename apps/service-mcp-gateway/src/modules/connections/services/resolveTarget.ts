@@ -11,7 +11,7 @@ import { findTarget } from "../repositories/findTarget.ts";
 import { storeTarget } from "../repositories/storeTarget.ts";
 
 /**
- * The target system of an `oauth_per_person` server (ADR 0025 §2): the one
+ * The target system of an `oauth_per_person` server: the one
  * found before for its URL and OAuth configuration, or found now, outside
  * any transaction: its authorization server from the configured issuer or
  * the server's Protected Resource Metadata, and the configured client (only

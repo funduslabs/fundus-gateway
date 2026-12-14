@@ -5,7 +5,7 @@ import { auditRecordFilterQuerySchema } from "./auditRecordFilterQuerySchema.ts"
 /**
  * Query parameters of `exportAuditRecords`: the format and the filters of
  * the list; the start of the range is required, so every export states the
- * range its event names (ADR 0003 §7).
+ * range its event names.
  */
 export const exportAuditRecordsQuerySchema = auditRecordFilterQuerySchema.extend({
   /** `json` (the records) or `ocsf` (OCSF API Activity events); one per line either way. */

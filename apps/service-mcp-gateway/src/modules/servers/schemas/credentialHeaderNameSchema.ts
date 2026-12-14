@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Headers the gateway generates or that steer the connection; a credential
- * may not replace them (ADR 0002 §6.2). `Authorization` may be named, for a
+ * may not replace them. `Authorization` may be named, for a
  * value sent as it is (`token …`, `Basic …`).
  */
 const RESERVED = new Set([

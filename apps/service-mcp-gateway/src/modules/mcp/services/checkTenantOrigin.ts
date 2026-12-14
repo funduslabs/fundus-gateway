@@ -5,7 +5,7 @@ import { mcpError } from "../mcpError.ts";
 /**
  * MCP requires the server to validate `Origin` (`403` when it is present
  * and invalid); the gateway does so as defence in depth next to the
- * platform proxy (ADR 0002 §1.5). The tenant origin is the one the
+ * platform proxy. The tenant origin is the one the
  * platform proxy forwarded the request from (`X-Forwarded-Proto`,
  * `X-Forwarded-Host`, which it always sets); without them no `Origin` is
  * accepted.

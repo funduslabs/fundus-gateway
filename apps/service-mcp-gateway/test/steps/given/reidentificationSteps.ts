@@ -61,7 +61,7 @@ Given(
 
 /**
  * The erasure of a user as `@funduslabs/pseudonymization` leaves it: the
- * mapping row of the pseudonym is gone (fundusstack ADR 0013 §5), so the
+ * mapping row of the pseudonym is gone, so the
  * pseudonym leads to nobody. Written as the owner, past row-level security.
  */
 Given(
@@ -185,7 +185,7 @@ Then("the concurrent answers are {string}", function (this: GatewayWorld, expect
 });
 
 /**
- * The cross-tenant access of the sweeper (ADR 0027 §4), as the application
+ * The cross-tenant access of the sweeper, as the application
  * role: in a sweeper transaction it reads the deadlines of every tenant
  * that has one (as the owner sees them past row-level security), but writes
  * none and sees no request or approval of any tenant.

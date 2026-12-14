@@ -13,7 +13,7 @@ defineRouteMeta({
           PermissionSubject: {
             type: "object",
             description:
-              "Who receives the grant (ADR 0001 §5): a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else.",
+              "Who receives the grant: a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else.",
             required: ["type", "id"],
             additionalProperties: false,
             properties: {
@@ -203,7 +203,7 @@ defineRouteMeta({
                       allowed: {
                         type: "boolean",
                         description:
-                          "What the gateway enforces for a `tools/call`: `call`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB (ADR 0026 §2).",
+                          "What the gateway enforces for a `tools/call`: `call`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB.",
                       },
                       call: {
                         type: "boolean",

@@ -15,8 +15,7 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 
 /**
  * Switches a server's observe mode on (`observed: true`) or off with
- * `If-Match`, the observe-mode change of `updateServer` (ADR 0001 §7,
- * ADR 0026 §1). Needs `mcp_gateway/server#approve`; a server that is
+ * `If-Match`, the observe-mode change of `updateServer`. Needs `mcp_gateway/server#approve`; a server that is
  * missing, of another tenant or that the caller may not approve is `404`.
  * Any status may be observed: observe mode widens only `tool#admit`, which
  * is built on `available`, so approval and every kill switch stay enforced.

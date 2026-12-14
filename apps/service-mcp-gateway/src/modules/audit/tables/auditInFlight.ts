@@ -5,8 +5,7 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 import { auditRecord } from "./auditRecord.ts";
 
 /**
- * The deadline of each `in_flight` audit record (ADR 0002 §8.5, ADR 0022
- * §1): written with the record before the upstream request, deleted with its
+ * The deadline of each `in_flight` audit record: written with the record before the upstream request, deleted with its
  * final state. It holds ids and a time only, so the audit sweeper, which
  * reads every tenant's deadlines (`app.audit_sweeper`, never writing), sees
  * nothing of the records themselves; each stale one is finalised in its

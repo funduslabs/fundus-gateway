@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { countSchema, timestampSchema } from "./overviewCountSchemas.ts";
 
-/** zod twin of `StoppedOverviewsDocument`: what is stopped now (ADR 0031 §5). */
+/** zod twin of `StoppedOverviewsDocument`: what is stopped now. */
 export const stoppedOverviewsDocumentSchema = z.strictObject({
   data: z.strictObject({
     type: z.literal("stopped-overviews"),

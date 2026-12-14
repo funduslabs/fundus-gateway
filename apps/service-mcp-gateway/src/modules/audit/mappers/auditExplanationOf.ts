@@ -64,7 +64,7 @@ const OUTCOMES: Readonly<Record<string, string>> = {
 /**
  * Why a call was decided as it was, which permission was evaluated, and the
  * next step ("why was this blocked?"). A `stopped` record does not say
- * which kill switch or block applied, nor its reason (ADR 0003 §1); the
+ * which kill switch or block applied, nor its reason; the
  * explanation says "stopped by an administrator", as the client's error
  * does.
  */

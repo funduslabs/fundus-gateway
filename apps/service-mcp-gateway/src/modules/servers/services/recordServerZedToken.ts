@@ -4,7 +4,7 @@ import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
 
 /**
  * Stores a ZedToken with a server and with the tenant's gateway as the
- * tenant's latest gateway write (ADR 0001 §8), in the caller's
+ * tenant's latest gateway write, in the caller's
  * transaction, so a module stores it together with its own change. The
  * server row is locked first, like a removal's cascade does.
  */

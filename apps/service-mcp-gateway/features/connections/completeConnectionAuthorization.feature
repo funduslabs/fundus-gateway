@@ -1,7 +1,6 @@
 Feature: Complete connecting your account to a target system
   The target system redirects the person's browser to the gateway's
-  callback of the server, through the platform with their session (ADR
-  0020). The code is exchanged with PKCE, the tokens are stored encrypted
+  callback of the server, through the platform with their session. The code is exchanged with PKCE, the tokens are stored encrypted
   as the person's connection, and the browser returns to "My connections"
   in the console. A `state` completes only for the person it was issued
   to and only once. The person who registered a server that waited for

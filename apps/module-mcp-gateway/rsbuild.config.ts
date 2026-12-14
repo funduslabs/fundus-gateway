@@ -3,7 +3,7 @@ import { manifest } from "@funduslabs/mcp-gateway-contracts";
 import { defineConfig } from "@rsbuild/core";
 
 /**
- * The remote `fundus_mcp_gateway` (ADR G-0016 §3, §5): the preset fixes the
+ * The remote `fundus_mcp_gateway`: the preset fixes the
  * name, the shared singletons, the public path
  * `/_modules/mcp-gateway/<version>/` and the entry `mf-manifest.json`, and
  * exposes `./routes` (`src/routes.tsx`). The version is the manifest's, so

@@ -2,7 +2,7 @@ Feature: The console module's assets
   The image serves the build of module-mcp-gateway below /module/<version>/,
   where <version> is the manifest's. The platform fetches the files there,
   without credentials, and serves them to browsers below
-  /_modules/mcp-gateway/<version>/ (ADR G-0016 §3.2).
+  /_modules/mcp-gateway/<version>/.
 
   Background:
     When I call GET "/fundus-manifest.json" on the gateway

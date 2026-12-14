@@ -6,7 +6,7 @@ import { auditRecordIdSchema } from "./auditRecordIdSchema.ts";
 /**
  * zod twin of `ReidentificationsCreateDocument`: the request body of
  * `requestReidentification`: 1 to 100 different audit records and a reason
- * of 20 to 2,000 characters (ADR 0003 §3.1).
+ * of 20 to 2,000 characters.
  */
 export const reidentificationsCreateDocumentSchema = z.strictObject({
   data: z.strictObject({

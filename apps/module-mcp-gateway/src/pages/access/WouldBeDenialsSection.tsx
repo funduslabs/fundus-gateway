@@ -21,7 +21,7 @@ import { stopPermission } from "./accessData.ts";
 /** Texts of `pages.access.wouldBeDenials`. */
 const DENIALS = "pages.access.wouldBeDenials";
 
-/** The range counted: the gateway's default, the seven days before now (ADR 0026 §3). */
+/** The range counted: the gateway's default, the seven days before now. */
 const DAYS = 7;
 
 /**

@@ -83,13 +83,12 @@ function streamRecords(
 /**
  * `exportAuditRecords`: the tenant's final records in a time range,
  * filtered like the list, as JSON lines of the records (`json`) or of OCSF
- * API Activity events (`ocsf`, ADR 0030), streamed oldest first. The range
+ * API Activity events (`ocsf`), streamed oldest first. The range
  * ends at `filter[to]` or at the time of the export, whichever is earlier,
  * and holds the records that reached their final state by then. The count
  * and the records are read from one snapshot. Before the first record
  * leaves the gateway, `mcp_gateway.audit_records_exported` is committed with the real actor, the format, the range and the number of
- * records, without the other filters, which can name a pseudonym
- * (ADR 0003 §7). Pseudonyms stay pseudonyms. Without
+ * records, without the other filters, which can name a pseudonym. Pseudonyms stay pseudonyms. Without
  * `mcp_gateway.read_audit` it is `403` and emits no event, like the list.
  */
 export async function exportAuditRecords(

@@ -18,7 +18,7 @@ const timerDurationSchema = durationSchema.pipe(
 
 /**
  * zod schema of the gateway's own section, `products.mcp-gateway` of
- * `fundus.config.yaml` (ADR G-0011 §3). The connections to the platform,
+ * `fundus.config.yaml`. The connections to the platform,
  * PostgreSQL and Valkey have no default. Secrets (the product credential,
  * passwords in connection URLs) are references such as `${env:NAME}`,
  * never literal values. Connection URLs are checked here and again where
@@ -28,7 +28,7 @@ const timerDurationSchema = durationSchema.pipe(
 const gatewayConfigFieldsSchema = z.object({
   /** Minimum level of the JSON log lines. */
   logLevel: z.enum(["debug", "info", "warn", "error"]).default("info"),
-  /** The platform the gateway is a product of (ADR G-0011 §6.7, G-0012 §4). */
+  /** The platform the gateway is a product of. */
   platform: z.object({
     /** How the platform reaches tenants: one tenant on `baseUrl`, or one subdomain of it per tenant. */
     tenancy: z.enum(["single", "multi"]).default("single"),
@@ -47,14 +47,14 @@ const gatewayConfigFieldsSchema = z.object({
      * Signing secret of the platform's deliveries to `/webhooks/platform`
      * (`whsec_<base64>`, the platform's `products[].webhooks[].secret`), a
      * reference such as `${env:NAME}`. Without it every delivery is refused
-     * and `user.deleted` and the `license.*` events are not handled (ADR 0032).
+     * and `user.deleted` and the `license.*` events are not handled.
      */
     webhookSecret: z
       .string()
       .regex(/^whsec_[A-Za-z0-9+/]{32,}={0,2}$/u, "Must be a Standard Webhooks secret, whsec_<base64>.")
       .optional(),
   }),
-  /** PostgreSQL: the gateway's schema `mcp_gateway` and its two roles (ADR G-0011 §2.5, §7.4.3). */
+  /** PostgreSQL: the gateway's schema `mcp_gateway` and its two roles. */
   database: z.object({
     /** Connection URL of the application role: no owner of the tables, no `BYPASSRLS`. */
     url: z.string().regex(/^postgres(?:ql)?:\/\/./u, "Must be a postgres:// URL."),
@@ -70,7 +70,7 @@ const gatewayConfigFieldsSchema = z.object({
      * Connections for audit exports, apart from `poolSize`: each running
      * export holds one for its snapshot while the client downloads, so
      * exports neither wait on nor starve the pool of calls; further exports
-     * wait for a free one (ADR 0030 §4).
+     * wait for a free one.
      */
     exportPoolSize: z.number().int().positive().default(2),
   }),
@@ -80,7 +80,7 @@ const gatewayConfigFieldsSchema = z.object({
     url: z.string().regex(/^rediss?:\/\/[^/]/u, "Must be a redis:// or rediss:// URL with a host."),
   }),
   /**
-   * The outbox dispatcher (ADR G-0011 §8.3): delivery of events to the
+   * The outbox dispatcher: delivery of events to the
    * platform and of relationship changes to its authorisation API.
    */
   outbox: z
@@ -118,7 +118,7 @@ const gatewayConfigFieldsSchema = z.object({
     })
     .prefault({}),
   /**
-   * Requests to upstream MCP servers (ADR 0002 §6, §7). A server's own
+   * Requests to upstream MCP servers. A server's own
    * timeout and response size limit default to `timeout` and
    * `responseSizeLimit` and are capped at the two maxima.
    */
@@ -188,7 +188,7 @@ const gatewayConfigFieldsSchema = z.object({
     }),
   /**
    * The periodic check of the tool definitions of every approved or blocked
-   * server against their pinned hashes (ADR 0013 §4, ADR 0002 §4.3).
+   * server against their pinned hashes.
    */
   definitionChecks: z
     .object({
@@ -202,7 +202,7 @@ const gatewayConfigFieldsSchema = z.object({
       batchSize: z.int().positive().default(10),
     })
     .prefault({}),
-  /** The MCP endpoint `/mcp/{virtualServer}` (ADR 0002 §7.2). */
+  /** The MCP endpoint `/mcp/{virtualServer}`. */
   mcp: z
     .object({
       /** Most bytes of one request body; a larger one is answered with `413`. */
@@ -213,12 +213,12 @@ const gatewayConfigFieldsSchema = z.object({
       /**
        * How often a forwarded request's event stream carries a comment while
        * it waits for the upstream server; below the platform proxy's idle
-       * timeout (ADR 0017).
+       * timeout.
        */
       streamHeartbeat: timerDurationSchema.prefault("15s"),
     })
     .prefault({}),
-  /** The catalog templates (ADR 0010 §3). */
+  /** The catalog templates. */
   templates: z
     .object({
       /** JSON files with one template each, added to the shipped ones: the installation's own MCP servers. */
@@ -226,8 +226,7 @@ const gatewayConfigFieldsSchema = z.object({
     })
     .prefault({}),
   /**
-   * The providers that resolve the secret references of server credentials
-   * (ADR 0019, ADR 0030): HashiCorp Vault for `vault://`, Azure Key Vault
+   * The providers that resolve the secret references of server credentials: HashiCorp Vault for `vault://`, Azure Key Vault
    * for `azkv://`, and `static` entries for a scheme neither serves.
    */
   secrets: z
@@ -276,13 +275,13 @@ const gatewayConfigFieldsSchema = z.object({
     })
     .prefault({}),
   /**
-   * The audit log of calls (ADR 0003, ADR 0022): the keys of the
+   * The audit log of calls: the keys of the
    * pseudonymisation and the erasure journal, both required, since no call
    * is forwarded without its record.
    */
   audit: z.object({
     /**
-     * The tenant keys of the pseudonymisation (fundusstack ADR 0013 §6), one
+     * The tenant keys of the pseudonymisation, one
      * entry per key version: base64 of 32 random bytes (`openssl rand
      * -base64 32`), as a reference such as `${env:NAME}`, never repeated in
      * another entry. `tenantIds` limits an entry to those tenants; with
@@ -305,8 +304,7 @@ const gatewayConfigFieldsSchema = z.object({
       )
       .min(1),
     /**
-     * The erasure journal of the pseudonymisation (fundusstack ADR 0013
-     * §5.3): a PostgreSQL database of its own, outside the backups of
+     * The erasure journal of the pseudonymisation: a PostgreSQL database of its own, outside the backups of
      * `database`, with its own two roles like `database`. The gateway
      * creates the schema `mcp_gateway_journal` in it at start.
      */
@@ -317,7 +315,7 @@ const gatewayConfigFieldsSchema = z.object({
       ownerUrl: z.string().regex(/^postgres(?:ql)?:\/\/./u, "Must be a postgres:// URL."),
     }),
     /**
-     * The sweeper of ADR 0002 §8.5: a record still `in_flight` longer than
+     * The sweeper of the audit log: a record still `in_flight` longer than
      * `upstream.maxTimeout` plus `grace` lost its final write (a crash, a
      * failed commit); it is finalised as `unknown`.
      */
@@ -331,7 +329,7 @@ const gatewayConfigFieldsSchema = z.object({
         batchSize: z.int().positive().default(50),
       })
       .prefault({}),
-    /** The four-eyes re-identification of a pseudonym (ADR 0003 §3, ADR 0027). */
+    /** The four-eyes re-identification of a pseudonym. */
     reidentification: z
       .object({
         /** How long after its approval the requester can reveal the identity, once: 1 to 168 hours. */
@@ -340,7 +338,7 @@ const gatewayConfigFieldsSchema = z.object({
         sweepInterval: timerDurationSchema.prefault("1m"),
         /**
          * When the database was last restored from a backup, set by the
-         * operator before the gateway serves again (ADR 0003 §3.4): every
+         * operator before the gateway serves again: every
          * re-identification requested before it is closed as `restored`,
          * and no approval given before it is revealed. Leave it set.
          */
@@ -351,7 +349,7 @@ const gatewayConfigFieldsSchema = z.object({
       })
       .prefault({}),
   }),
-  /** People's connections to target systems with OAuth (ADR 0025). */
+  /** People's connections to target systems with OAuth. */
   connections: z
     .object({
       /**
@@ -368,12 +366,12 @@ const gatewayConfigFieldsSchema = z.object({
        * (discovery, registration, tokens, revocation), e.g.
        * `auth.atlassian.com`. Unset: any host that is not internal. An
        * allowlist (or an egress proxy) is what stops a host name that
-       * resolves to an internal address only after the check (ADR 0025 §11).
+       * resolves to an internal address only after the check.
        */
       allowedHosts: z.array(z.string().min(1).toLowerCase()).min(1).optional(),
     })
     .prefault({}),
-  /** Traces and metrics (ADR G-0011 §10): OTLP export and the Prometheus endpoint, each off until configured. */
+  /** Traces and metrics: OTLP export and the Prometheus endpoint, each off until configured. */
   telemetry: telemetryConfigSchema,
 });
 

@@ -7,7 +7,7 @@ import { decideToolApproval } from "./decideToolApproval.ts";
 
 /**
  * `approveApproval` and `rejectApproval`: decides a request with the
- * decision service of its subject type (ADR 0009 §8), a server's
+ * decision service of its subject type, a server's
  * (`decideServerApproval`) or a tool's (`decideToolApproval`). Each checks
  * the caller's permission and answers `404` for a request it may not see.
  */

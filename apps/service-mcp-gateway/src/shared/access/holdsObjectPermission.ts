@@ -3,7 +3,7 @@ import { callerPlatformClientOf } from "../clients/platform/callerPlatformClient
 
 /**
  * Whether the caller holds a per-object permission of the schema fragment
- * (`mcp_gateway/server#manage`, ADR 0001 §1) on one object, asked of
+ * (`mcp_gateway/server#manage`) on one object, asked of
  * SpiceDB through the platform's authorisation API, fully consistent. An
  * object that does not exist in SpiceDB grants nothing.
  */

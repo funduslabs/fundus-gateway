@@ -31,7 +31,7 @@ function pageOf(
 /**
  * `completeConnectionAuthorization`: the callback of an authorization at a
  * server's target system, reached through the platform with the person's
- * session (ADR 0025 §4). A caller without `mcp_gateway.use` is `403`
+ * session. A caller without `mcp_gateway.use` is `403`
  * `permission_missing`; a service account is sent back with
  * `error=connection_needs_user`. The `state` must have been issued to the caller for
  * this server and is used once, at this tenant's callback URL of the server; the code is exchanged with PKCE and the
@@ -40,7 +40,7 @@ function pageOf(
  * URL and with the configuration it was made for, with `mcp_gateway.connection_created`
  * naming the person by pseudonym. When the server waited for the caller,
  * who registered it, to connect, its tools are discovered with the new
- * token (ADR 0025 §8); a failure there leaves the server waiting and the
+ * token; a failure there leaves the server waiting and the
  * connection in place. Returns where the browser goes: the console's "My
  * connections" page with `connected=<serverId>`, or `error=<code>` (a code
  * of `@funduslabs/secrets` or of the gateway, never what the target said).
@@ -63,7 +63,7 @@ export async function completeConnectionAuthorization(
   }
 }
 
-/** What a grant is made for: the server's URL and its OAuth configuration (ADR 0025 §2, §5). */
+/** What a grant is made for: the server's URL and its OAuth configuration. */
 function identityOf(server: ServerRow): ConnectionServer {
   return { id: server.id, url: server.url, configuredAt: server.credentialUpdatedAt };
 }

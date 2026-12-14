@@ -5,7 +5,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
   Azure Key Vault (a client secret login; a local HTTP stub in the
   tests), and issues a dynamic secret of Vault's database engine for every
   upstream operation of a `dynamic_secret` server: renewed while the
-  operation runs, revoked when it is over (ADR 0029). A login of the
+  operation runs, revoked when it is over. A login of the
   database role lives 2 s unless renewed; upstream calls time out after
   10 s on this gateway. A credential the gateway cannot get refuses the
   call with the provider's code and the next step.

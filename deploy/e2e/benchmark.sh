@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the benchmark of the call path (README.md, ADR 0024) against the
+# Runs the benchmark of the call path (README.md) against the
 # bundle: writes the configuration it needs (`upstream.allowHttp` for the
 # stub, and request limits per client address, tenant and credential that one load
 # generator with one token does not hit; the counters still run on every

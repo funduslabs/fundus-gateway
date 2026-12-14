@@ -3,8 +3,7 @@ Feature: Count what is stopped
   per scope with the newest of servers and tools, for a caller with
   `mcp_gateway.use_kill_switch`, and the blocked servers for a caller who
   may read servers. A part the caller may not read is `null`; kill
-  switches of a person are only counted and no reason is shown
-  (ADR 0023, ADR 0031 §5).
+  switches of a person are only counted and no reason is shown.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

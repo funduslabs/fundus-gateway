@@ -6,7 +6,7 @@ import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 /**
  * The strong `ETag` of a server's recommended permissions as resolved now:
  * of the server's version and of every recommendation with its tools, so a
- * changed server, catalog or tool list changes it (ADR 0010 §7).
+ * changed server, catalog or tool list changes it.
  */
 export function recommendationsEtagOf(
   server: ServerRow,

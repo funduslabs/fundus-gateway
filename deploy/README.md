@@ -6,9 +6,7 @@
 
 The MCP Gateway self-hosted with Docker Compose: the platform image
 `fundus-platform` and two replicas of the gateway image
-`fundus-mcp-gateway`, with PostgreSQL, SpiceDB, Valkey and Mailpit
-(ADR 0007,
-ADR G-0011 §2.3). One tenant (`single` mode) on
+`fundus-mcp-gateway`, with PostgreSQL, SpiceDB, Valkey and Mailpit. One tenant (`single` mode) on
 `http://fundus.localhost:3000`, and Mailpit, which catches every mail. It is
 built on the platform's compose setup (`deploy/compose` of `fundusstack`).
 
@@ -33,8 +31,7 @@ Needs Docker Engine 28 or later with Compose 2.20 or later, and `openssl`,
 `curl` and `jq`. Older Compose versions can attach a service to only one of
 its networks; older engines on Linux let other machines on your local
 network reach ports published on `127.0.0.1`, such as Mailpit's, which holds
-sign-in codes. Until the images and packages move to public registries
-(ADR G-0015), you also need a classic GitHub personal access token with
+sign-in codes. Until the images and packages move to public registries, you also need a classic GitHub personal access token with
 `read:packages` for the `funduslabs` organisation.
 
 ```bash
@@ -78,7 +75,7 @@ in the audit log), run the [local demo](./demo/README.md): `demo/up.sh`.
 ## Configuration
 
 [`fundus.config.yaml`](./fundus.config.yaml) is the installation's one
-configuration file (ADR G-0011 §3), mounted read-only into every platform
+configuration file, mounted read-only into every platform
 and gateway replica (`/etc/fundus/fundus.config.yaml`). Each reads its own
 section: `platform` (with the gateway under `platform.products`) and
 `products.mcp-gateway`, which the
@@ -97,13 +94,13 @@ change, `docker compose up -d --force-recreate platform mcp-gateway`.
 | `MCP_GATEWAY_VALKEY_PASSWORD`           | the gateway's Valkey                                                        |
 | `MCP_GATEWAY_JOURNAL_*_PASSWORD`        | the roles of the gateway's erasure journal (database `mcp_gateway_journal`) |
 | `MCP_GATEWAY_PSEUDONYM_KEY_V1`          | the tenant's pseudonym key; losing it makes every pseudonym unlinkable      |
-| `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY` | the gateway: encrypts people's tokens of their connections (ADR 0025)       |
-| `MCP_GATEWAY_WEBHOOK_SECRET`            | both: signs the platform events delivered to the gateway (ADR 0032)         |
+| `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY` | the gateway: encrypts people's tokens of their connections                  |
+| `MCP_GATEWAY_WEBHOOK_SECRET`            | both: signs the platform events delivered to the gateway                    |
 
 **Audit log and backups.** The gateway records every tool call under a
-pseudonym (ADR 0003). The database `mcp_gateway_journal` holds the erasure
+pseudonym. The database `mcp_gateway_journal` holds the erasure
 journal: back up `fundus` without it, and keep the journal at least as long
-as your longest backup of `fundus` (fundusstack ADR 0013 §5.3). Back up
+as your longest backup of `fundus`. Back up
 `MCP_GATEWAY_PSEUDONYM_KEY_V1` like the database: without it no pseudonym
 can be re-identified. An `.env` and a PostgreSQL volume from before the
 journal existed lack both: add the variables and create the database and
@@ -111,8 +108,7 @@ roles as `postgres/init/20-mcp-gateway.sh` does, or start over.
 
 **Deleted people and expired licenses.** The platform delivers
 `user.deleted`, `user.deactivated` and `license.*` to the gateway
-(`platform.products[].webhooks`), signed with `MCP_GATEWAY_WEBHOOK_SECRET`
-(ADR 0032). A deleted person's grants, kill switches, connections and
+(`platform.products[].webhooks`), signed with `MCP_GATEWAY_WEBHOOK_SECRET`. A deleted person's grants, kill switches, connections and
 pseudonym are erased; an expired license pauses the definition checks;
 `license.data_purge_due` deletes the tenant's data in the gateway. The
 pseudonym key is configuration: after a purge, remove the tenant's key
@@ -200,8 +196,7 @@ arrive in Mailpit (`http://localhost:8025`).
    the browser to sign in with PKCE; the owner signs in with the mailed code
    and approves the access, and the client exchanges the code for a token.
    It lists the tools and calls the granted one through the platform proxy.
-5. **The call is recorded.** The gateway writes the call's audit record
-   (ADR 0003), which the owner reads through the audit API
+5. **The call is recorded.** The gateway writes the call's audit record, which the owner reads through the audit API
    (`GET G/audit-records`). A call changes nothing, so it is no event; the
    tenant's webhook gets only changes of state, such as
    `mcp_gateway.virtual_server_created`. A SIEM imports the calls as an
@@ -220,8 +215,7 @@ header of the script lists its variables (`MCP_SERVER_URL`, `WEBHOOK_URL`,
 ## End-to-end sign-in
 
 [`e2e/`](./e2e) signs an MCP client in against this bundle, with the real
-platform image and the gateway image of the checkout
-(ADR 0021):
+platform image and the gateway image of the checkout:
 the client setup of a virtual server, the `401` challenge, Protected
 Resource and authorization server metadata, dynamic registration, sign-in
 with the mail code, consent, the token exchange with PKCE, `tools/list`
@@ -250,8 +244,7 @@ its diff and the approver's decision on it.
 ## Benchmark
 
 [`e2e/benchmark/`](./e2e/benchmark) checks the performance target of 1.0
-against this bundle (ADR 0024,
-ADR 0004):
+against this bundle:
 under 20 ms p95 and 50 ms p99 added latency at 500 calls/s per gateway
 instance, with the audit record of every call. A call is no event, so
 nothing is delivered per call. It reuses the first run of the end-to-end
@@ -278,7 +271,7 @@ A scenario fails when its added p95 or p99 is not below the thresholds, on
 an answer other than `200`, when fewer answers than the rate arrive, when
 its baseline is not valid, when an instance of the horizontal check
 answered too few of the calls, when the queues grew during the window,
-or when a call has no succeeded audit record. ADR 0024 §3 lists every check; `pnpm test` runs their
+or when a call has no succeeded audit record. `e2e/benchmark` holds every check; `pnpm test` runs their
 fixture tests.
 
 ```bash
@@ -296,7 +289,7 @@ and 600 a minute). Real traffic comes from many clients; the counters
 still run on every request. It starts the bundle from empty volumes as the Compose
 project `fundus-mcp-gateway-benchmark` with one gateway instance and
 `e2e/benchmark/compose.yaml`, which adds a fast stub MCP server, SpiceDB
-on a PostgreSQL cluster of its own (ADR 0004 §3), `pg_stat_statements`,
+on a PostgreSQL cluster of its own, `pg_stat_statements`,
 and ports on 127.0.0.1 (47301, 47432, 47433, 47443, 47490). The gateway image gets the tag
 `fundus-mcp-gateway:benchmark`. Like the end-to-end suite it needs the
 bundle's ports and subnet free. Results go to
@@ -320,5 +313,4 @@ inputs `rate` and `duration`), never on pull requests. The job summary
 shows the results and the trend of the last ten runs; `results.json` and
 `summary.md` are kept as the artifact `benchmark-results` for 90 days. The
 runner is the repository variable `BENCHMARK_RUNNER`
-(`fundus-hetzner`, the self-hosted standard runner with 2.5 CPUs shared with other jobs, when unset); ADR 0024 says why the standard runner cannot reach the target and
-what to size.
+(`fundus-hetzner`, the self-hosted standard runner with 2.5 CPUs shared with other jobs, when unset); the standard runner cannot reach the target.

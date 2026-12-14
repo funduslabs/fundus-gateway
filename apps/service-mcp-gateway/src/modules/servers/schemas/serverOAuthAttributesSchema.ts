@@ -3,7 +3,7 @@ import { oauthClientAuthMethods } from "../serverConstants.ts";
 
 /**
  * zod twin of `ServerOAuthAttributes`: the OAuth configuration of an
- * `oauth_per_person` server as the gateway answers it (ADR 0025 §1), with
+ * `oauth_per_person` server as the gateway answers it, with
  * the callback URL to register with a pre-registered client.
  */
 export const serverOAuthAttributesSchema = z.strictObject({

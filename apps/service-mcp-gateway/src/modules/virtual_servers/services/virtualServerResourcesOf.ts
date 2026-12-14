@@ -9,8 +9,7 @@ import { findVirtualServerTools } from "../repositories/findVirtualServerTools.t
  * The resources of virtual servers with their selected tools. A selected
  * tool is available while it is still stored with the same server and that
  * server is `approved`; a tool of a blocked, rejected or removed server, or
- * one its server no longer lists, stays selected but is unavailable
- * (ADR 0012 §4). A change passes `lock`, so the servers it read cannot
+ * one its server no longer lists, stays selected but is unavailable. A change passes `lock`, so the servers it read cannot
  * change status until it commits and its `ETag` check stays true.
  */
 export async function virtualServerResourcesOf(

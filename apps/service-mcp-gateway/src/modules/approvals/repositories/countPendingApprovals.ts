@@ -8,7 +8,7 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
  * Counts the open approval requests of servers and tools of the
  * transaction's tenant, with the oldest of each, on the partial unique
  * index of open requests. Requests of re-identifications are never counted
- * here (ADR 0003 §3.7).
+ * here.
  */
 export async function countPendingApprovals(transaction: TenantTransaction): Promise<PendingApprovalCounts> {
   const rows = await transaction.database

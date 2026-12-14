@@ -25,7 +25,7 @@ CREATE TABLE "mcp_gateway"."approvals_request" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."approvals_request" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."approvals_request" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."servers_server" DROP CONSTRAINT "servers_server_status";--> statement-breakpoint
 CREATE UNIQUE INDEX "approvals_request_open" ON "mcp_gateway"."approvals_request" USING btree ("tenant_id","subject_type","subject_id") WHERE status = 'pending';--> statement-breakpoint

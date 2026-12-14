@@ -1,21 +1,20 @@
 # @funduslabs/mcp-gateway-contracts
 
 The contracts of the Fundus MCP Gateway: what the platform, extensions and
-other products may depend on, instead of the gateway's apps (ADR G-0011 §13,
-ADR G-0016). The gateway's service uses the same values, so the published
+other products may depend on, instead of the gateway's apps. The gateway's service uses the same values, so the published
 contracts and the running gateway never differ.
 
 | Export                  | Contract                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `manifest`              | The gateway's `fundus-manifest.json` (manifest version 1), declared with `defineManifest` of `@funduslabs/manifest` |
 | `manifestPath`          | `/fundus-manifest.json`, where the service serves `manifest`                                                        |
-| `mcpErrorCodes`         | The JSON-RPC error codes of the MCP endpoint: the protocol's and the gateway's `-31001`…`-31007` (ADR 0015)         |
+| `mcpErrorCodes`         | The JSON-RPC error codes of the MCP endpoint: the protocol's and the gateway's `-31001`…`-31007`                    |
 | `slug`                  | `mcp-gateway`: manifest `id`, URLs and slot names                                                                   |
-| `permissions`           | The tenant-wide permissions of ADR 0001 §1, `mcp_gateway.<verb>_<noun>`                                             |
-| `schemaFragment`        | The SpiceDB schema fragment of ADR 0001 §2, the manifest's `schema`                                                 |
+| `permissions`           | The tenant-wide permissions, `mcp_gateway.<verb>_<noun>`                                                            |
+| `schemaFragment`        | The SpiceDB schema fragment, the manifest's `schema`                                                                |
 | `schemaTypes`           | Its object types: `mcp_gateway/gateway`, `…/server`, `…/tool`, `…/prompt`                                           |
 | `objectPermissions`     | Its per-object permissions, `mcp_gateway/<definition>#<permission>`                                                 |
-| `eventPrefix`           | `mcp_gateway`: every event type is `mcp_gateway.<snake_resource>_<past_tense>` (ADR G-0014)                         |
+| `eventPrefix`           | `mcp_gateway`: every event type is `mcp_gateway.<snake_resource>_<past_tense>`                                      |
 | `eventSource`           | `fundus-mcp-gateway`: the `source` of every `FundusEvent` the gateway emits                                         |
 | `eventCatalogue`        | Every event type with the zod schema of its `data`, its actors and its audience (below)                             |
 | `eventTypes`            | The keys of `eventCatalogue`; the manifest's `events`                                                               |
@@ -28,25 +27,25 @@ contracts and the running gateway never differ.
 | `EventDefinition`       | Type of an entry of `eventCatalogue`                                                                                |
 | `idPrefixes`            | Prefixes for `createId` of `@funduslabs/core`, one per kind of record (table below)                                 |
 | `IdPrefix`              | Type of one of `idPrefixes`                                                                                         |
-| `slots`                 | Plugin slots the console offers, `mcp-gateway.<view>.<place>` (ADR G-0016 §7)                                       |
+| `slots`                 | Plugin slots the console offers, `mcp-gateway.<view>.<place>`                                                       |
 | `ServerDetailTabsProps` | Props of a fill of `mcp-gateway.server_detail.tabs`: `{ serverId }`, a server of the current tenant                 |
 
 ## Manifest
 
 `manifest.version` is the version of this package: a fill of a gateway slot
-sets `targetVersion` to a range of it (ADR G-0016 §7.2). The manifest holds
+sets `targetVersion` to a range of it. The manifest holds
 the gateway's `id`, localized `name` and `description`, `version`, the
 platform versions it works with (`requiredPlatformVersion`, `^0.0` while the
 platform is `0.0`), the `eventPrefix`, the module entry
 (`/mf-manifest.json`), the permissions, the SpiceDB schema fragment, every
 event type, `/mcp/{virtualServer}` as OAuth protected resource, one per
-virtual server (G-0012 §7.3), and the slots it offers. It validates with
+virtual server, and the slots it offers. It validates with
 `validateManifest` of `@funduslabs/manifest`. Navigation and API routes
 follow with the module and the service.
 
 ## Permissions
 
-Tenant-wide, given through roles in the platform (ADR 0001 §1). The manifest
+Tenant-wide, given through roles in the platform. The manifest
 declares each with an English and a German label; `use` is implicit.
 
 | `permissions.…`   | Permission                     | Allows                                                                    |
@@ -55,41 +54,36 @@ declares each with an English and a German label; `use` is implicit.
 | `manageServers`   | `mcp_gateway.manage_servers`   | Register, change and remove servers and virtual servers; grant and revoke |
 | `approveServers`  | `mcp_gateway.approve_servers`  | Approve or reject servers and definitions; switch observe mode            |
 | `readAudit`       | `mcp_gateway.read_audit`       | Read and export the pseudonymised audit log                               |
-| `reidentifyAudit` | `mcp_gateway.reidentify_audit` | Request or approve a re-identification (four eyes, ADR 0003)              |
+| `reidentifyAudit` | `mcp_gateway.reidentify_audit` | Request or approve a re-identification (four eyes)                        |
 | `useKillSwitch`   | `mcp_gateway.use_kill_switch`  | Stop and release a server, tool, prompt or person                         |
 
 ## SpiceDB schema fragment
 
-`schemaFragment` is the fragment of
-ADR 0001 §2
-(a test keeps the two equal): `gateway` (person kill switch, `admitted`),
+`schemaFragment` declares `gateway` (person kill switch, `admitted`),
 `server`, `tool` and `prompt`. Every definition has `relation tenant: tenant`
 and every permission ends with `& tenant->member`; it passes
 `schemaFragmentProblemOf` of `@funduslabs/authz`. `pnpm test:spicedb` composes
 it with the platform's schema in a real SpiceDB (Testcontainers) and checks
-the examples of ADR 0001 and its fail-closed cases. Virtual servers are no
+the examples of the access model and its fail-closed cases. Virtual servers are no
 SpiceDB object.
 
 ## Events
 
 Every state change of the gateway emits exactly one event of
-`eventCatalogue` (ADR G-0011 §8.2), with `source: "fundus-mcp-gateway"` and a
-`tenantId`. `data` carries ids, never names, email addresses or free text
-(ADR G-0012 §9.1); every schema is strict. Parse an event with `eventSchema`
+`eventCatalogue`, with `source: "fundus-mcp-gateway"` and a
+`tenantId`. `data` carries ids, never names, email addresses or free text; every schema is strict. Parse an event with `eventSchema`
 before enqueuing it; set `audience` with `eventAudienceOf`.
 
 **Actor**, by id only, never with a display name (`eventSchema` rejects
 one): _user_ is a real user (`usr_…`) and _account_ a service account
-(`sac_…`) acting administratively (ADR 0003 §2.3); _pseudonym_ is usage by a
-user, `{ type: "user", id: "psn_…", pseudonymous: true }` (ADR 0003 §2.4,
-§2.5); _gateway_ is `{ type: "system", id: "fundus-mcp-gateway" }`: a
+(`sac_…`) acting administratively; _pseudonym_ is usage by a
+user, `{ type: "user", id: "psn_…", pseudonymous: true }`; _gateway_ is `{ type: "system", id: "fundus-mcp-gateway" }`: a
 definition check, the erasure of a user (FUN-89), closing, retention and
 purge. Re-identifications are requested, decided and revealed only by
 users (api.md rule 8). On connection events a service account carries `act`,
-the OAuth application of its token, when the token has one (ADR 0003
-§2.5); a pseudonym never does.
+the OAuth application of its token, when the token has one; a pseudonym never does.
 
-**Audience** (ADR G-0012 §9.2): `permission` entries on `tenant:<tenantId>`,
+**Audience**: `permission` entries on `tenant:<tenantId>`,
 never a `user` entry, required on every event. _Server readers_ are the
 holders of `manage_servers`, `approve_servers` or `use_kill_switch`;
 _approval readers_ those of `manage_servers` or `approve_servers` (api.md
@@ -124,10 +118,10 @@ rule 4).
 | `mcp_gateway.connection_revoked`          | `serverId`                                                                                                          | pseudonym, account, gateway | `read_audit`       |
 | `mcp_gateway.audit_records_exported`      | `format` (`json`, `ocsf`), `from`, `to`, `recordCount`; no other filters                                            | user, account               | `read_audit`       |
 | `mcp_gateway.audit_records_expired`       | `cutoff`, `recordCount`, `reidentificationCount`, `pseudonymCount`                                                  | gateway                     | `read_audit`       |
-| `mcp_gateway.tenant_data_purged`          | `dataRetainedUntil` of the license (ADR 0003 §5.3)                                                                  | gateway                     | `read_audit`       |
-| `mcp_gateway.person_erased`               | `grantCount`, `killSwitchCount`, `connectionCount`, `reidentificationCount`; never the person (ADR 0032)            | gateway                     | `read_audit`       |
-| `mcp_gateway.background_work_paused`      | none: the tenant's license gives no access, its definition checks stop (ADR 0032)                                   | gateway                     | `manage_servers`   |
-| `mcp_gateway.background_work_resumed`     | none: the license gives access again, definition checks restart (ADR 0032)                                          | gateway                     | `manage_servers`   |
+| `mcp_gateway.tenant_data_purged`          | `dataRetainedUntil` of the license                                                                                  | gateway                     | `read_audit`       |
+| `mcp_gateway.person_erased`               | `grantCount`, `killSwitchCount`, `connectionCount`, `reidentificationCount`; never the person                       | gateway                     | `read_audit`       |
+| `mcp_gateway.background_work_paused`      | none: the tenant's license gives no access, its definition checks stop                                              | gateway                     | `manage_servers`   |
+| `mcp_gateway.background_work_resumed`     | none: the license gives access again, definition checks restart                                                     | gateway                     | `manage_servers`   |
 | `mcp_gateway.reidentification_requested`  | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
 | `mcp_gateway.reidentification_approved`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
 | `mcp_gateway.reidentification_rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |

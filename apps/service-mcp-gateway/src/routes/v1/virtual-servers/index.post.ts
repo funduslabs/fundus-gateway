@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["virtual-servers"],
     summary: "Create a virtual server",
     description:
-      "Bundles tools of several approved servers under one MCP URL, `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`. Every tool keeps the exposed name of its server (`<prefix>__<name>`, ADR 0002 §3), so tools of different servers never collide. The slug is unique in the tenant (`409` `virtual_server_slug_taken`) and immutable; each tool must be a tool of the tenant whose server is `approved` (`422` `tool_not_selectable`). A virtual server is no access boundary: whoever connects sees only the tools they may call (ADR 0001 §4).",
+      "Bundles tools of several approved servers under one MCP URL, `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`. Every tool keeps the exposed name of its server (`<prefix>__<name>`), so tools of different servers never collide. The slug is unique in the tenant (`409` `virtual_server_slug_taken`) and immutable; each tool must be a tool of the tenant whose server is `approved` (`422` `tool_not_selectable`). A virtual server is no access boundary: whoever connects sees only the tools they may call.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",

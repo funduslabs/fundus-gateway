@@ -92,7 +92,7 @@ defineRouteMeta({
           KillSwitches: {
             type: "object",
             description:
-              "A kill switch (ADR 0001 §6): `blocked` relationships in SpiceDB, shown as a resource with who triggered and released it, when and why. Triggering creates one, releasing ends it; it stays listed afterwards.",
+              "A kill switch: `blocked` relationships in SpiceDB, shown as a resource with who triggered and released it, when and why. Triggering creates one, releasing ends it; it stays listed afterwards.",
             required: ["type", "id", "attributes", "relationships"],
             properties: {
               type: { type: "string", const: "kill-switches" },

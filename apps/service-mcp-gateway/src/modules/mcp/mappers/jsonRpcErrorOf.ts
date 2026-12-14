@@ -3,7 +3,7 @@ import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 
 /**
- * The JSON-RPC error of a request the MCP endpoint refused (ADR 0002 §1.4):
+ * The JSON-RPC error of a request the MCP endpoint refused:
  * the code and `data` an `mcpError` carries, else `-32600` for a refusal
  * (`401`, `406`, `413`, `415`, a `404` of the virtual server) and `-32603`
  * for a server error, whose message says nothing about the cause (it is

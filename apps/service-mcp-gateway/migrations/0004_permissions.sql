@@ -20,7 +20,7 @@ CREATE TABLE "mcp_gateway"."permissions_grant" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."permissions_grant" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."permissions_grant" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."permissions_grant" ADD CONSTRAINT "permissions_grant_server" FOREIGN KEY ("tenant_id","server_id") REFERENCES "mcp_gateway"."servers_server"("tenant_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."permissions_grant" ADD CONSTRAINT "permissions_grant_tool" FOREIGN KEY ("tenant_id","tool_id") REFERENCES "mcp_gateway"."servers_tool"("tenant_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

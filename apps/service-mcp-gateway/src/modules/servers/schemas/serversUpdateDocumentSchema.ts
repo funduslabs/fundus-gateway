@@ -7,11 +7,11 @@ import { serverOwnerSchema } from "./serverOwnerSchema.ts";
 
 /**
  * zod twin of `ServersUpdateDocument`: the request body of `updateServer`.
- * The prefix is immutable (ADR 0002 §3.2) and the credential mode belongs
+ * The prefix is immutable and the credential mode belongs
  * to the credentials work, so neither is accepted here. `status` blocks or
  * unblocks the server, with an optional `reason`, and `observed` switches
  * observe mode; each needs another permission and has its own event, so
- * each is changed on its own (ADR 0009 §3, ADR 0026 §1).
+ * each is changed on its own.
  */
 export const serversUpdateDocumentSchema = z.strictObject({
   data: z.strictObject({

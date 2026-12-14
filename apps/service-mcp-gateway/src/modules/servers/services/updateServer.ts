@@ -55,17 +55,16 @@ const URL_CHANGED = "The server's URL changed.";
  * `updateServer`: changes the name, description, owner or URL of a server
  * with `If-Match`, or its status alone (`changeServerStatus`). Needs
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
- * or not manageable by the caller is `404`. A new URL is a new definition
- * (ADR 0001 §4): the tools are discovered again at it first (`422` as at
+ * or not manageable by the caller is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at
  * registration, without a credential), its credential configuration is
  * removed, since it was meant for the old URL's target system
- * (`mcp_gateway.server_credentials_changed`, ADR 0019 §5), the server goes back to `pending_approval` (or
+ * (`mcp_gateway.server_credentials_changed`), the server goes back to `pending_approval` (or
  * `discovery_pending`) whatever its status was, its approval and that of
  * its tools are withdrawn in SpiceDB (the tools' in batches), an open approval request is
- * withdrawn and a new one opened for the new snapshot (ADR 0009 §4), the
+ * withdrawn and a new one opened for the new snapshot, the
  * stored tools follow the new list by name and wait for the server's
  * approval, which pins them again, and their own open requests are
- * withdrawn (ADR 0013 §3). Emits
+ * withdrawn. Emits
  * `mcp_gateway.server_updated` with the changed attributes, nothing when
  * nothing changed.
  */
@@ -98,7 +97,7 @@ export async function updateServer(
     return createResourceResult({ status: 200, resource: serverResourceOf(current) });
   }
   // The upstream server is asked before the transaction, which then only writes.
-  // Never with the configured credential: it was configured for the old URL's target system (ADR 0019 §5).
+  // Never with the configured credential: it was configured for the old URL's target system.
   const discovery =
     requested.changes.url === undefined
       ? undefined
@@ -140,7 +139,7 @@ export async function updateServer(
             discovery.kind === "discovered" ? discovery.tools : [],
           );
     if (snapshot !== undefined) {
-      // The new server request covers every tool; what was asked for a single tool no longer applies (ADR 0013 §3).
+      // The new server request covers every tool; what was asked for a single tool no longer applies.
       for (const tool of [...snapshot.removed, ...snapshot.kept]) {
         await withdrawOpenApproval(transaction, {
           subjectType: "tools",
@@ -159,7 +158,7 @@ export async function updateServer(
       await insertTools(transaction, snapshot.added);
     }
     if (discovery !== undefined) {
-      // A new URL takes the check over from any claim in flight, whose list is of the old URL (ADR 0013 §4).
+      // A new URL takes the check over from any claim in flight, whose list is of the old URL.
       await scheduleDefinitionCheck(transaction, {
         serverId,
         intervalMs: context.config.definitionChecks.interval,

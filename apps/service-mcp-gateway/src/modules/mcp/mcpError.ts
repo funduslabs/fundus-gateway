@@ -2,7 +2,7 @@ import { FundusError } from "@funduslabs/core";
 
 /**
  * A refusal of the MCP endpoint before a method runs, which the error
- * handler writes as a JSON-RPC error (ADR 0002 §1.4): the HTTP `status`,
+ * handler writes as a JSON-RPC error: the HTTP `status`,
  * the JSON-RPC `code` of `mcpErrorCodes`, the `reason` (the `FundusError`
  * code, repeated in `data.reason`) and further `data`.
  */

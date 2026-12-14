@@ -4,7 +4,7 @@
  * `.`, `..` or `%2e` segment the parser would resolve. The issuer is
  * compared as a string with the authorization server's metadata, so it may
  * lack the slash of a root path. The OAuth client calls `http` only on
- * loopback for development and tests (ADR 0025 §11).
+ * loopback for development and tests.
  */
 export function isFixedIssuer(issuer: string): boolean {
   const parts = /^https?:\/\/([^/?#@]+)(\/[^?#]*)?$/u.exec(issuer);

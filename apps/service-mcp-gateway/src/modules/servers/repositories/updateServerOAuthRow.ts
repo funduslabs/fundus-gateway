@@ -9,7 +9,7 @@ import { serversServer } from "../tables/serversServer.ts";
  * transaction's tenant and returns the changed row. Like the credential,
  * it is its own resource: the server's `updatedAt` stays, and
  * `credentialUpdatedAt` tells a target discovered with the old
- * configuration apart (ADR 0025 §2).
+ * configuration apart.
  */
 export async function updateServerOAuthRow(
   transaction: TenantTransaction,

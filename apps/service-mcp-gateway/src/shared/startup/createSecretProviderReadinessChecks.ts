@@ -22,7 +22,7 @@ async function statusOf(url: string, timeoutMs: number, headers: Record<string, 
 }
 
 /**
- * Readiness of the configured secret providers (ADR 0029 §5): Vault
+ * Readiness of the configured secret providers: Vault
  * answers its health endpoint as initialised and unsealed (a standby
  * counts), and every configured Azure Key Vault answers at all (`401`
  * without a token is the expected answer; a `5xx` fails). No credential

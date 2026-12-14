@@ -11,7 +11,7 @@ import { queueGrantWrites } from "./queueGrantChange.ts";
 /**
  * Grants `call` on tools of one server inside the caller's tenant
  * transaction, for another module's confirmed action (the recommended
- * permissions of a template, ADR 0010): stores each new grant, emits its
+ * permissions of a template): stores each new grant, emits its
  * `mcp_gateway.permission_granted` and queues one relationship write for
  * them, so they are listed and revoked like every other grant. A grant
  * that exists already is left as it is. The caller has checked

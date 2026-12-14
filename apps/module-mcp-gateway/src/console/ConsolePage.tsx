@@ -32,8 +32,7 @@ export interface ConsolePageProps {
  * The frame of every console page: the page's heading and, inside the
  * gateway client scope, its content, actions and breadcrumb, which may
  * read the gateway. Without the area's permission it shows why instead,
- * under the area's own title; this only hides, the service enforces (ADR
- * G-0016 §4.5).
+ * under the area's own title; this only hides, the service enforces.
  */
 export function ConsolePage({
   area,

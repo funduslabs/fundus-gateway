@@ -1,6 +1,6 @@
 Feature: Check whether a person may call a tool
   For the console and for "why was this blocked?": the checks of a
-  `tools/call` (ADR 0001 §3) for any user or service account of the
+  `tools/call` for any user or service account of the
   tenant, fully consistent, with what each part of the decision says.
 
   Background:

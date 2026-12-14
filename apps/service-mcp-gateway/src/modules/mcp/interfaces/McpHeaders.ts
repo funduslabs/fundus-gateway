@@ -1,4 +1,4 @@
-/** The protocol headers of an MCP request, read before its body (ADR 0002 §2.2). */
+/** The protocol headers of an MCP request, read before its body. */
 export interface McpHeaders {
   /** `MCP-Protocol-Version`, a supported one. */
   readonly protocolVersion: string;

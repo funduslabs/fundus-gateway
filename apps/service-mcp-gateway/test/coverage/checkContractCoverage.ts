@@ -1,5 +1,5 @@
 /**
- * @file The contract gate (ADR G-0011 §12), run after Cucumber by
+ * @file The contract gate, run after Cucumber by
  * `pnpm test:features`: every operation that addresses a tenant's resource
  * by path was probed from another tenant, and every operation that
  * declares events wrote one to the outbox. Catalog templates belong to no
@@ -10,7 +10,7 @@ import { coverageDirectory } from "../support/coverageDirectory.ts";
 
 /**
  * Every operation with a path parameter that needs credentials, except the
- * catalog templates: they are the same for every tenant (ADR 0009 §1).
+ * catalog templates: they are the same for every tenant.
  */
 function isTenantResourceOperation(operation: {
   readonly path: string;

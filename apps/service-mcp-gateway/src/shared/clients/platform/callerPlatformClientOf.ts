@@ -2,7 +2,7 @@ import { createPlatformClient, forwardedJwt, type PlatformClient } from "@fundus
 import type { RequestContext } from "../../interfaces/RequestContext.ts";
 
 /**
- * The platform API on behalf of the caller (ADR G-0012 §5.1): requests carry
+ * The platform API on behalf of the caller: requests carry
  * the product JWT the request came with, so the platform answers for the
  * caller's tenant and principal only.
  */

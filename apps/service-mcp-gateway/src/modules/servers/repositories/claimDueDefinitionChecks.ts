@@ -8,7 +8,7 @@ import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts
  * (`withDefinitionCheckerTransaction`): their lease is set, so no other
  * replica takes them until it ends, and a fresh lease token replaces any
  * earlier claim's; rows another replica is claiming are skipped, and so
- * are paused ones (a tenant without license access, ADR 0032 §4). Returns
+ * are paused ones (a tenant without license access). Returns
  * their tenant, server and token, oldest due first.
  */
 export async function claimDueDefinitionChecks(

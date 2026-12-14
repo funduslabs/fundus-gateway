@@ -5,7 +5,7 @@ import { serversServer } from "../../servers/index.ts";
 
 /**
  * A person's connection to the target system of an `oauth_per_person`
- * server (ADR 0025 §5): a usable grant, one per tenant, person and server.
+ * server: a usable grant, one per tenant, person and server.
  * The tokens are encrypted with the key ring `connections.encryptionKeys`
  * and bound to the tenant, the person, the issuer, the client and this row;
  * they never leave the gateway. The connection is used only while the

@@ -28,7 +28,7 @@ function conflict(code: string, detail: string): FundusError {
 /**
  * `applyRecommendedPermissions`: grants the recommendations of the
  * server's template the administrator accepts, each to the users and teams
- * chosen for it, as one confirmed action (ADR 0010 §7). `If-Match` must be
+ * chosen for it, as one confirmed action. `If-Match` must be
  * the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so a
  * changed server, catalog or tool list is a `412`. Every grantee must be a
  * user or team of the tenant (`422` `grantee_unknown`), checked before

@@ -1,11 +1,11 @@
 Feature: Export the audit records as JSON lines and as OCSF
   The final records of a time range, filtered like the list, streamed
   oldest first as JSON lines: the records themselves, or OCSF 1.10.0 API
-  Activity events with the Security Control profile (ADR 0030). Pseudonyms
+  Activity events with the Security Control profile. Pseudonyms
   stay pseudonyms; the client and the trace id are not exported. Each
   export emits `mcp_gateway.audit_records_exported` with the real actor,
   the format, the range and the number of records, never the other
-  filters (ADR 0003 §7). Needs `mcp_gateway.read_audit`.
+  filters. Needs `mcp_gateway.read_audit`.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

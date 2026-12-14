@@ -5,8 +5,7 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 
 /**
  * The gateway of a tenant: at most one row per tenant, whose id is the
- * tenant id, like its SpiceDB object `mcp_gateway/gateway:<tenantId>`
- * (ADR 0001 §2), which servers point to and the person kill switch is set on.
+ * tenant id, like its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on.
  */
 export const gatewayTenant = mcpGatewaySchema.table(
   "gateway_tenant",
@@ -15,7 +14,7 @@ export const gatewayTenant = mcpGatewaySchema.table(
     tenantId: text("tenant_id").notNull(),
     /** The gateway's id: the tenant id. */
     id: text("id").notNull(),
-    /** ZedToken of the last relationship write of the gateway object, for later checks (ADR G-0011 §7.4.9). */
+    /** ZedToken of the last relationship write of the gateway object, for later checks. */
     zedToken: text("zed_token"),
     /** When the gateway was provisioned. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -8,7 +8,7 @@ import type { UpstreamTool } from "./UpstreamTool.ts";
 export interface UpstreamClient {
   /**
    * Every tool of the server: all pages of a fresh `tools/list`, nothing
-   * cached (ADR 0002 §4.2, §4.3). Fails with an upstream error code,
+   * cached. Fails with an upstream error code,
    * `upstream_rpc_error` when the server answers with a JSON-RPC error.
    */
   listTools(server: UpstreamServer, options?: UpstreamRequestOptions): Promise<UpstreamTool[]>;

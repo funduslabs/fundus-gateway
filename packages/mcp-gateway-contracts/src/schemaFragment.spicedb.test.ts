@@ -11,8 +11,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eventPrefix, manifest, permissions, schemaFragment } from "./index.ts";
 
 /*
- * The fragment of ADR 0001 §2 in a real SpiceDB, composed with the
- * platform's schema as the platform composes it: the examples of ADR 0001
+ * The schema fragment in a real SpiceDB, composed with the
+ * platform's schema as the platform composes it: the examples of the access model
  * and the fail-closed cases. Needs Docker (Testcontainers).
  */
 
@@ -46,7 +46,7 @@ function forEveryone(object: string, relation: string): string[] {
   return [`${object}#${relation}@user:*`, `${object}#${relation}@service_account:*`];
 }
 
-/** A state of the gateway's for everyone the tenant's gateway admits (ADR 0001 §2): no wildcard. */
+/** A state of the gateway's for everyone the tenant's gateway admits: no wildcard. */
 function forGateway(object: string, relation: string, tenant = "ten_a"): string[] {
   return [`${object}#${relation}@mcp_gateway/gateway:${tenant}`];
 }
@@ -153,17 +153,17 @@ beforeAll(async () => {
     "team:tea_eng#member@user:eve",
     "team:tea_eng#parent@team:tea_platform",
     "team:tea_platform#subteam@team:tea_eng",
-    // ADR 0001 §4: the Jira server, granted to a team including its subteams.
+    // the Jira server, granted to a team including its subteams.
     ...serverOf("ten_a", "srv_jira"),
     "mcp_gateway/server:srv_jira#tool_grantee@team:tea_platform#all_members",
     ...itemOf("tool", "ten_a", "srv_jira", "tol_jira_search"),
     ...itemOf("tool", "ten_a", "srv_jira", "tol_jira_new", false),
-    // ADR 0001 §5: a prompt granted to a team without its subteams.
+    // a prompt granted to a team without its subteams.
     ...itemOf("prompt", "ten_a", "srv_jira", "pmt_jira_triage"),
     "mcp_gateway/prompt:pmt_jira_triage#grantee@team:tea_platform#member",
     // A grant to a user of another tenant.
     "mcp_gateway/tool:tol_jira_search#grantee@user:mallory",
-    // ADR 0001 §7: srv_db in observe mode, only bob granted.
+    // srv_db in observe mode, only bob granted.
     ...serverOf("ten_a", "srv_db"),
     ...forGateway("mcp_gateway/server:srv_db", "observed"),
     ...itemOf("tool", "ten_a", "srv_db", "tol_db_query"),
@@ -177,7 +177,7 @@ afterAll(async () => {
   await stop?.();
 });
 
-describe("tool#call and grants (ADR 0001 §4, §5)", () => {
+describe("tool#call and grants", () => {
   it("holds for members of a granted team and its subteams, not for others", async () => {
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_search")).toBe(true);
     expect(await has("user:eve", "call", "mcp_gateway/tool:tol_jira_search")).toBe(true);
@@ -213,7 +213,7 @@ describe("tool#call and grants (ADR 0001 §4, §5)", () => {
   });
 });
 
-describe("observe mode (ADR 0001 §7)", () => {
+describe("observe mode", () => {
   it("admits a call without a grant and still evaluates call", async () => {
     expect(await has("user:bob", "admit", "mcp_gateway/tool:tol_db_query")).toBe(true);
     expect(await has("user:bob", "call", "mcp_gateway/tool:tol_db_query")).toBe(true);
@@ -230,7 +230,7 @@ describe("observe mode (ADR 0001 §7)", () => {
   });
 });
 
-describe("kill switches (ADR 0001 §6)", () => {
+describe("kill switches", () => {
   it("stop a person on every tool, observed or not, and every request", async () => {
     expect(await has("service_account:sac_report_bot", "admit", "mcp_gateway/tool:tol_db_query")).toBe(true);
     const stopped = "mcp_gateway/gateway:ten_a#blocked@service_account:sac_report_bot";
@@ -268,7 +268,7 @@ describe("kill switches (ADR 0001 §6)", () => {
   });
 });
 
-describe("fail closed (ADR 0001 §2)", () => {
+describe("fail closed", () => {
   it("makes a server without a gateway link unavailable", async () => {
     await write([
       "mcp_gateway/server:srv_orphan#tenant@tenant:ten_a",
@@ -378,7 +378,7 @@ describe("fail closed (ADR 0001 §2)", () => {
   });
 });
 
-describe("console permissions (ADR 0001 §1)", () => {
+describe("console permissions", () => {
   it("follow the tenant-wide permissions and do not come with use", async () => {
     expect(await has("user:carol", "manage", "mcp_gateway/server:srv_jira")).toBe(true);
     expect(await has("user:carol", "approve", "mcp_gateway/server:srv_jira")).toBe(false);

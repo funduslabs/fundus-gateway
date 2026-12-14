@@ -5,7 +5,7 @@ import { serversServer } from "../../servers/index.ts";
 
 /**
  * An authorization a person started at a target system and has not
- * completed yet (ADR 0025 §3, §4). Its `state` lives only in the
+ * completed yet. Its `state` lives only in the
  * authorization URL; the row makes it usable once (completing deletes it,
  * and an expired one counts as used) and only while the server keeps the
  * URL and configuration it was started for. Removed with its server.

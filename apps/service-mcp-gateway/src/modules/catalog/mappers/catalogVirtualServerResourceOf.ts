@@ -22,7 +22,7 @@ function titleOf(definition: Record<string, unknown>): string | null {
  * Turns a virtual server and its catalog tools into its
  * `catalog-virtual-servers` resource, each tool with its description,
  * whether the caller can use it and whether it needs a personal connection
- * and the caller has one (ADR 0025 §13). A tool without an entry in `access`
+ * and the caller has one. A tool without an entry in `access`
  * is not usable.
  */
 export function catalogVirtualServerResourceOf(input: {

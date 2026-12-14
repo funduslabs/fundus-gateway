@@ -35,7 +35,7 @@ export const settings = {
   connections: number("BENCH_CONNECTIONS", 64),
   /** Seconds the queues of the outboxes may take to drain after a scenario. */
   drainBound: number("BENCH_DRAIN_BOUND", 60),
-  /** The target (README "Performance", ADR 0004): added latency in milliseconds. */
+  /** The target (README "Performance"): added latency in milliseconds. */
   thresholds: { p95: number("BENCH_MAX_P95_MS", 20), p99: number("BENCH_MAX_P99_MS", 50) },
   /** Where results go; `results/<time>` by default. */
   resultsDir:

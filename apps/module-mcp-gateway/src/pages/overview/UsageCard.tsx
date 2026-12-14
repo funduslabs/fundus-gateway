@@ -17,7 +17,7 @@ const USAGE = `${OVERVIEW}.usage`;
  * "Which clients access which systems?": the calls of the period per
  * virtual server, the endpoint MCP clients are set up with, and per server
  * behind it (`GET /v1/overview/usage`). Not per client: a client with a
- * single user would name that person (ADR 0031 §3).
+ * single user would name that person.
  */
 export function UsageCard({
   period,

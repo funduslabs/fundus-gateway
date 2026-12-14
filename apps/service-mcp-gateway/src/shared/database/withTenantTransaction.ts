@@ -4,11 +4,11 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
 
 /**
  * Runs the work of one request in a transaction of the caller's tenant,
- * taken from the verified platform JWT only (ADR G-0011 §7.4.1): sets
+ * taken from the verified platform JWT only: sets
  * `app.tenant_id` for this transaction only (`SET LOCAL`), so row-level
  * security admits only that tenant's rows, and commits the data change and
  * its outbox messages together. A tenant whose data is being purged is
- * refused (`503` `tenant_purging`, ADR 0032 §5). Services own this call; repositories get
+ * refused (`503` `tenant_purging`). Services own this call; repositories get
  * the transaction.
  */
 export function withTenantTransaction<TResult>(

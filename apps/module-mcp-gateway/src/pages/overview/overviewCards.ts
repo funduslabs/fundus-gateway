@@ -7,7 +7,7 @@ export type OverviewCard = (typeof overviewCards)[number];
 
 /**
  * The cards a viewer may see, by the permissions the gateway checks for
- * their data (ADR 0031 §1): the audit log's answers need
+ * their data: the audit log's answers need
  * `mcp_gateway.read_audit`; what waits needs a permission to decide
  * approvals or re-identifications; what is stopped one that reads kill
  * switches or blocked servers. This only hides: the service enforces.
@@ -28,8 +28,7 @@ export function visibleOverviewCards(granted: Pick<ReadonlySet<string>, "has">):
 }
 
 /**
- * Whose names an answer may show the viewer, by their current permissions
- * (ADR 0031 §1): servers and tools to who may read servers, virtual servers
+ * Whose names an answer may show the viewer, by their current permissions: servers and tools to who may read servers, virtual servers
  * to who manages them. Applied when rendering too, so an answer cached
  * before a role changed shows ids, as the gateway would now answer.
  */

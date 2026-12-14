@@ -10,9 +10,8 @@ import { findServer } from "../repositories/findServer.ts";
 
 /**
  * `getServerCredentials`: the credential configuration of a server with its
- * strong `ETag`, for an `oauth_per_person` server with its callback URL
- * (ADR 0025 §1). Only for those who may change it
- * (`mcp_gateway/server#manage`, ADR 0019 §6): the reference names where a
+ * strong `ETag`, for an `oauth_per_person` server with its callback URL. Only for those who may change it
+ * (`mcp_gateway/server#manage`): the reference names where a
  * secret of the target system lies. Missing, of another tenant or not
  * manageable it is `404`.
  */

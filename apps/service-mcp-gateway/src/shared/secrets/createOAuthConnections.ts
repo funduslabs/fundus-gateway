@@ -6,10 +6,10 @@ import { protectedHostsOf } from "../upstream/protectedHostsOf.ts";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1"]);
 
 /**
- * The OAuth client of people's connections to target systems (ADR 0025),
+ * The OAuth client of people's connections to target systems,
  * with the key ring of `connections.encryptionKeys`; `undefined` without
  * one, so nobody can connect. Its egress policy refuses the gateway's own
- * hosts by name (ADR 0002 §6.4) and, with `connections.allowedHosts`, any
+ * hosts by name and, with `connections.allowedHosts`, any
  * host not listed, on top of the client's own rules (HTTPS, no internal
  * address); `upstream.allowLoopback` allows loopback for development and
  * tests, as it does for upstream servers, and nothing else of the gateway's

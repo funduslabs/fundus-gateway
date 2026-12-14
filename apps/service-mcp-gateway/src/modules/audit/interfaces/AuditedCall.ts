@@ -1,5 +1,5 @@
 /**
- * What the call path knows of a call when it records it (ADR 0003 §1):
+ * What the call path knows of a call when it records it:
  * the route, the item as far as it resolved, and the request. Fields of
  * an item that did not resolve are absent.
  */

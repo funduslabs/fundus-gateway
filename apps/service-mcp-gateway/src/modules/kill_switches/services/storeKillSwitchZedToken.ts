@@ -9,7 +9,7 @@ import { markKillSwitchReleased } from "../repositories/markKillSwitchReleased.t
  * Completes a release once SpiceDB applied the deletion of the kill
  * switch's relationships, whoever applied it (the request or the outbox
  * dispatcher): in one transaction, stores the ZedToken with its server,
- * if it has one, and the tenant's gateway (ADR 0001 §8) and marks it
+ * if it has one, and the tenant's gateway and marks it
  * `released`. A kill switch gone with its server leaves the token to the
  * gateway alone.
  */

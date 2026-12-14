@@ -38,7 +38,7 @@ export interface ApplicationContext
   readonly platformCredentials: ProductCredentials;
   /** The Drizzle database on the connection pool of the application role. */
   readonly database: GatewayDatabase;
-  /** The pool of audit exports' snapshots (`database.exportPoolSize`), apart from `database` (ADR 0030 §4). */
+  /** The pool of audit exports' snapshots (`database.exportPoolSize`), apart from `database`. */
   readonly exportDatabase: GatewayDatabase;
   /** The dispatcher of the outbox; its loop starts once the database is migrated. */
   readonly outboxDispatcher: OutboxDispatcher;
@@ -48,26 +48,26 @@ export interface ApplicationContext
   readonly start: StartState;
   /** The Valkey connection for state every replica shares (`Idempotency-Key` records). */
   readonly valkey: Valkey;
-  /** The client for upstream MCP servers (ADR 0002 §6, §7). */
+  /** The client for upstream MCP servers. */
   readonly upstream: UpstreamClient;
   /** The address guard of upstream connections, with the gateway's own infrastructure resolved. */
   readonly upstreamGuard: ProtectedAddressGuard;
   /**
    * Resolves stored secrets (Vault KV, Azure Key Vault, `static`) with the
-   * configured providers (ADR 0019); a reference on a dynamic Vault mount
-   * is refused, since nothing would revoke its lease (ADR 0030 §2).
+   * configured providers; a reference on a dynamic Vault mount
+   * is refused, since nothing would revoke its lease.
    */
   readonly secretResolver: SecretResolver;
-  /** Server credentials: stored secrets resolved and dynamic secrets issued, for one upstream operation each (ADR 0030). */
+  /** Server credentials: stored secrets resolved and dynamic secrets issued, for one upstream operation each. */
   readonly secrets: SecretSource;
   /** The schemes of secret references a configured provider resolves. */
   readonly secretSchemes: readonly SecretScheme[];
-  /** The OAuth client of people's connections to target systems; `undefined` without a key ring (ADR 0025). */
+  /** The OAuth client of people's connections to target systems; `undefined` without a key ring. */
   readonly oauthConnections: OAuthConnectionClient | undefined;
-  /** The catalog templates, shipped and configured, validated at start (ADR 0010). */
+  /** The catalog templates, shipped and configured, validated at start. */
   readonly templates: TemplateCatalog;
-  /** The pseudonymisation of people in audit records and connection events (ADR 0003 §2). */
+  /** The pseudonymisation of people in audit records and connection events. */
   readonly pseudonymizer: Pseudonymizer;
-  /** The pool of the erasure journal's application role, in a database of its own (ADR 0019 §3). */
+  /** The pool of the erasure journal's application role, in a database of its own. */
   readonly erasureJournalDatabase: postgres.Sql;
 }

@@ -6,11 +6,11 @@ packages:
 
 # One version per dependency across this repository, aligned with fundusstack.
 # Packages reference these with "catalog:". Add an entry together with its first user.
-# @funduslabs/* are the published fundusstack packages (ADR G-0005, G-0015).
+# @funduslabs/* are the published fundusstack packages.
 # The singletons the platform host shares with the console (react, react-dom,
 # TanStack Router and Query, @funduslabs/ui, @funduslabs/module-sdk) stay at
 # the versions of the oldest platform the manifest's requiredPlatformVersion
-# admits: the remote requires ^ the version it is built with (ADR G-0016 §5).
+# admits: the remote requires ^ the version it is built with.
 # Exception: fundus-platform 0.2.2 shares @funduslabs/module-sdk 0.3.0 and
 # 0.2.1 shares 0.2.1, so the console is built against 0.3.0 and needs 0.2.2,
 # which the bundle and the chart run; requiredPlatformVersion names a minor only.

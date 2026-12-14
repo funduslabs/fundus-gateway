@@ -3,8 +3,7 @@ import type { TenantTransaction } from "../../../shared/database/interfaces/Tena
 import { serversTool } from "../tables/serversTool.ts";
 
 /**
- * Pins the listed definition of tools of the transaction's tenant (ADR
- * 0013 §2): it becomes the approved definition with its hash, and the tools
+ * Pins the listed definition of tools of the transaction's tenant: it becomes the approved definition with its hash, and the tools
  * are `approved`.
  */
 export async function pinTools(transaction: TenantTransaction, toolIds: readonly string[]): Promise<void> {

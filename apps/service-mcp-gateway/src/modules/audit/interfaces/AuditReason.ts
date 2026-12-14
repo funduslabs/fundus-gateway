@@ -1,4 +1,4 @@
-/** Why a call was decided as it was (ADR 0003 §1): `granted`, or the refusal. */
+/** Why a call was decided as it was: `granted`, or the refusal. */
 export type AuditReason =
   | "granted"
   | "permission_missing"

@@ -4,7 +4,7 @@ import type { TenantTransaction } from "./interfaces/TenantTransaction.ts";
 
 /**
  * Deletes up to `limit` rows of the transaction's tenant from one table and
- * returns how many it deleted, for the tenant purge (ADR 0032 §5), which
+ * returns how many it deleted, for the tenant purge, which
  * deletes a large table in batches of their own transaction each.
  */
 export async function deleteTenantRows(

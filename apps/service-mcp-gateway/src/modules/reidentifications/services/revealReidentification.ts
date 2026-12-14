@@ -38,7 +38,7 @@ type Revealed =
   | "restored";
 
 /**
- * `revealReidentification` (ADR 0003 §3.3, §3.4): the requester of an
+ * `revealReidentification`: the requester of an
  * approved re-identification sees, once and within the reveal window, the
  * user id behind the pseudonym, the display name the platform shows them,
  * and the client of each cited record. In one transaction:
@@ -77,7 +77,7 @@ export async function revealReidentification(
       const refusal = revealRefusalOf(view, { requesterId: requester.id, now: Date.now() });
       if (refusal !== undefined) throw refusal;
       // The mapping row first, as a request and the erasure of a person take it, then the subject
-      // lock: an erasure holding the row is waited for and then leaves no row (ADR 0032 §2).
+      // lock: an erasure holding the row is waited for and then leaves no row.
       if (!(await lockPseudonymMapping(transaction, view.reidentification.pseudonym))) {
         const closing = await readReidentification(transaction, { reidentificationId, lock: "update" });
         if (closing !== undefined)
@@ -86,7 +86,7 @@ export async function revealReidentification(
       }
       let userId: string;
       try {
-        // Takes the subject lock and checks the erasure journal before the mapping (ADR 0003 §3.4, §3.8).
+        // Takes the subject lock and checks the erasure journal before the mapping.
         ({ userId } = await context.pseudonymizer.reidentify({
           sql: pseudonymSqlOf(transaction),
           tenantId: transaction.tenantId,

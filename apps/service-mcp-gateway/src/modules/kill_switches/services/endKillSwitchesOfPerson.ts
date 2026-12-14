@@ -9,8 +9,7 @@ import { killSwitchStatusOf } from "../mappers/killSwitchStatusOf.ts";
 import { deleteKillSwitchesOfPerson } from "../repositories/deleteKillSwitchesOfPerson.ts";
 
 /**
- * Ends the kill switches of a user the platform deleted (`user.deleted`,
- * ADR 0032 §2), inside the caller's tenant transaction: every kill switch
+ * Ends the kill switches of a user the platform deleted (`user.deleted`), inside the caller's tenant transaction: every kill switch
  * naming the user is deleted, so the gateway keeps no record of the
  * person; one still active emits `mcp_gateway.kill_switch_released` with
  * the gateway as actor, and the deletion of the `blocked` relationships

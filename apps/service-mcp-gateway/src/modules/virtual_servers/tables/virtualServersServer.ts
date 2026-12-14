@@ -4,8 +4,8 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 
 /**
  * A virtual server: a bundle of tools of several servers under one MCP URL,
- * `/mcp/{slug}` (ADR G-0012 §7.2). It is no SpiceDB object and no access
- * boundary (ADR 0001 §4); its tools are `virtual_servers_tool`.
+ * `/mcp/{slug}`. It is no SpiceDB object and no access
+ * boundary; its tools are `virtual_servers_tool`.
  */
 export const virtualServersServer = mcpGatewaySchema.table(
   "virtual_servers_server",
@@ -16,7 +16,7 @@ export const virtualServersServer = mcpGatewaySchema.table(
     id: text("id").notNull(),
     /** Display name. */
     name: text("name").notNull(),
-    /** The path segment of its MCP URL, unique per tenant and immutable (ADR 0012 §2). */
+    /** The path segment of its MCP URL, unique per tenant and immutable. */
     slug: text("slug").notNull(),
     /** What the virtual server is for; empty when none was given. */
     description: text("description").notNull().default(""),

@@ -29,7 +29,7 @@ interface Pools {
 
 /**
  * The gateway's client for upstream MCP servers: MCP 2026-07-28 over
- * Streamable HTTP to remote servers (ADR 0002 §6, §7). Every request is
+ * Streamable HTTP to remote servers. Every request is
  * built from its input, never copied from a client's request; every
  * connection is checked by the current address guard on the exact address
  * dialled. Pooled connections are kept per connection scope (a tenant never
@@ -147,7 +147,7 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
           throw upstreamError("upstream_protocol_error", "The upstream server's tool list is malformed.");
         }
         // The decoded tools as sent, not zod's copies: parsing drops an own `__proto__` member, and the
-        // pinned hash covers every member (ADR 0013 §1).
+        // pinned hash covers every member.
         const listed = (outcome.result as { readonly tools: readonly UpstreamTool[] }).tools;
         for (const tool of listed) {
           if (names.has(tool.name)) {

@@ -1,5 +1,5 @@
 /**
- * The OCSF mapping of an export (ADR 0030): each record is one event of the
+ * The OCSF mapping of an export: each record is one event of the
  * class API Activity (6003, category Application Activity) of OCSF
  * 1.10.0, with the profile Security Control for the gateway's decision.
  */

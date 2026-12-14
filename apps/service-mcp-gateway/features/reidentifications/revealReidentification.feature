@@ -1,8 +1,7 @@
 Feature: Reveal a re-identification
   After a second person approved it, the requester sees once, within the
   reveal window, who is behind the pseudonym: the user id, the display
-  name the platform shows them, and the client of each cited record
-  (ADR 0003 §3.3, §3.4). The reveal emits `mcp_gateway.pseudonym_reidentified`
+  name the platform shows them, and the client of each cited record. The reveal emits `mcp_gateway.pseudonym_reidentified`
   with the approval id only. Nobody else sees the identity, and it is
   written into no event.
 

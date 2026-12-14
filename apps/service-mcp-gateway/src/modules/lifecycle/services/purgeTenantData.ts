@@ -64,7 +64,7 @@ function purgeLeaseLost(): FundusError {
 const RELATIONSHIP_TYPES = [schemaTypes.tool, schemaTypes.prompt, schemaTypes.server, schemaTypes.gateway];
 
 /**
- * `license.data_purge_due` (ADR 0003 §5.3, ADR 0032 §5): deletes every
+ * `license.data_purge_due`: deletes every
  * piece of the tenant's data in the gateway once the platform's check
  * holds (`isPurgeDue`). The purge record comes first, once every request
  * admitted before it has ended: from its commit the tenant's requests are
@@ -154,7 +154,7 @@ export async function purgeTenantData(
     await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
     return ids;
   });
-  // The keys of audit.pseudonymKeys are configuration: the operator removes the tenant's (fundusstack 0013 §5.5).
+  // The keys of audit.pseudonymKeys are configuration: the operator removes the tenant's.
   context.logger.warn("tenant data purged; remove its pseudonym keys from audit.pseudonymKeys", { tenantId });
   await applyQueuedRelationships(context, { tenantId, messageIds });
 }

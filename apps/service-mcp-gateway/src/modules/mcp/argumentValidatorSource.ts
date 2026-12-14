@@ -6,7 +6,7 @@
  * task with the failing argument paths, or with the reason the schema
  * admits no call: it cannot be compiled (a remote `$ref`, an invalid
  * keyword value) or it is asynchronous (`$async`). Pinned schemas are
- * untrusted (ADR 0002 §7.4): no `$ref` is ever loaded, only own
+ * untrusted: no `$ref` is ever loaded, only own
  * properties count, unknown keywords and formats are annotations, nothing
  * is logged. A missing or unexpected member is named itself, not its object.
  * It reports `ready` once Ajv is loaded.

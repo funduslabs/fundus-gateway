@@ -4,7 +4,7 @@ import type { PlatformI18n } from "@funduslabs/module-sdk";
 /**
  * Why clients do not see a selected tool, translated: its server is gone,
  * not approved, or no longer lists it, or its definition is not approved
- * (`toolStatus`, ADR 0013). `undefined` when the tool is served.
+ * (`toolStatus`). `undefined` when the tool is served.
  */
 export function unavailabilityOf(
   tool: VirtualServer["tools"][number],

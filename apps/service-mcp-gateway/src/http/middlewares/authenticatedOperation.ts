@@ -4,7 +4,7 @@ import { readApplicationContext } from "../../readApplicationContext.ts";
 
 /**
  * The route middleware every operation under `/v1` and `/mcp` starts with,
- * in the order of ADR G-0013 §2.4: `describeOperation` (operationId and
+ * in this order: `describeOperation` (operationId and
  * error format, so every later error is written right), then the product
  * authentication: only a platform JWT for the audience `mcp-gateway` from
  * the configured platform is accepted (`401` `unauthenticated` otherwise,

@@ -17,7 +17,7 @@ import { resolveTarget } from "./resolveTarget.ts";
 import { sessionBindingOf } from "./sessionBindingOf.ts";
 
 /**
- * Whether a person may connect to a server (ADR 0025 §3): anyone with
+ * Whether a person may connect to a server: anyone with
  * `mcp_gateway.use` to an approved one, and the person who registered it to
  * one that is not rejected, so a server waiting for their connection can be
  * discovered.
@@ -50,7 +50,7 @@ async function authorizationOf(
 
 /**
  * `startConnectionAuthorization`: starts a person's authorization at the
- * target system of an `oauth_per_person` server (ADR 0025 §3). Only users
+ * target system of an `oauth_per_person` server. Only users
  * connect accounts (`403` `connection_needs_user`), with `mcp_gateway.use`
  * (`403` `permission_missing`); a server the person may
  * not connect to, missing or of another tenant is `404`, one of another mode

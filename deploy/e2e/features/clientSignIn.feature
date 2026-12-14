@@ -1,6 +1,6 @@
 Feature: An MCP client connects to a virtual server and signs the person in
   "Connect" in Claude, Cursor or VS Code, end to end against the real
-  platform and gateway images of the bundle (ADR 0021): the client starts
+  platform and gateway images of the bundle: the client starts
   from the MCP URL of the client setup, which holds no secret, finds the
   platform's authorization server through the gateway's `401`, registers
   itself (RFC 7591), sends the person's browser through sign-in and consent

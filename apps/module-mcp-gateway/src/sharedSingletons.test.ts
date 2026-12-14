@@ -5,8 +5,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The shared singletons that platform 0.2.0, the oldest platform `^0.2`
- * admits, provides. The remote requires `^` the version it is built with
- * (ADR G-0016 §5.3), so building with anything newer would make the
+ * admits, provides. The remote requires `^` the version it is built with, so building with anything newer would make the
  * console fail to load on that platform.
  *
  * One exception: `@funduslabs/module-sdk`. Platform 0.2.2 shares 0.3.0 and

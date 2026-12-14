@@ -3,21 +3,20 @@ export const approvalStatuses = ["pending", "approved", "rejected", "withdrawn",
 
 /**
  * The resource types an approval request can be about: a server with the
- * tools its discovery listed (ADR 0009), or one tool whose definition was
- * added or changed after its server was approved (ADR 0013 §3). Prompts
+ * tools its discovery listed, or one tool whose definition was
+ * added or changed after its server was approved. Prompts
  * follow with their discovery.
  */
 export const approvalSubjectTypes = ["servers", "tools"] as const;
 
 /**
  * Every subject type a stored request can have: those of
- * `approvalSubjectTypes`, and `pseudonym` for a re-identification
- * (ADR 0003 §3), whose requests are read only through the
+ * `approvalSubjectTypes`, and `pseudonym` for a re-identification, whose requests are read only through the
  * re-identification and never through `/v1/approvals`.
  */
 export const approvalStoredSubjectTypes = [...approvalSubjectTypes, "pseudonym"] as const;
 
-/** What happened to a tool definition an approval request is about (ADR 0013 §3). */
+/** What happened to a tool definition an approval request is about. */
 export const approvalDefinitionChanges = ["added", "changed"] as const;
 
 /**

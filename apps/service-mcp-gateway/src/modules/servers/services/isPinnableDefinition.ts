@@ -1,7 +1,7 @@
-/** Most bytes of a pinned schema (ADR 0002 §7.4). */
+/** Most bytes of a pinned schema. */
 const MAX_SCHEMA_BYTES = 256 * 1024;
 
-/** Most levels of nesting of a pinned schema (ADR 0002 §7.4). */
+/** Most levels of nesting of a pinned schema. */
 const MAX_SCHEMA_DEPTH = 32;
 
 /** Whether a JSON value nests deeper than `limit` levels of objects and arrays. */
@@ -12,7 +12,7 @@ function nestsDeeperThan(value: unknown, limit: number): boolean {
 }
 
 /**
- * Whether a tool definition can be pinned (ADR 0002 §7.4): its input and
+ * Whether a tool definition can be pinned: its input and
  * output schemas are untrusted input, at most 256 KB and 32 levels deep
  * each, or approval is refused.
  */

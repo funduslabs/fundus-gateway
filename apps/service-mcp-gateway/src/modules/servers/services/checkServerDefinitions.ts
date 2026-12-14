@@ -21,22 +21,21 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
 
 /**
- * One definition check of a server this replica claimed (ADR 0013 §4): a
+ * One definition check of a server this replica claimed: a
  * fresh `tools/list` of every page, nothing cached, timed per server
  * (`measureUpstream`), within
  * `upstream.discoveryTimeout`, over a connection of the server's tenant and
  * with its configured credential, resolved for this check and released
- * after it (ADR 0019 §5, ADR 0029 §3),
+ * after it,
  * or, for `oauth_per_person`, the connection of the person who registered it
- * while they have one (ADR 0025 §9),
+ * while they have one,
  * then, in one transaction of that tenant with the server locked, the
  * changes `followToolDefinitions` makes, the time of the check and the
  * next one. Nothing is applied or rescheduled once another claim or a new
  * URL took the check over (its lease token changed), so a late list never
  * overwrites a newer one. A server that is not approved or blocked, whose URL changed
  * meanwhile or whose list fails is only scheduled again; a failure leaves
- * the time of the last successful check as it was, which the proxy reads
- * (ADR 0002 §4.4). The
+ * the time of the last successful check as it was, which the proxy reads. The
  * relationship changes are applied right after the commit.
  */
 export async function checkServerDefinitions(
@@ -84,7 +83,7 @@ export async function checkServerDefinitions(
     });
     return reschedule();
   } finally {
-    // A dynamic secret lives only as long as the listing (ADR 0029 §3).
+    // A dynamic secret lives only as long as the listing.
     await credential?.release();
   }
   const listed = tools;

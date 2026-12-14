@@ -10,7 +10,7 @@ defineRouteMeta({
     tags: ["gateway"],
     summary: "Provision the tenant's gateway",
     description:
-      "Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on (ADR 0001 §2). Emits `mcp_gateway.gateway_provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing.",
+      "Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on. Emits `mcp_gateway.gateway_provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",

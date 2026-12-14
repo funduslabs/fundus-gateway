@@ -1,6 +1,6 @@
 Feature: Start connecting your account to a target system
   A person connects their own account at the target system of an
-  `oauth_per_person` server once, through the gateway (ADR 0025). Starting
+  `oauth_per_person` server once, through the gateway. Starting
   answers the authorization URL their browser goes to: the gateway finds
   the target's authorization server from the server's Protected Resource
   Metadata and registers a client there, once per server, and the URL

@@ -4,7 +4,7 @@ import type { AuditContext } from "../interfaces/AuditContext.ts";
 import type { CallPrincipal } from "../interfaces/CallPrincipal.ts";
 
 /**
- * Who a call's record names (ADR 0003 §2.1, §2.2): a user by the pseudonym
+ * Who a call's record names: a user by the pseudonym
  * `assign` gives them in this transaction, the one that writes the call's
  * first row, never by their id; a service account by its id. Throws
  * `pseudonym_subject_erased` for a user who was erased.

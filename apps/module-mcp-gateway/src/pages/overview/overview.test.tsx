@@ -51,7 +51,7 @@ describe("the cards a viewer sees", () => {
       [permissions.readAudit, permissions.reidentifyAudit],
       ["denied", "usage", "pending", "wouldBeDenied"],
     ],
-    // Re-identifying needs the audit log too (ADR 0003 §3.2).
+    // Re-identifying needs the audit log too.
     [[permissions.reidentifyAudit], []],
     [[permissions.approveServers], ["pending", "stopped"]],
     [[permissions.useKillSwitch], ["stopped"]],

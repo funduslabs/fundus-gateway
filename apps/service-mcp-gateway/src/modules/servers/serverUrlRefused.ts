@@ -1,8 +1,7 @@
 import { FundusError } from "@funduslabs/core";
 
 /**
- * `422` `server_url_refused`: the gateway may not call the URL (ADR 0002
- * §6.4): not `https` (or `http` without the operator's consent), user info
+ * `422` `server_url_refused`: the gateway may not call the URL: not `https` (or `http` without the operator's consent), user info
  * or a fragment (`upstream_url_refused`), or a host that is or resolves
  * only to a forbidden address (`upstream_address_forbidden`). The detail
  * names that code and never repeats the URL.

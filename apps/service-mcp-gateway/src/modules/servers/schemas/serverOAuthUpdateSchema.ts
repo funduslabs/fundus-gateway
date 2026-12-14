@@ -11,7 +11,7 @@ const scopeSchema = z
   );
 
 /**
- * zod schema of `oauth` in `updateServerCredentials` (ADR 0025 §1): the
+ * zod schema of `oauth` in `updateServerCredentials`: the
  * issuer of a target without Protected Resource Metadata, a client
  * registered beforehand (its secret as a secret reference, never a value,
  * and then with the issuer it is registered at) and the scopes. Left out means discovered, registered or the target's.

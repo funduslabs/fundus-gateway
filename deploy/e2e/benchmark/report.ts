@@ -50,7 +50,7 @@ function loadFailuresOf(result: ScenarioResult, duration: number): string[] {
  * added p95 and p99 below the target, every answer `200` and the rate kept;
  * for `tools/call` also every answered call recorded as succeeded (calls
  * the load generator gave up are `cancelled`) and queues that did not grow
- * during the window (ADR 0004 §7). A call is no event, so it is checked in
+ * during the window. A call is no event, so it is checked in
  * the audit log only.
  */
 export function verdictsOf(results: readonly ScenarioResult[], criteria: Criteria): Verdict[] {
@@ -151,7 +151,7 @@ export function summaryOf(input: {
     "",
     `Target: added latency < ${settings.thresholds.p95} ms p95 and < ${settings.thresholds.p99} ms p99 at ` +
       `${settings.rate} calls/s per gateway instance, every call in the audit log ` +
-      `(ADR 0004, ADR 0024). Window ${settings.duration} s after ${settings.warmup} s warm-up, ` +
+      `. Window ${settings.duration} s after ${settings.warmup} s warm-up, ` +
       `${settings.connections} connections.`,
     "",
     "| Scenario | Instances | Offered/s | Answered 200/s | p50 ms | p95 ms | p99 ms | Added p50 / p95 / p99 ms | Verdict |",

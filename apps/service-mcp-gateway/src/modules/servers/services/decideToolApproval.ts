@@ -24,14 +24,13 @@ import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 
 /**
- * `approveApproval` and `rejectApproval` of a tool's approval request
- * (ADR 0013 §3). Needs `mcp_gateway/server#approve` on the tool's server;
+ * `approveApproval` and `rejectApproval` of a tool's approval request. Needs `mcp_gateway/server#approve` on the tool's server;
  * an approval that is missing, of another tenant or whose server the
  * caller may not approve is `404`. The server, the tool and then the
  * request are locked, the decision is recorded with `@funduslabs/approvals`
  * (`409` once the request is closed: a newer definition withdraws it) and,
  * in the same transaction, an approval pins the definition of the request
- * (`422` `tool_schema_too_large` above the schema limits of ADR 0002 §7.4),
+ * (`422` `tool_schema_too_large` above the limits for tool schemas),
  * makes the tool `approved`, writes `approved` on it in SpiceDB and emits
  * `mcp_gateway.tool_approved`; a rejection makes it `rejected` and emits
  * `mcp_gateway.tool_rejected`. The server's status does not change.

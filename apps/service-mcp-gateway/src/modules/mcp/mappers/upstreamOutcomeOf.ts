@@ -5,8 +5,7 @@ import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import { toolResultSchema } from "../schemas/toolResultSchema.ts";
 
 /**
- * What the client gets of an upstream server's answer to a call (ADR 0002
- * §9, ADR 0017 §4.4):
+ * What the client gets of an upstream server's answer to a call:
  * - a tool result, `isError` included, unchanged, with `resultType`
  *   `complete` when the server left it out; a result without `content`
  *   (or of an unknown `resultType`) is a malformed answer, `-31005`
@@ -41,7 +40,7 @@ export function upstreamOutcomeOf(answer: UpstreamOutcome, exposedName: string):
   return { result };
 }
 
-/** `-31007`: the tool asked for input the gateway does not pass on yet (ADR 0002 §5.1). */
+/** `-31007`: the tool asked for input the gateway does not pass on yet. */
 export function inputRefused(exposedName: string): JsonRpcErrorObject {
   return {
     code: mcpErrorCodes.inputRefused,

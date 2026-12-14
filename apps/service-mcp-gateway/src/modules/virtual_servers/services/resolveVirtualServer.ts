@@ -9,8 +9,7 @@ import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 /**
  * The virtual server an MCP request addresses (`/mcp/{slug}`), with its
  * tools and their availability, for any caller of the tenant: a virtual
- * server is no access boundary, every item is decided on its own (ADR 0012
- * §6, §7). `undefined` when the slug is malformed or unknown in the
+ * server is no access boundary, every item is decided on its own. `undefined` when the slug is malformed or unknown in the
  * caller's tenant, which covers one of another tenant, or when the tenant
  * has not provisioned its gateway, without which nothing can be served.
  */

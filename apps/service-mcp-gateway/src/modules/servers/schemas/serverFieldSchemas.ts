@@ -21,7 +21,7 @@ export const serverFieldSchemas = {
     ),
 };
 
-/** The server prefix (ADR 0002 §3.2): a lowercase letter, then lowercase letters, digits and `-`, 1 to 20 characters. */
+/** The server prefix: a lowercase letter, then lowercase letters, digits and `-`, 1 to 20 characters. */
 export const serverPrefixSchema = z
   .string()
   .regex(

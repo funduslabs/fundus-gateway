@@ -2,7 +2,7 @@ import { z } from "zod";
 import { auditReasons } from "../../audit/index.ts";
 import { auditCountShape, countSchema, timestampSchema } from "./overviewCountSchemas.ts";
 
-/** zod twin of `DenialsOverviewsDocument`: what was blocked in a time range (ADR 0031 §2). */
+/** zod twin of `DenialsOverviewsDocument`: what was blocked in a time range. */
 export const denialsOverviewsDocumentSchema = z.strictObject({
   data: z.strictObject({
     type: z.literal("denials-overviews"),

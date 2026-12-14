@@ -13,7 +13,7 @@ defineRouteMeta({
           WouldBeDenials: {
             type: "object",
             description:
-              "The would-be denials of one tool, or of one server with all its tools, in the time range: calls observe mode let through without `mcp_gateway/tool#call` (ADR 0026 §3). The id is the tool's id, or the server's when counted by server.",
+              "The would-be denials of one tool, or of one server with all its tools, in the time range: calls observe mode let through without `mcp_gateway/tool#call`. The id is the tool's id, or the server's when counted by server.",
             required: ["type", "id", "attributes", "relationships"],
             additionalProperties: false,
             properties: {

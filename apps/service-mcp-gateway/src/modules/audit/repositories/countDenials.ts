@@ -25,7 +25,7 @@ const BY_TOOL = 4;
 
 /**
  * Counts the denied calls of the transaction's tenant in `[from, to)`
- * (ADR 0031 §2) on the partial index `audit_record_denials`: the totals,
+ * on the partial index `audit_record_denials`: the totals,
  * and per reason, per server and per tool (a tool call's item), each most
  * calls first and per server and tool at most `limit` groups. One statement
  * (`grouping sets`), so all counts are of the same records; callers are

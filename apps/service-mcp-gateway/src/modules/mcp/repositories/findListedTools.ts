@@ -9,12 +9,11 @@ import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
  * `tools/list` may list, all of them or those among `toolIds`, with their
  * pinned definitions only when `definitions` is set:
  * selected, still stored with the server they were selected from,
- * `approved` with their pinned definition, of an `approved` server (ADR
- * 0012 §4, ADR 0013 §2). Whether a kill switch stopped one is not read
+ * `approved` with their pinned definition, of an `approved` server. Whether a kill switch stopped one is not read
  * here: `tools/list` evaluates each in SpiceDB, whose exclusion decides.
  * Each says how long its server's last successful
  * definition check still vouches for it, at most `staleAfterMs` after the
- * check (ADR 0002 §4.4).
+ * check.
  */
 export async function findListedTools(
   transaction: TenantTransaction,

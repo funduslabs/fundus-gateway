@@ -3,7 +3,7 @@ import { secretKindMismatch } from "../secretKindMismatch.ts";
 
 /**
  * With Vault configured, a `dynamic_secret` server's reference must name a
- * `dynamic` mount and a `secret_reference` server's must not (ADR 0029 §2),
+ * `dynamic` mount and a `secret_reference` server's must not,
  * `422` `secret_kind_mismatch` otherwise: checked when the reference is
  * configured and again whenever it is acquired, so a provider
  * configuration changed later never turns an approved dynamic secret into

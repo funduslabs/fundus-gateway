@@ -24,14 +24,14 @@ const serverSnapshot = z.strictObject({
   tools: z.array(
     z.strictObject({
       ...snapshotTool.shape,
-      // Unknown (`null`) in requests opened before pinning (ADR 0013 §6).
+      // Unknown (`null`) in requests opened before pinning.
       definition: snapshotDefinition.shape.definition.nullable(),
       definitionHash: snapshotDefinition.shape.definitionHash,
     }),
   ),
 });
 
-/** What a tool's request approves: an added or changed definition, with the one it replaces (ADR 0013 §3). */
+/** What a tool's request approves: an added or changed definition, with the one it replaces. */
 const toolSnapshot = z.strictObject({
   serverId: z.string(),
   tool: snapshotTool,

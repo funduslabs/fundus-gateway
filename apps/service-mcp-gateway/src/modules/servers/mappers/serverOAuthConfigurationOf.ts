@@ -2,7 +2,7 @@ import type { ServerOAuthConfiguration } from "../interfaces/ServerOAuthConfigur
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import type { oauthClientAuthMethods } from "../serverConstants.ts";
 
-/** The OAuth configuration of an `oauth_per_person` server row (ADR 0025 §1). */
+/** The OAuth configuration of an `oauth_per_person` server row. */
 export function serverOAuthConfigurationOf(
   row: Pick<
     ServerRow,

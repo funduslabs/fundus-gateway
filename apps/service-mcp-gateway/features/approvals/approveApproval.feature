@@ -1,10 +1,10 @@
 Feature: Approve an approval
   Registering a server opens an approval request for the server and the
-  tools its discovery listed (ADR 0009 §1). One approver with
+  tools its discovery listed. One approver with
   `mcp_gateway/server#approve` is enough, and it may be the requester: the
   server becomes `approved`, `approved` is written on it and on the tools
   of the request in SpiceDB, and `mcp_gateway.server_approved` says
-  whether requester and approver are the same principal (ADR 0009 §2).
+  whether requester and approver are the same principal.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

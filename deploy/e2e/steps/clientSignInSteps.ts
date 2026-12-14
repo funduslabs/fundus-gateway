@@ -318,7 +318,7 @@ Then("{string} holds an access token and a refresh token", function (this: E2eWo
 });
 
 Then("the platform's own API refuses the token of {string}", async function (this: E2eWorld, name: string) {
-  // The token is bound to the MCP Gateway (ADR G-0012 §7.6), not to the platform.
+  // The token is bound to the MCP Gateway, not to the platform.
   const response = await callApi({
     path: "/api/platform/v1/organization",
     bearerToken: requireValue(requireClient(this, name).accessToken, "The access token"),

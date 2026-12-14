@@ -2,7 +2,7 @@ Feature: Reject an approval
   An approver with `mcp_gateway/server#approve` rejects a server's approval
   request with a reason: the server becomes `rejected`, nothing of it is
   written as approved, and `mcp_gateway.server_rejected` is emitted. A new
-  URL asks for approval again (ADR 0009 §3).
+  URL asks for approval again.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

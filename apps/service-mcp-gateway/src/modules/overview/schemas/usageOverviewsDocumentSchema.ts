@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { countSchema, timestampSchema, usageCountShape } from "./overviewCountSchemas.ts";
 
-/** zod twin of `UsageOverviewsDocument`: which systems were called through which virtual servers (ADR 0031 §3). */
+/** zod twin of `UsageOverviewsDocument`: which systems were called through which virtual servers. */
 export const usageOverviewsDocumentSchema = z.strictObject({
   data: z.strictObject({
     type: z.literal("usage-overviews"),

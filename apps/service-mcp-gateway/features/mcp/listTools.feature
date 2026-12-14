@@ -1,9 +1,8 @@
 Feature: List the tools of a virtual server
   `tools/list` shows a client the tools of every server a virtual server
-  bundles as one list, under their namespaced names (ADR 0002 §3). The list
+  bundles as one list, under their namespaced names. The list
   is what the model sees, so it holds exactly the approved, pinned
-  definitions from PostgreSQL, never a live upstream list (ADR 0002 §4.2,
-  ADR 0013, ADR 0016), and only the tools the caller is admitted to
+  definitions from PostgreSQL, never a live upstream list, and only the tools the caller is admitted to
   (`tool#admit`): a blocked server's tools and a tool whose changed
   definition awaits approval are left out, and a server whose definitions
   could not be checked for two check intervals is left out and named in

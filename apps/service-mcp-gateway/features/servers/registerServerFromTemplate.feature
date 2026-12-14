@@ -1,7 +1,7 @@
 Feature: Register a remote MCP server from a catalog template
   A template gives the URL, filled with the tenant-specific variables the
   administrator enters, and the credential mode, and suggests the name,
-  description and prefix (ADR 0010 §5). The registration then follows the
+  description and prefix. The registration then follows the
   normal flow: discovery, events and approval.
 
   Background:

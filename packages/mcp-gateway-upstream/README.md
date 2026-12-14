@@ -3,8 +3,7 @@
 Internal package (not published) of the MCP Gateway: the client for
 upstream MCP servers, MCP 2026-07-28 over Streamable HTTP to remote
 servers, and the stub MCP server every test that reaches an upstream server
-runs against (ADR 0002
-§6, §7; ADR 0005).
+runs against.
 The service creates both at start (`application.upstream`).
 
 | Export                 | Purpose                                                                                                                        |
@@ -21,7 +20,7 @@ Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamServer`,
 
 ## The client
 
-- **Requests are built, never copied** (ADR 0002 §6.2, §6.3):
+- **Requests are built, never copied**:
   `Content-Type`, `Accept`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`
   and `Mcp-Param-*` (Base64 as `=?base64?…?=` when not printable ASCII), a
   child `traceparent` of the caller's trace, and `_meta` with the protocol
@@ -52,7 +51,7 @@ Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamServer`,
   calls it when the protected addresses change), closing pooled sockets,
   sockets still connecting and sockets to an address the new guard
   refuses. `close` cancels every running request and refuses later ones.
-- **`listTools`** fetches every page afresh (no cache, ADR 0002 §4.2), all
+- **`listTools`** fetches every page afresh (no cache), all
   pages within one response size limit; more than `maxPages` pages (100), a
   repeated cursor or a tool listed twice is `upstream_protocol_error`, and a
   JSON-RPC error is `upstream_rpc_error` with its code only.

@@ -23,13 +23,12 @@ const BY_SERVER = 1;
 const BY_VIRTUAL_SERVER = 2;
 
 /**
- * Counts the calls of the transaction's tenant in `[from, to)` (ADR 0031
- * §3), whatever their decision, on the index `audit_record_started_at`,
+ * Counts the calls of the transaction's tenant in `[from, to)`, whatever their decision, on the index `audit_record_started_at`,
  * counted per server, virtual server and caller first:
  * the totals, and per server and per virtual server, each most calls
  * first and at most `limit` groups, with how many were denied and how many
  * observe mode let through. One statement (`grouping sets`), so all counts
- * are of the same records. Never by client (ADR 0003 §2.7); callers are
+ * are of the same records. Never by client; callers are
  * counted by pseudonym or service account id.
  */
 export async function countUsage(

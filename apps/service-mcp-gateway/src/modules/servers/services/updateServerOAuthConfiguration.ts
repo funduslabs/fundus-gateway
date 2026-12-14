@@ -46,14 +46,14 @@ function holds(row: ServerRow, requested: ServerOAuthConfiguration): boolean {
 
 /**
  * The OAuth part of `updateServerCredentials` for an `oauth_per_person`
- * server (ADR 0025 §1), after the server was read, its `ETag` matched and
+ * server, after the server was read, its `ETag` matched and
  * its mode was checked: the issuer of a target without resource metadata,
  * a client registered beforehand and the scopes. The client's secret is a
  * secret reference that must resolve now for the tenant (`422`
  * `secret_provider_missing` or `credential_unavailable`), never a value.
  * Writes the configuration with `mcp_gateway.server_credentials_changed`
  * (`personal`); nothing when nothing changed. The target discovered with the
- * old configuration is not used again (ADR 0025 §2); people's connections
+ * old configuration is not used again; people's connections
  * made with another client stop being used.
  */
 export async function updateServerOAuthConfiguration(

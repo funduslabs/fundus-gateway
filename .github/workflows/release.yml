@@ -66,7 +66,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # The image fundus-mcp-gateway (ADR 0007): published once per version of
+  # The image fundus-mcp-gateway: published once per version of
   # service-mcp-gateway, like the packages after their version PR is merged.
   gateway-image:
     needs: check
@@ -128,7 +128,7 @@ jobs:
       - if: steps.version.outputs.version != ''
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # The fundusstack packages are read with the read-only token, passed as
-      # a BuildKit secret that never reaches a layer (ADR G-0015 §3).
+      # a BuildKit secret that never reaches a layer.
       - name: Build and push the version
         if: steps.version.outputs.published == 'false'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -165,7 +165,7 @@ jobs:
             --tag "$IMAGE:latest" \
             "$IMAGE:${{ steps.version.outputs.version }}"
 
-  # The chart fundus-mcp-gateway (ADR 0018): published with the image of the
+  # The chart fundus-mcp-gateway: published with the image of the
   # same version, as an OCI artifact next to fundus-platform's chart, private
   # like the image.
   gateway-chart:

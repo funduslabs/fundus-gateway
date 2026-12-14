@@ -37,7 +37,7 @@ import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialE
 import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
 
 /**
- * `tools/call` (ADR 0002 §2.6, ADR 0017): the exposed name is looked up
+ * `tools/call`: the exposed name is looked up
  * among the virtual server's selected tools in PostgreSQL, never split
  * (`-32602` when it is not one), together with the tool and its server,
  * which must be available (`toolRefusalOf`); then the call path runs in its fixed order:
@@ -45,7 +45,7 @@ import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
  * `tool#call`, which decides before the tool's availability is told),
  * `Mcp-Param-*` headers and arguments against the pinned
  * input schema, credential, the `in_flight` audit record, forward, and the
- * final record, without an event (ADR 0002 §8, ADR 0003, ADR 0022). A call
+ * final record, without an event. A call
  * that ends before the forward is recorded too, unless its tool never
  * resolved (malformed params, an unknown name), a protocol error. A dynamic
  * secret is released as soon as the upstream call is over. The forward runs while the
@@ -54,7 +54,7 @@ import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
  * (`measureUpstream`), and is closed when the client goes away. Before
  * the outcome is passed on, the selection and the tool are read again: a
  * tool no longer selected, approved under the same pin, or reached at the
- * same URL loses its outcome (ADR 0013 §2.5). The upstream answer becomes the client's by
+ * same URL loses its outcome. The upstream answer becomes the client's by
  * `upstreamOutcomeOf`; a request for input, which the gateway does not
  * relay yet, ends the call with `-31007`. A request refused before its
  * tool is known is refused as the caller's admission would refuse it, so
@@ -86,7 +86,7 @@ export async function callTool(
     ...(meta.progressToken === undefined ? {} : { progressToken: meta.progressToken }),
   };
 
-  // 1. Authorisation. A server's tools are served while its last full listing is at most two check intervals old (ADR 0002 §4.4).
+  // 1. Authorisation. A server's tools are served while its last full listing is at most two check intervals old.
   const checkedBefore = new Date(Date.now() - 2 * context.config.definitionChecks.interval);
   const { decision, error: denied } = await authorizeToolCall(
     context,
@@ -100,7 +100,7 @@ export async function callTool(
     paramHeaders = paramHeadersOf(inputSchema, args, context.paramHeaders);
   } catch (error) {
     if (!isFundusError(error) || error.code !== "tool_header_annotation_invalid") throw error;
-    // Nobody refused the call: the gateway cannot check it, a failure under its decision (ADR 0022 §2).
+    // Nobody refused the call: the gateway cannot check it, a failure under its decision.
     return recordToolCall(context, { call: audited, decision, error: schemaUnusable(exposedName) });
   }
   let checked: Awaited<ReturnType<typeof argumentErrorsOf>>;
@@ -140,7 +140,7 @@ export async function callTool(
     });
   }
 
-  // The `in_flight` record, before the first upstream request (ADR 0002 §8.1).
+  // The `in_flight` record, before the first upstream request.
   let record: OpenCallRecord;
   try {
     record = await openCallRecord(context, { call: audited, decision });
@@ -160,7 +160,7 @@ export async function callTool(
       try {
         let outcome: McpOutcome;
         try {
-          // A dynamic secret's lease ends with the upstream call (ADR 0029 §3).
+          // A dynamic secret's lease ends with the upstream call.
           const answer = await measureUpstream(
             context.telemetry,
             { serverId: tool.serverId, method: "tools/call" },
@@ -213,7 +213,7 @@ export async function callTool(
         // A client that went away while the result was checked never gets it: the call is `cancelled`.
         if (stream.signal.aborted) return await cancelled(context, record, upstreamDurationMs);
         // 5. Audit record and event (FUN-78), before the outcome reaches the client: an outcome the
-        // gateway refused (input request, a tool changed or stopped meanwhile) is a denied call (ADR 0003 §2).
+        // gateway refused (input request, a tool changed or stopped meanwhile) is a denied call.
         const reason = "error" in outcome ? refusalReasonOf(outcome.error) : undefined;
         const recorded = await finishToolCall(
           context,
@@ -263,9 +263,9 @@ async function cancelled(
 /**
  * Writes the final state of an `in_flight` record with the call's one
  * event under `decision`: the one the call was admitted under, or `denied`
- * by a refusal after the upstream request (ADR 0003 §1). `false` when it could not be
+ * by a refusal after the upstream request. `false` when it could not be
  * written: the client is then told the call may have run, and the record
- * is left `in_flight` for the sweeper (ADR 0002 §8.5).
+ * is left `in_flight` for the sweeper.
  */
 async function finishToolCall(
   context: McpRequestContext,
@@ -285,13 +285,11 @@ async function finishToolCall(
 /**
  * The outcome the client gets: none of the old server's answer, result or
  * error, once the tool is no longer selected under its name, approved
- * under the same pin and approval, or reached at the same URL (ADR 0013
- * §2.5; a new URL withdraws the approval, ADR 0009 §4, and approving it
+ * under the same pin and approval, or reached at the same URL (a new URL withdraws the approval, and approving it
  * again must not release an answer of the old one); none either once
  * SpiceDB no longer admits the caller to the tool (`readmissionRefusalOf`:
  * a kill switch, a revoked grant or a stop that took effect meanwhile); and never a request
- * for input, which the gateway does not relay yet (`-31007`, ADR 0002
- * §5.1).
+ * for input, which the gateway does not relay yet (`-31007`).
  */
 async function finalOutcomeOf(
   context: McpRequestContext,
@@ -333,7 +331,7 @@ function samePin(then: CallableTool, now: CallableTool): boolean {
 /**
  * The audit decision of a call the authorisation let through and a later
  * step refused: `denied` with that step's reason, whatever the
- * authorisation decided (ADR 0003 §2).
+ * authorisation decided.
  */
 function refused(decision: ToolCallDecision, reason: ToolCallDecision["reason"]): ToolCallDecision {
   return { ...decision, decision: "denied", reason };
@@ -347,7 +345,7 @@ async function admittedOr(context: McpRequestContext, error: JsonRpcErrorObject)
 /** Deepest nesting of a tool result the gateway passes on; JSON.stringify fails far deeper. */
 const MAX_RESULT_NESTING = 512;
 
-/** `-31005`: an answer nested too deep to pass on, like any malformed answer (ADR 0017 §4.4). */
+/** `-31005`: an answer nested too deep to pass on, like any malformed answer. */
 function unusableAnswer(exposedName: string): JsonRpcErrorObject {
   return {
     code: mcpErrorCodes.upstreamUnavailable,
@@ -377,7 +375,7 @@ function mayHaveRun(): JsonRpcErrorObject {
 
 /**
  * `-32603`: the tool's approved input schema admits no call, since the
- * gateway cannot check arguments or headers against it (ADR 0017 §3).
+ * gateway cannot check arguments or headers against it.
  */
 function schemaUnusable(exposedName: string): JsonRpcErrorObject {
   return {

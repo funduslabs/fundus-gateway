@@ -4,7 +4,7 @@ import { auditInputRequestSchema } from "./auditInputRequestSchema.ts";
 
 /**
  * zod twin of `AuditRecordFields`: the fields of a record that the audit
- * API and exports show (ADR 0003 §1, §7). Never the client, the trace id or
+ * API and exports show. Never the client, the trace id or
  * a user id; a user is named by their pseudonym only.
  */
 export const auditRecordFieldsSchema = z.strictObject({

@@ -21,7 +21,7 @@ defineRouteMeta({
     tags: ["mcp"],
     summary: "Send an MCP message to a virtual server",
     description:
-      "The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API (G-0012 §1.6, ADR 0002). The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp_gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request (ADR 0001 §3). Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover`, `tools/list` (the approved, pinned tool definitions, ADR 0016) and `tools/call` are served; every other method answers `404` `-32601` until it is built. `tools/call` forwards the call to the tool's upstream server once the tool is available, its `Mcp-Param-*` headers and arguments match the pinned input schema, and answers on an event stream that begins at once, carries keep-alive comments and relayed progress, and ends with the response; closing it cancels the upstream call (ADR 0017). A virtual server of another tenant is `404` like an unknown one.",
+      "The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API. The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp_gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request. Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover`, `tools/list` (the approved, pinned tool definitions) and `tools/call` are served; every other method answers `404` `-32601` until it is built. `tools/call` forwards the call to the tool's upstream server once the tool is available, its `Mcp-Param-*` headers and arguments match the pinned input schema, and answers on an event stream that begins at once, carries keep-alive comments and relayed progress, and ends with the response; closing it cancels the upstream call. A virtual server of another tenant is `404` like an unknown one.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -118,7 +118,7 @@ defineRouteMeta({
       },
     },
     security: [{ bearerToken: [] }, { oauth: [] }],
-    "x-fundus-permission": "mcp_gateway.use; per item ADR 0001 §3",
+    "x-fundus-permission": "mcp_gateway.use; per item `tool#call`",
     "x-fundus-events": [],
   },
 });

@@ -4,7 +4,7 @@ import { toolStatuses } from "../serverConstants.ts";
 const hash = z.string().regex(/^[0-9a-f]{64}$/u);
 
 /** zod twin of `Tools`: one `tools` resource object, a tool of a server as its last
- * discovery or check found it, and where its pinned definition stands (ADR 0013). */
+ * discovery or check found it, and where its pinned definition stands. */
 export const toolsSchema = z.strictObject({
   type: z.literal("tools"),
   id: z.string(),

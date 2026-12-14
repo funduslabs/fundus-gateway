@@ -6,7 +6,7 @@ import { Ajv } from "ajv";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 
-/** The OCSF 1.10.0 schema of the class API Activity with the profile Security Control (ADR 0030). */
+/** The OCSF 1.10.0 schema of the class API Activity with the profile Security Control. */
 const validateApiActivity = new Ajv({ strict: false, allErrors: true }).compile(
   JSON.parse(
     readFileSync(new URL("../../support/ocsf/apiActivity-1.10.0.schema.json", import.meta.url), "utf8"),

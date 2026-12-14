@@ -1,5 +1,5 @@
 /**
- * @file The benchmark of the call path (README.md, ADR 0024), run by
+ * @file The benchmark of the call path (README.md), run by
  * `e2e/benchmark.sh` against the bundle with one gateway instance: the
  * first run of the end-to-end suite, a grant of the stub's tool and an MCP
  * client with an OAuth access token;

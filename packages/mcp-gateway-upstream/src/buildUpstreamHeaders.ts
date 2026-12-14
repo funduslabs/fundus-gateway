@@ -24,7 +24,7 @@ const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
 
 /**
  * Every header of an upstream request, generated, never copied from the
- * client (ADR 0002 §6.2, §6.3): content negotiation, `MCP-Protocol-Version`,
+ * client: content negotiation, `MCP-Protocol-Version`,
  * `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*`, a child `traceparent` of the
  * caller's trace, and the caller's credential headers.
  */

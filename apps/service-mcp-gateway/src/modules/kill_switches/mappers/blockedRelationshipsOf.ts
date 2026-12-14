@@ -4,7 +4,7 @@ import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
 import { blockedRelation } from "../killSwitchConstants.ts";
 
 /**
- * The resource of a kill switch in the schema fragment (ADR 0001 §6): the
+ * The resource of a kill switch in the schema fragment: the
  * server, the tool, or for a person the tenant's gateway.
  */
 function blockedResourceOf(row: KillSwitchRow): { readonly type: string; readonly id: string } {
@@ -14,7 +14,7 @@ function blockedResourceOf(row: KillSwitchRow): { readonly type: string; readonl
 }
 
 /**
- * The `blocked` relationship a kill switch writes (ADR 0001 §6): on a
+ * The `blocked` relationship a kill switch writes: on a
  * server or tool to the tenant's gateway, which stops it for everyone the
  * gateway admits (no wildcard subject, which the platform refuses), on the
  * tenant's gateway to one user or service account. It is `touch`ed, so a

@@ -2,7 +2,7 @@ import { FundusError } from "@funduslabs/core";
 import type { BearerTokenTransport } from "../interfaces/BearerTokenTransport.ts";
 
 /**
- * The transport of automation (ADR G-0012 §11.3): a personal access token
+ * The transport of automation: a personal access token
  * or a service account token of the platform, sent as `Authorization:
  * Bearer` to the tenant origin. Pass a function to read a token that
  * changes (one from a secret store, say); it is called before every

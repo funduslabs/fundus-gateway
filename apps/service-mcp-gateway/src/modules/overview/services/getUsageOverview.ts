@@ -12,11 +12,10 @@ import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySche
 import type { usageOverviewsDocumentSchema } from "../schemas/usageOverviewsDocumentSchema.ts";
 
 /**
- * `getUsageOverview`: "Which clients access which systems?" (ADR 0031
- * §3). The calls of a time range from the audit records: the totals, and
+ * `getUsageOverview`: "Which clients access which systems?". The calls of a time range from the audit records: the totals, and
  * per server and per virtual server (what an MCP client connects to), most
  * calls first, the top ten of each, with how many were denied and how many
- * observe mode let through. Never per client (ADR 0003 §2.7). Needs
+ * observe mode let through. Never per client. Needs
  * `mcp_gateway.read_audit` (`403` without). Server names are shown to
  * callers who may read servers, virtual server names to those who may
  * read virtual servers (docs/api.md rule 4), `null` otherwise.

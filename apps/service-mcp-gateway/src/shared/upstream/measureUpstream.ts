@@ -15,7 +15,7 @@ const histograms = new WeakMap<Telemetry["meter"], Histogram>();
  * is the gateway's and not `mcp.client.operation.duration`, which times
  * one request. Per upstream, so an operator sees which target system is
  * slow or failing; the servers of an installation are few enough to be
- * an attribute (ADR 0016).
+ * an attribute.
  */
 export async function measureUpstream<TResult>(
   telemetry: Telemetry,

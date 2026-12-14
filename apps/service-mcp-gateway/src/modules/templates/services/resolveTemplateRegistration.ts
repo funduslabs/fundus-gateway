@@ -15,10 +15,9 @@ function invalid(path: readonly string[], message: string): Error {
 }
 
 /**
- * What registering from a template takes from it (ADR 0010 §5): the URL,
+ * What registering from a template takes from it: the URL,
  * its pattern filled with the given variables, the credential mode with
- * its OAuth setup (a fixed issuer filled the same way, and the scopes, ADR
- * 0025 §1), the template's id and version, and the defaults of name, English description
+ * its OAuth setup (a fixed issuer filled the same way, and the scopes), the template's id and version, and the defaults of name, English description
  * and prefix. An unknown template, a missing, undeclared or invalid
  * variable is a `400` at `/data/attributes/template/…`. A variable holds
  * only letters, digits, `.` and `-` and must match its pattern, so it can

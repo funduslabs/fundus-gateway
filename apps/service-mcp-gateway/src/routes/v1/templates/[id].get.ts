@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["templates"],
     summary: "Get a catalog template",
     description:
-      "One catalog template (ADR 0010). Needs `mcp_gateway.manage_servers`; an id the catalog does not have is `404`.",
+      "One catalog template. Needs `mcp_gateway.manage_servers`; an id the catalog does not have is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",

@@ -32,7 +32,7 @@ function refusalKeyOf(error: unknown): string {
 }
 
 /**
- * Observe mode of one server (ADR 0001 §7, ADR 0026): calls without a
+ * Observe mode of one server: calls without a
  * permission go through and are recorded as would-be denials, while
  * approval and every kill switch stay enforced. People who may approve
  * servers switch it after a confirmation that says what changes; anyone

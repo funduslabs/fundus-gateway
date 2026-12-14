@@ -5,10 +5,10 @@ import { virtualServersServer } from "./virtualServersServer.ts";
 
 /**
  * A tool selected for a virtual server, with the mapping of its exposed
- * name to its server and upstream name as it was selected (ADR 0002 §3.4).
+ * name to its server and upstream name as it was selected.
  * It refers to the tool by id without a foreign key: a tool whose server
  * is removed, or that its server no longer lists, stays selected but is
- * unavailable (ADR 0012 §4).
+ * unavailable.
  */
 export const virtualServersTool = mcpGatewaySchema.table(
   "virtual_servers_tool",

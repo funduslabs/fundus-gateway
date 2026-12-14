@@ -10,7 +10,7 @@ defineRouteMeta({
     tags: ["connections"],
     summary: "Revoke your connection",
     description:
-      "Revokes one of the caller's own connections (ADR 0025): the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). A connection is not configuration, so no `If-Match`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.",
+      "Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). A connection is not configuration, so no `If-Match`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",

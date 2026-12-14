@@ -5,7 +5,7 @@ import type { NewGrant } from "../interfaces/NewGrant.ts";
 import { type accesses, serverGrantRelations, toolGrantRelation } from "../permissionConstants.ts";
 
 /**
- * The relationship of a grant in the schema fragment (ADR 0001 §2, §5): on
+ * The relationship of a grant in the schema fragment: on
  * the tool (`grantee`) or on the server (`tool_grantee`, …), to a user, a
  * service account, or a team's `member`s or, with subteams, `all_members`.
  */

@@ -6,7 +6,7 @@ import type { ToolAccess } from "../interfaces/ToolAccess.ts";
 
 /**
  * The access to one tool from its checks, refusals in the precedence of
- * ADR 0002 §9, or `undefined` when the tool is hidden (docs/api.md rule
+ * `catalogConstants.ts`, or `undefined` when the tool is hidden (docs/api.md rule
  * 6). Hidden is a tool SpiceDB does not admit the caller to that
  * PostgreSQL holds as stopped by a kill switch, whoever asks, a stopped
  * person included; and, for an admitted caller, a tool SpiceDB holds
@@ -31,15 +31,15 @@ function accessOf(checks: {
 }
 
 /**
- * Whether the caller can use each tool now (ADR 0014 §3), with the checks
- * of a `tools/call` (ADR 0001 §3): PostgreSQL first, so a tool whose
+ * Whether the caller can use each tool now, with the checks
+ * of a `tools/call`: PostgreSQL first, so a tool whose
  * changed definition awaits approval is not usable whatever SpiceDB holds
- * yet (ADR 0013 §2), nor one of a server whose definitions were not checked
- * within two intervals (ADR 0002 §4.4); then SpiceDB through the platform's authorisation API
+ * yet, nor one of a server whose definitions were not checked
+ * within two intervals; then SpiceDB through the platform's authorisation API
  * with the caller's own token, fully consistent and never cached:
  * `gateway#admitted`, and per tool `tool#available` and `tool#admit`, or
  * `tool#call` for a tool of a server not in observe mode in PostgreSQL, as a
- * call is decided (ADR 0026 §2). A hidden tool (`accessOf`) has no entry,
+ * call is decided. A hidden tool (`accessOf`) has no entry,
  * and the catalog leaves it out. Many
  * tools take several evaluations of at most 500 checks.
  */

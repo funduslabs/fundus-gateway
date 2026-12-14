@@ -13,7 +13,7 @@ const stubUrl = {
 
 /**
  * The catalog templates of the test runs, written as files into the
- * configuration's `templates.files` (ADR 0010 §3): templates for the stub
+ * configuration's `templates.files`: templates for the stub
  * MCP server on loopback, whose port is their URL variable. `stub-rovo`
  * repeats the credential mode, OAuth setup and recommendations of the
  * shipped `atlassian-rovo` (features/flows/atlassianRovoTemplate.feature

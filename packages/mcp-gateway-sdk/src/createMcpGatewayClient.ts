@@ -21,8 +21,7 @@ import { createTemplatesResource } from "./templates/createTemplatesResource.ts"
 import { createVirtualServersResource } from "./virtualServers/createVirtualServersResource.ts";
 
 /**
- * Creates a client of the gateway API with the transport chosen here
- * (ADR G-0012 §11.3): `moduleFetch(usePlatform().fetch)` in the browser or
+ * Creates a client of the gateway API with the transport chosen here: `moduleFetch(usePlatform().fetch)` in the browser or
  * `bearerToken(token)` for automation. Requests go to
  * `<tenantUrl>/api/mcp-gateway`, through the platform proxy; errors are
  * `FundusError`s.

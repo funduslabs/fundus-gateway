@@ -1,6 +1,5 @@
 /**
- * @file The contract test suite of `@funduslabs/testing` (ADR G-0011 §12,
- * ADR G-0013 §3.8): the steps of the contract features the gateway runs
+ * @file The contract test suite of `@funduslabs/testing`: the steps of the contract features the gateway runs
  * (see `cucumber.json`) with what they need to know about it. The
  * two-tenant probes are the gateway's own features.
  */

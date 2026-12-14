@@ -1,2 +1,2 @@
-/** `source` of every `FundusEvent` the gateway emits (ADR G-0014 §4). */
+/** `source` of every `FundusEvent` the gateway emits. */
 export const eventSource = "fundus-mcp-gateway";

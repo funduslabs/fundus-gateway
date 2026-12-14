@@ -1,7 +1,6 @@
 # Catalog template: ServiceNow
 
-The template `servicenow` ([`servicenow.json`](./servicenow.json), FUN-87,
-ADR 0010) registers ServiceNow's own MCP server. Vendor data checked on
+The template `servicenow` ([`servicenow.json`](./servicenow.json), FUN-87) registers ServiceNow's own MCP server. Vendor data checked on
 **2026-12-02** and **2026-12-03**.
 
 ## Status: opt-in, not shipped
@@ -9,8 +8,7 @@ ADR 0010) registers ServiceNow's own MCP server. Vendor data checked on
 The vendor's server exists, but no client has yet been shown to call it,
 and two of its answers do not fit the gateway (see "What fails today").
 The template is therefore **not part of the shipped catalog**: an
-installation that wants it lists the file in `templates.files`
-(ADR 0010 §3), the way the features load it. It moves into
+installation that wants it lists the file in `templates.files`, the way the features load it. It moves into
 `src/modules/templates/data/` once the manual check below succeeds. This
 was decided as the more restrictive option and can be revisited by the
 product owner.
@@ -22,7 +20,7 @@ product owner.
 | Vendor-maintained server | Yes: the **MCP Server Console** (plugin `sn_mcp_server`) serves MCP servers from the customer's own instance. ServiceNow hosts it; nobody else has to run a server.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | [1] [2] [3]     |
 | Endpoint                 | `https://<instance>.service-now.com/sncapps/mcp-server/mcp/<server-name>`; the Quickstart server is `sn_mcp_server_default`. Other servers are created per instance, and the console generates their names from their labels.                                                                                                                                                                                                                                                                                                                                                                                                                                | [1] [3] [4]     |
 | Transport                | Streamable HTTP; a single JSON response by default, SSE optional for streaming; no stdio.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | [1] [5]         |
-| MCP protocol version     | **Not documented for the server.** ServiceNow's documentation states no version. A Zurich Patch 4 community FAQ names 2025-06-18, apparently for ServiceNow's MCP _client_, so it says nothing about the server. Nothing states 2026-07-28, which the gateway requires of every upstream server (ADR 0002 §2.1, ADR 0008).                                                                                                                                                                                                                                                                                                                                   | [1] [6]         |
+| MCP protocol version     | **Not documented for the server.** ServiceNow's documentation states no version. A Zurich Patch 4 community FAQ names 2025-06-18, apparently for ServiceNow's MCP _client_, so it says nothing about the server. Nothing states 2026-07-28, which the gateway requires of every upstream server.                                                                                                                                                                                                                                                                                                                                                             | [1] [6]         |
 | Authorization            | OAuth 2.0 authorization code grant only (no client credentials), so every call acts as a ServiceNow user and its roles and ACLs apply. Authorization `https://<instance>.service-now.com/oauth_auth.do`, token `/oauth_token.do`, revocation `/oauth_revoke.do`; token endpoint authentication `client_secret_post`; scope `mcp_server`. The inbound integration must issue **JWT** access tokens (the servers reject opaque ones) and must not restrict access to the APIs of a selected scope, or no tools are listed.                                                                                                                                     | [1] [2] [3] [4] |
 | Discovery metadata       | ServiceNow's documentation gives the endpoints explicitly for a manually registered client. A spike against an Australia instance with Now Assist (2026-10-14) found protected resource metadata (RFC 9728) at `/.well-known/oauth-protected-resource/<mcp path>`, naming the MCP URL itself as authorization server, and authorization server metadata (RFC 8414) at `/.well-known/oauth-authorization-server/<mcp path>` with `/oauth_auth.do`, `/oauth_token.do`, PKCE S256 and no `registration_endpoint`; its `issuer` is the bare instance URL, not the URL it was found under. Whether the metadata is also served at the host root was not reported. | [1] [10]        |
 | Unauthenticated requests | The same spike: a request without a token gets `302` to `/auth_redirect.do`, not `401` with `WWW-Authenticate` as MCP requires.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | [10]            |
@@ -35,7 +33,7 @@ product owner.
 
 ## Decisions in the template
 
-- **The Quickstart server only.** Placeholders stand only in the host (ADR 0010 §2),
+- **The Quickstart server only.** Placeholders stand only in the host,
   and the tools of every other console server are chosen per instance, so there
   is nothing to recommend for them. Such a server is registered without a
   template, or from a template file of the installation (`templates.files`).
@@ -45,9 +43,9 @@ product owner.
 - **`oauth_per_person`** with the instance as a fixed **issuer**
   (`https://<instance>.service-now.com`, the `issuer` the metadata names), a
   **pre-registered** client (the inbound integration works on every supported
-  release; the gateway's OAuth client offers no CIMD, ADR 0025 §1) and the scope
+  release; the gateway's OAuth client offers no CIMD) and the scope
   `mcp_server`. A registration takes the filled issuer and the scope into the
-  server's OAuth configuration (ADR 0025 §1); the administrator then sets the
+  server's OAuth configuration; the administrator then sets the
   client on the server's credentials. Discovery by the protected resource
   metadata would fail, because its authorization server (the MCP URL) and the
   metadata's `issuer` (the instance) differ, and a client secret goes only to a
@@ -55,7 +53,7 @@ product owner.
 - **Recommended permissions:** incidents for `everyone` (each person sees only
   what ServiceNow lets them see), HR and customer service cases for
   `selected_teams`, since they hold personal data. Names a server does not list
-  are shown as missing (ADR 0010 §6), so a wrong or changed name grants nothing.
+  are shown as missing, so a wrong or changed name grants nothing.
 - **The descriptions name the data transfer** to ServiceNow's central
   environment, so the approver sees it before incident or case data flows,
   and the Quickstart server's intended non-production use.
@@ -103,10 +101,9 @@ follow-up [11] (one demo instance, 2026-10-14):
 
 1. **`302` instead of `401`.** A request without a token is redirected to
    `/auth_redirect.do`. The gateway follows only `307`/`308` to the same
-   origin (ADR 0002 §6.4), so the registration's discovery fails with
+   origin, so the registration's discovery fails with
    `422` `discovery_failed` (`upstream_redirect_refused`) and nothing is
-   stored. With a `401`, the server would wait with `connect_account`
-   (ADR 0008). A fix would recognise such a redirect, for a server with
+   stored. With a `401`, the server would wait with `connect_account`. A fix would recognise such a redirect, for a server with
    protected resource metadata, as wanting a credential, without following
    it (gateway).
 2. **Authorization server metadata.** With the instance as issuer,

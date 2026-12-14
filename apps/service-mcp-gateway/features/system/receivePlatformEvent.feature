@@ -1,7 +1,7 @@
 Feature: Receive a platform event
   The platform delivers the events the gateway subscribes to as Standard
   Webhooks, straight to the service: the event as the body, signed with
-  `platform.webhookSecret` (ADR 0032 §1). The signature is the only
+  `platform.webhookSecret`. The signature is the only
   credential; a delivery without a valid one is refused before anything
   is read, a signed body that is not a platform event of its `webhook-id`
   is refused, and an event type the gateway does not handle is accepted

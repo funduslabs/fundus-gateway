@@ -7,7 +7,7 @@ function platformIdSchema(prefix: string) {
 
 /**
  * A platform event as the platform delivers it to a product's webhook
- * subscriber (`products[].webhooks`, G-0011 §8.3): a `FundusEvent` of
+ * subscriber (`products[].webhooks`): a `FundusEvent` of
  * source `fundus-platform`. Only what the gateway reads is checked; other
  * fields are allowed, since the platform may add some.
  */
@@ -23,7 +23,7 @@ export const platformEventSchema = z.looseObject({
 /** `data` of `user.deleted` and `user.deactivated`: the user. */
 export const userEventDataSchema = z.looseObject({ userId: platformIdSchema("usr") });
 
-/** `data` of the `license.*` events (ADR G-0012 §12.6): the license, its product and, once expired, `dataRetainedUntil`. */
+/** `data` of the `license.*` events: the license, its product and, once expired, `dataRetainedUntil`. */
 export const licenseEventDataSchema = z.looseObject({
   licenseId: platformIdSchema("lic"),
   productId: z.string().min(1),

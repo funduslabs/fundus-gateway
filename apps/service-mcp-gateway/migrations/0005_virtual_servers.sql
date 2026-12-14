@@ -10,7 +10,7 @@ CREATE TABLE "mcp_gateway"."virtual_servers_server" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."virtual_servers_server" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."virtual_servers_server" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "mcp_gateway"."virtual_servers_tool" (
 	"tenant_id" text NOT NULL,
@@ -24,7 +24,7 @@ CREATE TABLE "mcp_gateway"."virtual_servers_tool" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."virtual_servers_tool" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."virtual_servers_tool" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."virtual_servers_tool" ADD CONSTRAINT "virtual_servers_tool_virtual_server" FOREIGN KEY ("tenant_id","virtual_server_id") REFERENCES "mcp_gateway"."virtual_servers_server"("tenant_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "virtual_servers_server_slug" ON "mcp_gateway"."virtual_servers_server" USING btree ("tenant_id","slug");--> statement-breakpoint

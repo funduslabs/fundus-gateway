@@ -370,7 +370,7 @@ defineRouteMeta({
           AuditRecords: {
             type: "object",
             description:
-              "The audit record of one call (ADR 0003 §1): who as a pseudonym or service account, on which virtual server, server and item, the decision and why, and how the call ended; never arguments, results, the client or a user id.",
+              "The audit record of one call: who as a pseudonym or service account, on which virtual server, server and item, the decision and why, and how the call ended; never arguments, results, the client or a user id.",
             required: ["type", "id", "attributes", "relationships"],
             properties: {
               type: {

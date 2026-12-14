@@ -10,7 +10,7 @@ defineRouteMeta({
     tags: ["system"],
     summary: "The gateway's manifest",
     description:
-      "The manifest of the gateway (ADR G-0016 §6), the object `manifest` of `@funduslabs/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
+      "The manifest of the gateway, the object `manifest` of `@funduslabs/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
     servers: [
       {
         url: "http://{serviceHost}",
@@ -26,7 +26,7 @@ defineRouteMeta({
             schema: {
               type: "object",
               description:
-                "Manifest version 1 (ADR G-0016 §6); `@funduslabs/manifest` holds its full schema. Only the members every manifest has are listed here; optional ones (`permissions`, `schema`, `events`, `navigation`, `apiRoutes`, `oauthResources`, `slots`) follow the same ADR.",
+                "Manifest version 1; `@funduslabs/manifest` holds its full schema. Only the members every manifest has are listed here; optional ones (`permissions`, `schema`, `events`, `navigation`, `apiRoutes`, `oauthResources`, `slots`) follow the same schema.",
               required: [
                 "manifestVersion",
                 "id",

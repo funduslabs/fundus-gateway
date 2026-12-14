@@ -7,7 +7,7 @@ import { newToolsOf } from "./newToolsOf.ts";
 /**
  * How the stored tools of a server follow a new discovery, matched by
  * upstream name: a tool listed again keeps its id and stored exposed name
- * (ADR 0002 §3.4) and takes the new definition with its hash, a new one is
+ * and takes the new definition with its hash, a new one is
  * added, one no longer listed is removed.
  */
 export function toolSnapshotChangesOf(

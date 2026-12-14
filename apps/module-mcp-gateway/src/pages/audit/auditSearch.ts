@@ -81,7 +81,7 @@ export function auditSearchOf(search: Readonly<Record<string, unknown>>): AuditS
   }
   const decision = auditDecisionFilters.find((filter) => filter === search["decision"]) ?? "all";
   const from = isTime(search["from"]) ? search["from"] : undefined;
-  // A malformed end is kept, so the range is refused rather than silently widened to now (ADR 0030 §2).
+  // A malformed end is kept, so the range is refused rather than silently widened to now.
   const to = typeof search["to"] === "string" && search["to"] !== "" ? search["to"] : undefined;
   const named = search["range"];
   const range: AuditRange =

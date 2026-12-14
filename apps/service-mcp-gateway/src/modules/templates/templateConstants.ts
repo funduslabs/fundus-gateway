@@ -1,7 +1,7 @@
-/** The transports a template may name; the gateway speaks Streamable HTTP only (ADR 0002). */
+/** The transports a template may name; the gateway speaks Streamable HTTP only. */
 export const templateTransports = ["streamable_http"] as const;
 
-/** The credential modes of a server (ADR 0008); a template names the one its server needs. */
+/** The credential modes of a server; a template names the one its server needs. */
 export const templateCredentialModes = [
   "none",
   "secret_reference",
@@ -22,7 +22,7 @@ export const recommendationAudiences = ["everyone", "selected_teams"] as const;
 /**
  * What a URL variable's value may hold besides its own pattern: letters,
  * digits, `.` and `-`, so a value can never change the scheme, user info,
- * path or query of the URL (ADR 0010 §2).
+ * path or query of the URL.
  */
 export const urlVariableCharacters = /^[A-Za-z0-9.-]{1,253}$/u;
 

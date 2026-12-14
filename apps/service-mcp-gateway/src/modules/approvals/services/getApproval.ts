@@ -25,7 +25,7 @@ export async function getApproval(context: RequestContext, approvalId: string): 
   const row = await withTenantTransaction(context, (transaction) =>
     findApproval(transaction, { approvalId }),
   );
-  // A re-identification's request is read only through the re-identification (ADR 0003 §3.7).
+  // A re-identification's request is read only through the re-identification.
   if (row === undefined || !isListedSubjectType(row.subjectType)) throw notFoundError("The approval");
   return createResourceResult({ status: 200, resource: approvalResourceOf(row) });
 }

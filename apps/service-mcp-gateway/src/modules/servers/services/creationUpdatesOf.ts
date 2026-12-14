@@ -7,7 +7,7 @@ function create(resource: string, relation: string, subject: string): Relationsh
 }
 
 /**
- * The relationships that create SpiceDB objects of a server (ADR 0001 §2):
+ * The relationships that create SpiceDB objects of a server:
  * each object's `tenant` link and its one parent, the tenant's gateway for
  * the server and the server for its tools. They are `create`d, never
  * `touch`ed: the ids are fresh, so no earlier link can exist, and no other

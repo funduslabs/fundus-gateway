@@ -8,7 +8,7 @@ import { defineConfig } from "nitro";
  * Turborepo builds it first). The image serves it below
  * `/module/<version>/`, `<version>` being the manifest's; the platform
  * fetches it there and serves it to browsers below
- * `/_modules/mcp-gateway/<version>/` (ADR G-0011 §2.1, G-0016 §3.2).
+ * `/_modules/mcp-gateway/<version>/`.
  */
 const moduleDist = join(import.meta.dirname, "node_modules/@funduslabs/module-mcp-gateway/dist");
 
@@ -42,7 +42,7 @@ export default defineConfig({
   // ETag and Last-Modified let the platform revalidate them.
   publicAssets: [{ baseURL: `/module/${manifest.version}`, dir: checkedModuleDist() }],
   sourcemap: true,
-  // Loaded by the argument validator's worker threads at run time (ADR 0017 §3), not imported, so
+  // Loaded by the argument validator's worker threads at run time, not imported, so
   // it is traced into `.output/server/node_modules` instead of bundled.
   traceDeps: ["ajv"],
   plugins: ["./src/plugin.ts"],
@@ -55,7 +55,7 @@ export default defineConfig({
       title: "Fundus MCP Gateway API",
       version: "1.0.0",
       description:
-        "The API of the Fundus MCP Gateway: servers, their tools and prompts, virtual servers, approvals, permissions, kill switches, connections and the audit log. JSON:API 1.1 (ADR G-0012) except the MCP endpoint `/mcp/{virtualServer}`, which speaks MCP 2026-07-28 over Streamable HTTP; its errors after the request reached the gateway are JSON-RPC errors. Every request reaches the gateway through the platform proxy, which authenticates the caller's platform credential, may answer `401`, `403`, `404` and `429` itself, and forwards a product JWT; the tenant is the one in that token. SpiceDB decides access through the platform's authorisation API, and a missing or denied resource is a `404`. A `400` `invalid_request` lists one error object per problem, with `source.parameter`, `source.header` or `source.pointer`. Statuses every operation can answer are not repeated per operation: `405` for another method of a known path, `406` when `Accept` rules out the response media type, `415` for a request body of another media type, `503` `platform_unavailable` for an operation that needs a product JWT while the platform's signing keys cannot be read, `503` `database_unavailable` for an operation that reads or writes data before the gateway has migrated its database, `503` `upstream_guard_unavailable` for an operation that calls an upstream MCP server before the gateway has resolved the addresses of its own infrastructure, and, for requests with `Idempotency-Key`, `409` `idempotency_key_in_use` while the first request runs and `422` `idempotency_key_reused` for a key used with another request.",
+        "The API of the Fundus MCP Gateway: servers, their tools and prompts, virtual servers, approvals, permissions, kill switches, connections and the audit log. JSON:API 1.1 except the MCP endpoint `/mcp/{virtualServer}`, which speaks MCP 2026-07-28 over Streamable HTTP; its errors after the request reached the gateway are JSON-RPC errors. Every request reaches the gateway through the platform proxy, which authenticates the caller's platform credential, may answer `401`, `403`, `404` and `429` itself, and forwards a product JWT; the tenant is the one in that token. SpiceDB decides access through the platform's authorisation API, and a missing or denied resource is a `404`. A `400` `invalid_request` lists one error object per problem, with `source.parameter`, `source.header` or `source.pointer`. Statuses every operation can answer are not repeated per operation: `405` for another method of a known path, `406` when `Accept` rules out the response media type, `415` for a request body of another media type, `503` `platform_unavailable` for an operation that needs a product JWT while the platform's signing keys cannot be read, `503` `database_unavailable` for an operation that reads or writes data before the gateway has migrated its database, `503` `upstream_guard_unavailable` for an operation that calls an upstream MCP server before the gateway has resolved the addresses of its own infrastructure, and, for requests with `Idempotency-Key`, `409` `idempotency_key_in_use` while the first request runs and `422` `idempotency_key_reused` for a key used with another request.",
     },
     ui: { scalar: false, swagger: false },
   },

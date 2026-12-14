@@ -19,9 +19,7 @@ reachable:
 
 **Recommendation: proceed with the architecture** (proxy, platform JWT,
 uncached check per call, outbox) and make the changes in
-[Recommendation](#recommendation). ADR
-0004
-records them. FUN-92 (benchmark in CI, on a dedicated runner) is the gate.
+[Recommendation](#recommendation). FUN-92 (benchmark in CI, on a dedicated runner) is the gate.
 
 ## Setup
 
@@ -41,17 +39,17 @@ connections. Each scenario gets a 10 s warm-up and a measured window of 60 s
 (30 s in runs 3–4).
 
 Every call is `POST /api/mcp-gateway/mcp/vs_bench` with a personal access
-token. Checked calls evaluate the batch of ADR 0001 §3 (`gateway#admitted`,
+token. Checked calls evaluate the batch of the access model (`gateway#admitted`,
 `tool#admit`, `tool#call`) with `full` consistency unless noted. The schema
-is the fragment of ADR 0001 §2, except that `approved` takes plain subjects
+is the schema fragment, except that `approved` takes plain subjects
 instead of `user:*` (see finding 6).
 
 **What the stand-in leaves out.** It writes the caller's user id into the
 audit row and the event instead of a pseudonym. So the figures exclude:
 
-- the pseudonym assignment lookup (ADR 0003 §2);
+- the pseudonym assignment lookup;
 - the audit-reader `audience` on the call event, which makes the platform
-  publish it to Valkey for realtime delivery (G-0012 §9.2).
+  publish it to Valkey for realtime delivery.
 
 Both add work per call. FUN-92 should include them.
 
@@ -171,7 +169,7 @@ Run 3's `authz` scenario is left out of its column: the evaluation took
 dominates the gateway's share. JWT verification
 and forwarding are negligible. The outbox row adds about half to the commit
 time: one more `insert` of a JSON payload in the same transaction. The order
-of ADR 0002 §8 (`adr`: an attempt row before forwarding, then the final state
+of the audit design (`adr`: an attempt row before forwarding, then the final state
 and outbox row after) adds one transaction per call.
 
 ### CPU per call, in milliseconds
@@ -273,7 +271,7 @@ whether lag grows during a run, so FUN-92 needs lag and backlog over time.
    low latency.
 
    **Planning estimate: at 500 calls/s, at least 3–4 platform cores per
-   gateway instance.** That is horizontal scaling as designed (G-0011), but
+   gateway instance.** That is horizontal scaling as designed, but
    it has to be planned for.
 
    The platform's busy time in run 2 breaks down as:
@@ -299,8 +297,8 @@ whether lag grows during a run, so FUN-92 needs lag and backlog over time.
    SpiceDB needs its own cluster. Cache misses are the likely mechanism,
    and FUN-92 should record SpiceDB's cache hit rates to confirm it. Whether
    `full` consistency still costs too much once SpiceDB has its own cluster
-   was not measured. So the ZedToken switch of ADR 0001 §8 may matter for the
-   target, and FUN-92 should measure it. The switch keeps ADR 0001's
+   was not measured. So the switch to ZedTokens may matter for the
+   target, and FUN-92 should measure it. The switch keeps the access model's
    prerequisite: the platform must apply freshness for its own membership
    writes first.
 
@@ -314,15 +312,15 @@ whether lag grows during a run, so FUN-92 needs lag and backlog over time.
 
 5. **The gateway itself** needs 1.5–2.3 ms of CPU per call in this stand-in.
    The real gateway does more: JSON-RPC parsing, schema validation and the
-   pseudonym lookup of ADR 0003. So 500 calls/s per instance means an
+   pseudonym lookup. So 500 calls/s per instance means an
    instance of two or more cores, for example two Node processes.
 6. **Functional gap found on the way.** `PATCH /authz/relationships` refuses
-   wildcard subjects (`user:*`), which ADR 0001 §2 writes for `approved`,
+   wildcard subjects (`user:*`), which the access model writes for `approved`,
    `blocked` and `observed`. Until the platform accepts them, the gateway
    cannot write its schema's relationships as designed.
 7. **Stale reads with `minimizeLatency`.** It denied the first calls for up
    to SpiceDB's quantization window (5 s) after the grant: exactly the stale
-   read that ADR 0001 §8 avoids with `full`. Otherwise it was no faster here,
+   read that the gateway avoids with `full`. Otherwise it was no faster here,
    because nothing wrote during the `authz` scenarios.
 
 ## Recommendation
@@ -334,15 +332,15 @@ scale out with replicas.
 
 Before the call path counts as on target, these changes are needed:
 
-| #   | Change                                                                                                                                                                             | Where                                                                                    | Needed for                             |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------- |
-| 1   | Batch event intake (`POST /events` with many events), and a dispatcher that delivers batches concurrently; validated in FUN-92                                                     | platform API (global ADR amending G-0012 §5.3), `@funduslabs/events-server`, then FUN-78 | the target including event delivery    |
-| 2   | SpiceDB on its own PostgreSQL cluster in the deploy bundle and in FUN-92                                                                                                           | `deploy/`, FUN-92                                                                        | stable check cost under writes         |
-| 3   | Fewer statements per proxied call: one query for token, user and license, and the tenant kept in memory for a short time                                                           | `service-platform`                                                                       | platform CPU per call                  |
-| 4   | Sizing guidance, confirmed by FUN-92: about 5 ms of platform CPU per checked call, with platform replicas scaling with the call rate                                               | `deploy/`, README                                                                        | 500 calls/s per gateway instance       |
-| 5   | Wildcard subjects in `PATCH /authz/relationships` for relations that the fragment declares with wildcards                                                                          | `service-platform`                                                                       | ADR 0001 as written (FUN-73 and later) |
-| 6   | Measure `full` against ZedTokens (`atLeastAsFresh`) with SpiceDB on its own cluster; switch as ADR 0001 §8 plans once the platform applies freshness for its own membership writes | FUN-92, fundusstack, then the gateway                                                    | knowing whether `full` fits the target |
-| 7   | FUN-92 on a dedicated runner, recording per scenario the items listed below                                                                                                        | FUN-92 (may start from this harness)                                                     | the gate                               |
+| #   | Change                                                                                                                                                        | Where                                                                   | Needed for                                     |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------- |
+| 1   | Batch event intake (`POST /events` with many events), and a dispatcher that delivers batches concurrently; validated in FUN-92                                | platform API (stack decision), `@funduslabs/events-server`, then FUN-78 | the target including event delivery            |
+| 2   | SpiceDB on its own PostgreSQL cluster in the deploy bundle and in FUN-92                                                                                      | `deploy/`, FUN-92                                                       | stable check cost under writes                 |
+| 3   | Fewer statements per proxied call: one query for token, user and license, and the tenant kept in memory for a short time                                      | `service-platform`                                                      | platform CPU per call                          |
+| 4   | Sizing guidance, confirmed by FUN-92: about 5 ms of platform CPU per checked call, with platform replicas scaling with the call rate                          | `deploy/`, README                                                       | 500 calls/s per gateway instance               |
+| 5   | Wildcard subjects in `PATCH /authz/relationships` for relations that the fragment declares with wildcards                                                     | `service-platform`                                                      | the access model as written (FUN-73 and later) |
+| 6   | Measure `full` against ZedTokens (`atLeastAsFresh`) with SpiceDB on its own cluster; switch once the platform applies freshness for its own membership writes | FUN-92, fundusstack, then the gateway                                   | knowing whether `full` fits the target         |
+| 7   | FUN-92 on a dedicated runner, recording per scenario the items listed below                                                                                   | FUN-92 (may start from this harness)                                    | the gate                                       |
 
 For change 7, FUN-92 should record per scenario:
 
@@ -351,6 +349,3 @@ For change 7, FUN-92 should record per scenario:
 - SpiceDB cache hits;
 - event delivery lag and backlog over time;
 - the pseudonym lookup and the event `audience` included.
-
-ADR 0004
-records the gateway's side of these decisions.

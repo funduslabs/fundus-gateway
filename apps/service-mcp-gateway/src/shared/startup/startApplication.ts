@@ -18,7 +18,7 @@ const MAX_RETRY_MS = 30_000;
  * erasure journal and checks the application role, tried again with growing pauses until it succeeds
  * (PostgreSQL may come up after the service), then starts this replica's
  * outbox dispatcher and the modules' background workers (`workers`, such
- * as the definition checker of ADR 0013 §4). The server answers meanwhile; `/health/ready` fails
+ * as the definition checker). The server answers meanwhile; `/health/ready` fails
  * until the database is migrated.
  */
 export function startApplication(

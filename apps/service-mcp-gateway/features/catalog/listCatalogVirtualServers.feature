@@ -2,7 +2,7 @@ Feature: List the virtual servers of the catalog
   Business users find the tools they can connect to: every holder of
   `mcp_gateway.use` sees the tenant's virtual servers with the tools of
   approved servers, and per tool whether they can use it now and, if not,
-  why (ADR 0014, docs/api.md rule 6). Access is asked of SpiceDB for the
+  why (docs/api.md rule 6). Access is asked of SpiceDB for the
   caller on every request. `filter[usable]=true` shows exactly the tools
   granted to the caller or their teams.
 

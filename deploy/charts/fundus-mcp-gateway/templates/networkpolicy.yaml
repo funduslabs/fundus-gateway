@@ -1,5 +1,5 @@
 {{- if .Values.networkPolicy.enabled }}
-# The gateway is reachable only through the platform (ADR G-0011 §6.7): its
+# The gateway is reachable only through the platform: its
 # port admits the platform's pods only, its metrics port only
 # networkPolicy.metricsFrom. Enforced where the network plugin supports it.
 apiVersion: networking.k8s.io/v1

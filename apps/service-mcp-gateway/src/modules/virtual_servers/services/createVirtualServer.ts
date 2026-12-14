@@ -24,7 +24,7 @@ import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
  * `virtual_server_slug_taken`), and every tool must be a tool of the
  * tenant whose server is approved (`422` `tool_not_selectable`). The
  * virtual server, its tools and `mcp_gateway.virtual_server_created` are
- * written in one tenant transaction; it is no SpiceDB object (ADR 0001 §4),
+ * written in one tenant transaction; it is no SpiceDB object,
  * so nothing is written there.
  */
 export async function createVirtualServer(

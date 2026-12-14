@@ -2,7 +2,7 @@
 export const credentialModes = ["none", "secret_reference", "dynamic_secret", "oauth_per_person"] as const;
 
 /**
- * Where a server stands (ADR 0009): `discovery_pending` while its tools
+ * Where a server stands: `discovery_pending` while its tools
  * could not be discovered without a credential it does not have yet, then
  * `pending_approval` until an approver decides, `approved` or `rejected`
  * after that, and `blocked` while an approver has stopped an approved
@@ -30,7 +30,7 @@ export const sharedCredentialModes: readonly string[] = ["secret_reference", "dy
 export const discoveryNextSteps = ["connect_account", "configure_credentials"] as const;
 
 /**
- * Where a tool's definition stands (ADR 0013 §2): `pending_approval` until
+ * Where a tool's definition stands: `pending_approval` until
  * a definition of it is approved (with its server's approval, or on its own
  * when it was added later), `approved` while the listed definition is the
  * pinned one, `changed` while a new definition waits for re-approval and
@@ -39,11 +39,11 @@ export const discoveryNextSteps = ["connect_account", "configure_credentials"] a
  */
 export const toolStatuses = ["pending_approval", "approved", "changed", "rejected"] as const;
 
-/** The credential modes whose credential is a secret reference configured on the server (ADR 0019 §2). */
+/** The credential modes whose credential is a secret reference configured on the server. */
 export const referencedCredentialModes: readonly string[] = ["secret_reference", "dynamic_secret"];
 
 /**
- * How a resolved credential is sent upstream (ADR 0019 §3):
+ * How a resolved credential is sent upstream:
  * `Authorization: Bearer <value>`, or the value as it is in a named header.
  */
 export const credentialInjections = ["authorization_bearer", "header"] as const;

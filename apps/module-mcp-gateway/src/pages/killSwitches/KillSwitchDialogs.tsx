@@ -118,7 +118,7 @@ function useTrigger(onDone: () => void) {
       notifications.toast({ title: i18n.t(`${STOP}.stopped`), tone: "success" });
       await refetchAccess(queryClient, scope);
     },
-    // A kill switch held up in the outbox stops already (ADR 0023 §7): show it as it stands.
+    // A kill switch held up in the outbox stops already: show it as it stands.
     onError: () => void refetchAccess(queryClient, scope),
   });
 }

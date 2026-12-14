@@ -1,4 +1,4 @@
-/** The tenant's license of the gateway as the platform reports it now (ADR 0032 §1). */
+/** The tenant's license of the gateway as the platform reports it now. */
 export interface TenantLicense {
   /** The license id (`lic_…`). */
   readonly id: string;

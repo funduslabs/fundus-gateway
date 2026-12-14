@@ -16,7 +16,7 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
 
 /**
- * `approveReidentification` and `rejectReidentification` (ADR 0003 §3.2):
+ * `approveReidentification` and `rejectReidentification`:
  * a second person with both permissions decides with a comment. Before the
  * request is looked up, a service account is refused with `403`
  * `person_required` and anyone without both permissions with `403`
@@ -24,7 +24,7 @@ import { isBeforeRestore } from "./isBeforeRestore.ts";
  * `404`; the requester `409` `approver_is_requester` (four eyes,
  * compared by user id), a request no longer waiting `409`
  * `approval_closed` or `approval_expired`. The pseudonym's mapping row is
- * locked first (ADR 0027 §3); when the person was deleted meanwhile, the
+ * locked first; when the person was deleted meanwhile, the
  * request is closed as `subject_erased` and the answer is `409`
  * `subject_erased`; one requested before a recorded database restore is
  * closed as `restored` (`409` `reidentification_restored`). An approval starts the reveal window and emits

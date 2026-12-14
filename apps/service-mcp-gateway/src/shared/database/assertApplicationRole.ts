@@ -6,8 +6,7 @@ import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 const OUTBOX_TABLE = "mcp_gateway.outbox_message";
 
 /**
- * Refuses an application role that row-level security would not hold
- * (ADR G-0011 §7.4.3): one that is, or is a member of, a superuser or a role
+ * Refuses an application role that row-level security would not hold: one that is, or is a member of, a superuser or a role
  * with `BYPASSRLS`, or that owns or is a member of the owner of a table of
  * the `mcp_gateway` schema. Also refuses one that cannot read and write the
  * migrated outbox, e.g. because `url` and `ownerUrl` name different

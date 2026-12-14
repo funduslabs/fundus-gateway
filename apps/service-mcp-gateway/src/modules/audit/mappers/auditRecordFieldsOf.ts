@@ -4,8 +4,7 @@ import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
 type Fields = AuditRecordFields;
 
 /**
- * The fields of a record that the audit API and exports show (ADR 0003 §1,
- * §7): never `clientId`, `clientName` or `traceId`. A user is named by the
+ * The fields of a record that the audit API and exports show: never `clientId`, `clientName` or `traceId`. A user is named by the
  * pseudonym the record holds; nothing here resolves it.
  */
 export function auditRecordFieldsOf(row: AuditRecordRow): AuditRecordFields {

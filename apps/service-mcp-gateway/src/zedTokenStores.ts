@@ -7,7 +7,7 @@ import type { ZedTokenStores } from "./shared/outbox/interfaces/ZedTokenStores.t
 
 /**
  * Which module stores the ZedToken of a relationship change, by the SpiceDB
- * object type of the resource it was queued with (ADR G-0011 §7.4.9), or
+ * object type of the resource it was queued with, or
  * the record type of a module that completes a change when it is applied
  * (`permissions/grant`, `kill_switches/kill_switch`). A module that queues changes with a resource adds
  * its type here.

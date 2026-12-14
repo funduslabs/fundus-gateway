@@ -154,7 +154,7 @@ interface ToolRow {
 function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
   const { i18n } = usePlatform();
   const servers = useAllServers();
-  // The definitions' approval (ADR 0013): a tool whose definition is not approved is not served either.
+  // The definitions' approval: a tool whose definition is not approved is not served either.
   const selectable = useSelectableTools(servers.data ?? []);
   const toolStatus = new Map(
     selectable.servers.flatMap(({ tools }) => tools.map((tool) => [tool.id, tool.status] as const)),

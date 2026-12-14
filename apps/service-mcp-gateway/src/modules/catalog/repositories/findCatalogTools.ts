@@ -18,7 +18,7 @@ import {
  * shows (not its schemas), its server's name, credential mode and template,
  * whether its server is serving and whether it matches `search`. A server
  * serves while its last successful definition check is at most
- * `staleAfterMs` old (ADR 0002 §4.4).
+ * `staleAfterMs` old.
  */
 export async function findCatalogTools(
   transaction: TenantTransaction,

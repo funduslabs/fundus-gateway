@@ -2,7 +2,7 @@ import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 
-/** `-32602`: a selected tool its server no longer lists, or that moved to another server (ADR 0012 §4). */
+/** `-32602`: a selected tool its server no longer lists, or that moved to another server. */
 export function toolUnavailable(exposedName: string): JsonRpcErrorObject {
   return {
     code: mcpErrorCodes.invalidParams,
@@ -11,7 +11,7 @@ export function toolUnavailable(exposedName: string): JsonRpcErrorObject {
   };
 }
 
-/** `-31003`: the refusal of a stopped tool, without reason, name or scope (ADR 0002 §9). */
+/** `-31003`: the refusal of a stopped tool, without reason, name or scope. */
 export const toolStopped: JsonRpcErrorObject = {
   code: mcpErrorCodes.stopped,
   message: "An administrator has stopped this tool.",
@@ -29,7 +29,7 @@ export function isToolStopped(tool: CallableTool): boolean {
 
 /**
  * Why a selected tool cannot be called now, or `undefined` when it can
- * (ADR 0002 §2.6 step 6, §9): a tool that moved to another server is
+ * (step 6 of the order in `answerMcpMessage`): a tool that moved to another server is
  * unavailable (`toolUnavailable`); a server or a tool without an
  * approved, pinned definition awaits approval (`-31002`); a server whose
  * tools were not listed in full within two check intervals (`checkedBefore`
@@ -38,7 +38,7 @@ export function isToolStopped(tool: CallableTool): boolean {
  * PostgreSQL holds as stopped (`isToolStopped`) only changes how a refusal
  * of approval or freshness is told: as `toolStopped`, so a stop keeps its
  * precedence. Without `checkedBefore`, freshness is not looked at (the
- * second look before a result is passed on, ADR 0013 §2.5).
+ * second look before a result is passed on).
  */
 export function toolRefusalOf(
   exposedName: string,

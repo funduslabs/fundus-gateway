@@ -3,7 +3,7 @@ import type { TenantTransaction } from "../../../shared/database/interfaces/Tena
 import { lifecycleDelivery } from "../tables/lifecycleDelivery.ts";
 import { lifecycleLicense } from "../tables/lifecycleLicense.ts";
 
-/** One batch of the tenant purge: up to `limit` handled deliveries, then the license record of the transaction's tenant (ADR 0032 §5). */
+/** One batch of the tenant purge: up to `limit` handled deliveries, then the license record of the transaction's tenant. */
 export function purgeLifecycleRows(transaction: TenantTransaction, limit: number): Promise<number> {
   return deleteTenantRowsOf(transaction, { tables: [lifecycleDelivery, lifecycleLicense], limit });
 }

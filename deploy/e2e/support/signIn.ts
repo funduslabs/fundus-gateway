@@ -16,7 +16,7 @@ interface Document {
 /**
  * Signs a person in to the platform in the browser `jar`: starts a sign-in,
  * enters the code of the mail "Your sign-in code" and, for an operator,
- * enrols an authenticator app and enters its code (ADR G-0012 §1.5).
+ * enrols an authenticator app and enters its code.
  */
 export async function signIn(jar: CookieJar, email: string, principalType?: "operator"): Promise<void> {
   const started = expectStatus<Document>(

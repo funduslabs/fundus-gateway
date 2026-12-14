@@ -19,7 +19,7 @@ const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u00a0\u1680\u2000-\u200a\u202f\u205
 
 /**
  * A line with what a reader would not see made visible, since a definition
- * that differs only there is a different definition (ADR 0013): a tab as
+ * that differs only there is a different definition: a tab as
  * `→`, trailing spaces as `·`, any other invisible character as `\u{…}`.
  */
 export function visibleText(line: string): string {

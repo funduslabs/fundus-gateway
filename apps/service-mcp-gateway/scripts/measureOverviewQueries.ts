@@ -1,5 +1,5 @@
 /**
- * @file Measures the overview's aggregates over the audit log (ADR 0031 §6):
+ * @file Measures the overview's aggregates over the audit log:
  * migrates an empty PostgreSQL database given as `DATABASE_URL` (a
  * superuser), seeds it with `bench/overview-queries/seed.sql`, and runs the repositories of
  * `countDenials` and `countUsage` as an application role under row-level

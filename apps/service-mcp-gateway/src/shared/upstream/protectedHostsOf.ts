@@ -1,8 +1,7 @@
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 
 /**
- * The hosts of the installation upstream requests must never reach
- * (ADR 0002 §6.4): the hosts the PostgreSQL (the gateway's database and
+ * The hosts of the installation upstream requests must never reach: the hosts the PostgreSQL (the gateway's database and
  * the erasure journal's) and Valkey drivers actually
  * connect to (their parsed options, so `host` parameters and `PGHOST`
  * count), the platform where the gateway reaches its API, and

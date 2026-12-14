@@ -8,10 +8,10 @@ const MAPPING_TABLE = sql.raw(`"${mcpGatewaySchema.schemaName}"."${pseudonymTabl
 
 /**
  * Whether the pseudonym's mapping row exists, locking it `FOR SHARE` until
- * the transaction ends (ADR 0027 §3): an erasure, which deletes the row,
+ * the transaction ends: an erasure, which deletes the row,
  * waits for this transaction, and one that ran first leaves no row, so the
  * caller answers `subject_erased`. The erasure itself locks it `FOR UPDATE`
- * (`mode: "update"`, ADR 0032 §2), so both orders agree. The package offers
+ * (`mode: "update"`), so both orders agree. The package offers
  * its subject lock only by user id, which the gateway does not know for a
  * pseudonym.
  */

@@ -23,7 +23,7 @@ type BlockedServer = NonNullable<StoppedOverview["blockedServers"]>["latest"][nu
  * servers (`GET /v1/overview/stopped`), each part only when the gateway
  * answers it for the viewer, and the stop itself for whoever may use the
  * kill switch. Reasons and stopped persons stay in the lists: free text
- * and a person's kill switch may name people (ADR 0031 §5).
+ * and a person's kill switch may name people.
  */
 export function StoppedCard() {
   const { i18n, permissions: granted } = usePlatform();

@@ -5,8 +5,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { personRequired } from "../personRequired.ts";
 
 /**
- * Whether the caller takes part in re-identifications (ADR 0003 §3.2,
- * §3.7): a person, also through a client acting for them, holding both
+ * Whether the caller takes part in re-identifications: a person, also through a client acting for them, holding both
  * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`. Anyone else
  * sees no request and cannot tell whether a pseudonym was re-identified.
  */

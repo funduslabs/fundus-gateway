@@ -35,7 +35,7 @@ function dataOf<TSchema extends z.ZodType>(event: PlatformEvent, schema: TSchema
 }
 
 /**
- * `receivePlatformEvent` (ADR 0032 §1): a platform event the platform
+ * `receivePlatformEvent`: a platform event the platform
  * delivers to the gateway's webhook subscriber. The Standard Webhooks
  * signature is checked with `platform.webhookSecret` before anything else
  * (`401` otherwise, and always without a configured secret); `webhook-id`

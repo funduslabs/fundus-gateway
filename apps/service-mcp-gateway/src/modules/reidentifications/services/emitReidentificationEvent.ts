@@ -8,7 +8,7 @@ import type { reidentificationCloseReasons } from "../reidentificationConstants.
 
 /**
  * Queues the event of a re-identification's state change in the caller's
- * transaction (ADR 0003 §3.6): ids only, never the pseudonym, the cited
+ * transaction: ids only, never the pseudonym, the cited
  * records, the reason or a comment; `closed` adds its reason.
  */
 export async function emitReidentificationEvent(

@@ -5,9 +5,8 @@ import { maxChecksPerEvaluation } from "../mcpConstants.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
 
 /**
- * Evaluates `checks` for the caller together with `gateway#admitted` (ADR
- * 0001 §3), in one `POST /authz/evaluations` with the caller's own token,
- * fully consistent and never cached (ADR 0001 §8, ADR 0002 §4.1), so a
+ * Evaluates `checks` for the caller together with `gateway#admitted`, in one `POST /authz/evaluations` with the caller's own token,
+ * fully consistent and never cached, so a
  * revoked grant or a kill switch counts on the next request. More than
  * `maxChecksPerEvaluation - 1` checks run as further evaluations, one
  * after another, each asking `gateway#admitted` again, so a stop that

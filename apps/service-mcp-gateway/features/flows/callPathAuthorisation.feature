@@ -1,12 +1,12 @@
 Feature: Authorisation in the call path
   Default-deny: every `tools/call` is checked in SpiceDB through the
   platform's authorisation API, and `tools/list` is filtered the same way,
-  so what a person may not use they do not see (ADR 0001 §3). A call costs
+  so what a person may not use they do not see. A call costs
   one evaluation (`gateway#admitted`, `tool#admit`, `tool#call`) before it
   is forwarded and one check of `tool#admit` before its outcome is passed
   on, a list one evaluation for all its tools, and nothing is cached, so a
   revoked grant denies the next call. A refusal says which permission is missing and
-  where to look next (ADR 0002 §9).
+  where to look next.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

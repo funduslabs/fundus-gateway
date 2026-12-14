@@ -1,7 +1,6 @@
 Feature: Every tool call leaves one audit record and no event
   Each `tools/call` that names a tool of the virtual server is recorded in
-  `audit_record`, also when it was refused before any upstream request
-  (ADR 0002 §8, ADR 0003, ADR 0022). A call changes nothing, so it is no
+  `audit_record`, also when it was refused before any upstream request. A call changes nothing, so it is no
   event: it writes no row to the outbox, and only changes of state reach
   the platform. A person is named by a pseudonym (`psn_…`) in the record,
   never by their user id; the record holds no arguments or results. An

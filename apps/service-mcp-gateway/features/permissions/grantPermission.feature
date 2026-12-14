@@ -1,6 +1,6 @@
 Feature: Grant a permission
   A holder of `mcp_gateway/server#manage` grants a user, service account or
-  team access to a server or to one tool of it (ADR 0001 §4, §5). The grant,
+  team access to a server or to one tool of it. The grant,
   `mcp_gateway.permission_granted` and the relationship write are stored in
   one tenant transaction; the answer comes once SpiceDB applied the write,
   so the next check sees it.

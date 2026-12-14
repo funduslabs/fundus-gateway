@@ -3,7 +3,7 @@ import { credentialModes } from "../serverConstants.ts";
 import { serverFieldSchemas, serverPrefixSchema } from "./serverFieldSchemas.ts";
 import { serverOwnerSchema } from "./serverOwnerSchema.ts";
 
-/** A reference to a catalog template with the values of its URL variables (ADR 0010 §5). */
+/** A reference to a catalog template with the values of its URL variables. */
 const templateReferenceSchema = z.strictObject({
   id: z.string().min(1).max(64),
   variables: z.record(z.string().regex(/^[a-z][A-Za-z0-9]{0,31}$/u), z.string().max(253)).default({}),

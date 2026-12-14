@@ -10,7 +10,7 @@ import { pseudonymTablePrefix } from "./pseudonymTablePrefix.ts";
 
 /**
  * Creates the erasure journal at start, as the journal's migration role
- * on one connection (ADR 0022 §3): under the migration advisory lock of
+ * on one connection: under the migration advisory lock of
  * that database, the schema `mcp_gateway_journal` and, when it is missing,
  * the table of `erasureJournalMigrationSql` with forced row-level security
  * and the rights of the journal's application role, in one transaction.

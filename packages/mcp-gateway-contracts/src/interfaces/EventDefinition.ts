@@ -7,14 +7,14 @@ export interface EventDefinition<TData extends z.ZodType = z.ZodType> {
   /**
    * Who may be the actor, by id only and without a display name:
    * `pseudonym` is a user as `{ type: "user", id: "psn_…", pseudonymous: true }`
-   * (usage, ADR 0003 §2.4, §2.5); `user` is a real user (`usr_…`, an
-   * administrative action, ADR 0003 §2.3); `service_account` is `sac_…`;
+   * (usage); `user` is a real user (`usr_…`, an
+   * administrative action); `service_account` is `sac_…`;
    * `system` is the gateway itself (`{ type: "system", id: "fundus-mcp-gateway" }`).
    */
   actors: readonly ("pseudonym" | "user" | "service_account" | "system")[];
   /**
    * Tenant-wide permissions (`mcp_gateway_<verb>_<noun>`) whose holders see
-   * the event in realtime (ADR G-0012 §9.2); {@link eventAudienceOf} turns
+   * the event in realtime; {@link eventAudienceOf} turns
    * them into `audience` entries.
    */
   audience: readonly string[];

@@ -3,7 +3,7 @@ import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 
 /**
- * `server/discover`: the virtual server's capabilities (ADR 0002 §2.5).
+ * `server/discover`: the virtual server's capabilities.
  * Only item types it contains and the endpoint serves are announced: tools
  * once `tools/list` is served and one of its tools is available; prompts,
  * resources and completion once the gateway stores them. No list change

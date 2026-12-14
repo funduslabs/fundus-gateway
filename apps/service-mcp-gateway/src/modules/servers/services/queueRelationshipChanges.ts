@@ -8,7 +8,7 @@ const BATCH_SIZE = 500;
 
 /**
  * Queues the relationship changes of a server's state change in its
- * transaction's outbox, in order (ADR 0001 §8), and returns the message
+ * transaction's outbox, in order, and returns the message
  * ids for `applyQueuedRelationships`: the writes and a withdrawn approval
  * (with the server, which stores their ZedToken and passes it to the
  * tenant's gateway), then the deletion of every relationship of each

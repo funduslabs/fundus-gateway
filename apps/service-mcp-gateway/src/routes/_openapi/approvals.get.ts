@@ -36,7 +36,7 @@ defineRouteMeta({
           },
           ApprovalDefinition: {
             type: "object",
-            description: "A tool definition as the server listed it, with its pinned hash (ADR 0013 §1).",
+            description: "A tool definition as the server listed it, with its pinned hash.",
             required: ["definition", "definitionHash"],
             properties: {
               definition: { type: "object", description: "Every member as the server listed it." },
@@ -68,7 +68,7 @@ defineRouteMeta({
                 type: "string",
                 enum: ["servers", "tools"],
                 description:
-                  "The type of the resource to approve; `relationships.subject` names it. `servers`: a server with the tools its discovery listed. `tools`: one tool whose definition was added or changed after its server was approved (ADR 0013 §3).",
+                  "The type of the resource to approve; `relationships.subject` names it. `servers`: a server with the tools its discovery listed. `tools`: one tool whose definition was added or changed after its server was approved.",
               },
               status: {
                 type: "string",
@@ -112,7 +112,7 @@ defineRouteMeta({
                             definition: {
                               type: ["object", "null"],
                               description:
-                                "Every member as the server listed it; `null` in requests opened before pinning (ADR 0013 §6), which pin nothing.",
+                                "Every member as the server listed it; `null` in requests opened before pinning, which pin nothing.",
                             },
                             definitionHash: { type: "string", pattern: "^[0-9a-f]{64}$" },
                           },
@@ -123,7 +123,7 @@ defineRouteMeta({
                   {
                     type: "object",
                     description:
-                      "A tool's request (ADR 0013 §3), the diff of its definition: the pinned definition it replaces (`null` for a new tool), the new one, and the top-level members that differ. Approving pins `current`.",
+                      "A tool's request, the diff of its definition: the pinned definition it replaces (`null` for a new tool), the new one, and the top-level members that differ. Approving pins `current`.",
                     required: ["serverId", "tool", "change", "previous", "current", "changedFields"],
                     properties: {
                       serverId: { $ref: "#/components/schemas/Id" },

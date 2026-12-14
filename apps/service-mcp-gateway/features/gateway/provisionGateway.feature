@@ -2,7 +2,7 @@ Feature: Provision the tenant's gateway
   A tenant's gateway is its record and its SpiceDB object
   `mcp_gateway/gateway:<tenantId>`. Provisioning writes both, with the event
   `mcp_gateway.gateway_provisioned`, through the outbox in one tenant
-  transaction (ADR G-0011 §8.2): the event and the relationship write reach
+  transaction: the event and the relationship write reach
   the platform after the commit, and nothing of a rolled-back transaction
   does.
 

@@ -1,8 +1,8 @@
 Feature: List the tools of a server
   The tools of a server as its last discovery found them: every definition
   as the server listed it and the name clients see, which is stored once
-  and never derived again (ADR 0002 §3.3, §3.4). Each tool is an object in
-  SpiceDB, linked to its tenant and its one server (ADR 0001 §2).
+  and never derived again. Each tool is an object in
+  SpiceDB, linked to its tenant and its one server.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

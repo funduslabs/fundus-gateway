@@ -27,7 +27,7 @@ const ADMINISTRATOR_OR_GATEWAY = ["user", "service_account", "system"] as const;
 const USER_OF_THE_GATEWAY = ["pseudonym", "service_account"] as const;
 /** Only a real user: service accounts can neither request, approve nor reveal (api.md rule 8). */
 const PERSON = ["user"] as const;
-/** Only the gateway: closing, retention, erasure, purge and the license's background work (ADR 0003 §3.6, §5.3, §6; ADR 0032). */
+/** Only the gateway: closing, retention, erasure, purge and the license's background work. */
 const GATEWAY = ["system"] as const;
 
 type ShortType = keyof typeof eventDataSchemas;
@@ -73,11 +73,11 @@ const DEFINITIONS: Record<ShortType, Omit<EventDefinition, "data">> = {
 };
 
 /**
- * Every event type the gateway emits (ADR G-0014: `mcp_gateway.<snake_resource>_<past_tense>`),
+ * Every event type the gateway emits (`mcp_gateway.<snake_resource>_<past_tense>`),
  * with the zod schema of its `data`, who may be its actor (a pseudonym for
  * usage, the real actor for administrative actions) and who sees it in
  * realtime. Every state change of the gateway emits
- * exactly one of them (ADR G-0011 §8.2). Adding a type is a minor change of
+ * exactly one of them. Adding a type is a minor change of
  * this package; removing one or narrowing its `data` is a major one.
  */
 export const eventCatalogue = Object.fromEntries(

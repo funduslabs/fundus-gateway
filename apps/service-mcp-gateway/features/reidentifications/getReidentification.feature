@@ -2,7 +2,7 @@ Feature: Get a re-identification
   A person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`
   reads one re-identification with its reason, cited records and decision,
   never the identity. Holders of `mcp_gateway.read_audit` alone cannot
-  tell whether a pseudonym was re-identified (ADR 0003 §3.7).
+  tell whether a pseudonym was re-identified.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

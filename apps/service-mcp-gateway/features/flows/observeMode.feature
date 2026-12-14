@@ -6,7 +6,7 @@ Feature: Observe mode records would-be denials without enforcing them
   is no event and writes no row to the outbox. Switching back to enforcing denies the
   same call on the next request, even before SpiceDB applied the change,
   because the call path asks PostgreSQL too. Approval and every kill
-  switch stay enforced in both modes (ADR 0001 §7, ADR 0026).
+  switch stay enforced in both modes.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

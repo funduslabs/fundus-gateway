@@ -22,7 +22,7 @@ export async function insertDefinitionCheck(
     serverId: input.serverId,
     dueAt: sql`now() + ${input.intervalMs} * interval '1 millisecond'`,
     checkedAt: input.checked ? sql`now()` : null,
-    // Paused like the tenant's other checks while its license gives no access (ADR 0032 §4).
+    // Paused like the tenant's other checks while its license gives no access.
     paused: sql`exists (select 1 from ${serversDefinitionCheck} where ${serversDefinitionCheck.tenantId} = ${transaction.tenantId} and ${serversDefinitionCheck.paused})`,
   });
 }

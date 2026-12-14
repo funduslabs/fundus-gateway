@@ -4,7 +4,7 @@ import { tenantOriginOf } from "./tenantOriginOf.ts";
 
 /**
  * The callback URL of OAuth authorizations of a server on the tenant
- * origin (ADR 0025 §2): unique per server, so a callback mixed up between
+ * origin: unique per server, so a callback mixed up between
  * targets is refused. `undefined` when the tenant origin is not known.
  */
 export function oauthRedirectUriOf(

@@ -2,8 +2,7 @@ Feature: Get an audit record and why it was decided so
   One record with the explanation of its decision: the rule that applied,
   the permission evaluated, a summary and the next step ("why was this
   blocked?"). A call stopped by a kill switch or a blocked server is
-  "stopped by an administrator", without the kill switch or its reason
-  (ADR 0003 §1). Readable with `mcp_gateway.read_audit` only.
+  "stopped by an administrator", without the kill switch or its reason. Readable with `mcp_gateway.read_audit` only.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

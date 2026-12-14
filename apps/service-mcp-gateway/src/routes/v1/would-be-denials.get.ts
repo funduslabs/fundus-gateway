@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["audit"],
     summary: "Count what enforcement would have blocked",
     description:
-      "The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call` (ADR 0001 §7, ADR 0026 §3), in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). At most 1000 groups; `meta.truncated` tells when there were more. Needs `mcp_gateway.read_audit`.",
+      "The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). At most 1000 groups; `meta.truncated` tells when there were more. Needs `mcp_gateway.read_audit`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",

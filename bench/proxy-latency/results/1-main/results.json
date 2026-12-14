@@ -1581,7 +1581,7 @@
     {
       "scenario": "adr",
       "rate": 100,
-      "description": "ADR 0002 order: authz, audit attempt, forward, final state + outbox; events delivered",
+      "description": "Audit-first order: authz, audit attempt, forward, final state + outbox; events delivered",
       "loadBefore": [135.2, 169.5, 108.5],
       "loadAfter": [249.8, 192.5, 121.4],
       "requests": 5959,
@@ -3134,7 +3134,7 @@
     {
       "scenario": "adr",
       "rate": 250,
-      "description": "ADR 0002 order: authz, audit attempt, forward, final state + outbox; events delivered",
+      "description": "Audit-first order: authz, audit attempt, forward, final state + outbox; events delivered",
       "loadBefore": [23.6, 40.1, 68.7],
       "loadAfter": [44.7, 42.9, 67.8],
       "requests": 8733,
@@ -4685,7 +4685,7 @@
     {
       "scenario": "adr",
       "rate": 500,
-      "description": "ADR 0002 order: authz, audit attempt, forward, final state + outbox; events delivered",
+      "description": "Audit-first order: authz, audit attempt, forward, final state + outbox; events delivered",
       "loadBefore": [24.6, 39.1, 50.6],
       "loadAfter": [70.8, 49.7, 53.7],
       "requests": 4904,

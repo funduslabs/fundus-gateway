@@ -1,7 +1,6 @@
 Feature: Only the platform's product JWT reaches the gateway
   Every operation under /v1 and /mcp accepts exactly one credential: the
-  JWT the platform signs for the audience "mcp-gateway" (ADR G-0011 §6.7,
-  G-0012 §4). Callers at the tenant origin are authenticated by the platform
+  JWT the platform signs for the audience "mcp-gateway". Callers at the tenant origin are authenticated by the platform
   proxy; a credential sent to the service directly is refused.
 
   Background:

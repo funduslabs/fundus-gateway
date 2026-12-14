@@ -1,7 +1,7 @@
 Feature: Request a re-identification
   A person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`
   asks who is behind the pseudonym of audit records they cite, with a
-  reason (ADR 0003 §3). The request waits for a second person; nothing is
+  reason. The request waits for a second person; nothing is
   revealed yet. It emits `mcp_gateway.reidentification_requested`, which
   carries ids only, never the pseudonym, the records or the reason.
 

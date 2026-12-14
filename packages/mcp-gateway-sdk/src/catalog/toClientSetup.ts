@@ -16,7 +16,7 @@ function base64Of(text: string): string {
 
 /**
  * The clients of a setup for the virtual server `slug` at `mcpUrl`,
- * exactly as the gateway builds them (ADR 0021 §3).
+ * exactly as the gateway builds them.
  */
 function clientsOf(slug: string, mcpUrl: string): ClientSetup["clients"] {
   const http = { type: "http", url: mcpUrl };

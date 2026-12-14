@@ -6,7 +6,7 @@ import { connectionsTarget } from "../tables/connectionsTarget.ts";
 /**
  * The join condition of a connection with its server's current target, of
  * the connection's issuer and client: found for the server's URL now and
- * its OAuth configuration now (ADR 0025 §2, §5). Needs `servers_server`
+ * its OAuth configuration now. Needs `servers_server`
  * joined by the connection's server.
  */
 export const currentTargetCondition = and(

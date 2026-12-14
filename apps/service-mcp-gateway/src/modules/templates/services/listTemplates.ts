@@ -8,7 +8,7 @@ import { templateResourceOf } from "../mappers/templateResourceOf.ts";
 /**
  * `listTemplates`: the whole catalog, ordered by vendor, name and id.
  * Needs `mcp_gateway.manage_servers` (`403` without it): templates are the
- * same for every tenant and hide nothing (ADR 0010 §4).
+ * same for every tenant and hide nothing.
  */
 export async function listTemplates(context: RequestContext): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.manageServers);

@@ -15,11 +15,10 @@ import {
 import { auditTimeRangeOf } from "./auditTimeRangeOf.ts";
 
 /**
- * `listWouldBeDenials`: what enforcement would have blocked in a time range
- * (ADR 0026 §3), the tool calls observe mode admitted without `tool#call`,
+ * `listWouldBeDenials`: what enforcement would have blocked in a time range, the tool calls observe mode admitted without `tool#call`,
  * counted by tool or by server with the distinct callers, and the totals.
  * Read from the audit records, so it needs `mcp_gateway.read_audit`
- * (`403` without; ADR 0003 §4). Callers are counted by pseudonym, never
+ * (`403` without). Callers are counted by pseudonym, never
  * named, and never grouped by team, which would tie pseudonyms to people.
  */
 export async function listWouldBeDenials(

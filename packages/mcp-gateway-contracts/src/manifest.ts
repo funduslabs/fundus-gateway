@@ -7,12 +7,12 @@ import { slots } from "./slots.ts";
 import { slug } from "./slug.ts";
 
 /**
- * The gateway's `fundus-manifest.json`, manifest version 1 (ADR G-0016 §6).
+ * The gateway's `fundus-manifest.json`, manifest version 1.
  * The service serves this object at `/fundus-manifest.json`, so the
  * published contracts and the served manifest are the same. `version` is
  * this package's version, the one slot fills of other products target. It
- * declares the console's navigation, the tenant-wide permissions of ADR 0001
- * §1, the SpiceDB schema fragment of ADR 0001 §2 and every event type of
+ * declares the console's navigation, the tenant-wide permissions,
+ * the SpiceDB schema fragment and every event type of
  * the event catalogue.
  */
 export const manifest = defineManifest({

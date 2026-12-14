@@ -31,7 +31,7 @@ export function slugFromName(name: string): string {
     .replace(/-+$/u, "");
 }
 
-/** The MCP URL clients connect to: `https://<tenant-host>/api/mcp-gateway/mcp/<slug>` (ADR G-0012 §7.2). */
+/** The MCP URL clients connect to: `https://<tenant-host>/api/mcp-gateway/mcp/<slug>`. */
 export function mcpUrlOf(tenantOrigin: string, slug: string): string {
   return `${tenantOrigin}/api/mcp-gateway/mcp/${encodeURIComponent(slug)}`;
 }

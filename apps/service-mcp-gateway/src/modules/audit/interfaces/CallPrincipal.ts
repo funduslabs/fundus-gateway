@@ -1,5 +1,5 @@
 /**
- * Who a record names (ADR 0003 §2): a user by pseudonym, a
+ * Who a record names: a user by pseudonym, a
  * service account by its id, with the OAuth application acting for it.
  */
 export interface CallPrincipal {

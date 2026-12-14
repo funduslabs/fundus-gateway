@@ -1,7 +1,7 @@
 Feature: Get a virtual server of the catalog
   One virtual server as a business user sees it: the tools of its
   approved servers, their descriptions, whether the caller can use each
-  now and whether one needs a personal connection (ADR 0014). A virtual
+  now and whether one needs a personal connection. A virtual
   server that is missing, of another tenant or without a tool of an
   approved server is `404`.
 

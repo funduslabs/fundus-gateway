@@ -4,11 +4,11 @@ Feature: The platform team registers a server from a template and re-approves a 
   console session, end to end against the real platform and gateway images
   of the bundle. The template "stub-desk" points at the second stub MCP
   server of the bundle. The owner holds `mcp_gateway.approve_servers`, so
-  their registration is approved by its requester (ADR 0009 §2) and the
+  their registration is approved by its requester and the
   approval request records that decision. The suite then changes the
   stub's tool as a vendor would; the gateway's definition check, every two
   seconds in this bundle, withholds the tool and opens a re-approval with
-  the diff (ADR 0013).
+  the diff.
 
   Background:
     Given the stub of the template lists the tool "search" described as "Finds tickets."

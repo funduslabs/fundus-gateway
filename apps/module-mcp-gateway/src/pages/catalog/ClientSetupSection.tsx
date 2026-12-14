@@ -32,7 +32,7 @@ const CLIENTS = [
  * How a person connects their MCP client to a virtual server: the MCP URL,
  * and per client its install link, command and configuration, each
  * copyable. Nothing in it is secret; the client signs the person in with
- * their organisation account on its first connection (ADR 0021).
+ * their organisation account on its first connection.
  */
 export function ClientSetupSection({
   virtualServerId,

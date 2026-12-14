@@ -15,11 +15,11 @@ function pendingOf(count: PendingApprovalCount) {
 }
 
 /**
- * `getPendingOverview`: "What is waiting for me?" (ADR 0031 §4). The open
+ * `getPendingOverview`: "What is waiting for me?". The open
  * approval requests of servers and tools, for a caller who may decide them
  * (`mcp_gateway.approve_servers`, which `server#approve` requires), and
  * the re-identifications another person requested, for a person who may
- * decide them (`reidentify_audit` and `read_audit`, ADR 0003 §3.2). A
+ * decide them (`reidentify_audit` and `read_audit`). A
  * part the caller may not decide is `null`; a caller who may decide
  * neither is refused with `403`. Who requested is never shown.
  */

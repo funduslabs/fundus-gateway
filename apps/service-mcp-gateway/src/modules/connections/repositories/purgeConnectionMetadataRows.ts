@@ -3,7 +3,7 @@ import type { TenantTransaction } from "../../../shared/database/interfaces/Tena
 import { connectionsAuthorization } from "../tables/connectionsAuthorization.ts";
 import { connectionsTarget } from "../tables/connectionsTarget.ts";
 
-/** One batch of the tenant purge after the connections: authorizations, then targets and their clients (ADR 0032 §5). */
+/** One batch of the tenant purge after the connections: authorizations, then targets and their clients. */
 export function purgeConnectionMetadataRows(transaction: TenantTransaction, limit: number): Promise<number> {
   return deleteTenantRowsOf(transaction, { tables: [connectionsAuthorization, connectionsTarget], limit });
 }

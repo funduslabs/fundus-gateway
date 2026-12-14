@@ -16,7 +16,7 @@ import { withoutQueryParameters } from "./withoutQueryParameters.ts";
  * (`withoutQueryParameters`). With `refusePurging` (requests and platform
  * events other than the purge), it takes the tenant writers' lock shared and
  * reads in the same round trip whether the tenant's data is being purged,
- * and then fails with `503` `tenant_purging` (ADR 0032 §5).
+ * and then fails with `503` `tenant_purging`.
  */
 export function runTenantTransaction<TResult>(
   context: DatabaseContext,

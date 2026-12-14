@@ -1,6 +1,6 @@
 /**
  * @file Public API of `@funduslabs/mcp-gateway-upstream`: the gateway's
- * client for upstream MCP servers (ADR 0002 §6, §7). The stub MCP server
+ * client for upstream MCP servers. The stub MCP server
  * for tests is `@funduslabs/mcp-gateway-upstream/testing`.
  */
 export { createUpstreamClient } from "./createUpstreamClient.ts";

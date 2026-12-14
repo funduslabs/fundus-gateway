@@ -4,13 +4,7 @@ What the Fundus MCP Gateway records about the people who use it, who can
 see it, how a person is re-identified, and when data is deleted. It is
 written for works councils and data protection officers who review the
 gateway before it is introduced, and for the administrators who answer
-their questions. The binding decisions are
-ADR 0003
-(audit record, pseudonymisation, re-identification, deletion),
-ADR 0027 (the
-re-identification workflow) and
-ADR 0025 (people's
-connections); this guide summarises them and says what is built today.
+their questions. This guide says what is built today.
 
 The gateway is self-hosted: everything below is stored in the operator's
 own PostgreSQL. Nothing is sent to Fundus or to any other third party,
@@ -54,8 +48,7 @@ of their own ([SIEM export](./siem-export.md)).
 One record per tool call that reaches the gateway's checks, in the table
 `mcp_gateway.audit_record` of the operator's database. Requests that never
 name a callable tool (malformed parameters, an unknown tool name, protocol
-errors) get no record; they appear only in the access log
-(ADR 0022 §2).
+errors) get no record; they appear only in the access log.
 
 | Field                                                                                    | Content                                                                                                                              | Shown to audit readers |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
@@ -241,7 +234,7 @@ time. See [8](#8-requests-of-data-subjects) for access requests.
 
 ## 7. Deletion
 
-**As designed** (ADR 0003 §5, §6):
+**As designed**:
 
 | Trigger                                                                            | What happens                                                                                                                                                                                                                                                                         |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -252,7 +245,7 @@ time. See [8](#8-requests-of-data-subjects) for access requests.
 | A server is removed                                                                | Its connections are removed                                                                                                                                                                                                                                                          |
 
 **Built today:** connection revocation, server removal, the handling of a
-deleted person and the license purge (ADR 0032), when the operator has set
+deleted person and the license purge, when the operator has set
 `platform.webhookSecret` and registered the gateway's `webhooks` at the
 platform ([operator guide](./operator-guide.md)). In detail:
 
@@ -288,7 +281,7 @@ mapping back into use
 ([operator guide](./operator-guide.md#9-backups-and-restore)). State the
 backup retention in your records of processing.
 
-**Retention.** ADR 0003 proposes 180 days as the default once the
+**Retention.** 180 days are proposed as the default once the
 retention job ships; until then the gateway deletes no audit record by
 itself. Which period applies to your use (for example under the EU AI Act
 for deployers of high-risk AI systems, or under other law) is for the
@@ -307,7 +300,7 @@ officer.
   where the person's pseudonym is already known (for example from an
   earlier re-identification); then they export its records
   (`filter[principal]=psn_…`), which is recorded as an event. Tooling for
-  access requests is planned with the self-view (ADR 0003 §4). The person's
+  access requests is planned with the self-view. The person's
   connections are visible to them under My connections.
 - **Erasure (Art. 17).** Deleting the person in the platform triggers the
   erasure described in [7](#7-deletion).

@@ -10,10 +10,10 @@ const BATCH_SIZE = 500;
 
 /**
  * Queues the writes of grants' relationships (`touch`) of one server in
- * their transaction's outbox (ADR 0001 §8), at most 500 per message, and
+ * their transaction's outbox, at most 500 per message, and
  * returns the message ids. They are queued with the grants' server, which
  * stores the ZedToken with the server and the tenant's gateway; a tool's
- * token is its server's (ADR 0008 §9).
+ * token is its server's.
  */
 export async function queueGrantWrites(
   outbox: OutboxTransaction,

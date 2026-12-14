@@ -1,5 +1,5 @@
 /**
- * The transport of automation (ADR G-0012 §11.3): a platform token sent as
+ * The transport of automation: a platform token sent as
  * `Authorization: Bearer` to the tenant origin, where the platform proxy
  * authenticates it and forwards the request to the gateway.
  */

@@ -5,13 +5,13 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 import { serversServer, serversTool } from "../../servers/index.ts";
 
 /**
- * A kill switch (ADR 0001 §6, ADR 0023): the record of the `blocked`
+ * A kill switch: the record of the `blocked`
  * relationships the gateway wrote into SpiceDB on a server, a tool or the
  * tenant's gateway for a person, with who triggered and released it, when
  * and why. It stops its target from its trigger until SpiceDB confirmed
  * the deletion of its relationships (`release_applied_at`), and stays as
  * the record afterwards. It goes with its server or tool, whose removal
- * deletes the relationships by filter (ADR 0008 §7).
+ * deletes the relationships by filter.
  */
 export const killSwitchesSwitch = mcpGatewaySchema.table(
   "kill_switches_switch",

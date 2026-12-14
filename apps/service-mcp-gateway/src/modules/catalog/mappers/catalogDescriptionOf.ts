@@ -14,7 +14,7 @@ function textOf(definition: Record<string, unknown>, field: string): string | un
 }
 
 /**
- * The catalog description of a tool (ADR 0014 §4): the template's text for
+ * The catalog description of a tool: the template's text for
  * the tool in English and German, else the tool's own description as its
  * server lists it, else its server's description from the template, else
  * the server's description as registered. A text of the server has one

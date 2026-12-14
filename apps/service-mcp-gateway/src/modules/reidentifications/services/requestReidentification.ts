@@ -26,7 +26,7 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
 
 /**
- * `requestReidentification` (ADR 0003 §3.1, §3.2): a person with
+ * `requestReidentification`: a person with
  * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` asks who is
  * behind the pseudonym of the audit records they cite, with a reason
  * (`403` for anyone else; the operation hides nothing). A cited id that is
@@ -34,7 +34,7 @@ const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
  * several principals are `400`; a pseudonym whose person was deleted is
  * `409` `subject_erased`, one with an undecided request `409`
  * `reidentification_open`. In one transaction, with the pseudonym's
- * mapping row locked first (ADR 0027 §3): the approval request (four eyes,
+ * mapping row locked first: the approval request (four eyes,
  * expiring after 7 days), the re-identification and
  * `mcp_gateway.reidentification_requested`.
  */

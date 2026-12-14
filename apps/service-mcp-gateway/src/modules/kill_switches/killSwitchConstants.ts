@@ -1,5 +1,5 @@
 /**
- * What a kill switch stops (ADR 0001 §6): a server, a tool, or a person
+ * What a kill switch stops: a server, a tool, or a person
  * (a user or a service account). Prompts are stopped once they are stored
  * (FUN-72); the event catalogue already names the scope.
  */
@@ -15,7 +15,7 @@ export const personTypes = ["user", "service_account"] as const;
  */
 export const killSwitchStatuses = ["active", "releasing", "released"] as const;
 
-/** The relation of the kill switch on every object of the schema fragment (ADR 0001 §2). */
+/** The relation of the kill switch on every object of the schema fragment. */
 export const blockedRelation = "blocked";
 
 /**

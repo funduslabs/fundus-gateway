@@ -6,7 +6,7 @@ import { purgeConnectionMetadataRows } from "../repositories/purgeConnectionMeta
 import { revokeAtTarget } from "./revokeAtTarget.ts";
 
 /**
- * One batch of the tenant purge (ADR 0032 §5): up to `limit` connections
+ * One batch of the tenant purge: up to `limit` connections
  * of the transaction's tenant, each revoked at its target where it offers
  * revocation and then deleted with its tokens; once none is left, the
  * authorizations and targets. No event per connection: the purge emits one.

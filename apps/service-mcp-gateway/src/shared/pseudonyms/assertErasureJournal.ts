@@ -9,8 +9,7 @@ const TENANT_POLICY = "(tenant_id = current_setting('app.tenant_id'::text, true)
 
 /**
  * Refuses an erasure journal that would not fence erased users after a
- * restore of the gateway's database (fundusstack ADR 0013 §5.3, ADR 0022
- * §3): one in the gateway's own database (it holds the schema
+ * restore of the gateway's database: one in the gateway's own database (it holds the schema
  * `mcp_gateway`); one the application role reaches in another database or
  * table than the migration role migrated (`url` and `ownerUrl` disagree);
  * an application role that is or belongs to a superuser or a `BYPASSRLS`

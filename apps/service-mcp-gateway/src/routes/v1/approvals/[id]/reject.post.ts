@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["approvals"],
     summary: "Reject an approval",
     description:
-      "Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again. For a tool's request (ADR 0013 §3) the tool becomes `rejected` and stays withheld, `mcp_gateway.tool_rejected` is emitted and the server is unchanged; a new definition of the tool asks again.",
+      "Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again. For a tool's request the tool becomes `rejected` and stays withheld, `mcp_gateway.tool_rejected` is emitted and the server is unchanged; a new definition of the tool asks again.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",

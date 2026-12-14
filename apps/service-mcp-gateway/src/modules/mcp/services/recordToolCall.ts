@@ -6,14 +6,13 @@ import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 import { callEndingOf } from "../mappers/callEndingOf.ts";
 
 /**
- * The audit step of a call that ends before any upstream request (ADR 0017
- * §2, ADR 0002 §8.2): its final record in one transaction, before the
+ * The audit step of a call that ends before any upstream request: its final record in one transaction, before the
  * outcome reaches the client; a call is no event. `decision` is the
  * authorisation's (`authorizeToolCall`), turned `denied` by a later step
  * that refused the call; a `denied` call ends `denied` with the error's
  * code, any other is a failure of the gateway under its decision
  * (`failed`). When the call
- * cannot be recorded, also for a user who was erased (ADR 0003 §2.1), the
+ * cannot be recorded, also for a user who was erased, the
  * client gets `-32603` instead, and nothing ran.
  */
 export async function recordToolCall(
@@ -42,7 +41,7 @@ export async function recordToolCall(
 }
 
 /**
- * `-32603`: the call could not be recorded (ADR 0002 §9). Before any
+ * `-32603`: the call could not be recorded. Before any
  * upstream request nothing ran; after one, the call may have run.
  */
 export function notRecorded(mayHaveRun: boolean): JsonRpcErrorObject {

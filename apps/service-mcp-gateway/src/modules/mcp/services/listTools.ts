@@ -10,7 +10,7 @@ import { admissionRefusalOf } from "./admissionRefusalOf.ts";
 import { evaluateForCaller } from "./evaluateForCaller.ts";
 import { toolsCursorOf, toolsCursorPosition } from "./toolsCursor.ts";
 
-/** Members of a listed definition that are cache hints of the upstream list, not part of the tool (ADR 0013 §1). */
+/** Members of a listed definition that are cache hints of the upstream list, not part of the tool. */
 const CACHE_HINTS: readonly string[] = ["ttlMs", "cacheScope"];
 
 /** `-32602` for a cursor this gateway did not issue. */
@@ -23,17 +23,17 @@ const INVALID_CURSOR: JsonRpcErrorObject = {
 /**
  * `tools/list`: the tools of the virtual server the caller may use,
  * served from the pinned catalog in PostgreSQL, never from a live
- * upstream list (ADR 0002 §4.2, ADR 0016). Listed are the selected tools
+ * upstream list. Listed are the selected tools
  * whose pinned definition is approved, of `approved` servers, that the
  * caller is admitted to, which also leaves out a tool or server a kill
  * switch stopped, by SpiceDB's exclusion alone (`tool#admit`, or `tool#call` for a server not in
- * observe mode in PostgreSQL, ADR 0026 §2), under their stored exposed names;
+ * observe mode in PostgreSQL), under their stored exposed names;
  * that permission of every tool after the cursor and `gateway#admitted` are
  * one evaluation for the caller (`evaluateForCaller`), uncached and fully
- * consistent (ADR 0001 §3, ADR 0016), so a list of a virtual server costs
+ * consistent, so a list of a virtual server costs
  * one request to the authorisation API however many tools it selects, up
  * to 499;
- * a tool whose changed definition awaits approval is withheld (ADR 0013).
+ * a tool whose changed definition awaits approval is withheld.
  * A server whose last successful definition check is older than two
  * check intervals cannot vouch for its definitions (§4.4): its tools are
  * left out and the server is named in
@@ -67,7 +67,7 @@ export async function listTools(
     .toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1));
   const evaluated = remaining.filter((row) => row.servingForMs > 0);
   // `tool#admit` where PostgreSQL has the server in observe mode, `tool#call` elsewhere, as a call
-  // is decided (ADR 0026 §2): a server switched back to enforcing lists only granted tools at once.
+  // is decided: a server switched back to enforcing lists only granted tools at once.
   const evaluation = await evaluateForCaller(
     context,
     evaluated.map((row) => ({

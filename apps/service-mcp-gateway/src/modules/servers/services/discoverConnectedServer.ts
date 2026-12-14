@@ -26,7 +26,7 @@ function waitsFor(row: ServerRow, principalId: string): boolean {
 
 /**
  * Runs the pending discovery of a server once the person who registered it
- * connected their account (ADR 0025 §8): its tools are listed with that
+ * connected their account: its tools are listed with that
  * person's token before anything is written, only at the URL the token was
  * made for, then, if the server still
  * waits at the same URL, they are stored, the server becomes

@@ -1,7 +1,7 @@
 Feature: A secret provider the gateway cannot reach
   The readiness check reports each configured secret provider: Vault
   answers its health endpoint unsealed, every Azure Key Vault answers at
-  all (ADR 0029). A credential of a provider that is down refuses the call
+  all. A credential of a provider that is down refuses the call
   and tells the client to try again later.
 
   Scenario: The gateway is ready when Vault and Azure Key Vault answer

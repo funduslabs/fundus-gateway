@@ -55,7 +55,7 @@ defineRouteMeta({
                 type: "string",
                 pattern: "^[a-z][a-z0-9-]{0,19}$",
                 description:
-                  "Prefix of the names clients see (`<prefix>__<tool>`), unique in the tenant and immutable (ADR 0002 §3.2).",
+                  "Prefix of the names clients see (`<prefix>__<tool>`), unique in the tenant and immutable.",
               },
               owner: { $ref: "#/components/schemas/ServerOwner" },
               credentialMode: {
@@ -73,7 +73,7 @@ defineRouteMeta({
               observed: {
                 type: "boolean",
                 description:
-                  "Observe mode (ADR 0001 §7, ADR 0026): tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded in the audit log as `observed`, and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server.",
+                  "Observe mode: tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded in the audit log as `observed`, and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server.",
               },
               discoveryNextStep: {
                 type: ["string", "null"],
@@ -169,7 +169,7 @@ defineRouteMeta({
           ServerTemplateRegistrationAttributes: {
             type: "object",
             description:
-              "A server registered from a catalog template (ADR 0010 §5); `url` and `credentialMode` come from the template and are not accepted.",
+              "A server registered from a catalog template; `url` and `credentialMode` come from the template and are not accepted.",
             required: ["owner", "template"],
             additionalProperties: false,
             properties: {
@@ -303,7 +303,7 @@ defineRouteMeta({
               oauth: {
                 anyOf: [{ $ref: "#/components/schemas/ServerOAuthAttributes" }, { type: "null" }],
                 description:
-                  "The OAuth configuration of an `oauth_per_person` server (ADR 0025); `null` for the other modes.",
+                  "The OAuth configuration of an `oauth_per_person` server; `null` for the other modes.",
               },
               updatedAt: {
                 anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }],
@@ -323,7 +323,7 @@ defineRouteMeta({
               "redirectUri",
             ],
             description:
-              "How people connect their accounts at the target system (ADR 0025). Everything `null` is the default: the authorization server is discovered from the server's Protected Resource Metadata, a client is registered there (Dynamic Client Registration), and the target's scopes are asked for.",
+              "How people connect their accounts at the target system. Everything `null` is the default: the authorization server is discovered from the server's Protected Resource Metadata, a client is registered there (Dynamic Client Registration), and the target's scopes are asked for.",
             properties: {
               issuer: {
                 type: ["string", "null"],
@@ -487,7 +487,7 @@ defineRouteMeta({
                 maxLength: 64,
                 pattern: "^[a-zA-Z0-9_-]+$",
                 description:
-                  "The name clients see: `<prefix>__<name>`, or a derived name that fits (ADR 0002 §3.3). It never changes once stored.",
+                  "The name clients see: `<prefix>__<name>`, or a derived name that fits. It never changes once stored.",
               },
               title: { type: ["string", "null"] },
               description: { type: ["string", "null"] },
@@ -498,7 +498,7 @@ defineRouteMeta({
                 type: "string",
                 enum: ["pending_approval", "approved", "changed", "rejected"],
                 description:
-                  "Where the tool's definition stands (ADR 0013 §2): `pending_approval` until a definition of it is approved, `approved` while the listed definition is the pinned one, `changed` while a new definition waits for re-approval, `rejected` when the listed definition was refused. Only an `approved` tool is served.",
+                  "Where the tool's definition stands: `pending_approval` until a definition of it is approved, `approved` while the listed definition is the pinned one, `changed` while a new definition waits for re-approval, `rejected` when the listed definition was refused. Only an `approved` tool is served.",
               },
               definitionHash: {
                 type: "string",

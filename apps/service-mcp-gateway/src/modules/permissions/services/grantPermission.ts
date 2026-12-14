@@ -23,7 +23,7 @@ import { resolveGrantTarget } from "./resolveGrantTarget.ts";
 
 /**
  * `grantPermission`: grants a user, service account or team access to a
- * server or one tool of it (ADR 0001 §4, §5). Needs `mcp_gateway/server#manage`
+ * server or one tool of it. Needs `mcp_gateway/server#manage`
  * on the server; a server or tool that is missing, of another tenant or not
  * manageable is `404`, so nobody grants beyond what they manage. The subject
  * must belong to the tenant (`422` `subject_not_found`), and the same grant

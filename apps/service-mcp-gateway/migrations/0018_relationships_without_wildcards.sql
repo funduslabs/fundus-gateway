@@ -1,4 +1,4 @@
--- Written by hand (ADR 0001, amendment of 2026-12-03): `approved`, `blocked` and `observed` are
+-- Written by hand (amendment of 2026-12-03): `approved`, `blocked` and `observed` are
 -- relationships to the tenant's gateway, no longer to the wildcards `user:*` and
 -- `service_account:*`, which the platform refuses. Every relationship write that held a wildcard
 -- was refused, and so was everything else in its message: the server's and its tools' `tenant`
@@ -18,7 +18,7 @@
 --   stops; each grant that is not being revoked, one message each, so a grantee who left the
 --   tenant fails only their own.
 -- Writes are `touch`ed with the values of the tenant-filtered rows: a relationship SpiceDB holds
--- already stays as it is, and a parent link gets the value it was created with (ADR 0001 §2).
+-- already stays as it is, and a parent link gets the value it was created with.
 ALTER TABLE "mcp_gateway"."outbox_message" NO FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."gateway_tenant" NO FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."servers_server" NO FORCE ROW LEVEL SECURITY;--> statement-breakpoint

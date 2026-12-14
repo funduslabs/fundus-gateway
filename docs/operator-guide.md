@@ -55,13 +55,11 @@ browser   ──►   │      ▲                      │      │
              SpiceDB, PostgreSQL (platform)     PostgreSQL (gateway schema, journal), Valkey
 ```
 
-Architecture and decisions: [README](../README.md#architecture),
-decisions.
+Architecture: [README](../README.md#architecture).
 
 ## 2. Before you start
 
-**Registry access.** Until the move to public registries
-(ADR G-0015),
+**Registry access.** Until the move to public registries,
 the platform image, the Helm charts and the `@funduslabs/*` npm packages
 are private on GitHub. You need a classic GitHub personal access token with
 `read:packages` for the `funduslabs` organisation:
@@ -305,9 +303,7 @@ E2E_SUITE=first-run e2e/run.sh
 
 ## 6. Configuration reference
 
-`fundus.config.yaml` is the installation's one configuration file
-(ADR G-0011
-§3). Every platform and gateway replica mounts it read-only at
+`fundus.config.yaml` is the installation's one configuration file. Every platform and gateway replica mounts it read-only at
 `/etc/fundus/fundus.config.yaml` (`FUNDUS_CONFIG` names another path) and
 reads its own section: the platform `platform`, the gateway
 `products.mcp-gateway`. The gateway refuses to start with an invalid
@@ -332,7 +328,7 @@ platform:
     - slug: mcp-gateway
       origin: http://mcp-gateway:3000 # every gateway replica (a Service or DNS name)
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET} # the same value as the gateway's platform.clientSecret
-      webhooks: # the platform events the gateway handles (ADR 0032): deleted people, licenses
+      webhooks: # the platform events the gateway handles: deleted people, licenses
         - url: http://mcp-gateway:3000/webhooks/platform
           eventTypes: [user.deleted, user.deactivated, license.*]
           secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET} # whsec_…; the same value as the gateway's platform.webhookSecret
@@ -354,7 +350,7 @@ the whole section as one YAML example.
 | **`platform.baseUrl`**                                |                                       | The platform's `baseUrl` (or base host in `multi`); the issuer of every JWT the gateway accepts                                                                                                                                                                                                     |
 | `platform.url`                                        | `baseUrl`                             | Where the gateway reaches the platform's JWKS and API, if not at `baseUrl`; must answer under the name of `baseUrl`                                                                                                                                                                                 |
 | **`platform.clientSecret`**                           |                                       | The gateway's client credentials at the platform (reference); the same value as the registration's `secret`                                                                                                                                                                                         |
-| `platform.webhookSecret`                              | unset                                 | Verifies the platform's event deliveries to `/webhooks/platform` (`whsec_…`, reference); the same value as the registration's `webhooks[].secret`. Without it deleted people, expired licenses and the license purge are not handled (ADR 0032)                                                     |
+| `platform.webhookSecret`                              | unset                                 | Verifies the platform's event deliveries to `/webhooks/platform` (`whsec_…`, reference); the same value as the registration's `webhooks[].secret`. Without it deleted people, expired licenses and the license purge are not handled                                                                |
 | **`database.url`**                                    |                                       | PostgreSQL URL of the application role (`mcp_gateway_app`: owns no table, no `BYPASSRLS`)                                                                                                                                                                                                           |
 | **`database.ownerUrl`**                               |                                       | PostgreSQL URL of the migration role (`mcp_gateway_owner`: creates the schema `mcp_gateway`, owns its tables)                                                                                                                                                                                       |
 | `database.poolSize`                                   | `10`                                  | Connections of the application role per replica                                                                                                                                                                                                                                                     |
@@ -381,7 +377,7 @@ the whole section as one YAML example.
 | `upstream.nat64Prefixes`                              | `[]`                                  | Your network's NAT64 `/96` prefixes, checked as the IPv4 address they carry                                                                                                                                                                                                                         |
 | `mcp.requestBodyLimit`                                | `1048576`                             | Bytes of one MCP request; `413` above                                                                                                                                                                                                                                                               |
 | `mcp.streamHeartbeat`                                 | `15s`                                 | _timer_. Keep-alive on a forwarded call's stream; below the platform proxy's idle timeout                                                                                                                                                                                                           |
-| `templates.files`                                     | `[]`                                  | JSON files with your own catalog templates, next to the shipped ones (ADR 0010)                                                                                                                                                                                                                     |
+| `templates.files`                                     | `[]`                                  | JSON files with your own catalog templates, next to the shipped ones                                                                                                                                                                                                                                |
 | `secrets.vault`                                       | unset                                 | HashiCorp Vault for `vault://` references and dynamic secrets: `address`, `namespace`, `auth` (`token`, `approle`, `kubernetes`; credentials by reference), `tenants` (`"*"` or ids), `mounts` (`kv` with `pathPrefix`, or `dynamic`), `cacheTtl` (`30s`), `timeout` (`10s`), `maxLeases` (`10000`) |
 | `secrets.azureKeyVault`                               | unset                                 | Azure Key Vault for `azkv://` references: `cloud` (`public`, `usgov`, `china`), `authorityHost`, `auth` (`workloadIdentity`, `managedIdentity`, `clientSecret`, `clientCertificate`), `vaults` (per vault `tenants`, `secretPrefix`, `url`), `cacheTtl` (`30s`), `timeout` (`10s`)                  |
 | `secrets.static`                                      | `[]`                                  | References answered from configuration (`reference`, `value` as `${env:…}`, `tenantIds`), for installations without a vault and only for a scheme no provider above serves                                                                                                                          |
@@ -439,8 +435,7 @@ of each.
 - **Sizing.** The target of 1.0 is under 20 ms p95 and 50 ms p99 added
   latency at 500 calls/s per gateway instance. The platform needs about
   5 ms CPU per checked call, and SpiceDB should have its own PostgreSQL at
-  that load (ADR 0004,
-  [benchmark](../deploy/README.md#benchmark)).
+  that load ([benchmark](../deploy/README.md#benchmark)).
 
 ## 8. Upgrades and migrations
 
@@ -461,7 +456,7 @@ of each.
    the advisory lock. They are **forward only**: a rollback to an older
    image after a migration means restoring the backup.
    **Upgrading from a release before migration 0018** (relationships
-   without wildcard subjects, ADR 0001 as amended on 2026-12-03): the
+   without wildcard subjects): the
    platform refused the relationships of every approval, server or tool
    kill switch and observe mode of the older releases, and migration 0018
    queues them again from the database. Stop the old replicas before the
@@ -627,7 +622,7 @@ the rest is tracked for it:
 - **After a license purge**, remove the organisation's key from
   `audit.pseudonymKeys` yourself: the key is configuration, which the
   gateway cannot destroy; it then decrypts only backups from before the
-  purge (ADR 0032 §5).
+  purge.
 - **The console's audit page** is being built; the audit API behind it
   works (`/v1/audit-records`, its export, `/v1/reidentifications`).
 - **No published gateway image or chart yet** ([Before you start](#2-before-you-start)).

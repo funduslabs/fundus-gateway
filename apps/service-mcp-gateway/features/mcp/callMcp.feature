@@ -5,7 +5,7 @@ Feature: The MCP endpoint of a virtual server
   JWT, which names the principal and, in `act`, the OAuth application of the
   client. The gateway speaks MCP 2026-07-28 over Streamable HTTP: one
   JSON-RPC message per POST, protocol headers that repeat the body, and
-  refusals as JSON-RPC errors (ADR 0002, ADR 0015). Every request needs
+  refusals as JSON-RPC errors. Every request needs
   `gateway#admitted`.
 
   Background:

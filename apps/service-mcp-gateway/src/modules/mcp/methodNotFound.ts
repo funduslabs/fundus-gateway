@@ -2,7 +2,7 @@ import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
 import type { FundusError } from "@funduslabs/core";
 import { mcpError } from "./mcpError.ts";
 
-/** `404` `-32601`: a method the endpoint does not serve (ADR 0002 §2.5). */
+/** `404` `-32601`: a method the endpoint does not serve. */
 export function methodNotFound(): FundusError {
   return mcpError({
     status: 404,

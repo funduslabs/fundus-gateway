@@ -9,9 +9,8 @@ import { finalValuesOf } from "./finalValuesOf.ts";
 
 /**
  * Writes the final state of an `in_flight` record and removes it from
- * `audit_in_flight` in one transaction (ADR 0002 §8.1): `decision` is the
- * one the call was admitted under, or a refusal after the upstream request
- * (ADR 0003 §1). A call is no event: it goes only to the audit log. The
+ * `audit_in_flight` in one transaction: `decision` is the
+ * one the call was admitted under, or a refusal after the upstream request. A call is no event: it goes only to the audit log. The
  * outcome reaches the client only after this committed.
  * Throws when it cannot be written, or when the record is no longer
  * `in_flight`; the caller then tells the client the call may have run.

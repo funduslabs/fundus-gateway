@@ -5,7 +5,7 @@ import type { ToolRow } from "../interfaces/ToolRow.ts";
 
 /**
  * The recommended permissions of a server's template, resolved against its
- * stored tools by upstream name (ADR 0010 §6): the tools found, and the
+ * stored tools by upstream name: the tools found, and the
  * names the server does not list. None for a server without a template or
  * whose template is no longer in the catalog. Each id is
  * `<serverId>.<recommendation>`.

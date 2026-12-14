@@ -1,4 +1,4 @@
-# The open-source bundle (ADR G-0011 §2.3, ADR 0007): the image
+# The open-source bundle: the image
 # fundus-platform of fundusstack and two replicas of fundus-mcp-gateway,
 # with PostgreSQL, SpiceDB, Valkey and Mailpit. Built on the platform's
 # compose setup (fundusstack deploy/compose). See README.md; secrets come
@@ -7,7 +7,7 @@ name: fundus-mcp-gateway
 
 services:
   # One database `fundus` for the bundle: the platform and the gateway each
-  # get their own schema and two roles in it (ADR G-0011 §2.5). SpiceDB has
+  # get their own schema and two roles in it. SpiceDB has
   # its own database `spicedb`, the gateway's erasure journal the database
   # `mcp_gateway_journal`. postgres/init/ creates the databases and
   # roles on the first start (an empty volume).
@@ -84,8 +84,8 @@ services:
     restart: unless-stopped
     networks: [platform]
 
-  # The published platform image (ADR 0017 of fundusstack); private on
-  # ghcr.io until the move to public registries (ADR G-0015): `docker login
+  # The published platform image of fundusstack; private on
+  # ghcr.io until the move to public registries: `docker login
   # ghcr.io` first. The replicas share PostgreSQL, SpiceDB and Valkey and
   # migrate once under an advisory lock.
   platform:
@@ -160,8 +160,7 @@ services:
     restart: unless-stopped
     networks: [gateway]
 
-  # The gateway: its API, the MCP proxy and the console module in one image
-  # (ADR G-0011 §2.1). Stateless: the replicas share PostgreSQL and Valkey,
+  # The gateway: its API, the MCP proxy and the console module in one image. Stateless: the replicas share PostgreSQL and Valkey,
   # and migrate once under an advisory lock when they start together.
   # `docker compose up --build` builds the image from this checkout (needs
   # NODE_AUTH_TOKEN, README: Start). To run a published one, set
@@ -229,7 +228,7 @@ networks:
   platform:
 
 # The token that installs the @funduslabs packages while building the
-# gateway image (ADR G-0015 §3); never part of the image.
+# gateway image; never part of the image.
 secrets:
   npm_token:
     environment: NODE_AUTH_TOKEN

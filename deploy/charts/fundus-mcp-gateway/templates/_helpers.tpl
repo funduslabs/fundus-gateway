@@ -95,7 +95,7 @@ The values of the fundus-platform dependency, as its templates see them
 
 {{/*
 ConfigMap with fundus.config.yaml, rendered by fundus-platform from the
-release name only: `<release>-fundus-config` (fundus-platform ADR 0019 §2).
+release name only: `<release>-fundus-config`.
 */}}
 {{- define "fundus-mcp-gateway.configMapName" -}}
 {{- if gt (len .Release.Name) 49 }}
@@ -156,7 +156,7 @@ the platform's generated Secret (its superuser creates the gateway's roles).
 
 {{/*
 Fails unless `.value` is a secret reference, `${env:NAME}` or
-`${file:/path}`: secrets never go into the ConfigMap (ADR G-0011 §3.3).
+`${file:/path}`: secrets never go into the ConfigMap.
 */}}
 {{- define "fundus-mcp-gateway.assertReference" -}}
 {{- if not (regexMatch "^\\$\\{(env:[A-Za-z_][A-Za-z0-9_]*|file:/[^}]+)\\}$" (toString .value)) }}
@@ -340,7 +340,7 @@ alter role mcp_gateway_owner with login nosuperuser nocreatedb nocreaterole noby
 alter role mcp_gateway_app with login nosuperuser nocreatedb nocreaterole nobypassrls password :'app_password';
 grant connect on database fundus to mcp_gateway_owner, mcp_gateway_app;
 grant create on database fundus to mcp_gateway_owner;
--- The erasure journal of the audit log, a database of its own (ADR 0022 §3).
+-- The erasure journal of the audit log, a database of its own.
 alter role mcp_gateway_journal_owner with login nosuperuser nocreatedb nocreaterole nobypassrls password :'journal_owner_password';
 alter role mcp_gateway_journal_app with login nosuperuser nocreatedb nocreaterole nobypassrls password :'journal_app_password';
 select 'create database mcp_gateway_journal'

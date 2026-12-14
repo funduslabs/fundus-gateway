@@ -13,7 +13,7 @@ export interface paths {
     };
     /**
      * The gateway's manifest
-     * @description The manifest of the gateway (ADR G-0016 §6), the object `manifest` of `@funduslabs/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
+     * @description The manifest of the gateway, the object `manifest` of `@funduslabs/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
      */
     get: operations["getManifest"];
     put?: never;
@@ -75,7 +75,7 @@ export interface paths {
     put?: never;
     /**
      * Send an MCP message to a virtual server
-     * @description The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API (G-0012 §1.6, ADR 0002). The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp_gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request (ADR 0001 §3). Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover`, `tools/list` (the approved, pinned tool definitions, ADR 0016) and `tools/call` are served; every other method answers `404` `-32601` until it is built. `tools/call` forwards the call to the tool's upstream server once the tool is available, its `Mcp-Param-*` headers and arguments match the pinned input schema, and answers on an event stream that begins at once, carries keep-alive comments and relayed progress, and ends with the response; closing it cancels the upstream call (ADR 0017). A virtual server of another tenant is `404` like an unknown one.
+     * @description The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API. The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp_gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request. Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover`, `tools/list` (the approved, pinned tool definitions) and `tools/call` are served; every other method answers `404` `-32601` until it is built. `tools/call` forwards the call to the tool's upstream server once the tool is available, its `Mcp-Param-*` headers and arguments match the pinned input schema, and answers on an event stream that begins at once, carries keep-alive comments and relayed progress, and ends with the response; closing it cancels the upstream call. A virtual server of another tenant is `404` like an unknown one.
      */
     post: operations["callMcp"];
     delete?: never;
@@ -135,7 +135,7 @@ export interface paths {
     put?: never;
     /**
      * Approve an approval
-     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp_gateway.server_approved` is emitted. For a tool's request (ADR 0013 §3) the tool's new definition is pinned, the tool becomes available again and `mcp_gateway.tool_approved` is emitted; the server is unchanged. The body and its reason are optional.
+     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp_gateway.server_approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp_gateway.tool_approved` is emitted; the server is unchanged. The body and its reason are optional.
      */
     post: operations["approveApproval"];
     delete?: never;
@@ -155,7 +155,7 @@ export interface paths {
     put?: never;
     /**
      * Reject an approval
-     * @description Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again. For a tool's request (ADR 0013 §3) the tool becomes `rejected` and stays withheld, `mcp_gateway.tool_rejected` is emitted and the server is unchanged; a new definition of the tool asks again.
+     * @description Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again. For a tool's request the tool becomes `rejected` and stays withheld, `mcp_gateway.tool_rejected` is emitted and the server is unchanged; a new definition of the tool asks again.
      */
     post: operations["rejectApproval"];
     delete?: never;
@@ -173,7 +173,7 @@ export interface paths {
     };
     /**
      * List the audit records
-     * @description The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown (ADR 0003 §2). There is no filter by client. Readable with `mcp_gateway.read_audit`; without it it is `403`. Default order: newest first.
+     * @description The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown. There is no filter by client. Readable with `mcp_gateway.read_audit`; without it it is `403`. Default order: newest first.
      */
     get: operations["listAuditRecords"];
     put?: never;
@@ -193,7 +193,7 @@ export interface paths {
     };
     /**
      * Export the audit records
-     * @description The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`, mapping in ADR 0030). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp_gateway.audit_records_exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp_gateway.read_audit`; without it it is `403` and emits no event.
+     * @description The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp_gateway.audit_records_exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp_gateway.read_audit`; without it it is `403` and emits no event.
      */
     get: operations["exportAuditRecords"];
     put?: never;
@@ -233,7 +233,7 @@ export interface paths {
     };
     /**
      * List the virtual servers of the catalog
-     * @description The tenant's virtual servers that offer at least one tool, each with the tools of its approved servers, their descriptions in English and German, and whether the caller can use each now and, if not, why (ADR 0014, docs/api.md rule 6). Tools of blocked, rejected or removed servers are not shown. Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller on every request and never cached. A search matching a virtual server's own name, slug or description shows all its tools; one matching only some of its tools shows those. Default order: by name.
+     * @description The tenant's virtual servers that offer at least one tool, each with the tools of its approved servers, their descriptions in English and German, and whether the caller can use each now and, if not, why (docs/api.md rule 6). Tools of blocked, rejected or removed servers are not shown. Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller on every request and never cached. A search matching a virtual server's own name, slug or description shows all its tools; one matching only some of its tools shows those. Default order: by name.
      */
     get: operations["listCatalogVirtualServers"];
     put?: never;
@@ -253,7 +253,7 @@ export interface paths {
     };
     /**
      * Get a virtual server of the catalog
-     * @description One virtual server with the tools of its approved servers, their descriptions in English and German, whether the caller can use each now and, if not, why, and whether a tool needs a personal connection (ADR 0014). Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller and never cached. A virtual server that is missing, of another tenant or without a tool of an approved server is `404`.
+     * @description One virtual server with the tools of its approved servers, their descriptions in English and German, whether the caller can use each now and, if not, why, and whether a tool needs a personal connection. Readable by every holder of `mcp_gateway.use`; access is asked of SpiceDB for the caller and never cached. A virtual server that is missing, of another tenant or without a tool of an approved server is `404`.
      */
     get: operations["getCatalogVirtualServer"];
     put?: never;
@@ -273,7 +273,7 @@ export interface paths {
     };
     /**
      * Get the client setup of a virtual server
-     * @description How MCP clients connect to a virtual server of the catalog: its MCP URL at the tenant origin and, for Claude, Cursor, VS Code and any other client, a configuration, a command and an install link where the client has one (ADR 0021). It holds no secret: a client finds the platform's authorization server through the `401` of the MCP URL, registers itself and signs the person in. Readable by every holder of `mcp_gateway.use` for every virtual server the catalog shows; any other is `404`.
+     * @description How MCP clients connect to a virtual server of the catalog: its MCP URL at the tenant origin and, for Claude, Cursor, VS Code and any other client, a configuration, a command and an install link where the client has one. It holds no secret: a client finds the platform's authorization server through the `401` of the MCP URL, registers itself and signs the person in. Readable by every holder of `mcp_gateway.use` for every virtual server the catalog shows; any other is `404`.
      */
     get: operations["getClientSetup"];
     put?: never;
@@ -295,7 +295,7 @@ export interface paths {
     put?: never;
     /**
      * Start connecting your account to a target system
-     * @description Starts the caller's authorization at the target system of an `oauth_per_person` server (ADR 0025): the answer's `authorizationUrl` is where the person's browser goes. The gateway finds the target's authorization server from the server's Protected Resource Metadata (or its configured issuer) and registers a client there (or uses the configured one), once per server and configuration. The authorization uses the code flow with PKCE and a `state` bound to the tenant, the person and the server, usable once until `expiresAt`. Its callback (`completeConnectionAuthorization`) stores the connection and returns to the console. Anyone with `mcp_gateway.use` connects to an `approved` server, and whoever registered a server to it in any status but `rejected`, so a server waiting for that person's connection (`connect_account`) can be discovered; any other server, one that is missing or of another tenant is `404`. Only users connect accounts (`403` for a service account). No event: the connection, once authorized, emits `mcp_gateway.connection_created`.
+     * @description Starts the caller's authorization at the target system of an `oauth_per_person` server: the answer's `authorizationUrl` is where the person's browser goes. The gateway finds the target's authorization server from the server's Protected Resource Metadata (or its configured issuer) and registers a client there (or uses the configured one), once per server and configuration. The authorization uses the code flow with PKCE and a `state` bound to the tenant, the person and the server, usable once until `expiresAt`. Its callback (`completeConnectionAuthorization`) stores the connection and returns to the console. Anyone with `mcp_gateway.use` connects to an `approved` server, and whoever registered a server to it in any status but `rejected`, so a server waiting for that person's connection (`connect_account`) can be discovered; any other server, one that is missing or of another tenant is `404`. Only users connect accounts (`403` for a service account). No event: the connection, once authorized, emits `mcp_gateway.connection_created`.
      */
     post: operations["startConnectionAuthorization"];
     delete?: never;
@@ -313,7 +313,7 @@ export interface paths {
     };
     /**
      * Complete connecting your account to a target system
-     * @description The callback (redirect URI) of an authorization started with `startConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session (ADR 0025 §4). The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp_gateway.connection_created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp_gateway.server_updated`. Answers `303` to the console's "My connections" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A person without `mcp_gateway.use` is `403`. A server that is missing, of another tenant or not `oauth_per_person` is `404`.
+     * @description The callback (redirect URI) of an authorization started with `startConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session. The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp_gateway.connection_created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp_gateway.server_updated`. Answers `303` to the console's "My connections" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A person without `mcp_gateway.use` is `403`. A server that is missing, of another tenant or not `oauth_per_person` is `404`.
      */
     get: operations["completeConnectionAuthorization"];
     put?: never;
@@ -333,7 +333,7 @@ export interface paths {
     };
     /**
      * List your connections
-     * @description The caller's own connections to target systems ("My connections", ADR 0025): per connection its server, whether calls use it (`active`) or the person has to connect again (`broken`), when they connected and when the gateway last sent its token. Never a token. Nobody lists another person's connections; a service account has none. Default order: newest first.
+     * @description The caller's own connections to target systems ("My connections"): per connection its server, whether calls use it (`active`) or the person has to connect again (`broken`), when they connected and when the gateway last sent its token. Never a token. Nobody lists another person's connections; a service account has none. Default order: newest first.
      */
     get: operations["listConnections"];
     put?: never;
@@ -356,7 +356,7 @@ export interface paths {
     post?: never;
     /**
      * Revoke your connection
-     * @description Revokes one of the caller's own connections (ADR 0025): the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). A connection is not configuration, so no `If-Match`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.
+     * @description Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). A connection is not configuration, so no `If-Match`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.
      */
     delete: operations["revokeConnection"];
     options?: never;
@@ -375,7 +375,7 @@ export interface paths {
     put?: never;
     /**
      * Provision the tenant's gateway
-     * @description Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on (ADR 0001 §2). Emits `mcp_gateway.gateway_provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing.
+     * @description Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on. Emits `mcp_gateway.gateway_provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing.
      */
     post: operations["provisionGateway"];
     delete?: never;
@@ -399,7 +399,7 @@ export interface paths {
     put?: never;
     /**
      * Trigger a kill switch
-     * @description Stops a server, a tool or a person (a user or a service account) at once, with a reason (ADR 0001 §6, ADR 0023): the `blocked` relationships in SpiceDB, shown as a resource. A stopped server or tool is refused to everyone, whatever they were granted and also in observe mode; a stopped person can make no request through the gateway. The scope names the target: `relationships.server` for `server`, `relationships.tool` for `tool`, `attributes.person` for `person`. Needs `mcp_gateway/server#stop` on the server or the tool's server, `mcp_gateway/gateway#stop` for a person (`mcp_gateway.use_kill_switch`); a target that is missing, of another tenant or not stoppable is `404`. A person must belong to the organization (`422` `subject_not_found`), and their tenant's gateway must be provisioned (`409` `gateway_not_provisioned`). One kill switch stops a target at a time (`409` `kill_switch_exists`). The answer comes once SpiceDB has applied the relationships and their ZedToken is stored, so the next request is refused on every instance of the gateway; when SpiceDB cannot apply them now, the kill switch is stored and applied later, the answer is `503` `relationships_not_applied`, and a stopped server or tool is already refused meanwhile. The reason is kept with the kill switch and is never part of an event, an MCP refusal or the audit log.
+     * @description Stops a server, a tool or a person (a user or a service account) at once, with a reason: the `blocked` relationships in SpiceDB, shown as a resource. A stopped server or tool is refused to everyone, whatever they were granted and also in observe mode; a stopped person can make no request through the gateway. The scope names the target: `relationships.server` for `server`, `relationships.tool` for `tool`, `attributes.person` for `person`. Needs `mcp_gateway/server#stop` on the server or the tool's server, `mcp_gateway/gateway#stop` for a person (`mcp_gateway.use_kill_switch`); a target that is missing, of another tenant or not stoppable is `404`. A person must belong to the organization (`422` `subject_not_found`), and their tenant's gateway must be provisioned (`409` `gateway_not_provisioned`). One kill switch stops a target at a time (`409` `kill_switch_exists`). The answer comes once SpiceDB has applied the relationships and their ZedToken is stored, so the next request is refused on every instance of the gateway; when SpiceDB cannot apply them now, the kill switch is stored and applied later, the answer is `503` `relationships_not_applied`, and a stopped server or tool is already refused meanwhile. The reason is kept with the kill switch and is never part of an event, an MCP refusal or the audit log.
      */
     post: operations["triggerKillSwitch"];
     delete?: never;
@@ -477,7 +477,7 @@ export interface paths {
     };
     /**
      * Count what was blocked
-     * @description "What was blocked?" for the console's overview (ADR 0031 §2): the denied calls of a time range from the audit records, in total and per reason, per server and per tool, most calls first, the ten servers and tools with the most. Callers are counted by pseudonym or service account (`people`) and never named. Server and tool names are their current names, shown to callers who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`) and `null` otherwise or once removed. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). Needs `mcp_gateway.read_audit`.
+     * @description "What was blocked?" for the console's overview: the denied calls of a time range from the audit records, in total and per reason, per server and per tool, most calls first, the ten servers and tools with the most. Callers are counted by pseudonym or service account (`people`) and never named. Server and tool names are their current names, shown to callers who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`) and `null` otherwise or once removed. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). Needs `mcp_gateway.read_audit`.
      */
     get: operations["getDenialsOverview"];
     put?: never;
@@ -497,7 +497,7 @@ export interface paths {
     };
     /**
      * Count what waits for the caller's decision
-     * @description "What is waiting for me?" for the console's overview (ADR 0031 §4): the open approval requests of servers and of tools with the oldest of each, for a caller with `mcp_gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` (ADR 0003 §3.2). A part the caller may not decide is `null`; a caller who may decide neither is `403`. Who asked is never shown.
+     * @description "What is waiting for me?" for the console's overview: the open approval requests of servers and of tools with the oldest of each, for a caller with `mcp_gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`. A part the caller may not decide is `null`; a caller who may decide neither is `403`. Who asked is never shown.
      */
     get: operations["getPendingOverview"];
     put?: never;
@@ -517,7 +517,7 @@ export interface paths {
     };
     /**
      * Count what is stopped
-     * @description "Is anything stopped?" for the console's overview (ADR 0031 §5): the kill switches in effect (`active` or `releasing`) per scope with the ten newest of servers and tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked servers with the ten most recently changed, for a caller who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`). A part the caller may not read is `null`; a caller who may read neither is `403`. Kill switches of a person are only counted, and no reason is shown, since either may name a person.
+     * @description "Is anything stopped?" for the console's overview: the kill switches in effect (`active` or `releasing`) per scope with the ten newest of servers and tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked servers with the ten most recently changed, for a caller who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`). A part the caller may not read is `null`; a caller who may read neither is `403`. Kill switches of a person are only counted, and no reason is shown, since either may name a person.
      */
     get: operations["getStoppedOverview"];
     put?: never;
@@ -537,7 +537,7 @@ export interface paths {
     };
     /**
      * Count the calls per server and virtual server
-     * @description "Which clients access which systems?" for the console's overview (ADR 0031 §3): the calls of a time range from the audit records, whatever their decision, in total and per server and per virtual server (the endpoint an MCP client is set up with), most calls first, the ten with the most, each with the distinct callers, the denied calls and the calls observe mode let through. Never per MCP client, which can name its only user (ADR 0003 §2.7). Callers are counted by pseudonym or service account and never named. Server names are shown to callers who may read servers, virtual server names to holders of `manage_servers`, `null` otherwise or once removed. The range is `[filter[from], filter[to])`, by default the seven days before now, and at most 31 days (`400`), since it reads every call of the range. Needs `mcp_gateway.read_audit`.
+     * @description "Which clients access which systems?" for the console's overview: the calls of a time range from the audit records, whatever their decision, in total and per server and per virtual server (the endpoint an MCP client is set up with), most calls first, the ten with the most, each with the distinct callers, the denied calls and the calls observe mode let through. Never per MCP client, which can name its only user. Callers are counted by pseudonym or service account and never named. Server names are shown to callers who may read servers, virtual server names to holders of `manage_servers`, `null` otherwise or once removed. The range is `[filter[from], filter[to])`, by default the seven days before now, and at most 31 days (`400`), since it reads every call of the range. Needs `mcp_gateway.read_audit`.
      */
     get: operations["getUsageOverview"];
     put?: never;
@@ -563,7 +563,7 @@ export interface paths {
     put?: never;
     /**
      * Grant a permission
-     * @description Grants a user, service account or team access to a server or to one tool of it (ADR 0001 §4, §5): a relationship in SpiceDB, shown as a resource. On a server, `access` is `tools` (every approved tool, also tools added later), `prompts`, `resources` or `sampling`; on a tool it is `tools`. A team grant reaches the team's members, with `includeSubteams` those of its subteams too. Needs `mcp_gateway/server#manage` on the server; a server or tool that is missing, of another tenant or not manageable is `404`. The subject must belong to the organization (`422` `subject_not_found`); the same grant exists once (`409` `permission_exists`). The answer comes once SpiceDB has applied the grant and its ZedToken is stored, so the next check sees it; when SpiceDB cannot apply it now, the grant is stored and applied later, and the answer is `503` `relationships_not_applied`. A grant gives nothing on a tool or server that is not approved or is stopped.
+     * @description Grants a user, service account or team access to a server or to one tool of it: a relationship in SpiceDB, shown as a resource. On a server, `access` is `tools` (every approved tool, also tools added later), `prompts`, `resources` or `sampling`; on a tool it is `tools`. A team grant reaches the team's members, with `includeSubteams` those of its subteams too. Needs `mcp_gateway/server#manage` on the server; a server or tool that is missing, of another tenant or not manageable is `404`. The subject must belong to the organization (`422` `subject_not_found`); the same grant exists once (`409` `permission_exists`). The answer comes once SpiceDB has applied the grant and its ZedToken is stored, so the next check sees it; when SpiceDB cannot apply it now, the grant is stored and applied later, and the answer is `503` `relationships_not_applied`. A grant gives nothing on a tool or server that is not approved or is stopped.
      */
     post: operations["grantPermission"];
     delete?: never;
@@ -605,13 +605,13 @@ export interface paths {
     };
     /**
      * List the re-identifications
-     * @description The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone else is refused with `403` (a service account with `person_required`), so holders of `mcp_gateway.read_audit` alone cannot tell whether a pseudonym was re-identified (ADR 0003 §3.7). Default order: newest first.
+     * @description The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`; anyone else is refused with `403` (a service account with `person_required`), so holders of `mcp_gateway.read_audit` alone cannot tell whether a pseudonym was re-identified. Default order: newest first.
      */
     get: operations["listReidentifications"];
     put?: never;
     /**
      * Request a re-identification
-     * @description Asks who is behind the pseudonym of the cited audit records (ADR 0003 §3). The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.
+     * @description Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.
      */
     post: operations["requestReidentification"];
     delete?: never;
@@ -715,7 +715,7 @@ export interface paths {
     put?: never;
     /**
      * Register a remote MCP server
-     * @description Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of ADR 0002 §6.4, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp_gateway.approve_servers` too, the request is approved on registration, the server is `approved` and `mcp_gateway.server_approved` says that requester and approver are the same principal.
+     * @description Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of upstream requests, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp_gateway.approve_servers` too, the request is approved on registration, the server is `approved` and `mcp_gateway.server_approved` says that requester and approver are the same principal.
      */
     post: operations["registerServer"];
     delete?: never;
@@ -747,7 +747,7 @@ export interface paths {
     head?: never;
     /**
      * Update a server
-     * @description Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status (ADR 0001 §7, ADR 0026 §1): calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp_gateway.server_observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.
+     * @description Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp_gateway.server_observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.
      */
     patch: operations["updateServer"];
     trace?: never;
@@ -781,7 +781,7 @@ export interface paths {
     };
     /**
      * Get the credential configuration of a server
-     * @description How the gateway reaches the server's target system (ADR 0019): the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     * @description How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
      */
     get: operations["getServerCredentials"];
     put?: never;
@@ -791,7 +791,7 @@ export interface paths {
     head?: never;
     /**
      * Configure the credential of a server
-     * @description Sets or removes the secret reference of a `secret_reference` or `dynamic_secret` server and how the resolved credential is sent upstream (ADR 0019): `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. A reference, never a value: the gateway resolves it with the secret providers of its configuration for every upstream request and never stores, logs or answers the value. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.server_credentials_changed`; nothing when nothing changed.
+     * @description Sets or removes the secret reference of a `secret_reference` or `dynamic_secret` server and how the resolved credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. A reference, never a value: the gateway resolves it with the secret providers of its configuration for every upstream request and never stores, logs or answers the value. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.server_credentials_changed`; nothing when nothing changed.
      */
     patch: operations["updateServerCredentials"];
     trace?: never;
@@ -825,7 +825,7 @@ export interface paths {
     };
     /**
      * List the tools of a server
-     * @description The tools of a server as its last discovery or definition check found them: each definition as the server listed it (name, title, description, input and output schema, annotations), the name clients see and its pin (ADR 0013): `status` (`pending_approval`, `approved`, `changed` while a new definition waits for re-approval, `rejected`), the hash of the listed definition and of the approved one. Only an `approved` tool is served. Readable with any console permission; without one the caller is refused with `403` before anything is looked up, and a server that is missing or of another tenant is `404`. Default order: by name.
+     * @description The tools of a server as its last discovery or definition check found them: each definition as the server listed it (name, title, description, input and output schema, annotations), the name clients see and its pin: `status` (`pending_approval`, `approved`, `changed` while a new definition waits for re-approval, `rejected`), the hash of the listed definition and of the approved one. Only an `approved` tool is served. Readable with any console permission; without one the caller is refused with `403` before anything is looked up, and a server that is missing or of another tenant is `404`. Default order: by name.
      */
     get: operations["listServerTools"];
     put?: never;
@@ -845,7 +845,7 @@ export interface paths {
     };
     /**
      * List the catalog templates
-     * @description The catalog templates of the installation (ADR 0010): those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. The whole catalog, ordered by vendor and name. Needs `mcp_gateway.manage_servers`.
+     * @description The catalog templates of the installation: those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. The whole catalog, ordered by vendor and name. Needs `mcp_gateway.manage_servers`.
      */
     get: operations["listTemplates"];
     put?: never;
@@ -865,7 +865,7 @@ export interface paths {
     };
     /**
      * Get a catalog template
-     * @description One catalog template (ADR 0010). Needs `mcp_gateway.manage_servers`; an id the catalog does not have is `404`.
+     * @description One catalog template. Needs `mcp_gateway.manage_servers`; an id the catalog does not have is `404`.
      */
     get: operations["getTemplate"];
     put?: never;
@@ -885,7 +885,7 @@ export interface paths {
     };
     /**
      * Check whether a person may call a tool
-     * @description Whether a user or service account may call the tool now, and if not, why (ADR 0001 §3): `allowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too, ADR 0026 §2), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (ADR 0013 §2; PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a tool that is missing or of another tenant is `404`. A subject outside the organization is allowed nothing.
+     * @description Whether a user or service account may call the tool now, and if not, why: `allowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp_gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a tool that is missing or of another tenant is `404`. A subject outside the organization is allowed nothing.
      */
     get: operations["checkToolPermission"];
     put?: never;
@@ -911,7 +911,7 @@ export interface paths {
     put?: never;
     /**
      * Create a virtual server
-     * @description Bundles tools of several approved servers under one MCP URL, `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`. Every tool keeps the exposed name of its server (`<prefix>__<name>`, ADR 0002 §3), so tools of different servers never collide. The slug is unique in the tenant (`409` `virtual_server_slug_taken`) and immutable; each tool must be a tool of the tenant whose server is `approved` (`422` `tool_not_selectable`). A virtual server is no access boundary: whoever connects sees only the tools they may call (ADR 0001 §4).
+     * @description Bundles tools of several approved servers under one MCP URL, `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`. Every tool keeps the exposed name of its server (`<prefix>__<name>`), so tools of different servers never collide. The slug is unique in the tenant (`409` `virtual_server_slug_taken`) and immutable; each tool must be a tool of the tenant whose server is `approved` (`422` `tool_not_selectable`). A virtual server is no access boundary: whoever connects sees only the tools they may call.
      */
     post: operations["createVirtualServer"];
     delete?: never;
@@ -957,7 +957,7 @@ export interface paths {
     };
     /**
      * Count what enforcement would have blocked
-     * @description The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call` (ADR 0001 §7, ADR 0026 §3), in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). At most 1000 groups; `meta.truncated` tells when there were more. Needs `mcp_gateway.read_audit`.
+     * @description The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). At most 1000 groups; `meta.truncated` tells when there were more. Needs `mcp_gateway.read_audit`.
      */
     get: operations["listWouldBeDenials"];
     put?: never;
@@ -999,7 +999,7 @@ export interface paths {
     put?: never;
     /**
      * Receive a platform event
-     * @description The platform delivers the events the gateway subscribes to (`products[].webhooks` of the platform's configuration) as Standard Webhooks: the `FundusEvent` as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret` (ADR 0032). Called directly at the service address; the signature is the only credential. `user.deleted` erases the person (grants, kill switches, connections, pseudonym), `user.deactivated` revokes their connections, `license.expired` and the other `license.*` events pause or resume the tenant's background work, and `license.data_purge_due` purges the tenant's data once the platform confirms it is due. Only tenants that hold a license of the gateway are acted on; a delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
+     * @description The platform delivers the events the gateway subscribes to (`products[].webhooks` of the platform's configuration) as Standard Webhooks: the `FundusEvent` as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `user.deleted` erases the person (grants, kill switches, connections, pseudonym), `user.deactivated` revokes their connections, `license.expired` and the other `license.*` events pause or resume the tenant's background work, and `license.data_purge_due` purges the tenant's data once the platform confirms it is due. Only tenants that hold a license of the gateway are acted on; a delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
      */
     post: operations["receivePlatformEvent"];
     delete?: never;
@@ -1019,7 +1019,7 @@ export interface components {
       /** @description A user id (`usr_…`), a service account id (`sac_…`) or `fundus-mcp-gateway` for the gateway. */
       id: string;
     };
-    /** @description A tool definition as the server listed it, with its pinned hash (ADR 0013 §1). */
+    /** @description A tool definition as the server listed it, with its pinned hash. */
     ApprovalDefinition: {
       /** @description Every member as the server listed it. */
       definition: Record<string, unknown>;
@@ -1049,7 +1049,7 @@ export interface components {
     };
     ApprovalsAttributes: {
       /**
-       * @description The type of the resource to approve; `relationships.subject` names it. `servers`: a server with the tools its discovery listed. `tools`: one tool whose definition was added or changed after its server was approved (ADR 0013 §3).
+       * @description The type of the resource to approve; `relationships.subject` names it. `servers`: a server with the tools its discovery listed. `tools`: one tool whose definition was added or changed after its server was approved.
        * @enum {string}
        */
       subjectType: "servers" | "tools";
@@ -1078,7 +1078,7 @@ export interface components {
               id: components["schemas"]["Id"];
               name: string;
               exposedName: string;
-              /** @description Every member as the server listed it; `null` in requests opened before pinning (ADR 0013 §6), which pin nothing. */
+              /** @description Every member as the server listed it; `null` in requests opened before pinning, which pin nothing. */
               definition: Record<string, unknown> | null;
               definitionHash: string;
             }[];
@@ -1215,7 +1215,7 @@ export interface components {
       type: "audit-records";
       id: components["schemas"]["Id"];
     };
-    /** @description The audit record of one call (ADR 0003 §1): who as a pseudonym or service account, on which virtual server, server and item, the decision and why, and how the call ended; never arguments, results, the client or a user id. */
+    /** @description The audit record of one call: who as a pseudonym or service account, on which virtual server, server and item, the decision and why, and how the call ended; never arguments, results, the client or a user id. */
     AuditRecords: {
       /** @constant */
       type: "audit-records";
@@ -1325,7 +1325,7 @@ export interface components {
     };
     CatalogTool: {
       toolId: components["schemas"]["Id"];
-      /** @description The name MCP clients of the virtual server see, `<prefix>__<name>` (ADR 0002 §3). */
+      /** @description The name MCP clients of the virtual server see, `<prefix>__<name>`. */
       exposedName: string;
       /** @description The tool's name at its server. */
       name: string;
@@ -1342,10 +1342,10 @@ export interface components {
       serverId: components["schemas"]["Id"];
       /** @description The display name of the tool's server. */
       serverName: string;
-      /** @description Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call` (ADR 0001 §3). */
+      /** @description Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call`. */
       usable: boolean;
       /**
-       * @description Why the caller cannot use it, `null` when usable, in this precedence: `stopped` (an administrator stopped the caller), `awaiting_approval` (the tool's changed definition awaits approval; the catalog shows the approved one), `server_unavailable` (the server's definitions could not be checked for two check intervals, ADR 0002 §4.4), `unavailable` (the tool is stopped), `permission_missing` (no grant to the caller or their teams).
+       * @description Why the caller cannot use it, `null` when usable, in this precedence: `stopped` (an administrator stopped the caller), `awaiting_approval` (the tool's changed definition awaits approval; the catalog shows the approved one), `server_unavailable` (the server's definitions could not be checked for two check intervals), `unavailable` (the tool is stopped), `permission_missing` (no grant to the caller or their teams).
        * @enum {string|null}
        */
       reason:
@@ -1453,7 +1453,7 @@ export interface components {
     ConnectionAuthorizationsDocument: {
       data: components["schemas"]["ConnectionAuthorizations"];
     };
-    /** @description A person's connection to the target system of an `oauth_per_person` server (ADR 0025): the gateway holds their tokens encrypted and sends the access token on their calls. Never contains a token. */
+    /** @description A person's connection to the target system of an `oauth_per_person` server: the gateway holds their tokens encrypted and sends the access token on their calls. Never contains a token. */
     Connections: {
       /** @constant */
       type: "connections";
@@ -1490,7 +1490,7 @@ export interface components {
       links: components["schemas"]["ListLinks"];
     };
     DenialsOverviewsDocument: {
-      /** @description The denied calls of the time range (ADR 0031 §2). The id is the tenant's; the aggregate has no pages. */
+      /** @description The denied calls of the time range. The id is the tenant's; the aggregate has no pages. */
       data: {
         /** @constant */
         type: "denials-overviews";
@@ -1502,7 +1502,7 @@ export interface components {
           people: components["schemas"]["OverviewPeople"];
           tools: components["schemas"]["OverviewCount"];
           servers: components["schemas"]["OverviewCount"];
-          /** @description Per reason of ADR 0003 §1, most calls first. */
+          /** @description Per audit reason, most calls first. */
           byReason: {
             /** @enum {string} */
             reason:
@@ -1577,7 +1577,7 @@ export interface components {
     /** @description Prefixed, globally unique id (createId). */
     Id: string;
     JsonRpcError: {
-      /** @description A code of `mcpErrorCodes` (`@funduslabs/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`, ADR 0002 §9 as amended by ADR 0015). */
+      /** @description A code of `mcpErrorCodes` (`@funduslabs/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`). */
       code: number;
       /** @description What happened and what the person can do next. */
       message: string;
@@ -1604,7 +1604,7 @@ export interface components {
     };
     /** @description Why: not blank after trimming, at most 1000 characters. Kept with the kill switch and shown only to holders of `mcp_gateway.use_kill_switch`; never part of an event, an MCP refusal or the audit log. */
     KillSwitchReason: string;
-    /** @description A kill switch (ADR 0001 §6): `blocked` relationships in SpiceDB, shown as a resource with who triggered and released it, when and why. Triggering creates one, releasing ends it; it stays listed afterwards. */
+    /** @description A kill switch: `blocked` relationships in SpiceDB, shown as a resource with who triggered and released it, when and why. Triggering creates one, releasing ends it; it stays listed afterwards. */
     KillSwitches: {
       /** @constant */
       type: "kill-switches";
@@ -1732,7 +1732,7 @@ export interface components {
           error: components["schemas"]["JsonRpcError"];
         };
     OverviewCount: number;
-    /** @description Calls observe mode let through that enforcement would have denied (ADR 0026). */
+    /** @description Calls observe mode let through that enforcement would have denied. */
     OverviewObserved: number;
     /** @description Distinct callers, counted by pseudonym or service account; never named. */
     OverviewPeople: number;
@@ -1745,7 +1745,7 @@ export interface components {
       oldestCreatedAt: string | null;
     };
     PendingOverviewsDocument: {
-      /** @description What waits for the caller's decision (ADR 0031 §4). The id is the tenant's. */
+      /** @description What waits for the caller's decision. The id is the tenant's. */
       data: {
         /** @constant */
         type: "pending-overviews";
@@ -1761,7 +1761,7 @@ export interface components {
         };
       };
     };
-    /** @description Who receives the grant (ADR 0001 §5): a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else. */
+    /** @description Who receives the grant: a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else. */
     PermissionSubject: {
       /** @enum {string} */
       type: "user" | "service_account" | "team";
@@ -2032,7 +2032,7 @@ export interface components {
       injection: "authorization_bearer" | "header" | null;
       /** @description The header of `header` injection, e.g. `X-API-Key`; not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`. `null` otherwise. */
       headerName: string | null;
-      /** @description The OAuth configuration of an `oauth_per_person` server (ADR 0025); `null` for the other modes. */
+      /** @description The OAuth configuration of an `oauth_per_person` server; `null` for the other modes. */
       oauth: components["schemas"]["ServerOAuthAttributes"] | null;
       /** @description When the configuration last changed; `null` until it is first configured. */
       readonly updatedAt: components["schemas"]["Timestamp"] | null;
@@ -2078,7 +2078,7 @@ export interface components {
             };
       };
     };
-    /** @description How people connect their accounts at the target system (ADR 0025). Everything `null` is the default: the authorization server is discovered from the server's Protected Resource Metadata, a client is registered there (Dynamic Client Registration), and the target's scopes are asked for. */
+    /** @description How people connect their accounts at the target system. Everything `null` is the default: the authorization server is discovered from the server's Protected Resource Metadata, a client is registered there (Dynamic Client Registration), and the target's scopes are asked for. */
     ServerOAuthAttributes: {
       /**
        * Format: uri
@@ -2121,7 +2121,7 @@ export interface components {
       /** @enum {string} */
       credentialMode: "none" | "secret_reference" | "dynamic_secret" | "oauth_per_person";
     };
-    /** @description A server registered from a catalog template (ADR 0010 §5); `url` and `credentialMode` come from the template and are not accepted. */
+    /** @description A server registered from a catalog template; `url` and `credentialMode` come from the template and are not accepted. */
     ServerTemplateRegistrationAttributes: {
       /** @description The template's name when left out. */
       name?: string;
@@ -2153,7 +2153,7 @@ export interface components {
        * @description The MCP endpoint (MCP 2026-07-28 over Streamable HTTP). `https`; `http` only when the operator allows it. No user info, query or fragment: credentials are configured separately, never part of the URL. Changing it is a new definition: the server is discovered and approved again.
        */
       url: string;
-      /** @description Prefix of the names clients see (`<prefix>__<tool>`), unique in the tenant and immutable (ADR 0002 §3.2). */
+      /** @description Prefix of the names clients see (`<prefix>__<tool>`), unique in the tenant and immutable. */
       prefix: string;
       owner: components["schemas"]["ServerOwner"];
       /**
@@ -2166,7 +2166,7 @@ export interface components {
        * @enum {string}
        */
       status: "discovery_pending" | "pending_approval" | "approved" | "rejected" | "blocked";
-      /** @description Observe mode (ADR 0001 §7, ADR 0026): tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded in the audit log as `observed`, and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server. */
+      /** @description Observe mode: tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded in the audit log as `observed`, and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server. */
       observed: boolean;
       /**
        * @description What lets a pending discovery run: the registering person connects their account (`oauth_per_person`), or an administrator configures the server's credential. `null` unless the status is `discovery_pending`.
@@ -2232,7 +2232,7 @@ export interface components {
       };
     };
     StoppedOverviewsDocument: {
-      /** @description What is stopped now (ADR 0031 §5). The id is the tenant's. */
+      /** @description What is stopped now. The id is the tenant's. */
       data: {
         /** @constant */
         type: "stopped-overviews";
@@ -2354,7 +2354,7 @@ export interface components {
             type: "user" | "service_account";
             id: string;
           };
-          /** @description What the gateway enforces for a `tools/call`: `call`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB (ADR 0026 §2). */
+          /** @description What the gateway enforces for a `tools/call`: `call`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB. */
           allowed: boolean;
           /** @description Granted and available (`tool#call`). */
           call: boolean;
@@ -2394,7 +2394,7 @@ export interface components {
     ToolsAttributes: {
       /** @description The tool's name at the server. */
       name: string;
-      /** @description The name clients see: `<prefix>__<name>`, or a derived name that fits (ADR 0002 §3.3). It never changes once stored. */
+      /** @description The name clients see: `<prefix>__<name>`, or a derived name that fits. It never changes once stored. */
       exposedName: string;
       title: string | null;
       description: string | null;
@@ -2403,7 +2403,7 @@ export interface components {
       outputSchema: Record<string, unknown> | null;
       annotations: Record<string, unknown> | null;
       /**
-       * @description Where the tool's definition stands (ADR 0013 §2): `pending_approval` until a definition of it is approved, `approved` while the listed definition is the pinned one, `changed` while a new definition waits for re-approval, `rejected` when the listed definition was refused. Only an `approved` tool is served.
+       * @description Where the tool's definition stands: `pending_approval` until a definition of it is approved, `approved` while the listed definition is the pinned one, `changed` while a new definition waits for re-approval, `rejected` when the listed definition was refused. Only an `approved` tool is served.
        * @enum {string}
        */
       status: "pending_approval" | "approved" | "changed" | "rejected";
@@ -2421,7 +2421,7 @@ export interface components {
       links: components["schemas"]["ListLinks"];
     };
     UsageOverviewsDocument: {
-      /** @description The calls of the time range per server and virtual server (ADR 0031 §3). The id is the tenant's; the aggregate has no pages. */
+      /** @description The calls of the time range per server and virtual server. The id is the tenant's; the aggregate has no pages. */
       data: {
         /** @constant */
         type: "usage-overviews";
@@ -2468,7 +2468,7 @@ export interface components {
       serverId: components["schemas"]["Id"];
       /** @description The tool's name at its server. */
       name: string;
-      /** @description The name clients of the virtual server see, `<prefix>__<name>` (ADR 0002 §3), stored when the tool was selected. */
+      /** @description The name clients of the virtual server see, `<prefix>__<name>`, stored when the tool was selected. */
       exposedName: string;
       /** @description Whether the tool is offered: its server is `approved` and still lists it. A tool of a blocked, rejected or removed server stays selected, but it is neither listed nor callable. */
       available: boolean;
@@ -2530,7 +2530,7 @@ export interface components {
         };
       };
     };
-    /** @description The would-be denials of one tool, or of one server with all its tools, in the time range: calls observe mode let through without `mcp_gateway/tool#call` (ADR 0026 §3). The id is the tool's id, or the server's when counted by server. */
+    /** @description The would-be denials of one tool, or of one server with all its tools, in the time range: calls observe mode let through without `mcp_gateway/tool#call`. The id is the tool's id, or the server's when counted by server. */
     WouldBeDenials: {
       /** @constant */
       type: "would-be-denials";
@@ -3035,7 +3035,7 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["ApprovalConflict"];
-      /** @description A tool definition to pin has an input or output schema above 256 KB or 32 levels of nesting (`code`: `tool_schema_too_large`, ADR 0002 §7.4); reject the approval instead. */
+      /** @description A tool definition to pin has an input or output schema above 256 KB or 32 levels of nesting (`code`: `tool_schema_too_large`); reject the approval instead. */
       422: {
         headers: {
           [name: string]: unknown;

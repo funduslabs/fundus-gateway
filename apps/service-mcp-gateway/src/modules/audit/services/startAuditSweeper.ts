@@ -9,7 +9,7 @@ import { finishAuditRecord } from "../repositories/finishAuditRecord.ts";
 import { auditRecord } from "../tables/auditRecord.ts";
 
 /**
- * Starts this replica's audit sweeper (ADR 0002 §8.5, ADR 0022 §1): every
+ * Starts this replica's audit sweeper: every
  * `audit.sweeper.poll` it reads the deadlines of `in_flight` records of
  * every tenant (`audit_in_flight`, ids and times only) and finalises each
  * record past its deadline as `unknown`, in its tenant's

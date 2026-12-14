@@ -15,7 +15,7 @@
   },
   "packageRules": [
     {
-      "description": "The console's shared singletons follow the oldest platform the manifest admits (ADR G-0016 \u00a75): update them by hand with requiredPlatformVersion.",
+      "description": "The console's shared singletons follow the oldest platform the manifest admits: update them by hand with requiredPlatformVersion.",
       "matchPackageNames": [
         "react",
         "react-dom",

@@ -1,4 +1,4 @@
--- Seeds audit records for the overview queries (ADR 0031 §6) into a database
+-- Seeds audit records for the overview queries into a database
 -- migrated to the gateway's schema: a large tenant with 57,000 calls a day
 -- for 7 days, the default range (400,000 records), and a second tenant
 -- with 100,000, so every query also skips another tenant's rows.

@@ -45,7 +45,7 @@ export async function listApprovals(
         listApprovalRows(transaction, {
           ...request,
           statuses,
-          // Requests of re-identifications are never listed here (ADR 0003 §3.7).
+          // Requests of re-identifications are never listed here.
           subjectTypes: subjectTypes.length > 0 ? subjectTypes : approvalSubjectTypes,
           subjectIds: filters["subject"] ?? [],
         }),

@@ -14,7 +14,7 @@ import { mcpGatewaySchema } from "../../database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../database/tenantIsolationPolicy.ts";
 
 /**
- * The gateway's outbox (ADR G-0011 §8.2), the columns of `outboxTableSql`
+ * The gateway's outbox, the columns of `outboxTableSql`
  * of `@funduslabs/events-server`: a state change writes its event and its
  * relationship changes here in its own tenant transaction; the dispatcher
  * delivers them. Requests see only their tenant's messages; the

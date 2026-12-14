@@ -5,9 +5,8 @@ import { readReidentification } from "./readReidentification.ts";
 
 /**
  * Closes every open re-identification of a pseudonym whose person the
- * platform deleted, as `subject_erased` with its event (ADR 0003 §5.1,
- * ADR 0032 §2), inside the caller's tenant transaction. The caller holds
- * the pseudonym's mapping row locked `FOR UPDATE` (ADR 0027 §3), so a
+ * platform deleted, as `subject_erased` with its event, inside the caller's tenant transaction. The caller holds
+ * the pseudonym's mapping row locked `FOR UPDATE`, so a
  * request, decision or reveal of it waits for the erasure or ran before.
  * Returns how many were closed.
  */

@@ -4,7 +4,7 @@ import type { ToolRow } from "../interfaces/ToolRow.ts";
 import { changedFieldsOf } from "./changedFieldsOf.ts";
 
 /**
- * What a tool's approval request approves (ADR 0013 §3): its listed
+ * What a tool's approval request approves: its listed
  * definition and, when one was approved before, the pinned definition it
  * replaces, with the names of the members that differ.
  */

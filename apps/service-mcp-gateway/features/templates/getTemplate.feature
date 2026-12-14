@@ -1,6 +1,6 @@
 Feature: Get a catalog template
   One template of the catalog, which the console shows before a server is
-  registered from it (ADR 0010).
+  registered from it.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

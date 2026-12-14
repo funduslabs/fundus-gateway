@@ -6,10 +6,10 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
 
 /**
- * An approval request of `@funduslabs/approvals` (ADR 0009): a subject of
+ * An approval request of `@funduslabs/approvals`: a subject of
  * the gateway, who asked and why, the policy it follows and every decision.
  * It stays after its subject is removed, as the record of who decided what.
- * Requests about a pseudonym belong to a re-identification (ADR 0003 §3)
+ * Requests about a pseudonym belong to a re-identification
  * and are read only through it, never through `/v1/approvals`.
  */
 export const approvalsRequest = mcpGatewaySchema.table(
@@ -19,7 +19,7 @@ export const approvalsRequest = mcpGatewaySchema.table(
     tenantId: text("tenant_id").notNull(),
     /** `apv_…`. */
     id: text("id").notNull(),
-    /** The type of the resource to approve: `servers`, `tools` or `pseudonym` (a re-identification, ADR 0003 §3). */
+    /** The type of the resource to approve: `servers`, `tools` or `pseudonym` (a re-identification). */
     subjectType: text("subject_type").notNull(),
     /** The id of the resource to approve. */
     subjectId: text("subject_id").notNull(),

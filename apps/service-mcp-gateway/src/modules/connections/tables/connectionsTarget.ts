@@ -5,7 +5,7 @@ import { serversServer } from "../../servers/index.ts";
 
 /**
  * The target system of an `oauth_per_person` server as the gateway found
- * it (ADR 0025 §2): its authorization server and the client the gateway
+ * it: its authorization server and the client the gateway
  * uses there, pre-registered or registered by the gateway (a registered
  * client's secret encrypted), for the server's URL and OAuth configuration
  * at that time and the callback URL the client was made for. A new URL or

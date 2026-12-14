@@ -6,8 +6,7 @@ import { auditRecord } from "../tables/auditRecord.ts";
 import type { wouldBeDenialGroupings } from "../wouldBeDenialConstants.ts";
 
 /**
- * Counts the would-be denials of the transaction's tenant in `[from, to)`
- * (ADR 0026 §3): the audit records of tool calls admitted in observe mode
+ * Counts the would-be denials of the transaction's tenant in `[from, to)`: the audit records of tool calls admitted in observe mode
  * without `tool#call` (`decision = 'observed'`), optionally of some servers
  * only. Returns up to `limit` groups by tool or by server, most calls
  * first, and the totals over all groups, both from one statement

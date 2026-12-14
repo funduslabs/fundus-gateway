@@ -9,7 +9,7 @@ CREATE TABLE "mcp_gateway"."servers_definition_check" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gateway"."servers_definition_check" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
--- Added by hand: every tenant table forces row-level security, also for its owner (ADR G-0011 §7.4.3).
+-- Added by hand: every tenant table forces row-level security, also for its owner.
 ALTER TABLE "mcp_gateway"."servers_definition_check" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."approvals_request" DROP CONSTRAINT "approvals_request_subject_type";--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."approvals_request" DROP CONSTRAINT "approvals_request_requester_type";--> statement-breakpoint
@@ -18,7 +18,7 @@ ALTER TABLE "mcp_gateway"."servers_tool" ADD COLUMN "status" text;--> statement-
 ALTER TABLE "mcp_gateway"."servers_tool" ADD COLUMN "approved_definition" jsonb;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."servers_tool" ADD COLUMN "approved_definition_hash" text;--> statement-breakpoint
 ALTER TABLE "mcp_gateway"."servers_tool" ADD COLUMN "approved_at" timestamp with time zone;--> statement-breakpoint
--- Added by hand (ADR 0013 §6): existing rows of every tenant are filled while row-level security is
+-- Added by hand: existing rows of every tenant are filled while row-level security is
 -- not forced for the owner, inside the migration's transaction. No legacy definition is trusted:
 -- * a tool's hash is PostgreSQL's SHA-256 of the stored jsonb, never equal to a canonical one;
 -- * a tool of an approved or blocked server becomes `changed` at once, so it is withheld (the

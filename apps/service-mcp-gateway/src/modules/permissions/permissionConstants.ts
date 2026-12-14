@@ -1,5 +1,5 @@
 /**
- * What a grant gives (ADR 0001 §4): the tools, prompts or resources of a
+ * What a grant gives: the tools, prompts or resources of a
  * server, or answering its sampling requests. A grant on a tool gives
  * `tools` only.
  */
@@ -8,7 +8,7 @@ export const accesses = ["tools", "prompts", "resources", "sampling"] as const;
 /** Who can call a tool: the subjects of an effective check. */
 export const callerTypes = ["user", "service_account"] as const;
 
-/** The relation of a server grant in the schema fragment, by access (ADR 0001 §2). */
+/** The relation of a server grant in the schema fragment, by access. */
 export const serverGrantRelations = {
   tools: "tool_grantee",
   prompts: "prompt_grantee",

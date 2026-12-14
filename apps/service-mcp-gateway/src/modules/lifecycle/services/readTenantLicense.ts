@@ -4,12 +4,12 @@ import { createPlatformClient } from "@funduslabs/platform-sdk";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import type { TenantLicense } from "../interfaces/TenantLicense.ts";
 
-/** The license statuses that give access (ADR G-0012 §12.5); the platform reports a cancelled license past its end as `expired`. */
+/** The license statuses that give access; the platform reports a cancelled license past its end as `expired`. */
 const ACCESS_STATUSES: ReadonlySet<string> = new Set(["trial", "active", "cancelled"]);
 
 /**
  * The tenant's license of the gateway as the platform reports it now, read
- * with the gateway's product credential for the tenant (ADR 0032 §1), or
+ * with the gateway's product credential for the tenant, or
  * `undefined` when the tenant holds none: then the platform refuses the
  * credential (`invalid_target`) or lists no license. Any other failure
  * throws, so the platform delivers the event again.

@@ -13,8 +13,7 @@ import { insertGateway } from "../repositories/insertGateway.ts";
 /**
  * `provisionGateway`: creates the gateway of the caller's tenant with its
  * SpiceDB object `mcp_gateway/gateway:<tenantId>#tenant@tenant:<tenantId>`,
- * which servers point to and the person kill switch is set on (ADR 0001
- * §2). Needs `mcp_gateway.manage_servers`. In one tenant transaction it
+ * which servers point to and the person kill switch is set on. Needs `mcp_gateway.manage_servers`. In one tenant transaction it
  * queues `mcp_gateway.gateway_provisioned` and the relationship write in
  * the outbox and inserts the row last: a gateway that exists already fails
  * the insert, and the rollback takes the queued messages with it (`409`).

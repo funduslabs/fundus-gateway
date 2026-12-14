@@ -1,9 +1,8 @@
-# Added to the bundle for the benchmark (README.md, ADR 0024):
+# Added to the bundle for the benchmark (README.md):
 # `COMPOSE_FILE=compose.yaml:e2e/benchmark/compose.yaml` from `deploy/`,
 # which `e2e/benchmark.sh` sets. Paths are relative to `deploy/`. It adds
 # the fast stub MCP server in a network of its own with the gateway, and
-# SpiceDB on a PostgreSQL cluster of its own (ADR 0004
-# §3). Platform and gateway read the bundle's configuration with what the
+# SpiceDB on a PostgreSQL cluster of its own. Platform and gateway read the bundle's configuration with what the
 # benchmark needs (`.generated/fundus.config.yaml`, written by
 # `e2e/benchmark.sh`). Both PostgreSQL clusters count statements
 # (`pg_stat_statements`). The benchmark reaches the stub, PostgreSQL and

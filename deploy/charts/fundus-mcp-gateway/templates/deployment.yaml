@@ -11,7 +11,7 @@
   (list "MCP_GATEWAY_JOURNAL_URL" "journal-url")
   (list "MCP_GATEWAY_JOURNAL_OWNER_URL" "journal-owner-url")
 }}
-# service-mcp-gateway (ADR 0007): stateless replicas that share PostgreSQL
+# service-mcp-gateway: stateless replicas that share PostgreSQL
 # and Valkey and apply the migrations once under an advisory lock.
 apiVersion: apps/v1
 kind: Deployment

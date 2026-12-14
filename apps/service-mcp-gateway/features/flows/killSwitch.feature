@@ -6,7 +6,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
   the trigger could not apply (`503`) stops nothing until the outbox has
   applied it; PostgreSQL only tells a refusal as a stop. A refused call names the kill
   switch (`-31003`, reason `stopped`), not a missing permission, and says
-  nothing of its scope or reason (ADR 0001 §6, ADR 0002 §9, ADR 0023).
+  nothing of its scope or reason.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

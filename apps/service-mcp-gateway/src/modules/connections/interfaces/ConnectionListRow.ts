@@ -12,6 +12,6 @@ export interface ConnectionListRow {
   readonly lastUsedAt: Date | null;
   /** The scopes granted, when the target said. */
   readonly scopes: string[] | null;
-  /** Whether a call would use it now (ADR 0025 §5); otherwise the person has to connect again. */
+  /** Whether a call would use it now; otherwise the person has to connect again. */
   readonly usable: boolean;
 }

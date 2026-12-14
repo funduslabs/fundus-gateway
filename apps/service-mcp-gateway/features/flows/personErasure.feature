@@ -1,6 +1,6 @@
 Feature: A person deleted in the platform is erased from the gateway
   The platform pseudonymises a deleted user and delivers `user.deleted`
-  to the gateway, signed (ADR 0003 §5.1, ADR 0032 §2). In one
+  to the gateway, signed. In one
   transaction the gateway closes the open re-identifications of the
   person's pseudonym as `subject_erased`, revokes their grants, ends the
   kill switches that name them, revokes their connections at the target

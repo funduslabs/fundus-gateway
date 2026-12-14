@@ -19,7 +19,7 @@ import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
 
 /**
  * Follows a fresh list of a checked server's tools in the caller's tenant
- * transaction, which holds the server's lock (ADR 0013 §3). Pinning is per
+ * transaction, which holds the server's lock. Pinning is per
  * tool; the server stays as it is:
  *
  * - a tool listed with another hash than before gets the new definition and

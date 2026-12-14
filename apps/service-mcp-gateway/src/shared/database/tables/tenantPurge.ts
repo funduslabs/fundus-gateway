@@ -4,8 +4,7 @@ import { mcpGatewaySchema } from "../mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../tenantIsolationPolicy.ts";
 
 /**
- * A tenant whose data the gateway is purging after `license.data_purge_due`
- * (ADR 0003 §5.3, ADR 0032 §5): at most one row per tenant, whose id is the
+ * A tenant whose data the gateway is purging after `license.data_purge_due`: at most one row per tenant, whose id is the
  * tenant id, written before the first deletion and removed after the last.
  * While it exists, every request of the tenant is refused, so nothing
  * writes new tenant data. A request reads it right after setting its

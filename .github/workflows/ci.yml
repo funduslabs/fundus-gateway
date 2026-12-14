@@ -16,7 +16,7 @@ permissions:
   packages: read
 
 # The jobs run on the self-hosted runner on FundusCloud while this repository
-# is private (workspace ADR G-0019). Before it becomes public, they move back
+# is private. Before it becomes public, they move back
 # to GitHub-hosted runners: a fork's pull request must never run there.
 jobs:
   check:
@@ -32,7 +32,7 @@ jobs:
           cache: pnpm
           registry-url: https://npm.pkg.github.com
           scope: "@funduslabs"
-      # @funduslabs/* of fundusstack live in GitHub Packages (ADR G-0015); a
+      # @funduslabs/* of fundusstack live in GitHub Packages; a
       # read-only token reads them, so no per-package Actions access is needed.
       - run: pnpm install --frozen-lockfile
         env:
@@ -63,8 +63,7 @@ jobs:
       - run: pnpm build
       - run: pnpm publint
 
-  # The image fundus-mcp-gateway and the bundle in deploy/ from empty volumes
-  # (ADR 0007): the image is built from this checkout and scanned, then the
+  # The image fundus-mcp-gateway and the bundle in deploy/ from empty volumes: the image is built from this checkout and scanned, then the
   # platform and two gateway replicas must become healthy.
   bundle:
     runs-on: [self-hosted, fundus-hetzner]
@@ -75,7 +74,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      # The image fundus-platform is private on ghcr.io (ADR G-0015).
+      # The image fundus-platform is private on ghcr.io.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -99,7 +98,7 @@ jobs:
         run: docker compose logs --no-color
       - if: always()
         run: docker compose down -v
-      # The end-to-end sign-in of an MCP client (ADR 0021) on the same image,
+      # The end-to-end sign-in of an MCP client on the same image,
       # in a bundle of its own with the stub upstream server (e2e/run.sh).
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -140,7 +139,7 @@ jobs:
           COMPOSE_FILE: compose.yaml:e2e/compose.yaml
           COMPOSE_PROJECT_NAME: fundus-mcp-gateway-e2e
 
-  # The Helm chart fundus-mcp-gateway (ADR 0018): its version follows the
+  # The Helm chart fundus-mcp-gateway: its version follows the
   # service, it lints and renders a valid gateway section with every values
   # file in ci/, its production-like manifests pass the API server, and an
   # evaluation install with fundus-platform on kind, with the image built
@@ -172,7 +171,7 @@ jobs:
       - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
         with:
           version: v4.3.1
-      # The chart fundus-platform is private on ghcr.io (ADR G-0015): the
+      # The chart fundus-platform is private on ghcr.io: the
       # read-only token pulls it.
       - name: Fetch fundus-platform
         env:

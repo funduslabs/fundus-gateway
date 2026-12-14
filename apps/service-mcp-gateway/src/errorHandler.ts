@@ -11,7 +11,7 @@ const handleError = createErrorHandler({ applicationOf: readApplicationContext }
  * The Nitro `errorHandler` of the service: errors of file routes, route
  * middleware and Nitro middleware, Nitro's own `404` and `405` included, as
  * JSON:API error documents; errors of the MCP endpoint as JSON-RPC error
- * objects with the same status and headers (ADR 0002 §1.4).
+ * objects with the same status and headers.
  */
 export default defineErrorHandler((error, event) => {
   // Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.

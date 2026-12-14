@@ -7,7 +7,7 @@ Feature: The gateway follows the license of a tenant
   license and, only if it still gives no access and names the same
   `dataRetainedUntil`, deletes every piece of the tenant's data: records,
   pseudonyms, tokens and its relationships in SpiceDB, with one
-  `mcp_gateway.tenant_data_purged` (ADR 0003 §5.2, §5.3, ADR 0032 §4, §5).
+  `mcp_gateway.tenant_data_purged`.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

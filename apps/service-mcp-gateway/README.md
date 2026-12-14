@@ -1,9 +1,8 @@
 # @funduslabs/service-mcp-gateway
 
 The backend of the MCP Gateway: its API and the MCP proxy in one service,
-shipped in one image with the console module (ADR G-0011 §2.1). It is built
-code first on Nitro file routing
-(ADR G-0013),
+shipped in one image with the console module. It is built
+code first on Nitro file routing,
 like `service-platform` in `fundusstack`: zod schemas in the modules validate
 input and give the types, each operation is one route file, and Nitro
 produces the OpenAPI document from the routes' metadata. The exported
@@ -21,7 +20,7 @@ OpenAPI document at `/_openapi.json`.
 
 The console module (`apps/module-mcp-gateway`) is part of the build: Nitro
 copies its `dist/` into `.output/public/` and serves it below
-`/module/<version>/`, `<version>` being the manifest's (ADR G-0016 §3.2),
+`/module/<version>/`, `<version>` being the manifest's,
 with `ETag` and `Last-Modified`. The platform fetches these files without
 credentials and serves them to browsers; they are not operations of the
 API. `pnpm build` fails when the module has not been built, or was built
@@ -37,7 +36,7 @@ for another version (Turborepo builds it first).
 | 6     | `operationResponses(…)`     | Route middleware: `406`, the written response, validated against its zod schema in tests               |
 
 The service accepts exactly one credential: the JWT the platform signs for
-the audience `mcp-gateway` (ADR G-0011 §6.7, G-0012 §4), verified against
+the audience `mcp-gateway`, verified against
 the platform's JWKS by `@funduslabs/server`. Tenant and principal come only
 from it (`readRequestContext(event).caller`). Public operations (health,
 version, manifest) authenticate nothing. Permissions are checked in the
@@ -46,9 +45,7 @@ services through the platform's authorisation API, never in middleware.
 ## The MCP endpoint
 
 `POST /mcp/{virtualServer}` (`src/routes/mcp/[virtualServer].post.ts`,
-module `mcp`) speaks MCP 2026-07-28 over Streamable HTTP
-(ADR 0002,
-ADR 0015). Its first route
+module `mcp`) speaks MCP 2026-07-28 over Streamable HTTP. Its first route
 middleware, `jsonRpcErrors()`, has the `errorHandler` write every error of
 the route as a JSON-RPC error with the request's id. In order: the product
 JWT, `Origin` against the forwarded tenant origin (route middleware
@@ -57,30 +54,28 @@ JWT, `Origin` against the forwarded tenant origin (route middleware
 headers compared with the body, `_meta`, the method, the virtual server by
 slug in the caller's tenant, `gateway#admitted`, then the method's handler
 in `mcpMethods`; `tools/list` and `tools/call` ask `gateway#admitted` in
-their own one evaluation (`evaluateForCaller`,
-ADR 0020), timed
+their own one evaluation (`evaluateForCaller`), timed
 in `mcp_gateway.authz.duration`, uncached and fully consistent. Handlers get an `McpRequestContext`: the caller, the virtual
 server, the client (`act` and its declared info and capabilities), the
 `Mcp-Param-*` headers and the message. Served today: `server/discover`,
 `tools/list`, which lists the approved, pinned definitions from PostgreSQL
 the caller is admitted to (`tool#admit`) and names servers whose
-definitions could not be checked in `_meta`
-(ADR 0016), and `tools/call`; a
+definitions could not be checked in `_meta`, and `tools/call`; a
 notification `notifications/cancelled` is accepted with `202`. Upstream
 requests are timed per server with `measureUpstream`
 (`mcp_gateway.upstream.duration`).
 
-`tools/call` (`callTool`, ADR 0017)
+`tools/call` (`callTool`)
 resolves the exposed name among the virtual server's selected tools,
 reads the tool and its server (`findCallableTool` of the servers module)
 and refuses unavailable ones (`toolRefusalOf`; a tool stopped by a kill
 switch, on its own or with its server, is refused as stopped from
-PostgreSQL, ADR 0023), then runs the call path in
+PostgreSQL), then runs the call path in
 its fixed order, one function per step: `authorizeToolCall` (one
 evaluation of `gateway#admitted`, `tool#admit` and `tool#call`; the
 decision `allowed`, `observed` or `denied` goes to the audit seam; observe
 mode admits an ungranted call only while the server's PostgreSQL record is
-observed too, ADR 0026),
+observed too),
 `paramHeadersOf` and `argumentErrorsOf` (the pinned input schema, Ajv in
 worker threads with a one-second deadline),
 `credentialHeadersOf`, the `in_flight` audit record (`openCallRecord` of
@@ -88,9 +83,7 @@ the audit module), the forward through `application.upstream`, and the
 final record (`finishCallRecord`). A call that ends
 before the forward is recorded by `recordToolCall` in one transaction.
 A call is no event: it goes only to the audit log. A user is named by a pseudonym
-of `@funduslabs/pseudonymization`, never by their id
-(ADR 0003,
-ADR 0022). A handler that forwards returns
+of `@funduslabs/pseudonymization`, never by their id. A handler that forwards returns
 `{ forward }`; `writeMcpReply` then answers with an event stream that opens
 at once, carries `: keep-alive` every `mcp.streamHeartbeat` and relayed
 progress, ends with the response, and aborts the forward when the client
@@ -144,12 +137,12 @@ products:
       baseUrl: https://fundus.example.com # the issuer of product JWTs
       url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
       clientSecret: "${env:MCP_GATEWAY_PLATFORM_SECRET}"
-      webhookSecret: "${env:MCP_GATEWAY_WEBHOOK_SECRET}" # whsec_…, the platform's products[].webhooks[].secret; without it no platform event is handled (ADR 0032)
+      webhookSecret: "${env:MCP_GATEWAY_WEBHOOK_SECRET}" # whsec_…, the platform's products[].webhooks[].secret; without it no platform event is handled
     database:
       url: "${env:MCP_GATEWAY_DATABASE_URL}" # application role: owns no table, no BYPASSRLS
       ownerUrl: "${env:MCP_GATEWAY_DATABASE_OWNER_URL}" # migration role: creates mcp_gateway, owns its tables
       poolSize: 10
-      exportPoolSize: 2 # connections of audit exports, apart from poolSize (ADR 0030)
+      exportPoolSize: 2 # connections of audit exports, apart from poolSize
     valkey:
       url: "${env:MCP_GATEWAY_VALKEY_URL}" # shared by every replica
     logLevel: info
@@ -166,13 +159,13 @@ products:
       retry: 5s # doubled with every further attempt
       lease: 1m
       retention: 7d # delivered messages
-    definitionChecks: # tool definitions compared with their pinned hashes (ADR 0013 §4)
+    definitionChecks: # tool definitions compared with their pinned hashes
       interval: 5m # between two checks of an approved or blocked server
       poll: 10s # pause of a replica's checker when nothing was due
       lease: 2m # a claimed check stays with its replica; above upstream.discoveryTimeout
       batchSize: 10 # checks one replica runs side by side
     telemetry: {} # otlp and prometheus, see @funduslabs/server
-    upstream: # requests to upstream MCP servers (ADR 0002 §6, §7; ADR 0005)
+    upstream: # requests to upstream MCP servers
       allowHttp: false # http upstream URLs; https only otherwise
       allowLoopback: false # development and tests only
       timeout: 60s # per upstream request; a server may get up to maxTimeout
@@ -183,12 +176,12 @@ products:
       protectedHosts: [] # e.g. SpiceDB; database, Valkey and the platform are always protected
       addressRefresh: 1m # protected hosts are resolved again this often
       nat64Prefixes: [] # network-specific NAT64 /96 prefixes, checked as the IPv4 they carry
-    mcp: # the MCP endpoint /mcp/{virtualServer} (ADR 0002, ADR 0015, ADR 0017)
+    mcp: # the MCP endpoint /mcp/{virtualServer}
       requestBodyLimit: 1048576 # bytes of one request body; 413 above it
       streamHeartbeat: 15s # keep-alive comment on a forwarded call's stream; below the platform proxy's idle timeout
-    templates: # catalog templates (ADR 0010)
+    templates: # catalog templates
       files: [] # JSON files with one template each, next to the shipped ones: the installation's own MCP servers
-    secrets: # providers of the secret references of server credentials (ADR 0019, ADR 0029)
+    secrets: # providers of the secret references of server credentials
       vault: # HashiCorp Vault for vault:// (@funduslabs/secrets-vault)
         address: https://vault.example.com:8200
         auth:
@@ -217,23 +210,23 @@ products:
       # - reference: vault://secret/mcp/jira#token # what a server's credential configuration names
       #   value: "${env:JIRA_MCP_TOKEN}"
       #   tenantIds: [ten_…] # required with platform.tenancy multi
-    audit: # required: the audit log of calls (ADR 0003, ADR 0022)
+    audit: # required: the audit log of calls
       pseudonymKeys: # one entry per key version: base64 of 32 random bytes (openssl rand -base64 32)
         - version: 1
           key: "${env:MCP_GATEWAY_PSEUDONYM_KEY_V1}"
           tenantIds: [ten_…] # which tenants use it; exactly one with tenancy multi; keys are never repeated
-      erasureJournal: # a database of its own, kept out of the backups of `database` (fundusstack ADR 0013 §5.3)
+      erasureJournal: # a database of its own, kept out of the backups of `database`
         url: "${env:MCP_GATEWAY_JOURNAL_URL}" # application role
         ownerUrl: "${env:MCP_GATEWAY_JOURNAL_OWNER_URL}" # creates the schema mcp_gateway_journal at start
       sweeper: # finalises records left in_flight (a lost replica, a failed final write) as unknown
         poll: 30s
         grace: 2m # after upstream.maxTimeout
         batchSize: 50
-      reidentification: # four-eyes re-identification (ADR 0003 §3, ADR 0027)
+      reidentification: # four-eyes re-identification
         revealWindowHours: 24 # 1 to 168: how long after its approval the requester can reveal the identity, once
         sweepInterval: 1m # how often a replica closes requests and approvals past their deadline
         # restoredAt: 2026-12-02T10:00:00Z # after restoring a backup: closes every earlier re-identification; leave it set
-    connections: # people's connections to target systems with OAuth (ADR 0025)
+    connections: # people's connections to target systems with OAuth
       encryptionKeys: # key ring of people's tokens; without it nobody can connect
         active: k1
         keys:
@@ -243,13 +236,12 @@ products:
 ```
 
 A server's credential is configured with `PATCH /v1/servers/{id}/credentials`
-as a secret reference, never a value (ADR 0019). The gateway resolves it
+as a secret reference, never a value. The gateway resolves it
 for the server's tenant right before each upstream request (discovery,
 definition check, call) and sends it as `Authorization: Bearer` or in a
 named header; the value is never stored, logged, answered or put in an
 event. A `dynamic_secret` server gets a new Vault secret for every
-upstream request, renewed while it runs and revoked when it is over
-(ADR 0029). A credential the gateway cannot get refuses the call with
+upstream request, renewed while it runs and revoked when it is over. A credential the gateway cannot get refuses the call with
 `-31004` `credential_unavailable`, the provider's code and the next step.
 `/health/ready` reports `vault:connection` and
 `azure-key-vault:connection` for the configured providers. The features
@@ -262,7 +254,7 @@ back it up like the database. The erasure journal must be kept at least as
 long as the longest backup of the gateway's database.
 
 An `oauth_per_person` server is called with the token of the person who
-calls (ADR 0025). A person starts connecting with
+calls. A person starts connecting with
 `POST /v1/connection-authorizations`; the target's authorization server is
 discovered from the server's Protected Resource Metadata (or the issuer of
 its OAuth configuration) and a client registered there (or the configured
@@ -273,13 +265,13 @@ before they expire, and a connection the target no longer renews is
 removed. A call without a connection answers `-31004` with the link to
 "My connections", where `GET /v1/connections` lists the person's own
 connections and `DELETE /v1/connections/{id}` revokes one at the target
-and deletes its tokens (ADR 0028). Keys are rotated like every key ring of
+and deletes its tokens. Keys are rotated like every key ring of
 `@funduslabs/secrets`: add the new key, make it `active`, then re-encrypt.
 
 The platform delivers `user.deleted`, `user.deactivated` and `license.*` to
 `POST /webhooks/platform` at the service address (the platform's
 `products[].webhooks`, signed with `platform.webhookSecret`; module
-`lifecycle`, ADR 0032).
+`lifecycle`).
 Only tenants that hold the gateway's license, as the platform reports it to
 the gateway's product credential, are acted on, and each delivery once by its
 `webhook-id`. A deleted person's grants are revoked, their kill switches
@@ -329,7 +321,7 @@ environment as well.
 
 ## Data and events
 
-The data layer follows ADR G-0011 §7.4 and ADR 0006:
+The data layer:
 
 - Schema `mcp_gateway`, migrated at start by the migration role under an
   advisory lock (forward only); `/health/ready` fails until then. The
@@ -354,23 +346,20 @@ The data layer follows ADR G-0011 §7.4 and ADR 0006:
   `in_flight` one in `audit_in_flight` (read by the sweeper), and the mapping tables
   of `@funduslabs/pseudonymization` (`audit_pseudonym_*`, a custom
   migration); the erasure journal is in its own database, schema
-  `mcp_gateway_journal`, created at start
-  (ADR 0022). It also
+  `mcp_gateway_journal`, created at start. It also
   serves the audit API: the list with its filters, one record with the
   explanation of its decision, and the export as JSON lines or OCSF 1.10.0
-  events from one snapshot on a pool of its own
-  (ADR 0030).
+  events from one snapshot on a pool of its own.
 - The lifecycle module keeps the platform events it handled
   (`lifecycle_delivery`, 30 days) and whether the tenant's license gave
   access (`lifecycle_license`); `tenant_purge` marks a tenant whose data is
   being purged, read by every request transaction together with its tenant
-  setting (ADR 0032).
+  setting.
 - The reidentifications module keeps `reidentifications_request` and the
   deadlines of open requests in `reidentifications_deadline`, which the
   sweeper reads across tenants (`app.reidentification_sweeper`); reason,
   decision and comment are in the request's approval in `approvals_request`
-  (subject `pseudonym`), which `/v1/approvals` never shows
-  (ADR 0027).
+  (subject `pseudonym`), which `/v1/approvals` never shows.
 
 ## Running and testing
 
@@ -383,7 +372,7 @@ pnpm test:features     # Cucumber against the built service (needs Docker)
 pnpm db:generate       # the next migration from the tables/ folders
 ```
 
-The features are black-box (ADR G-0013 §3): PostgreSQL and Valkey run in
+The features are black-box: PostgreSQL and Valkey run in
 containers, the service runs as a real process from `.output/` with a test
 configuration, and the platform is the fake platform of
 `@funduslabs/testing` with its own SpiceDB. Scenarios call the service
@@ -403,7 +392,7 @@ After the run, the API coverage gate fails unless every documented
 status of every operation was answered, and `c8` reports the line coverage
 of the service processes in `coverage/lines/`.
 
-The contract suite of `@funduslabs/testing` (ADR G-0011 §12) runs with
+The contract suite of `@funduslabs/testing` runs with
 them: `authentication`, `dataIsolation`, `events`, `manifest`,
 `moduleBoundaries` and `system` from `node_modules/@funduslabs/testing/contract/`
 (`cucumber.json`), configured in `test/steps/contractSteps.ts`. After the

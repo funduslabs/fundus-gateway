@@ -9,7 +9,7 @@ import { findGrant } from "../repositories/findGrant.ts";
  * Completes a revocation once SpiceDB applied the deletion of the grant's
  * relationship, whoever applied it (the request or the outbox dispatcher):
  * in one transaction, stores the ZedToken with the grant's server and the
- * tenant's gateway (ADR 0001 §8) and deletes the revoked grant. A grant
+ * tenant's gateway and deletes the revoked grant. A grant
  * deleted already, by a repeated revocation or with its server, leaves the
  * token to the gateway alone.
  */

@@ -1,6 +1,6 @@
 import { FundusError } from "@funduslabs/core";
 
-/** `409` `reidentification_restored`: requested before a database restore, so it was closed (ADR 0003 §3.4). */
+/** `409` `reidentification_restored`: requested before a database restore, so it was closed. */
 export function reidentificationRestored(): FundusError {
   return new FundusError(
     "reidentification_restored",

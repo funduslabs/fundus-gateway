@@ -4,11 +4,11 @@ import type { AuditCount } from "./AuditCount.ts";
 type UsageCount = AuditCount & {
   /** Calls denied. */
   readonly denied: number;
-  /** Calls admitted by observe mode only: would-be denials (ADR 0026). */
+  /** Calls admitted by observe mode only: would-be denials. */
   readonly observed: number;
 };
 
-/** The calls of a time range (ADR 0031 §3): the totals and the counts per server and virtual server. */
+/** The calls of a time range: the totals and the counts per server and virtual server. */
 export interface UsageCounts {
   /** Over all calls; `servers` and `virtualServers` count the distinct ones. */
   readonly totals: UsageCount & { readonly servers: number; readonly virtualServers: number };

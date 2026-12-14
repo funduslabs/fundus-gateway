@@ -1,6 +1,6 @@
 name: Benchmark
 
-# The benchmark of the call path (ADR 0024, deploy/README.md "Benchmark"):
+# The benchmark of the call path (deploy/README.md "Benchmark"):
 # the bundle with the gateway image of main, tools/call at 500 calls/s
 # against one instance and 1,000 against two, every call's event to a
 # tenant webhook. Fails when the added latency or the event delivery misses
@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   benchmark:
-    # The target needs a larger runner than the standard one (ADR 0024 §6):
+    # The target needs a larger runner than the standard one:
     # the repository variable BENCHMARK_RUNNER names its label, x64 or ARM.
     # The default is the self-hosted runner (2.5 CPUs, shared with other
     # jobs), so results from it are not comparable with earlier ARM runs.
@@ -98,7 +98,7 @@ jobs:
           echo "$sum  $RUNNER_TEMP/oha" | sha256sum -c
           chmod +x "$RUNNER_TEMP/oha"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      # The image fundus-platform is private on ghcr.io (ADR G-0015).
+      # The image fundus-platform is private on ghcr.io.
       - if: steps.changed.outputs.run == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:

@@ -2,7 +2,7 @@ import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
 import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
 
 /**
- * The relationships of an approval (ADR 0001 §2, §4): `approved` on the
+ * The relationships of an approval: `approved` on the
  * server (unless `serverId` is absent) and on each tool, to the tenant's
  * gateway, so it holds for everyone the gateway admits without a wildcard
  * subject, which the platform refuses. They are `touch`ed, so writing a

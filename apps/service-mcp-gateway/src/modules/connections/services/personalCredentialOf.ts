@@ -36,7 +36,7 @@ function expired(row: ConnectionRow): boolean {
 
 /**
  * The credential a person's connection gives one upstream request to a
- * server's target system (ADR 0025 §5, §6): `Authorization: Bearer` with
+ * server's target system: `Authorization: Bearer` with
  * their access token, decrypted for this request only. Without a key ring,
  * a connection, or with one made for another URL, issuer or client than the
  * server's target now, the person has to connect (`missing`). An access

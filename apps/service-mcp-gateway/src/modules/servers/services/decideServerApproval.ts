@@ -24,15 +24,14 @@ import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 
 /**
- * `approveApproval` and `rejectApproval` of a server's approval request
- * (ADR 0009 §2). Needs `mcp_gateway/server#approve` on the server; an
+ * `approveApproval` and `rejectApproval` of a server's approval request. Needs `mcp_gateway/server#approve` on the server; an
  * approval that is missing, of another tenant or whose server the caller
  * may not approve is `404`. The server and then the request are locked, the
  * decision is recorded with `@funduslabs/approvals` (`409` once the request
  * is closed) and, in the same transaction, an approval makes the server
  * `approved`, pins the definitions of the tools of its snapshot whose
- * listed hash is still the request's (ADR 0013 §2; a schema above the
- * limits of ADR 0002 §7.4 is `422` `tool_schema_too_large`), writes `approved` on it and on those tools and emits
+ * listed hash is still the request's (a schema above the
+ * limits for tool schemas is `422` `tool_schema_too_large`), writes `approved` on it and on those tools and emits
  * `mcp_gateway.server_approved`; a rejection makes it `rejected` and
  * emits `mcp_gateway.server_rejected`. Returns the decided request.
  */
@@ -92,7 +91,7 @@ export async function decideServerApproval(
         ? { serverId, approvalId, selfApproved: change.decision?.byRequester === true }
         : { serverId, approvalId },
     });
-    // A tool added since needs its own approval (ADR 0013 §3).
+    // A tool added since needs its own approval.
     await pinTools(transaction, toolIds);
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,

@@ -1,4 +1,4 @@
-/** What `listWouldBeDenials` counts by: each tool, or each server with all its tools (ADR 0026 §3). */
+/** What `listWouldBeDenials` counts by: each tool, or each server with all its tools. */
 export const wouldBeDenialGroupings = ["tool", "server"] as const;
 
 /** The time range without `filter[from]`: the last seven days. */

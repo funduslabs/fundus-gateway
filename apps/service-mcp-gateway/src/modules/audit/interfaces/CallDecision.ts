@@ -1,7 +1,7 @@
 import type { AuditReason } from "./AuditReason.ts";
 
 /**
- * The decision of a call and why (ADR 0003 §1), as the call path's
+ * The decision of a call and why, as the call path's
  * authorisation decides it (`ToolCallDecision` of the mcp module):
  * `allowed` with `granted`, `observed` with `permission_missing` (admitted in
  * observe mode only), or `denied` with the refusal; `permission` is the

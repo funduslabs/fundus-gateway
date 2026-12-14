@@ -1,4 +1,4 @@
-/** How a call ended (ADR 0002 §8.4, ADR 0003 §1). */
+/** How a call ended. */
 export interface CallEnding {
   /** `succeeded`, `failed`, `denied`, `timed_out`, `cancelled`, `abandoned` or `unknown`. */
   readonly outcome: "succeeded" | "failed" | "denied" | "timed_out" | "cancelled" | "abandoned" | "unknown";

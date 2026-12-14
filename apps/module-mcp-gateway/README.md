@@ -2,9 +2,7 @@
 
 The console of the MCP Gateway: the Module Federation remote
 `fundus_mcp_gateway` that the platform host `module-platform` loads below
-`/mcp-gateway` for users with `mcp_gateway.use`
-(ADR G-0011 §4;
-ADR G-0016).
+`/mcp-gateway` for users with `mcp_gateway.use`.
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
 `usePlatform()` of `@funduslabs/module-sdk`.
@@ -18,7 +16,7 @@ provides them, and the module talks to the platform only through
    public path `/_modules/mcp-gateway/<version>/`. `<version>` is the
    manifest's (`@funduslabs/mcp-gateway-contracts`).
 2. `service-mcp-gateway` bundles `dist/` and serves it below
-   `/module/<version>/` (one image, G-0011 §2.1); its build fails when the
+   `/module/<version>/` (one image); its build fails when the
    module is missing or was built for another version.
 3. The platform reads the manifest, serves the files to browsers below
    `/_modules/mcp-gateway/<version>/` and gives the host the module entry
@@ -62,7 +60,7 @@ enforces every one.
 
 `src/pages/overview/` is the start page: it answers questions instead of
 offering menus, one card per question, each linking to its filtered detail
-view (ADR 0031):
+view:
 
 | Question                            | Answer (operation)                                                              | Card shown with                                            | Links to                                                                      |
 | ----------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -78,19 +76,19 @@ carries the answer's exact range and filter, so the list holds the calls the
 card counted. Callers are counted by pseudonym and never named; a server,
 tool or virtual server the viewer may not read shows its id. Usage is per
 virtual server, the endpoint a client is set up with, not per MCP client: a
-client with a single user would name that person (ADR 0031 §3). A part the
+client with a single user would name that person. A part the
 gateway answers with `null` the viewer may not decide or read, and it is
 left out rather than shown as zero, and so is a part the viewer's current
 permissions do not cover, whatever a cached answer holds. The period ends
 when it is chosen; "Count up to now" moves it to now. The would-be denials
 name tools and servers only to who may read servers, as the overview's
-own answers do (ADR 0031 §1). Reasons of kill switches and blocks and
+own answers do. Reasons of kill switches and blocks and
 stopped people stay in the lists. Without any of these permissions the page
 shows the way to the catalog.
 
 ## Catalog and My connections
 
-`src/pages/catalog/` is where business users start (ADR 0014, 0021, 0025),
+`src/pages/catalog/` is where business users start,
 with `mcp_gateway.use` only. `/catalog` lists the virtual servers by name
 with a search over their names, descriptions and tools, showing only the
 tools the person can use now (`filter[usable]=true`); a switch shows the
@@ -108,13 +106,12 @@ and whether the person can use each.
 last use, revokes one after a confirmation, connects a broken one again,
 and is where the gateway returns the browser after a connection
 (`?connected=` or `?error=`) and where a refused MCP call links
-(`?server=`). The person's own audit records are not shown: ADR 0003 §4
-gives no self-view.
+(`?server=`). The person's own audit records are not shown: there is no
+self-view.
 
 ## Servers and approvals
 
-`src/pages/servers/` manages the servers on `/v1/servers` (ADR 0008, 0009,
-0013, 0019): the list (status, owner, tools, last discovery; filters by
+`src/pages/servers/` manages the servers on `/v1/servers`: the list (status, owner, tools, last discovery; filters by
 status, kept in the URL's `status` so the overview can link to the blocked
 servers, "only mine" and a search), registration from a catalog template
 (`/v1/templates`, with its URL variables) or with the details given
@@ -149,8 +146,7 @@ its slot `mcp-gateway.server_detail.tabs` yet: `@funduslabs/module-sdk`
 
 ## Virtual servers
 
-`src/pages/virtualServers/` builds virtual servers on `/v1/virtual-servers`
-(ADR 0012): the list (name, tools, servers, last change; a search over
+`src/pages/virtualServers/` builds virtual servers on `/v1/virtual-servers`: the list (name, tools, servers, last change; a search over
 name, URL name and description), a form to create and edit (name, URL name
 proposed from the name and fixed once created, description, tools of
 approved servers grouped by server with a search) that shows the names
@@ -166,8 +162,7 @@ tools, each linked to its server's access.
 
 ## Access, observe mode and kill switches
 
-`src/pages/access/` decides who may call which tool (ADR 0001, 0011, 0023,
-0026). `/access` lists the approved and blocked servers with whether their
+`src/pages/access/` decides who may call which tool. `/access` lists the approved and blocked servers with whether their
 permissions are enforced or observed and what stops them, looks up a
 person or team, and says what enforcement would have blocked in the last
 seven days ("would have blocked 37 calls of 5 people on 2 tools"). It opens
@@ -202,7 +197,7 @@ kind and id.
 
 ## Audit
 
-`src/pages/audit/` is the audit explorer on `/v1/audit-records` (ADR 0030)
+`src/pages/audit/` is the audit explorer on `/v1/audit-records`
 for holders of `mcp_gateway.read_audit`: the calls of a time range (the
 last hour, day, 7 or 30 days, or a custom range), newest first, filtered by
 decision, virtual server, server, tool and caller. A preset range ends when
@@ -212,7 +207,7 @@ URL's search parameters (`range`, `from`, `to`, `decision`,
 `virtualServer`, `server`, `tool`, `principal`, `record`), so a filtered
 view can be linked, as the would-be denials of the access screens do.
 There is no filter by MCP client: the API keeps the client out, since a
-client with a single user names that user (ADR 0030 §2).
+client with a single user names that user.
 
 People are named by pseudonym (`psn_…`) everywhere, never by name or
 user id; service accounts keep their name. A call's details open in a
@@ -227,7 +222,7 @@ back to the call's link. "Export JSON" and "Export OCSF" download the
 filtered range as JSON lines (`audit-records-<from>.jsonl`, `.ocsf.jsonl`);
 the gateway records every export as an event.
 
-Re-identification (ADR 0003 §3, ADR 0027) needs `read_audit` and
+Re-identification needs `read_audit` and
 `reidentify_audit`. A person asks from a call's details or from a list
 filtered by a pseudonym (citing the calls of it shown, at most 100), with a
 reason of 20 to 2,000 characters. `/mcp-gateway/audit/reidentifications`
@@ -238,8 +233,7 @@ requester is told someone else decides); the requester reveals an approved
 request once, after a confirmation. The identity (name, user id and the
 client of each cited call) is shown only in that page, under a marking that
 the view is re-identified and recorded. The texts say that a pseudonym
-stands for one person in all of its calls, so the identity covers them all
-(ADR 0003 §3.1). The identity is never cached: the reveal is called
+stands for one person in all of its calls, so the identity covers them all. The identity is never cached: the reveal is called
 directly, not as a TanStack mutation, its answer lives in component state
 keyed by tenant, session and request, and only the request (without the
 identity) goes into the query cache; opened again, the request says it was
@@ -250,7 +244,7 @@ revealed.
 1. A component in `src/pages/<area>/`, inside `ConsolePage` (heading,
    permission, gateway client) and built from `@funduslabs/ui` components
    only: a remote ships no CSS of its own and changes nothing outside its
-   outlet (G-0016 §4).
+   outlet.
 2. A route in `src/routes.tsx` with `lazyRouteComponent(() => import(…))`;
    a new area also goes into `consoleAreas` and the manifest's navigation.
 3. Every text in `src/locales/en.json` and `de.json` (a test compares the
@@ -274,7 +268,7 @@ revealed.
    path, permissions, language); a test fails for a route without one.
 6. A changeset for `@funduslabs/mcp-gateway-contracts` (at least a
    patch): the module is served under the manifest's version, and files
-   below one version never change (ADR G-0016 §3.2).
+   below one version never change.
 
 ## Shared singletons
 

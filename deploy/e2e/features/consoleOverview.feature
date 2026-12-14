@@ -3,7 +3,7 @@ Feature: Security reads the console's overview and follows each answer to its re
   platform proxy with the owner's console session, end to end against the
   real platform and gateway images of the bundle: each question card's
   answer counts the same records as the filtered view its link opens,
-  because the link carries the answer's exact range and filter (ADR 0031).
+  because the link carries the answer's exact range and filter.
 
   Background:
     Given the person reads the client setup of the virtual server "support" in the console

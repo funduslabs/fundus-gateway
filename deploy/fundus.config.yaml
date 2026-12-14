@@ -1,5 +1,5 @@
-# fundus.config.yaml of the bundle (ADR G-0011 §3): the platform with one
-# tenant on http://fundus.localhost:3000 (`single` mode, ADR G-0011 §5.2) and
+# fundus.config.yaml of the bundle: the platform with one
+# tenant on http://fundus.localhost:3000 (`single` mode) and
 # the MCP Gateway as its product. Mounted read-only into every platform and
 # gateway replica; each reads its own section (`platform`, `products`).
 # Secrets are never written here: every `${env:NAME}` comes from the
@@ -47,14 +47,14 @@ platform:
       active: k1
       keys:
         k1: ${env:PLATFORM_SIGNING_KEY_ENCRYPTION_KEY}
-  # The products of the installation (ADR G-0012 §12): the gateway, offered
+  # The products of the installation: the gateway, offered
   # to the tenant, which acquires a license itself.
   products:
     - slug: mcp-gateway
       # Every gateway replica: Docker's DNS answers with all of them.
       origin: http://mcp-gateway:3000
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
-      # The platform events the gateway handles (ADR 0032): signed deliveries
+      # The platform events the gateway handles: signed deliveries
       # to the gateway's origin, not through the proxy.
       webhooks:
         - url: http://mcp-gateway:3000/webhooks/platform
@@ -83,7 +83,7 @@ products:
       ownerUrl: ${env:MCP_GATEWAY_DATABASE_OWNER_URL}
     valkey:
       url: ${env:MCP_GATEWAY_VALKEY_URL}
-    # The audit log (ADR 0003, ADR 0022): the tenant's pseudonym key and the
+    # The audit log: the tenant's pseudonym key and the
     # erasure journal, in a database of its own outside the backups of
     # `fundus`.
     audit:
@@ -93,7 +93,7 @@ products:
       erasureJournal:
         url: ${env:MCP_GATEWAY_JOURNAL_URL}
         ownerUrl: ${env:MCP_GATEWAY_JOURNAL_OWNER_URL}
-    # People's tokens of their connections to target systems (ADR 0025).
+    # People's tokens of their connections to target systems.
     connections:
       encryptionKeys:
         active: k1

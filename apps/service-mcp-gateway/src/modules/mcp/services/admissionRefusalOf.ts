@@ -6,7 +6,7 @@ import { measureAuthorization } from "./measureAuthorization.ts";
 
 /**
  * The refusal of a caller `gateway#admitted` denied, chosen by asking
- * SpiceDB once more why (ADR 0002 §9): without `mcp_gateway.use` `-31001`
+ * SpiceDB once more why: without `mcp_gateway.use` `-31001`
  * naming it, else `-31003`, without reason or scope. The question is
  * timed for the MCP `method` (`measureAuthorization`).
  */

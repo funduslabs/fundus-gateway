@@ -4,8 +4,7 @@ import { upstreamErrorCodes } from "@funduslabs/mcp-gateway-upstream";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 
 /**
- * The JSON-RPC error of a call whose upstream request failed (ADR 0002
- * §9), with the upstream client's code as `data.reason`: an answer above
+ * The JSON-RPC error of a call whose upstream request failed, with the upstream client's code as `data.reason`: an answer above
  * the size limit is `-31006`, a target system that rejects the credential
  * `-31004`, and everything else, a timeout included, `-31005`, a target
  * system that did not answer. The messages say what to do next and never

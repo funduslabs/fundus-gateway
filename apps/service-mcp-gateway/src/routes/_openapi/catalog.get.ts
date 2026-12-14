@@ -29,8 +29,7 @@ defineRouteMeta({
               toolId: { $ref: "#/components/schemas/Id" },
               exposedName: {
                 type: "string",
-                description:
-                  "The name MCP clients of the virtual server see, `<prefix>__<name>` (ADR 0002 §3).",
+                description: "The name MCP clients of the virtual server see, `<prefix>__<name>`.",
               },
               name: { type: "string", description: "The tool's name at its server." },
               title: {
@@ -56,7 +55,7 @@ defineRouteMeta({
               usable: {
                 type: "boolean",
                 description:
-                  "Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call` (ADR 0001 §3).",
+                  "Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call`.",
               },
               reason: {
                 type: ["string", "null"],
@@ -69,7 +68,7 @@ defineRouteMeta({
                   null,
                 ],
                 description:
-                  "Why the caller cannot use it, `null` when usable, in this precedence: `stopped` (an administrator stopped the caller), `awaiting_approval` (the tool's changed definition awaits approval; the catalog shows the approved one), `server_unavailable` (the server's definitions could not be checked for two check intervals, ADR 0002 §4.4), `unavailable` (the tool is stopped), `permission_missing` (no grant to the caller or their teams).",
+                  "Why the caller cannot use it, `null` when usable, in this precedence: `stopped` (an administrator stopped the caller), `awaiting_approval` (the tool's changed definition awaits approval; the catalog shows the approved one), `server_unavailable` (the server's definitions could not be checked for two check intervals), `unavailable` (the tool is stopped), `permission_missing` (no grant to the caller or their teams).",
               },
               connection: {
                 type: "string",

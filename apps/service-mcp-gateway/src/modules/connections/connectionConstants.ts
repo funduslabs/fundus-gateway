@@ -1,4 +1,4 @@
-/** An access token that expires within this many milliseconds is renewed before a call (ADR 0025 §6). */
+/** An access token that expires within this many milliseconds is renewed before a call. */
 export const refreshAheadMs = 30_000;
 
 /** How long a renewal may take; not tied to the request, so a rotated grant is always stored. */

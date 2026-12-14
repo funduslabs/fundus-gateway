@@ -14,8 +14,7 @@ const histograms = new WeakMap<Telemetry["meter"], Histogram>();
  * here, the admission check and the question why a caller is not
  * admitted included, so one record is one request, the count per method
  * is the number of requests the call path sent, and the histogram is
- * the authorisation's share of the added latency the benchmark measures
- * (ADR 0004).
+ * the authorisation's share of the added latency the benchmark measures.
  */
 export async function measureAuthorization<TResult>(
   telemetry: Telemetry,
@@ -27,7 +26,7 @@ export async function measureAuthorization<TResult>(
     histogram = telemetry.meter.createHistogram("mcp_gateway.authz.duration", {
       description: "Duration of the call path's requests to the platform's authorisation API.",
       unit: "s",
-      // Fine enough around the 20 ms p95 budget of ADR 0004.
+      // Fine enough around the 20 ms p95 budget of the call path.
       advice: {
         explicitBucketBoundaries: [
           0.001, 0.0025, 0.005, 0.01, 0.015, 0.02, 0.03, 0.05, 0.1, 0.25, 0.5, 1, 2.5,

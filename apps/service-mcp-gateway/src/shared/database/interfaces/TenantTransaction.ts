@@ -4,7 +4,7 @@ import type { GatewayTransaction } from "./GatewayTransaction.ts";
  * The context of every repository function: an open transaction in which
  * row-level security admits only the rows of `tenantId`. Created by
  * `withTenantTransaction`; repositories still filter by `tenantId`
- * themselves (ADR G-0011 §7.4.2).
+ * themselves.
  */
 export interface TenantTransaction {
   /** The tenant every row read or written belongs to. */

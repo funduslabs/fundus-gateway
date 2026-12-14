@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["overview"],
     summary: "Count what was blocked",
     description:
-      '"What was blocked?" for the console\'s overview (ADR 0031 §2): the denied calls of a time range from the audit records, in total and per reason, per server and per tool, most calls first, the ten servers and tools with the most. Callers are counted by pseudonym or service account (`people`) and never named. Server and tool names are their current names, shown to callers who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`) and `null` otherwise or once removed. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). Needs `mcp_gateway.read_audit`.',
+      '"What was blocked?" for the console\'s overview: the denied calls of a time range from the audit records, in total and per reason, per server and per tool, most calls first, the ten servers and tools with the most. Callers are counted by pseudonym or service account (`people`) and never named. Server and tool names are their current names, shown to callers who may read servers (`manage_servers`, `approve_servers` or `use_kill_switch`) and `null` otherwise or once removed. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). Needs `mcp_gateway.read_audit`.',
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",

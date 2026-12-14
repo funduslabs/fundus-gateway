@@ -18,7 +18,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 type StoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["attributes"];
 
 /**
- * `getStoppedOverview`: "Is anything stopped?" (ADR 0031 §5). The kill
+ * `getStoppedOverview`: "Is anything stopped?". The kill
  * switches in effect, counted per scope with the ten newest of servers and
  * tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked
  * servers with the ten most recently changed, for a caller who may read

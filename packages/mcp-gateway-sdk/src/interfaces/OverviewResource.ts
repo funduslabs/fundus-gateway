@@ -2,7 +2,7 @@ import type { RequestOptions } from "@funduslabs/api-client";
 import type { OverviewRange } from "./OverviewRange.ts";
 import type { DenialsOverview, PendingOverview, StoppedOverview, UsageOverview } from "./Overviews.ts";
 
-/** The aggregates of the console's overview: one per question card (ADR 0031). */
+/** The aggregates of the console's overview: one per question card. */
 export interface OverviewResource {
   /**
    * `GET /v1/overview/denials`: the denied calls of a time range per

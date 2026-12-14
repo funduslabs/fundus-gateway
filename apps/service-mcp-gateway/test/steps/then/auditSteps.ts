@@ -10,7 +10,7 @@ import { requirePrincipal } from "../../support/requirePrincipal.ts";
 /** How long a record may take to reach its final state. */
 const RECORD_TIMEOUT_MS = 5_000;
 
-/** The columns of an audit record the scenarios compare, under the names of ADR 0003 §1. */
+/** The columns of an audit record the scenarios compare, under their names in the record. */
 interface AuditRecordView {
   readonly [column: string]: unknown;
 }
@@ -136,7 +136,7 @@ Then(
 
 /**
  * Fails when an audit record of the organisation holds the text, e.g. a
- * user id or an argument (ADR 0003 §1: neither is stored), or when it has
+ * user id or an argument (neither is stored), or when it has
  * no record. A call is no event: that it wrote nothing to the outbox is
  * checked by "the outbox of … holds no row after the mark".
  */
@@ -175,7 +175,7 @@ Then(
 When(
   "the call record {string} of {string} was left in flight an hour ago",
   async function (this: GatewayWorld, key: string, name: string) {
-    // A replica that died during a call leaves its record in flight (ADR 0002 §8.5).
+    // A replica that died during a call leaves its record in flight.
     const tenantId = requireOrganization(this, name).tenantId;
     const id = createId("aud");
     await useDatabase(

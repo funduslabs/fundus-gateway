@@ -10,7 +10,7 @@ export interface UpstreamClientInput {
    * (`ProtectedAddressGuard.current` of `@funduslabs/server`).
    */
   readonly guard: (signal: AbortSignal) => Promise<AddressGuard>;
-  /** Allows `http` upstream URLs; only `https` otherwise (ADR 0002 §6.4). */
+  /** Allows `http` upstream URLs; only `https` otherwise. */
   readonly allowHttp?: boolean;
   /** The gateway as `clientInfo`. */
   readonly clientInfo: ClientInfo;

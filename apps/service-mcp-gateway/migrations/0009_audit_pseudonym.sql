@@ -1,5 +1,5 @@
 -- The mapping tables of @funduslabs/pseudonymization 0.1 (pseudonymMigrationSql with schema
--- mcp_gateway and prefix audit_pseudonym, ADR 0003 §2, ADR 0020), without its grants: the
+-- mcp_gateway and prefix audit_pseudonym), without its grants: the
 -- service grants the application role every table after each migration.
 create table "mcp_gateway"."audit_pseudonym_mapping" (
   tenant_id text not null,

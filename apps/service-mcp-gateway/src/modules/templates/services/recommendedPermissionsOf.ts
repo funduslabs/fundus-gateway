@@ -4,7 +4,7 @@ import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
 /**
  * The recommended permissions of a template as the catalog ships it now,
  * with the template's current version; none for a template that is no
- * longer in the catalog (ADR 0010 §6).
+ * longer in the catalog.
  */
 export function recommendedPermissionsOf(
   catalog: TemplateCatalog,

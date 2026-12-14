@@ -4,7 +4,7 @@ import { interpolate, useDatabase } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 
-/** The columns a scenario may set, by their names of ADR 0003 §1. */
+/** The columns a scenario may set, by their names in the audit record. */
 const COLUMNS: Readonly<Record<string, string>> = {
   startedAt: "started_at",
   finishedAt: "finished_at",
@@ -36,7 +36,7 @@ const COLUMNS: Readonly<Record<string, string>> = {
 Given(
   "the audit log of {string} holds the record {string} with:",
   async function (this: GatewayWorld, name: string, key: string, fields: string) {
-    // A final record as the call path writes it (ADR 0003 §1), so a scenario sets only what it filters by.
+    // A final record as the call path writes it, so a scenario sets only what it filters by.
     const tenantId = requireOrganization(this, name).tenantId;
     const given = JSON.parse(interpolate(fields, this.values)) as Record<string, unknown>;
     const startedAt = new Date(String(given["startedAt"] ?? new Date(Date.now() - 60_000).toISOString()));

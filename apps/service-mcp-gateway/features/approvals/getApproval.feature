@@ -1,7 +1,7 @@
 Feature: Get an approval
   One approval request with what it approves: the server's URL and
   credential mode and the tools its discovery listed, and a warning when
-  one credential serves every user (ADR 0009 §1). Readable with
+  one credential serves every user. Readable with
   `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`.
 
   Background:

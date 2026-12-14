@@ -10,8 +10,8 @@ import { recordValuesOf } from "./recordValuesOf.ts";
 
 /**
  * Records a call that ends before any upstream request, a refusal above
- * all (ADR 0002 §8.2): in one tenant transaction the pseudonym is assigned,
- * and the final record inserted (ADR 0003 §2). A call is no event: it goes
+ * all: in one tenant transaction the pseudonym is assigned,
+ * and the final record inserted. A call is no event: it goes
  * only to the audit log. Throws when the call cannot be recorded, also with
  * `pseudonym_subject_erased` for an erased user; the caller then answers
  * without the outcome.

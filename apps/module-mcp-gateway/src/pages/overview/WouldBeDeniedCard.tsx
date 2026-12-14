@@ -14,14 +14,14 @@ import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
 /** Texts of `pages.overview.wouldBeDenied`. */
 const WOULD = `${OVERVIEW}.wouldBeDenied`;
 
-/** The most tools the card lists, as the other cards (ADR 0031 §1). */
+/** The most tools the card lists, as the other cards. */
 const TOP = 10;
 
 /**
  * "What would enforcement block?": the calls observe mode let through
  * without a permission in the period, per tool, each linking to its
- * records (`GET /v1/would-be-denials`, ADR 0026 §3). Tools and servers
- * are named as the overview names them (ADR 0031 §1): only to who may
+ * records (`GET /v1/would-be-denials`). Tools and servers
+ * are named as the overview names them: only to who may
  * read servers, by their current name (not the one the audit recorded);
  * anyone else, and a removed tool, shows its id.
  */

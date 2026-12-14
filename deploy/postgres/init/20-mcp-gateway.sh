@@ -1,7 +1,6 @@
 #!/bin/sh
 # Runs once, when the PostgreSQL volume is empty, after 10-platform.sh.
-# Creates the gateway's two roles in the database `fundus` (ADR G-0011
-# §2.5, §7.4.3, ADR 0006):
+# Creates the gateway's two roles in the database `fundus`:
 #
 # - `mcp_gateway_owner`, the migration role: may create schemas; the gateway
 #   creates its schema `mcp_gateway`, runs its migrations and grants the
@@ -12,7 +11,7 @@
 # Neither may connect to another database (10-platform.sh revokes CONNECT
 # from PUBLIC).
 #
-# The erasure journal of the gateway's pseudonymisation (ADR 0022 §3) gets a
+# The erasure journal of the gateway's pseudonymisation gets a
 # database of its own, `mcp_gateway_journal`, so it can be kept out of the
 # backups of `fundus`, with the same two kinds of role:
 # `mcp_gateway_journal_owner` (creates the schema `mcp_gateway_journal` at

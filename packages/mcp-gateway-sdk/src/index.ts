@@ -1,6 +1,6 @@
 /**
  * @file Public API of `@funduslabs/mcp-gateway-sdk`: the hand-written
- * client of the gateway API (ADR G-0012 §11) on types generated from
+ * client of the gateway API on types generated from
  * `service-mcp-gateway/openapi/v1.json` and the JSON:API client core of
  * `@funduslabs/api-client`, with the browser transport of the console
  * (`moduleFetch`) and the bearer token transport of automation.

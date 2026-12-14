@@ -11,7 +11,7 @@ import { isBeforeRestore } from "./isBeforeRestore.ts";
  * transaction of its tenant, after locking it and reading its deadline
  * again: `expired` when nobody decided within 7 days, `not_revealed` when
  * the requester did not reveal within the window, `restored` when it was
- * requested before a recorded database restore (ADR 0003 §3.4). A request
+ * requested before a recorded database restore. A request
  * decided, revealed or closed meanwhile is left alone.
  */
 export function closeDueReidentification(

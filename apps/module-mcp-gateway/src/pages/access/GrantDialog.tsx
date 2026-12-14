@@ -28,7 +28,7 @@ import { refetchAccess } from "./accessData.ts";
 /** Texts of `pages.access.grant`. */
 const GRANT = "pages.access.grant";
 
-/** What a grant on a whole server can give (ADR 0001 §5). */
+/** What a grant on a whole server can give. */
 const serverAccesses = [
   "tools",
   "prompts",

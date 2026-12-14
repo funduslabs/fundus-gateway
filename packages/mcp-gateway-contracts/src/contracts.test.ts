@@ -64,7 +64,7 @@ describe("manifest", () => {
     }
   });
 
-  it("declares the tenant-wide permissions of ADR 0001 in English and German", () => {
+  it("declares the tenant-wide permissions of the access model in English and German", () => {
     expect(manifest.permissions.map((permission) => `${eventPrefix}.${permission.name}`)).toEqual(
       Object.values(permissions).filter((permission) => permission !== permissions.use),
     );
@@ -125,7 +125,7 @@ describe("mcpErrorCodes", () => {
     ]).toEqual([-32020, -32021, -32022]);
   });
 
-  it("keeps the codes of ADR 0015", () => {
+  it("keeps the published codes", () => {
     expect(mcpErrorCodes).toEqual({
       parseError: -32700,
       invalidRequest: -32600,

@@ -3,7 +3,7 @@ Feature: Create a virtual server
   URL, `/mcp/{slug}`. Every tool keeps the exposed name of its server, so
   tools of different servers never collide. The virtual server, its tools
   and `mcp_gateway.virtual_server_created` are written in one tenant
-  transaction; it is no SpiceDB object (ADR 0001 §4).
+  transaction; it is no SpiceDB object.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"

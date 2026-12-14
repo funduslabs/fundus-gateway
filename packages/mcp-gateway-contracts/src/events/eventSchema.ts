@@ -6,7 +6,7 @@ import { eventAudienceOf } from "./eventAudienceOf.ts";
 import { eventCatalogue } from "./eventCatalogue.ts";
 import { idSchema } from "./idSchema.ts";
 
-/** Every kind of actor, by id only: no display name in a gateway event (ADR G-0012 §9.1). */
+/** Every kind of actor, by id only: no display name in a gateway event. */
 const ACTORS = {
   pseudonym: z.strictObject({ type: z.literal("user"), id: idSchema("psn"), pseudonymous: z.literal(true) }),
   user: z.strictObject({ type: z.literal("user"), id: idSchema("usr") }),
@@ -16,7 +16,7 @@ const ACTORS = {
 
 /**
  * A service account using the gateway: with `act`, the OAuth application of
- * its token, when the token has one (ADR 0003 §2.5). A pseudonym never has
+ * its token, when the token has one. A pseudonym never has
  * `act`.
  */
 const SERVICE_ACCOUNT_IN_USE = z.strictObject({

@@ -15,7 +15,7 @@ import { applyRelationships } from "./applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 
-/** The status each settable status may be set from (ADR 0009 §3). */
+/** The status each settable status may be set from. */
 const ALLOWED_FROM: Readonly<Record<(typeof settableServerStatuses)[number], string>> = {
   blocked: "approved",
   approved: "blocked",
@@ -24,7 +24,7 @@ const ALLOWED_FROM: Readonly<Record<(typeof settableServerStatuses)[number], str
 /**
  * Blocks an approved server (`status: blocked`) or unblocks a blocked one
  * (`status: approved`) with `If-Match`, the status change of
- * `updateServer` (ADR G-0012 §1.4). Needs `mcp_gateway/server#approve`; a
+ * `updateServer`. Needs `mcp_gateway/server#approve`; a
  * server that is missing, of another tenant or that the caller may not
  * approve is `404`. Any other transition is `409`
  * `server_status_transition_forbidden`; the current status changes

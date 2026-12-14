@@ -6,13 +6,13 @@ import { claimDueDefinitionChecks } from "../repositories/claimDueDefinitionChec
 import { checkServerDefinitions } from "./checkServerDefinitions.ts";
 
 /**
- * Starts this replica's definition checker (ADR 0013 §4): every
+ * Starts this replica's definition checker: every
  * `definitionChecks.poll` it claims due checks of every tenant, up to
  * `definitionChecks.batchSize` under a lease of `definitionChecks.lease`,
  * and runs them side by side; a full batch is followed by the next at once.
  * A check that fails is logged and scheduled again; the replica holding a
  * lease that expires leaves the check to another. `personalCredentialHeadersOf`
- * gives the registrant's connection for `oauth_per_person` servers (ADR 0025 §9).
+ * gives the registrant's connection for `oauth_per_person` servers.
  */
 export function startDefinitionChecks(
   context: ApplicationContext,

@@ -6,7 +6,7 @@ import { auditRecord } from "../tables/auditRecord.ts";
 
 /**
  * Moves an `in_flight` record of the transaction's tenant to its final
- * state, conditional on it still being `in_flight` (ADR 0002 §8.1), so
+ * state, conditional on it still being `in_flight`, so
  * only one of completion, cancellation and the sweeper writes it.
  * `undefined` when another one won.
  */

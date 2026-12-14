@@ -12,8 +12,7 @@ import type { CallableTool } from "../interfaces/CallableTool.ts";
 
 /**
  * The tool a virtual server of the transaction's tenant selects under an
- * exposed name, as `tools/call` resolves it through the stored mapping
- * (ADR 0002 §3.4): the selection (`toolId`, and the server it was selected
+ * exposed name, as `tools/call` resolves it through the stored mapping: the selection (`toolId`, and the server it was selected
  * from) and, while its tool is still stored, the tool with its pin, its
  * server's status, observe mode, URL, credential mode and configured credential and the time of the server's
  * last full listing, and whether a kill switch stops the tool or its server. `undefined` when the virtual server selects no tool of

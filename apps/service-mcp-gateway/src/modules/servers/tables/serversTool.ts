@@ -6,10 +6,10 @@ import { serversServer } from "./serversServer.ts";
 
 /**
  * A tool of a registered server as its last discovery or check found it,
- * like its SpiceDB object `mcp_gateway/tool:<id>` (ADR 0001 §2): the
+ * like its SpiceDB object `mcp_gateway/tool:<id>`: the
  * definition as the server listed it, the stored mapping of its exposed
- * name (ADR 0002 §3.4), which is never derived again, and the definition
- * an approver approved, pinned by its hash (ADR 0013).
+ * name, which is never derived again, and the definition
+ * an approver approved, pinned by its hash.
  */
 export const serversTool = mcpGatewaySchema.table(
   "servers_tool",
@@ -22,13 +22,13 @@ export const serversTool = mcpGatewaySchema.table(
     serverId: text("server_id").notNull(),
     /** The tool's name at the server. */
     name: text("name").notNull(),
-    /** The name clients see: `<prefix>__<name>`, or a derived one that fits (ADR 0002 §3.3). */
+    /** The name clients see: `<prefix>__<name>`, or a derived one that fits. */
     exposedName: text("exposed_name").notNull(),
     /** The definition as `tools/list` last returned it, every field kept. */
     definition: jsonb("definition").$type<Record<string, unknown>>().notNull(),
-    /** SHA-256 of the canonical form of `definition` (ADR 0013 §1). */
+    /** SHA-256 of the canonical form of `definition`. */
     definitionHash: text("definition_hash").notNull(),
-    /** `pending_approval`, `approved`, `changed` or `rejected` (ADR 0013 §2). */
+    /** `pending_approval`, `approved`, `changed` or `rejected`. */
     status: text("status").notNull(),
     /** The definition last approved, kept while a change waits, for the diff; `null` until one is approved. */
     approvedDefinition: jsonb("approved_definition").$type<Record<string, unknown>>(),

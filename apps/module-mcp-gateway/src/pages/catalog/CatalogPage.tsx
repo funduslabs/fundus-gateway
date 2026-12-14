@@ -55,7 +55,7 @@ function CatalogList() {
     ...(after === undefined ? {} : { after }),
   });
   const page = catalog.data;
-  // A page filtered by usability can be empty with more to read (ADR 0014 §6): the next one takes its
+  // A page filtered by usability can be empty with more to read: the next one takes its
   // place, set while rendering so the empty page is never shown; its query has a new key, so this runs once.
   const skipTo = page !== undefined && page.items.length === 0 ? page.after : undefined;
   if (skipTo !== undefined && skipTo !== after) setCursors([...cursors.slice(0, -1), skipTo]);

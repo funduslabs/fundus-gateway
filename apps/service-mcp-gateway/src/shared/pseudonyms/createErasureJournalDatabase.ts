@@ -9,7 +9,7 @@ const STATEMENT_TIMEOUT_MS = 5_000;
 const CONNECT_TIMEOUT_S = 5;
 
 /**
- * The pool of the erasure journal's application role (ADR 0022 §3), as
+ * The pool of the erasure journal's application role, as
  * large as the gateway's own: `assign` reads the journal on every call of
  * a person, inside the call's tenant transaction, so its statements are
  * bounded in time. It connects lazily, on the first query; a URL the driver

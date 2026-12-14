@@ -1,7 +1,7 @@
 Feature: Approve a re-identification
   A second person with `mcp_gateway.reidentify_audit` and
   `mcp_gateway.read_audit` approves a re-identification with a comment
-  (four eyes, ADR 0003 §3.2). The requester cannot approve their own
+  (four eyes). The requester cannot approve their own
   request. The approver never sees the identity; the requester can reveal
   it once within the window. `mcp_gateway.reidentification_approved`
   carries ids only.

@@ -3,7 +3,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 /**
  * Applies the relationship changes a committed state change queued right
  * away, so the next request is authorised with them; what fails stays for
- * the outbox dispatcher (ADR 0006 §7).
+ * the outbox dispatcher.
  */
 export async function applyRelationships(
   context: RequestContext,

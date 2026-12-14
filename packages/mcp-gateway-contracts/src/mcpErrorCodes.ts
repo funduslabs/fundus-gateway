@@ -1,6 +1,5 @@
 /**
- * The JSON-RPC error codes of the gateway's MCP endpoint (ADR 0002 §9 as
- * amended by ADR 0015). The protocol's own codes are used with their
+ * The JSON-RPC error codes of the gateway's MCP endpoint. The protocol's own codes are used with their
  * meaning in MCP 2026-07-28; the gateway's refusals are application codes
  * outside the JSON-RPC reserved range (`-32768` to `-32000`), because MCP
  * forbids new codes in `-32000` to `-32019` and keeps `-32020` to `-32099`

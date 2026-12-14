@@ -6,7 +6,7 @@ import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 /**
  * Counts the kill switches of the transaction's tenant that stop their
  * target, per scope: `active` and `releasing`, until SpiceDB confirmed the
- * release (ADR 0023).
+ * release.
  */
 export async function countKillSwitchesInEffect(
   transaction: TenantTransaction,

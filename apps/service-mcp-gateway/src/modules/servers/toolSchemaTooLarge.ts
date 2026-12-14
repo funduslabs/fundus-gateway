@@ -2,7 +2,7 @@ import { FundusError } from "@funduslabs/core";
 
 /**
  * `422` `tool_schema_too_large`: a definition to approve has an input or
- * output schema above the limits of ADR 0002 §7.4 (256 KB, 32 levels of
+ * output schema above the limits for tool schemas (256 KB, 32 levels of
  * nesting), so it cannot be pinned; the approver rejects it instead.
  */
 export function toolSchemaTooLarge(toolName: string): FundusError {

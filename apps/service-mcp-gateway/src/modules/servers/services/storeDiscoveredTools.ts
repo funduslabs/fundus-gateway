@@ -12,7 +12,7 @@ import { newToolsOf } from "./newToolsOf.ts";
 
 /**
  * Stores what the discovery of a server that waited for its credential or
- * connection found (ADR 0019 §5, ADR 0025 §8), in the transaction that
+ * connection found, in the transaction that
  * holds the server locked: its tools, the time of the listing and the next
  * check, the status `pending_approval` and an approval request with the
  * reason given. The requester's approval is not recorded automatically;

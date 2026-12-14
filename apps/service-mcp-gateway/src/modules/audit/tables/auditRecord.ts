@@ -14,7 +14,7 @@ import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 
 /**
- * The audit record of one call (ADR 0003 §1, ADR 0002 §8): who as a
+ * The audit record of one call: who as a
  * pseudonym or service account, through which client, on which virtual
  * server, server and item, the decision and why, and how the call ended;
  * never arguments, results or a user id. `in_flight` while an upstream
@@ -29,7 +29,7 @@ export const auditRecord = mcpGatewaySchema.table(
     tenantId: text("tenant_id").notNull(),
     /** `aud_…`. */
     id: text("id").notNull(),
-    /** `in_flight` or `final` (ADR 0002 §8.1); `awaiting_input` comes with multi-round requests. */
+    /** `in_flight` or `final`; `awaiting_input` comes with multi-round requests. */
     state: text("state").notNull(),
     /** When the gateway accepted the request. */
     startedAt: timestamp("started_at", { withTimezone: true, precision: 3 }).notNull(),
@@ -39,9 +39,9 @@ export const auditRecord = mcpGatewaySchema.table(
     principalType: text("principal_type").notNull(),
     /** A user's pseudonym `psn_…`, never the user id; a service account's `sac_…`. */
     principal: text("principal").notNull(),
-    /** The OAuth application of the JWT's `act`; `null` without one. Not shown by the audit API (ADR 0003 §2.7). */
+    /** The OAuth application of the JWT's `act`; `null` without one. Not shown by the audit API. */
     clientId: text("client_id"),
-    /** The application's registered name; `null` until the platform reports names (ADR 0022 §5). */
+    /** The application's registered name; `null` until the platform reports names. */
     clientName: text("client_name"),
     /** The virtual server of the route. */
     virtualServerId: text("virtual_server_id").notNull(),
@@ -61,19 +61,19 @@ export const auditRecord = mcpGatewaySchema.table(
     definitionHash: text("definition_hash"),
     /** `allowed`, `denied` or `observed`. */
     decision: text("decision").notNull(),
-    /** Why: `granted` or the refusal (ADR 0003 §1). */
+    /** Why: `granted` or the refusal. */
     reason: text("reason").notNull(),
     /** The per-object permission evaluated, e.g. `mcp_gateway/tool#call`. */
     permission: text("permission"),
     /** How the target system was reached: `personal`, `shared` or `none`. */
     credentialKind: text("credential_kind"),
-    /** How the call ended (ADR 0002 §8.4); `null` while in flight. */
+    /** How the call ended; `null` while in flight. */
     outcome: text("outcome"),
     /** The JSON-RPC code returned to the client; an upstream server's may be any safe integer. */
     errorCode: bigint("error_code", { mode: "number" }),
     /** Whether the error or an `isError` result came from the upstream server. */
     upstreamError: boolean("upstream_error").notNull().default(false),
-    /** Rounds of the call (ADR 0002 §5). */
+    /** Rounds of the call. */
     rounds: integer("rounds").notNull().default(1),
     /** Per input request: type, elicitation mode and disposition; never its fields. */
     inputRequests: jsonb("input_requests").notNull().default([]),
@@ -85,17 +85,17 @@ export const auditRecord = mcpGatewaySchema.table(
     requestBytes: integer("request_bytes").notNull(),
     /** Size of the upstream response. */
     responseBytes: integer("response_bytes"),
-    /** W3C trace id of the request, for operators; not shown by the audit API (ADR 0003 §2.6). */
+    /** W3C trace id of the request, for operators; not shown by the audit API. */
     traceId: text("trace_id").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
     index("audit_record_started_at").on(table.tenantId, table.startedAt),
-    // The would-be denials of observe mode, counted over a time range (ADR 0026 §3).
+    // The would-be denials of observe mode, counted over a time range.
     index("audit_record_observed")
       .on(table.tenantId, table.startedAt)
       .where(sql`decision = 'observed'`),
-    // The denied calls, counted over a time range for the console's overview (ADR 0031 §2).
+    // The denied calls, counted over a time range for the console's overview.
     index("audit_record_denials")
       .on(table.tenantId, table.startedAt)
       .where(sql`decision = 'denied'`),

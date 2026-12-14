@@ -5,8 +5,7 @@ import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationP
 import { reidentificationsRequest } from "./reidentificationsRequest.ts";
 
 /**
- * When an open re-identification is closed unless something happens first
- * (ADR 0003 §3.4): 7 days after the request while it waits for a decision,
+ * When an open re-identification is closed unless something happens first: 7 days after the request while it waits for a decision,
  * the reveal window after its approval; at once when it was requested
  * before a recorded database restore. One row per open request, deleted
  * when it leaves `requested` or `approved`. Kept apart from the request and
@@ -23,7 +22,7 @@ export const reidentificationsDeadline = mcpGatewaySchema.table(
     reidentificationId: text("reidentification_id").notNull(),
     /** From when on it is closed. */
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
-    /** When it was requested, so a request older than a recorded restore is closed (ADR 0027 §6). */
+    /** When it was requested, so a request older than a recorded restore is closed. */
     openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
   },
   (table) => [

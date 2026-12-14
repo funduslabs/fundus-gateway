@@ -10,7 +10,7 @@ import { resourceMetadata } from "./resourceMetadata.ts";
 import { jsonRpcResponseSchema } from "./schemas/jsonRpcResponseSchema.ts";
 import { upstreamError } from "./upstreamError.ts";
 
-/** Most redirects followed for one request (ADR 0002 §6.4). */
+/** Most redirects followed for one request. */
 const MAX_REDIRECTS = 3;
 
 /** A `resource_metadata` parameter of a `WWW-Authenticate` challenge. */
@@ -21,7 +21,7 @@ const RESOURCE_METADATA = /resource_metadata="([^"]*)"/u;
  * and returns its answer: the `result` or JSON-RPC `error` with the
  * request's id, from a JSON body or from a `text/event-stream`, where
  * `notifications/progress` for the request's progress token is handed to
- * `onProgress` and every other message is dropped (ADR 0002 §2.7).
+ * `onProgress` and every other message is dropped.
  * Redirects are followed only as `307`/`308` to the server's own origin, at
  * most 3 times, each hop with the guard current at that moment. The
  * timeout covers the whole request, the wait for the guard included; the

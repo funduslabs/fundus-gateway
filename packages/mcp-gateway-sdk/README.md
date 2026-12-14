@@ -1,14 +1,12 @@
 # @funduslabs/mcp-gateway-sdk
 
 The client of the Fundus MCP Gateway API, for the gateway's console and for
-automation (ADR G-0012 §11,
-G-0013 §1.6):
+automation:
 hand-written and domain-shaped, on types generated with `openapi-typescript`
 from the service's OpenAPI snapshot
 ([`apps/service-mcp-gateway/openapi/v1.json`](../../apps/service-mcp-gateway/openapi/v1.json)),
 requests made with `openapi-fetch`, answers read by the JSON:API client
-core of [`@funduslabs/api-client`](https://github.com/funduslabs/fundusstack/tree/main/packages/api-client)
-(fundusstack ADR 0018), as in `@funduslabs/platform-sdk`. Errors are
+core of [`@funduslabs/api-client`](https://github.com/funduslabs/fundusstack/tree/main/packages/api-client), as in `@funduslabs/platform-sdk`. Errors are
 `FundusError`s. This package holds only what is the gateway's: its origin,
 transports, resources and hooks.
 
@@ -31,7 +29,7 @@ Every request goes to the tenant origin, `<tenantUrl>/api/mcp-gateway/v1/…`.
 The platform proxy authenticates the caller's credential, checks
 `mcp_gateway.use` and forwards the request with a product JWT
 (`docs/api.md` §1); the gateway never sees the caller's own credential. The
-transport is chosen when the client is created (G-0012 §11.3).
+transport is chosen when the client is created.
 
 ```ts
 import { bearerToken, createMcpGatewayClient, moduleFetch } from "@funduslabs/mcp-gateway-sdk";
@@ -52,7 +50,7 @@ const gateway = createMcpGatewayClient({
 - **Module in the browser:** `moduleFetch(usePlatform().fetch)` (the one of
   `@funduslabs/api-client`, which the platform SDK uses too) sends the requests through the
   platform's `fetch`, which carries the session; the module never sees a
-  token (ADR G-0011). `tenantUrl` must be the origin the page runs on;
+  token. `tenantUrl` must be the origin the page runs on;
   another origin is refused when the client is created.
 - **Bearer token:** sent as `Authorization: Bearer` with every request,
   never with the browser's cookies (`credentials: "omit"`), so in a page
@@ -86,7 +84,7 @@ the same pull request (`docs/api.md` §4).
 | `approvals.approve(id, { reason? })`                                             | `POST /v1/approvals/{id}/approve`: approves the request and its server (`approve_servers`); `409` `approval_closed`                                                                                                                                                                                                                                        |
 | `approvals.reject(id, { reason })`                                               | `POST /v1/approvals/{id}/reject`: rejects the request and its server with a reason; `409` `approval_closed`                                                                                                                                                                                                                                                |
 | `reidentifications.list(input?)`, `reidentifications.page(input?)`               | `GET /v1/reidentifications`: the tenant's re-identifications, newest first; `filter` `{ status? }`; empty without `reidentify_audit` and `read_audit`                                                                                                                                                                                                      |
-| `reidentifications.request({ auditRecordIds, reason })`                          | `POST /v1/reidentifications`: asks who is behind the pseudonym of the cited records; no `Idempotency-Key` (ADR 0027); `409` `subject_erased`, `reidentification_open`                                                                                                                                                                                      |
+| `reidentifications.request({ auditRecordIds, reason })`                          | `POST /v1/reidentifications`: asks who is behind the pseudonym of the cited records; no `Idempotency-Key`; `409` `subject_erased`, `reidentification_open`                                                                                                                                                                                                 |
 | `reidentifications.get(id)`                                                      | `GET /v1/reidentifications/{id}`: one request with its reason, `auditRecordIds` and `decision`, never the identity                                                                                                                                                                                                                                         |
 | `reidentifications.approve(id, { reason })`, `.reject(id, { reason })`           | `POST /v1/reidentifications/{id}/approve`, `/reject`: the second person decides with a comment; `409` `approver_is_requester`, `approval_closed`                                                                                                                                                                                                           |
 | `reidentifications.reveal(id)`                                                   | `POST /v1/reidentifications/{id}/reveal`: the requester sees `{ reidentification, identity }` once; do not cache it; `409` `already_revealed`, `reveal_window_closed`                                                                                                                                                                                      |
@@ -162,7 +160,7 @@ tenant origin, so the client has no resource for them.
 
 `@funduslabs/mcp-gateway-sdk/react` wraps the resources in TanStack Query
 hooks. `react` and `@tanstack/react-query` are optional peer dependencies,
-shared singletons of the platform (ADR G-0011).
+shared singletons of the platform.
 
 ```tsx
 import { createMcpGatewayClient, moduleFetch } from "@funduslabs/mcp-gateway-sdk";
