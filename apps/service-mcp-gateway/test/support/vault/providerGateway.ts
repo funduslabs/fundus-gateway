@@ -1,4 +1,5 @@
-import { findFreePort, type ServiceProcess } from "@funduslabs/testing";
+import { findFreePort } from "@funduslabs/testing";
+import type { GatewayContainer } from "../interfaces/GatewayContainer.ts";
 import type { TestEnvironment } from "../interfaces/TestEnvironment.ts";
 import { startGateway } from "../service/startGateway.ts";
 import { waitForReadiness } from "../service/waitForReadiness.ts";
@@ -10,7 +11,7 @@ import { testVaultSecrets } from "./testVaultSecrets.ts";
 export const providerNames = ["Vault", "Azure Key Vault"] as const;
 
 /** The gateway with both providers this Cucumber process shares, started on first use. */
-let shared: Promise<ServiceProcess> | undefined;
+let shared: Promise<GatewayContainer> | undefined;
 
 /**
  * Starts a gateway with the Vault and Azure Key Vault providers (one of
@@ -23,7 +24,7 @@ async function startProviderGateway(
   environment: TestEnvironment,
   name: string,
   unreachable?: (typeof providerNames)[number],
-): Promise<ServiceProcess> {
+): Promise<GatewayContainer> {
   const closed = `http://127.0.0.1:${await findFreePort()}`;
   const configFile = writeTestConfig({
     postgres: environment.postgres,
@@ -41,10 +42,8 @@ async function startProviderGateway(
     }),
   });
   const gateway = await startGateway({
-    port: await findFreePort(),
     configFile,
     runDirectory: environment.runDirectory,
-    v8CoverageDirectory: environment.v8CoverageDirectory,
     name,
   });
   await waitForReadiness(
@@ -64,7 +63,7 @@ async function startProviderGateway(
  * nothing between scenarios (no cache, and the tables are emptied before
  * each scenario).
  */
-export function sharedProviderGateway(environment: TestEnvironment): Promise<ServiceProcess> {
+export function sharedProviderGateway(environment: TestEnvironment): Promise<GatewayContainer> {
   shared ??= startProviderGateway(environment, "providers");
   return shared;
 }
@@ -74,7 +73,7 @@ export function isolatedProviderGateway(
   environment: TestEnvironment,
   name: string,
   unreachable: (typeof providerNames)[number],
-): Promise<ServiceProcess> {
+): Promise<GatewayContainer> {
   return startProviderGateway(environment, name, unreachable);
 }
 

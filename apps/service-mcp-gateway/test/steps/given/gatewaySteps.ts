@@ -1,5 +1,4 @@
 import { Given } from "@cucumber/cucumber";
-import { findFreePort } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import type { UnreachableDependency } from "../../support/interfaces/UnreachableDependency.ts";
 import { startGateway } from "../../support/service/startGateway.ts";
@@ -26,10 +25,8 @@ async function startSecondGateway(
     ...input,
   });
   const replica = await startGateway({
-    port: await findFreePort(),
     configFile,
     runDirectory: environment.runDirectory,
-    v8CoverageDirectory: environment.v8CoverageDirectory,
     name,
   });
   world.replicas.push(replica);
@@ -65,10 +62,8 @@ Given(
       reidentification: { restoredAt: new Date().toISOString() },
     });
     const replica = await startGateway({
-      port: await findFreePort(),
       configFile,
       runDirectory: environment.runDirectory,
-      v8CoverageDirectory: environment.v8CoverageDirectory,
       name,
     });
     this.replicas.push(replica);
@@ -95,10 +90,8 @@ Given(
       unreachable,
     });
     const replica = await startGateway({
-      port: await findFreePort(),
       configFile,
       runDirectory: environment.runDirectory,
-      v8CoverageDirectory: environment.v8CoverageDirectory,
       name,
     });
     this.replicas.push(replica);

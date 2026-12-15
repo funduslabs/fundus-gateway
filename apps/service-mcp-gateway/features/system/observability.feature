@@ -78,7 +78,7 @@ Feature: Logs and metrics of the gateway
     And a second gateway without telemetry settings
     When "alice" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
-    When I read the metrics at "http://127.0.0.1:9464/metrics"
+    When I read the metrics at "http://127.0.0.1:9464/metrics" in the second gateway's container
     Then the metrics list "fundus_mcp_gateway_authz_duration_count"
     And the metrics list "fundus_mcp_gateway_upstream_duration_count"
     And the metrics list "http_server_request_duration_count"

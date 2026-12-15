@@ -16,7 +16,7 @@ export interface McpSendInput {
   readonly application?: string;
   /** Straight to the gateway with a product JWT the fake platform mints, skipping the proxy's checks. */
   readonly direct?: boolean;
-  /** With `direct`, the gateway process it goes to; the scenario's target when absent. */
+  /** With `direct`, the gateway container it goes to; the scenario's target when absent. */
   readonly service?: ServiceProcess;
   /** Closes the request through the proxy, as a client that goes away. */
   readonly signal?: AbortSignal;

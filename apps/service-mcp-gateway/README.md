@@ -367,28 +367,37 @@ pnpm build             # Nitro build into .output/
 pnpm start             # node .output/server/index.mjs; PORT (default 3000), FUNDUS_CONFIG
 pnpm openapi:export    # after pnpm build: writes openapi/v1.json
 pnpm openapi:check     # export, then fail on a diff
-pnpm test:features     # Cucumber against the built service (needs Docker)
+pnpm test:features     # build the image, then Cucumber against it (needs Docker and NODE_AUTH_TOKEN)
 pnpm db:generate       # the next migration from the tables/ folders
 ```
 
 The features are black-box: PostgreSQL and Valkey run in
-containers, the service runs as a real process from `.output/` with a test
-configuration, and the platform is the fake platform of
+containers, and the service runs as the image built from its `Dockerfile`
+(`test/buildImage.sh`, tag `fundus-mcp-gateway:features`, needs the read-only
+token for GitHub Packages in `NODE_AUTH_TOKEN`), started with Testcontainers
+with a test configuration and reached only through its ports. Each gateway
+container shares the network namespace of a small Node container, which
+publishes its ports and forwards every port the run exposes
+(`test/support/service/hostPorts.ts`): those of the data stores straight to
+their containers over the Docker network, those of the test process
+through Testcontainers' tunnel. So the gateway reaches PostgreSQL, Valkey,
+the platform and the stub servers at `127.0.0.1:<port>`, the same addresses
+the test configuration and the scenarios name. The platform is the fake platform of
 `@funduslabs/testing` with its own SpiceDB. Scenarios call the service
 through the fake platform's proxy (`"alice" calls GET "/v1/me" on
 "mcp-gateway"`) or directly with a product JWT it mints. Steps never import
 `src/`. Scenarios that reach an upstream MCP server start the stub MCP
-server of `@funduslabs/mcp-gateway-upstream/testing` on loopback (`Given an
+server of `@funduslabs/mcp-gateway-upstream/testing` on loopback, exposed to the gateway (`Given an
 MCP server "jira" with the tools "search"`, its URL as `{jira}`); requests
 with headers of their own (`If-Match`, `Idempotency-Key`) go through the
 fake platform's proxy with `… with the header "If-Match" "{serverEtag}"`.
-Cucumber runs 4 workers (`parallel` in `cucumber.json`), each with its own
-containers, fake platform and service process; every scenario starts with
+Cucumber runs 4 workers (`parallel` in `cucumber.json`; `FEATURES_PARALLEL`
+sets another number, 2 in CI), each with its own
+containers, fake platform and gateway container; every scenario starts with
 a reset fake platform and empty gateway tables, so the servers of earlier
 scenarios do not keep the service's background workers busy.
-`npx cucumber-js features/mcp/callTool.feature` runs one file.
-After the run, `c8` reports the line coverage of the service processes in
-`coverage/lines/`.
+`npx cucumber-js features/mcp/callTool.feature` runs one file against the
+image `test/buildImage.sh` built last.
 
 Every scenario names what it covers by tags (policy § 6.3 (5)):
 `@operation:<operationId>:<status>` for each documented status of an operation

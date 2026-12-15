@@ -13,6 +13,7 @@
         "src/routes/**/*.ts",
         "src/http/middlewares/index.ts",
         "test/steps/**/*.ts",
+        "test/support/service/forwardLoopback.ts",
         "scripts/*.ts",
         "bench/**/*.ts"
       ],

@@ -20,7 +20,7 @@ const NAMED: Readonly<Record<string, string>> = {
  * `MCP-Protocol-Version`, and `Mcp-Method` and `Mcp-Name` taken from the
  * body when it has them; `headers` replace and `without` drop any of them.
  * `{tenantOrigin}` is the origin the scenario's requests reach the fake
- * platform at. With `direct`, the message goes to the gateway process with
+ * platform at. With `direct`, the message goes to the gateway container with
  * a product JWT, as if the proxy had admitted it, to `service` if given. Records the call
  * (`recordApiCall`) unless the fake platform answered itself, and keeps
  * the exchange and when its response began and ended (`lastTiming`).

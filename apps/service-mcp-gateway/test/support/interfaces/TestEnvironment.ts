@@ -2,16 +2,16 @@ import type {
   FakePlatform,
   PostgresEndpoint,
   ServiceDatabase,
-  ServiceProcess,
   StartedContainer,
   ValkeyEndpoint,
 } from "@funduslabs/testing";
+import type { GatewayContainer } from "./GatewayContainer.ts";
 import type { AzureKeyVaultStub } from "../azureKeyVault/AzureKeyVaultStub.ts";
 import type { TestVault } from "../vault/TestVault.ts";
 
 /**
  * Everything one Cucumber process starts once: the containers, the fake
- * platform and the gateway as a real process.
+ * platform and the gateway container.
  */
 export interface TestEnvironment {
   /** PostgreSQL with the gateway's database and roles. */
@@ -29,11 +29,9 @@ export interface TestEnvironment {
   /** The platform as the gateway sees it, with its own SpiceDB. */
   readonly fakePlatform: FakePlatform;
   /** The gateway under test. */
-  readonly service: ServiceProcess;
+  readonly service: GatewayContainer;
   /** The metrics of the gateway under test, in the Prometheus text format. */
   readonly prometheusUrl: string;
   /** Folder of the run's files (configurations, logs). */
   readonly runDirectory: string;
-  /** Folder where the service processes write V8 coverage. */
-  readonly v8CoverageDirectory: string;
 }

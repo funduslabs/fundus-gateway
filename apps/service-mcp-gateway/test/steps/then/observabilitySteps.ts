@@ -62,13 +62,20 @@ Then(
   },
 );
 
-When("I read the metrics at {string}", async function (this: GatewayWorld, url: string) {
-  const response = await fetch(url).catch((error: unknown) => {
-    throw new Error(`Nothing serves ${url}; is the port taken by another process?`, { cause: error });
-  });
-  strictEqual(response.status, 200, `${url} did not answer.`);
-  this.values.set("metrics", await response.text());
-});
+When(
+  "I read the metrics at {string} in the second gateway's container",
+  async function (this: GatewayWorld, url: string) {
+    const gateway = this.replicas.at(-1);
+    if (gateway === undefined) throw new Error("No second gateway runs.");
+    const response = await fetch(gateway.insideUrl(url));
+    strictEqual(
+      response.status,
+      200,
+      `${url} did not answer in the container: ${await response.clone().text()}`,
+    );
+    this.values.set("metrics", await response.text());
+  },
+);
 
 /** The samples of the metrics read last: `<name>{<labels>} <value>`. */
 function samplesOf(world: GatewayWorld): string[] {

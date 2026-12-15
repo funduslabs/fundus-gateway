@@ -4,7 +4,7 @@ import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { GatewayRequestInput } from "../interfaces/GatewayRequestInput.ts";
 
 /**
- * Sends a request straight to the scenario's gateway process (the shared
+ * Sends a request straight to the scenario's gateway container (the shared
  * one unless a step started another), as the platform proxy or a probe
  * would, records it (`recordApiCall`) and keeps the exchange.
  */
