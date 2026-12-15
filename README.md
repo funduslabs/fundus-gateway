@@ -132,8 +132,9 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers and the stub server for tests ([README](./packages/mcp-gateway-upstream/README.md)) |
 | `deploy/`                          | Compose bundle: the platform image and two gateway replicas ([README](./deploy/README.md))                                    |
 | `deploy/charts/fundus-mcp-gateway` | Helm chart on top of `fundus-platform` ([README](./deploy/charts/fundus-mcp-gateway/README.md))                               |
-| `deploy/e2e`                       | End-to-end sign-in of an MCP client against the bundle, and the benchmark of the call path                                    |
-| `bench/proxy-latency`              | Report and results of an early latency measurement                                                                            |
+| `tooling/mcp-gateway-installation` | Internal: client of a running installation for the benchmark and the demo's seed                                              |
+| `scripts/smoke-test`               | Smoke tests of the Compose bundle and the chart                                                                               |
+| `scripts/demo`                     | The local demo's scripts, seed and stub servers ([guide](./.docs/demo.md))                                                    |
 
 - Every `tools/call` is checked in SpiceDB without a cache, and every list is filtered the same way.
 - A call is no event: its audit record is committed in one transaction and goes only to the audit log.
@@ -142,7 +143,7 @@ included. It forwards each request with a short-lived product JWT, the only cred
   deleted person is erased, an expired license pauses background work, and `license.data_purge_due` purges
   the tenant.
 - Performance target: under 20 ms p95 and 50 ms p99 added latency at 500 calls/s per instance, checked by a
-  benchmark in CI ([deploy/README.md](./deploy/README.md#benchmark)).
+  benchmark in CI ([bench/README.md](./apps/service-mcp-gateway/bench/README.md)).
 
 The service and the console ship as one image, `ghcr.io/funduslabs/fundus-mcp-gateway`
 (`apps/service-mcp-gateway/Dockerfile`); [`deploy/`](./deploy/README.md) runs it with the platform,

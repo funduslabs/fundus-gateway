@@ -1,0 +1,92 @@
+# Added to the bundle of `deploy/` for the benchmark (`../README.md`):
+# `COMPOSE_FILE=compose.yaml:../apps/service-mcp-gateway/bench/call-path/compose.yaml`
+# from `deploy/`, which `run.sh` sets. Paths are relative to `deploy/`, the
+# directory of the first Compose file. It adds
+# the fast stub MCP server in a network of its own with the gateway, and
+# SpiceDB on a PostgreSQL cluster of its own. Platform and gateway read the bundle's configuration with what the
+# benchmark needs (`.generated/fundus.config.yaml` next to this file,
+# written by `run.sh`). Both PostgreSQL clusters count statements
+# (`pg_stat_statements`). The benchmark reaches the stub, PostgreSQL and
+# SpiceDB on 127.0.0.1 only.
+services:
+  mcp-stub:
+    image: node:24.11.1-alpine
+    command: ["node", "/benchmark/stub.ts"]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ../apps/service-mcp-gateway/bench/call-path/stub.ts:/benchmark/stub.ts:ro
+    ports:
+      - "127.0.0.1:47301:4000"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "4000"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    networks: [upstream]
+
+  # SpiceDB's datastore on a cluster of its own: the gateway's writes on the
+  # shared cluster would make every `full` check miss SpiceDB's caches.
+  spicedb-postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: spicedb
+      POSTGRES_PASSWORD: ${SPICEDB_DATABASE_PASSWORD}
+      POSTGRES_DB: spicedb
+    command: &statements
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - pg_stat_statements.max=10000
+    tmpfs: ["/var/lib/postgresql"]
+    ports:
+      - "127.0.0.1:47433:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=spicedb", "--dbname=spicedb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [platform]
+
+  spicedb-migrate:
+    environment:
+      SPICEDB_DATASTORE_CONN_URI: postgres://spicedb:${SPICEDB_DATABASE_PASSWORD}@spicedb-postgres:5432/spicedb?sslmode=disable
+    depends_on:
+      spicedb-postgres:
+        condition: service_healthy
+
+  spicedb:
+    environment:
+      SPICEDB_DATASTORE_CONN_URI: postgres://spicedb:${SPICEDB_DATABASE_PASSWORD}@spicedb-postgres:5432/spicedb?sslmode=disable
+    # The benchmark writes the relationships the platform still refuses
+    # (README.md) and reads the cache counters of the metrics endpoint.
+    ports:
+      - "127.0.0.1:47443:8443"
+      - "127.0.0.1:47490:9090"
+
+  postgres:
+    command: *statements
+    # Counts of audit records, backlogs and statements.
+    ports:
+      - "127.0.0.1:47432:5432"
+
+  platform:
+    volumes:
+      - ../apps/service-mcp-gateway/bench/call-path/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+
+  mcp-gateway:
+    volumes:
+      - ../apps/service-mcp-gateway/bench/call-path/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+    depends_on:
+      mcp-stub:
+        condition: service_healthy
+    networks:
+      upstream: {}
+
+networks:
+  upstream:

@@ -1,6 +1,6 @@
 name: Benchmark
 
-# The benchmark of the call path (deploy/README.md "Benchmark"):
+# The benchmark of the call path (apps/service-mcp-gateway/bench/README.md):
 # the bundle with the gateway image of main, tools/call at 500 calls/s
 # against one instance and 1,000 against two, every call's event to a
 # tenant webhook. Fails when the added latency or the event delivery misses
@@ -42,7 +42,7 @@ jobs:
         working-directory: deploy
     env:
       RESULTS: ${{ github.workspace }}/benchmark-results
-      COMPOSE_FILE: compose.yaml:e2e/benchmark/compose.yaml
+      COMPOSE_FILE: compose.yaml:../apps/service-mcp-gateway/bench/call-path/compose.yaml
       COMPOSE_PROJECT_NAME: fundus-mcp-gateway-benchmark
     steps:
       # A scheduled run that finished every scenario for this commit, whatever
@@ -82,7 +82,7 @@ jobs:
           registry-url: https://npm.pkg.github.com
           scope: "@funduslabs"
       - if: steps.changed.outputs.run == 'true'
-        run: pnpm install --frozen-lockfile --filter @funduslabs/mcp-gateway-e2e
+        run: pnpm install --frozen-lockfile --filter @funduslabs/service-mcp-gateway --filter @funduslabs/mcp-gateway-installation
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
       # The load generator, pinned by version and checksum, for the runner's architecture.
@@ -115,7 +115,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
       - name: Benchmark
         if: steps.changed.outputs.run == 'true'
-        run: e2e/benchmark.sh --no-build
+        run: ../apps/service-mcp-gateway/bench/call-path/run.sh --no-build
         env:
           BENCH_RATE: ${{ inputs.rate || '500' }}
           BENCH_DURATION: ${{ inputs.duration || '30' }}
@@ -132,7 +132,7 @@ jobs:
             --limit 30 --json databaseId --jq '.[].databaseId' | while read -r run; do
             gh run download "$run" --repo "$GITHUB_REPOSITORY" --name benchmark-results --dir "$RUNNER_TEMP/earlier/$run" 2> /dev/null || true
           done
-          node e2e/benchmark/trend.ts "$RUNNER_TEMP/earlier" "$RESULTS/results.json" >> "$GITHUB_STEP_SUMMARY"
+          node ../apps/service-mcp-gateway/bench/call-path/trend.ts "$RUNNER_TEMP/earlier" "$RESULTS/results.json" >> "$GITHUB_STEP_SUMMARY"
       - if: always() && steps.changed.outputs.run == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

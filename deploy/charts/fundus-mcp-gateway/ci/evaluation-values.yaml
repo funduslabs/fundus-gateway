@@ -1,7 +1,7 @@
 # Evaluation install of the platform and the gateway, used by CI on kind
-# (ci/smoke-test.sh) for the release `fundus`: everything in the cluster,
+# (scripts/smoke-test/chart.sh) for the release `fundus`: everything in the cluster,
 # generated secrets, one tenant on http://fundus.localhost:3000, which the
-# cluster's DNS answers with the platform's Service (ci/split-horizon-dns.sh)
+# cluster's DNS answers with the platform's Service (scripts/smoke-test/split-horizon-dns.sh)
 # and the host with a port-forward.
 secrets:
   generate: true
@@ -15,7 +15,7 @@ fundus-platform:
         - operator@example.com
       mail:
         from: Fundus <no-reply@example.com>
-      # The webhook receiver of the first run (ci/first-run-fixtures.yaml),
+      # The webhook receiver of the first run (scripts/smoke-test/fixtures.yaml),
       # on plain HTTP at the fixed address of its Service.
       webhooks:
         allowHttp: true

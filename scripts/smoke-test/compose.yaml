@@ -1,0 +1,72 @@
+# Added to the bundle of deploy/ for its smoke test (compose.sh):
+# `COMPOSE_FILE=compose.yaml:../scripts/smoke-test/compose.yaml` from
+# `deploy/`. Paths are relative to `deploy/`, the directory of the first
+# Compose file. It adds the fast stub MCP server of the benchmark
+# (apps/service-mcp-gateway/bench/call-path/stub.ts) in a network of its own
+# with the gateway and a webhook receiver in a network of its own with the
+# platform, and mounts the bundle's configuration with `upstream.allowHttp`
+# and `webhooks.allowHttp`, which compose.sh writes, because both speak
+# plain HTTP. Neither needs `node_modules`.
+services:
+  mcp-stub:
+    image: node:24.11.1-alpine
+    command: ["node", "/stub/stub.ts"]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ../apps/service-mcp-gateway/bench/call-path/stub.ts:/stub/stub.ts:ro
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "4000"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    networks: [upstream]
+
+  # The tenant webhook's endpoint of the first run (first-run.sh), at a
+  # fixed address: the platform posts to private addresses only when
+  # `webhooks.allowedPrivateAddresses` lists them. Its deliveries are read
+  # at http://127.0.0.1:4100/deliveries.
+  webhook-receiver:
+    image: node:24.11.1-alpine
+    command: ["node", "/receiver/serveWebhookReceiver.ts"]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ../scripts/smoke-test/serveWebhookReceiver.ts:/receiver/serveWebhookReceiver.ts:ro
+    ports:
+      - "127.0.0.1:${WEBHOOK_RECEIVER_PORT:-4100}:4100"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4100/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    networks:
+      webhooks:
+        ipv4_address: 10.89.252.10
+
+  platform:
+    volumes:
+      - ../scripts/smoke-test/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+    networks:
+      webhooks: {}
+
+  mcp-gateway:
+    volumes:
+      - ../scripts/smoke-test/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+    depends_on:
+      mcp-stub:
+        condition: service_healthy
+    networks:
+      upstream: {}
+
+networks:
+  upstream:
+  webhooks:
+    ipam:
+      config:
+        - subnet: 10.89.252.0/24
+          ip_range: 10.89.252.128/25

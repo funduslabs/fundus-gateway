@@ -208,6 +208,15 @@ importers:
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.2.4
+      '@funduslabs/mcp-gateway-installation':
+        specifier: workspace:*
+        version: link:tooling/mcp-gateway-installation
+      '@funduslabs/mcp-gateway-upstream':
+        specifier: workspace:*
+        version: link:packages/mcp-gateway-upstream
+      '@funduslabs/tsconfig':
+        specifier: 'catalog:'
+        version: 0.1.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -390,6 +399,9 @@ importers:
       '@cucumber/cucumber':
         specifier: 'catalog:'
         version: 13.3.0
+      '@funduslabs/mcp-gateway-installation':
+        specifier: workspace:*
+        version: link:../../tooling/mcp-gateway-installation
       '@funduslabs/module-mcp-gateway':
         specifier: workspace:*
         version: link:../module-mcp-gateway
@@ -411,39 +423,6 @@ importers:
       oxfmt:
         specifier: 'catalog:'
         version: 0.80.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-
-  deploy/demo:
-    devDependencies:
-      '@funduslabs/tsconfig':
-        specifier: 'catalog:'
-        version: 0.1.0
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.11
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-
-  deploy/e2e:
-    devDependencies:
-      '@cucumber/cucumber':
-        specifier: 'catalog:'
-        version: 13.3.0
-      '@funduslabs/testing':
-        specifier: 'catalog:'
-        version: 0.5.2(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
-      '@funduslabs/tsconfig':
-        specifier: 'catalog:'
-        version: 0.1.0
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.11
-      postgres:
-        specifier: 'catalog:'
-        version: 4.2.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -564,6 +543,22 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  tooling/mcp-gateway-installation:
+    dependencies:
+      '@funduslabs/testing':
+        specifier: 'catalog:'
+        version: 0.5.2(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+    devDependencies:
+      '@funduslabs/tsconfig':
+        specifier: 'catalog:'
+        version: 0.1.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
 
 packages:
 

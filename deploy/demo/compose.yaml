@@ -1,11 +1,13 @@
-# Added to the bundle for the local demo (README.md):
+# Added to the bundle for the local demo (.docs/demo.md):
 # `COMPOSE_FILE=compose.yaml:demo/compose.yaml` from `deploy/`, which
-# `demo/up.sh` sets. Paths are relative to `deploy/`.
+# `scripts/demo/up.sh` (`pnpm demo:up`) sets. Paths are relative to `deploy/`.
+# The stubs run from the checkout, mounted with its `node_modules`, so they
+# import the repository's packages by name: `pnpm install` comes first.
 #
 # It adds the demo's stub MCP servers in a network of their own with the
 # gateway, the OAuth target people connect to in the gateway's network
-# namespace (demo/stub/serveOAuthTarget.ts says why), and a webhook
-# receiver, and mounts the configuration `demo/up.sh` writes (plain HTTP
+# namespace (scripts/demo/serveOAuthTarget.ts says why), and the webhook
+# receiver of the smoke test, and mounts the configuration `up.sh` writes (plain HTTP
 # and loopback upstreams, the demo templates, fast definition checks,
 # higher rate limits) with the demo's catalog templates. One replica of
 # the platform and of the gateway: the OAuth target's port is published
@@ -13,15 +15,13 @@
 services:
   demo-stubs:
     image: node:24.11.1-alpine
-    # The repository's layout, so the stubs import the package by its relative path.
-    command: ["node", "/repo/deploy/demo/stub/serveDemoStubs.ts"]
+    command: ["node", "/repo/scripts/demo/serveDemoStubs.ts"]
     user: node
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     volumes:
-      - ../packages/mcp-gateway-upstream:/repo/packages/mcp-gateway-upstream:ro
-      - ./demo/stub:/repo/deploy/demo/stub:ro
+      - ..:/repo:ro
       - demo-stubs-state:/home/node
     ports:
       - "127.0.0.1:${DEMO_STUB_CONTROL_PORT:-4101}:4101"
@@ -46,18 +46,17 @@ services:
   # The stub Jira and Confluence with its authorization server, on the
   # gateway's loopback; a browser reaches the authorization server at
   # http://127.0.0.1:4202 through the port the gateway publishes. It
-  # follows the gateway's container: `demo/up.sh` restarts it whenever
+  # follows the gateway's container: `up.sh` restarts it whenever
   # the gateway was recreated.
   oauth-target:
     image: node:24.11.1-alpine
-    command: ["node", "/repo/deploy/demo/stub/serveOAuthTarget.ts"]
+    command: ["node", "/repo/scripts/demo/serveOAuthTarget.ts"]
     user: node
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     volumes:
-      - ../packages/mcp-gateway-upstream:/repo/packages/mcp-gateway-upstream:ro
-      - ./demo/stub:/repo/deploy/demo/stub:ro
+      - ..:/repo:ro
       - oauth-target-state:/home/node
     network_mode: "service:mcp-gateway"
     depends_on:
@@ -70,13 +69,13 @@ services:
   # them. Its deliveries are at http://127.0.0.1:4100/deliveries.
   webhook-receiver:
     image: node:24.11.1-alpine
-    command: ["node", "/repo/deploy/e2e/stub/serveWebhookReceiver.ts"]
+    command: ["node", "/receiver/serveWebhookReceiver.ts"]
     user: node
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     volumes:
-      - ./e2e/stub:/repo/deploy/e2e/stub:ro
+      - ../scripts/smoke-test/serveWebhookReceiver.ts:/receiver/serveWebhookReceiver.ts:ro
     ports:
       - "127.0.0.1:${DEMO_WEBHOOK_RECEIVER_PORT:-4100}:4100"
     healthcheck:

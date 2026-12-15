@@ -34,7 +34,7 @@
 #   MCP_TOOL           the tool to call (default: the server's first tool)
 #   WEBHOOK_URL        the webhook receiver, as the platform reaches it (optional)
 #   WEBHOOK_INBOX_URL  where this script reads the deliveries the receiver got
-#                      (`GET` answers them as JSON, e2e/stub/serveWebhookReceiver.ts)
+#                      (`GET` answers them as JSON, scripts/smoke-test/serveWebhookReceiver.ts)
 #   FUNDUS_PSQL        a psql command on the database `fundus` as a superuser,
 #                      e.g. `docker compose exec -T postgres psql -U postgres -d fundus`
 #
