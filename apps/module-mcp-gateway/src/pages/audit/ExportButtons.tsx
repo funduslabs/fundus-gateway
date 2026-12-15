@@ -1,5 +1,5 @@
-import type { AuditRecordFilter } from "@funduslabs/mcp-gateway-sdk";
-import { useMcpGatewayClient } from "@funduslabs/mcp-gateway-sdk/react";
+import type { AuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
+import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { Button } from "@funduslabs/ui";
 import { useMutation } from "@tanstack/react-query";

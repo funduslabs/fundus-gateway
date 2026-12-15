@@ -1,4 +1,4 @@
-import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-contracts";
 import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
 
 /**

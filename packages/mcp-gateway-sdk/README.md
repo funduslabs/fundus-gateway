@@ -1,4 +1,4 @@
-# @funduslabs/mcp-gateway-sdk
+# @fundusstack/mcp-gateway-sdk
 
 The client of the Fundus MCP Gateway API, for the gateway's console and for
 automation:
@@ -20,7 +20,7 @@ transports, resources and hooks.
 | `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                                                                                                                                    |
 | `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                                                                                                                                          |
 
-The sub-path `@funduslabs/mcp-gateway-sdk/react` holds the TanStack Query
+The sub-path `@fundusstack/mcp-gateway-sdk/react` holds the TanStack Query
 hooks (see [React hooks](#react-hooks)).
 
 ## Transports
@@ -32,7 +32,7 @@ The platform proxy authenticates the caller's credential, checks
 transport is chosen when the client is created.
 
 ```ts
-import { bearerToken, createMcpGatewayClient, moduleFetch } from "@funduslabs/mcp-gateway-sdk";
+import { bearerToken, createMcpGatewayClient, moduleFetch } from "@fundusstack/mcp-gateway-sdk";
 
 // The console module in the browser: the platform's fetch carries the session.
 const gateway = createMcpGatewayClient({
@@ -150,7 +150,7 @@ documented body is `internal` (`502`).
 ## Types
 
 `src/openapi/v1.ts` is generated, never edited:
-`pnpm --filter @funduslabs/mcp-gateway-sdk openapi:export` regenerates it
+`pnpm --filter @fundusstack/mcp-gateway-sdk openapi:export` regenerates it
 from the snapshot, and `pnpm openapi:check` (in CI) fails when it differs
 from the committed file. The operations of `/health/*`, `/version` and
 `/fundus-manifest.json` are on the internal service address, not on the
@@ -158,13 +158,13 @@ tenant origin, so the client has no resource for them.
 
 ## React hooks
 
-`@funduslabs/mcp-gateway-sdk/react` wraps the resources in TanStack Query
+`@fundusstack/mcp-gateway-sdk/react` wraps the resources in TanStack Query
 hooks. `react` and `@tanstack/react-query` are optional peer dependencies,
 shared singletons of the platform.
 
 ```tsx
-import { createMcpGatewayClient, moduleFetch } from "@funduslabs/mcp-gateway-sdk";
-import { McpGatewayClientProvider, useMe } from "@funduslabs/mcp-gateway-sdk/react";
+import { createMcpGatewayClient, moduleFetch } from "@fundusstack/mcp-gateway-sdk";
+import { McpGatewayClientProvider, useMe } from "@fundusstack/mcp-gateway-sdk/react";
 
 const client = createMcpGatewayClient({ tenantUrl: location.origin, transport: moduleFetch(platform.fetch) });
 

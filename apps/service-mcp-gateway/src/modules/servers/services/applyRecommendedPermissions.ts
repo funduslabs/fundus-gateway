@@ -1,5 +1,5 @@
 import { FundusError } from "@funduslabs/core";
-import { objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, createValidationError, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";

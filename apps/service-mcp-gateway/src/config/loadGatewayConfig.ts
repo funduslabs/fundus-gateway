@@ -1,5 +1,5 @@
 import { loadFundusConfig } from "@funduslabs/config";
-import { slug } from "@funduslabs/mcp-gateway-contracts";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { z } from "zod";
 import { gatewayConfigSchema } from "./gatewayConfigSchema.ts";
 import type { GatewayConfig } from "./interfaces/GatewayConfig.ts";

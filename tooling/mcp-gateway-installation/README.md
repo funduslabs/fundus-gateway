@@ -1,4 +1,4 @@
-# @funduslabs/mcp-gateway-installation
+# @fundusstack/mcp-gateway-installation
 
 Tooling package (not published) of the MCP Gateway: a client of a running
 installation, such as the Compose bundle of `deploy/`, as a browser and an

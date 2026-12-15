@@ -1,4 +1,4 @@
-import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { assertIfMatch, computeEtag, createResourceResult, type OperationResult } from "@funduslabs/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";

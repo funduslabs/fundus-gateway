@@ -174,7 +174,7 @@ jobs:
               yq '.data["fundus.config.yaml"] | from_yaml | {"products": .products}' > "$config"
             env=$(helm template fundus "$CHART" --values "$values" --show-only templates/deployment.yaml |
               yq '[.spec.template.spec.containers[0].env[].name] | join(",")')
-            pnpm --filter @funduslabs/service-mcp-gateway config:check "$config" "$env"
+            pnpm --filter @fundusstack/service-mcp-gateway config:check "$config" "$env"
           done
       - name: Build the image
         run: docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .

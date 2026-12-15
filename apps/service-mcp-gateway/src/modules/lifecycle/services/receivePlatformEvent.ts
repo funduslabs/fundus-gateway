@@ -1,7 +1,7 @@
 import { FundusError } from "@funduslabs/core";
 import type { TraceContext } from "@funduslabs/server";
 import { verifyWebhookSignature } from "@funduslabs/events-server";
-import { slug } from "@funduslabs/mcp-gateway-contracts";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 import type { z } from "zod";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { runInSpan } from "../../../shared/telemetry/runInSpan.ts";

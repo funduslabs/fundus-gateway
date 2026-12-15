@@ -1,5 +1,5 @@
 {
-  "name": "@funduslabs/mcp-gateway-contracts",
+  "name": "@fundusstack/mcp-gateway-contracts",
   "version": "0.2.0",
   "description": "Contracts of the Fundus MCP Gateway: manifest, permissions, SpiceDB schema fragment, event catalogue, ID prefixes and plugin slots.",
   "license": "Apache-2.0",
@@ -24,7 +24,7 @@
       }
     },
     "access": "restricted",
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
     "build": "tsdown",

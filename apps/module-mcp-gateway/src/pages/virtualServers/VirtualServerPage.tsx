@@ -1,6 +1,10 @@
 import { isFundusError } from "@funduslabs/core";
-import type { VersionedVirtualServer, VirtualServer } from "@funduslabs/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient, useVirtualServer } from "@funduslabs/mcp-gateway-sdk/react";
+import type { VersionedVirtualServer, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import {
+  mcpGatewayQueryKey,
+  useMcpGatewayClient,
+  useVirtualServer,
+} from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

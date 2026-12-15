@@ -1,4 +1,4 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, readListPage } from "@funduslabs/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";

@@ -1,5 +1,5 @@
 import { manifestSchema } from "@funduslabs/manifest";
-import { manifest } from "@funduslabs/mcp-gateway-contracts";
+import { manifest } from "@fundusstack/mcp-gateway-contracts";
 import { describeOperation } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { operationResponses } from "../http/middlewares/index.ts";
@@ -10,7 +10,7 @@ defineRouteMeta({
     tags: ["system"],
     summary: "The gateway's manifest",
     description:
-      "The manifest of the gateway, the object `manifest` of `@funduslabs/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
+      "The manifest of the gateway, the object `manifest` of `@fundusstack/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
     servers: [
       {
         url: "http://{serviceHost}",

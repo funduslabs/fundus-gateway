@@ -1,4 +1,4 @@
-import { schemaTypes, permissions } from "@funduslabs/mcp-gateway-contracts";
+import { schemaTypes, permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";

@@ -82,7 +82,7 @@ jobs:
           registry-url: https://npm.pkg.github.com
           scope: "@funduslabs"
       - if: steps.changed.outputs.run == 'true'
-        run: pnpm install --frozen-lockfile --filter @funduslabs/service-mcp-gateway --filter @funduslabs/mcp-gateway-installation
+        run: pnpm install --frozen-lockfile --filter @fundusstack/service-mcp-gateway --filter @fundusstack/mcp-gateway-installation
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
       # The load generator, pinned by version and checksum, for the runner's architecture.

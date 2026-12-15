@@ -1,5 +1,5 @@
 import { FundusError, isFundusError } from "@funduslabs/core";
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { AuthorizationRequest, OAuthConnectionClient } from "@funduslabs/secrets";
 import type { z } from "zod";

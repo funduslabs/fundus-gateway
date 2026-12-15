@@ -961,7 +961,7 @@ export interface paths {
     };
     /**
      * The gateway's manifest
-     * @description The manifest of the gateway, the object `manifest` of `@funduslabs/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
+     * @description The manifest of the gateway, the object `manifest` of `@fundusstack/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
      */
     get: operations["getManifest"];
     put?: never;
@@ -1607,7 +1607,7 @@ export interface components {
      */
     Id: string;
     JsonRpcError: {
-      /** @description A code of `mcpErrorCodes` (`@funduslabs/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`). */
+      /** @description A code of `mcpErrorCodes` (`@fundusstack/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`). */
       code: number;
       /** @description What happened and what the person can do next. */
       message: string;

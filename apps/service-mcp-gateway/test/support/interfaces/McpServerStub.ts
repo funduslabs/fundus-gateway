@@ -1,4 +1,4 @@
-import type { StubRequest, StubTool } from "@funduslabs/mcp-gateway-upstream/testing";
+import type { StubRequest, StubTool } from "@fundusstack/mcp-gateway-upstream/testing";
 
 /** A stub MCP server in the stub container (`StubContainer.startMcpServer`). */
 export interface McpServerStub {

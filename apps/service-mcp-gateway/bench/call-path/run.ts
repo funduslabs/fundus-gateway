@@ -14,7 +14,7 @@ import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import postgres from "postgres";
-import { callApi, connectClient, expectStatus, sendRequest } from "@funduslabs/mcp-gateway-installation";
+import { callApi, connectClient, expectStatus, sendRequest } from "@fundusstack/mcp-gateway-installation";
 import { compose } from "./collectors.ts";
 import { mcpRequestOf } from "./loadTest.ts";
 import { measure, type ScenarioResult } from "./measure.ts";

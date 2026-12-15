@@ -1,5 +1,5 @@
 import { defineRemoteConfig } from "@funduslabs/build";
-import { manifest } from "@funduslabs/mcp-gateway-contracts";
+import { manifest } from "@fundusstack/mcp-gateway-contracts";
 import { defineConfig } from "@rsbuild/core";
 
 /**

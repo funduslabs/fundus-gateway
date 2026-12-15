@@ -1,4 +1,4 @@
-import { eventPrefix, eventSource } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, eventSource } from "@fundusstack/mcp-gateway-contracts";
 import {
   createPseudonymizer,
   createSqlErasureJournal,

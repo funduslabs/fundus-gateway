@@ -1,5 +1,5 @@
-import type { Server } from "@funduslabs/mcp-gateway-sdk";
-import { useServers } from "@funduslabs/mcp-gateway-sdk/react";
+import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import { useServers } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

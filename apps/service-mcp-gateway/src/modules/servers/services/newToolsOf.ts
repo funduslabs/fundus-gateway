@@ -1,4 +1,4 @@
-import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
+import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { NewTool } from "../interfaces/NewTool.ts";
 import { definitionHashOf } from "./definitionHashOf.ts";
 import { exposedNameOf, plainExposedNameOf } from "./exposedNameOf.ts";

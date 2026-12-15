@@ -1,4 +1,4 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 
 /** The question cards of the overview, in page order. */
 const overviewCards = ["denied", "usage", "pending", "wouldBeDenied", "stopped"] as const;

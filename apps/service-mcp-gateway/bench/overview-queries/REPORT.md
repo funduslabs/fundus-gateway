@@ -15,7 +15,7 @@ how long the aggregates of the console's overview take on the audit table.
 - [`measureOverviewQueries.ts`](./measureOverviewQueries.ts)
   runs the repositories `countDenials` and `countUsage` as a role under
   row-level security, five times each:
-  `DATABASE_URL=postgres://postgres@localhost:5432/postgres pnpm --filter @funduslabs/service-mcp-gateway bench:overview`
+  `DATABASE_URL=postgres://postgres@localhost:5432/postgres pnpm --filter @fundusstack/service-mcp-gateway bench:overview`
   on an empty database.
 
 ## Results (median of five)

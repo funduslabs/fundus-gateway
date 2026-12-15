@@ -1,4 +1,4 @@
-import type { Server, Tool, VirtualServer } from "@funduslabs/mcp-gateway-sdk";
+import type { Server, Tool, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { PlatformI18n } from "@funduslabs/module-sdk";
 
 /**

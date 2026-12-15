@@ -25,7 +25,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      packages: write
       actions: write
     steps:
       - uses: actions/checkout@v4
@@ -39,17 +38,21 @@ jobs:
           cache: pnpm
           registry-url: https://npm.pkg.github.com
           scope: "@funduslabs"
-      # Reads the fundusstack packages; publishing below uses GITHUB_TOKEN,
-      # which may write the packages of this repository only.
+      # Reads the fundusstack packages of GitHub Packages; publishing below
+      # writes the gateway's own packages to npm with NPM_TOKEN.
       - run: pnpm install --frozen-lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
       # Runs on every push, so a merged version PR publishes even when new
       # changesets have landed on main since it was last updated.
       - name: Publish new versions
-        run: pnpm release
+        # The npm config of setup-node gets the placeholder, never the token.
+        run: |
+          # shellcheck disable=SC2016
+          echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' >> "$NPM_CONFIG_USERCONFIG"
+          pnpm release
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Open or update the version PR
         id: changesets
         # v2 for Changesets CLI 3; it pushes commits through the GitHub API.

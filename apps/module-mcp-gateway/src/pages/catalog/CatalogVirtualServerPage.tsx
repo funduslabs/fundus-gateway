@@ -1,6 +1,6 @@
 import { isFundusError } from "@funduslabs/core";
-import type { CatalogVirtualServer } from "@funduslabs/mcp-gateway-sdk";
-import { useCatalogVirtualServer } from "@funduslabs/mcp-gateway-sdk/react";
+import type { CatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import { useCatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

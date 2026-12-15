@@ -10,7 +10,7 @@
 // The events of `later` are declared for features the gateway does not have yet, so no scenario can
 // see them published; the check fails once one of them has a scenario or is no longer declared.
 // Module tests (§ 6.4 (3)) and system E2E tests (§ 6.5 (4)) are not checked here yet.
-import { manifest } from "@funduslabs/mcp-gateway-contracts";
+import { manifest } from "@fundusstack/mcp-gateway-contracts";
 import { readFileSync, statSync } from "node:fs";
 import { git, gitList } from "./git.ts";
 

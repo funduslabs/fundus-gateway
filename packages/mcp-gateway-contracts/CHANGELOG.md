@@ -1,4 +1,4 @@
-# @funduslabs/mcp-gateway-contracts
+# @fundusstack/mcp-gateway-contracts
 
 ## 0.2.0
 

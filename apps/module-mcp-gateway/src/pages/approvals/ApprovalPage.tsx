@@ -1,7 +1,7 @@
 import { isFundusError } from "@funduslabs/core";
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { Approval } from "@funduslabs/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useApproval, useMcpGatewayClient } from "@funduslabs/mcp-gateway-sdk/react";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import { mcpGatewayQueryKey, useApproval, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Accordion,

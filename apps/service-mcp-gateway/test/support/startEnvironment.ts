@@ -1,4 +1,4 @@
-import { manifest } from "@funduslabs/mcp-gateway-contracts";
+import { manifest } from "@fundusstack/mcp-gateway-contracts";
 import {
   createServiceDatabase,
   saveOpenApiDocument,

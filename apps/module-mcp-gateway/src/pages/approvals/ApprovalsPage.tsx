@@ -1,5 +1,5 @@
-import type { Approval } from "@funduslabs/mcp-gateway-sdk";
-import { useApprovals } from "@funduslabs/mcp-gateway-sdk/react";
+import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

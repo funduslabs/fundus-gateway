@@ -1,4 +1,4 @@
-import type { AuditRecord, AuditRecordFilter } from "@funduslabs/mcp-gateway-sdk";
+import type { AuditRecord, AuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 
 /** The time ranges the explorer offers, each ending now, with their length. */
 export const auditRanges = {

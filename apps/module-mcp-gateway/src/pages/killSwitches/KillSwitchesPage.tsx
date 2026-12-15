@@ -1,5 +1,5 @@
-import type { KillSwitch } from "@funduslabs/mcp-gateway-sdk";
-import { useKillSwitches } from "@funduslabs/mcp-gateway-sdk/react";
+import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
+import { useKillSwitches } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

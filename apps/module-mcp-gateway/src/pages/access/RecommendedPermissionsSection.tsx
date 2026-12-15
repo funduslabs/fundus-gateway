@@ -1,11 +1,11 @@
 import { isFundusError } from "@funduslabs/core";
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { RecommendedPermission, RecommendedPermissionGrant, Server } from "@funduslabs/mcp-gateway-sdk";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { RecommendedPermission, RecommendedPermissionGrant, Server } from "@fundusstack/mcp-gateway-sdk";
 import {
   mcpGatewayQueryKey,
   useMcpGatewayClient,
   useRecommendedPermissions,
-} from "@funduslabs/mcp-gateway-sdk/react";
+} from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

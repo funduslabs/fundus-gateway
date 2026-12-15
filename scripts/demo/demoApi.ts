@@ -2,7 +2,7 @@
  * @file What the seed does as people of the demo: sign in with the mailed
  * code, call the platform's and the gateway's APIs with their console
  * session, call tools as an MCP client. Requests go to the bundle only
- * (`sendRequest` of `@funduslabs/mcp-gateway-installation`), Mailpit, the stub control port and the
+ * (`sendRequest` of `@fundusstack/mcp-gateway-installation`), Mailpit, the stub control port and the
  * stub authorization server, never anywhere else.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import {
   type HttpResponse,
   sendRequest,
   totpOf,
-} from "@funduslabs/mcp-gateway-installation";
+} from "@fundusstack/mcp-gateway-installation";
 
 /** A JSON:API resource. */
 export interface Resource {

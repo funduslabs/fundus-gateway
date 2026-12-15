@@ -1,4 +1,4 @@
-import { slug } from "@funduslabs/mcp-gateway-contracts";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
 import { tenantOriginOf } from "./tenantOriginOf.ts";
 

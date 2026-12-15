@@ -1,4 +1,4 @@
-import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
+import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { openApproval } from "../../approvals/index.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";

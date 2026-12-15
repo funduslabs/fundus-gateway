@@ -1,4 +1,4 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fixtureId } from "../../testing/gatewayFixtures.ts";
 import { gatewayHandlers } from "../../testing/gatewayHandlers.ts";

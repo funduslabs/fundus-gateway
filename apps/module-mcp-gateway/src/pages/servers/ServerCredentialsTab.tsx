@@ -1,15 +1,15 @@
 import { isFundusError } from "@funduslabs/core";
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type {
   Server,
   ServerCredentialsChanges,
   VersionedServerCredentials,
-} from "@funduslabs/mcp-gateway-sdk";
+} from "@fundusstack/mcp-gateway-sdk";
 import {
   mcpGatewayQueryKey,
   useMcpGatewayClient,
   useServerCredentials,
-} from "@funduslabs/mcp-gateway-sdk/react";
+} from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

@@ -1,5 +1,5 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import { usePendingOverview } from "@funduslabs/mcp-gateway-sdk/react";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { usePendingOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { Text } from "@funduslabs/ui";
 import { consoleAreas } from "../../console/consoleAreas.ts";

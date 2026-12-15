@@ -1,4 +1,4 @@
-import { createUpstreamClient, type UpstreamClient } from "@funduslabs/mcp-gateway-upstream";
+import { createUpstreamClient, type UpstreamClient } from "@fundusstack/mcp-gateway-upstream";
 import { createProtectedAddressGuard } from "@funduslabs/server";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { protectedHostsOf } from "./protectedHostsOf.ts";

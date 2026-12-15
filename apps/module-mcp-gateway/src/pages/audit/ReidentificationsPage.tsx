@@ -1,6 +1,6 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { Reidentification } from "@funduslabs/mcp-gateway-sdk";
-import { useReidentifications } from "@funduslabs/mcp-gateway-sdk/react";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import { useReidentifications } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

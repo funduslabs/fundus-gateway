@@ -6,7 +6,7 @@ import type {
   FakePrincipal,
   HttpExchange,
 } from "@funduslabs/testing";
-import type { StubTool } from "@funduslabs/mcp-gateway-upstream/testing";
+import type { StubTool } from "@fundusstack/mcp-gateway-upstream/testing";
 import type { AuthorizationServerStub } from "./interfaces/AuthorizationServerStub.ts";
 import type { McpServerStub } from "./interfaces/McpServerStub.ts";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";

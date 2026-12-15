@@ -1,4 +1,4 @@
-# @funduslabs/mcp-gateway-upstream
+# @fundusstack/mcp-gateway-upstream
 
 Internal package (not published) of the MCP Gateway: the client for
 upstream MCP servers, MCP 2026-07-28 over Streamable HTTP to remote
@@ -59,7 +59,7 @@ Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamServer`,
 ## The stub MCP server
 
 `startStubMcpServer({ tools, pageSize, requiredToken, listError, listDelayMs })` from
-`@funduslabs/mcp-gateway-upstream/testing` serves `tools/list` (paged) and
+`@fundusstack/mcp-gateway-upstream/testing` serves `tools/list` (paged) and
 `tools/call` on `http://127.0.0.1:<port>/mcp`. Each tool's answer is
 configurable (`StubAnswer`): a result or JSON-RPC error, JSON or an event
 stream with progress, raw stream `frames`, a delay, padding, gzip, or an

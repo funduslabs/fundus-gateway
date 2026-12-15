@@ -1,5 +1,5 @@
 /**
- * @file `@funduslabs/mcp-gateway-sdk/react`: TanStack Query hooks for the
+ * @file `@fundusstack/mcp-gateway-sdk/react`: TanStack Query hooks for the
  * resources of the gateway client. Every query key
  * starts with `["fundus-mcp-gateway", tenantId, principalId]`.
  */

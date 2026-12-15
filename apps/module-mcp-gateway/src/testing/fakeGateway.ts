@@ -14,7 +14,7 @@ import type {
   StoppedOverview,
   UsageOverview,
   VirtualServer,
-} from "@funduslabs/mcp-gateway-sdk";
+} from "@fundusstack/mcp-gateway-sdk";
 import type { CreateTestPlatformOptions } from "@funduslabs/module-sdk/testing";
 import {
   definitionOf,

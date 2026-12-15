@@ -1,4 +1,4 @@
-import { eventPrefix, permissions, schemaTypes } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, permissions, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";

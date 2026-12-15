@@ -1,4 +1,4 @@
-import { eventPrefix, schemaTypes } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";

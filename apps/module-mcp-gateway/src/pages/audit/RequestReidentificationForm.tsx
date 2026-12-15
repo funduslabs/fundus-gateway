@@ -1,5 +1,5 @@
 import { isFundusError } from "@funduslabs/core";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@funduslabs/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { Alert, Button, Code, Field, Text, Textarea } from "@funduslabs/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";

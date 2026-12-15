@@ -1,4 +1,4 @@
-import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";

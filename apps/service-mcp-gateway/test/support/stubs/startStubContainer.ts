@@ -7,7 +7,7 @@ import type { StubContainer } from "../interfaces/StubContainer.ts";
 import { exposeContainerPort } from "../service/hostPorts.ts";
 import { nodeImage } from "../service/nodeImage.ts";
 
-/** The sources of `@funduslabs/mcp-gateway-upstream`, whose stub servers the container runs. */
+/** The sources of `@fundusstack/mcp-gateway-upstream`, whose stub servers the container runs. */
 const UPSTREAM_SOURCES = join(appDirectory, "..", "..", "packages", "mcp-gateway-upstream", "src");
 
 /** The control port of the container's `serveStubs.ts`. */
@@ -23,7 +23,7 @@ const STUB_PORTS = { first: 20_000, last: 20_031 };
 /**
  * Starts the container of the stub MCP servers and stub OAuth authorization
  * servers of this Cucumber process: plain Node running `serveStubs.ts` of
- * `@funduslabs/mcp-gateway-upstream` (06 Testing § 6.3 (8)). Every stub port
+ * `@fundusstack/mcp-gateway-upstream` (06 Testing § 6.3 (8)). Every stub port
  * is forwarded to every gateway container as `127.0.0.1:<port>`, the address
  * the stub servers name in their URLs, so the gateway reaches them as the
  * configuration and the scenarios say; the test machine reaches only the

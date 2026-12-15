@@ -1,7 +1,7 @@
 import type {
   StubAuthorizationServerInput,
   StubMcpServerInput,
-} from "@funduslabs/mcp-gateway-upstream/testing";
+} from "@fundusstack/mcp-gateway-upstream/testing";
 import type { AuthorizationServerStub } from "./AuthorizationServerStub.ts";
 import type { McpServerStub } from "./McpServerStub.ts";
 

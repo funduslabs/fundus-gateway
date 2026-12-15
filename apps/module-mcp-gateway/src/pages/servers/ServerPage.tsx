@@ -1,7 +1,7 @@
 import { isFundusError } from "@funduslabs/core";
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { Server } from "@funduslabs/mcp-gateway-sdk";
-import { useApprovals, useServer } from "@funduslabs/mcp-gateway-sdk/react";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import { useApprovals, useServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

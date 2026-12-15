@@ -1,5 +1,5 @@
 import { createLogger } from "@funduslabs/core";
-import { slug } from "@funduslabs/mcp-gateway-contracts";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { createProductCredentials } from "@funduslabs/platform-sdk";
 import { createPlatformJwtVerifier, createTelemetry, createValkeyIdempotencyStore } from "@funduslabs/server";
 import packageJson from "../../package.json" with { type: "json" };

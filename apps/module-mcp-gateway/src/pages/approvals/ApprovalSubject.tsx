@@ -1,4 +1,4 @@
-import type { Approval } from "@funduslabs/mcp-gateway-sdk";
+import type { Approval } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { Code } from "@funduslabs/ui";
 import { useAllServers } from "../virtualServers/useServerDirectory.ts";

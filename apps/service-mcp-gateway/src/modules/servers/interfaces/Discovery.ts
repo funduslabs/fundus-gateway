@@ -1,4 +1,4 @@
-import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
+import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { discoveryNextSteps } from "../serverConstants.ts";
 
 /**

@@ -1,4 +1,4 @@
-import { eventPrefix, permissions } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";

@@ -1,5 +1,5 @@
 import { isFundusError } from "@funduslabs/core";
-import { slug } from "@funduslabs/mcp-gateway-contracts";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { createPlatformClient } from "@funduslabs/platform-sdk";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import type { TenantLicense } from "../interfaces/TenantLicense.ts";

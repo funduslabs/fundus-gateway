@@ -1,4 +1,4 @@
-# @funduslabs/mcp-gateway-contracts
+# @fundusstack/mcp-gateway-contracts
 
 The contracts of the Fundus MCP Gateway: what the platform, extensions and
 other products may depend on, instead of the gateway's apps. The gateway's service uses the same values, so the published
@@ -139,7 +139,7 @@ before the gateway, or parse leniently.
 
 ```ts
 import { createEvent } from "@funduslabs/core";
-import { eventAudienceOf, eventSchema, eventSource } from "@funduslabs/mcp-gateway-contracts";
+import { eventAudienceOf, eventSchema, eventSource } from "@fundusstack/mcp-gateway-contracts";
 
 const type = "mcp_gateway.server_observe_mode_changed";
 const event = eventSchema.parse({
@@ -157,7 +157,7 @@ accounts) are the platform's.
 
 ```ts
 import { createEvent } from "@funduslabs/core";
-import { eventPrefix, eventSource } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, eventSource } from "@fundusstack/mcp-gateway-contracts";
 
 const event = createEvent({
   type: `${eventPrefix}.server_registered`,

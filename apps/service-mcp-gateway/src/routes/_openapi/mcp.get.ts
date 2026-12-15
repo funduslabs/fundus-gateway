@@ -36,7 +36,7 @@ defineRouteMeta({
               code: {
                 type: "integer",
                 description:
-                  "A code of `mcpErrorCodes` (`@funduslabs/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`).",
+                  "A code of `mcpErrorCodes` (`@fundusstack/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`).",
               },
               message: { type: "string", description: "What happened and what the person can do next." },
               data: {

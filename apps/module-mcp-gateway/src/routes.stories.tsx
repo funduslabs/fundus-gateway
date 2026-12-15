@@ -1,4 +1,4 @@
-import { permissions, slug } from "@funduslabs/mcp-gateway-contracts";
+import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
 import type { Language } from "@funduslabs/module-sdk";
 import { ModuleRoutesStory } from "@funduslabs/storybook";
 import type { Meta, StoryObj } from "@storybook/react-vite";

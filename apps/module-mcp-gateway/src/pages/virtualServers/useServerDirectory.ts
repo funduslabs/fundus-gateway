@@ -1,5 +1,5 @@
-import type { Server, Tool } from "@funduslabs/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@funduslabs/mcp-gateway-sdk/react";
+import type { Server, Tool } from "@fundusstack/mcp-gateway-sdk";
+import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { type UseQueryResult, useQueries, useQuery } from "@tanstack/react-query";
 import { collect, PAGE_SIZE } from "../../console/readAll.ts";
 

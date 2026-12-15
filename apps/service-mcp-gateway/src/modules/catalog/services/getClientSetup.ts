@@ -1,4 +1,4 @@
-import { permissions, slug } from "@funduslabs/mcp-gateway-contracts";
+import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";

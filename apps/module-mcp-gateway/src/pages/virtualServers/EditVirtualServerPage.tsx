@@ -1,5 +1,9 @@
-import type { VersionedVirtualServer } from "@funduslabs/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient, useVirtualServer } from "@funduslabs/mcp-gateway-sdk/react";
+import type { VersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import {
+  mcpGatewayQueryKey,
+  useMcpGatewayClient,
+  useVirtualServer,
+} from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { Spinner } from "@funduslabs/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
