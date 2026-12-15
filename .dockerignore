@@ -14,5 +14,5 @@
 .git
 .idea
 .DS_Store
-bench
+apps/*/bench
 deploy

@@ -1,0 +1,5 @@
+# The build context of fixtures.Dockerfile (BuildKit reads this file
+# instead of the root .dockerignore): the stub and the receiver only.
+*
+!apps/service-mcp-gateway/bench/call-path/stub.ts
+!scripts/smoke-test/serveWebhookReceiver.ts

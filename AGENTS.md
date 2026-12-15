@@ -13,13 +13,13 @@ self-hosted, Apache-2.0. Scope and architecture: [README.md](./README.md).
 | Path                                 | Contents                                                                    |
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | `apps/module-mcp-gateway`            | Console: Module Federation remote that the platform host loads              |
-| `apps/service-mcp-gateway`           | Backend: API and MCP proxy, its features, migrations and OpenAPI document   |
+| `apps/service-mcp-gateway`           | Backend: API and MCP proxy, features, migrations, OpenAPI, benchmarks       |
 | `packages/mcp-gateway-contracts`     | Published: manifest, events, ID prefixes, SpiceDB fragment, slots           |
 | `packages/mcp-gateway-sdk`           | Published: API client                                                       |
 | `packages/mcp-gateway-upstream`      | Internal: client for upstream MCP servers and the stub server for tests     |
-| `deploy/`                            | Compose bundle, Helm chart, local demo, end-to-end test and benchmark       |
-| `bench/`                             | Reports of earlier measurements                                             |
-| `scripts/`                           | Scripts of the root `package.json` and the CI workflows                     |
+| `tooling/mcp-gateway-installation`   | Internal: client of a running installation (benchmark, demo seed)           |
+| `deploy/`                            | Compose bundle, Helm chart and the local demo's Compose file and templates  |
+| `scripts/`                           | Scripts of the root `package.json` and the CI workflows: smoke tests, demo  |
 | `.docs/`                             | User, operator and API documentation; vendor notes of the catalog templates |
 | `.agents/skills/`                    | Agent skills; `.claude/skills` is a symbolic link to it                     |
 | `.changeset/`, `.github/`, `.husky/` | Pending changesets, CI workflows, Git hooks                                 |

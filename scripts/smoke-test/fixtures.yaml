@@ -1,0 +1,93 @@
+# The stub upstream MCP server and the webhook receiver of the scripted
+# first run (deploy/first-run.sh) in the chart's smoke test (chart.sh) on
+# kind, from the image fundus-first-run-fixtures:ci (fixtures.Dockerfile),
+# which CI loads into the cluster. The receiver's Service has a fixed
+# address, the one `webhooks.allowedPrivateAddresses` of
+# deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml lets the
+# platform post to.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: first-run-mcp-stub
+  labels: &stub
+    app.kubernetes.io/name: first-run-mcp-stub
+spec:
+  selector:
+    matchLabels: *stub
+  template:
+    metadata:
+      labels: *stub
+    spec:
+      containers:
+        - name: stub
+          image: fundus-first-run-fixtures:ci
+          imagePullPolicy: Never
+          command: ["node", "stub.ts"]
+          ports:
+            - containerPort: 4000
+          readinessProbe:
+            tcpSocket:
+              port: 4000
+          securityContext:
+            runAsNonRoot: true
+            # The image's user `node`.
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: first-run-mcp-stub
+spec:
+  selector:
+    app.kubernetes.io/name: first-run-mcp-stub
+  ports:
+    - port: 4000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: first-run-webhook-receiver
+  labels: &receiver
+    app.kubernetes.io/name: first-run-webhook-receiver
+spec:
+  selector:
+    matchLabels: *receiver
+  template:
+    metadata:
+      labels: *receiver
+    spec:
+      containers:
+        - name: receiver
+          image: fundus-first-run-fixtures:ci
+          imagePullPolicy: Never
+          command: ["node", "serveWebhookReceiver.ts"]
+          ports:
+            - containerPort: 4100
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4100
+          securityContext:
+            runAsNonRoot: true
+            # The image's user `node`.
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: first-run-webhook-receiver
+spec:
+  selector:
+    app.kubernetes.io/name: first-run-webhook-receiver
+  # In kind's Service range (10.96.0.0/16).
+  clusterIP: 10.96.200.10
+  ports:
+    - port: 4100

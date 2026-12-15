@@ -57,7 +57,7 @@ instead of the OCI reference.
 
 The gateway must reach the platform under the name of the base URL
 ([Platform address](#platform-address)); on a throwaway cluster such as
-kind, [`ci/split-horizon-dns.sh`](./ci/split-horizon-dns.sh) makes the
+kind, [`scripts/smoke-test/split-horizon-dns.sh`](../../../scripts/smoke-test/split-horizon-dns.sh) makes the
 cluster's DNS answer `fundus.localhost` with the platform's Service. Then:
 
 ```bash
@@ -66,7 +66,7 @@ kubectl port-forward deployment/fundus-fundus-platform-mailpit 8025 &   # its UI
 curl -s http://fundus.localhost:3000/health/ready
 ```
 
-[`ci/smoke-test.sh`](./ci/smoke-test.sh) checks such an install
+[`scripts/smoke-test/chart.sh`](../../../scripts/smoke-test/chart.sh) checks such an install
 ([Development](#development)).
 
 The generated Secrets of both charts and PostgreSQL's volume belong
@@ -232,7 +232,7 @@ receives. In production that is usually the public name
 behind the Ingress, which pods resolve like anyone else. Where pods cannot
 reach that name (a private DNS zone, `*.localhost`), make the cluster's DNS
 answer it with the platform's Service (split-horizon DNS, as
-`ci/split-horizon-dns.sh` does for CoreDNS), or set `platform.url` to an
+`scripts/smoke-test/split-horizon-dns.sh` does for CoreDNS), or set `platform.url` to an
 address that reaches the platform under that name.
 
 ## Secrets
@@ -338,10 +338,10 @@ kind create cluster --name fundus
 docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
 docker pull ghcr.io/funduslabs/fundus-platform:<platform chart appVersion>
 kind load docker-image fundus-mcp-gateway:ci ghcr.io/funduslabs/fundus-platform:<platform chart appVersion> --name fundus
-deploy/charts/fundus-mcp-gateway/ci/split-horizon-dns.sh
+scripts/smoke-test/split-horizon-dns.sh
 helm install fundus deploy/charts/fundus-mcp-gateway -f deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml \
   --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never --wait
-deploy/charts/fundus-mcp-gateway/ci/smoke-test.sh fundus
+scripts/smoke-test/chart.sh fundus
 ```
 
 The smoke test checks every replica, the NetworkPolicy, the registration
@@ -350,20 +350,20 @@ and, after creating the tenant, the MCP endpoint's `401`. With
 call instead of creating the tenant itself (FUN-107; the script's header
 lists what it gets). CI runs the same (`.github/workflows/ci.yml`, job
 `chart`) with `deploy/first-run.sh`, a stub MCP server and a webhook
-receiver (`ci/first-run-fixtures.yaml`, image `deploy/e2e/stub/Dockerfile`,
+receiver (`scripts/smoke-test/fixtures.yaml`, image `scripts/smoke-test/fixtures.Dockerfile`,
 allowed plain HTTP by `ci/evaluation-values.yaml`). The first run needs a
 fresh install, so run it instead of the plain smoke test above, not after
 it:
 
 ```bash
-docker build -f deploy/e2e/stub/Dockerfile -t fundus-first-run-fixtures:ci .
+docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .
 kind load docker-image fundus-first-run-fixtures:ci --name fundus
-kubectl apply -f deploy/charts/fundus-mcp-gateway/ci/first-run-fixtures.yaml
+kubectl apply -f scripts/smoke-test/fixtures.yaml
 kubectl port-forward service/first-run-webhook-receiver 4100:4100 &
 FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh" MCP_SERVER_URL=http://first-run-mcp-stub:4000/mcp \
   WEBHOOK_URL=http://first-run-webhook-receiver:4100/webhook WEBHOOK_INBOX_URL=http://127.0.0.1:4100/deliveries \
   FUNDUS_PSQL="kubectl exec -i fundus-fundus-platform-postgresql-0 -- psql -U postgres -d fundus" \
-  deploy/charts/fundus-mcp-gateway/ci/smoke-test.sh fundus
+  scripts/smoke-test/chart.sh fundus
 ```
 
 The chart's `version` and `appVersion` follow

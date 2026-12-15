@@ -14,19 +14,20 @@
         "src/http/middlewares/index.ts",
         "test/steps/**/*.ts",
         "test/coverage/*.ts",
-        "scripts/*.ts"
+        "scripts/*.ts",
+        "bench/**/*.ts"
       ],
       "ignoreDependencies": ["@funduslabs/module-mcp-gateway", "ajv"]
     },
     "packages/mcp-gateway-sdk": {
       "ignore": ["src/openapi/v1.ts"]
     },
-    "deploy/e2e": {
-      "entry": ["steps/**/*.ts", "benchmark/stub.ts"],
-      "ignore": ["stub/**"]
-    },
-    "deploy/demo": {
-      "entry": ["seed/code.ts", "stub/serveDemoStubs.ts", "stub/serveOAuthTarget.ts"]
+    ".": {
+      "entry": [
+        "scripts/*.ts",
+        "scripts/demo/{seed,code,serveDemoStubs,serveOAuthTarget}.ts",
+        "scripts/smoke-test/serveWebhookReceiver.ts"
+      ]
     }
   }
 }

@@ -1,0 +1,76 @@
+import { lookup as dnsLookup } from "node:dns";
+import { request } from "node:http";
+import type { LookupFunction } from "node:net";
+import { environment } from "./environment.ts";
+import type { HttpRequest } from "./interfaces/HttpRequest.ts";
+import type { HttpResponse } from "./interfaces/HttpResponse.ts";
+
+/**
+ * The address of `*.localhost`: the loopback address, as browsers resolve
+ * it, or `INSTALLATION_LOCALHOST_ADDRESS` (the proxy's fixed address
+ * `10.89.251.10` from inside the bundle's network `fundus`).
+ */
+const localhostAddress = process.env["INSTALLATION_LOCALHOST_ADDRESS"] ?? "127.0.0.1";
+
+/**
+ * Resolves `*.localhost` to `localhostAddress` (the bundle's address is
+ * `http://fundus.localhost:3000`), and every other name as usual.
+ */
+const lookup: LookupFunction = (hostname, options, callback) => {
+  if (hostname === "localhost" || hostname.endsWith(".localhost")) {
+    if (options.all === true) callback(null, [{ address: localhostAddress, family: 4 }]);
+    else callback(null, localhostAddress, 4);
+    return;
+  }
+  dnsLookup(hostname, options, callback);
+};
+
+/**
+ * Sends one HTTP request to the bundle, and only there, and reads the
+ * whole response.
+ * Redirects are returned, never followed, so the caller sees every hop of
+ * the OAuth flow as a client and its browser would.
+ */
+export function sendRequest(input: HttpRequest): Promise<HttpResponse> {
+  const url = new URL(input.url);
+  // Cookies, codes, verifiers and tokens go to the bundle only, wherever a server's metadata points.
+  if (url.origin !== new URL(environment.baseUrl).origin) {
+    return Promise.reject(new Error(`${url.origin} is not the bundle's origin; the request was not sent.`));
+  }
+  const headers: Record<string, string> = { ...input.headers };
+  const cookie = input.jar?.header();
+  if (cookie !== undefined) headers["cookie"] = cookie;
+  if (input.body !== undefined) headers["content-length"] = String(Buffer.byteLength(input.body));
+  return new Promise((resolve, reject) => {
+    const outgoing = request(
+      {
+        method: input.method ?? "GET",
+        hostname: url.hostname,
+        port: url.port,
+        path: `${url.pathname}${url.search}`,
+        headers,
+        lookup,
+      },
+      (incoming) => {
+        const chunks: Buffer[] = [];
+        incoming.on("data", (chunk: Buffer) => chunks.push(chunk));
+        incoming.on("error", reject);
+        incoming.on("end", () => {
+          input.jar?.store(incoming.headers["set-cookie"] ?? []);
+          const flat: Record<string, string> = {};
+          for (const [name, value] of Object.entries(incoming.headers)) {
+            if (value !== undefined && name !== "set-cookie")
+              flat[name] = Array.isArray(value) ? value.join(", ") : value;
+          }
+          resolve({
+            status: incoming.statusCode ?? 0,
+            headers: flat,
+            text: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+      },
+    );
+    outgoing.on("error", reject);
+    outgoing.end(input.body);
+  });
+}

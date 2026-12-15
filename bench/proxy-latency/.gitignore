@@ -1,4 +1,0 @@
-node_modules/
-results/**/*.log
-results/**/profiles/
-results/**/fundus.config.yaml

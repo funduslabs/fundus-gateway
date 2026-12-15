@@ -70,7 +70,7 @@ only when the volume is empty.
 
 To click through every screen with demo data (servers in every state,
 virtual servers, grants, a kill switch, observe mode, a few hundred calls
-in the audit log), run the [local demo](./demo/README.md): `demo/up.sh`.
+in the audit log), run the [local demo](../.docs/demo.md): `pnpm demo:up` from the repository's root.
 
 ## Configuration
 
@@ -203,8 +203,7 @@ arrive in Mailpit (`http://localhost:8025`).
    export of the audit log ([SIEM export](../.docs/siem-export.md)).
 
 ```bash
-cd deploy
-E2E_SUITE=first-run e2e/run.sh     # a fresh bundle with a stub MCP server and a webhook receiver, then first-run.sh
+pnpm test:smoke:compose     # a fresh bundle with a stub MCP server and a webhook receiver, then first-run.sh
 ```
 
 `first-run.sh` runs once, on a fresh installation (it creates the tenant
@@ -212,105 +211,9 @@ and enrols the operator's authenticator), against any installation: the
 header of the script lists its variables (`MCP_SERVER_URL`, `WEBHOOK_URL`,
 `FUNDUS_PSQL`, …). It needs `curl`, `jq`, `openssl` and `python3`.
 
-## End-to-end sign-in
+## Tests and benchmark
 
-[`e2e/`](./e2e) signs an MCP client in against this bundle, with the real
-platform image and the gateway image of the checkout:
-the client setup of a virtual server, the `401` challenge, Protected
-Resource and authorization server metadata, dynamic registration, sign-in
-with the mail code, consent, the token exchange with PKCE, `tools/list`
-through the platform proxy, a second connection with the console session
-and the revocation of the application. CI runs it after the bundle check.
-
-```bash
-cd deploy
-e2e/run.sh            # or: e2e/run.sh --no-build, to use an image built before
-```
-
-`e2e/run.sh` starts the bundle from empty volumes as the Compose project
-`fundus-mcp-gateway-e2e` with `e2e/compose.yaml`, which adds a stub
-upstream MCP server and a webhook receiver (at `10.89.252.10`, its
-deliveries at `http://127.0.0.1:4100/deliveries`) and allows both plain
-HTTP, and runs the Cucumber features, which do the first run (operator, tenant, owner, license)
-themselves. It needs `pnpm install` done and the bundle's ports free
-(`FUNDUS_PORT` must stay 3000: the gateway reaches the platform at
-`fundus.localhost:3000` inside the bundle). Clean up with
-`COMPOSE_FILE=compose.yaml:e2e/compose.yaml COMPOSE_PROJECT_NAME=fundus-mcp-gateway-e2e docker compose down -v`.
-`features/serverApproval.feature` registers a server from the template
-`stub-desk` (`e2e/templates/`), which points at a second stub whose tool
-the suite changes through a control port, and checks the re-approval with
-its diff and the approver's decision on it.
-
-## Benchmark
-
-[`e2e/benchmark/`](./e2e/benchmark) checks the performance target of 1.0
-against this bundle:
-under 20 ms p95 and 50 ms p99 added latency at 500 calls/s per gateway
-instance, with the audit record of every call. A call is no event, so
-nothing is delivered per call. It reuses the first run of the end-to-end
-suite, grants the stub's tool to the owner and gets an OAuth access token
-as an MCP client does, then runs with [oha](https://github.com/hatoo/oha) at a fixed rate
-(latency corrected):
-
-| Scenario            | Instances | Rate | What                                                                                          |
-| ------------------- | --------- | ---- | --------------------------------------------------------------------------------------------- |
-| `direct`            | –         | 500  | `tools/call` straight to the stub: the baseline                                               |
-| `direct tools/list` | –         | 500  | `tools/list` straight to the stub: the baseline of `tools/list`                               |
-| `tools/list`        | 1         | 500  | through the platform proxy and the gateway                                                    |
-| `tools/call`        | 1         | 500  | the same; every call's audit record                                                           |
-| `direct x2`         | –         | 1000 | the baseline at twice the rate                                                                |
-| `tools/call x2`     | 2         | 1000 | the horizontal check: the gateway scaled to two instances, the platform restarted to use both |
-
-Added latency is a scenario's percentile minus the `direct` percentile of
-the same method and rate.
-Each scenario records CPU per call by service, SQL statements per call by
-database role (`pg_stat_statements` on both clusters), SpiceDB's cache
-counters and the queues of events (the gateway's outbox, the platform's
-outbox and its webhook deliveries) every second.
-A scenario fails when its added p95 or p99 is not below the thresholds, on
-an answer other than `200`, when fewer answers than the rate arrive, when
-its baseline is not valid, when an instance of the horizontal check
-answered too few of the calls, when the queues grew during the window,
-or when a call has no succeeded audit record. `e2e/benchmark` holds every check; `pnpm test` runs their
-fixture tests.
-
-```bash
-cd deploy
-e2e/benchmark.sh --build     # oha, Docker and `pnpm install` needed; BENCH_RATE=100 for a smaller machine
-```
-
-`e2e/benchmark.sh` writes the bundle's configuration with plain HTTP to
-the stub, and with request limits that one load generator
-with one token does not hit: per client address
-(`platform.rateLimits.requestsPerClient`, 600 a minute by default) and
-the proxy's limits of the gateway per tenant and per credential
-(`rateLimits.perTenant`, `perCredential` under `platform.products`, 6,000
-and 600 a minute). Real traffic comes from many clients; the counters
-still run on every request. It starts the bundle from empty volumes as the Compose
-project `fundus-mcp-gateway-benchmark` with one gateway instance and
-`e2e/benchmark/compose.yaml`, which adds a fast stub MCP server, SpiceDB
-on a PostgreSQL cluster of its own, `pg_stat_statements`,
-and ports on 127.0.0.1 (47301, 47432, 47433, 47443, 47490). The gateway image gets the tag
-`fundus-mcp-gateway:benchmark`. Like the end-to-end suite it needs the
-bundle's ports and subnet free. Results go to
-`e2e/benchmark/results/<time>/` (`results.json`, `summary.md`).
-
-| Variable                  | Default | Meaning                                                         |
-| ------------------------- | ------- | --------------------------------------------------------------- |
-| `BENCH_RATE`              | `500`   | calls/s against one instance; twice that against two            |
-| `BENCH_DURATION`          | `30`    | seconds measured per scenario                                   |
-| `BENCH_WARMUP`            | `10`    | seconds of the same load before each window, not measured       |
-| `BENCH_CONNECTIONS`       | `64`    | connections of the load generator                               |
-| `BENCH_DRAIN_BOUND`       | `60`    | seconds the queues of events may take to drain after a scenario |
-| `BENCH_MAX_P95_MS`        | `20`    | added p95 threshold                                             |
-| `BENCH_MAX_P99_MS`        | `50`    | added p99 threshold                                             |
-| `BENCH_PLATFORM_REPLICAS` | `2`     | platform replicas                                               |
-| `BENCH_RESULTS_DIR`       |         | where results go                                                |
-
-CI runs it in the workflow `Benchmark` on main, every weekday night (skipped
-when a scheduled run already finished every scenario for the commit) and on demand (`gh workflow run benchmark.yml`,
-inputs `rate` and `duration`), never on pull requests. The job summary
-shows the results and the trend of the last ten runs; `results.json` and
-`summary.md` are kept as the artifact `benchmark-results` for 90 days. The
-runner is the repository variable `BENCHMARK_RUNNER`
-(`fundus-hetzner`, the self-hosted standard runner with 2.5 CPUs shared with other jobs, when unset); the standard runner cannot reach the target.
+The bundle's smoke test, [`scripts/smoke-test/compose.sh`](../scripts/smoke-test/compose.sh),
+runs the first run above in CI; the chart's is
+[`scripts/smoke-test/chart.sh`](../scripts/smoke-test/chart.sh). The benchmark of the call
+path runs against this bundle too: [its README](../apps/service-mcp-gateway/bench/README.md).

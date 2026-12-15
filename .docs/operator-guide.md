@@ -173,7 +173,7 @@ reference for every value; the short path:
    - **CI fixtures.** It lists `first-run-webhook-receiver` in
      `upstream.protectedHosts` and allows plain HTTP for CI's stub servers.
      The gateway refuses upstream calls while a protected host does not
-     resolve, so either apply `ci/first-run-fixtures.yaml` as CI does, or
+     resolve, so either apply `scripts/smoke-test/fixtures.yaml` as CI does, or
      remove that entry (and `allowHttp`) in a copy of the file.
 2. **Production:** bring PostgreSQL (with the roles of
    [`deploy/postgres/init/`](../deploy/postgres/init)), Valkey, SpiceDB and
@@ -293,12 +293,11 @@ MCP_SERVER_URL=https://mcp.example.com/mcp \
 ```
 
 To watch the whole path without a server of your own, run it in a
-throwaway bundle with a stub MCP server and a webhook receiver (needs
-`pnpm install` in the checkout, and the bundle's port and subnet free):
+throwaway bundle with a stub MCP server and a webhook receiver (the
+bundle's smoke test; needs the bundle's port and subnet free):
 
 ```bash
-cd deploy
-E2E_SUITE=first-run e2e/run.sh
+pnpm test:smoke:compose
 ```
 
 ## 6. Configuration reference
@@ -435,7 +434,7 @@ of each.
 - **Sizing.** The target of 1.0 is under 20 ms p95 and 50 ms p99 added
   latency at 500 calls/s per gateway instance. The platform needs about
   5 ms CPU per checked call, and SpiceDB should have its own PostgreSQL at
-  that load ([benchmark](../deploy/README.md#benchmark)).
+  that load ([benchmark](../apps/service-mcp-gateway/bench/README.md)).
 
 ## 8. Upgrades and migrations
 
