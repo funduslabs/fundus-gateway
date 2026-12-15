@@ -5,7 +5,7 @@
 export interface CatalogToolRow {
   /** The virtual server that selected it. */
   readonly virtualServerId: string;
-  /** `tol_…`. */
+  /** UUIDv7. */
   readonly toolId: string;
   /** The tool's name at its server. */
   readonly name: string;

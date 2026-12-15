@@ -25,8 +25,6 @@ contracts and the running gateway never differ.
 | `McpGatewayActor`       | Type of the actor of a gateway event, by id only                                                                    |
 | `McpGatewayEvent`       | Type of a gateway `FundusEvent`                                                                                     |
 | `EventDefinition`       | Type of an entry of `eventCatalogue`                                                                                |
-| `idPrefixes`            | Prefixes for `createId` of `@funduslabs/core`, one per kind of record (table below)                                 |
-| `IdPrefix`              | Type of one of `idPrefixes`                                                                                         |
 | `slots`                 | Plugin slots the console offers, `mcp-gateway.<view>.<place>`                                                       |
 | `ServerDetailTabsProps` | Props of a fill of `mcp-gateway.server_detail.tabs`: `{ serverId }`, a server of the current tenant                 |
 
@@ -150,36 +148,22 @@ const event = eventSchema.parse({
 });
 ```
 
-## ID prefixes
+## Ids
 
-| Record                    | Prefix | Example    |
-| ------------------------- | ------ | ---------- |
-| server                    | `srv`  | `srv_01j…` |
-| virtual server            | `vsr`  | `vsr_01j…` |
-| tool                      | `tol`  | `tol_01j…` |
-| prompt                    | `prm`  | `prm_01j…` |
-| permission grant          | `pgr`  | `pgr_01j…` |
-| kill switch               | `ksw`  | `ksw_01j…` |
-| connection                | `mcn`  | `mcn_01j…` |
-| connection authorization  | `mca`  | `mca_01j…` |
-| audit record              | `aud`  | `aud_01j…` |
-| approval                  | `apv`  | `apv_01j…` |
-| re-identification request | `rid`  | `rid_01j…` |
-
-They differ from the prefixes of the platform and the stack packages
-(`con` is the platform's OAuth consent, `apr` the default of
-`@funduslabs/approvals`), so an id shows which product created it.
+Every resource of the gateway has a UUIDv7 as its id (§ 8.7 (1) of the HTTP
+API rules), and the event `data` of the catalogue accepts nothing else for
+it. The ids of the platform's resources (tenants, users, teams, service
+accounts) are the platform's.
 
 ```ts
-import { createEvent, createId } from "@funduslabs/core";
-import { eventPrefix, eventSource, idPrefixes } from "@funduslabs/mcp-gateway-contracts";
+import { createEvent } from "@funduslabs/core";
+import { eventPrefix, eventSource } from "@funduslabs/mcp-gateway-contracts";
 
-const id = createId(idPrefixes.server);
 const event = createEvent({
   type: `${eventPrefix}.server_registered`,
   source: eventSource,
   tenantId,
   actor,
-  data: { serverId: id },
+  data: { serverId }, // a UUIDv7
 });
 ```

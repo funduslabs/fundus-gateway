@@ -1,13 +1,10 @@
 import { schemaFragmentProblemOf } from "@funduslabs/authz";
-import { createId, idPrefix } from "@funduslabs/core";
 import { validateManifest } from "@funduslabs/manifest";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import packageJson from "../package.json" with { type: "json" };
 import {
   eventPrefix,
   eventSource,
-  type IdPrefix,
-  idPrefixes,
   manifest,
   manifestPath,
   mcpErrorCodes,
@@ -156,26 +153,6 @@ describe("mcpErrorCodes", () => {
 
   it("gives every situation its own code", () => {
     expect(new Set(Object.values(mcpErrorCodes)).size).toBe(Object.values(mcpErrorCodes).length);
-  });
-});
-
-describe("idPrefixes", () => {
-  const prefixes = Object.values(idPrefixes);
-
-  it("are accepted by createId and read back by idPrefix", () => {
-    for (const prefix of prefixes) {
-      expect(idPrefix(createId(prefix))).toBe(prefix);
-    }
-  });
-
-  it("are unique", () => {
-    expect(new Set(prefixes).size).toBe(prefixes.length);
-  });
-
-  it("type each prefix as a literal", () => {
-    expectTypeOf(idPrefixes.server).toEqualTypeOf<"srv">();
-    expectTypeOf<"srv">().toExtend<IdPrefix>();
-    expectTypeOf<"usr">().not.toExtend<IdPrefix>();
   });
 });
 

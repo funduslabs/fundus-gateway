@@ -177,7 +177,7 @@ Feature: Update a server
   Scenario: A document that names another server is refused
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
-      { "data": { "type": "servers", "id": "srv_00000000000000000000000000", "attributes": { "name": "Jira" } } }
+      { "data": { "type": "servers", "id": "0193a000-0000-7001-8000-000000000000", "attributes": { "name": "Jira" } } }
       """
     Then the response status is 422
     And the response value "/errors/0/code" is "validation_failed"
@@ -197,7 +197,7 @@ Feature: Update a server
 
     Examples:
       | caller | id                             |
-      | alice  | srv_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7001-8000-000000000000 |
       | bob    | {server}                       |
 
   Scenario: A new URL withdraws the open approval request and opens one for the new tools

@@ -290,7 +290,7 @@ describe("re-identification with four eyes", () => {
     expect(await screen.findByText("Waiting for a second person")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     const requestPath = requester.router.state.location.pathname;
-    expect(requestPath).toMatch(/^\/mcp-gateway\/audit\/reidentifications\/rid_/u);
+    expect(requestPath).toMatch(/^\/mcp-gateway\/audit\/reidentifications\/0193a000-0000-700a-/u);
     cleanup();
 
     // A second person decides it from the inbox, with a comment, and never sees the identity.

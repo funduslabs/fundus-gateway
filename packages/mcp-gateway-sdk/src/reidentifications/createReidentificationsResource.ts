@@ -2,9 +2,9 @@ import { jsonApiAccept, listQuery, signalOption } from "@funduslabs/api-client";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { ReidentificationsResource } from "../interfaces/ReidentificationsResource.ts";
-import { requireReidentificationId } from "./requireReidentificationId.ts";
 import { toReidentification } from "./toReidentification.ts";
 import { toRevealedIdentity } from "./toRevealedIdentity.ts";
+import { requireResourceId } from "../http/requireResourceId.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/reidentifications";
@@ -58,7 +58,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       return jsonApi.readDocument(
         () =>
           api.GET("/v1/reidentifications/{id}", {
-            params: { path: { id: requireReidentificationId(id) } },
+            params: { path: { id: requireResourceId(id, "a re-identification") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -71,7 +71,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       return jsonApi.readDocument(
         () =>
           api.POST("/v1/reidentifications/{id}/approve", {
-            params: { path: { id: requireReidentificationId(id) } },
+            params: { path: { id: requireResourceId(id, "a re-identification") } },
             headers: JSON_API_WRITE,
             body: { meta: { reason: options.reason } },
             ...signalOption(options.signal),
@@ -85,7 +85,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       return jsonApi.readDocument(
         () =>
           api.POST("/v1/reidentifications/{id}/reject", {
-            params: { path: { id: requireReidentificationId(id) } },
+            params: { path: { id: requireResourceId(id, "a re-identification") } },
             headers: JSON_API_WRITE,
             body: { meta: { reason: options.reason } },
             ...signalOption(options.signal),
@@ -100,7 +100,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       const reidentification = await jsonApi.readDocument(
         async () => {
           const answer = await api.POST("/v1/reidentifications/{id}/reveal", {
-            params: { path: { id: requireReidentificationId(id) } },
+            params: { path: { id: requireResourceId(id, "a re-identification") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           });

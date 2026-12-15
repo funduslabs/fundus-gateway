@@ -128,7 +128,7 @@ Feature: Update a virtual server
   Scenario: A document that names another virtual server is refused
     When "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
-      { "data": { "type": "virtual-servers", "id": "vsr_00000000000000000000000000", "attributes": { "name": "Other" } } }
+      { "data": { "type": "virtual-servers", "id": "0193a000-0000-7002-8000-000000000000", "attributes": { "name": "Other" } } }
       """
     Then the response status is 422
     And the response value "/errors/0/code" is "validation_failed"
@@ -170,7 +170,7 @@ Feature: Update a virtual server
 
     Examples:
       | caller | id                             |
-      | alice  | vsr_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7002-8000-000000000000 |
       | bob    | {virtualServer}                |
 
   Scenario: Without a product JWT the gateway answers 401

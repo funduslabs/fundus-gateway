@@ -88,7 +88,7 @@ Feature: Get the client setup of a virtual server
 
     Examples:
       | id                             |
-      | vsr_00000000000000000000000000 |
+      | 0193a000-0000-7002-8000-000000000000 |
       | support                        |
       | {support}                      |
 

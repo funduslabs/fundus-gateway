@@ -74,7 +74,7 @@ Feature: Delete a virtual server
 
     Examples:
       | caller | id                             |
-      | alice  | vsr_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7002-8000-000000000000 |
       | bob    | {virtualServer}                |
 
   Scenario: Without a product JWT the gateway answers 401

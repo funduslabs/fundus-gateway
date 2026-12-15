@@ -1,10 +1,9 @@
-import { createId } from "@funduslabs/core";
-import { idPrefixes } from "@funduslabs/mcp-gateway-contracts";
 import type { AuditContext } from "../interfaces/AuditContext.ts";
 import type { AuditedCall } from "../interfaces/AuditedCall.ts";
 import type { CallDecision } from "../interfaces/CallDecision.ts";
 import type { CallPrincipal } from "../interfaces/CallPrincipal.ts";
 import type { auditRecord } from "../tables/auditRecord.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /** The columns of a new record: who, the call, its decision and the request's trace; `in_flight` until finished. */
 export function recordValuesOf(
@@ -13,7 +12,7 @@ export function recordValuesOf(
 ): Omit<typeof auditRecord.$inferInsert, "tenantId"> {
   const { principal, call, decision } = input;
   return {
-    id: createId(idPrefixes.auditRecord),
+    id: createUuidV7(),
     state: "in_flight",
     startedAt: call.startedAt,
     principalType: principal.type,

@@ -5,7 +5,7 @@
  * kill switch.
  */
 export interface ListedToolRow {
-  /** `tol_…`. */
+  /** UUIDv7. */
   readonly toolId: string;
   /** The name clients of the virtual server see. */
   readonly exposedName: string;

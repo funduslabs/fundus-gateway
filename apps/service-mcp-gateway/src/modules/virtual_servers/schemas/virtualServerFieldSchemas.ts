@@ -2,8 +2,8 @@ import { z } from "zod";
 import { isUnstorableText } from "../../../shared/text/isUnstorableText.ts";
 import { maxVirtualServerTools } from "../virtualServerConstants.ts";
 
-/** A tool id, `tol_` and 26 characters of lowercase Crockford base32 (`createId`). */
-const toolIdSchema = z.string().regex(/^tol_[0-9a-hjkmnp-tv-z]{26}$/u, "Must be a tool id.");
+/** A tool id, a UUIDv7. */
+const toolIdSchema = z.uuidv7("Must be a tool id.");
 
 /** Why a text is refused: PostgreSQL cannot store it. */
 const UNSTORABLE = "Must not hold NUL or an unpaired surrogate.";

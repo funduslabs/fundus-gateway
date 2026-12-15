@@ -1,5 +1,4 @@
-import { createId } from "@funduslabs/core";
-import { eventPrefix, idPrefixes, permissions } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
@@ -16,6 +15,7 @@ import type { virtualServersCreateDocumentSchema } from "../schemas/virtualServe
 import { virtualServerSlugTaken } from "../virtualServerSlugTaken.ts";
 import { toolSelectionOf } from "./toolSelectionOf.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /**
  * `createVirtualServer`: bundles tools of approved servers under one MCP
@@ -38,7 +38,7 @@ export async function createVirtualServer(
     if (await slugInUse(transaction, attributes.slug)) throw virtualServerSlugTaken();
     const selection = await toolSelectionOf(transaction, { stored: [], requested: attributes.tools });
     const row = await insertVirtualServer(transaction, {
-      id: createId(idPrefixes.virtualServer),
+      id: createUuidV7(),
       name: attributes.name,
       slug: attributes.slug,
       description: attributes.description,

@@ -394,7 +394,7 @@ describe("gateway", () => {
 describe("connections", () => {
   /** The path of the connection authorizations. */
   const AUTHORIZATIONS = "/api/mcp-gateway/v1/connection-authorizations";
-  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const SERVER_ID = "0193a000-0000-7001-8000-000000000001";
 
   it("starts connecting the caller's account with an Idempotency-Key", async () => {
     gateway.answer(AUTHORIZATIONS, () => ({
@@ -402,7 +402,7 @@ describe("connections", () => {
       body: {
         data: {
           type: "connection-authorizations",
-          id: "mca_01kbx2b7a0q9m4ngr5y8h3c6zv",
+          id: "0193a000-0000-7007-8000-000000000001",
           attributes: {
             serverId: SERVER_ID,
             authorizationUrl: "https://auth.example.com/authorize?state=s",
@@ -416,7 +416,7 @@ describe("connections", () => {
     const authorization = await client.connections.create(SERVER_ID, { idempotencyKey: "key-2" });
 
     expect(authorization).toEqual({
-      id: "mca_01kbx2b7a0q9m4ngr5y8h3c6zv",
+      id: "0193a000-0000-7007-8000-000000000001",
       serverId: SERVER_ID,
       authorizationUrl: "https://auth.example.com/authorize?state=s",
       expiresAt: "2026-12-02T08:10:00.000Z",
@@ -437,7 +437,7 @@ describe("connections", () => {
         body: {
           data: {
             type: "connection-authorizations",
-            id: "mca_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            id: "0193a000-0000-7007-8000-000000000001",
             attributes: { serverId: SERVER_ID, authorizationUrl, expiresAt: "2026-12-02T08:10:00.000Z" },
           },
         },
@@ -459,7 +459,7 @@ describe("connections", () => {
       body: {
         data: {
           type: "connection-authorizations",
-          id: "mca_01kbx2b7a0q9m4ngr5y8h3c6zv",
+          id: "0193a000-0000-7007-8000-000000000001",
           attributes: {
             serverId: SERVER_ID,
             authorizationUrl: "not a url",
@@ -479,8 +479,8 @@ describe("connections", () => {
 describe("my connections", () => {
   /** The path of the caller's connections. */
   const CONNECTIONS = "/api/mcp-gateway/v1/connections";
-  const CONNECTION_ID = "mcn_01kbx2b7a0q9m4ngr5y8h3c6zw";
-  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const CONNECTION_ID = "0193a000-0000-7006-8000-000000000001";
+  const SERVER_ID = "0193a000-0000-7001-8000-000000000001";
 
   /** A `connections` resource object as the gateway answers it. */
   const CONNECTION = {
@@ -565,11 +565,11 @@ describe("my connections", () => {
     expect([error.code, error.status]).toEqual(["not_found", 404]);
   });
 
-  it("refuses an id that is no connection id before sending a request", async () => {
+  it("refuses an id that is no id of the gateway before sending a request", async () => {
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
     const error = await rejectionOf(
-      client.connections.delete("srv_01kbx2b7a0q9m4ngr5y8h3c6zt", { ifMatch: '"v1"' }),
+      client.connections.delete("mcn_01kbx2b7a0q9m4ngr5y8h3c6zw", { ifMatch: '"v1"' }),
     );
 
     expect(error.code).toBe("bad_request");
@@ -585,7 +585,7 @@ function serversClient(): ReturnType<typeof createMcpGatewayClient> {
 describe("servers", () => {
   /** The paths of the servers resource. */
   const SERVERS = "/api/mcp-gateway/v1/servers";
-  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const SERVER_ID = "0193a000-0000-7001-8000-000000000001";
   const SERVER = `${SERVERS}/${SERVER_ID}`;
 
   /** A `servers` resource object as the gateway answers it. */
@@ -818,7 +818,7 @@ describe("servers", () => {
         data: [
           {
             type: "tools",
-            id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            id: "0193a000-0000-7003-8000-000000000001",
             attributes: {
               name: "search",
               exposedName: "jira__search",
@@ -847,7 +847,7 @@ describe("servers", () => {
 
     expect(tools).toEqual([
       {
-        id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+        id: "0193a000-0000-7003-8000-000000000001",
         name: "search",
         exposedName: "jira__search",
         title: null,
@@ -872,7 +872,7 @@ describe("servers", () => {
         data: [
           {
             type: "tools",
-            id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            id: "0193a000-0000-7003-8000-000000000001",
             attributes: {
               name: "search",
               exposedName: "jira__search",
@@ -906,7 +906,7 @@ describe("servers", () => {
         data: [
           {
             type: "tools",
-            id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            id: "0193a000-0000-7003-8000-000000000001",
             attributes: {
               name: "search",
               exposedName: "jira__search",
@@ -1142,7 +1142,7 @@ describe("servers", () => {
       templateVersion: 2,
       audience: "everyone",
       description: { en: "Read issues.", de: "Vorgänge lesen." },
-      tools: [{ id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" }],
+      tools: [{ id: "0193a000-0000-7003-8000-000000000001", name: "search", exposedName: "jira__search" }],
       missingTools: ["get_issue"],
     },
   };
@@ -1224,7 +1224,7 @@ describe("servers", () => {
     ["an empty description", { description: { en: "", de: "Lesen." } }],
     [
       "a tool without its name",
-      { tools: [{ id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", exposedName: "jira__search" }] },
+      { tools: [{ id: "0193a000-0000-7003-8000-000000000001", exposedName: "jira__search" }] },
     ],
     ["a missing tool that is no name", { missingTools: [42] }],
   ])("refuses a recommendation with %s", async (_case, change) => {
@@ -1517,9 +1517,9 @@ describe("templates", () => {
 describe("approvals", () => {
   /** The paths of the approvals resource. */
   const APPROVALS = "/api/mcp-gateway/v1/approvals";
-  const APPROVAL_ID = "apv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const APPROVAL_ID = "0193a000-0000-7009-8000-000000000001";
   const APPROVAL = `${APPROVALS}/${APPROVAL_ID}`;
-  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const SERVER_ID = "0193a000-0000-7001-8000-000000000001";
 
   /** An `approvals` resource object as the gateway answers it. */
   const APPROVAL_RESOURCE = {
@@ -1536,7 +1536,7 @@ describe("approvals", () => {
         credentialMode: "secret_reference",
         tools: [
           {
-            id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+            id: "0193a000-0000-7003-8000-000000000001",
             name: "search",
             exposedName: "jira__search",
             definition: { name: "search", inputSchema: { type: "object" } },
@@ -1653,7 +1653,7 @@ describe("approvals", () => {
   it("reads a tool's approval with the diff of its definition", async () => {
     const snapshot = {
       serverId: SERVER_ID,
-      tool: { id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" },
+      tool: { id: "0193a000-0000-7003-8000-000000000001", name: "search", exposedName: "jira__search" },
       change: "changed",
       previous: { definition: { name: "search", description: "Searches." }, definitionHash: HASH_A },
       current: { definition: { name: "search", description: "Searches more." }, definitionHash: HASH_B },
@@ -1670,14 +1670,14 @@ describe("approvals", () => {
             requester: { type: "system", id: "fundus-mcp-gateway" },
             snapshot,
           },
-          relationships: { subject: { data: { type: "tools", id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv" } } },
+          relationships: { subject: { data: { type: "tools", id: "0193a000-0000-7003-8000-000000000001" } } },
         },
       },
     }));
 
     const approval = await serversClient().approvals.get(APPROVAL_ID);
 
-    expect(approval.subject).toEqual({ type: "tools", id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv" });
+    expect(approval.subject).toEqual({ type: "tools", id: "0193a000-0000-7003-8000-000000000001" });
     expect(approval.snapshot).toEqual(snapshot);
   });
 
@@ -1688,7 +1688,7 @@ describe("approvals", () => {
       {
         snapshot: {
           serverId: SERVER_ID,
-          tool: { id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" },
+          tool: { id: "0193a000-0000-7003-8000-000000000001", name: "search", exposedName: "jira__search" },
           change: "added",
           previous: null,
           changedFields: [],
@@ -1702,7 +1702,9 @@ describe("approvals", () => {
         snapshot: {
           url: "https://jira.example.com/mcp",
           credentialMode: "none",
-          tools: [{ id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", name: "search", exposedName: "jira__search" }],
+          tools: [
+            { id: "0193a000-0000-7003-8000-000000000001", name: "search", exposedName: "jira__search" },
+          ],
         },
       },
     ],
@@ -1737,7 +1739,7 @@ describe("approvals", () => {
   });
 
   it("refuses an id that is not an approval's before anything is sent", async () => {
-    const error = await rejectionOf(serversClient().approvals.approve(SERVER_ID));
+    const error = await rejectionOf(serversClient().approvals.approve("apv_01kbx2b7a0q9m4ngr5y8h3c6zt"));
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toEqual([]);
@@ -1747,9 +1749,9 @@ describe("approvals", () => {
 describe("reidentifications", () => {
   /** The paths of the reidentifications resource. */
   const REIDENTIFICATIONS = "/api/mcp-gateway/v1/reidentifications";
-  const REIDENTIFICATION_ID = "rid_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const REIDENTIFICATION_ID = "0193a000-0000-700a-8000-000000000001";
   const REIDENTIFICATION = `${REIDENTIFICATIONS}/${REIDENTIFICATION_ID}`;
-  const RECORD_ID = "aud_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const RECORD_ID = "0193a000-0000-7008-8000-000000000001";
 
   /** A `reidentifications` resource object as the gateway answers it. */
   const REIDENTIFICATION_RESOURCE = {
@@ -1929,7 +1931,9 @@ describe("reidentifications", () => {
   });
 
   it("refuses an id that is not a re-identification's before anything is sent", async () => {
-    const error = await rejectionOf(serversClient().reidentifications.reveal(RECORD_ID));
+    const error = await rejectionOf(
+      serversClient().reidentifications.reveal("rid_01kbx2b7a0q9m4ngr5y8h3c6zt"),
+    );
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toEqual([]);
@@ -1939,10 +1943,10 @@ describe("reidentifications", () => {
 describe("permissions", () => {
   /** The paths of the permissions resource. */
   const PERMISSIONS = "/api/mcp-gateway/v1/permissions";
-  const PERMISSION_ID = "pgr_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const PERMISSION_ID = "0193a000-0000-7004-8000-000000000001";
   const PERMISSION = `${PERMISSIONS}/${PERMISSION_ID}`;
-  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
-  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const SERVER_ID = "0193a000-0000-7001-8000-000000000001";
+  const TOOL_ID = "0193a000-0000-7003-8000-000000000002";
   const USER_ID = "usr_01kbx2b7a0q9m4ngr5y8h3c6zu";
   const CHECK = `/api/mcp-gateway/v1/tools/${TOOL_ID}/permission-check`;
 
@@ -2186,12 +2190,14 @@ describe("permissions", () => {
 
     const errors = [
       await rejectionOf(client.permissions.get("../servers")),
-      await rejectionOf(client.permissions.checkTool(SERVER_ID, { type: "user", id: USER_ID })),
+      await rejectionOf(
+        client.permissions.checkTool("tol_01kbx2b7a0q9m4ngr5y8h3c6zv", { type: "user", id: USER_ID }),
+      ),
       await rejectionOf(
         client.permissions.create({
           access: "tools",
           subject: { type: "user", id: USER_ID },
-          toolId: SERVER_ID,
+          toolId: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
         }),
       ),
     ];
@@ -2204,10 +2210,10 @@ describe("permissions", () => {
 describe("killSwitches", () => {
   /** The paths of the kill switches resource. */
   const KILL_SWITCHES = "/api/mcp-gateway/v1/kill-switches";
-  const KILL_SWITCH_ID = "ksw_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const KILL_SWITCH_ID = "0193a000-0000-7005-8000-000000000001";
   const KILL_SWITCH = `${KILL_SWITCHES}/${KILL_SWITCH_ID}`;
-  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
-  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const SERVER_ID = "0193a000-0000-7001-8000-000000000001";
+  const TOOL_ID = "0193a000-0000-7003-8000-000000000002";
   const USER_ID = "usr_01kbx2b7a0q9m4ngr5y8h3c6zu";
   const ADMIN_ID = "usr_01kbx2b7a0q9m4ngr5y8h3c6zv";
 
@@ -2330,7 +2336,9 @@ describe("killSwitches", () => {
   });
 
   it("refuses an id that is not a tool's before sending anything", async () => {
-    const error = await rejectionOf(serversClient().killSwitches.create({ toolId: SERVER_ID, reason: "x" }));
+    const error = await rejectionOf(
+      serversClient().killSwitches.create({ toolId: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv", reason: "x" }),
+    );
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toHaveLength(0);
@@ -2444,9 +2452,9 @@ describe("killSwitches", () => {
 describe("virtualServers", () => {
   /** The paths of the virtual servers resource. */
   const VIRTUAL_SERVERS = "/api/mcp-gateway/v1/virtual-servers";
-  const VIRTUAL_SERVER_ID = "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const VIRTUAL_SERVER_ID = "0193a000-0000-7002-8000-000000000001";
   const VIRTUAL_SERVER = `${VIRTUAL_SERVERS}/${VIRTUAL_SERVER_ID}`;
-  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zv";
+  const TOOL_ID = "0193a000-0000-7003-8000-000000000001";
 
   /** A `virtual-servers` resource object as the gateway answers it. */
   const VIRTUAL_SERVER_RESOURCE = {
@@ -2459,7 +2467,7 @@ describe("virtualServers", () => {
       tools: [
         {
           toolId: TOOL_ID,
-          serverId: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+          serverId: "0193a000-0000-7001-8000-000000000001",
           name: "search",
           exposedName: "jira__search",
           available: true,
@@ -2608,17 +2616,17 @@ describe("virtualServers", () => {
 describe("catalog", () => {
   /** The paths of the catalog resource. */
   const CATALOG = "/api/mcp-gateway/v1/catalog/virtual-servers";
-  const VIRTUAL_SERVER_ID = "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const VIRTUAL_SERVER_ID = "0193a000-0000-7002-8000-000000000001";
 
   /** A usable tool of the catalog as the gateway answers it. */
   const CATALOG_TOOL = {
-    toolId: "tol_01kbx2b7a0q9m4ngr5y8h3c6zv",
+    toolId: "0193a000-0000-7003-8000-000000000001",
     exposedName: "jira__search",
     name: "search",
     title: null,
     description: { en: "Finds issues.", de: "Findet Vorgänge." },
     descriptionSource: "template",
-    serverId: "srv_01kbx2b7a0q9m4ngr5y8h3c6zw",
+    serverId: "0193a000-0000-7001-8000-000000000002",
     serverName: "Jira",
     usable: true,
     reason: null,
@@ -2866,8 +2874,8 @@ describe("catalog", () => {
 
 describe("audit", () => {
   const WOULD_BE_DENIALS = "/api/mcp-gateway/v1/would-be-denials";
-  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
-  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zv";
+  const SERVER_ID = "0193a000-0000-7001-8000-000000000001";
+  const TOOL_ID = "0193a000-0000-7003-8000-000000000001";
 
   /** A `WouldBeDenialsListDocument` with one tool. */
   const DOCUMENT = {
@@ -2987,8 +2995,8 @@ describe("audit", () => {
 
 describe("overview", () => {
   const BASE = "/api/mcp-gateway/v1/overview";
-  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
-  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zv";
+  const SERVER_ID = "0193a000-0000-7001-8000-000000000001";
+  const TOOL_ID = "0193a000-0000-7003-8000-000000000001";
 
   /** A `DenialsOverviewsDocument`. */
   const DENIALS = {
@@ -3122,10 +3130,10 @@ describe("overview", () => {
 describe("auditRecords", () => {
   /** The paths of the audit records resource. */
   const AUDIT_RECORDS = "/api/mcp-gateway/v1/audit-records";
-  const RECORD_ID = "aud_01kbx2b7a0q9m4ngr5y8h3c6zt";
-  const VIRTUAL_SERVER_ID = "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt";
-  const SERVER_ID = "srv_01kbx2b7a0q9m4ngr5y8h3c6zt";
-  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const RECORD_ID = "0193a000-0000-7008-8000-000000000001";
+  const VIRTUAL_SERVER_ID = "0193a000-0000-7002-8000-000000000001";
+  const SERVER_ID = "0193a000-0000-7001-8000-000000000001";
+  const TOOL_ID = "0193a000-0000-7003-8000-000000000002";
   const PSEUDONYM = "psn_01kbx2b7a0q9m4ngr5y8h3c6zt";
 
   /** An `audit-records` resource object as the gateway answers it: a call denied for a missing grant. */
@@ -3221,7 +3229,7 @@ describe("auditRecords", () => {
   });
 
   it("refuses an id that is not an audit record's before sending anything", async () => {
-    const error = await rejectionOf(serversClient().auditRecords.get(TOOL_ID));
+    const error = await rejectionOf(serversClient().auditRecords.get("aud_01kbx2b7a0q9m4ngr5y8h3c6zt"));
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toHaveLength(0);

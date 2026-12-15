@@ -464,6 +464,12 @@ of each.
    refused relationship after the migration. Afterwards the outbox drains
    by itself; a server or tool that still answers `404` to a grant is
    fixed by approving it again.
+   **Upgrading from a release before migration 0019** (UUIDv7 ids): the
+   gateway's resources now have UUIDv7 ids, and the prefixed ids of the
+   older releases (`srv_…`) are not converted. Migration 0019 fails on a
+   database that still holds them: install the new release on a new
+   database (and a new SpiceDB), as the platform's move to UUIDv7 requires
+   too.
 5. `./check-health.sh` (compose) or the readiness of every pod.
 
 The platform re-reads the gateway's manifest at start and every minute; a

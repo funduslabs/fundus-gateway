@@ -47,8 +47,13 @@ defineRouteMeta({
         schemas: {
           Id: {
             type: "string",
-            description: "Prefixed, globally unique id (createId).",
-            pattern: "^[a-z]{3}_[A-Za-z0-9]+$",
+            format: "uuid",
+            description: "The id of a resource of the gateway, a UUIDv7 (RFC 9562).",
+          },
+          PlatformId: {
+            type: "string",
+            description:
+              "The id of a resource of the platform (a tenant, user, team or service account), as the platform issues it.",
           },
           Timestamp: { type: "string", format: "date-time" },
           PlatformEvent: {

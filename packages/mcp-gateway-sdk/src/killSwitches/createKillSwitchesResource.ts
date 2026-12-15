@@ -2,9 +2,9 @@ import { jsonApiAccept, listQuery, signalOption } from "@funduslabs/api-client";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { KillSwitchesResource } from "../interfaces/KillSwitchesResource.ts";
-import { requirePrefixedId } from "../permissions/requirePrefixedId.ts";
 import { readVersionedKillSwitch } from "./readVersionedKillSwitch.ts";
 import { toKillSwitch } from "./toKillSwitch.ts";
+import { requireResourceId } from "../http/requireResourceId.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/kill-switches";
@@ -40,7 +40,7 @@ export function createKillSwitchesResource(api: GatewayApi): KillSwitchesResourc
                 attributes: { scope: "tool" as const, reason: trigger.reason },
                 relationships: {
                   tool: {
-                    data: { type: "tools" as const, id: requirePrefixedId(trigger.toolId, "tol", "a tool") },
+                    data: { type: "tools" as const, id: requireResourceId(trigger.toolId, "a tool") },
                   },
                 },
               }
@@ -51,7 +51,7 @@ export function createKillSwitchesResource(api: GatewayApi): KillSwitchesResourc
                   server: {
                     data: {
                       type: "servers" as const,
-                      id: requirePrefixedId(trigger.serverId, "srv", "a server"),
+                      id: requireResourceId(trigger.serverId, "a server"),
                     },
                   },
                 },
@@ -73,7 +73,7 @@ export function createKillSwitchesResource(api: GatewayApi): KillSwitchesResourc
       readVersionedKillSwitch(
         () =>
           api.GET("/v1/kill-switches/{id}", {
-            params: { path: { id: requirePrefixedId(id, "ksw", "a kill switch") } },
+            params: { path: { id: requireResourceId(id, "a kill switch") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -83,7 +83,7 @@ export function createKillSwitchesResource(api: GatewayApi): KillSwitchesResourc
       readVersionedKillSwitch(
         () =>
           api.POST("/v1/kill-switches/{id}/release", {
-            params: { path: { id: requirePrefixedId(id, "ksw", "a kill switch") } },
+            params: { path: { id: requireResourceId(id, "a kill switch") } },
             headers: JSON_API_WRITE,
             body: { meta: { reason } },
             ...signalOption(options?.signal),

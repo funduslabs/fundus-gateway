@@ -1,5 +1,4 @@
-import { createId } from "@funduslabs/core";
-import { eventPrefix, idPrefixes } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -7,6 +6,7 @@ import type { ToolGrantInput } from "../interfaces/ToolGrantInput.ts";
 import { grantEventDataOf } from "../mappers/grantEventDataOf.ts";
 import { insertNewGrants } from "../repositories/insertNewGrants.ts";
 import { queueGrantWrites } from "./queueGrantChange.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /**
  * Grants `call` on tools of one server inside the caller's tenant
@@ -25,7 +25,7 @@ export async function recordToolGrants(
   const rows = await insertNewGrants(
     transaction,
     input.grants.map(({ toolId, subject }) => ({
-      id: createId(idPrefixes.permission),
+      id: createUuidV7(),
       serverId: input.serverId,
       toolId,
       access: "tools",

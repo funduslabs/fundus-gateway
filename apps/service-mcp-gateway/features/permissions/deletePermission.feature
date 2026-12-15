@@ -78,7 +78,7 @@ Feature: Revoke a permission
 
     Examples:
       | caller | id                             |
-      | alice  | pgr_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7004-8000-000000000000 |
       | carol  | {permission}                   |
 
   Scenario: A grant to a subject that left the organization is revoked

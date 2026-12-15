@@ -112,7 +112,7 @@ defineRouteMeta({
                           type: "object",
                           required: ["toolId"],
                           additionalProperties: false,
-                          properties: { toolId: { type: "string", pattern: "^tol_[0-9a-hjkmnp-tv-z]{26}$" } },
+                          properties: { toolId: { $ref: "#/components/schemas/Id" } },
                         },
                       },
                     },
@@ -132,7 +132,7 @@ defineRouteMeta({
                 additionalProperties: false,
                 properties: {
                   type: { type: "string", const: "virtual-servers" },
-                  id: { type: "string", pattern: "^vsr_[0-9a-hjkmnp-tv-z]{26}$" },
+                  id: { $ref: "#/components/schemas/Id" },
                   attributes: {
                     type: "object",
                     additionalProperties: false,
@@ -156,7 +156,7 @@ defineRouteMeta({
                           type: "object",
                           required: ["toolId"],
                           additionalProperties: false,
-                          properties: { toolId: { type: "string", pattern: "^tol_[0-9a-hjkmnp-tv-z]{26}$" } },
+                          properties: { toolId: { $ref: "#/components/schemas/Id" } },
                         },
                       },
                     },

@@ -1,10 +1,10 @@
 import { createApprovalRequest } from "@funduslabs/approvals";
-import { createId } from "@funduslabs/core";
-import { idPrefixes } from "@funduslabs/mcp-gateway-contracts";
+
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
 import type { OpenApprovalInput } from "../interfaces/OpenApprovalInput.ts";
 import { insertApproval } from "../repositories/insertApproval.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /**
  * Opens a pending approval request for a subject in the caller's
@@ -17,7 +17,7 @@ export async function openApproval(
   input: OpenApprovalInput,
 ): Promise<ApprovalRow> {
   const created = createApprovalRequest({
-    id: createId(idPrefixes.approval),
+    id: createUuidV7(),
     tenantId: transaction.tenantId,
     subject: { type: input.subjectType, id: input.subjectId },
     requester: { type: input.requester.type, id: input.requester.id },

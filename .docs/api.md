@@ -7,7 +7,7 @@ operations in parallel names and protects them the same way.
 The stack-wide rules, in short (the sources are linked):
 
 - Resources follow JSON:API 1.1 (`application/vnd.api+json`): plural
-  kebab-case types, camelCase members, `createId` IDs with a prefix, cursor
+  kebab-case types, camelCase members, UUIDv7 IDs (`format: uuid`), cursor
   paging (`page[size]`, `page[after]`, `page[before]`), `filter[<field>]`,
   `sort`, `include`, `fields[<type>]` on every `GET` (applied to the written
   document by `operationResponses`, so the `ETag` stays that of the whole
@@ -163,8 +163,10 @@ the move to public npm).
 ## 3. Resources
 
 Tags are the first OpenAPI tag of an operation and the folder of its
-features (`features/<tag>/<operationId>.feature`). IDs use the `createId`
-prefixes of `mcp-gateway-contracts` (FUN-57). Permissions are those of
+features (`features/<tag>/<operationId>.feature`). Every resource of the
+gateway has a UUIDv7 as its ID (component `Id`); a reference to a tenant,
+user, team or service account carries the platform's ID (`PlatformId`).
+Permissions are those of
 `mcp-gateway-contracts`, without the `mcp_gateway.` prefix in the table; older ticket
 names such as `server_manage` mean the names below.
 

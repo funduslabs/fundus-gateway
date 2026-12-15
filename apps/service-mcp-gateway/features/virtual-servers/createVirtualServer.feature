@@ -114,7 +114,7 @@ Feature: Create a virtual server
       | tool                           |
       | {wikiRead}                     |
       | {snowCreate}                   |
-      | tol_00000000000000000000000000 |
+      | 0193a000-0000-7003-8000-000000000000 |
 
   Scenario: Without mcp_gateway.manage_servers nothing is created
     Given "dave" is a user of "acme"

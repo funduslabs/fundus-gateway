@@ -112,7 +112,7 @@ Feature: Count what enforcement would have blocked
     And the response value "/data/0/attributes/firstCalledAt" is "2026-06-08T10:00:00.000Z"
 
   Scenario: Another server has no would-be denials
-    When "ada" calls GET "/v1/would-be-denials?filter[server]=srv_0000000000000000000000000x" on "mcp-gateway"
+    When "ada" calls GET "/v1/would-be-denials?filter[server]=0193a000-0000-7001-8000-0000000000ff" on "mcp-gateway"
     Then the response status is 200
     And the response lists 0 resources
     And the response value "/meta/calls" is "0"

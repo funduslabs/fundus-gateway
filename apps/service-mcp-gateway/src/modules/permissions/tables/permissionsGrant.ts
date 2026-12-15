@@ -3,6 +3,7 @@ import { boolean, check, foreignKey, primaryKey, text, timestamp, unique } from 
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 import { serversServer, serversTool } from "../../servers/index.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * A grant: the record of one relationship the gateway
@@ -16,7 +17,7 @@ export const permissionsGrant = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `pgr_…`. */
+    /** UUIDv7. */
     id: text("id").notNull(),
     /** The server granted on, or the server of the tool granted on. */
     serverId: text("server_id").notNull(),
@@ -45,6 +46,7 @@ export const permissionsGrant = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("permissions_grant"),
     // One row per relationship: granting it twice is a conflict.
     unique("permissions_grant_relationship")
       .on(

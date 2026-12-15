@@ -3,9 +3,6 @@ import { killSwitchScopes } from "../killSwitchConstants.ts";
 import { killSwitchPersonSchema } from "./killSwitchPersonSchema.ts";
 import { killSwitchReasonSchema } from "./killSwitchReasonSchema.ts";
 
-/** Crockford base32 body of a `createId` id. */
-const ID_BODY = "[0-9a-hjkmnp-tv-z]{26}";
-
 /**
  * zod twin of `KillSwitchesCreateDocument`: the request body of
  * `createKillSwitch`. A server or tool kill switch names its target in
@@ -27,7 +24,7 @@ export const killSwitchesCreateDocumentSchema = z.strictObject({
             .strictObject({
               data: z.strictObject({
                 type: z.literal("servers"),
-                id: z.string().regex(new RegExp(`^srv_${ID_BODY}$`, "u"), "Must be a server id."),
+                id: z.uuidv7("Must be a server id."),
               }),
             })
             .optional(),
@@ -35,7 +32,7 @@ export const killSwitchesCreateDocumentSchema = z.strictObject({
             .strictObject({
               data: z.strictObject({
                 type: z.literal("tools"),
-                id: z.string().regex(new RegExp(`^tol_${ID_BODY}$`, "u"), "Must be a tool id."),
+                id: z.uuidv7("Must be a tool id."),
               }),
             })
             .optional(),

@@ -505,7 +505,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Comma-separated subject ids (`srv_…`, `tol_…`); any of them matches."
+            "description": "Comma-separated ids of servers and tools; any of them matches."
           },
           {
             "name": "sort",
@@ -1744,7 +1744,7 @@
                           "const": "gateways"
                         },
                         "id": {
-                          "$ref": "#/components/schemas/Id"
+                          "$ref": "#/components/schemas/PlatformId"
                         },
                         "attributes": {
                           "type": "object",
@@ -2198,14 +2198,14 @@
                           "const": "callers"
                         },
                         "id": {
-                          "$ref": "#/components/schemas/Id"
+                          "$ref": "#/components/schemas/PlatformId"
                         },
                         "attributes": {
                           "type": "object",
                           "required": ["tenantId", "principalType", "actingClientId"],
                           "properties": {
                             "tenantId": {
-                              "$ref": "#/components/schemas/Id"
+                              "$ref": "#/components/schemas/PlatformId"
                             },
                             "principalType": {
                               "type": "string",
@@ -6952,8 +6952,8 @@
       },
       "Id": {
         "type": "string",
-        "description": "Prefixed, globally unique id (createId).",
-        "pattern": "^[a-z]{3}_[A-Za-z0-9]+$"
+        "format": "uuid",
+        "description": "The id of a resource of the gateway, a UUIDv7 (RFC 9562)."
       },
       "JsonRpcError": {
         "type": "object",
@@ -7734,6 +7734,10 @@
             "type": "object"
           }
         }
+      },
+      "PlatformId": {
+        "type": "string",
+        "description": "The id of a resource of the platform (a tenant, user, team or service account), as the platform issues it."
       },
       "RecommendedPermissionApplicationsDocument": {
         "type": "object",
@@ -9616,8 +9620,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "toolId": {
-                          "type": "string",
-                          "pattern": "^tol_[0-9a-hjkmnp-tv-z]{26}$"
+                          "$ref": "#/components/schemas/Id"
                         }
                       }
                     }
@@ -9667,8 +9670,7 @@
                 "const": "virtual-servers"
               },
               "id": {
-                "type": "string",
-                "pattern": "^vsr_[0-9a-hjkmnp-tv-z]{26}$"
+                "$ref": "#/components/schemas/Id"
               },
               "attributes": {
                 "type": "object",
@@ -9698,8 +9700,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "toolId": {
-                          "type": "string",
-                          "pattern": "^tol_[0-9a-hjkmnp-tv-z]{26}$"
+                          "$ref": "#/components/schemas/Id"
                         }
                       }
                     }
@@ -9767,7 +9768,7 @@
                         "const": "servers"
                       },
                       "id": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/Id"
                       }
                     }
                   }
@@ -9787,7 +9788,7 @@
                         "const": "tools"
                       },
                       "id": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/Id"
                       }
                     }
                   }

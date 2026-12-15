@@ -2,7 +2,7 @@ import type { toolStatuses } from "../serverConstants.ts";
 
 /** A discovered tool `insertTools` writes; the tenant is the transaction's. */
 export interface NewTool {
-  /** `tol_…`. */
+  /** UUIDv7. */
   readonly id: string;
   /** The server that serves it. */
   readonly serverId: string;

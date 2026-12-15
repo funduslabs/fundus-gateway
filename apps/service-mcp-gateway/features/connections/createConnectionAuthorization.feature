@@ -39,7 +39,7 @@ Feature: Start connecting your account to a target system
     Then the response status is 201
     And the response matches the documented schema
     And the response value "/data/type" is "connection-authorizations"
-    And the response value "/data/id" matches "^mca_"
+    And the response value "/data/id" matches "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     And the response value "/data/attributes/serverId" is "{wikiServer}"
     And the response value "/data/attributes/authorizationUrl" matches "^{atlasIssuer}/authorize\?"
     And the response value "/data/attributes/expiresAt" matches "^\d{4}-"
@@ -96,7 +96,7 @@ Feature: Start connecting your account to a target system
   Scenario: An unknown server is not found
     When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
       """
-      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "srv_0000000000000000000000000z" } } }
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "0193a000-0000-7001-8000-0000000000fe" } } }
       """
     Then the response status is 404
 

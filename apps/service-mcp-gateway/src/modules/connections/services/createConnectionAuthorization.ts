@@ -1,5 +1,5 @@
-import { createId, FundusError, isFundusError } from "@funduslabs/core";
-import { idPrefixes, permissions } from "@funduslabs/mcp-gateway-contracts";
+import { FundusError, isFundusError } from "@funduslabs/core";
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { AuthorizationRequest, OAuthConnectionClient } from "@funduslabs/secrets";
 import type { z } from "zod";
@@ -15,6 +15,7 @@ import { insertAuthorization } from "../repositories/insertAuthorization.ts";
 import type { connectionAuthorizationsCreateDocumentSchema } from "../schemas/connectionAuthorizationsCreateDocumentSchema.ts";
 import { resolveTarget } from "./resolveTarget.ts";
 import { sessionBindingOf } from "./sessionBindingOf.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /**
  * Whether a person may connect to a server: anyone with
@@ -86,7 +87,7 @@ export async function createConnectionAuthorization(
     }
     throw error;
   });
-  const id = createId(idPrefixes.connectionAuthorization);
+  const id = createUuidV7();
   await withTenantTransaction(context, (transaction) =>
     insertAuthorization(transaction, {
       id,

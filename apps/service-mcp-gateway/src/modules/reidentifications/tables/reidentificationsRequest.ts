@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * A request to re-identify the person behind a pseudonym: the
@@ -15,13 +16,13 @@ export const reidentificationsRequest = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `rid_…`. */
+    /** UUIDv7. */
     id: text("id").notNull(),
-    /** The approval request that decides it, `apv_…`. */
+    /** The approval request that decides it, UUIDv7. */
     approvalId: text("approval_id").notNull(),
     /** The pseudonym `psn_…` of the cited records. */
     pseudonym: text("pseudonym").notNull(),
-    /** The audit records cited, `aud_…`, as the requester listed them. */
+    /** The audit records cited, UUIDv7, as the requester listed them. */
     auditRecordIds: jsonb("audit_record_ids").$type<string[]>().notNull(),
     /** The requesting user's id; re-identification is for people only. */
     requesterId: text("requester_id").notNull(),
@@ -42,6 +43,7 @@ export const reidentificationsRequest = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("reidentifications_request"),
     uniqueIndex("reidentifications_request_approval").on(table.tenantId, table.approvalId),
     index("reidentifications_request_created").on(table.tenantId, table.createdAt, table.id),
     check(

@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * The audit record of one call: who as a
@@ -27,7 +28,7 @@ export const auditRecord = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `aud_…`. */
+    /** UUIDv7. */
     id: text("id").notNull(),
     /** `in_flight` or `final`; `awaiting_input` comes with multi-round requests. */
     state: text("state").notNull(),
@@ -90,6 +91,7 @@ export const auditRecord = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("audit_record"),
     index("audit_record_started_at").on(table.tenantId, table.startedAt),
     // The would-be denials of observe mode, counted over a time range.
     index("audit_record_observed")

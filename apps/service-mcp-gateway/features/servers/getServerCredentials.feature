@@ -45,7 +45,7 @@ Feature: Read the credential configuration of a server
     Then the response status is 404
 
   Scenario: An unknown server is not found
-    When "alice" calls GET "/v1/servers/srv_0000000000000000000000000z/credentials" on "mcp-gateway"
+    When "alice" calls GET "/v1/servers/0193a000-0000-7001-8000-0000000000fe/credentials" on "mcp-gateway"
     Then the response status is 404
     And the response matches the documented schema
 

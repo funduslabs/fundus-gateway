@@ -2,8 +2,8 @@ import { jsonApiAccept, listQuery, signalOption } from "@funduslabs/api-client";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { ApprovalsResource } from "../interfaces/ApprovalsResource.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import { requireApprovalId } from "./requireApprovalId.ts";
 import { toApproval } from "./toApproval.ts";
+import { requireResourceId } from "../http/requireResourceId.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/approvals";
@@ -31,7 +31,7 @@ export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
       return jsonApi.readDocument(
         () =>
           api.GET("/v1/approvals/{id}", {
-            params: { path: { id: requireApprovalId(id) } },
+            params: { path: { id: requireResourceId(id, "an approval") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -44,7 +44,7 @@ export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
       return jsonApi.readDocument(
         () =>
           api.POST("/v1/approvals/{id}/approve", {
-            params: { path: { id: requireApprovalId(id) } },
+            params: { path: { id: requireResourceId(id, "an approval") } },
             headers: JSON_API_WRITE,
             body: { meta: options?.reason === undefined ? {} : { reason: options.reason } },
             ...signalOption(options?.signal),
@@ -58,7 +58,7 @@ export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
       return jsonApi.readDocument(
         () =>
           api.POST("/v1/approvals/{id}/reject", {
-            params: { path: { id: requireApprovalId(id) } },
+            params: { path: { id: requireResourceId(id, "an approval") } },
             headers: JSON_API_WRITE,
             body: { meta: { reason: options.reason } },
             ...signalOption(options.signal),

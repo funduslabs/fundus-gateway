@@ -186,7 +186,7 @@ Feature: Request a re-identification
       """
       { "data": { "type": "reidentifications",
         "attributes": { "reason": "Suspected data exfiltration through the ticket search." },
-        "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "aud_00000000000000000000000000" } ] } } } }
+        "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "0193a000-0000-7008-8000-000000000000" } ] } } } }
       """
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"

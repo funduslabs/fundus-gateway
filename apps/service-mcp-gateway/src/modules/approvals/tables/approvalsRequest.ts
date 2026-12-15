@@ -4,6 +4,7 @@ import type { ApprovalDecision, ApprovalPolicy } from "@funduslabs/approvals";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * An approval request of `@funduslabs/approvals`: a subject of
@@ -17,7 +18,7 @@ export const approvalsRequest = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `apv_…`. */
+    /** UUIDv7. */
     id: text("id").notNull(),
     /** The type of the resource to approve: `servers`, `tools` or `pseudonym` (a re-identification). */
     subjectType: text("subject_type").notNull(),
@@ -56,6 +57,7 @@ export const approvalsRequest = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("approvals_request"),
     // One open request per subject: a new definition withdraws the open one first.
     uniqueIndex("approvals_request_open")
       .on(table.tenantId, table.subjectType, table.subjectId)

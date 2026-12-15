@@ -32,7 +32,7 @@ import { useConnectAccount } from "../../console/useConnectAccount.ts";
 const TEXTS = "pages.connections";
 
 /** A server id as the gateway writes it; anything else in the query is ignored. */
-const SERVER_ID = /^srv_[0-9a-hjkmnp-tv-z]{26}$/u;
+const SERVER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
 /** Callback outcomes with their own explanation; any other code is shown as it is. */
 const KNOWN_ERRORS = new Set([

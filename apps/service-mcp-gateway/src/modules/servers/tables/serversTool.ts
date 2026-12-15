@@ -3,6 +3,7 @@ import { check, foreignKey, jsonb, primaryKey, text, timestamp, uniqueIndex } fr
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 import { serversServer } from "./serversServer.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * A tool of a registered server as its last discovery or check found it,
@@ -16,7 +17,7 @@ export const serversTool = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `tol_…`. */
+    /** UUIDv7. */
     id: text("id").notNull(),
     /** The server that serves the tool. */
     serverId: text("server_id").notNull(),
@@ -43,6 +44,7 @@ export const serversTool = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("servers_tool"),
     uniqueIndex("servers_tool_name").on(table.tenantId, table.serverId, table.name),
     uniqueIndex("servers_tool_exposed_name").on(table.tenantId, table.exposedName),
     foreignKey({

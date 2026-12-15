@@ -80,7 +80,7 @@ Feature: List the tools of a server
 
     Examples:
       | caller | id                             |
-      | alice  | srv_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7001-8000-000000000000 |
 
   Scenario Outline: A caller without a console permission is refused before the server is looked up
     Given an MCP server "jira" with the tools "search"
@@ -95,9 +95,9 @@ Feature: List the tools of a server
     Examples:
       | caller | id                             |
       | dave   | {server}                       |
-      | dave   | srv_00000000000000000000000000 |
+      | dave   | 0193a000-0000-7001-8000-000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
-    When I call GET "/v1/servers/srv_00000000000000000000000000/tools" on the gateway
+    When I call GET "/v1/servers/0193a000-0000-7001-8000-000000000000/tools" on the gateway
     Then the response status is 401
     And the response matches the documented schema

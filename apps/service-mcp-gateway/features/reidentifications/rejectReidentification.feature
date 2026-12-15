@@ -93,10 +93,10 @@ Feature: Reject a re-identification
     Examples:
       | id                             |
       | {request}                      |
-      | rid_00000000000000000000000000 |
+      | 0193a000-0000-700a-8000-000000000000 |
 
   Scenario: A request that does not exist is not found
-    When "dave" calls POST "/v1/reidentifications/rid_00000000000000000000000000/reject" on "mcp-gateway" with:
+    When "dave" calls POST "/v1/reidentifications/0193a000-0000-700a-8000-000000000000/reject" on "mcp-gateway" with:
       """
       { "meta": { "reason": "No." } }
       """
@@ -120,7 +120,7 @@ Feature: Reject a re-identification
     Examples:
       | id                             |
       | {request}                      |
-      | rid_00000000000000000000000000 |
+      | 0193a000-0000-700a-8000-000000000000 |
 
   Scenario: A client acting for the second person rejects for him
     When "dave" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" through the application "agent" with:

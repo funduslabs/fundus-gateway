@@ -2,6 +2,7 @@ import { foreignKey, primaryKey, text, timestamp, uniqueIndex } from "drizzle-or
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 import { serversServer } from "../../servers/index.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * A person's connection to the target system of an `oauth_per_person`
@@ -17,7 +18,7 @@ export const connectionsConnection = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `mcn_…`. */
+    /** UUIDv7. */
     id: text("id").notNull(),
     /** The person (`usr_…`) who connected their account. */
     principalId: text("principal_id").notNull(),
@@ -46,6 +47,7 @@ export const connectionsConnection = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("connections_connection"),
     uniqueIndex("connections_connection_person_server").on(table.tenantId, table.principalId, table.serverId),
     foreignKey({
       name: "connections_connection_server",

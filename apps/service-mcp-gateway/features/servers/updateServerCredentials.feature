@@ -312,7 +312,7 @@ Feature: Configure the credential of a server
   Scenario: A document that names another server is refused
     When "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
-      { "data": { "type": "server-credentials", "id": "srv_0000000000000000000000000z", "attributes": { "reference": null } } }
+      { "data": { "type": "server-credentials", "id": "0193a000-0000-7001-8000-0000000000fe", "attributes": { "reference": null } } }
       """
     Then the response status is 422
     And the response value "/errors/0/code" is "validation_failed"

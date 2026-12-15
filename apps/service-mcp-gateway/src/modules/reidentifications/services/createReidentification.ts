@@ -1,5 +1,5 @@
-import { createId, FundusError } from "@funduslabs/core";
-import { idPrefixes, permissions } from "@funduslabs/mcp-gateway-contracts";
+import { FundusError } from "@funduslabs/core";
+import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { reidentificationSubjectType } from "@funduslabs/pseudonymization";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
@@ -21,6 +21,7 @@ import type { reidentificationsCreateDocumentSchema } from "../schemas/reidentif
 import { subjectErased } from "../subjectErased.ts";
 import { isPerson } from "./canReidentify.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /** Milliseconds a request waits for its decision. */
 const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
@@ -92,7 +93,7 @@ export async function createReidentification(
     });
     if (approval.expiresAt === null) throw new Error("The approval was stored without its expiry.");
     const row = await insertReidentification(transaction, {
-      id: createId(idPrefixes.reidentificationRequest),
+      id: createUuidV7(),
       approvalId: approval.id,
       pseudonym,
       auditRecordIds,

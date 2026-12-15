@@ -43,7 +43,7 @@ Feature: Get a kill switch
 
     Examples:
       | caller | id                             |
-      | kim    | ksw_00000000000000000000000000 |
+      | kim    | 0193a000-0000-7005-8000-000000000000 |
       | kim    | not-a-kill-switch              |
 
   Scenario Outline: A caller without use_kill_switch is refused before the kill switch is looked up
@@ -55,7 +55,7 @@ Feature: Get a kill switch
     Examples:
       | caller | id                             |
       | alice  | {killSwitch}                   |
-      | alice  | ksw_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7005-8000-000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/kill-switches/{killSwitch}" on the gateway

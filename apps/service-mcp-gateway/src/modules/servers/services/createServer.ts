@@ -1,5 +1,4 @@
-import { createId } from "@funduslabs/core";
-import { eventPrefix, idPrefixes, permissions } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, permissions } from "@funduslabs/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
@@ -32,6 +31,7 @@ import { discoverTools } from "./discoverTools.ts";
 import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { newToolsOf } from "./newToolsOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /** The registration as requested, with what a template gives filled in. */
 function registrationOf(
@@ -107,7 +107,7 @@ export async function createServer(
     discovery.kind === "discovered" &&
     discovery.tools.every(isPinnableDefinition) &&
     (await holdsAnyTenantPermission(context, [permissions.approveServers]));
-  const serverId = createId(idPrefixes.server);
+  const serverId = createUuidV7();
   const actor = { type: caller.principal.type, id: caller.principal.id };
   const registered = await withTenantTransaction(context, async (transaction) => {
     let row = await insertServer(transaction, {

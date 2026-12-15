@@ -2,8 +2,8 @@ import { filterQuery, jsonApiAccept, listQuery, signalOption } from "@funduslabs
 import { jsonApi } from "../http/jsonApi.ts";
 import type { AuditRecordsResource } from "../interfaces/AuditRecordsResource.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import { requirePrefixedId } from "../permissions/requirePrefixedId.ts";
 import { toAuditRecord } from "./toAuditRecord.ts";
+import { requireResourceId } from "../http/requireResourceId.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/audit-records";
@@ -33,7 +33,7 @@ export function createAuditRecordsResource(api: GatewayApi): AuditRecordsResourc
       jsonApi.readDocument(
         () =>
           api.GET("/v1/audit-records/{id}", {
-            params: { path: { id: requirePrefixedId(id, "aud", "an audit record") } },
+            params: { path: { id: requireResourceId(id, "an audit record") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),

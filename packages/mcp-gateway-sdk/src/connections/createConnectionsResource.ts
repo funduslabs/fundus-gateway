@@ -2,10 +2,10 @@ import { jsonApiAccept, listQuery, signalOption } from "@funduslabs/api-client";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { ConnectionsResource } from "../interfaces/ConnectionsResource.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import { requirePrefixedId } from "../permissions/requirePrefixedId.ts";
 import { toConnection } from "./toConnection.ts";
 import { readVersionedConnection } from "./readVersionedConnection.ts";
 import { toConnectionAuthorization } from "./toConnectionAuthorization.ts";
+import { requireResourceId } from "../http/requireResourceId.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/connections";
@@ -46,7 +46,7 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
       readVersionedConnection(
         () =>
           api.GET("/v1/connections/{id}", {
-            params: { path: { id: requirePrefixedId(id, "mcn", "a connection") } },
+            params: { path: { id: requireResourceId(id, "a connection") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -56,7 +56,7 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
       const { error, response } = await jsonApi.answerOf(
         api.DELETE("/v1/connections/{id}", {
           params: {
-            path: { id: requirePrefixedId(id, "mcn", "a connection") },
+            path: { id: requireResourceId(id, "a connection") },
             header: { "If-Match": options.ifMatch },
           },
           ...signalOption(options.signal),
