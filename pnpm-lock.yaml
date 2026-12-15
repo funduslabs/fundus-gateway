@@ -211,6 +211,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.2.4
+      '@funduslabs/mcp-gateway-contracts':
+        specifier: workspace:*
+        version: link:packages/mcp-gateway-contracts
       '@funduslabs/mcp-gateway-installation':
         specifier: workspace:*
         version: link:tooling/mcp-gateway-installation

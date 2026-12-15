@@ -15,6 +15,7 @@ Feature: Register a remote MCP server
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
 
+  @operation:createServer:201 @operation:listServerTools:200 @event:mcp_gateway.server_registered
   Scenario: An administrator registers a server, and the gateway discovers its tools
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
@@ -46,6 +47,7 @@ Feature: Register a remote MCP server
     And the response value "/data/0/attributes/exposedName" is "jira__create_issue"
     And the response value "/data/1/attributes/exposedName" is "jira__search"
 
+  @operation:createServer:201 @operation:listApprovals:200
   Scenario: A new server waits for an approver in its approval request
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
@@ -62,6 +64,8 @@ Feature: Register a remote MCP server
     And the response value "/data/0/attributes/status" is "pending"
     And the response value "/data/0/attributes/requester/id" is "{alice}"
 
+  @operation:createServer:201 @operation:listApprovals:200 @operation:listServerTools:200
+  @event:mcp_gateway.server_approved
   Scenario: A principal who may also approve gets the server approved on registration
     Given "alice" holds the permission "mcp_gateway.approve_servers"
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
@@ -88,6 +92,7 @@ Feature: Register a remote MCP server
     Then I remember the response value "/data/0/id" as "tool"
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#approved@mcp_gateway/gateway:{acme}"
 
+  @operation:createServer:201
   Scenario: A team owns a server
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
@@ -99,6 +104,7 @@ Feature: Register a remote MCP server
     And the response value "/data/attributes/owner/type" is "team"
     And the response value "/data/attributes/description" is ""
 
+  @operation:createServer:201 @event:mcp_gateway.server_registered
   Scenario: A retry with the same Idempotency-Key registers the server once
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with the header "Idempotency-Key" "register-jira" and:
       """
@@ -137,12 +143,14 @@ Feature: Register a remote MCP server
     When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then the response lists 0 resources
 
+    @operation:createServer:201 @operation:listServerTools:200 @event:mcp_gateway.server_registered
     Examples:
       | mode             | next step             |
       | oauth_per_person | connect_account       |
       | secret_reference | configure_credentials |
       | dynamic_secret   | configure_credentials |
 
+  @operation:createServer:422
   Scenario: A server that wants a credential cannot be registered without one
     Given an MCP server "vault" that wants a token and has the tools "read"
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
@@ -170,6 +178,7 @@ Feature: Register a remote MCP server
     And the response value "/errors/0/detail" matches "<reason>"
     And the outbox holds 0 events "mcp_gateway.server_registered" of "acme"
 
+    @operation:createServer:422
     Examples:
       | url                   | reason               |
       | {broken}              | upstream_rpc_error   |
@@ -188,12 +197,14 @@ Feature: Register a remote MCP server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_registered" of "acme"
 
+    @operation:createServer:422
     Examples:
       | url                                  | reason                     |
       | http://169.254.169.254/latest/mcp    | upstream_address_forbidden |
       | ftp://jira.example.com/mcp           | upstream_url_refused       |
       | https://user:secret@example.com/mcp  | upstream_url_refused       |
 
+  @operation:createServer:409
   Scenario: A prefix is used once per tenant
     Given "alice" registered the MCP server "jira" as "server"
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
@@ -207,6 +218,7 @@ Feature: Register a remote MCP server
     And the response matches the documented schema
     And the MCP server "jira" received 1 request
 
+  @operation:createServer:409
   Scenario: A server is registered only after the tenant's gateway is provisioned
     Given the organization "globex" holds a license of "mcp-gateway"
     And "erin" is a user of "globex"
@@ -234,6 +246,7 @@ Feature: Register a remote MCP server
     And the response matches the documented schema
     And the MCP server "jira" received 0 requests
 
+    @operation:createServer:400
     Examples:
       | prefix     | owner type | mode   |
       | Jira       | user       | none   |
@@ -252,12 +265,14 @@ Feature: Register a remote MCP server
     And the response value "/errors/0/source/pointer" is "/data/attributes/url"
     And the MCP server "jira" received 0 requests
 
+    @operation:createServer:400
     Examples:
       | url                   |
       | {jira}?api_key=secret |
       | {jira}?               |
       | not a url             |
 
+  @operation:createServer:403
   Scenario: Without manage_servers no server is registered
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -273,6 +288,7 @@ Feature: Register a remote MCP server
     And the response matches the documented schema
     And the MCP server "jira" received 0 requests
 
+  @operation:createServer:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/servers" on the gateway
     Then the response status is 401

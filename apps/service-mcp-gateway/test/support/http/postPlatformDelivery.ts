@@ -1,6 +1,6 @@
 import { signWebhook } from "@funduslabs/events-server";
 import { sendHttpRequest } from "@funduslabs/testing";
-import { recordApiCall } from "../../coverage/recordApiCall.ts";
+import { recordApiCall } from "./recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import { testWebhookSecret } from "../testWebhookSecret.ts";
 
@@ -24,7 +24,7 @@ export interface PlatformDeliveryInput {
 /**
  * Posts a delivery of a platform event to the gateway as the platform does
  * (Standard Webhooks, signed with the test secret), straight to the
- * service, records it for the API coverage gate and keeps the exchange.
+ * service, records it (`recordApiCall`) and keeps the exchange.
  */
 export async function postPlatformDelivery(world: GatewayWorld, input: PlatformDeliveryInput): Promise<void> {
   const service = world.target ?? world.environment.service;

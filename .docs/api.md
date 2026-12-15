@@ -20,8 +20,9 @@ The stack-wide rules, in short (the sources are linked):
   ([conventions, "HTTP APIs"](https://github.com/funduslabs/fundusstack/blob/main/docs/conventions.md#http-apis)).
 - A service declares its contract code first: Nitro file routing, zod in
   code, OpenAPI from `defineRouteMeta`, the snapshot `openapi/v1.json`
-  checked in CI, one Cucumber feature per operation and a coverage gate
-  over every documented status.
+  checked in CI, one Cucumber feature per operation and, for every
+  documented status, a scenario tagged `@operation:<operationId>:<status>`
+  (`pnpm tests:missing`).
 - The SpiceDB fragment: `packages/mcp-gateway-contracts`.
 
 The OpenAPI document of the running service is the contract. This page is

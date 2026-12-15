@@ -36,6 +36,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { }
       """
 
+  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
   Scenario: A JSON export holds the records of the range, oldest first, without the client
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[to]=2026-12-01T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
@@ -60,6 +61,7 @@ Feature: Export the audit records as JSON lines and as OCSF
         "data": { "format": "json", "from": "2026-11-30T00:00:00.000Z", "to": "2026-12-01T00:00:00.000Z", "recordCount": 3 } }
       """
 
+  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
   Scenario: An OCSF export holds one valid API Activity event per record
     When "ada" calls GET "/v1/audit-records/export?format=ocsf&filter[from]=2026-11-30T00:00:00Z&filter[to]=2026-12-01T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
@@ -88,6 +90,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { "data": { "format": "ocsf", "recordCount": 3 } }
       """
 
+  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
   Scenario: An export is filtered like the list, and its event leaves the other filters out
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[principal]={pseudonym}&filter[decision]=denied" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
@@ -98,6 +101,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       """
     And the outbox never holds "{pseudonym}" in an event "mcp_gateway.audit_records_exported" of "acme"
 
+  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
   Scenario: Without an end the range ends at the time of the export
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[to]=2999-01-01T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
@@ -107,6 +111,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { "data": { "recordCount": 4 } }
       """
 
+  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
   Scenario: A large export streams every record in batches, ordered across ties at a batch boundary
     Given the audit log of "acme" holds 1200 records started on "2026-11-29"
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-29T00:00:00Z&filter[to]=2026-11-30T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
@@ -121,6 +126,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { "data": { "recordCount": 1200 } }
       """
 
+  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
   Scenario: A call still running at the end of the range is not exported
     Given the audit log of "acme" holds the record "spanning" with:
       """
@@ -133,6 +139,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { "data": { "recordCount": 3 } }
       """
 
+  @operation:exportAuditRecords:403
   Scenario: Without mcp_gateway.read_audit the export is refused and no event
     When "bob" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 403
@@ -146,6 +153,7 @@ Feature: Export the audit records as JSON lines and as OCSF
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.audit_records_exported" of "acme"
 
+    @operation:exportAuditRecords:400
     Examples:
       | query                                                             |
       | format=json                                                       |
@@ -158,6 +166,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       | filter[from]=2026-11-30T00:00:00Z&filter[decision]=,              |
       | filter[from]=2026-11-30T00:00:00.0009Z                            |
 
+  @operation:exportAuditRecords:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z" on the gateway
     Then the response status is 401

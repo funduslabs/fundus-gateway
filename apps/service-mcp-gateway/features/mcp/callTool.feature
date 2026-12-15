@@ -37,6 +37,7 @@ Feature: Call a tool of a virtual server
       """
     And the outbox of "acme" delivered everything
 
+  @operation:callMcp:200
   Scenario: A call is forwarded to the upstream tool and its result streams back
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{"query": "printer"}'
     Then the response status is 200
@@ -54,6 +55,7 @@ Feature: Call a tool of a virtual server
     And the last call to the MCP server "jira" has no header "Cookie"
     And the last call to the MCP server "jira" continues the trace of the response
 
+  @operation:callMcp:200
   Scenario: A result that takes longer than the platform waits for headers streams with progress
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -72,6 +74,7 @@ Feature: Call a tool of a virtual server
     And the event stream's last message has the value "complete" at "/result/resultType"
     And the last call to the MCP server "jira" has the value "call-7" at "/params/_meta/progressToken"
 
+  @operation:callMcp:200
   Scenario: A result the tool marks as an error passes through unchanged
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -81,6 +84,7 @@ Feature: Call a tool of a virtual server
     Then the event stream's last message has the value "true" at "/result/isError"
     And the event stream's last message has the value "No such project." at "/result/content/0/text"
 
+  @operation:callMcp:200
   Scenario: A JSON-RPC error of the upstream server keeps its code and message, not its data
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -92,6 +96,7 @@ Feature: Call a tool of a virtual server
     And the event stream's last message has the value "Rate limited." at "/error/message"
     And the event stream's last message has the value "{\"reason\":\"upstream_error\"}" at "/error/data"
 
+  @operation:callMcp:200
   Scenario: An upstream server that does not answer in time is reported with a next step
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -113,6 +118,7 @@ Feature: Call a tool of a virtual server
     And the event stream's last message has the value "<code>" at "/error/code"
     And the event stream's last message has the value "<reason>" at "/error/data/reason"
 
+    @operation:callMcp:200
     Examples:
       | answer                                                      | code   | reason                      |
       | { "status": 500 }                                           | -31005 | upstream_http_error         |
@@ -132,6 +138,7 @@ Feature: Call a tool of a virtual server
     And the client of the call in the background goes away
     Then the MCP server "jira" saw a call closed before its answer
 
+  @operation:callMcp:200
   Scenario: A person without a grant of the tool is told which permission is missing
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
@@ -143,6 +150,7 @@ Feature: Call a tool of a virtual server
     And the response value "/error/data/permission" is "mcp_gateway/tool#call"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200 @operation:updateServer:200
   Scenario: A tool of a blocked server is refused
     When "alice" calls PATCH "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}" and:
       """
@@ -157,6 +165,7 @@ Feature: Call a tool of a virtual server
     And the response value "/error/data/reason" is "stopped"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200 @operation:listServerTools:200
   Scenario: A tool whose definition changed is withheld until it is approved again
     Given the MCP server "jira" now lists the tools "" and the tool:
       """
@@ -170,6 +179,7 @@ Feature: Call a tool of a virtual server
     And the response value "/error/data/reason" is "awaiting_approval"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200
   Scenario: A tool whose definition changes during the call loses its result
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -184,6 +194,7 @@ Feature: Call a tool of a virtual server
     And the call in the background has been answered
     Then the event stream's last message has the value "-31002" at "/error/code"
 
+  @operation:callMcp:200 @operation:deletePermission:204
   Scenario: A grant revoked during the call loses its result
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -197,6 +208,7 @@ Feature: Call a tool of a virtual server
     And the event stream's last message has the value "permission_missing" at "/error/data/reason"
     And the event stream's last message has the value "mcp_gateway/tool#call" at "/error/data/permission"
 
+  @operation:callMcp:200
   Scenario: A server that has not answered its checks is unavailable
     Given the MCP server "jira" has not answered for two check intervals
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
@@ -204,6 +216,7 @@ Feature: Call a tool of a virtual server
     And the response value "/error/code" is "-31005"
     And the response value "/error/data/reason" is "server_unchecked"
 
+  @operation:callMcp:200
   Scenario: A tool that is not part of the virtual server is unknown
     When "bob" calls the MCP tool "jira__delete_everything" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
@@ -212,11 +225,13 @@ Feature: Call a tool of a virtual server
     And the response value "/error/code" is "-32602"
     And the response value "/error/data/reason" is "unknown_tool"
 
+  @operation:callMcp:200
   Scenario: The name is not split at the separator
     When "bob" calls the MCP tool "search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/data/reason" is "unknown_tool"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200
   Scenario: Arguments that are no object are invalid
     When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
@@ -227,6 +242,7 @@ Feature: Call a tool of a virtual server
     And the response value "/error/code" is "-32602"
     And the response value "/error/data/reason" is "invalid_params"
 
+  @operation:callMcp:400
   Scenario: A call without Mcp-Name is a header mismatch
     When "bob" sends the MCP request "tools/call" to "/v1/mcp/support" on "mcp-gateway" without the header "Mcp-Name"
     Then the response status is 400
@@ -262,6 +278,7 @@ Feature: Call a tool of a virtual server
         """
       And the outbox of "acme" delivered everything
 
+    @operation:callMcp:200
     Scenario: Valid arguments go upstream with the header of the annotated argument
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "mcp-gateway" with the arguments '{"id": "A-1", "region": "eu"}' and the header "Mcp-Param-Region" "eu"
       Then the response status is 200
@@ -269,12 +286,14 @@ Feature: Call a tool of a virtual server
       And the last call to the MCP server "crm" has the header "Mcp-Param-Region" "eu"
       And the last call to the MCP server "crm" has the value "A-1" at "/params/arguments/id"
 
+    @operation:callMcp:200
     Scenario: A nested integer argument is compared as a number and sent in decimal
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "mcp-gateway" with the arguments '{"id": "A-1", "region": "eu", "filter": {"limit": 5}}' and the headers "Mcp-Param-Region" "eu" and "Mcp-Param-Limit" "5.0"
       Then the event stream's last message has the value "complete" at "/result/resultType"
       And the last call to the MCP server "crm" has the header "Mcp-Param-Limit" "5"
       And the last call to the MCP server "crm" has the header "Mcp-Param-Region" "eu"
 
+    @operation:callMcp:200
     Scenario: A validation that runs away is cut off, and the next call is checked again
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "mcp-gateway" with the arguments '{"id": "A-1", "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"}'
       Then the response status is 200
@@ -285,16 +304,19 @@ Feature: Call a tool of a virtual server
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "mcp-gateway" with the arguments '{"id": "A-1", "code": "aaa"}'
       Then the event stream's last message has the value "complete" at "/result/resultType"
 
+    @operation:callMcp:200
     Scenario: A header named __proto__ is a header like any other
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "mcp-gateway" with the arguments '{"id": "A-1", "proto": "x"}' and the header "Mcp-Param-__proto__" "x"
       Then the event stream's last message has the value "complete" at "/result/resultType"
       And the last call to the MCP server "crm" has the header "Mcp-Param-__proto__" "x"
 
+    @operation:callMcp:200
     Scenario: An argument that does not match its pattern is refused
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "mcp-gateway" with the arguments '{"id": "B-1"}'
       Then the response value "/error/code" is "-32602"
       And the response value "/error/data/paths" is "[\"/id\"]"
 
+    @operation:callMcp:200
     Scenario: Arguments outside the schema are refused with their paths
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "mcp-gateway" with the arguments '{"id": 7, "owner": "me"}'
       Then the response status is 200
@@ -304,6 +326,7 @@ Feature: Call a tool of a virtual server
       And the response value "/error/data/paths" is "[\"/owner\",\"/id\"]"
       And the MCP server "crm" received no call
 
+    @operation:callMcp:200
     Scenario: A missing argument is named
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "mcp-gateway" with the arguments '{}'
       Then the response value "/error/data/paths" is "[\"/id\"]"
@@ -316,6 +339,7 @@ Feature: Call a tool of a virtual server
       And the response value "/error/data/header" is "<named>"
       And the MCP server "crm" received no call
 
+      @operation:callMcp:400
       Examples:
         | arguments                       | header           | value | named            |
         | {"id": "A-1", "region": "eu"}   | Mcp-Param-Region | us    | Mcp-Param-Region |
@@ -352,6 +376,7 @@ Feature: Call a tool of a virtual server
       And the response value "/error/data/reason" is "input_schema_unusable"
       And the MCP server "odd" received no call
 
+      @operation:callMcp:200
       Examples:
         | schema                                                                                   |
         | { "$async": true, "type": "object", "properties": { "x": { "type": "string" } } }        |
@@ -380,6 +405,7 @@ Feature: Call a tool of a virtual server
       And "alice" calls GET "/v1/servers/{vaultServer}/credentials" on "mcp-gateway"
       And I remember the response header "etag" as "vaultEtag"
 
+    @operation:callMcp:200
     Scenario: The upstream server receives the resolved credential, never the client's token
       Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
         """
@@ -395,6 +421,7 @@ Feature: Call a tool of a virtual server
       And no response of the scenario contains "token-of-vault"
       And no event or message of the outbox contains "token-of-vault"
 
+    @operation:callMcp:200
     Scenario: A credential in a named header replaces nothing the gateway sends
       Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
         """
@@ -408,6 +435,7 @@ Feature: Call a tool of a virtual server
       And the last call to the MCP server "vault" has the header "Mcp-Name" "read"
       And the last call to the MCP server "vault" has no header "Authorization"
 
+    @operation:callMcp:200
     Scenario: A server whose credential is not configured is refused with a next step
       When "bob" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
       Then the response status is 200
@@ -417,6 +445,7 @@ Feature: Call a tool of a virtual server
       And the response value "/error/message" matches "ask an administrator to check the server's credential configuration"
       And the MCP server "vault" received no call
 
+    @operation:callMcp:200
     Scenario: A secret that no longer resolves is refused without calling the server
       Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
         """
@@ -448,6 +477,7 @@ Feature: Call a tool of a virtual server
       And no response of the scenario contains "token-of-vault"
       And the gateway's log does not contain "token-of-vault"
 
+      @operation:callMcp:200
       Examples:
         | answer                                                                                     |
         | { "result": { "content": [ { "type": "text", "text": "You sent Bearer token-of-vault." } ] } } |

@@ -21,6 +21,7 @@ Feature: Apply the recommended permissions of a server
     And I remember the response value "/data/1/attributes/tools/0/id" as "createIssue"
     And I remember the response header "ETag" as "recommendationsEtag"
 
+  @operation:applyRecommendedPermissions:200 @event:mcp_gateway.permission_granted
   Scenario: An administrator applies the recommendations in one confirmed action
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
@@ -45,6 +46,8 @@ Feature: Apply the recommended permissions of a server
         "subjectType": "user", "subjectId": "{bob}", "includeSubteams": false } }
       """
 
+  @operation:applyRecommendedPermissions:200 @operation:deletePermission:204 @operation:getPermission:200
+  @operation:listPermissions:200 @event:mcp_gateway.permission_granted
   Scenario: Applied recommendations are grants that are listed, revoked and not granted twice
     Given "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
@@ -68,6 +71,7 @@ Feature: Apply the recommended permissions of a server
     When "alice" calls GET "/v1/permissions?filter[subject]={bob}" on "mcp-gateway"
     Then the response lists 1 resource
 
+  @operation:applyRecommendedPermissions:200 @event:mcp_gateway.permission_granted
   Scenario: Only the accepted recommendations are granted
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
@@ -80,6 +84,7 @@ Feature: Apply the recommended permissions of a server
     And SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#grantee@user:{bob}"
     And the outbox holds 2 events "mcp_gateway.permission_granted" of "acme"
 
+  @operation:applyRecommendedPermissions:412 @operation:updateServer:200
   Scenario: Applying needs the ETag of the recommendations as they are now
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -95,6 +100,7 @@ Feature: Apply the recommended permissions of a server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
 
+  @operation:applyRecommendedPermissions:412
   Scenario: If-Match "*" does not confirm the recommendations
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "*" and:
       """
@@ -104,6 +110,8 @@ Feature: Apply the recommended permissions of a server
     Then the response status is 412
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
 
+  @operation:applyRecommendedPermissions:200 @operation:applyRecommendedPermissions:412
+  @operation:applyRecommendedPermissions:428 @event:mcp_gateway.permission_granted
   Scenario: A retry with the same Idempotency-Key grants once
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the headers "If-Match" "{recommendationsEtag}" and "Idempotency-Key" "apply-read" and:
       """
@@ -146,11 +154,13 @@ Feature: Apply the recommended permissions of a server
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
     And SpiceDB has no relationship "mcp_gateway/tool:{search}#grantee@user:{bob}"
 
+    @operation:applyRecommendedPermissions:422
     Examples:
       | grantee                                                  |
       | { "type": "user", "id": "{erin}" }                       |
       | { "type": "team", "id": "tea_0000000000000000000000009x" } |
 
+  @operation:applyRecommendedPermissions:428
   Scenario: Applying without If-Match is refused
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with:
       """
@@ -171,6 +181,7 @@ Feature: Apply the recommended permissions of a server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
 
+    @operation:applyRecommendedPermissions:400
     Examples:
       | grants                                                                                                       | pointer                                         |
       | { "recommendation": "read" }                                                                                 | /data/attributes/grants/0/grantees              |
@@ -178,6 +189,7 @@ Feature: Apply the recommended permissions of a server
       | { "recommendation": "read", "grantees": [] }                                                                 | /data/attributes/grants/0/grantees              |
       | { "recommendation": "read", "grantees": [ { "type": "tenant", "id": "{acme}" } ] }                           | /data/attributes/grants/0/grantees/0/type       |
 
+  @operation:applyRecommendedPermissions:409
   Scenario: A server without a template has nothing to apply
     Given an MCP server "plain" with the tools "search"
     And "alice" registered the MCP server "plain" as "plainServer"
@@ -190,6 +202,7 @@ Feature: Apply the recommended permissions of a server
     And the response value "/errors/0/code" is "server_without_template"
     And the response matches the documented schema
 
+  @operation:applyRecommendedPermissions:409
   Scenario: A server whose tools are not discovered yet has nothing to apply
     Given an MCP server "sso" that wants a token and has the tools "read"
     And "alice" registered the MCP server "sso" from the template "stub-sso" as "ssoServer"
@@ -215,11 +228,13 @@ Feature: Apply the recommended permissions of a server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
 
+    @operation:applyRecommendedPermissions:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7001-8000-000000000000 |
       | dave   | {server}                       |
 
+  @operation:applyRecommendedPermissions:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/servers/{server}/apply-recommended-permissions" on the gateway
     Then the response status is 401

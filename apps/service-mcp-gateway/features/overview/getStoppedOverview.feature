@@ -41,6 +41,7 @@ Feature: Count what is stopped
       { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Runaway requests.", "person": { "type": "user", "id": "{bob}" } } } }
       """
 
+  @operation:getStoppedOverview:200
   Scenario: An administrator sees the kill switches in effect and the blocked servers
     When "kim" calls GET "/v1/overview/stopped" on "mcp-gateway"
     Then the response status is 200
@@ -60,6 +61,7 @@ Feature: Count what is stopped
     And the response does not contain "{personSwitch}"
     And the response does not contain "Bob"
 
+  @operation:getStoppedOverview:200
   Scenario: A released kill switch no longer counts
     Given "kim" calls POST "/v1/kill-switches/{toolSwitch}/release" on "mcp-gateway" with:
       """
@@ -72,6 +74,7 @@ Feature: Count what is stopped
     And the response value "/data/attributes/killSwitches/latest" is "[]"
     And the response value "/data/attributes/killSwitches/persons" is "1"
 
+  @operation:getStoppedOverview:200
   Scenario: An approver sees the blocked servers but not the kill switches
     When "alice" calls GET "/v1/overview/stopped" on "mcp-gateway"
     Then the response status is 200
@@ -79,12 +82,14 @@ Feature: Count what is stopped
     And the response value "/data/attributes/killSwitches" is "null"
     And the response value "/data/attributes/blockedServers/count" is "1"
 
+  @operation:getStoppedOverview:403
   Scenario: A caller without a console permission is refused
     When "bob" calls GET "/v1/overview/stopped" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+  @operation:getStoppedOverview:200
   Scenario: Another organization's stops are not counted
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gil" is a user of "globex"
@@ -97,6 +102,7 @@ Feature: Count what is stopped
     And the response value "/data/attributes/blockedServers/count" is "0"
     And the response does not contain "{jiraServer}"
 
+  @operation:getStoppedOverview:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/overview/stopped" on the gateway
     Then the response status is 401

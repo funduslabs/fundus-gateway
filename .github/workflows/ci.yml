@@ -53,6 +53,8 @@ jobs:
       - run: pnpm knip
       - run: pnpm typecheck
       - run: pnpm test
+      # A scenario for every documented status and every event (06 Testing § 6.3 (5)); reads the contracts' build.
+      - run: pnpm tests:missing
       # The SpiceDB schema fragment against a real SpiceDB (Testcontainers, Docker).
       - run: pnpm test:spicedb
       # Version PRs only change versions, changelogs and changesets, and main

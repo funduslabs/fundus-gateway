@@ -18,6 +18,7 @@ Feature: Check whether a person may call a tool
     And I remember the response value "/data/0/id" as "tool"
     And the outbox of "acme" delivered everything
 
+  @operation:getToolPermissionCheck:200
   Scenario: A granted person may call the tool
     Given "alice" granted the permission "permission" with:
       """
@@ -37,6 +38,7 @@ Feature: Check whether a person may call a tool
         "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } } } }
       """
 
+  @operation:getToolPermissionCheck:200
   Scenario: A person without a grant may not
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response status is 200
@@ -45,6 +47,7 @@ Feature: Check whether a person may call a tool
       { "data": { "attributes": { "allowed": false, "call": false, "granted": false, "available": true, "admitted": true } } }
       """
 
+  @operation:getToolPermissionCheck:200
   Scenario: In observe mode an ungranted call goes through but is not granted
     Given "alice" switched observe mode of "{server}" "on"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
@@ -53,6 +56,7 @@ Feature: Check whether a person may call a tool
       { "data": { "attributes": { "allowed": true, "call": false, "granted": false } } }
       """
 
+  @operation:getToolPermissionCheck:200
   Scenario: The observe-mode relationship alone does not allow an ungranted call
     Given the relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}" exists
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
@@ -61,6 +65,7 @@ Feature: Check whether a person may call a tool
       { "data": { "attributes": { "allowed": false, "call": false, "granted": false } } }
       """
 
+  @operation:getToolPermissionCheck:200
   Scenario: A stopped person may not call a granted tool
     Given "alice" granted the permission "permission" with:
       """
@@ -75,6 +80,7 @@ Feature: Check whether a person may call a tool
       { "data": { "attributes": { "allowed": false, "call": false, "granted": true, "available": false, "admitted": false } } }
       """
 
+  @operation:getToolPermissionCheck:200
   Scenario: A granted service account may not call a stopped tool
     Given "agent" is a service account of "acme"
     And "agent" holds the permission "mcp_gateway.use"
@@ -97,6 +103,7 @@ Feature: Check whether a person may call a tool
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+    @operation:getToolPermissionCheck:400
     Examples:
       | query                                                   |
       | subjectType=team&subjectId={bob}                        |
@@ -112,6 +119,7 @@ Feature: Check whether a person may call a tool
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:getToolPermissionCheck:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7003-8000-000000000000 |
@@ -125,11 +133,13 @@ Feature: Check whether a person may call a tool
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:getToolPermissionCheck:403
     Examples:
       | caller | id                             |
       | carol  | {tool}                         |
       | carol  | 0193a000-0000-7003-8000-000000000000 |
 
+  @operation:getToolPermissionCheck:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on the gateway
     Then the response status is 401

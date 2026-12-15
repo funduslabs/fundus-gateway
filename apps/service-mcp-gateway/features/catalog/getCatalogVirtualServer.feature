@@ -35,6 +35,7 @@ Feature: Get a virtual server of the catalog
       """
     And I remember the response value "/data/id" as "docs"
 
+  @operation:getCatalogVirtualServer:200
   Scenario: A business user reads a virtual server with the tools they may use
     Given "alice" granted the permission "toolGrant" with:
       """
@@ -60,6 +61,7 @@ Feature: Get a virtual server of the catalog
     And the response value "/data/attributes/tools/1/usable" is "false"
     And the response value "/data/attributes/tools/1/reason" is "permission_missing"
 
+  @operation:getCatalogVirtualServer:200
   Scenario: The tools of a blocked server are not shown
     Given "alice" calls PATCH "/v1/servers/{wikiServer}" on "mcp-gateway" with the header "If-Match" "{wikiServerEtag}" and:
       """
@@ -80,12 +82,14 @@ Feature: Get a virtual server of the catalog
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:getCatalogVirtualServer:404
     Examples:
       | id                             |
       | 0193a000-0000-7002-8000-000000000000 |
       | support                        |
       | {docs}                         |
 
+  @operation:getCatalogVirtualServer:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/catalog/virtual-servers/{support}" on the gateway
     Then the response status is 401

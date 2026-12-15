@@ -25,6 +25,7 @@ Feature: Get a kill switch
         "relationships": { "server": { "data": { "type": "servers", "id": "{server}" } } } } }
       """
 
+  @operation:getKillSwitch:200
   Scenario: An administrator reads a kill switch
     When "kim" calls GET "/v1/kill-switches/{killSwitch}" on "mcp-gateway"
     Then the response status is 200
@@ -41,6 +42,7 @@ Feature: Get a kill switch
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:getKillSwitch:404
     Examples:
       | caller | id                             |
       | kim    | 0193a000-0000-7005-8000-000000000000 |
@@ -52,11 +54,13 @@ Feature: Get a kill switch
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:getKillSwitch:403
     Examples:
       | caller | id                             |
       | alice  | {killSwitch}                   |
       | alice  | 0193a000-0000-7005-8000-000000000000 |
 
+  @operation:getKillSwitch:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/kill-switches/{killSwitch}" on the gateway
     Then the response status is 401

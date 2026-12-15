@@ -29,7 +29,7 @@ import { testVaultSecrets } from "./vault/testVaultSecrets.ts";
  * generated test `fundus.config.yaml`, its Prometheus endpoint on a free
  * port. It waits until the gateway is
  * ready, points the fake platform's proxy at it and saves its
- * `/_openapi.json` for the API coverage gate.
+ * `/_openapi.json`, from which the response steps read the documented schemas.
  */
 export async function startEnvironment(): Promise<TestEnvironment> {
   const runDirectory = mkdtempSync(join(tmpdir(), "fundus-service-mcp-gateway-test-"));

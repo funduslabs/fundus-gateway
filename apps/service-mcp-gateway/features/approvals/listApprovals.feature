@@ -21,6 +21,7 @@ Feature: List the approvals
     And "alice" calls GET "/v1/approvals?filter[subject]={wikiServer}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "wikiApproval"
 
+  @operation:listApprovals:200
   Scenario: An approver lists the open approvals, newest first
     Given "bob" calls POST "/v1/approvals/{jiraApproval}/approve" on "mcp-gateway"
     When "bob" calls GET "/v1/approvals" on "mcp-gateway"
@@ -36,6 +37,7 @@ Feature: List the approvals
     When "bob" calls GET "/v1/approvals?sort=createdAt&page[size]=1" on "mcp-gateway"
     Then the response lists the resources "{jiraApproval}" in this order
 
+  @operation:listApprovals:403
   Scenario: A principal without a console permission for approvals is refused
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
@@ -51,12 +53,14 @@ Feature: List the approvals
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+    @operation:listApprovals:400
     Examples:
       | query                  |
       | filter[status]=open    |
       | filter[subjectType]=x  |
       | sort=reason            |
 
+  @operation:listApprovals:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/approvals" on the gateway
     Then the response status is 401

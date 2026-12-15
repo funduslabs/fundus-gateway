@@ -19,6 +19,9 @@ Feature: Complete connecting your account to a target system
     And an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read, write"
     And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
 
+  @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
+  @operation:getServer:200 @operation:listApprovals:200 @operation:listServerTools:200
+  @event:mcp_gateway.connection_created @event:mcp_gateway.server_updated
   Scenario: The registering person connects, and the waiting server is discovered with their token
     When "alice" calls GET "/v1/servers/{wikiServer}" on "mcp-gateway"
     Then the response value "/data/attributes/discoveryNextStep" is "connect_account"
@@ -51,12 +54,16 @@ Feature: Complete connecting your account to a target system
     And the response value "/data/0/attributes/reason" is "The registering person connected their account."
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
+  @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
+  @event:mcp_gateway.connection_created
   Scenario: Connecting again replaces the connection
     Given "alice" connected their account to the server "wikiServer"
     When "alice" connected their account to the server "wikiServer"
     Then the outbox holds 2 events "mcp_gateway.connection_created" of "acme"
     And the OAuth authorization server "atlas" registered 1 client
 
+  @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
+  @operation:getServer:200
   Scenario: An authorization the person declines stores nothing
     Given the OAuth authorization server "atlas" declines every authorization
     When "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
@@ -70,6 +77,7 @@ Feature: Complete connecting your account to a target system
     When "alice" calls GET "/v1/servers/{wikiServer}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "discovery_pending"
 
+  @operation:completeConnectionAuthorization:303 @event:mcp_gateway.connection_created
   Scenario: A callback is used once
     Given "alice" connected their account to the server "wikiServer"
     When "alice" calls GET "{callbackPath}" on "mcp-gateway"
@@ -77,6 +85,7 @@ Feature: Complete connecting your account to a target system
     And the response header "location" is "/mcp-gateway/connections?server={wikiServer}&error=oauth_state_invalid"
     And the outbox holds 1 event "mcp_gateway.connection_created" of "acme"
 
+  @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
   Scenario: Another person cannot complete someone's authorization
     When "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
       """
@@ -88,6 +97,7 @@ Feature: Complete connecting your account to a target system
     And the response header "location" is "/mcp-gateway/connections?server={wikiServer}&error=oauth_state_invalid"
     And the outbox holds 0 events "mcp_gateway.connection_created" of "acme"
 
+  @operation:completeConnectionAuthorization:303
   Scenario: A callback without a state is refused
     Given "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
       """
@@ -97,16 +107,19 @@ Feature: Complete connecting your account to a target system
     Then the response status is 303
     And the response header "location" is "/mcp-gateway/connections?server={wikiServer}&error=oauth_callback_invalid"
 
+  @operation:completeConnectionAuthorization:404
   Scenario: The callback of an unknown server is not found
     When "alice" calls GET "/v1/connection-authorizations/callback/0193a000-0000-7001-8000-0000000000fe?code=abc&state=x" on "mcp-gateway"
     Then the response status is 404
     And the response matches the documented schema
 
+  @operation:completeConnectionAuthorization:404
   Scenario: A malformed server id is not found
     When "alice" calls GET "/v1/connection-authorizations/callback/jira?code=abc" on "mcp-gateway"
     Then the response status is 404
     And the response matches the documented schema
 
+  @operation:completeConnectionAuthorization:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/connection-authorizations/callback/{wikiServer}" on the gateway
     Then the response status is 401

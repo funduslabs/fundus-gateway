@@ -45,6 +45,8 @@ Feature: Reveal a re-identification
     And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"
 
+  @operation:revealReidentification:200 @operation:revealReidentification:409
+  @event:mcp_gateway.pseudonym_reidentified
   Scenario: The requester sees the identity once
     Given "dave" approved the re-identification "request"
     When "carol" calls POST "/v1/reidentifications/{request}/reveal" on "mcp-gateway"
@@ -69,12 +71,15 @@ Feature: Reveal a re-identification
     And the response does not contain "{bob}"
     And the outbox holds 1 event "mcp_gateway.pseudonym_reidentified" of "acme"
 
+  @operation:revealReidentification:200 @operation:revealReidentification:409
+  @event:mcp_gateway.pseudonym_reidentified
   Scenario: Two reveals at once disclose the identity once
     Given "dave" approved the re-identification "request"
     When "carol" reveals the re-identification "request" twice at once
     Then the concurrent answers are "200,409"
     And the outbox holds 1 event "mcp_gateway.pseudonym_reidentified" of "acme"
 
+  @operation:getReidentification:200 @operation:revealReidentification:403
   Scenario: The approver does not see the identity
     Given "dave" approved the re-identification "request"
     When "dave" calls POST "/v1/reidentifications/{request}/reveal" on "mcp-gateway"
@@ -85,6 +90,7 @@ Feature: Reveal a re-identification
     When "dave" calls GET "/v1/reidentifications/{request}" on "mcp-gateway"
     Then the response does not contain "{bob}"
 
+  @operation:revealReidentification:409
   Scenario: A request that is not approved reveals nothing
     When "carol" calls POST "/v1/reidentifications/{request}/reveal" on "mcp-gateway"
     Then the response status is 409
@@ -92,6 +98,7 @@ Feature: Reveal a re-identification
     And the response does not contain "{bob}"
     And the outbox holds 0 events "mcp_gateway.pseudonym_reidentified" of "acme"
 
+  @operation:revealReidentification:409
   Scenario: After the reveal window nothing is revealed
     Given "dave" approved the re-identification "request"
     And the re-identification "request" of "acme" is past its deadline
@@ -100,6 +107,7 @@ Feature: Reveal a re-identification
     And the response value "/errors/0/code" matches "^(reveal_window_closed|reidentification_not_approved)$"
     And the response does not contain "{bob}"
 
+  @operation:revealReidentification:409 @event:mcp_gateway.reidentification_closed
   Scenario: The person behind an erased pseudonym is not revealed
     Given "dave" approved the re-identification "request"
     And the person behind the pseudonym "bobPseudonym" of "acme" was erased
@@ -113,6 +121,7 @@ Feature: Reveal a re-identification
       """
     And the outbox holds 0 events "mcp_gateway.pseudonym_reidentified" of "acme"
 
+  @operation:revealReidentification:404
   Scenario: A request that does not exist is not found
     When "carol" calls POST "/v1/reidentifications/0193a000-0000-700a-8000-000000000000/reveal" on "mcp-gateway"
     Then the response status is 404
@@ -126,6 +135,7 @@ Feature: Reveal a re-identification
     And the response matches the documented schema
     And the response does not contain "{bob}"
 
+    @operation:revealReidentification:403
     Examples:
       | id                             |
       | {request}                      |
@@ -141,11 +151,13 @@ Feature: Reveal a re-identification
     And the response value "/errors/0/code" is "person_required"
     And the response matches the documented schema
 
+    @operation:revealReidentification:403
     Examples:
       | id                             |
       | {request}                      |
       | 0193a000-0000-700a-8000-000000000000 |
 
+  @operation:revealReidentification:200
   Scenario: An application acting for the requester reveals the identity for her
     Given "dave" approved the re-identification "request"
     When "carol" calls POST "/v1/reidentifications/{request}/reveal" on "mcp-gateway" through the application "agent"
@@ -153,6 +165,7 @@ Feature: Reveal a re-identification
     And the response value "/meta/identity/userId" is "{bob}"
     And the response value "/data/attributes/status" is "revealed"
 
+  @operation:revealReidentification:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/reidentifications/{request}/reveal" on the gateway
     Then the response status is 401

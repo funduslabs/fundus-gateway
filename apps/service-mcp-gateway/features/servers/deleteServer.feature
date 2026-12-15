@@ -12,6 +12,7 @@ Feature: Remove a server
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
 
+  @operation:deleteServer:204 @operation:getServer:404 @event:mcp_gateway.server_removed
   Scenario: An administrator removes a server, and nothing of it stays in SpiceDB
     Given "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "tool"
@@ -31,6 +32,7 @@ Feature: Remove a server
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response status is 404
 
+  @operation:deleteServer:412
   Scenario: A removal based on an old version is refused
     Given "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -41,6 +43,7 @@ Feature: Remove a server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_removed" of "acme"
 
+  @operation:deleteServer:428
   Scenario: A removal without If-Match is refused
     When "alice" calls DELETE "/v1/servers/{server}" on "mcp-gateway"
     Then the response status is 428
@@ -56,11 +59,13 @@ Feature: Remove a server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_removed" of "acme"
 
+    @operation:deleteServer:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7001-8000-000000000000 |
       | bob    | {server}                       |
 
+  @operation:deleteServer:401
   Scenario: Without a product JWT the gateway answers 401
     When I call DELETE "/v1/servers/{server}" on the gateway
     Then the response status is 401

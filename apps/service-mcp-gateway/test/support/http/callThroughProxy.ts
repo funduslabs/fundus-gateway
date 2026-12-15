@@ -1,6 +1,6 @@
 import { createId } from "@funduslabs/core";
 import { type HttpExchange, interpolate, sendHttpRequest } from "@funduslabs/testing";
-import { recordApiCall } from "../../coverage/recordApiCall.ts";
+import { recordApiCall } from "./recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { ProxyCallInput } from "../interfaces/ProxyCallInput.ts";
 import { requirePrincipal } from "../requirePrincipal.ts";
@@ -8,8 +8,8 @@ import { requirePrincipal } from "../requirePrincipal.ts";
 /**
  * Sends a request of a principal through the fake platform's proxy, like
  * `"alice" calls … on "mcp-gateway"` of `@funduslabs/testing`, with headers
- * of its own (the proxy forwards them), records it for the API coverage
- * gate unless the fake platform answered itself, and returns the exchange.
+ * of its own (the proxy forwards them), records it
+ * (`recordApiCall`) unless the fake platform answered itself, and returns the exchange.
  * `{tenantOrigin}` is the origin the request reaches the fake platform at.
  */
 export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInput): Promise<HttpExchange> {

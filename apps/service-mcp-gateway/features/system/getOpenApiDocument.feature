@@ -3,6 +3,7 @@ Feature: The OpenAPI document of version 1
   at /.well-known/fundus-openapi/v1, without a credential: the committed
   openapi/v1.json, with every operation below /api/mcp-gateway/v1/.
 
+  @operation:getOpenApiDocument:200
   Scenario: The gateway publishes its OpenAPI document
     When I call GET "/.well-known/fundus-openapi/v1" on the gateway
     Then the response status is 200

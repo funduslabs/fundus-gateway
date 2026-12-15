@@ -4,6 +4,7 @@ Feature: A secret provider the gateway cannot reach
   all. A credential of a provider that is down refuses the call
   and tells the client to try again later.
 
+  @operation:getReadiness:200
   Scenario: The gateway is ready when Vault and Azure Key Vault answer
     Given a gateway with the Vault and Azure Key Vault providers
     When I call GET "/health/ready" on the gateway
@@ -22,11 +23,13 @@ Feature: A secret provider the gateway cannot reach
     And the response value "/checks/postgres:connection/0/status" is "pass"
     And the response matches the documented schema
 
+    @operation:getReadiness:503
     Examples:
       | provider        | failing         | passing         |
       | Vault           | vault           | azure-key-vault |
       | Azure Key Vault | azure-key-vault | vault           |
 
+  @operation:callMcp:200 @operation:updateServerCredentials:422
   Scenario: A call whose vault is down is refused with the next step
     Given a gateway with the Vault and Azure Key Vault providers that cannot reach "Vault"
     And the organization "acme" holds a license of "mcp-gateway"

@@ -34,6 +34,7 @@ Feature: List the kill switches
       { "meta": { "reason": "Fixed upstream." } }
       """
 
+  @operation:listKillSwitches:200
   Scenario: An administrator sees active and past kill switches with who, when and why
     When "kim" calls GET "/v1/kill-switches" on "mcp-gateway"
     Then the response status is 200
@@ -52,6 +53,7 @@ Feature: List the kill switches
     Then the response status is 200
     And the response lists the resources "<listed>" in this order
 
+    @operation:listKillSwitches:200
     Examples:
       | query                                  | listed                       |
       | filter[status]=active,releasing        | {personSwitch}               |
@@ -63,6 +65,7 @@ Feature: List the kill switches
       | sort=triggeredAt                       | {toolSwitch}, {personSwitch} |
       | sort=-triggeredAt&page[size]=1         | {personSwitch}               |
 
+  @operation:listKillSwitches:403
   Scenario: Without mcp_gateway.use_kill_switch the list is refused
     When "alice" calls GET "/v1/kill-switches" on "mcp-gateway"
     Then the response status is 403
@@ -75,12 +78,14 @@ Feature: List the kill switches
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+    @operation:listKillSwitches:400
     Examples:
       | query                 |
       | filter[status]=paused |
       | filter[scope]=prompt  |
       | sort=reason           |
 
+  @operation:listKillSwitches:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/kill-switches" on the gateway
     Then the response status is 401

@@ -39,6 +39,7 @@ Feature: List the virtual servers of the catalog
       """
     And I remember the response value "/data/id" as "docs"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: A business user sees the tools of the tenant's virtual servers and that they may not use them yet
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response status is 200
@@ -65,6 +66,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/attributes/tools/1/reason" is "permission_missing"
     And the response value "/data/1/attributes/tools/1/connection" is "not_required"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: A user sees exactly the tools granted to them or their teams
     Given the team "helpdesk" of "acme"
     And "bob" is a member of the team "helpdesk"
@@ -95,11 +97,13 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/0/attributes/tools/0/exposedName" is "jira__create_issue"
     And the response has no value "/data/0/attributes/tools/1"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: Someone without a grant sees nothing usable
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
     Then the response status is 200
     And the response lists 0 resources
 
+  @operation:listCatalogVirtualServers:200
   Scenario: Nothing of a blocked server is shown
     Given "alice" calls PATCH "/v1/servers/{wikiServer}" on "mcp-gateway" with the header "If-Match" "{wikiServerEtag}" and:
       """
@@ -111,6 +115,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/0/attributes/tools/1/exposedName" is "jira__search"
     And the response has no value "/data/0/attributes/tools/2"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: Nothing of a removed server is shown
     Given "alice" calls DELETE "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}"
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
@@ -118,6 +123,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/attributes/tools/0/exposedName" is "wiki__read"
     And the response has no value "/data/1/attributes/tools/1"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: A stopped tool is not shown, and a stopped person's tools are not usable, and the catalog says why
     Given "alice" granted the permission "serverGrant" with:
       """
@@ -136,6 +142,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/attributes/tools/1/usable" is "false"
     And the response value "/data/1/attributes/tools/1/reason" is "stopped"
 
+  @operation:listCatalogVirtualServers:200 @event:mcp_gateway.tool_definition_changed
   Scenario: A tool stopped by a kill switch stays hidden, also when its definition changed and for a stopped person
     Given "kim" is a user of "acme"
     And "kim" holds the permission "mcp_gateway.use"
@@ -162,6 +169,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/attributes/tools/1/reason" is "stopped"
     And the response has no value "/data/1/attributes/tools/2"
 
+  @operation:listCatalogVirtualServers:200 @event:mcp_gateway.tool_definition_changed
   Scenario: A tool whose changed definition awaits approval is shown with its approved description
     Given "alice" granted the permission "serverGrant" with:
       """
@@ -185,6 +193,7 @@ Feature: List the virtual servers of the catalog
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=mails" on "mcp-gateway"
     Then the response lists 0 resources
 
+  @operation:listCatalogVirtualServers:200
   Scenario: The tools of a server whose definitions cannot be checked are not usable
     Given "alice" granted the permission "serverGrant" with:
       """
@@ -202,12 +211,14 @@ Feature: List the virtual servers of the catalog
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
     Then the response lists 0 resources
 
+  @operation:listCatalogVirtualServers:200
   Scenario: In observe mode an ungranted tool is usable
     Given "alice" switched observe mode of "{wikiServer}" "on"
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
     Then the response lists the resources "{docs}, {support}" in this order
     And the response value "/data/1/attributes/tools/0/exposedName" is "wiki__read"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: A search matching a tool shows only the matching tools
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=CREATE" on "mcp-gateway"
     Then the response status is 200
@@ -216,22 +227,26 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/0/attributes/tools/0/exposedName" is "jira__create_issue"
     And the response has no value "/data/0/attributes/tools/1"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: A search matching a virtual server shows all its tools
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=answers" on "mcp-gateway"
     Then the response lists the resources "{support}" in this order
     And the response value "/data/0/attributes/tools/2/exposedName" is "wiki__read"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: A search matching a tool's description finds it in every virtual server
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=the%20read%20tool" on "mcp-gateway"
     Then the response lists the resources "{docs}, {support}" in this order
     And the response value "/data/1/attributes/tools/0/exposedName" is "wiki__read"
     And the response has no value "/data/1/attributes/tools/1"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: A search for a text nobody has finds nothing
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=100%25" on "mcp-gateway"
     Then the response status is 200
     And the response lists 0 resources
 
+  @operation:listCatalogVirtualServers:200
   Scenario: A tool of a server from a template has the template's description in English and German
     Given an MCP server "tracker" with the tools "search, get_issue"
     And "alice" registered the MCP server "tracker" from the template "stub-tracker" as "trackerServer"
@@ -257,6 +272,8 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/0/attributes/tools/0/description/de" is "The get_issue tool."
     And the response value "/data/0/attributes/tools/0/descriptionSource" is "server"
 
+  @operation:getCatalogVirtualServer:200 @operation:listCatalogVirtualServers:200
+  @event:mcp_gateway.tool_definition_changed
   Scenario: A tool that was never approved is not shown, nor found
     Given the MCP server "jira" now lists the tools "search, create_issue, archive"
     And the platform received the event "mcp_gateway.tool_definition_changed"
@@ -276,6 +293,7 @@ Feature: List the virtual servers of the catalog
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=archive" on "mcp-gateway"
     Then the response lists 0 resources
 
+  @operation:listCatalogVirtualServers:200
   Scenario: A tool is found by the title of its annotations
     Given an MCP server "notes" with the tool:
       """
@@ -295,6 +313,7 @@ Feature: List the virtual servers of the catalog
     Then the response lists the resources "{notes}" in this order
     And the response value "/data/0/attributes/tools/0/title" is "Quick finder"
 
+  @operation:getCatalogVirtualServer:200
   Scenario: A tool named like a property of every object takes its own description
     Given an MCP server "tracker" with the tools "constructor"
     And "alice" registered the MCP server "tracker" from the template "stub-tracker" as "trackerServer"
@@ -312,6 +331,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/attributes/tools/0/description/de" is "The constructor tool."
     And the response value "/data/attributes/tools/0/descriptionSource" is "server"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: The catalog is read page by page in the order asked for
     When "bob" calls GET "/v1/catalog/virtual-servers?page[size]=1&sort=-slug" on "mcp-gateway"
     Then the response status is 200
@@ -326,12 +346,14 @@ Feature: List the virtual servers of the catalog
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+    @operation:listCatalogVirtualServers:400
     Examples:
       | query               |
       | page[size]=51       |
       | filter[usable]=yes  |
       | sort=createdAt      |
 
+  @operation:listCatalogVirtualServers:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/catalog/virtual-servers" on the gateway
     Then the response status is 401

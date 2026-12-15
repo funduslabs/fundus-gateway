@@ -23,6 +23,7 @@ Feature: Trigger a kill switch
     And I remember the response value "/data/0/id" as "tool"
     And the outbox of "acme" delivered everything
 
+  @operation:createKillSwitch:201 @event:mcp_gateway.kill_switch_triggered
   Scenario: An administrator stops a tool for everyone
     When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """
@@ -49,6 +50,7 @@ Feature: Trigger a kill switch
         "data": { "killSwitchId": "{killSwitch}", "scope": "tool", "serverId": "{server}", "toolId": "{tool}" } }
       """
 
+  @operation:createKillSwitch:201 @event:mcp_gateway.kill_switch_triggered
   Scenario: An administrator stops a server for everyone
     When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """
@@ -86,11 +88,13 @@ Feature: Trigger a kill switch
         "data": { "killSwitchId": "{killSwitch}", "scope": "person" } }
       """
 
+    @operation:createKillSwitch:201 @event:mcp_gateway.kill_switch_triggered
     Examples:
       | type            | person |
       | user            | bob    |
       | service_account | agent  |
 
+  @operation:createKillSwitch:201
   Scenario: A tool and its server are stopped by kill switches of their own
     Given "kim" triggered the kill switch "toolSwitch" with:
       """
@@ -114,6 +118,7 @@ Feature: Trigger a kill switch
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"
 
+    @operation:createKillSwitch:400
     Examples:
       | attributes                                                                       | relationships                                                                                                             |
       | { "scope": "server", "reason": "Why." }                                          | { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                                                               |
@@ -136,6 +141,7 @@ Feature: Trigger a kill switch
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"
 
+    @operation:createKillSwitch:404
     Examples:
       | caller | scope  | person                                         | relationships                                                                         |
       | kim    | server |                                                | , "relationships": { "server": { "data": { "type": "servers", "id": "0193a000-0000-7001-8000-000000000000" } } } |
@@ -144,6 +150,7 @@ Feature: Trigger a kill switch
       | alice  | tool   |                                                | , "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                             |
       | alice  | person | , "person": { "type": "user", "id": "{bob}" }  |                                                                                       |
 
+  @operation:createKillSwitch:409 @event:mcp_gateway.kill_switch_triggered
   Scenario: A target stopped already is refused
     Given "kim" triggered the kill switch "first" with:
       """
@@ -158,6 +165,7 @@ Feature: Trigger a kill switch
     And the response matches the documented schema
     And the outbox holds 1 event "mcp_gateway.kill_switch_triggered" of "acme"
 
+  @operation:createKillSwitch:404 @operation:createKillSwitch:409
   Scenario: A person cannot be stopped before the tenant's gateway is provisioned
     Given the organization "globex" holds a license of "mcp-gateway"
     And "erin" is a user of "globex"
@@ -190,12 +198,14 @@ Feature: Trigger a kill switch
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"
 
+    @operation:createKillSwitch:422
     Examples:
       | type            | id                             |
       | user            | {erin}                         |
       | user            | usr_00000000000000000000000000 |
       | service_account | sac_00000000000000000000000000 |
 
+  @operation:createKillSwitch:503 @operation:listKillSwitches:200
   Scenario: A kill switch SpiceDB refuses is stored, answered with 503 and applied later
     Given SpiceDB lost the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}"
     When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
@@ -213,6 +223,7 @@ Feature: Trigger a kill switch
     Then the outbox of "acme" delivered everything
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
 
+  @operation:createKillSwitch:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/kill-switches" on the gateway
     Then the response status is 401

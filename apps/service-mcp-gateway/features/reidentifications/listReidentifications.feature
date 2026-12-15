@@ -48,12 +48,14 @@ Feature: List the re-identifications
       """
     And "dave" requested the re-identification "second" of the audit record "bobCall"
 
+  @operation:listReidentifications:200
   Scenario: The re-identifications are listed newest first
     When "carol" calls GET "/v1/reidentifications" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
     And the response lists the resources "{second},{first}" in this order
 
+  @operation:listReidentifications:200
   Scenario: The list is filtered by status
     When "carol" calls GET "/v1/reidentifications?filter[status]=requested" on "mcp-gateway"
     Then the response lists 1 resource
@@ -65,11 +67,13 @@ Feature: List the re-identifications
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:listReidentifications:403
     Examples:
       | caller |
       | erin   |
       | alice  |
 
+  @operation:listReidentifications:403
   Scenario: A service account is refused as no person, whatever it holds
     Given "auditor" is a service account of "acme"
     And "auditor" holds the permission "mcp_gateway.use"
@@ -80,12 +84,14 @@ Feature: List the re-identifications
     And the response value "/errors/0/code" is "person_required"
     And the response matches the documented schema
 
+  @operation:listReidentifications:400
   Scenario: An unknown status is refused
     When "carol" calls GET "/v1/reidentifications?filter[status]=pending" on "mcp-gateway"
     Then the response status is 400
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+  @operation:listReidentifications:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/reidentifications" on the gateway
     Then the response status is 401

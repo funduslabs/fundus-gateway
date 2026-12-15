@@ -20,6 +20,7 @@ Feature: Start connecting your account to a target system
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" with the credential mode "oauth_per_person" as "jiraServer"
 
+  @operation:createConnectionAuthorization:502
   Scenario: A target system without Protected Resource Metadata cannot be connected
     When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
       """
@@ -29,6 +30,7 @@ Feature: Start connecting your account to a target system
     And the response matches the documented schema
     And the response value "/errors/0/code" is "oauth_discovery_failed"
 
+  @operation:createConnectionAuthorization:201
   Scenario: The authorization URL carries PKCE, the scopes and the resource
     Given an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
     And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
@@ -47,6 +49,7 @@ Feature: Start connecting your account to a target system
     And the OAuth authorization server "atlas" registered 1 client
     And the outbox holds 0 events "mcp_gateway.connection_created" of "acme"
 
+  @operation:createConnectionAuthorization:404 @operation:getServer:200
   Scenario: Only the person who registered a server waiting for their connection may start
     Given an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
     And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
@@ -59,6 +62,7 @@ Feature: Start connecting your account to a target system
     Then the response status is 404
     And the response matches the documented schema
 
+  @operation:createConnectionAuthorization:409
   Scenario: A server reached without a personal connection needs none
     Given an MCP server "plain" with the tools "read"
     And "alice" registered the MCP server "plain" as "plainServer"
@@ -70,6 +74,7 @@ Feature: Start connecting your account to a target system
     And the response matches the documented schema
     And the response value "/errors/0/code" is "connection_not_required"
 
+  @operation:createConnectionAuthorization:503
   Scenario: An authorization server that does not answer is reported
     Given an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
     And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
@@ -82,6 +87,7 @@ Feature: Start connecting your account to a target system
     And the response matches the documented schema
     And the response value "/errors/0/code" is "oauth_target_unavailable"
 
+  @operation:createConnectionAuthorization:403
   Scenario: A service account cannot authorize in a browser
     Given "robot" is a service account of "acme"
     And "robot" holds the permission "mcp_gateway.use"
@@ -93,6 +99,7 @@ Feature: Start connecting your account to a target system
     And the response matches the documented schema
     And the response value "/errors/0/code" is "connection_needs_user"
 
+  @operation:createConnectionAuthorization:404
   Scenario: An unknown server is not found
     When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
       """
@@ -100,6 +107,7 @@ Feature: Start connecting your account to a target system
       """
     Then the response status is 404
 
+  @operation:createConnectionAuthorization:400
   Scenario: A document without a server is refused
     When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
       """
@@ -109,6 +117,7 @@ Feature: Start connecting your account to a target system
     And the response matches the documented schema
     And the response value "/errors/0/source/pointer" is "/data/attributes/serverId"
 
+  @operation:createConnectionAuthorization:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/connection-authorizations" on the gateway
     Then the response status is 401

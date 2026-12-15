@@ -39,6 +39,7 @@ Feature: Count what was blocked
     And the audit log of "acme" holds 2 observed calls of "erin" to the tool "{jiraSearch}"
     And the audit log of "acme" holds 1 allowed call of "erin" to the tool "{wikiReadPage}"
 
+  @operation:getDenialsOverview:200
   Scenario: An auditor sees the denied calls per reason, server and tool
     When "rita" calls GET "/v1/overview/denials" on "mcp-gateway"
     Then the response status is 200
@@ -71,6 +72,7 @@ Feature: Count what was blocked
     And the response does not contain "{carolPseudonym}"
     And the response does not contain "{davePseudonym}"
 
+  @operation:getDenialsOverview:200
   Scenario: An auditor who may not read servers sees their ids without names
     When "ada" calls GET "/v1/overview/denials" on "mcp-gateway"
     Then the response status is 200
@@ -80,6 +82,7 @@ Feature: Count what was blocked
     And the response value "/data/attributes/byTool/0/serverName" is "null"
     And the denials overview matches the audit log of "acme"
 
+  @operation:getDenialsOverview:200
   Scenario: A denial through the call path is counted
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -92,6 +95,7 @@ Feature: Count what was blocked
     And the response value "/data/attributes/people" is "4"
     And the denials overview matches the audit log of "acme"
 
+  @operation:getDenialsOverview:200
   Scenario: Only the ten servers and tools with the most denials are listed
     Given the audit log of "acme" holds denied calls to 12 servers
     When "ada" calls GET "/v1/overview/denials" on "mcp-gateway"
@@ -103,6 +107,7 @@ Feature: Count what was blocked
     And the response value "/data/attributes/truncated/tools" is "true"
     And the denials overview matches the audit log of "acme"
 
+  @operation:getDenialsOverview:200
   Scenario: The range includes a call at its start and excludes one at its end
     Given the audit log of "acme" holds the record "atStart" with:
       """
@@ -119,6 +124,7 @@ Feature: Count what was blocked
     And the response value "/data/attributes/to" is "2026-06-08T10:00:00.000Z"
     And the denials overview matches the audit log of "acme"
 
+  @operation:getDenialsOverview:200
   Scenario: Calls before the time range are not counted
     Given the audit records of "acme" were made 10 days ago
     When "ada" calls GET "/v1/overview/denials" on "mcp-gateway"
@@ -128,6 +134,7 @@ Feature: Count what was blocked
     And the response value "/data/attributes/byServer" is "[]"
     And the response value "/data/attributes/byTool" is "[]"
 
+  @operation:getDenialsOverview:200
   Scenario: Another organization's denials are not counted
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gil" is a user of "globex"
@@ -147,6 +154,7 @@ Feature: Count what was blocked
     Then the response status is 400
     And the response matches the documented schema
 
+    @operation:getDenialsOverview:400
     Examples:
       | query                                                                  |
       | filter[from]={hundredDaysAgo}                                          |
@@ -155,12 +163,14 @@ Feature: Count what was blocked
       | filter[from]=2026-01-01T00:00:00.0001Z&filter[to]=2026-01-02T00:00:00Z |
       | filter[client]=claude                                                  |
 
+  @operation:getDenialsOverview:403
   Scenario: Without mcp_gateway.read_audit the denials are forbidden
     When "alice" calls GET "/v1/overview/denials" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+  @operation:getDenialsOverview:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/overview/denials" on the gateway
     Then the response status is 401

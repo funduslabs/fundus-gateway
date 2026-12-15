@@ -12,6 +12,7 @@ Feature: List the recommended permissions of a server
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "tracker" with the tools "search, get_issue, create_issue"
 
+  @operation:listRecommendedPermissions:200
   Scenario: The recommendations of a server's template are resolved against its tools
     Given "alice" registered the MCP server "tracker" from the template "stub-tracker" as "server"
     When "alice" calls GET "/v1/servers/{server}/recommended-permissions" on "mcp-gateway"
@@ -32,6 +33,7 @@ Feature: List the recommended permissions of a server
     And the response value "/data/1/attributes/tools/0/name" is "create_issue"
     And the response value "/data/1/attributes/missingTools" is '["delete_project"]'
 
+  @operation:listRecommendedPermissions:200
   Scenario: The recommendations are read page by page, each page with the ETag of all of them
     Given "alice" registered the MCP server "tracker" from the template "stub-tracker" as "server"
     And "alice" calls GET "/v1/servers/{server}/recommended-permissions" on "mcp-gateway"
@@ -45,12 +47,14 @@ Feature: List the recommended permissions of a server
     Then the response lists the resources "{server}.write" in this order
     And the response header "etag" is "{allEtag}"
 
+  @operation:listRecommendedPermissions:400
   Scenario: A page size of 0 is refused
     Given "alice" registered the MCP server "tracker" from the template "stub-tracker" as "server"
     When "alice" calls GET "/v1/servers/{server}/recommended-permissions?page[size]=0" on "mcp-gateway"
     Then the response status is 400
     And the response matches the documented schema
 
+  @operation:listRecommendedPermissions:200
   Scenario: Two servers of the same template have their own recommendations
     Given "alice" registered the MCP server "tracker" from the template "stub-tracker" as "server"
     And an MCP server "second" with the tools "search"
@@ -60,6 +64,7 @@ Feature: List the recommended permissions of a server
     And the response value "/data/0/attributes/tools/0/exposedName" is "second__search"
     And the response value "/data/1/attributes/missingTools" is '["create_issue","delete_project"]'
 
+  @operation:listRecommendedPermissions:200
   Scenario: A server registered without a template has no recommendations
     Given "alice" registered the MCP server "tracker" as "server"
     When "alice" calls GET "/v1/servers/{server}/recommended-permissions" on "mcp-gateway"
@@ -76,11 +81,13 @@ Feature: List the recommended permissions of a server
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:listRecommendedPermissions:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7001-8000-000000000000 |
       | dave   | {server}                       |
 
+  @operation:listRecommendedPermissions:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/servers/0193a000-0000-7001-8000-000000000000/recommended-permissions" on the gateway
     Then the response status is 401

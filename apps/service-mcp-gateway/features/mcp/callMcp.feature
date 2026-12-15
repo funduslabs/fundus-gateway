@@ -28,6 +28,7 @@ Feature: The MCP endpoint of a virtual server
         "tools": [ { "toolId": "{jiraSearch}" } ] } } }
       """
 
+  @operation:callMcp:200
   Scenario: A client discovers the virtual server through the platform
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
@@ -45,15 +46,18 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/title" is "Support desk"
     And the response has the value "/result/_meta/io.modelcontextprotocol~1serverInfo/version"
 
+  @operation:callMcp:200
   Scenario: Discovery announces only what the endpoint serves
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/result/capabilities" is "{\"tools\":{}}"
 
+  @operation:callMcp:200
   Scenario: A client signed in through an OAuth application reaches the endpoint
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" through the application "claude"
     Then the response status is 200
     And the response value "/result/resultType" is "complete"
 
+  @operation:callMcp:200
   Scenario: A client that prefers event streams gets the response as one
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Accept" "application/json;q=0.5, text/event-stream"
     Then the response status is 200
@@ -61,6 +65,7 @@ Feature: The MCP endpoint of a virtual server
     And the event stream's message has the value "1" at "/id"
     And the event stream's message has the value "complete" at "/result/resultType"
 
+  @operation:callMcp:406
   Scenario: A client that does not accept both media types is refused
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Accept" "application/json"
     Then the response status is 406
@@ -69,6 +74,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-32600"
     And the response value "/error/data/reason" is "not_acceptable"
 
+  @operation:callMcp:202
   Scenario: A notification is accepted without a body
     When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
@@ -77,6 +83,7 @@ Feature: The MCP endpoint of a virtual server
     Then the response status is 202
     And the response has no body
 
+  @operation:callMcp:400
   Scenario: A body that is not JSON is a parse error
     When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
@@ -98,6 +105,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-32600"
     And the response value "/error/data/reason" is "invalid_request"
 
+    @operation:callMcp:400
     Examples:
       | body                                                                    |
       | [ { "jsonrpc": "2.0", "id": 1, "method": "server/discover" } ]          |
@@ -107,6 +115,7 @@ Feature: The MCP endpoint of a virtual server
       | { "jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": [] } |
       | { "jsonrpc": "2.0", "id": 1.5, "method": "server/discover" }            |
 
+  @operation:callMcp:400
   Scenario: A request without Mcp-Method is a header mismatch
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" without the header "Mcp-Method"
     Then the response status is 400
@@ -115,6 +124,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-32020"
     And the response value "/error/data/header" is "Mcp-Method"
 
+  @operation:callMcp:400
   Scenario: Mcp-Method that names another method than the body is a header mismatch
     When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway" with the header "Mcp-Method" "server/discover":
       """
@@ -124,12 +134,14 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-32020"
     And the response value "/error/data/reason" is "header_mismatch"
 
+  @operation:callMcp:400
   Scenario: Mcp-Method that names a method the gateway does not serve is still a header mismatch
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Mcp-Method" "tools/list"
     Then the response status is 400
     And the response value "/id" is "1"
     And the response value "/error/code" is "-32020"
 
+  @operation:callMcp:400
   Scenario: A request without MCP-Protocol-Version is a header mismatch
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" without the header "MCP-Protocol-Version"
     Then the response status is 400
@@ -137,6 +149,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-32020"
     And the response value "/error/data/header" is "MCP-Protocol-Version"
 
+  @operation:callMcp:400
   Scenario: Another protocol version is not supported
     When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25":
       """
@@ -150,12 +163,14 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/data/supported" is "[\"2026-07-28\"]"
     And the response value "/error/data/requested" is "2025-11-25"
 
+  @operation:callMcp:400
   Scenario: An unsupported version in the header that differs from _meta is a header mismatch
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25"
     Then the response status is 400
     And the response value "/id" is "1"
     And the response value "/error/code" is "-32020"
 
+  @operation:callMcp:400
   Scenario: A protocol version in _meta that differs from the header is a header mismatch
     When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
@@ -167,6 +182,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-32020"
     And the response value "/error/data/header" is "MCP-Protocol-Version"
 
+  @operation:callMcp:400
   Scenario: A request without the _meta MCP requires is malformed
     When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
@@ -176,6 +192,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/id" is "7"
     And the response value "/error/code" is "-32602"
 
+  @operation:callMcp:404
   Scenario: An unknown virtual server is not found
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/nothing-here" on "mcp-gateway"
     Then the response status is 404
@@ -191,6 +208,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-32601"
     And the response value "/error/data/reason" is "method_not_found"
 
+    @operation:callMcp:404
     Examples:
       | method               |
       | ping                 |
@@ -198,6 +216,7 @@ Feature: The MCP endpoint of a virtual server
       | logging/setLevel     |
       | subscriptions/listen |
 
+  @operation:callMcp:403
   Scenario: A request from another origin than the tenant's is forbidden
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Origin" "https://attacker.example"
     Then the response status is 403
@@ -209,12 +228,14 @@ Feature: The MCP endpoint of a virtual server
     Then the response status is 403
     And the response value "/error/data/reason" is "origin_forbidden"
 
+    @operation:callMcp:403
     Examples:
       | origin                                    |
       | {tenantOrigin}/path                       |
       | {tenantOrigin}, https://attacker.example |
       | null                                      |
 
+  @operation:callMcp:403
   Scenario: The Origin is checked before anything else of the request
     When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway" with the header "Origin" "https://attacker.example":
       """
@@ -222,25 +243,30 @@ Feature: The MCP endpoint of a virtual server
       """
     Then the response status is 403
 
+  @operation:callMcp:403
   Scenario: A foreign Origin is refused before Accept is looked at
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the headers "Origin" "https://attacker.example" and "Accept" "text/html"
     Then the response status is 403
 
+  @operation:callMcp:404
   Scenario: A method name inherited by JavaScript objects is still an unknown method
     When "bob" sends the MCP request "toString" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 404
     And the response value "/error/code" is "-32601"
 
+  @operation:callMcp:200
   Scenario: A request from the tenant origin is served
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Origin" "{tenantOrigin}"
     Then the response status is 200
 
+  @operation:callMcp:413
   Scenario: A body above the limit is refused
     When "bob" sends the MCP request "server/discover" padded to 1100000 bytes to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 413
     And the response matches the documented schema
     And the response value "/error/data/reason" is "request_too_large"
 
+  @operation:callMcp:401
   Scenario: A request without a product JWT never reaches the endpoint
     When I call POST "/v1/mcp/support" on the gateway
     Then the response status is 401
@@ -249,6 +275,7 @@ Feature: The MCP endpoint of a virtual server
     And the response has no value "/id"
     And the response value "/error/data/reason" is "unauthenticated"
 
+  @operation:callMcp:200
   Scenario: A person stopped by the kill switch is refused
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway"
@@ -257,6 +284,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
 
+  @operation:callMcp:403
   Scenario: A notification of a person stopped by the kill switch is refused
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
     When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
@@ -268,6 +296,7 @@ Feature: The MCP endpoint of a virtual server
     And the response has no value "/id"
     And the response value "/error/code" is "-31003"
 
+  @operation:callMcp:200
   Scenario: A person without mcp_gateway.use is told which permission is missing
     Given "carol" is a user of "acme"
     When "carol" sends the MCP request "server/discover" to "/v1/mcp/support" on the gateway directly

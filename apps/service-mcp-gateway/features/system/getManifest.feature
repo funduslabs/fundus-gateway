@@ -2,6 +2,7 @@ Feature: The gateway's manifest
   The platform reads /fundus-manifest.json from the service address. It is
   the manifest of @funduslabs/mcp-gateway-contracts.
 
+  @operation:getManifest:200
   Scenario: The gateway serves its manifest
     When I call GET "/fundus-manifest.json" on the gateway
     Then the response status is 200

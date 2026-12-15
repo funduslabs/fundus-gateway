@@ -14,6 +14,7 @@ Feature: Update a server
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "server"
 
+  @operation:updateServer:200 @event:mcp_gateway.server_updated
   Scenario: An administrator renames a server and hands it to a team
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -34,6 +35,7 @@ Feature: Update a server
       """
     And the MCP server "jira" received 1 request
 
+  @operation:listServerTools:200 @operation:updateServer:200 @event:mcp_gateway.server_updated
   Scenario: A new URL discovers the tools again and the stored tools follow by name
     Given "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "createIssue"
@@ -65,6 +67,7 @@ Feature: Update a server
     And SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#server@mcp_gateway/server:{server}"
     And SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#tenant@tenant:{acme}"
 
+  @operation:listServerTools:200 @operation:updateServer:200
   Scenario: A new URL whose server wants a credential leaves the server waiting for its discovery
     Given an MCP server "vault" that wants a token and has the tools "read"
     And "alice" calls POST "/v1/servers" on "mcp-gateway" with:
@@ -85,6 +88,7 @@ Feature: Update a server
     When "alice" calls GET "/v1/servers/{vaultServer}/tools" on "mcp-gateway"
     Then the response lists 0 resources
 
+  @operation:updateServer:200 @operation:updateServer:400
   Scenario: Nothing changes when the document holds the current values
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -113,12 +117,15 @@ Feature: Update a server
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response header "etag" is "{serverEtag}"
 
+    @operation:getServer:200 @operation:updateServer:422
     Examples:
       | url                     | code               |
       | {vault}                 | discovery_failed   |
       | http://127.0.0.1:1/mcp  | discovery_failed   |
       | http://169.254.169.254/ | server_url_refused |
 
+  @operation:getServer:200 @operation:updateServer:200 @operation:updateServer:412
+  @event:mcp_gateway.server_updated
   Scenario: A URL committed while the tools were discovered wins over the slower change
     Given an MCP server "slow" that answers its tool list after 2000 ms with the tools "search"
     And an MCP server "fast" with the tools "search"
@@ -146,11 +153,13 @@ Feature: Update a server
     And the response value "/errors/0/source/pointer" is "/data/attributes/url"
     And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
 
+    @operation:updateServer:400
     Examples:
       | url                  |
       | not a url            |
       | {jira}?token=secret  |
 
+  @operation:updateServer:412 @event:mcp_gateway.server_updated
   Scenario: A change based on an old version is refused
     Given "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -165,6 +174,7 @@ Feature: Update a server
     And the response matches the documented schema
     And the outbox holds 1 event "mcp_gateway.server_updated" of "acme"
 
+  @operation:updateServer:428
   Scenario: A change without If-Match is refused
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with:
       """
@@ -174,6 +184,7 @@ Feature: Update a server
     And the response value "/errors/0/code" is "precondition_required"
     And the response matches the documented schema
 
+  @operation:updateServer:422
   Scenario: A document that names another server is refused
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -195,11 +206,13 @@ Feature: Update a server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
 
+    @operation:updateServer:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7001-8000-000000000000 |
       | bob    | {server}                       |
 
+  @operation:listApprovals:200 @operation:updateServer:200
   Scenario: A new URL withdraws the open approval request and opens one for the new tools
     Given "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "firstApproval"
@@ -219,6 +232,7 @@ Feature: Update a server
     And the response value "/data/1/attributes/status" is "withdrawn"
     And the response value "/data/1/attributes/withdrawalReason" is "The server's URL changed."
 
+  @operation:getApproval:200 @operation:updateServer:200
   Scenario: A new URL of an approved server withdraws the approval of the server and its tools
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -243,6 +257,7 @@ Feature: Update a server
     When "alice" calls GET "/v1/approvals/{approval}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "approved"
 
+  @operation:updateServer:200 @event:mcp_gateway.server_blocked @event:mcp_gateway.server_unblocked
   Scenario: An approver blocks an approved server and unblocks it again
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -284,6 +299,7 @@ Feature: Update a server
       """
     And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
 
+  @operation:getServer:200 @operation:updateServer:200 @event:mcp_gateway.server_blocked
   Scenario: The reason of a block or an unblock stays with the server, not in the event
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -339,6 +355,7 @@ Feature: Update a server
     And the outbox holds 0 events "mcp_gateway.server_unblocked" of "acme"
     And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
 
+    @operation:updateServer:409
     Examples:
       | status   |
       | blocked  |
@@ -352,6 +369,7 @@ Feature: Update a server
     Then the response status is 400
     And the response value "/errors/0/source/pointer" is "/data/attributes/status"
 
+    @operation:updateServer:400
     Examples:
       | attributes                                  |
       | { "status": "rejected" }                    |
@@ -370,12 +388,14 @@ Feature: Update a server
     And the response value "/errors/0/source/pointer" is "/data/attributes/reason"
     And the outbox holds 0 events "mcp_gateway.server_blocked" of "acme"
 
+    @operation:updateServer:400
     Examples:
       | attributes                                   |
       | { "name": "Jira", "reason": "Renamed." }     |
       | { "status": "blocked", "reason": "   " }     |
       | { "status": "blocked", "reason": "a\u0000b" } |
 
+  @operation:updateServer:200 @event:mcp_gateway.server_observe_mode_changed
   Scenario: An approver switches observe mode on and off
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -414,6 +434,7 @@ Feature: Update a server
       """
     And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
 
+  @operation:updateServer:200 @event:mcp_gateway.server_observe_mode_changed
   Scenario: Repeating a switch repairs a lost observe-mode relationship
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -431,6 +452,7 @@ Feature: Update a server
     And SpiceDB has the relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
     And the outbox holds 1 event "mcp_gateway.server_observe_mode_changed" of "acme"
 
+  @operation:getServer:200
   Scenario: A new server enforces its grants
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/observed" is "false"
@@ -448,11 +470,13 @@ Feature: Update a server
     And the response value "/errors/0/source/pointer" is "/data/attributes/observed"
     And the outbox holds 0 events "mcp_gateway.server_observe_mode_changed" of "acme"
 
+    @operation:updateServer:400
     Examples:
       | attributes                                  |
       | { "observed": true, "name": "Observed" }    |
       | { "observed": "yes" }                       |
 
+  @operation:updateServer:404
   Scenario: An administrator who may not approve cannot switch observe mode
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -463,6 +487,7 @@ Feature: Update a server
     And the outbox holds 0 events "mcp_gateway.server_observe_mode_changed" of "acme"
     And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
 
+  @operation:updateServer:404
   Scenario: An administrator who may not approve cannot block a server
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -471,6 +496,7 @@ Feature: Update a server
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
 
+  @operation:updateServer:401
   Scenario: Without a product JWT the gateway answers 401
     When I call PATCH "/v1/servers/{server}" on the gateway
     Then the response status is 401

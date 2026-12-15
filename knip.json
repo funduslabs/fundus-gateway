@@ -13,7 +13,6 @@
         "src/routes/**/*.ts",
         "src/http/middlewares/index.ts",
         "test/steps/**/*.ts",
-        "test/coverage/*.ts",
         "scripts/*.ts",
         "bench/**/*.ts"
       ],

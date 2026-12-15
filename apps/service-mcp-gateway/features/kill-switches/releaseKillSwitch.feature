@@ -28,6 +28,7 @@ Feature: Release a kill switch
         "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } } } }
       """
 
+  @operation:releaseKillSwitch:200 @event:mcp_gateway.kill_switch_released
   Scenario: An administrator releases a tool's kill switch
     When "kim" calls POST "/v1/kill-switches/{killSwitch}/release" on "mcp-gateway" with:
       """
@@ -46,6 +47,7 @@ Feature: Release a kill switch
         "data": { "killSwitchId": "{killSwitch}", "scope": "tool", "serverId": "{server}", "toolId": "{tool}" } }
       """
 
+  @operation:releaseKillSwitch:200
   Scenario: An administrator releases a person, also one who left the organization
     Given "kim" triggered the kill switch "personSwitch" with:
       """
@@ -60,6 +62,7 @@ Feature: Release a kill switch
     And the response value "/data/attributes/status" is "released"
     And SpiceDB has no relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}"
 
+  @operation:createKillSwitch:201 @operation:getKillSwitch:200
   Scenario: A released target can be stopped again, and the release stays on record
     Given "kim" calls POST "/v1/kill-switches/{killSwitch}/release" on "mcp-gateway" with:
       """
@@ -74,6 +77,7 @@ Feature: Release a kill switch
     When "kim" calls GET "/v1/kill-switches/{killSwitch}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "released"
 
+  @operation:releaseKillSwitch:409 @event:mcp_gateway.kill_switch_released
   Scenario: A released kill switch is not released again
     Given "kim" calls POST "/v1/kill-switches/{killSwitch}/release" on "mcp-gateway" with:
       """
@@ -98,6 +102,7 @@ Feature: Release a kill switch
     And the response matches the documented schema
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
 
+    @operation:releaseKillSwitch:400
     Examples:
       | body                         |
       | { "meta": { "reason": " " } } |
@@ -114,11 +119,14 @@ Feature: Release a kill switch
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.kill_switch_released" of "acme"
 
+    @operation:releaseKillSwitch:404
     Examples:
       | caller | id                             |
       | kim    | 0193a000-0000-7005-8000-000000000000 |
       | alice  | {killSwitch}                   |
 
+  @operation:createKillSwitch:409 @operation:getKillSwitch:200 @operation:releaseKillSwitch:503
+  @event:mcp_gateway.kill_switch_released
   Scenario: A release held up behind a refused change answers 503, still stops, and completes later
     Given "agent" is a service account of "acme"
     And SpiceDB lost the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}"
@@ -158,6 +166,7 @@ Feature: Release a kill switch
     Then the response value "/data/attributes/status" is "released"
     And the response value "/data/attributes/releaseReason" is "Fixed upstream."
 
+  @operation:releaseKillSwitch:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/kill-switches/{killSwitch}/release" on the gateway
     Then the response status is 401

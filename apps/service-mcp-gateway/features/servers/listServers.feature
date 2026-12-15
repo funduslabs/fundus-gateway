@@ -22,6 +22,7 @@ Feature: List the servers
       """
     And I remember the response value "/data/id" as "vaultServer"
 
+  @operation:listServers:200
   Scenario: The servers come oldest first
     When "alice" calls GET "/v1/servers" on "mcp-gateway"
     Then the response status is 200
@@ -29,6 +30,7 @@ Feature: List the servers
     And the response matches the documented schema
     And the response lists the resources "{jiraServer}, {wikiServer}, {vaultServer}" in this order
 
+  @operation:listServers:200
   Scenario: Servers are sorted by name and read page by page
     When "alice" calls GET "/v1/servers?sort=-name&page[size]=2" on "mcp-gateway"
     Then the response status is 200
@@ -44,6 +46,7 @@ Feature: List the servers
     Then the response status is 200
     And the response lists the resources "<servers>" in this order
 
+    @operation:listServers:200
     Examples:
       | filter                                              | servers                     |
       | filter[status]=discovery_pending                    | {vaultServer}               |
@@ -58,11 +61,13 @@ Feature: List the servers
     Then the response status is 200
     And the response lists 0 resources
 
+    @operation:listServers:200
     Examples:
       | text |
       | %25  |
       | _    |
 
+  @operation:listServers:200
   Scenario: An approver reads the servers too
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -71,6 +76,7 @@ Feature: List the servers
     Then the response status is 200
     And the response lists 3 resources
 
+  @operation:listServers:403
   Scenario: Without a console permission the list is refused
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
@@ -85,6 +91,7 @@ Feature: List the servers
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+    @operation:listServers:400
     Examples:
       | query                   |
       | filter[status]=active   |
@@ -93,6 +100,7 @@ Feature: List the servers
       | page[size]=0            |
       | page[after]=not-a-cursor |
 
+  @operation:listServers:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/servers" on the gateway
     Then the response status is 401

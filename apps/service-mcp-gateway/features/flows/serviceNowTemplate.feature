@@ -14,6 +14,7 @@ Feature: The ServiceNow catalog template
     And "alice" holds the permission "mcp_gateway.use"
     And "alice" holds the permission "mcp_gateway.manage_servers"
 
+  @operation:getTemplate:200
   Scenario: The template file adds ServiceNow to the catalog
     When "alice" calls GET "/v1/templates/servicenow" on "mcp-gateway"
     Then the response status is 200
@@ -36,6 +37,7 @@ Feature: The ServiceNow catalog template
     And the response value "/data/attributes/recommendedPermissions/1/description/en" matches "personal data"
     And the response value "/data/attributes/description/de" matches "^Der MCP-Server von ServiceNow"
 
+  @operation:createServer:201 @operation:getServerCredentials:200
   Scenario: Registered from the template, the server takes its issuer and scope and waits for a person's sign-in
     Given "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "servicenow" that wants a token and has the tools "lookup_incident_records, incident_summarization"
@@ -64,6 +66,7 @@ Feature: The ServiceNow catalog template
     And the response value "/data/attributes/oauth/scopes" is '["mcp_server"]'
     And the response value "/data/attributes/oauth/clientId" is "null"
 
+  @operation:listRecommendedPermissions:200
   Scenario: The recommendations resolve against the tools of the Quickstart server
     Given "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "servicenow" with the tools "lookup_incident_records, incident_summarization, lookup_case_records"
@@ -94,6 +97,7 @@ Feature: The ServiceNow catalog template
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_registered" of "acme"
 
+    @operation:createServer:400
     Examples:
       | instance         |
       | evil.example.com |

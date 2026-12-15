@@ -46,6 +46,7 @@ Feature: Approve a re-identification
     And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"
 
+  @operation:approveReidentification:200 @event:mcp_gateway.reidentification_approved
   Scenario: A second person approves the request
     When "dave" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" with:
       """
@@ -66,6 +67,7 @@ Feature: Approve a re-identification
       """
     And no event of "acme" in the outbox holds "incident ticket"
 
+  @operation:approveReidentification:409 @operation:getReidentification:200
   Scenario: The requester cannot approve their own request
     When "carol" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" with:
       """
@@ -78,6 +80,8 @@ Feature: Approve a re-identification
     When "carol" calls GET "/v1/reidentifications/{request}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "requested"
 
+  @operation:approveReidentification:409 @operation:getReidentification:200
+  @operation:rejectReidentification:200
   Scenario: An approval and a rejection at once decide once
     Given "frank" is a user of "acme"
     And "frank" holds the permission "mcp_gateway.use"
@@ -88,6 +92,7 @@ Feature: Approve a re-identification
     When "carol" calls GET "/v1/reidentifications/{request}" on "mcp-gateway"
     Then the response value "/data/attributes/decision/outcome" matches "^(approved|rejected)$"
 
+  @operation:approveReidentification:409
   Scenario: A rejected request cannot be approved
     Given "dave" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
       """
@@ -100,6 +105,7 @@ Feature: Approve a re-identification
     Then the response status is 409
     And the response value "/errors/0/code" is "approval_closed"
 
+  @operation:approveReidentification:409
   Scenario: A request past its 7 days cannot be approved
     Given the re-identification "request" of "acme" is past its deadline
     When "dave" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" with:
@@ -109,6 +115,7 @@ Feature: Approve a re-identification
     Then the response status is 409
     And the response value "/errors/0/code" matches "^approval_(expired|closed)$"
 
+  @operation:approveReidentification:409
   Scenario: A request past its 7 days whose person was erased is refused, not failed
     Given the re-identification "request" of "acme" is past its deadline
     And the person behind the pseudonym "bobPseudonym" of "acme" was erased
@@ -119,6 +126,8 @@ Feature: Approve a re-identification
     Then the response status is 409
     And the response value "/errors/0/code" matches "^(subject_erased|approval_closed)$"
 
+  @operation:approveReidentification:409 @operation:getReidentification:200
+  @event:mcp_gateway.reidentification_closed
   Scenario: A request whose person was erased is closed instead
     Given the person behind the pseudonym "bobPseudonym" of "acme" was erased
     When "dave" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" with:
@@ -145,11 +154,13 @@ Feature: Approve a re-identification
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+    @operation:approveReidentification:400
     Examples:
       | body                         |
       | { "meta": {} }               |
       | { "meta": { "reason": "" } } |
 
+  @operation:approveReidentification:404
   Scenario: A request that does not exist is not found
     When "dave" calls POST "/v1/reidentifications/0193a000-0000-700a-8000-000000000000/approve" on "mcp-gateway" with:
       """
@@ -170,6 +181,7 @@ Feature: Approve a re-identification
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.reidentification_approved" of "acme"
 
+    @operation:approveReidentification:403
     Examples:
       | caller | id                             |
       | erin   | {request}                      |
@@ -189,11 +201,13 @@ Feature: Approve a re-identification
     And the response value "/errors/0/code" is "person_required"
     And the response matches the documented schema
 
+    @operation:approveReidentification:403
     Examples:
       | id                             |
       | {request}                      |
       | 0193a000-0000-700a-8000-000000000000 |
 
+  @operation:approveReidentification:200
   Scenario: A client acting for the second person approves for him
     When "dave" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" through the application "agent" with:
       """
@@ -204,6 +218,7 @@ Feature: Approve a re-identification
     And the response value "/data/attributes/decision/approver/id" is "{dave}"
     And the response does not contain "{bob}"
 
+  @operation:approveReidentification:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/reidentifications/{request}/approve" on the gateway
     Then the response status is 401

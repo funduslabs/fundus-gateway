@@ -11,6 +11,7 @@ Feature: Provision the tenant's gateway
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp_gateway.use"
 
+  @operation:createGateway:201 @event:mcp_gateway.gateway_provisioned
   Scenario: An administrator provisions the gateway, and the platform receives its event and relationship
     Given "alice" holds the permission "mcp_gateway.manage_servers"
     When "alice" calls POST "/v1/gateway" on "mcp-gateway"
@@ -26,6 +27,7 @@ Feature: Provision the tenant's gateway
       { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {} }
       """
 
+  @operation:createGateway:409 @event:mcp_gateway.gateway_provisioned
   Scenario: Provisioning again rolls back its transaction, and nothing of it reaches the platform
     Given "alice" holds the permission "mcp_gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
@@ -39,6 +41,7 @@ Feature: Provision the tenant's gateway
     And the outbox of "acme" delivered everything
     And the platform received the event "mcp_gateway.gateway_provisioned" once
 
+  @operation:createGateway:201 @event:mcp_gateway.gateway_provisioned
   Scenario: A service account with the permission provisions the gateway
     Given "robot" is a service account of "acme"
     And "robot" holds the permission "mcp_gateway.use"
@@ -50,6 +53,7 @@ Feature: Provision the tenant's gateway
       { "actor": { "type": "service_account", "id": "{robot}" } }
       """
 
+  @operation:createGateway:403
   Scenario: Without manage_servers the gateway is not provisioned
     When "alice" calls POST "/v1/gateway" on "mcp-gateway"
     Then the response status is 403
@@ -59,6 +63,7 @@ Feature: Provision the tenant's gateway
     And the outbox holds 0 relationship writes of "acme"
     And SpiceDB has no relationship "mcp_gateway/gateway:{acme}#tenant@tenant:{acme}"
 
+  @operation:createGateway:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/gateway" on the gateway
     Then the response status is 401

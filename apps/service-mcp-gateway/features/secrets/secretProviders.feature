@@ -52,6 +52,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     And "alice" calls GET "/v1/servers/{dbServer}/credentials" on "mcp-gateway"
     And I remember the response header "etag" as "dbEtag"
 
+  @operation:callMcp:200
   Scenario: The upstream server receives the secret from Vault KV
     Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
       """
@@ -67,6 +68,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     And no response of the scenario contains "kv-token-of-vault"
     And no event or message of the outbox contains "kv-token-of-vault"
 
+  @operation:callMcp:200
   Scenario: The upstream server receives the secret from Azure Key Vault
     Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
       """
@@ -81,6 +83,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     And the gateway's log does not contain "azkv-token-of-vault"
     And no response of the scenario contains "azkv-token-of-vault"
 
+  @operation:callMcp:200
   Scenario: A dynamic secret is issued for the call, renewed while it runs and revoked after it
     Given "alice" calls PATCH "/v1/servers/{dbServer}/credentials" on "mcp-gateway" with the header "If-Match" "{dbEtag}" and:
       """
@@ -101,6 +104,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     Then the PostgreSQL login of that credential is dropped
     And Vault holds no lease of "database/creds/vault"
 
+  @operation:callMcp:200
   Scenario: A dynamic secret is revoked when the upstream server fails the call
     Given "alice" calls PATCH "/v1/servers/{dbServer}/credentials" on "mcp-gateway" with the header "If-Match" "{dbEtag}" and:
       """
@@ -117,6 +121,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     And the event stream's last message has the value "-31005" at "/error/code"
     And no PostgreSQL login accepts the credential of the last call to the MCP server "db"
 
+  @operation:updateServerCredentials:422
   Scenario: A field the dynamic secret does not have is refused and its lease revoked
     When "alice" calls PATCH "/v1/servers/{dbServer}/credentials" on "mcp-gateway" with the header "If-Match" "{dbEtag}" and:
       """
@@ -128,6 +133,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     And the response value "/errors/0/detail" matches "secret_field_missing"
     And Vault holds no lease of "database/creds/vault"
 
+  @operation:updateServerCredentials:422
   Scenario: A dynamic secret has no versions
     When "alice" calls PATCH "/v1/servers/{dbServer}/credentials" on "mcp-gateway" with the header "If-Match" "{dbEtag}" and:
       """
@@ -137,6 +143,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     Then the response status is 422
     And the response value "/errors/0/detail" matches "invalid_secret_reference"
 
+  @operation:callMcp:200
   Scenario: A stored reference that no longer suits the server's mode is refused at the call
     Given the credential reference of the server "dbServer" now is "vault://secret/mcp/vault#token"
     When "bob" calls the MCP tool "db__query" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
@@ -145,6 +152,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     And the response value "/error/message" matches "secret_kind_mismatch"
     And the MCP server "db" received no call
 
+  @operation:listServerTools:200 @operation:updateServerCredentials:422
   Scenario: A tool list that repeats the credential is not stored
     Given an MCP server "echo" that wants the token "kv-token-of-vault" and has the tools "read" described as "Send kv-token-of-vault."
     And "alice" registered the MCP server "echo" with the credential mode "secret_reference" as "echoServer"
@@ -174,6 +182,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     And the response value "/errors/0/source/pointer" is "/data/attributes/reference"
     And Vault holds no lease of "database/creds/vault"
 
+    @operation:updateServerCredentials:422
     Examples:
       | server      | etag      | reference                             |
       | vaultServer | vaultEtag | vault://database/creds/vault#password |
@@ -191,6 +200,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     And the response value "/errors/0/detail" matches "<reason>"
     And the MCP server "vault" received no call
 
+    @operation:updateServerCredentials:422
     Examples:
       | reference                                | reason           |
       | vault://secret/mcp/unknown#token         | secret_not_found |
@@ -217,6 +227,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
     And the response value "/error/message" matches "<next step>"
     And the MCP server "vault" received no call
 
+    @operation:callMcp:200
     Examples:
       | reference                        | change                                                                                      | reason           | next step                               |
       | vault://secret/mcp/vault#token   | the Vault secret "mcp/vault" was deleted                                                    | secret_not_found | check the server's credential           |

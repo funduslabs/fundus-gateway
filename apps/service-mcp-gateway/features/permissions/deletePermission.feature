@@ -26,6 +26,8 @@ Feature: Revoke a permission
         "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } } } }
       """
 
+  @operation:deletePermission:204 @operation:getPermission:404 @operation:getToolPermissionCheck:200
+  @event:mcp_gateway.permission_revoked
   Scenario: An administrator revokes a grant, and the next check denies
     Given "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     And the response value "/data/attributes/allowed" is "true"
@@ -45,6 +47,7 @@ Feature: Revoke a permission
     When "alice" calls GET "/v1/permissions/{permission}" on "mcp-gateway"
     Then the response status is 404
 
+  @operation:createPermission:201
   Scenario: The same access can be granted again after a revocation
     Given "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway" with the header "If-Match" "{permissionEtag}"
     When "alice" granted the permission "again" with:
@@ -55,12 +58,14 @@ Feature: Revoke a permission
       """
     Then SpiceDB has the relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"
 
+  @operation:deletePermission:412
   Scenario: A revocation with another ETag is refused
     When "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway" with the header "If-Match" "\"another\""
     Then the response status is 412
     And the response matches the documented schema
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"
 
+  @operation:deletePermission:428
   Scenario: A revocation without If-Match is refused
     When "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway"
     Then the response status is 428
@@ -76,17 +81,20 @@ Feature: Revoke a permission
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.permission_revoked" of "acme"
 
+    @operation:deletePermission:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7004-8000-000000000000 |
       | carol  | {permission}                   |
 
+  @operation:deletePermission:204
   Scenario: A grant to a subject that left the organization is revoked
     Given SpiceDB lost the relationship "user:{bob}#tenant@tenant:{acme}"
     When "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway" with the header "If-Match" "{permissionEtag}"
     Then the response status is 204
     And SpiceDB has no relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"
 
+  @operation:deletePermission:204 @operation:getToolPermissionCheck:200
   Scenario: A revocation takes one grant away; access through another grant stays
     Given the team "platform" of "acme"
     And "bob" is a member of the team "platform"
@@ -102,6 +110,8 @@ Feature: Revoke a permission
     Then the response value "/data/attributes/allowed" is "true"
     And SpiceDB has the relationship "mcp_gateway/server:{server}#tool_grantee@team:{platform}#member"
 
+  @operation:createPermission:409 @operation:deletePermission:412 @operation:deletePermission:503
+  @operation:getPermission:200 @operation:getPermission:404 @event:mcp_gateway.permission_revoked
   Scenario: A revocation held up behind a refused change answers 503 and completes later
     Given "agent" is a service account of "acme"
     And SpiceDB lost the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}"
@@ -138,6 +148,7 @@ Feature: Revoke a permission
     When "alice" calls GET "/v1/permissions/{permission}" on "mcp-gateway"
     Then the response status is 404
 
+  @operation:deleteServer:204 @operation:getPermission:404
   Scenario: A revoking grant goes with its server
     Given "agent" is a service account of "acme"
     And SpiceDB lost the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}"
@@ -159,6 +170,7 @@ Feature: Revoke a permission
     Then the outbox of "acme" delivered everything
     And SpiceDB has no relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"
 
+  @operation:deletePermission:401
   Scenario: Without a product JWT the gateway answers 401
     When I call DELETE "/v1/permissions/{permission}" on the gateway
     Then the response status is 401

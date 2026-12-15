@@ -42,6 +42,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     And the outbox of "acme" delivered everything
     And a second gateway
 
+  @operation:callMcp:200 @operation:listCatalogVirtualServers:200 @operation:releaseKillSwitch:200
   Scenario: A stopped tool is refused on every instance and listed nowhere; releasing it restores it
     Given "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the event stream's last message has the value "complete" at "/result/resultType"
@@ -76,6 +77,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue, jira__search"
 
+  @operation:callMcp:200 @operation:createKillSwitch:201
   Scenario: A tool stopped while a call runs loses its result
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -92,6 +94,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     Then the event stream's last message has the value "-31003" at "/error/code"
     And the event stream's last message has the value "stopped" at "/error/data/reason"
 
+  @operation:callMcp:200 @operation:createKillSwitch:201
   Scenario: A person stopped while a call runs loses its result
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -108,6 +111,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     Then the event stream's last message has the value "-31003" at "/error/code"
     And the event stream's last message has the value "stopped" at "/error/data/reason"
 
+  @operation:callMcp:200 @operation:releaseKillSwitch:200
   Scenario: A stopped server is refused for every tool on every instance
     Given "kim" triggered the kill switch "jiraSwitch" with:
       """
@@ -159,11 +163,13 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     And "<person>" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
+    @operation:callMcp:200 @operation:releaseKillSwitch:200
     Examples:
       | type            | person |
       | user            | bob    |
       | service_account | agent  |
 
+  @operation:callMcp:200
   Scenario: Observe mode does not let a stopped tool through
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And "dave" is a user of "acme"
@@ -178,6 +184,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     When "dave" calls the MCP tool "jira__create_issue" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
+  @operation:callMcp:200
   Scenario: A tool stopped in PostgreSQL only is still refused, as stopped, when its server was not checked in time
     Given "agent" is a service account of "acme"
     And an MCP server "wiki" with the tools "read"
@@ -205,6 +212,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     And the response value "/error/data/reason" is "stopped"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200 @event:mcp_gateway.tool_definition_changed
   Scenario: A tool stopped in PostgreSQL only is still refused, as stopped, when its changed definition awaits approval
     Given "agent" is a service account of "acme"
     And an MCP server "wiki" with the tools "read"
@@ -236,6 +244,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     And the response value "/error/data/reason" is "stopped"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200 @operation:createKillSwitch:503
   Scenario: Kill switches held up in the outbox stop the tool and the person once SpiceDB applied them
     Given "agent" is a service account of "acme"
     And an MCP server "wiki" with the tools "read"

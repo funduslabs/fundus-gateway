@@ -13,6 +13,7 @@ Feature: Get a server
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
 
+  @operation:getServer:200
   Scenario: An administrator reads a server
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response status is 200
@@ -23,6 +24,7 @@ Feature: Get a server
     And the response value "/data/attributes/url" is "{jira}"
     And the response value "/data/attributes/credentialMode" is "none"
 
+  @operation:getServer:200
   Scenario: Whoever may stop servers reads them too
     Given "kim" is a user of "acme"
     And "kim" holds the permission "mcp_gateway.use"
@@ -38,6 +40,7 @@ Feature: Get a server
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:getServer:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7001-8000-000000000000 |
@@ -51,11 +54,13 @@ Feature: Get a server
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:getServer:403
     Examples:
       | caller | id                             |
       | dave   | {server}                       |
       | dave   | 0193a000-0000-7001-8000-000000000000 |
 
+  @operation:getServer:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/servers/{server}" on the gateway
     Then the response status is 401

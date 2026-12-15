@@ -1,6 +1,7 @@
 Feature: Name and version of the running build
   Operators call /version at the service address without a credential.
 
+  @operation:getVersion:200
   Scenario: The gateway reports its name, version and API versions
     When I call GET "/version" on the gateway
     Then the response status is 200

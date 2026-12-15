@@ -25,6 +25,7 @@ Feature: Changed tool definitions
     And I remember the response value "/data/1/id" as "search"
     And the outbox of "acme" delivered everything
 
+  @operation:listServerTools:200
   Scenario: An approved server's tools are pinned
     When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then the response status is 200
@@ -34,6 +35,9 @@ Feature: Changed tool definitions
     And I remember the response value "/data/1/attributes/definitionHash" as "searchHash"
     And the response value "/data/1/attributes/approvedDefinitionHash" is "{searchHash}"
 
+  @operation:approveApproval:200 @operation:getServer:200 @operation:getToolPermissionCheck:200
+  @operation:listApprovals:200 @operation:listServerTools:200 @event:mcp_gateway.tool_approved
+  @event:mcp_gateway.tool_definition_changed
   Scenario: A changed description withholds that tool until it is approved again
     Given the MCP server "jira" now lists the tools "create_issue" and the tool:
       """
@@ -92,6 +96,8 @@ Feature: Changed tool definitions
     Then the response value "/data/1/attributes/status" is "approved"
     And the response value "/data/1/attributes/approvedDefinitionHash" is "{newHash}"
 
+  @operation:getServer:200 @operation:listServerTools:200 @operation:rejectApproval:200
+  @event:mcp_gateway.tool_definition_changed @event:mcp_gateway.tool_rejected
   Scenario: An approver rejects a changed input schema, and the tool stays withheld
     Given the MCP server "jira" now lists the tools "create_issue" and the tool:
       """
@@ -124,6 +130,7 @@ Feature: Changed tool definitions
     When "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "approved"
 
+  @event:mcp_gateway.tool_definition_changed
   Scenario: A whitespace-only change is a change
     Given the MCP server "jira" now lists the tools "create_issue" and the tool:
       """
@@ -134,6 +141,8 @@ Feature: Changed tool definitions
       { "data": { "serverId": "{server}", "toolId": "{search}", "change": "changed" } }
       """
 
+  @operation:approveApproval:409 @operation:getApproval:200 @operation:listApprovals:200
+  @event:mcp_gateway.tool_definition_changed
   Scenario: A definition that changes again withdraws the open request and opens a new one
     Given the MCP server "jira" now lists the tools "create_issue" and the tool:
       """
@@ -158,6 +167,8 @@ Feature: Changed tool definitions
     Then the response status is 409
     And the response value "/errors/0/code" is "approval_closed"
 
+  @operation:approveApproval:200 @operation:listApprovals:200 @operation:listServerTools:200
+  @event:mcp_gateway.tool_definition_changed
   Scenario: An added tool is listed as new and withheld until it is approved
     Given the MCP server "jira" now lists the tools "search, create_issue, delete_project"
     Then the platform received the event "mcp_gateway.tool_definition_changed" with:
@@ -183,6 +194,7 @@ Feature: Changed tool definitions
     And the outbox of "acme" delivered everything
     And SpiceDB has the relationship "mcp_gateway/tool:{deleteProject}#approved@mcp_gateway/gateway:{acme}"
 
+  @operation:getApproval:200 @operation:listServerTools:200 @event:mcp_gateway.tool_definition_changed
   Scenario: A removed tool disappears with its relationships and its open request
     Given the MCP server "jira" now lists the tools "search" and the tool:
       """
@@ -210,6 +222,7 @@ Feature: Changed tool definitions
     Then the response value "/data/attributes/status" is "withdrawn"
     And the response value "/data/attributes/closedBy/type" is "system"
 
+  @event:mcp_gateway.tool_definition_changed
   Scenario: A blocked server is checked too
     Given "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -222,6 +235,7 @@ Feature: Changed tool definitions
       { "data": { "serverId": "{server}", "toolId": "{createIssue}", "change": "removed" } }
       """
 
+  @operation:getApproval:200 @operation:listApprovals:200 @event:mcp_gateway.tool_definition_changed
   Scenario: A definition that returns to its pinned hash still needs approval
     Given the MCP server "jira" now lists the tools "create_issue" and the tool:
       """
@@ -240,6 +254,7 @@ Feature: Changed tool definitions
     And the response value "/data/0/attributes/snapshot/current/definition/description" is "The search tool."
     And the response has no value "/data/0/attributes/snapshot/changedFields/0"
 
+  @event:mcp_gateway.tool_definition_changed
   Scenario: A removed tool takes its grants along
     Given the relationship "mcp_gateway/tool:{createIssue}#grantee@user:{bob}" exists
     And the MCP server "jira" now lists the tools "search"
@@ -250,6 +265,7 @@ Feature: Changed tool definitions
     And the outbox of "acme" delivered everything
     Then SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#grantee@user:{bob}"
 
+  @operation:approveApproval:422 @operation:getServer:200 @event:mcp_gateway.server_approved
   Scenario: A schema the gateway cannot pin is refused at approval
     Given an MCP server "deep" with the tool:
       """
@@ -268,6 +284,7 @@ Feature: Changed tool definitions
     When "bob" calls GET "/v1/servers/{deepServer}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "pending_approval"
 
+  @operation:listApprovals:200 @event:mcp_gateway.tool_definition_changed
   Scenario: Each tenant's checks stay in that tenant
     Given the organization "globex" holds a license of "mcp-gateway"
     And "carol" is a user of "globex"
