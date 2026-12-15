@@ -59,7 +59,7 @@ export async function completeConnectionAuthorization(
   } catch (error) {
     if (!isFundusError(error) || error.code === "not_found") throw error;
     if (error.status >= 500 && !error.code.startsWith("oauth_")) throw error;
-    context.logger.info("connection not completed", { serverId, reason: error.code });
+    context.logger.debug("connection not completed", { serverId, reason: error.code });
     return pageOf(serverId, { error: error.code });
   }
 }
@@ -146,7 +146,7 @@ async function complete(
       });
     } catch (error) {
       if (!isFundusError(error)) throw error;
-      context.logger.info("pending discovery after connecting failed", { serverId, reason: error.code });
+      context.logger.debug("pending discovery after connecting failed", { serverId, reason: error.code });
     }
   }
   return pageOf(serverId, { connected: true });

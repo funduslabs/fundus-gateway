@@ -6,6 +6,7 @@ import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { assertErasureJournal } from "../pseudonyms/assertErasureJournal.ts";
 import { migrateErasureJournal } from "../pseudonyms/migrateErasureJournal.ts";
 import type { RunningApplication } from "./interfaces/RunningApplication.ts";
+import { errorFieldsOf } from "../telemetry/errorFieldsOf.ts";
 
 /** First pause before the migrations are tried again, in milliseconds; doubled up to the maximum. */
 const FIRST_RETRY_MS = 500;
@@ -57,7 +58,7 @@ async function migrateUntilDone(context: ApplicationContext, signal: AbortSignal
       return;
     } catch (error) {
       context.logger.warn("database migrations failed", {
-        reason: error instanceof Error ? error.message : String(error),
+        ...errorFieldsOf(error),
         retryInMs: pauseMs,
       });
     }

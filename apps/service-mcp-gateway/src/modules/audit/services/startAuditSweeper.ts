@@ -1,8 +1,10 @@
-import { type PollingWorker, startPollingWorker } from "@funduslabs/events-server";
+import type { PollingWorker } from "@funduslabs/events-server";
 import { sql } from "drizzle-orm";
 import { withAuditSweeperTransaction } from "../../../shared/database/withAuditSweeperTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
+import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
+import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
 import { deleteInFlight } from "../repositories/deleteInFlight.ts";
 import { findStaleCallRecords } from "../repositories/findStaleCallRecords.ts";
 import { finishAuditRecord } from "../repositories/finishAuditRecord.ts";
@@ -16,20 +18,21 @@ import { auditRecord } from "../tables/auditRecord.ts";
  * transaction (its call's final write was lost: a crash, a failed commit).
  * The update is conditional on the record still being `in_flight`, so a
  * call that finishes meanwhile, or another replica's sweeper, wins without
- * a second write. A record that fails is logged and left for the next
- * round; the others go on.
+ * a second write. Every round runs in a span of its own. A record that
+ * fails is logged and left for the next round; the others go on.
  */
 export function startAuditSweeper(context: ApplicationContext): PollingWorker {
   const { poll, batchSize } = context.config.audit.sweeper;
-  return startPollingWorker({
-    runRound: async () => {
-      const stale = await withAuditSweeperTransaction(context, (database) =>
+  return startTracedPollingWorker(context, {
+    spanName: "fundus.mcp-gateway.audit_sweep.round",
+    runRound: async (round) => {
+      const stale = await withAuditSweeperTransaction(round, (database) =>
         findStaleCallRecords(database, { limit: batchSize }),
       );
       let failed = 0;
       for (const record of stale) {
         try {
-          await withBackgroundTenantTransaction(context, {
+          await withBackgroundTenantTransaction(round, {
             tenantId: record.tenantId,
             work: async (transaction) => {
               const row = await finishAuditRecord(transaction, record.id, {
@@ -40,21 +43,20 @@ export function startAuditSweeper(context: ApplicationContext): PollingWorker {
               });
               await deleteInFlight(transaction, record.id);
               if (row === undefined) return;
-              context.logger.warn("audit record finalised as unknown", { auditRecordId: row.id });
+              round.logger.warn("audit record finalised as unknown", { auditRecordId: row.id });
             },
           });
         } catch (error) {
           failed += 1;
-          context.logger.error("audit record not swept", {
+          round.logger.error("audit record not swept", {
             auditRecordId: record.id,
-            reason: error instanceof Error ? error.name : "unknown",
+            ...errorFieldsOf(error),
           });
         }
       }
       return stale.length === batchSize && failed < stale.length ? "more" : "idle";
     },
     intervalMs: poll,
-    logger: context.logger,
     failureMessage: "audit sweep failed",
   });
 }

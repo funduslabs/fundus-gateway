@@ -7,6 +7,9 @@ import { telemetryConfigSchema } from "@funduslabs/server";
 import { z } from "zod";
 import { normalizedReferenceOf } from "../shared/secrets/normalizedReferenceOf.ts";
 
+/** The Prometheus endpoint without `telemetry.prometheus`: loopback, as the stack's own defaults. */
+const DEFAULT_PROMETHEUS = { host: "127.0.0.1", port: 9464 } as const;
+
 /** A duration a Node.js timer can hold: at least 1 ms and at most about 24.8 days. */
 const timerDurationSchema = durationSchema.pipe(
   z
@@ -371,8 +374,15 @@ const gatewayConfigFieldsSchema = z.object({
       allowedHosts: z.array(z.string().min(1).toLowerCase()).min(1).optional(),
     })
     .prefault({}),
-  /** Traces and metrics: OTLP export and the Prometheus endpoint, each off until configured. */
-  telemetry: telemetryConfigSchema,
+  /**
+   * Traces and metrics: OTLP export, off until configured, and the
+   * Prometheus endpoint `GET /metrics` on a port of its own, on loopback
+   * port 9464 unless `prometheus` says otherwise.
+   */
+  telemetry: telemetryConfigSchema.transform((telemetry) => ({
+    ...telemetry,
+    prometheus: telemetry.prometheus ?? DEFAULT_PROMETHEUS,
+  })),
 });
 
 /** The `{tenantId}` placeholder of a Vault path prefix or an Azure Key Vault secret prefix. */

@@ -1,6 +1,7 @@
 import type { Logger } from "@funduslabs/core";
 import type { OperationResult } from "@funduslabs/server";
 import { jsonRpcErrorOf, type McpReply } from "../modules/mcp/index.ts";
+import { errorFieldsOf } from "../shared/telemetry/errorFieldsOf.ts";
 
 /** Headers of an event stream: never stored, never buffered by a proxy on the way. */
 const STREAM_HEADERS = {
@@ -55,9 +56,7 @@ function streamOf(
       heartbeat = setInterval(() => write(": keep-alive\n\n"), options.heartbeatMs);
       signal.addEventListener("abort", () => clearInterval(heartbeat), { once: true });
       const fail = (error: unknown): string => {
-        options.logger.error("MCP request failed while streaming", {
-          reason: error instanceof Error ? error.message : String(error),
-        });
+        options.logger.error("MCP request failed while streaming", errorFieldsOf(error));
         return eventOf({ jsonrpc: "2.0", id: reply.id, error: jsonRpcErrorOf(error, 500) });
       };
       const finish = async (): Promise<void> => {

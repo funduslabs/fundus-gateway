@@ -83,6 +83,9 @@ section: `platform` (with the gateway under `platform.products`) and
 describes in full. It holds no secrets: every `${env:NAME}` comes from the
 container's environment, which `compose.yaml` fills from `.env`. After a
 change, `docker compose up -d --force-recreate platform mcp-gateway`.
+Every gateway replica serves its Prometheus metrics on port 9464 of the
+bundle's networks (`telemetry.prometheus`); no port is published, so a
+Prometheus that scrapes them joins those networks.
 
 | Variable in `.env`                      | Used by                                                                     |
 | --------------------------------------- | --------------------------------------------------------------------------- |

@@ -8,7 +8,7 @@ const histograms = new WeakMap<Telemetry["meter"], Histogram>();
 
 /**
  * Runs one request to the platform's authorisation API on the call path
- * and records its duration in `mcp_gateway.authz.duration` (seconds), by
+ * and records its duration in `fundus.mcp-gateway.authz.duration` (seconds), by
  * `mcp.method.name` and, when it fails, `error.type`: the `FundusError`
  * code, or `_OTHER`. Every such request of an MCP request goes through
  * here, the admission check and the question why a caller is not
@@ -23,7 +23,7 @@ export async function measureAuthorization<TResult>(
 ): Promise<TResult> {
   let histogram = histograms.get(telemetry.meter);
   if (histogram === undefined) {
-    histogram = telemetry.meter.createHistogram("mcp_gateway.authz.duration", {
+    histogram = telemetry.meter.createHistogram("fundus.mcp-gateway.authz.duration", {
       description: "Duration of the call path's requests to the platform's authorisation API.",
       unit: "s",
       // Fine enough around the 20 ms p95 budget of the call path.

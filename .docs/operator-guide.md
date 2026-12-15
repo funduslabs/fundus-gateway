@@ -390,7 +390,7 @@ the whole section as one YAML example.
 | `connections.encryptionKeys`                          | unset                                 | Key ring for people's OAuth tokens: `active` and `keys` (each base64 of 32 bytes by reference). Without it nobody can connect an account                                                                                                                                                            |
 | `connections.authorizationTtl`                        | `10m`                                 | _timer_. How long a person may take to sign in at the target system                                                                                                                                                                                                                                 |
 | `connections.allowedHosts`                            | unset (any host that is not internal) | The only OAuth authorization servers the gateway calls, e.g. `auth.atlassian.com`. Set it, or use an egress proxy                                                                                                                                                                                   |
-| `telemetry.prometheus`                                | unset (off)                           | `host` (`127.0.0.1`) and `port` (`9464`) of `/metrics`, without authentication; `0.0.0.0` to scrape from outside the container                                                                                                                                                                      |
+| `telemetry.prometheus`                                | `127.0.0.1`, `9464`                   | `host` and `port` of `/metrics`, without authentication; `0.0.0.0` to scrape from outside the container                                                                                                                                                                                             |
 | `telemetry.otlp`                                      | unset (off)                           | `endpoint`, `headers` (secrets by reference), `exportInterval` (`10s`), `sampleRatio` (`1`): traces and metrics over OTLP/HTTP                                                                                                                                                                      |
 
 **Several tenants (`platform.tenancy: multi`).** Each `audit.pseudonymKeys`
@@ -567,7 +567,7 @@ expires. State your backup retention in your records of processing
 | `GET /health/ready`         | each replica, port 3000 | `pass` once migrated and connected: `postgres:connection`, `postgres:migrations`, `valkey:connection`, and `vault:connection` or `azure-key-vault:connection` when configured; `503` otherwise |
 | `GET /version`              | each replica            | name, version and API versions                                                                                                                                                                 |
 | `GET /fundus-manifest.json` | each replica            | the manifest the platform reads                                                                                                                                                                |
-| `GET /metrics`              | `telemetry.prometheus`  | Prometheus metrics, no authentication; keep the port inside the network                                                                                                                        |
+| `GET /metrics`              | each replica, port 9464 | Prometheus metrics, no authentication; keep the port inside the network (`telemetry.prometheus`)                                                                                               |
 
 These endpoints are reached at the replica directly (the images' health
 check and Kubernetes probes use them), not through the platform. The
@@ -576,25 +576,34 @@ platform's own `/health/ready` is at the base URL.
 **Metrics** (OpenTelemetry names; Prometheus replaces dots with
 underscores):
 
-| Metric                          | What                                                             |
-| ------------------------------- | ---------------------------------------------------------------- |
-| `http.server.request.duration`  | every request of the gateway, by route and status                |
-| `mcp_gateway.authz.duration`    | the permission check of `tools/list` and `tools/call` in SpiceDB |
-| `mcp_gateway.upstream.duration` | requests to upstream MCP servers, per server                     |
+| Metric                                 | What                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `http.server.request.duration`         | every request of the gateway, by operation, method and status               |
+| `fundus.mcp-gateway.authz.duration`    | the permission check of `tools/list` and `tools/call` in SpiceDB, by method |
+| `fundus.mcp-gateway.upstream.duration` | requests to upstream MCP servers, by method and error                       |
 
-The two `mcp_gateway.*` histograms appear after the first MCP request. With
-`telemetry.otlp` the same metrics and the request traces go to your
-collector.
+No metric attribute holds an ID: which server was slow is in the trace of
+the call. The two `fundus.mcp-gateway.*` histograms appear after the first
+MCP request. With `telemetry.otlp` the same metrics and the traces go to
+your collector: one span per request, per round of the definition checker
+and the two sweepers, and per platform event the gateway handles.
 
-**Logs** are JSON lines on stdout: one access line per request
-(`requestId`, `traceId`, method, raw path, status, duration,
-`operationId`) plus warnings and errors. They never carry a user id or a
-pseudonym, but paths carry ids (e.g. `DELETE /v1/connections/mcn_…`). The
-platform's access log names the person of every request, and an audit
-record keeps the call's `traceId` (not shown by the API), so whoever reads
-the logs and the database can link a call to a person: treat log and
-database access like audit access
-([data protection guide](./data-protection.md#5-what-remains-linkable)).
+**Logs** are JSON lines on stdout with `time`, `level`, `msg`,
+`service.name`, `service.version` and, inside a request or a background
+round, `traceId` and `spanId`. A request writes no entry because it was
+handled or refused: method, route, status and duration are in its span
+and in `http.server.request.duration`, and `traceresponse` is the only
+correlation ID (no `X-Request-Id`). What is logged while a request is
+handled (a failed upstream call, a server error) carries the caller's
+`sub` and `tenantId`, and `act` for a client acting for them; a caught
+error appears with its name, code and stack trace only, never its
+message. `info` is for start, stop and state changes; set `logLevel:
+debug` to see the details of single requests. Entries never carry a
+pseudonym, but `sub` names the person, the platform's access log names
+the person of every request, and an audit record keeps the call's
+`traceId` (not shown by the API), so whoever reads the logs and the
+database can link a call to a person: treat log and database access like
+audit access ([data protection guide](./data-protection.md#5-what-remains-linkable)).
 
 ## 11. Troubleshooting
 

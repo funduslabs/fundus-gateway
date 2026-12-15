@@ -1,4 +1,4 @@
-import { FundusError, isFundusError } from "@funduslabs/core";
+import { FundusError } from "@funduslabs/core";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -16,6 +16,7 @@ import { assertStorableTools } from "./assertStorableTools.ts";
 import { credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { followToolDefinitions } from "./followToolDefinitions.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 
 /** The statuses whose servers are checked: approved ones, and blocked ones, so an unblocked server is current. */
 const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
@@ -64,7 +65,7 @@ export async function checkServerDefinitions(
     const signal = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
     credential = await checkHeadersOf(context, { server, signal, personalCredentialHeadersOf });
     const headers = credential?.headers;
-    tools = await measureUpstream(context.telemetry, { serverId, method: "tools/list" }, () =>
+    tools = await measureUpstream(context.telemetry, { method: "tools/list" }, () =>
       context.upstream.listTools(
         { url: server.url, connectionScope: tenantId },
         { signal, ...(headers === undefined ? {} : { headers }) },
@@ -79,7 +80,7 @@ export async function checkServerDefinitions(
     context.logger.warn("definition check failed", {
       tenantId,
       serverId,
-      reason: isFundusError(error) ? error.code : error instanceof Error ? error.message : String(error),
+      ...errorFieldsOf(error),
     });
     return reschedule();
   } finally {

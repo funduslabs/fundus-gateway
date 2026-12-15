@@ -48,7 +48,7 @@ of their own ([SIEM export](./siem-export.md)).
 One record per tool call that reaches the gateway's checks, in the table
 `mcp_gateway.audit_record` of the operator's database. Requests that never
 name a callable tool (malformed parameters, an unknown tool name, protocol
-errors) get no record; they appear only in the access log.
+errors) get no record; they appear only in the request traces and metrics.
 
 | Field                                                                                    | Content                                                                                                                              | Shown to audit readers |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
@@ -133,9 +133,10 @@ email, teams) is held by the platform, not the gateway.
 - **To the operator's telemetry collector**, only when `telemetry.otlp` is
   configured: request traces and metrics (routes, durations, status; no
   arguments or results).
-- **Logs** (stdout): one line per request with its raw path, which can
-  hold ids such as a connection's id (`/v1/connections/mcn_…`), never a
-  user id or pseudonym.
+- **Logs** (stdout): no line per request; what is logged while a request
+  is handled (failures, server errors) carries the caller's platform user
+  id (`sub`) and organisation, never a pseudonym, an argument or a
+  result.
 
 ## 3. The pseudonym
 
@@ -205,7 +206,8 @@ in every situation. These links remain and are accepted by design:
   the same for whoever reads the grants.
 - **Timing with platform logs and events.** The platform's access log and
   sign-in events name the person of every request; the gateway's logs
-  carry the same trace id. Whoever reads both (typically the operator's
+  and traces carry the same trace id, and its log entries of a request
+  the person's user id. Whoever reads both (typically the operator's
   administrators) can link a pseudonym to a person.
 - **Context the reader already knows**, e.g. the only person who uses a
   tool.

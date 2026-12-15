@@ -19,6 +19,7 @@ import type { exportAuditRecordsQuerySchema } from "../schemas/exportAuditRecord
 import { auditRecordFiltersOf } from "./auditRecordFiltersOf.ts";
 import { canReadAudit } from "./canReadAudit.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 
 type ExportQuery = z.output<typeof exportAuditRecordsQuerySchema>;
 
@@ -70,7 +71,7 @@ function streamRecords(
         }
       } catch (error) {
         snapshot.close();
-        context.logger.error("The audit export failed while streaming", { error });
+        context.logger.error("audit export failed while streaming", errorFieldsOf(error));
         controller.error(error);
       }
     },

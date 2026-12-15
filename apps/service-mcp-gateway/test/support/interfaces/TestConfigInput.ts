@@ -36,8 +36,10 @@ export interface TestConfigInput {
   readonly connections?: null;
   /** The catalog templates to write as files; the test templates when absent. */
   readonly templates?: readonly unknown[];
-  /** Port of the Prometheus endpoint on loopback; none when absent. */
+  /** Port of the Prometheus endpoint on loopback; a free one when absent. */
   readonly prometheusPort?: number;
+  /** Writes no `telemetry` section, so the gateway serves `/metrics` where its defaults say. */
+  readonly defaultTelemetry?: boolean;
   /** Settings of `audit.reidentification`, next to the test's sweep interval, e.g. `restoredAt`. */
   readonly reidentification?: Readonly<Record<string, unknown>>;
   /** A dependency the process is pointed away from, for a replica that shows its outage. */

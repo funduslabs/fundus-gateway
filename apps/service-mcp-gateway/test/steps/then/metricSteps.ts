@@ -5,7 +5,7 @@ import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 /**
  * How many requests to the platform's authorisation API the gateway under
  * test timed for an MCP method so far: the count of
- * `mcp_gateway.authz.duration` in its Prometheus endpoint.
+ * `fundus.mcp-gateway.authz.duration` in its Prometheus endpoint.
  */
 async function authorisationRequestsOf(world: GatewayWorld, method: string): Promise<number> {
   const response = await fetch(world.environment.prometheusUrl);
@@ -14,7 +14,7 @@ async function authorisationRequestsOf(world: GatewayWorld, method: string): Pro
   let count = 0;
   for (const line of (await response.text()).split("\n")) {
     // `<name>{<labels>} <value>`, optionally followed by a timestamp; the unit is not part of the name.
-    if (line.startsWith("mcp_gateway_authz_duration_count{") && line.includes(label)) {
+    if (line.startsWith("fundus_mcp_gateway_authz_duration_count{") && line.includes(label)) {
       count += Number(line.slice(line.lastIndexOf("} ") + 2).split(" ")[0]);
     }
   }

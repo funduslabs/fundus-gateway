@@ -1,4 +1,4 @@
-import { describeOperation } from "@funduslabs/server";
+import { describeOperation, readRequestFields } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { readLimitedBody } from "../../../../../http/readLimitedBody.ts";
 import { receivePlatformEvent } from "../../../../../modules/lifecycle/index.ts";
@@ -104,6 +104,7 @@ export default defineHandler({
     await receivePlatformEvent(readApplicationContext(event), {
       headers,
       body: new TextDecoder().decode(body),
+      trace: readRequestFields(event).trace,
     });
     return new Response(null, { status: 204 });
   },

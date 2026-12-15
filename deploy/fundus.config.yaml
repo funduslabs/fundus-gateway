@@ -93,6 +93,12 @@ products:
       erasureJournal:
         url: ${env:MCP_GATEWAY_JOURNAL_URL}
         ownerUrl: ${env:MCP_GATEWAY_JOURNAL_OWNER_URL}
+    # GET /metrics on its own port of every replica, inside the bundle's
+    # networks only: compose.yaml publishes no port for it.
+    telemetry:
+      prometheus:
+        host: 0.0.0.0
+        port: 9464
     # People's tokens of their connections to target systems.
     connections:
       encryptionKeys:

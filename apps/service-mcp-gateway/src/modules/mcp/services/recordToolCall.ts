@@ -4,6 +4,7 @@ import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 import { callEndingOf } from "../mappers/callEndingOf.ts";
+import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 
 /**
  * The audit step of a call that ends before any upstream request: its final record in one transaction, before the
@@ -34,7 +35,7 @@ export async function recordToolCall(
           : callEndingOf({ error }),
     });
   } catch (cause) {
-    context.logger.error("tool call not recorded", { reason: reasonOf(cause) });
+    context.logger.error("tool call not recorded", errorFieldsOf(cause));
     return { error: notRecorded(false) };
   }
   return { error };
@@ -52,12 +53,4 @@ export function notRecorded(mayHaveRun: boolean): JsonRpcErrorObject {
       : "The MCP gateway could not record the call, so it was not executed; try again later.",
     data: { reason: "not_recorded" },
   };
-}
-
-/** The code of an error, for the log: never its message, which may name the user. */
-export function reasonOf(error: unknown): string {
-  if (typeof error === "object" && error !== null && "code" in error && typeof error.code === "string") {
-    return error.code;
-  }
-  return error instanceof Error ? error.name : "unknown";
 }

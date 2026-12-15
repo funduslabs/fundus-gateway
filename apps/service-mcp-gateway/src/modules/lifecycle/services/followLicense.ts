@@ -45,9 +45,8 @@ export async function followLicense(
           actor: gatewayActor,
           data: {},
         });
-        context.logger.info(license.access ? "background work resumed" : "background work paused", {
-          tenantId: event.tenantId,
-        });
+        if (license.access) context.logger.info("background work resumed", { tenantId: event.tenantId });
+        else context.logger.info("background work paused", { tenantId: event.tenantId });
       }
       await saveLicenseAccess(transaction, license.access);
       await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });

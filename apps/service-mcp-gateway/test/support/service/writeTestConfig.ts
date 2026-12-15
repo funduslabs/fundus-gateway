@@ -30,8 +30,9 @@ const optInTemplateFiles = [
  * forwarded MCP streams every 200 ms, a test pseudonym key and the erasure
  * journal's database and the secret of the platform's deliveries. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
- * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings, `prometheusPort`
- * opens the Prometheus endpoint on loopback. The catalog
+ * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. The Prometheus
+ * endpoint listens on loopback at `prometheusPort`, or a free port, unless `defaultTelemetry`
+ * leaves the `telemetry` section out. The catalog
  * templates (`templates`, else the test templates and the opt-in vendor templates of
  * `.docs/templates/`, listed as an installation lists them) are written as files next to it. The test secret
  * provider answers `testSecrets`, or the entries of `secrets`. People's tokens are encrypted with
@@ -80,9 +81,9 @@ export function writeTestConfig(input: TestConfigInput): string {
             : { azureKeyVault: input.secrets.azureKeyVault }),
         },
         ...(input.connections === null ? {} : { connections: { encryptionKeys: testConnectionKeys } }),
-        ...(input.prometheusPort === undefined
+        ...(input.defaultTelemetry === true
           ? {}
-          : { telemetry: { prometheus: { port: input.prometheusPort } } }),
+          : { telemetry: { prometheus: { port: input.prometheusPort ?? 0 } } }),
         audit: {
           pseudonymKeys: [{ version: 1, key: testPseudonymKey }],
           sweeper: { poll: "200ms", grace: "1s" },

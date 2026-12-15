@@ -2,6 +2,7 @@ import { createUpstreamClient, type UpstreamClient } from "@funduslabs/mcp-gatew
 import { createProtectedAddressGuard } from "@funduslabs/server";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { protectedHostsOf } from "./protectedHostsOf.ts";
+import { errorFieldsOf } from "../telemetry/errorFieldsOf.ts";
 
 /**
  * The client for upstream MCP servers and its address guard, from
@@ -22,19 +23,15 @@ export function createUpstream(
     allowLoopback: upstream.allowLoopback,
     nat64Prefixes: upstream.nat64Prefixes,
     refreshIntervalMs: upstream.addressRefresh,
-    onResolveFailed: (host, error) => {
-      input.logger.warn("protected host not resolved", {
-        host,
-        reason: error instanceof Error ? error.message : String(error),
-      });
+    onResolveFailed: (_host, error) => {
+      // The host is configuration, which no log entry names.
+      input.logger.warn("protected host not resolved", errorFieldsOf(error));
     },
     onChanged: (addresses) => {
       input.logger.info("protected addresses changed", { count: addresses.length });
       // Connections opened under the old addresses must not outlive them.
       client?.refreshConnections().catch((error: unknown) => {
-        input.logger.warn("upstream connections not refreshed", {
-          reason: error instanceof Error ? error.message : String(error),
-        });
+        input.logger.warn("upstream connections not refreshed", errorFieldsOf(error));
       });
     },
   });
