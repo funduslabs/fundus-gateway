@@ -31,9 +31,9 @@ export function slugFromName(name: string): string {
     .replace(/-+$/u, "");
 }
 
-/** The MCP URL clients connect to: `https://<tenant-host>/api/mcp-gateway/mcp/<slug>`. */
+/** The MCP URL clients connect to: `https://<tenant-host>/api/mcp-gateway/v1/mcp/<slug>`. */
 export function mcpUrlOf(tenantOrigin: string, slug: string): string {
-  return `${tenantOrigin}/api/mcp-gateway/mcp/${encodeURIComponent(slug)}`;
+  return `${tenantOrigin}/api/mcp-gateway/v1/mcp/${encodeURIComponent(slug)}`;
 }
 
 /** The exposed names that more than one of `tools` uses; clients could not tell those tools apart. */

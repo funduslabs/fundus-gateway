@@ -15,7 +15,7 @@ Every request reaches the service through the platform proxy, which strips
 `/api/mcp-gateway`, so the service serves `/v1/…` and `/mcp/…` (.docs/api.md
 §1). Probes and the platform call `/health/*`, `/version` and
 `/fundus-manifest.json` at the service address directly, and the platform
-delivers its events to `/webhooks/platform` there; Nitro serves the
+delivers its events to `/api/mcp-gateway/v1/webhooks/platform` there; Nitro serves the
 OpenAPI document at `/_openapi.json`.
 
 The console module (`apps/module-mcp-gateway`) is part of the build: Nitro
@@ -269,7 +269,7 @@ and deletes its tokens. Keys are rotated like every key ring of
 `@funduslabs/secrets`: add the new key, make it `active`, then re-encrypt.
 
 The platform delivers `user.deleted`, `user.deactivated` and `license.*` to
-`POST /webhooks/platform` at the service address (the platform's
+`POST /api/mcp-gateway/v1/webhooks/platform` at the service address (the platform's
 `products[].webhooks`, signed with `platform.webhookSecret`; module
 `lifecycle`).
 Only tenants that hold the gateway's license, as the platform reports it to
@@ -399,5 +399,5 @@ them: `authentication`, `dataIsolation`, `events`, `manifest`,
 run the contract gate fails unless every operation that addresses a
 tenant's resource by path was probed from another tenant and every
 operation that declares events wrote one to the outbox. `webhooks` runs
-against `POST /webhooks/platform`; `localization` joins once the service has message
+against `POST /api/mcp-gateway/v1/webhooks/platform`; `localization` joins once the service has message
 catalogs.

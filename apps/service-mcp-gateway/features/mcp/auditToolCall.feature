@@ -35,7 +35,7 @@ Feature: Every tool call leaves one audit record and no event
     And I mark the end of the outbox of "acme"
 
   Scenario: An allowed call is recorded under a pseudonym without an event
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{"query": "salary of jane"}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{"query": "salary of jane"}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     And the audit record of "acme" names "bob" by a pseudonym I remember as "bobPseudonym"
     And the audit record of "acme" has:
@@ -54,7 +54,7 @@ Feature: Every tool call leaves one audit record and no event
   Scenario: A call refused for a missing permission is recorded without an event
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
-    When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31001"
     And the audit record of "acme" names "carol" by a pseudonym I remember as "carolPseudonym"
     And the audit record of "acme" has:
@@ -72,7 +72,7 @@ Feature: Every tool call leaves one audit record and no event
       { "data": { "type": "servers", "id": "{jiraServer}", "attributes": { "status": "blocked" } } }
       """
     And I mark the end of the outbox of "acme"
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the audit record of "acme" has:
       """
@@ -85,7 +85,7 @@ Feature: Every tool call leaves one audit record and no event
 
   Scenario: A call of a person stopped by the kill switch is recorded as refused at admission
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the audit record of "acme" has:
       """
@@ -106,7 +106,7 @@ Feature: Every tool call leaves one audit record and no event
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
     And I mark the end of the outbox of "acme"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the audit record of "acme" has:
       """
@@ -128,7 +128,7 @@ Feature: Every tool call leaves one audit record and no event
         "person": { "type": "user", "id": "{bob}" } } } }
       """
     And I mark the end of the outbox of "acme"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the audit record of "acme" has:
       """
@@ -161,7 +161,7 @@ Feature: Every tool call leaves one audit record and no event
       """
     And the outbox of "acme" delivered everything
     And I mark the end of the outbox of "acme"
-    When "bob" calls the MCP tool "crm__get_account" at "/mcp/sales" on "mcp-gateway" with the arguments '{"id": 7, "note": "secret-argument"}'
+    When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "mcp-gateway" with the arguments '{"id": 7, "note": "secret-argument"}'
     Then the response value "/error/data/reason" is "invalid_arguments"
     And the audit record of "acme" has:
       """
@@ -176,7 +176,7 @@ Feature: Every tool call leaves one audit record and no event
       """
       { "error": { "code": -32001, "message": "Rate limited." } }
       """
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "-32001" at "/error/code"
     And the audit record of "acme" has:
       """
@@ -190,7 +190,7 @@ Feature: Every tool call leaves one audit record and no event
       """
       { "delayMs": 4000 }
       """
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "-31005" at "/error/code"
     And the audit record of "acme" has:
       """
@@ -203,7 +203,7 @@ Feature: Every tool call leaves one audit record and no event
       """
       { "stream": true, "delayMs": 2500 }
       """
-    When "bob" starts calling the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway"
+    When "bob" starts calling the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway"
     And the MCP server "jira" has received a call
     And the client of the call in the background goes away
     Then the MCP server "jira" saw a call closed before its answer
@@ -225,7 +225,7 @@ Feature: Every tool call leaves one audit record and no event
       """
     And the outbox of "acme" delivered everything
     And I mark the end of the outbox of "acme"
-    When "agent" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "agent" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     And the audit record of "acme" names the service account "agent"
     And the audit record of "acme" has:
@@ -240,14 +240,14 @@ Feature: Every tool call leaves one audit record and no event
     And the outbox of "acme" holds no row after the mark
 
   Scenario: A person keeps one pseudonym across calls
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the audit log of "acme" holds 2 records
     And every audit record of "acme" names "bob" by the same pseudonym
     And the outbox of "acme" holds no row after the mark
 
   Scenario: An unknown tool is a protocol error and not recorded
-    When "bob" calls the MCP tool "jira__delete_everything" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__delete_everything" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/data/reason" is "unknown_tool"
     And the audit log of "acme" holds 0 records
     And the outbox of "acme" holds no row after the mark

@@ -582,7 +582,7 @@ const catalog: GatewayFixtures["catalog"] = [
     name: "Engineering",
     slug: "engineering",
     description: "",
-    mcpPath: "/api/mcp-gateway/mcp/engineering",
+    mcpPath: "/api/mcp-gateway/v1/mcp/engineering",
     tools: [
       catalogTool(
         tools[2],
@@ -597,7 +597,7 @@ const catalog: GatewayFixtures["catalog"] = [
     name: "Support desk",
     slug: "support-desk",
     description: "Issues, pages and customer records for the support team.",
-    mcpPath: "/api/mcp-gateway/mcp/support-desk",
+    mcpPath: "/api/mcp-gateway/v1/mcp/support-desk",
     tools: [
       catalogTool(
         tools[3],

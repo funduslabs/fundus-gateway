@@ -23,7 +23,7 @@ export function createAuditResource(api: GatewayApi): AuditResource {
       let after: string | undefined;
       do {
         const { data, error, response } = await jsonApi.answerOf(
-          api.GET("/v1/would-be-denials", {
+          api.GET("/api/mcp-gateway/v1/would-be-denials", {
             params: {
               query: {
                 ...query,

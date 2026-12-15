@@ -24,7 +24,7 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
   return {
     denials: async (range, options) => {
       const { data, error, response } = await jsonApi.answerOf(
-        api.GET("/v1/overview/denials", {
+        api.GET("/api/mcp-gateway/v1/overview/denials", {
           params: { query: rangeQuery(range) },
           headers: jsonApiAccept,
           ...signalOption(options?.signal),
@@ -41,7 +41,7 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
     },
     usage: async (range, options) => {
       const { data, error, response } = await jsonApi.answerOf(
-        api.GET("/v1/overview/usage", {
+        api.GET("/api/mcp-gateway/v1/overview/usage", {
           params: { query: rangeQuery(range) },
           headers: jsonApiAccept,
           ...signalOption(options?.signal),
@@ -58,7 +58,10 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
     },
     pending: async (options) => {
       const { data, error, response } = await jsonApi.answerOf(
-        api.GET("/v1/overview/pending", { headers: jsonApiAccept, ...signalOption(options?.signal) }),
+        api.GET("/api/mcp-gateway/v1/overview/pending", {
+          headers: jsonApiAccept,
+          ...signalOption(options?.signal),
+        }),
       );
       if (!response.ok) throw jsonApi.toError(response, error);
       return toOverview<PendingOverview>(data, {
@@ -69,7 +72,10 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
     },
     stopped: async (options) => {
       const { data, error, response } = await jsonApi.answerOf(
-        api.GET("/v1/overview/stopped", { headers: jsonApiAccept, ...signalOption(options?.signal) }),
+        api.GET("/api/mcp-gateway/v1/overview/stopped", {
+          headers: jsonApiAccept,
+          ...signalOption(options?.signal),
+        }),
       );
       if (!response.ok) throw jsonApi.toError(response, error);
       return toOverview<StoppedOverview>(data, {

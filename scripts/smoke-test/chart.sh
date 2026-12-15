@@ -137,7 +137,7 @@ echo "Only the platform reaches the gateway."
 # Without a token, through the platform: 401 with the challenge that leads
 # MCP clients to the protected resource metadata (RFC 9728). The platform
 # answers 404 until the tenant exists (single mode: one tenant).
-resource="$base/api/mcp-gateway/mcp/smoke"
+resource="$base/api/mcp-gateway/v1/mcp/smoke"
 # The status of an MCP request without a token, through the port-forward on
 # port $1 ($platform_port by default); its headers in $tmp/mcp.
 mcp_status() {
@@ -147,7 +147,7 @@ mcp_status() {
 }
 challenged() {
   [ "$(mcp_status "$@")" = 401 ] &&
-    grep -qi "^www-authenticate: Bearer .*resource_metadata=\"$base/.well-known/oauth-protected-resource/api/mcp-gateway/mcp/smoke\"" "$tmp/mcp"
+    grep -qi "^www-authenticate: Bearer .*resource_metadata=\"$base/.well-known/oauth-protected-resource/api/mcp-gateway/v1/mcp/smoke\"" "$tmp/mcp"
 }
 
 if [ -n "${FIRST_RUN_SCRIPT:-}" ]; then

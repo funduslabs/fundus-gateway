@@ -21,7 +21,7 @@ call is blocked.
   `https://fundus.example.com`. You sign in there with your organisation
   account, as for every Fundus product.
 - Administrators bundle approved tools in **virtual servers**. Each has
-  one MCP URL, such as `https://fundus.example.com/api/mcp-gateway/mcp/jira-tools`.
+  one MCP URL, such as `https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools`.
   You add that URL to your AI assistant once.
 - When the assistant connects, it opens your browser, you sign in and
   allow the access. You never copy a password or token into the assistant,
@@ -92,7 +92,7 @@ access for the client. There is no key or password to copy.
 ### Claude Code
 
 ```bash
-claude mcp add --transport http jira-tools 'https://fundus.example.com/api/mcp-gateway/mcp/jira-tools'
+claude mcp add --transport http jira-tools 'https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools'
 ```
 
 or in the project's `.mcp.json`:
@@ -100,7 +100,7 @@ or in the project's `.mcp.json`:
 ```json
 {
   "mcpServers": {
-    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/mcp-gateway/mcp/jira-tools" }
+    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools" }
   }
 }
 ```
@@ -122,7 +122,7 @@ Use **Add to Cursor** on the Cursor tab, or add to
 `~/.cursor/mcp.json`:
 
 ```json
-{ "mcpServers": { "jira-tools": { "url": "https://fundus.example.com/api/mcp-gateway/mcp/jira-tools" } } }
+{ "mcpServers": { "jira-tools": { "url": "https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools" } } }
 ```
 
 Cursor shows the server in **Settings → MCP** with a button to sign in.
@@ -132,7 +132,7 @@ Cursor shows the server in **Settings → MCP** with a button to sign in.
 Use **Add to VS Code** on the VS Code tab, or run:
 
 ```bash
-code --add-mcp '{"name":"jira-tools","type":"http","url":"https://fundus.example.com/api/mcp-gateway/mcp/jira-tools"}'
+code --add-mcp '{"name":"jira-tools","type":"http","url":"https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools"}'
 ```
 
 or add to the workspace's `.vscode/mcp.json`:
@@ -140,7 +140,7 @@ or add to the workspace's `.vscode/mcp.json`:
 ```json
 {
   "servers": {
-    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/mcp-gateway/mcp/jira-tools" }
+    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools" }
   }
 }
 ```

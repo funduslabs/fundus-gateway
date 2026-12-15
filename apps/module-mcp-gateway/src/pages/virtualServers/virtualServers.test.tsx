@@ -43,7 +43,7 @@ describe("virtual servers in the console", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Sales Assistant" })).toBeDefined();
     expect(
-      await screen.findByDisplayValue(`${window.location.origin}/api/mcp-gateway/mcp/sales-assistant`),
+      await screen.findByDisplayValue(`${window.location.origin}/api/mcp-gateway/v1/mcp/sales-assistant`),
     ).toBeDefined();
     expect(screen.getByRole("button", { name: "Copy the MCP URL" })).toBeDefined();
     expect(router.state.location.pathname).toBe(`/mcp-gateway/virtual-servers/${fixtureId("vsr", 101)}`);
@@ -242,7 +242,7 @@ describe("virtual servers in the console", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete Engineering?" });
-    expect(within(dialog).getByText(/\/api\/mcp-gateway\/mcp\/engineering/u)).toBeDefined();
+    expect(within(dialog).getByText(/\/api\/mcp-gateway\/v1\/mcp\/engineering/u)).toBeDefined();
     await act(async () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete virtual server" }));
     });

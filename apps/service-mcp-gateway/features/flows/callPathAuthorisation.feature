@@ -27,10 +27,10 @@ Feature: Authorisation in the call path
     And the outbox of "acme" delivered everything
 
   Scenario: A person without a grant sees no tool and is told what to do next
-    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response value "/result/tools" is "[]"
-    When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/error/code" is "-31001"
@@ -50,13 +50,13 @@ Feature: Authorisation in the call path
         "relationships": { "server": { "data": { "type": "servers", "id": "{jiraServer}" } } } } }
       """
     And the outbox of "acme" delivered everything
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue, jira__search"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
-    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/result/tools" is "[]"
-    When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31001"
 
   Scenario: A revoked grant denies the next call without delay
@@ -67,14 +67,14 @@ Feature: Authorisation in the call path
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
     And the outbox of "acme" delivered everything
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the event stream's last message has the value "complete" at "/result/resultType"
     When "alice" calls DELETE "/v1/permissions/{bobSearch}" on "mcp-gateway" with the header "If-Match" "{bobSearchEtag}"
     Then the response status is 204
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31001"
     And the response value "/error/data/reason" is "permission_missing"
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/result/tools" is "[]"
 
   Scenario: A service account with a grant calls the tool like a person
@@ -87,16 +87,16 @@ Feature: Authorisation in the call path
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
     And the outbox of "acme" delivered everything
-    When "reportBot" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "reportBot" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__search"
-    When "reportBot" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "reportBot" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
   Scenario: A server in observe mode lets a call without a grant through
     Given "alice" switched observe mode of "{jiraServer}" "on"
-    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue, jira__search"
-    When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
   Scenario: A call is one evaluation before the forward and one check after it
@@ -108,7 +108,7 @@ Feature: Authorisation in the call path
       """
     And the outbox of "acme" delivered everything
     And I note the authorisation requests the gateway sent for "tools/call"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     And the gateway sent 2 authorisation requests for "tools/call" since
 
@@ -124,7 +124,7 @@ Feature: Authorisation in the call path
       """
     And the outbox of "acme" delivered everything
     And I note the authorisation requests the gateway sent for "tools/list"
-    When "bob" sends the MCP request "tools/list" to "/mcp/docs" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/docs" on "mcp-gateway"
     Then the response status is 200
     And the response value "/result/tools/0/name" is "docs__t01"
     And the response value "/result/tools/39/name" is "docs__t40"
@@ -140,7 +140,7 @@ Feature: Authorisation in the call path
       """
     And the outbox of "acme" delivered everything
     And the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
-    When "bob" calls the MCP tool "<tool>" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "<tool>" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
@@ -158,22 +158,22 @@ Feature: Authorisation in the call path
       """
     And the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
     And I note the authorisation requests the gateway sent for "tools/call"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the gateway sent 2 authorisation requests for "tools/call" since
     Given I note the authorisation requests the gateway sent for "tools/call"
-    When "bob" calls the MCP tool "jira__missing" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__missing" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the gateway sent 2 authorisation requests for "tools/call" since
 
   Scenario: A stopped person's list with a foreign cursor is refused as stopped
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
-    When "bob" sends the MCP request "tools/list" with the cursor "not-ours" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" with the cursor "not-ours" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/error/code" is "-31003"
 
   Scenario: A person without mcp_gateway.use gets no list
     Given "dave" is a user of "acme"
-    When "dave" sends the MCP request "tools/list" to "/mcp/support" on the gateway directly
+    When "dave" sends the MCP request "tools/list" to "/v1/mcp/support" on the gateway directly
     Then the response status is 200
     And the response value "/error/code" is "-31001"
     And the response value "/error/data/permission" is "mcp_gateway.use"

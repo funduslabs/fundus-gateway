@@ -2641,7 +2641,7 @@ describe("catalog", () => {
       name: "Support",
       slug: "support",
       description: "",
-      mcpPath: "/api/mcp-gateway/mcp/support",
+      mcpPath: "/api/mcp-gateway/v1/mcp/support",
       tools: [CATALOG_TOOL],
     },
   };
@@ -2674,13 +2674,13 @@ describe("catalog", () => {
 
     const virtualServer = await serversClient().catalog.get(VIRTUAL_SERVER_ID);
 
-    expect(virtualServer.mcpUrl).toBe(`${new URL(gateway.url).origin}/api/mcp-gateway/mcp/support`);
+    expect(virtualServer.mcpUrl).toBe(`${new URL(gateway.url).origin}/api/mcp-gateway/v1/mcp/support`);
     expect(virtualServer.tools[0]?.usable).toBe(true);
   });
 
   /** A `client-setups` resource object as the gateway answers it, for the MCP URL at `origin`. */
   function clientSetupResource(origin: string, clients: Record<string, unknown> = {}): unknown {
-    const url = `${origin}/api/mcp-gateway/mcp/support`;
+    const url = `${origin}/api/mcp-gateway/v1/mcp/support`;
     const http = { type: "http", url };
     const vscodeServer = JSON.stringify({ name: "support", ...http });
     return {
@@ -2733,7 +2733,7 @@ describe("catalog", () => {
 
     const setup = await serversClient().catalog.clientSetup(VIRTUAL_SERVER_ID);
 
-    expect(setup.mcpUrl).toBe(`${origin}/api/mcp-gateway/mcp/support`);
+    expect(setup.mcpUrl).toBe(`${origin}/api/mcp-gateway/v1/mcp/support`);
     expect(setup.clients.cursor.installUrl).toMatch(/^cursor:/u);
     expect(setup.clients.claude.command).toContain("claude mcp add");
   });
@@ -2769,7 +2769,7 @@ describe("catalog", () => {
 
   it("refuses an install link, a command or a configuration that connects to anything else", async () => {
     const origin = new URL(gateway.url).origin;
-    const url = `${origin}/api/mcp-gateway/mcp/support`;
+    const url = `${origin}/api/mcp-gateway/v1/mcp/support`;
     const { cursor, claude, generic } = (
       clientSetupResource(origin) as { attributes: { clients: Record<string, Record<string, unknown>> } }
     ).attributes.clients;

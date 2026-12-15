@@ -40,7 +40,7 @@ Feature: Request a re-identification
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{"query": "q3 numbers"}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{"query": "q3 numbers"}'
     And the audit record of "acme" names "bob" by a pseudonym I remember as "bobPseudonym"
     And I remember the latest audit record of "acme" as "bobCall"
 
@@ -150,7 +150,7 @@ Feature: Request a re-identification
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{carol}" } },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
-    And "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And I remember the latest audit record of "acme" as "carolCall"
     When "dave" calls POST "/v1/reidentifications" on "mcp-gateway" with:
       """

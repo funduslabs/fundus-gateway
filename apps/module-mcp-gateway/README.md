@@ -151,7 +151,7 @@ name, URL name and description), a form to create and edit (name, URL name
 proposed from the name and fixed once created, description, tools of
 approved servers grouped by server with a search) that shows the names
 clients see and refuses colliding ones before saving, and a detail page
-with the MCP URL `https://<tenant-host>/api/mcp-gateway/mcp/<slug>`, the
+with the MCP URL `https://<tenant-host>/api/mcp-gateway/v1/mcp/<slug>`, the
 tools with the status of their servers (a tool of a blocked, rejected or
 removed server is unavailable), who has access to its tools and deletion
 after a confirmation. Changes are sent with the `ETag` they were read

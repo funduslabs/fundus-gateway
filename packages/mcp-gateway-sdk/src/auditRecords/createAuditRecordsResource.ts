@@ -20,7 +20,7 @@ export function createAuditRecordsResource(api: GatewayApi): AuditRecordsResourc
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
         () =>
-          api.GET("/v1/audit-records", {
+          api.GET("/api/mcp-gateway/v1/audit-records", {
             params: { query: listQuery(input, after) },
             headers: jsonApiAccept,
             ...signalOption(signal),
@@ -32,7 +32,7 @@ export function createAuditRecordsResource(api: GatewayApi): AuditRecordsResourc
     get: (id, options) =>
       jsonApi.readDocument(
         () =>
-          api.GET("/v1/audit-records/{id}", {
+          api.GET("/api/mcp-gateway/v1/audit-records/{id}", {
             params: { path: { id: requireResourceId(id, "an audit record") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -41,7 +41,7 @@ export function createAuditRecordsResource(api: GatewayApi): AuditRecordsResourc
         (value) => toAuditRecord(value, GET),
       ),
     exportRecords: async (input) => {
-      const { error, response } = await api.GET("/v1/audit-records/export", {
+      const { error, response } = await api.GET("/api/mcp-gateway/v1/audit-records/export", {
         params: {
           query: {
             ...(filterQuery(input.filter) as { "filter[from]": string }),

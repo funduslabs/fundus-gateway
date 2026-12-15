@@ -5,7 +5,7 @@ import type { GatewayTransport } from "./GatewayTransport.ts";
 export interface McpGatewayClientInput {
   /**
    * The tenant origin the gateway is reached at (`https://acme.example.com`),
-   * without a path; the SDK adds `/api/mcp-gateway`. In a module, the
+   * without a path; the SDK adds `/api/mcp-gateway/v1/…`. In a module, the
    * origin of the page (`location.origin`).
    */
   readonly tenantUrl: string;

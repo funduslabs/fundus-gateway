@@ -33,7 +33,7 @@ Feature: A person deleted in the platform is erased from the gateway
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
         "relationships": { "server": { "data": { "type": "servers", "id": "{jiraServer}" } } } } }
       """
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the audit record of "acme" names "bob" by a pseudonym I remember as "bobPseudonym"
     And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"

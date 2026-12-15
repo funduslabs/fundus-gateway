@@ -5,7 +5,6 @@ import { createAuditRecordsResource } from "./auditRecords/createAuditRecordsRes
 import { createCatalogResource } from "./catalog/createCatalogResource.ts";
 import { createConnectionsResource } from "./connections/createConnectionsResource.ts";
 import { createGatewayResource } from "./gateway/createGatewayResource.ts";
-import { apiBasePath } from "./http/apiBasePath.ts";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
 import { gatewayOrigin } from "./http/gatewayOrigin.ts";
 import { createKillSwitchesResource } from "./killSwitches/createKillSwitchesResource.ts";
@@ -23,7 +22,7 @@ import { createVirtualServersResource } from "./virtualServers/createVirtualServ
 /**
  * Creates a client of the gateway API with the transport chosen here: `moduleFetch(usePlatform().fetch)` in the browser or
  * `bearerToken(token)` for automation. Requests go to
- * `<tenantUrl>/api/mcp-gateway`, through the platform proxy; errors are
+ * `<tenantUrl>/api/mcp-gateway/v1`, through the platform proxy; errors are
  * `FundusError`s.
  */
 export function createMcpGatewayClient(input: McpGatewayClientInput): McpGatewayClient {
@@ -33,7 +32,7 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     transport: input.transport,
     ...(input.fetch === undefined ? {} : { fetch: input.fetch }),
   });
-  const api = createClient<paths>({ baseUrl: `${origin}${apiBasePath}`, fetch });
+  const api = createClient<paths>({ baseUrl: origin, fetch });
   return {
     me: createMeResource(api),
     gateway: createGatewayResource(api),

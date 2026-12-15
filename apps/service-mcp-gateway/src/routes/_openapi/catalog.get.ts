@@ -87,9 +87,9 @@ defineRouteMeta({
               description: { type: "string" },
               mcpPath: {
                 type: "string",
-                pattern: "^/api/mcp-gateway/mcp/[a-z][a-z0-9-]{0,62}$",
+                pattern: "^/api/mcp-gateway/v1/mcp/[a-z][a-z0-9-]{0,62}$",
                 description:
-                  "The path MCP clients connect to at the tenant origin, `/api/mcp-gateway/mcp/{slug}`; resolve it against the tenant URL the request went to (the SDK's `mcpUrl`).",
+                  "The path MCP clients connect to at the tenant origin, `/api/mcp-gateway/v1/mcp/{slug}`; resolve it against the tenant URL the request went to (the SDK's `mcpUrl`).",
               },
               tools: {
                 type: "array",
@@ -147,7 +147,7 @@ defineRouteMeta({
                 type: "string",
                 format: "uri",
                 description:
-                  "The URL MCP clients connect to: `/api/mcp-gateway/mcp/{slug}` at the tenant origin the request went to.",
+                  "The URL MCP clients connect to: `/api/mcp-gateway/v1/mcp/{slug}` at the tenant origin the request went to.",
               },
               clients: {
                 type: "object",

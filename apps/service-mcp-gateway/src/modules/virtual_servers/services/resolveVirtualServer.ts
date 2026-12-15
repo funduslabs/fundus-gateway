@@ -7,7 +7,7 @@ import { virtualServerSlugSchema } from "../schemas/virtualServerFieldSchemas.ts
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 
 /**
- * The virtual server an MCP request addresses (`/mcp/{slug}`), with its
+ * The virtual server an MCP request addresses (`/api/mcp-gateway/v1/mcp/{id}`, by its slug), with its
  * tools and their availability, for any caller of the tenant: a virtual
  * server is no access boundary, every item is decided on its own. `undefined` when the slug is malformed or unknown in the
  * caller's tenant, which covers one of another tenant, or when the tenant

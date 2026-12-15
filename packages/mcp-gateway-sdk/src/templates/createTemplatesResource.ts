@@ -19,7 +19,7 @@ export function createTemplatesResource(api: GatewayApi): TemplatesResource {
         jsonApi.readPages((after) =>
           jsonApi.readResourcePage(
             () =>
-              api.GET("/v1/templates", {
+              api.GET("/api/mcp-gateway/v1/templates", {
                 params: {
                   query: { "page[size]": 200, ...(after === undefined ? {} : { "page[after]": after }) },
                 },
@@ -34,7 +34,7 @@ export function createTemplatesResource(api: GatewayApi): TemplatesResource {
     get: (id, options) =>
       jsonApi.readDocument(
         () =>
-          api.GET("/v1/templates/{id}", {
+          api.GET("/api/mcp-gateway/v1/templates/{id}", {
             params: { path: { id } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),

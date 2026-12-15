@@ -43,26 +43,26 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     And a second gateway
 
   Scenario: A stopped tool is refused on every instance and listed nowhere; releasing it restores it
-    Given "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    Given "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the event stream's last message has the value "complete" at "/result/resultType"
     And "kim" triggered the kill switch "searchSwitch" with:
       """
       { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Returns other customers' issues." },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
     And the response value "/error/message" is "An administrator has stopped this tool."
     And the response does not contain "other customers"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue"
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on the second gateway
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on the second gateway
     Then the MCP result lists the tools "jira__create_issue"
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response does not contain "jira__search"
@@ -71,9 +71,9 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       { "meta": { "reason": "The vendor fixed the filter." } }
       """
     Then the response status is 200
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue, jira__search"
 
   Scenario: A tool stopped while a call runs loses its result
@@ -81,7 +81,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       """
       { "delayMs": 2500 }
       """
-    When "bob" starts calling the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway"
+    When "bob" starts calling the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway"
     And the MCP server "jira" has received a call
     And "kim" triggered the kill switch "searchSwitch" with:
       """
@@ -97,7 +97,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       """
       { "delayMs": 2500 }
       """
-    When "bob" starts calling the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway"
+    When "bob" starts calling the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway"
     And the MCP server "jira" has received a call
     And "kim" triggered the kill switch "bobSwitch" with:
       """
@@ -114,18 +114,18 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       { "data": { "type": "kill-switches", "attributes": { "scope": "server", "reason": "Breach at the vendor." },
         "relationships": { "server": { "data": { "type": "servers", "id": "{jiraServer}" } } } } }
       """
-    When "bob" calls the MCP tool "jira__create_issue" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__create_issue" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the MCP server "jira" received no call
-    When "carol" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on the second gateway
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on the second gateway
     Then the response value "/result/tools" is "[]"
     When "kim" calls POST "/v1/kill-switches/{jiraSwitch}/release" on "mcp-gateway" with:
       """
       { "meta": { "reason": "Vendor confirmed the fix." } }
       """
-    And "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
   Scenario Outline: A stopped person can make no request on any instance; others keep their access
@@ -143,20 +143,20 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Runaway requests.",
         "person": { "type": "<type>", "id": "{<person>}" } } } }
       """
-    When "<person>" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "<person>" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
-    When "<person>" sends the MCP request "tools/list" to "/mcp/support" on the second gateway
+    When "<person>" sends the MCP request "tools/list" to "/v1/mcp/support" on the second gateway
     Then the response value "/error/code" is "-31003"
-    When "<person>" sends the MCP request "server/discover" to "/mcp/support" on the second gateway
+    When "<person>" sends the MCP request "server/discover" to "/v1/mcp/support" on the second gateway
     Then the response value "/error/code" is "-31003"
-    When "carol" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     When "kim" calls POST "/v1/kill-switches/{personSwitch}/release" on "mcp-gateway" with:
       """
       { "meta": { "reason": "Reconfigured." } }
       """
-    And "<person>" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    And "<person>" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
     Examples:
@@ -173,9 +173,9 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Why." },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
-    When "dave" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "dave" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
-    When "dave" calls the MCP tool "jira__create_issue" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "dave" calls the MCP tool "jira__create_issue" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
   Scenario: A tool stopped in PostgreSQL only is still refused, as stopped, when its server was not checked in time
@@ -200,7 +200,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       """
     And the response status is 503
     And the MCP server "jira" has not answered for two check intervals
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
     And the MCP server "jira" received no call
@@ -231,7 +231,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       { "name": "search", "description": "Changed while it is stopped.", "inputSchema": { "type": "object" } }
       """
     And the platform received the event "mcp_gateway.tool_definition_changed"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
     And the MCP server "jira" received no call
@@ -258,7 +258,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       """
     Then the response status is 503
     And SpiceDB has no relationship "mcp_gateway/tool:{jiraSearch}#blocked@mcp_gateway/gateway:{acme}"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """
@@ -267,19 +267,19 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       """
     Then the response status is 503
     And SpiceDB has no relationship "mcp_gateway/gateway:{acme}#blocked@user:{carol}"
-    When "carol" calls the MCP tool "jira__create_issue" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "carol" calls the MCP tool "jira__create_issue" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     Given the relationship "mcp_gateway/tool:{wikiRead}#tenant@tenant:{acme}" exists
     Then the outbox of "acme" delivered everything
     And SpiceDB has the relationship "mcp_gateway/tool:{jiraSearch}#blocked@mcp_gateway/gateway:{acme}"
     And SpiceDB has the relationship "mcp_gateway/gateway:{acme}#blocked@user:{carol}"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
-    When "carol" calls the MCP tool "jira__create_issue" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "carol" calls the MCP tool "jira__create_issue" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
-    When "carol" sends the MCP request "server/discover" to "/mcp/support" on the second gateway
+    When "carol" sends the MCP request "server/discover" to "/v1/mcp/support" on the second gateway
     Then the response value "/error/code" is "-31003"
-    When "bob" calls the MCP tool "jira__create_issue" at "/mcp/support" on the second gateway with the arguments '{}'
+    When "bob" calls the MCP tool "jira__create_issue" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"

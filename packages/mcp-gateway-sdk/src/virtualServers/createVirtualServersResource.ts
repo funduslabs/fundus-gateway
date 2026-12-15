@@ -18,7 +18,7 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
         () =>
-          api.GET("/v1/virtual-servers", {
+          api.GET("/api/mcp-gateway/v1/virtual-servers", {
             params: { query: listQuery(input, after) },
             headers: jsonApiAccept,
             ...signalOption(signal),
@@ -30,7 +30,7 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
     create: (creation, options) =>
       readVersionedVirtualServer(
         () =>
-          api.POST("/v1/virtual-servers", {
+          api.POST("/api/mcp-gateway/v1/virtual-servers", {
             headers: {
               ...JSON_API_WRITE,
               ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
@@ -43,7 +43,7 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
     get: (id, options) =>
       readVersionedVirtualServer(
         () =>
-          api.GET("/v1/virtual-servers/{id}", {
+          api.GET("/api/mcp-gateway/v1/virtual-servers/{id}", {
             params: { path: { id: requireResourceId(id, "a virtual server") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -53,7 +53,7 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
     update: (id, changes, options) =>
       readVersionedVirtualServer(
         () =>
-          api.PATCH("/v1/virtual-servers/{id}", {
+          api.PATCH("/api/mcp-gateway/v1/virtual-servers/{id}", {
             params: {
               path: { id: requireResourceId(id, "a virtual server") },
               header: { "If-Match": options.ifMatch },
@@ -66,7 +66,7 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
       ),
     delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
-        api.DELETE("/v1/virtual-servers/{id}", {
+        api.DELETE("/api/mcp-gateway/v1/virtual-servers/{id}", {
           params: {
             path: { id: requireResourceId(id, "a virtual server") },
             header: { "If-Match": options.ifMatch },

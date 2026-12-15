@@ -17,7 +17,7 @@ export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
         () =>
-          api.GET("/v1/approvals", {
+          api.GET("/api/mcp-gateway/v1/approvals", {
             params: { query: listQuery(input, after) },
             headers: jsonApiAccept,
             ...signalOption(signal),
@@ -30,7 +30,7 @@ export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
       const operation = "GET /v1/approvals/{id}";
       return jsonApi.readDocument(
         () =>
-          api.GET("/v1/approvals/{id}", {
+          api.GET("/api/mcp-gateway/v1/approvals/{id}", {
             params: { path: { id: requireResourceId(id, "an approval") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -43,7 +43,7 @@ export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
       const operation = "POST /v1/approvals/{id}/approve";
       return jsonApi.readDocument(
         () =>
-          api.POST("/v1/approvals/{id}/approve", {
+          api.POST("/api/mcp-gateway/v1/approvals/{id}/approve", {
             params: { path: { id: requireResourceId(id, "an approval") } },
             headers: JSON_API_WRITE,
             body: { meta: options?.reason === undefined ? {} : { reason: options.reason } },
@@ -57,7 +57,7 @@ export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
       const operation = "POST /v1/approvals/{id}/reject";
       return jsonApi.readDocument(
         () =>
-          api.POST("/v1/approvals/{id}/reject", {
+          api.POST("/api/mcp-gateway/v1/approvals/{id}/reject", {
             params: { path: { id: requireResourceId(id, "an approval") } },
             headers: JSON_API_WRITE,
             body: { meta: { reason: options.reason } },

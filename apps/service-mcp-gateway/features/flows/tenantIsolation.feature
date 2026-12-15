@@ -337,9 +337,9 @@ Feature: Tenants stay apart in the gateway's data
       { "data": { "type": "virtual-servers", "attributes": { "name": "Globex desk", "slug": "globex-desk" } } }
       """
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
-    When "erin" sends the MCP request "server/discover" to "/mcp/globex-desk" on "mcp-gateway"
+    When "erin" sends the MCP request "server/discover" to "/v1/mcp/globex-desk" on "mcp-gateway"
     Then the response status is 200
-    When "alice" sends the MCP request "server/discover" to "/mcp/globex-desk" on "mcp-gateway"
+    When "alice" sends the MCP request "server/discover" to "/v1/mcp/globex-desk" on "mcp-gateway"
     Then the resource of the other organization is not found
     And the response value "/error/data/reason" is "not_found"
 
@@ -354,10 +354,10 @@ Feature: Tenants stay apart in the gateway's data
       """
       { "data": { "type": "virtual-servers", "attributes": { "name": "Acme desk", "slug": "desk", "description": "Acme" } } }
       """
-    When "alice" sends the MCP request "server/discover" to "/mcp/desk" on "mcp-gateway"
+    When "alice" sends the MCP request "server/discover" to "/v1/mcp/desk" on "mcp-gateway"
     Then the response value "/result/instructions" is "Acme"
     And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/title" is "Acme desk"
-    When "erin" sends the MCP request "server/discover" to "/mcp/desk" on "mcp-gateway"
+    When "erin" sends the MCP request "server/discover" to "/v1/mcp/desk" on "mcp-gateway"
     Then the response value "/result/instructions" is "Globex"
     And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/title" is "Globex desk"
 
@@ -390,7 +390,7 @@ Feature: Tenants stay apart in the gateway's data
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And I remember the latest audit record of "acme" as "acmeCall"
     And "carol" requested the re-identification "acmeRequest" of the audit record "acmeCall"
     When "frank" calls GET "/v1/reidentifications/{acmeRequest}" on "mcp-gateway"

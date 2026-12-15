@@ -47,7 +47,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
 
   Scenario: A person calls with their own token, never the client's
     Given "bob" connected their account to the server "wikiServer"
-    When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the event stream's last message has the value "complete" at "/result/resultType"
     And the last tools/call request of the MCP server "wiki" carried an access token of "bob" from "atlas"
@@ -55,7 +55,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
   Scenario: A person without a connection is told where to connect
-    When "carol" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    When "carol" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/error/code" is "-31004"
@@ -67,12 +67,12 @@ Feature: OAuth per person: each person calls a target system with their own acco
   Scenario: A token the target rejects is renewed on the next call
     Given "bob" connected their account to the server "wikiServer"
     And the OAuth authorization server "atlas" expired every access token
-    When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the event stream's last message has the value "-31004" at "/error/code"
     And the event stream's last message has the value "connection_missing" at "/error/data/reason"
     And the event stream's last message has the value "connection_rejected" at "/error/data/cause"
-    When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     And the OAuth authorization server "atlas" received 1 token request with the grant "refresh_token"
     And the last tools/call request of the MCP server "wiki" carried an access token of "bob" from "atlas"
@@ -80,8 +80,8 @@ Feature: OAuth per person: each person calls a target system with their own acco
   Scenario: A connection the target no longer renews is removed
     Given "bob" connected their account to the server "wikiServer"
     And the OAuth authorization server "atlas" ended every grant of "bob"
-    And "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
-    When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response value "/error/code" is "-31004"
     And the response value "/error/data/cause" is "connection_revoked"
@@ -90,12 +90,12 @@ Feature: OAuth per person: each person calls a target system with their own acco
       { "source": "fundus-mcp-gateway", "tenantId": "{acme}",
         "actor": { "type": "system", "id": "fundus-mcp-gateway" }, "data": { "serverId": "{wikiServer}" } }
       """
-    When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/data/cause" is "connection_missing"
 
   Scenario: "My connections" shows the last use, and a revoked connection refuses the next call
     Given "bob" connected their account to the server "wikiServer"
-    And "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     When "bob" calls GET "/v1/connections" on "mcp-gateway"
     Then the response value "/data/0/attributes/lastUsedAt" matches "^\d{4}-\d{2}-\d{2}T"
     And I remember the response value "/data/0/id" as "bobConnection"
@@ -104,7 +104,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
     When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway" with the header "If-Match" "{bobConnectionEtag}"
     Then the response status is 204
     And the OAuth authorization server "atlas" revoked a grant of "bob"
-    When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response value "/error/code" is "-31004"
     And the response value "/error/data/reason" is "connection_missing"
@@ -167,8 +167,8 @@ Feature: OAuth per person: each person calls a target system with their own acco
 
     Scenario: A token that expires within 30 seconds is renewed first, and the rotated grant is kept
       Given "bob" connected their account to the server "notesServer"
-      When "bob" calls the MCP tool "notes__list" at "/mcp/notes" on "mcp-gateway" with the arguments '{}'
+      When "bob" calls the MCP tool "notes__list" at "/v1/mcp/notes" on "mcp-gateway" with the arguments '{}'
       Then the event stream's last message has the value "complete" at "/result/resultType"
-      When "bob" calls the MCP tool "notes__list" at "/mcp/notes" on "mcp-gateway" with the arguments '{}'
+      When "bob" calls the MCP tool "notes__list" at "/v1/mcp/notes" on "mcp-gateway" with the arguments '{}'
       Then the event stream's last message has the value "complete" at "/result/resultType"
       And the last tools/call request of the MCP server "notes" carried an access token of "bob" from "brief"

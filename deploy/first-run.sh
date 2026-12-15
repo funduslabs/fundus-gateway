@@ -321,7 +321,7 @@ step "The owner reads the client setup"
 call_gateway GET "$gateway/catalog/virtual-servers/$virtual_server_id/client-setup" console
 expect 200 "The client setup"
 mcp_url=$(jq -er .data.attributes.mcpUrl "$tmp/body")
-[ "$mcp_url" = "$base/api/mcp-gateway/mcp/first-run" ] || fail "The client setup names $mcp_url."
+[ "$mcp_url" = "$base/api/mcp-gateway/v1/mcp/first-run" ] || fail "The client setup names $mcp_url."
 echo "    MCP URL $mcp_url"
 
 # 4. An MCP client signs the owner in (OAuth 2.1 with PKCE) and calls the tool.
@@ -329,7 +329,7 @@ step "The MCP client finds the authorization server through the 401"
 mcp tools/list '{}'
 expect 401 "The MCP URL without a token"
 metadata_url=$(header www-authenticate | sed -n 's/^Bearer resource_metadata="\([^"]*\)"$/\1/p')
-[ "$metadata_url" = "$base/.well-known/oauth-protected-resource/api/mcp-gateway/mcp/first-run" ] ||
+[ "$metadata_url" = "$base/.well-known/oauth-protected-resource/api/mcp-gateway/v1/mcp/first-run" ] ||
   fail "The 401 names the resource metadata $(without_query "$metadata_url"), not that of $mcp_url."
 call GET "$metadata_url" none
 expect 200 "The resource metadata"

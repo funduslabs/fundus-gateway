@@ -163,8 +163,8 @@ The demo is running.
 
   Console           http://fundus.localhost:3000/mcp-gateway
   Mailpit           $mailpit_url   (every sign-in code)
-  MCP URLs          http://fundus.localhost:3000/api/mcp-gateway/mcp/sales-assistant
-                    http://fundus.localhost:3000/api/mcp-gateway/mcp/service-desk
+  MCP URLs          http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/sales-assistant
+                    http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/service-desk
   Webhook receiver  $receiver_url (since its last start)
   OAuth target      http://127.0.0.1:4202 (stub Jira and Confluence sign-in)
 

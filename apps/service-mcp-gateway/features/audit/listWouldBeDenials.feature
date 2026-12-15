@@ -92,7 +92,7 @@ Feature: Count what enforcement would have blocked
     Given "erin" is a user of "acme"
     And "erin" holds the permission "mcp_gateway.use"
     And "alice" switched observe mode of "{jiraServer}" "on"
-    And "erin" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "erin" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the event stream's last message has the value "complete" at "/result/resultType"
     When "ada" calls GET "/v1/would-be-denials" on "mcp-gateway"
     Then the response value "/data/0/id" is "{jiraSearch}"

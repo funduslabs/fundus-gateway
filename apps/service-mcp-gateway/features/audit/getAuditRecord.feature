@@ -76,7 +76,7 @@ Feature: Get an audit record and why it was decided so
       { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Leaks confidential tickets." },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     When "ada" calls GET "/v1/audit-records?filter[decision]=denied" on "mcp-gateway"
     Then the response lists 1 resource
     And I remember the response value "/data/0/id" as "record"

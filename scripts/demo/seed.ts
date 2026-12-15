@@ -427,7 +427,7 @@ const jonas = await signIn(JONAS);
 await connect(jonas, "Jonas", "jonas.weber");
 const maria = await signIn(MARIA);
 
-const mcpUrlOf = (slug: string) => `${environment.baseUrl}/api/mcp-gateway/mcp/${slug}`;
+const mcpUrlOf = (slug: string) => `${environment.baseUrl}/api/mcp-gateway/v1/mcp/${slug}`;
 const clientFor = async (browser: CookieJar, slug: string, clientName: string) => {
   const client = await connectClient(mcpUrlOf(slug), browser, clientName);
   return mcpClient(mcpUrlOf(slug), await client.accessToken(), clientName);

@@ -5,7 +5,7 @@ import type { GatewayWorld } from "../GatewayWorld.ts";
 import { testWebhookSecret } from "../testWebhookSecret.ts";
 
 /** The path the platform delivers its events to. */
-export const platformEventsPath = "/webhooks/platform";
+export const platformEventsPath = "/api/mcp-gateway/v1/webhooks/platform";
 
 /** How a delivery of `postPlatformDelivery` departs from a correct one. */
 export interface PlatformDeliveryInput {

@@ -1,0 +1,50 @@
+import { readValidatedHeaders, readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../../../http/readRequestContext.ts";
+import { ifMatchHeadersSchema } from "../../../../../modules/servers/index.ts";
+import {
+  deleteVirtualServer,
+  virtualServerPathSchema,
+} from "../../../../../modules/virtual_servers/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "deleteVirtualServer",
+    tags: ["virtual-servers"],
+    summary: "Delete a virtual server",
+    description:
+      "Deletes a virtual server and its selection of tools; the servers, their tools and the grants on them stay. Its MCP URL answers `404` until another virtual server takes the slug. Needs `mcp-gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_deleted`.",
+    servers: [
+      {
+        url: "https://{tenantHost}",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/IfMatch" }],
+    responses: {
+      "204": { $ref: "#/components/responses/NoContent" },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "404": { $ref: "#/components/responses/NotFound" },
+      "412": { $ref: "#/components/responses/PreconditionFailed" },
+      "428": { $ref: "#/components/responses/PreconditionRequired" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp-gateway.manage_servers",
+    "x-fundus-events": ["mcp_gateway.virtual_server_deleted"],
+  },
+});
+
+/** `DELETE /v1/virtual-servers/{id}`: Delete a virtual server. */
+export default defineHandler({
+  middleware: [...authenticatedOperation("deleteVirtualServer"), operationResponses({ "204": {} })],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, virtualServerPathSchema);
+    const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
+    return deleteVirtualServer(readRequestContext(event), {
+      virtualServerId: path.id,
+      ifMatch: headers["if-match"],
+    });
+  },
+});

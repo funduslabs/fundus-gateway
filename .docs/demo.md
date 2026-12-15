@@ -70,8 +70,8 @@ starts empty.
 | ---------------- | ----------------------------------------------------------------------- |
 | Console          | http://fundus.localhost:3000/mcp-gateway                                |
 | Mailpit          | http://localhost:8025, with every sign-in code and invitation           |
-| MCP URLs         | http://fundus.localhost:3000/api/mcp-gateway/mcp/sales-assistant        |
-|                  | http://fundus.localhost:3000/api/mcp-gateway/mcp/service-desk           |
+| MCP URLs         | http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/sales-assistant     |
+|                  | http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/service-desk        |
 | Webhook receiver | http://127.0.0.1:4100/deliveries, every delivery since its last start   |
 | OAuth target     | http://127.0.0.1:4202, the consent page of the stub Jira and Confluence |
 
@@ -184,17 +184,19 @@ buttons.
 
 ```bash
 # Claude Code
-claude mcp add --transport http sales-assistant http://fundus.localhost:3000/api/mcp-gateway/mcp/sales-assistant
+claude mcp add --transport http sales-assistant http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/sales-assistant
 
 # VS Code
-code --add-mcp '{"name":"service-desk","type":"http","url":"http://fundus.localhost:3000/api/mcp-gateway/mcp/service-desk"}'
+code --add-mcp '{"name":"service-desk","type":"http","url":"http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/service-desk"}'
 ```
 
 Cursor, in `~/.cursor/mcp.json`:
 
 ```json
 {
-  "mcpServers": { "service-desk": { "url": "http://fundus.localhost:3000/api/mcp-gateway/mcp/service-desk" } }
+  "mcpServers": {
+    "service-desk": { "url": "http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/service-desk" }
+  }
 }
 ```
 

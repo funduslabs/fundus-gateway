@@ -1,0 +1,78 @@
+import { readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation } from "../../../../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
+import {
+  completeConnectionAuthorization,
+  connectionCallbackPathSchema,
+} from "../../../../../../modules/connections/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "completeConnectionAuthorization",
+    tags: ["connections"],
+    summary: "Complete connecting your account to a target system",
+    description:
+      "The callback (redirect URI) of an authorization started with `createConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session. The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp_gateway.connection_created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp_gateway.server_updated`. Answers `303` to the console's \"My connections\" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A person without `mcp-gateway.use` is `403`. A server that is missing, of another tenant or not `oauth_per_person` is `404`.",
+    servers: [
+      {
+        url: "https://{tenantHost}",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      {
+        name: "serverId",
+        in: "path",
+        required: true,
+        description: "The server whose target system redirected back.",
+        schema: { $ref: "#/components/schemas/Id" },
+      },
+      { name: "state", in: "query", required: false, schema: { type: "string" } },
+      { name: "code", in: "query", required: false, schema: { type: "string" } },
+      { name: "iss", in: "query", required: false, schema: { type: "string" } },
+      { name: "error", in: "query", required: false, schema: { type: "string" } },
+    ],
+    responses: {
+      "303": {
+        description:
+          'To the console\'s "My connections" page (`/mcp-gateway/connections`) with the outcome in the query.',
+        headers: {
+          Location: {
+            description:
+              "`/mcp-gateway/connections?connected=<serverId>` or `…?server=<serverId>&error=<code>`.",
+            schema: { type: "string" },
+          },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
+      "404": { $ref: "#/components/responses/NotFound" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp-gateway.use",
+    "x-fundus-protocol": "https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/",
+    "x-fundus-events": ["mcp_gateway.connection_created", "mcp_gateway.server_updated"],
+  },
+});
+
+/** `GET /v1/connection-authorizations/callback/{serverId}`: Complete connecting your account to a target system. */
+export default defineHandler({
+  middleware: [...authenticatedOperation("completeConnectionAuthorization")],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, connectionCallbackPathSchema);
+    const parameters: Record<string, string | string[]> = {};
+    for (const name of new Set(event.url.searchParams.keys())) {
+      const values = event.url.searchParams.getAll(name);
+      parameters[name] = values.length === 1 ? (values[0] ?? "") : values;
+    }
+    const location = await completeConnectionAuthorization(readRequestContext(event), {
+      serverId: path.serverId,
+      parameters,
+    });
+    return new Response(null, {
+      status: 303,
+      headers: { location, "cache-control": "no-store", "referrer-policy": "no-referrer" },
+    });
+  },
+});

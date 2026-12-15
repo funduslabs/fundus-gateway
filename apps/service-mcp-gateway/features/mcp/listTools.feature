@@ -47,7 +47,7 @@ Feature: List the tools of a virtual server
     And the outbox of "acme" delivered everything
 
   Scenario: The tools of both servers are listed under their namespaced names
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response content type is "application/json"
     And the response matches the documented schema
@@ -64,11 +64,11 @@ Feature: List the tools of a virtual server
     And the response value "/result/_meta/io.modelcontextprotocol~1serverInfo/title" is "Support desk"
 
   Scenario: Discovery announces tools once the virtual server lists some
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/result/capabilities" is "{\"tools\":{}}"
 
   Scenario: A tool the virtual server does not select is not listed
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue, jira__search, wiki__read"
     And the response does not contain "jira__delete_project"
 
@@ -81,7 +81,7 @@ Feature: List the tools of a virtual server
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{carol}" } },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
-    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
     And the MCP result lists the tools "jira__search"
@@ -89,7 +89,7 @@ Feature: List the tools of a virtual server
   Scenario: A person without any grant gets an empty list
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
-    When "dave" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "dave" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response value "/result/tools" is "[]"
 
@@ -101,14 +101,14 @@ Feature: List the tools of a virtual server
       { "data": { "type": "servers", "id": "{jiraServer}", "attributes": { "status": "blocked" } } }
       """
     And the response status is 200
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the MCP result lists the tools "wiki__read"
     And the response has no value "/result/_meta/io.github.funduslabs~1unavailableServers"
 
   Scenario: A server that does not answer leaves only its own tools out and is named once
     Given the MCP server "jira" has not answered for two check intervals
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
     And the MCP result lists the tools "wiki__read"
@@ -127,7 +127,7 @@ Feature: List the tools of a virtual server
       """
       { "data": { "serverId": "{jiraServer}", "toolId": "{jiraSearch}", "change": "changed" } }
       """
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the MCP result lists the tools "jira__create_issue, wiki__read"
     And the response value "/result/tools/0/description" is "The create_issue tool."
@@ -139,7 +139,7 @@ Feature: List the tools of a virtual server
       """
       { "data": { "serverId": "{jiraServer}", "toolId": "{jiraCreateIssue}", "change": "removed" } }
       """
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the MCP result lists the tools "jira__search, wiki__read"
 
@@ -164,12 +164,12 @@ Feature: List the tools of a virtual server
         "relationships": { "server": { "data": { "type": "servers", "id": "{docsServer}" } } } } }
       """
     And the outbox of "acme" delivered everything
-    When "bob" sends the MCP request "tools/list" to "/mcp/docs" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/docs" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
     And the MCP result lists the tools "docs__t1, docs__t2, docs__t3"
     And I remember the response value "/result/nextCursor" as "page2"
-    When "bob" sends the MCP request "tools/list" with the cursor "{page2}" to "/mcp/docs" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" with the cursor "{page2}" to "/v1/mcp/docs" on "mcp-gateway"
     Then the response status is 200
     And the MCP result lists the tools "docs__t4, docs__t5"
     And the response has no value "/result/nextCursor"
@@ -179,16 +179,16 @@ Feature: List the tools of a virtual server
     And the relationship "mcp_gateway/tool:{t2}#grantee@user:{carol}" exists
     And the relationship "mcp_gateway/tool:{t4}#grantee@user:{carol}" exists
     And the relationship "mcp_gateway/tool:{t5}#grantee@user:{carol}" exists
-    When "carol" sends the MCP request "tools/list" to "/mcp/docs" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/docs" on "mcp-gateway"
     Then the MCP result lists the tools "docs__t1, docs__t2, docs__t4"
     And the response value "/result/nextCursor" is "eyJhZnRlciI6ImRvY3NfX3Q0In0"
     And I remember the response value "/result/nextCursor" as "carolPage2"
-    When "carol" sends the MCP request "tools/list" with the cursor "{carolPage2}" to "/mcp/docs" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" with the cursor "{carolPage2}" to "/v1/mcp/docs" on "mcp-gateway"
     Then the MCP result lists the tools "docs__t5"
     And the response has no value "/result/nextCursor"
 
   Scenario Outline: A cursor the gateway never issued is refused
-    When "bob" sends the MCP request "tools/list" with the cursor "<cursor>" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" with the cursor "<cursor>" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/id" is "1"
@@ -224,15 +224,15 @@ Feature: List the tools of a virtual server
         "relationships": { "server": { "data": { "type": "servers", "id": "{crmServer}" } } } } }
       """
     And the outbox of "globex" delivered everything
-    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the MCP result lists the tools "crm__lookup"
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue, jira__search, wiki__read"
 
   Scenario: A person stopped by the kill switch gets no list
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
-    When "bob" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response value "/error/code" is "-31003"
     And the response has no value "/result"

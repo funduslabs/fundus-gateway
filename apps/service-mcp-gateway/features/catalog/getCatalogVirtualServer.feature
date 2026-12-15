@@ -50,7 +50,7 @@ Feature: Get a virtual server of the catalog
     And the response matches the documented schema
     And the response value "/data/id" is "{support}"
     And the response value "/data/attributes/name" is "Support"
-    And the response value "/data/attributes/mcpPath" is "/api/mcp-gateway/mcp/support"
+    And the response value "/data/attributes/mcpPath" is "/api/mcp-gateway/v1/mcp/support"
     And the response value "/data/type" is "catalog-virtual-servers"
     And the response value "/data/attributes/tools/0/exposedName" is "jira__search"
     And the response value "/data/attributes/tools/0/usable" is "true"

@@ -21,7 +21,7 @@ export function createCatalogResource(api: GatewayApi, origin: string): CatalogR
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
         () =>
-          api.GET("/v1/catalog/virtual-servers", {
+          api.GET("/api/mcp-gateway/v1/catalog/virtual-servers", {
             params: { query: listQuery(input, after) },
             headers: jsonApiAccept,
             ...signalOption(signal),
@@ -33,7 +33,7 @@ export function createCatalogResource(api: GatewayApi, origin: string): CatalogR
     get: (id, options) =>
       jsonApi.readDocument(
         () =>
-          api.GET("/v1/catalog/virtual-servers/{id}", {
+          api.GET("/api/mcp-gateway/v1/catalog/virtual-servers/{id}", {
             params: { path: { id: requireResourceId(id, "a virtual server") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -44,7 +44,7 @@ export function createCatalogResource(api: GatewayApi, origin: string): CatalogR
     clientSetup: (id, options) =>
       jsonApi.readDocument(
         () =>
-          api.GET("/v1/catalog/virtual-servers/{id}/client-setup", {
+          api.GET("/api/mcp-gateway/v1/catalog/virtual-servers/{id}/client-setup", {
             params: { path: { id: requireResourceId(id, "a virtual server") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
