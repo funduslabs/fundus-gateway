@@ -61,7 +61,7 @@ Feature: A secret provider the gateway cannot reach
     Then the response status is 422
     And the response value "/errors/0/detail" matches "secret_provider_unavailable"
     Given the credential reference of the server "vaultServer" now is "vault://secret/mcp/vault#token"
-    When "alice" calls the MCP tool "vault__read" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+    When "alice" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response value "/error/code" is "-31004"
     And the response value "/error/message" matches "secret_provider_unavailable"

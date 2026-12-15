@@ -37,14 +37,12 @@ const UNREACHABLE = "127.0.0.1:1";
 
 /**
  * The top-level server of the snapshot instead of Nitro's local one. Every
- * operation states its own servers: the tenant origin with the platform
- * proxy's prefix (`https://{tenantHost}/api/mcp-gateway`) for `/v1` and
- * `/mcp`, the internal service address for health, version and the
- * manifest; the default is the public one.
+ * operation states its own servers: the tenant origin
+ * (`https://{tenantHost}`) for `/api/mcp-gateway/v1`, the internal service
+ * address for health, version and the manifest; the default is the public
+ * one.
  */
-const SERVERS = [
-  { url: "https://{tenantHost}/api/mcp-gateway", variables: { tenantHost: { default: "acme.example.com" } } },
-];
+const SERVERS = [{ url: "https://{tenantHost}", variables: { tenantHost: { default: "acme.example.com" } } }];
 
 /** The parts of `/_openapi.json` the export reads and changes. */
 interface OpenApiDocument {

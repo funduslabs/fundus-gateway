@@ -1,6 +1,6 @@
 Feature: Create a virtual server
   A virtual server bundles tools of several approved servers under one MCP
-  URL, `/mcp/{slug}`. Every tool keeps the exposed name of its server, so
+  URL, `/api/mcp-gateway/v1/mcp/{slug}`. Every tool keeps the exposed name of its server, so
   tools of different servers never collide. The virtual server, its tools
   and `mcp_gateway.virtual_server_created` are written in one tenant
   transaction; it is no SpiceDB object.

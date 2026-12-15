@@ -41,7 +41,7 @@ Feature: The console's journeys of the security and platform teams
       """
       { "data": { "attributes": { "allowed": true, "granted": true, "admitted": true } } }
       """
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     When "alice" triggered the kill switch "bobSwitch" with:
       """
@@ -53,7 +53,7 @@ Feature: The console's journeys of the security and platform teams
       """
       { "data": { "attributes": { "allowed": false, "granted": true, "admitted": false } } }
       """
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
 
@@ -62,7 +62,7 @@ Feature: The console's journeys of the security and platform teams
     And "dave" holds the permission "mcp_gateway.use"
     And "dave" holds the permission "mcp_gateway.read_audit"
     And "dave" holds the permission "mcp_gateway.reidentify_audit"
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the audit record of "acme" names "bob" by a pseudonym I remember as "bobPseudonym"
     When "alice" calls GET "/v1/audit-records?filter[decision]=denied" on "mcp-gateway"
     Then the response status is 200
@@ -108,10 +108,10 @@ Feature: The console's journeys of the security and platform teams
     And the response does not contain "{bob}"
 
   Scenario: The overview counts a blocked and an observed call as the audit log lists them
-    Given "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    Given "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And "alice" switched observe mode of "{jiraServer}" "on"
     And the outbox of "acme" delivered everything
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     When "alice" calls GET "/v1/overview/denials" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/calls" is "1"

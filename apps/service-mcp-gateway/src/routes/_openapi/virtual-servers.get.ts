@@ -38,7 +38,7 @@ defineRouteMeta({
                 type: "string",
                 pattern: "^[a-z][a-z0-9-]{0,62}$",
                 description:
-                  "The path segment of the MCP URL `https://{tenantHost}/api/mcp-gateway/mcp/{slug}`, unique in the tenant and immutable.",
+                  "The path segment of the MCP URL `https://{tenantHost}/api/mcp-gateway/v1/mcp/{slug}`, unique in the tenant and immutable.",
               },
               description: { type: "string", maxLength: 1000 },
               tools: {

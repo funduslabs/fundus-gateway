@@ -44,7 +44,7 @@ const gatewayConfigFieldsSchema = z.object({
     /** Secret of the gateway's client credentials grant, a reference such as `${env:NAME}`. */
     clientSecret: z.string().min(1),
     /**
-     * Signing secret of the platform's deliveries to `/webhooks/platform`
+     * Signing secret of the platform's deliveries to `/api/mcp-gateway/v1/webhooks/platform`
      * (`whsec_<base64>`, the platform's `products[].webhooks[].secret`), a
      * reference such as `${env:NAME}`. Without it every delivery is refused
      * and `user.deleted` and the `license.*` events are not handled.
@@ -202,7 +202,7 @@ const gatewayConfigFieldsSchema = z.object({
       batchSize: z.int().positive().default(10),
     })
     .prefault({}),
-  /** The MCP endpoint `/mcp/{virtualServer}`. */
+  /** The MCP endpoint `/api/mcp-gateway/v1/mcp/{id}`. */
   mcp: z
     .object({
       /** Most bytes of one request body; a larger one is answered with `413`. */

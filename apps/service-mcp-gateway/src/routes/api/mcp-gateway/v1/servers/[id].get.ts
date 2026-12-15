@@ -1,0 +1,60 @@
+import { jsonApiMediaType, readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../../../http/readRequestContext.ts";
+import { getServer, serverPathSchema, serversDocumentSchema } from "../../../../../modules/servers/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getServer",
+    tags: ["servers"],
+    summary: "Get a server",
+    description:
+      "One registered server with its strong `ETag`, which `updateServer` and `deleteServer` need. Needs `mcp-gateway.use` and, to read servers, any console permission as well; without them the caller is refused with `403` before anything is looked up, and a server that is missing or of another tenant is `404`.",
+    servers: [
+      {
+        url: "https://{tenantHost}",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      {
+        name: "fields[servers]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `servers` to return; the others are left out.",
+      },
+      { $ref: "#/components/parameters/Id" },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ServersDocument" } },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
+      "404": { $ref: "#/components/responses/NotFound" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp-gateway.use",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/servers/{id}`: Get a server. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getServer"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: serversDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, serverPathSchema);
+    return getServer(readRequestContext(event), path.id);
+  },
+});

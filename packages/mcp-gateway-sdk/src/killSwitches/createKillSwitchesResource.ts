@@ -18,7 +18,7 @@ export function createKillSwitchesResource(api: GatewayApi): KillSwitchesResourc
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
         () =>
-          api.GET("/v1/kill-switches", {
+          api.GET("/api/mcp-gateway/v1/kill-switches", {
             params: { query: listQuery(input, after) },
             headers: jsonApiAccept,
             ...signalOption(signal),
@@ -58,7 +58,7 @@ export function createKillSwitchesResource(api: GatewayApi): KillSwitchesResourc
               };
       return readVersionedKillSwitch(
         () =>
-          api.POST("/v1/kill-switches", {
+          api.POST("/api/mcp-gateway/v1/kill-switches", {
             headers: {
               ...JSON_API_WRITE,
               ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
@@ -72,7 +72,7 @@ export function createKillSwitchesResource(api: GatewayApi): KillSwitchesResourc
     get: (id, options) =>
       readVersionedKillSwitch(
         () =>
-          api.GET("/v1/kill-switches/{id}", {
+          api.GET("/api/mcp-gateway/v1/kill-switches/{id}", {
             params: { path: { id: requireResourceId(id, "a kill switch") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -82,7 +82,7 @@ export function createKillSwitchesResource(api: GatewayApi): KillSwitchesResourc
     release: (id, reason, options) =>
       readVersionedKillSwitch(
         () =>
-          api.POST("/v1/kill-switches/{id}/release", {
+          api.POST("/api/mcp-gateway/v1/kill-switches/{id}/release", {
             params: { path: { id: requireResourceId(id, "a kill switch") } },
             headers: JSON_API_WRITE,
             body: { meta: { reason } },

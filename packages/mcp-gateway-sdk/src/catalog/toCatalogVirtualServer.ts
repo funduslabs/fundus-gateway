@@ -61,7 +61,7 @@ export function toCatalogVirtualServer(
     typeof virtualServer.slug !== "string" ||
     typeof virtualServer.description !== "string" ||
     // The documented path only: an answer must not send clients to another origin.
-    virtualServer.mcpPath !== `/api/mcp-gateway/mcp/${virtualServer.slug}` ||
+    virtualServer.mcpPath !== `/api/mcp-gateway/v1/mcp/${virtualServer.slug}` ||
     !Array.isArray(virtualServer.tools) ||
     !virtualServer.tools.every(isCatalogTool)
   ) {

@@ -846,13 +846,13 @@ describe("catalog hooks", () => {
       name: "Support",
       slug: "support",
       description: "",
-      mcpPath: "/api/mcp-gateway/mcp/support",
+      mcpPath: "/api/mcp-gateway/v1/mcp/support",
       tools: [],
     },
   };
 
   /** A `client-setups` resource object as the gateway answers it. */
-  const MCP_URL = `${location.origin}/api/mcp-gateway/mcp/support`;
+  const MCP_URL = `${location.origin}/api/mcp-gateway/v1/mcp/support`;
   const HTTP = { type: "http", url: MCP_URL };
   const VSCODE_SERVER = JSON.stringify({ name: "support", ...HTTP });
   const CLIENT_SETUP = {
@@ -953,7 +953,7 @@ describe("catalog hooks", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(result.current.data?.mcpUrl).toBe(`${location.origin}/api/mcp-gateway/mcp/support`);
+    expect(result.current.data?.mcpUrl).toBe(`${location.origin}/api/mcp-gateway/v1/mcp/support`);
   });
 });
 

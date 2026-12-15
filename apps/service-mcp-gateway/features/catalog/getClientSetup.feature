@@ -37,28 +37,28 @@ Feature: Get the client setup of a virtual server
     And the response value "/data/id" is "{support}"
     And the response value "/data/attributes/name" is "Support desk"
     And the response value "/data/attributes/slug" is "support"
-    And the response value "/data/attributes/mcpUrl" is "{tenantOrigin}/api/mcp-gateway/mcp/support"
+    And the response value "/data/attributes/mcpUrl" is "{tenantOrigin}/api/mcp-gateway/v1/mcp/support"
     And the response value "/data/attributes/clients/claude/configPath" is ".mcp.json"
-    And the response value "/data/attributes/clients/claude/config" is "{\"mcpServers\":{\"support\":{\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/mcp/support\"}}}"
-    And the response value "/data/attributes/clients/claude/command" is "claude mcp add --transport http support '{tenantOrigin}/api/mcp-gateway/mcp/support'"
+    And the response value "/data/attributes/clients/claude/config" is "{\"mcpServers\":{\"support\":{\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/v1/mcp/support\"}}}"
+    And the response value "/data/attributes/clients/claude/command" is "claude mcp add --transport http support '{tenantOrigin}/api/mcp-gateway/v1/mcp/support'"
     And the response value "/data/attributes/clients/claude/installUrl" is "null"
     And the response value "/data/attributes/clients/cursor/configPath" is "~/.cursor/mcp.json"
-    And the response value "/data/attributes/clients/cursor/config" is "{\"mcpServers\":{\"support\":{\"url\":\"{tenantOrigin}/api/mcp-gateway/mcp/support\"}}}"
+    And the response value "/data/attributes/clients/cursor/config" is "{\"mcpServers\":{\"support\":{\"url\":\"{tenantOrigin}/api/mcp-gateway/v1/mcp/support\"}}}"
     And the response value "/data/attributes/clients/cursor/command" is "null"
     And the response value "/data/attributes/clients/cursor/installUrl" matches "^cursor://anysphere\.cursor-deeplink/mcp/install\?name=support&config="
     And the install link at "/data/attributes/clients/cursor/installUrl" carries the configuration:
       """
-      { "url": "{tenantOrigin}/api/mcp-gateway/mcp/support" }
+      { "url": "{tenantOrigin}/api/mcp-gateway/v1/mcp/support" }
       """
     And the response value "/data/attributes/clients/vscode/configPath" is ".vscode/mcp.json"
-    And the response value "/data/attributes/clients/vscode/config" is "{\"servers\":{\"support\":{\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/mcp/support\"}}}"
-    And the response value "/data/attributes/clients/vscode/command" is "code --add-mcp '{\"name\":\"support\",\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/mcp/support\"}'"
+    And the response value "/data/attributes/clients/vscode/config" is "{\"servers\":{\"support\":{\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/v1/mcp/support\"}}}"
+    And the response value "/data/attributes/clients/vscode/command" is "code --add-mcp '{\"name\":\"support\",\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/v1/mcp/support\"}'"
     And the response value "/data/attributes/clients/vscode/installUrl" matches "^vscode:mcp/install\?"
     And the install link at "/data/attributes/clients/vscode/installUrl" carries the configuration:
       """
-      { "name": "support", "type": "http", "url": "{tenantOrigin}/api/mcp-gateway/mcp/support" }
+      { "name": "support", "type": "http", "url": "{tenantOrigin}/api/mcp-gateway/v1/mcp/support" }
       """
-    And the response value "/data/attributes/clients/generic/config" is "{\"mcpServers\":{\"support\":{\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/mcp/support\"}}}"
+    And the response value "/data/attributes/clients/generic/config" is "{\"mcpServers\":{\"support\":{\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/v1/mcp/support\"}}}"
     And the response value "/data/attributes/clients/generic/configPath" is "null"
 
   Scenario: The setup holds no credential

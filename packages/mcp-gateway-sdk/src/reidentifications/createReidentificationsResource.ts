@@ -18,7 +18,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
         () =>
-          api.GET("/v1/reidentifications", {
+          api.GET("/api/mcp-gateway/v1/reidentifications", {
             params: { query: listQuery(input, after) },
             headers: jsonApiAccept,
             ...signalOption(signal),
@@ -31,7 +31,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       const operation = "POST /v1/reidentifications";
       return jsonApi.readDocument(
         () =>
-          api.POST("/v1/reidentifications", {
+          api.POST("/api/mcp-gateway/v1/reidentifications", {
             headers: {
               ...JSON_API_WRITE,
               ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
@@ -57,7 +57,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       const operation = "GET /v1/reidentifications/{id}";
       return jsonApi.readDocument(
         () =>
-          api.GET("/v1/reidentifications/{id}", {
+          api.GET("/api/mcp-gateway/v1/reidentifications/{id}", {
             params: { path: { id: requireResourceId(id, "a re-identification") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -70,7 +70,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       const operation = "POST /v1/reidentifications/{id}/approve";
       return jsonApi.readDocument(
         () =>
-          api.POST("/v1/reidentifications/{id}/approve", {
+          api.POST("/api/mcp-gateway/v1/reidentifications/{id}/approve", {
             params: { path: { id: requireResourceId(id, "a re-identification") } },
             headers: JSON_API_WRITE,
             body: { meta: { reason: options.reason } },
@@ -84,7 +84,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       const operation = "POST /v1/reidentifications/{id}/reject";
       return jsonApi.readDocument(
         () =>
-          api.POST("/v1/reidentifications/{id}/reject", {
+          api.POST("/api/mcp-gateway/v1/reidentifications/{id}/reject", {
             params: { path: { id: requireResourceId(id, "a re-identification") } },
             headers: JSON_API_WRITE,
             body: { meta: { reason: options.reason } },
@@ -99,7 +99,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       let meta: unknown;
       const reidentification = await jsonApi.readDocument(
         async () => {
-          const answer = await api.POST("/v1/reidentifications/{id}/reveal", {
+          const answer = await api.POST("/api/mcp-gateway/v1/reidentifications/{id}/reveal", {
             params: { path: { id: requireResourceId(id, "a re-identification") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),

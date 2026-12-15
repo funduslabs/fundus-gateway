@@ -1,6 +1,8 @@
 /**
  * @file Checks the shape of every operation of the snapshot
  * `openapi/v1.json` against § 8.3 and § 8.5 of the HTTP API policy: the
+ * path (below `/api/mcp-gateway/v1/` or `/.well-known/`, § 8.2), the names
+ * of its path parameters (§ 8.6 (4)), the
  * `operationId` (unique, camelCase, its verb fixed by the method), at least
  * one tag, exactly one valid `x-fundus-permission`, `x-fundus-events` on
  * every `POST`, `PATCH` and `DELETE`, and an `x-fundus-protocol` only with a
@@ -21,6 +23,19 @@ const snapshotFile = join(dirname(fileURLToPath(import.meta.url)), "..", "openap
 
 /** The slug of the service, the `<slug>` of a tenant-wide permission. */
 const SLUG = "mcp-gateway";
+
+/** The prefix of every operation path but those of `/.well-known/` (§ 8.2 (1)). */
+const API_PREFIX = `/api/${SLUG}/v1/`;
+
+/**
+ * Paths the stack's shared contract tests (`@funduslabs/testing`) and the
+ * platform still fix outside the prefix: health and version move with
+ * FUN-250, the manifest to `/.well-known/fundus-manifest` with FUN-181.
+ */
+const CONTRACT_PATHS = new Set(["/health/live", "/health/ready", "/version", "/fundus-manifest.json"]);
+
+/** A path parameter: `{id}` for the addressed resource, `{<type>Id}` for a parent (§ 8.6 (4)). */
+const PATH_PARAMETER = /^(?:id|[a-z][A-Za-z0-9]*Id)$/;
 
 /** HTTP methods of an OpenAPI path item. */
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
@@ -184,6 +199,17 @@ function problemsOf(method: string, path: string, operation: Operation): string[
     problems.push(
       `${name}: operationId ${operationId} must start with ${verbsOf(method, path).join(" or ")}.`,
     );
+  }
+  if (!path.startsWith(API_PREFIX) && !path.startsWith("/.well-known/") && !CONTRACT_PATHS.has(path)) {
+    problems.push(`${name}: the path must start with ${API_PREFIX} or /.well-known/.`);
+  }
+  if (path.startsWith("/.well-known/") && protocol === undefined) {
+    problems.push(`${name}: a path below /.well-known/ must be a protocol of § 8.3 (2).`);
+  }
+  for (const [, parameter] of path.matchAll(/\{([^}]*)\}/g)) {
+    if (!PATH_PARAMETER.test(parameter ?? "")) {
+      problems.push(`${name}: the path parameter {${parameter}} must be {id} or {<type>Id}.`);
+    }
   }
   if (tags === undefined || tags.length === 0) problems.push(`${name} has no tag.`);
   if (typeof permission !== "string" || !PERMISSION.test(permission)) {

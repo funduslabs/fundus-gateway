@@ -80,7 +80,7 @@ export function toClientSetup(value: unknown, operation: string, origin: string)
     typeof setup.name !== "string" ||
     typeof setup.slug !== "string" ||
     !SLUG.test(setup.slug) ||
-    setup.mcpUrl !== new URL(`/api/mcp-gateway/mcp/${setup.slug}`, origin).href ||
+    setup.mcpUrl !== new URL(`/api/mcp-gateway/v1/mcp/${setup.slug}`, origin).href ||
     !sameJson(setup.clients, clientsOf(setup.slug, setup.mcpUrl))
   ) {
     throw jsonApi.malformedAnswer(operation);

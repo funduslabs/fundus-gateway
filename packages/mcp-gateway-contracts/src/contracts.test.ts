@@ -83,7 +83,7 @@ describe("manifest", () => {
   });
 
   it("serves the MCP endpoint of every virtual server as an OAuth protected resource", () => {
-    expect(manifest.oauthResources).toEqual(["/mcp/{virtualServer}"]);
+    expect(manifest.oauthResources).toEqual(["/v1/mcp/{id}"]);
   });
 
   it("is served at /fundus-manifest.json", () => {

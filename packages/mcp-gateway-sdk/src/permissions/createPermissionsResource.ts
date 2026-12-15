@@ -19,7 +19,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
         () =>
-          api.GET("/v1/permissions", {
+          api.GET("/api/mcp-gateway/v1/permissions", {
             params: { query: listQuery(input, after) },
             headers: jsonApiAccept,
             ...signalOption(signal),
@@ -44,7 +44,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
             };
       return readVersionedPermission(
         () =>
-          api.POST("/v1/permissions", {
+          api.POST("/api/mcp-gateway/v1/permissions", {
             headers: {
               ...JSON_API_WRITE,
               ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
@@ -60,7 +60,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
     get: (id, options) =>
       readVersionedPermission(
         () =>
-          api.GET("/v1/permissions/{id}", {
+          api.GET("/api/mcp-gateway/v1/permissions/{id}", {
             params: { path: { id: requireResourceId(id, "a permission") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -69,7 +69,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
       ),
     delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
-        api.DELETE("/v1/permissions/{id}", {
+        api.DELETE("/api/mcp-gateway/v1/permissions/{id}", {
           params: {
             path: { id: requireResourceId(id, "a permission") },
             header: { "If-Match": options.ifMatch },
@@ -82,7 +82,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
     checkTool: (toolId, subject, options) =>
       jsonApi.readDocument(
         () =>
-          api.GET("/v1/tools/{id}/permission-check", {
+          api.GET("/api/mcp-gateway/v1/tools/{id}/permission-check", {
             params: {
               path: { id: requireResourceId(toolId, "a tool") },
               query: { subjectType: subject.type, subjectId: subject.id },

@@ -28,7 +28,7 @@ export async function getClientSetup(
   // The platform proxy always forwards the tenant origin; without it the gateway was reached around it.
   if (origin === undefined)
     throw new Error("The request has no tenant origin (X-Forwarded-Proto, X-Forwarded-Host).");
-  const mcpUrl = new URL(`/api/${slug}/mcp/${row.slug}`, origin).href;
+  const mcpUrl = new URL(`/api/${slug}/v1/mcp/${row.slug}`, origin).href;
   const result = createResourceResult({ status: 200, resource: clientSetupResourceOf(row, mcpUrl) });
   // Like the catalog: whether the virtual server is shown changes with its servers' status.
   return { ...result, headers: { ...result.headers, "Cache-Control": "no-store" } };

@@ -32,7 +32,7 @@ spec:
         - -c
         - |
           # nc stops reading once its input ends: the input stays open a while.
-          out=$({ printf 'POST /api/mcp-gateway/mcp/helm-test HTTP/1.1\r\nHost: %s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n' "$HOST"; sleep 5; } |
+          out=$({ printf 'POST /api/mcp-gateway/v1/mcp/helm-test HTTP/1.1\r\nHost: %s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n' "$HOST"; sleep 5; } |
             nc -w 10 "$PLATFORM" "$PORT")
           echo "$out" | head -20
           echo "$out" | head -1 | grep -q " 401" &&

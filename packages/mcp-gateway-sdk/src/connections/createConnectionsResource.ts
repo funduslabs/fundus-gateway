@@ -19,7 +19,7 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
         () =>
-          api.GET("/v1/connections", {
+          api.GET("/api/mcp-gateway/v1/connections", {
             params: { query: listQuery(input, after) },
             headers: jsonApiAccept,
             ...signalOption(signal),
@@ -31,7 +31,7 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
     create: (serverId, options) =>
       jsonApi.readDocument(
         () =>
-          api.POST("/v1/connection-authorizations", {
+          api.POST("/api/mcp-gateway/v1/connection-authorizations", {
             headers: {
               ...JSON_API_WRITE,
               ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
@@ -45,7 +45,7 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
     get: (id, options) =>
       readVersionedConnection(
         () =>
-          api.GET("/v1/connections/{id}", {
+          api.GET("/api/mcp-gateway/v1/connections/{id}", {
             params: { path: { id: requireResourceId(id, "a connection") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -54,7 +54,7 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
       ),
     delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
-        api.DELETE("/v1/connections/{id}", {
+        api.DELETE("/api/mcp-gateway/v1/connections/{id}", {
           params: {
             path: { id: requireResourceId(id, "a connection") },
             header: { "If-Match": options.ifMatch },

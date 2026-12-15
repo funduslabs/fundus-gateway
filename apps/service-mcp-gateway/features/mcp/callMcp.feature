@@ -1,6 +1,6 @@
 Feature: The MCP endpoint of a virtual server
   MCP clients reach a virtual server at
-  `https://<tenant-host>/api/mcp-gateway/mcp/{slug}`: the platform
+  `https://<tenant-host>/api/mcp-gateway/v1/mcp/{slug}`: the platform
   authenticates the client's token and forwards the request with a product
   JWT, which names the principal and, in `act`, the OAuth application of the
   client. The gateway speaks MCP 2026-07-28 over Streamable HTTP: one
@@ -29,7 +29,7 @@ Feature: The MCP endpoint of a virtual server
       """
 
   Scenario: A client discovers the virtual server through the platform
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response content type is "application/json"
     And the response matches the documented schema
@@ -46,23 +46,23 @@ Feature: The MCP endpoint of a virtual server
     And the response has the value "/result/_meta/io.modelcontextprotocol~1serverInfo/version"
 
   Scenario: Discovery announces only what the endpoint serves
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/result/capabilities" is "{\"tools\":{}}"
 
   Scenario: A client signed in through an OAuth application reaches the endpoint
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" through the application "claude"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" through the application "claude"
     Then the response status is 200
     And the response value "/result/resultType" is "complete"
 
   Scenario: A client that prefers event streams gets the response as one
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Accept" "application/json;q=0.5, text/event-stream"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Accept" "application/json;q=0.5, text/event-stream"
     Then the response status is 200
     And the response content type is "text/event-stream"
     And the event stream's message has the value "1" at "/id"
     And the event stream's message has the value "complete" at "/result/resultType"
 
   Scenario: A client that does not accept both media types is refused
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Accept" "application/json"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Accept" "application/json"
     Then the response status is 406
     And the response content type is "application/json"
     And the response matches the documented schema
@@ -70,7 +70,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/data/reason" is "not_acceptable"
 
   Scenario: A notification is accepted without a body
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway":
+    When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
       { "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": 1 } }
       """
@@ -78,7 +78,7 @@ Feature: The MCP endpoint of a virtual server
     And the response has no body
 
   Scenario: A body that is not JSON is a parse error
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway":
+    When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
       { "jsonrpc": "2.0",
       """
@@ -89,7 +89,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/data/reason" is "parse_error"
 
   Scenario Outline: A body that is not one JSON-RPC request or notification is refused
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway" with the header "Mcp-Method" "server/discover":
+    When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway" with the header "Mcp-Method" "server/discover":
       """
       <body>
       """
@@ -108,7 +108,7 @@ Feature: The MCP endpoint of a virtual server
       | { "jsonrpc": "2.0", "id": 1.5, "method": "server/discover" }            |
 
   Scenario: A request without Mcp-Method is a header mismatch
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" without the header "Mcp-Method"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" without the header "Mcp-Method"
     Then the response status is 400
     And the response matches the documented schema
     And the response value "/id" is "1"
@@ -116,7 +116,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/data/header" is "Mcp-Method"
 
   Scenario: Mcp-Method that names another method than the body is a header mismatch
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway" with the header "Mcp-Method" "server/discover":
+    When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway" with the header "Mcp-Method" "server/discover":
       """
       { "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": 1 } }
       """
@@ -125,20 +125,20 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/data/reason" is "header_mismatch"
 
   Scenario: Mcp-Method that names a method the gateway does not serve is still a header mismatch
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Mcp-Method" "tools/list"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Mcp-Method" "tools/list"
     Then the response status is 400
     And the response value "/id" is "1"
     And the response value "/error/code" is "-32020"
 
   Scenario: A request without MCP-Protocol-Version is a header mismatch
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" without the header "MCP-Protocol-Version"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" without the header "MCP-Protocol-Version"
     Then the response status is 400
     And the response value "/id" is "1"
     And the response value "/error/code" is "-32020"
     And the response value "/error/data/header" is "MCP-Protocol-Version"
 
   Scenario: Another protocol version is not supported
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25":
+    When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25":
       """
       { "jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": { "_meta": {
         "io.modelcontextprotocol/protocolVersion": "2025-11-25", "io.modelcontextprotocol/clientCapabilities": {} } } }
@@ -151,13 +151,13 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/data/requested" is "2025-11-25"
 
   Scenario: An unsupported version in the header that differs from _meta is a header mismatch
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "MCP-Protocol-Version" "2025-11-25"
     Then the response status is 400
     And the response value "/id" is "1"
     And the response value "/error/code" is "-32020"
 
   Scenario: A protocol version in _meta that differs from the header is a header mismatch
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway":
+    When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
       { "jsonrpc": "2.0", "id": "discover-1", "method": "server/discover", "params": { "_meta": {
         "io.modelcontextprotocol/protocolVersion": "2025-11-25", "io.modelcontextprotocol/clientCapabilities": {} } } }
@@ -168,7 +168,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/data/header" is "MCP-Protocol-Version"
 
   Scenario: A request without the _meta MCP requires is malformed
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway":
+    When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
       { "jsonrpc": "2.0", "id": 7, "method": "server/discover" }
       """
@@ -177,7 +177,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-32602"
 
   Scenario: An unknown virtual server is not found
-    When "bob" sends the MCP request "server/discover" to "/mcp/nothing-here" on "mcp-gateway"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/nothing-here" on "mcp-gateway"
     Then the response status is 404
     And the response matches the documented schema
     And the response value "/id" is "1"
@@ -185,7 +185,7 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/data/reason" is "not_found"
 
   Scenario Outline: A method the gateway does not serve is not found
-    When "bob" sends the MCP request "<method>" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "<method>" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 404
     And the response matches the documented schema
     And the response value "/error/code" is "-32601"
@@ -199,13 +199,13 @@ Feature: The MCP endpoint of a virtual server
       | subscriptions/listen |
 
   Scenario: A request from another origin than the tenant's is forbidden
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Origin" "https://attacker.example"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Origin" "https://attacker.example"
     Then the response status is 403
     And the response matches the documented schema
     And the response value "/error/data/reason" is "origin_forbidden"
 
   Scenario Outline: An Origin that is not exactly the tenant origin is forbidden
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Origin" "<origin>"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Origin" "<origin>"
     Then the response status is 403
     And the response value "/error/data/reason" is "origin_forbidden"
 
@@ -216,33 +216,33 @@ Feature: The MCP endpoint of a virtual server
       | null                                      |
 
   Scenario: The Origin is checked before anything else of the request
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway" with the header "Origin" "https://attacker.example":
+    When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway" with the header "Origin" "https://attacker.example":
       """
       not even JSON
       """
     Then the response status is 403
 
   Scenario: A foreign Origin is refused before Accept is looked at
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the headers "Origin" "https://attacker.example" and "Accept" "text/html"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the headers "Origin" "https://attacker.example" and "Accept" "text/html"
     Then the response status is 403
 
   Scenario: A method name inherited by JavaScript objects is still an unknown method
-    When "bob" sends the MCP request "toString" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "toString" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 404
     And the response value "/error/code" is "-32601"
 
   Scenario: A request from the tenant origin is served
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway" with the header "Origin" "{tenantOrigin}"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway" with the header "Origin" "{tenantOrigin}"
     Then the response status is 200
 
   Scenario: A body above the limit is refused
-    When "bob" sends the MCP request "server/discover" padded to 1100000 bytes to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "server/discover" padded to 1100000 bytes to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 413
     And the response matches the documented schema
     And the response value "/error/data/reason" is "request_too_large"
 
   Scenario: A request without a product JWT never reaches the endpoint
-    When I call POST "/mcp/support" on the gateway
+    When I call POST "/v1/mcp/support" on the gateway
     Then the response status is 401
     And the response content type is "application/json"
     And the response matches the documented schema
@@ -251,7 +251,7 @@ Feature: The MCP endpoint of a virtual server
 
   Scenario: A person stopped by the kill switch is refused
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
-    When "bob" sends the MCP request "server/discover" to "/mcp/support" on "mcp-gateway"
+    When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/error/code" is "-31003"
@@ -259,7 +259,7 @@ Feature: The MCP endpoint of a virtual server
 
   Scenario: A notification of a person stopped by the kill switch is refused
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
-    When "bob" sends the MCP message to "/mcp/support" on "mcp-gateway":
+    When "bob" sends the MCP message to "/v1/mcp/support" on "mcp-gateway":
       """
       { "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": 1 } }
       """
@@ -270,7 +270,7 @@ Feature: The MCP endpoint of a virtual server
 
   Scenario: A person without mcp_gateway.use is told which permission is missing
     Given "carol" is a user of "acme"
-    When "carol" sends the MCP request "server/discover" to "/mcp/support" on the gateway directly
+    When "carol" sends the MCP request "server/discover" to "/v1/mcp/support" on the gateway directly
     Then the response status is 200
     And the response value "/error/code" is "-31001"
     And the response value "/error/data/permission" is "mcp_gateway.use"

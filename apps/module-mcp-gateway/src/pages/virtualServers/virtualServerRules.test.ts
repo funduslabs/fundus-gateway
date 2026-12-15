@@ -31,7 +31,7 @@ describe("collidingNames", () => {
 describe("mcpUrlOf", () => {
   it("is the MCP endpoint below the platform proxy", () => {
     expect(mcpUrlOf("https://acme.fundus.example", "support")).toBe(
-      "https://acme.fundus.example/api/mcp-gateway/mcp/support",
+      "https://acme.fundus.example/api/mcp-gateway/v1/mcp/support",
     );
   });
 });

@@ -5,7 +5,7 @@ import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * A virtual server: a bundle of tools of several servers under one MCP URL,
- * `/mcp/{slug}`. It is no SpiceDB object and no access
+ * `/api/mcp-gateway/v1/mcp/{slug}`. It is no SpiceDB object and no access
  * boundary; its tools are `virtual_servers_tool`.
  */
 export const virtualServersServer = mcpGatewaySchema.table(

@@ -4,7 +4,7 @@ import type { ServiceProcess } from "@funduslabs/testing";
 export interface McpSendInput {
   /** The principal's name in the scenario. */
   readonly name: string;
-  /** Path below `/api/mcp-gateway`, e.g. `/mcp/support`, with `{name}` values not yet filled in. */
+  /** Path below `/api/mcp-gateway`, e.g. `/v1/mcp/support`, with `{name}` values not yet filled in. */
   readonly path: string;
   /** The body as sent, with `{name}` values not yet filled in. */
   readonly body: string;

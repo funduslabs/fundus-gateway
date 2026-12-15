@@ -85,7 +85,7 @@ Feature: Count what was blocked
     And "bob" holds the permission "mcp_gateway.use"
     And "alice" created the virtual server "support" with every tool of "{jiraServer}"
     And the outbox of "acme" delivered everything
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     When "rita" calls GET "/v1/overview/denials" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/calls" is "9"

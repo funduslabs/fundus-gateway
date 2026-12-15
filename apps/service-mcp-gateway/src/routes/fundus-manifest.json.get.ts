@@ -63,7 +63,7 @@ defineRouteMeta({
                 oauthResources: {
                   type: "array",
                   items: { type: "string" },
-                  examples: [["/mcp/{virtualServer}"]],
+                  examples: [["/v1/mcp/{id}"]],
                 },
               },
             },

@@ -7,7 +7,7 @@ behind the Service {{ include "fundus-mcp-gateway.fullname" . }}, which only the
 Through the platform:
   console   <tenant origin>/mcp-gateway
   API       <tenant origin>/api/mcp-gateway/v1/…
-  MCP       <tenant origin>/api/mcp-gateway/mcp/<virtual server>
+  MCP       <tenant origin>/api/mcp-gateway/v1/mcp/<virtual server>
 
 The platform registers the gateway once it has read its manifest; `helm test {{ .Release.Name }}`
 checks that its MCP endpoint answers 401 with the sign-in challenge.

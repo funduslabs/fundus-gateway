@@ -57,7 +57,7 @@ platform:
       # The platform events the gateway handles: signed deliveries
       # to the gateway's origin, not through the proxy.
       webhooks:
-        - url: http://mcp-gateway:3000/webhooks/platform
+        - url: http://mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
           eventTypes: [user.deleted, user.deactivated, license.*]
           secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
       plans:

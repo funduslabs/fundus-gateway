@@ -1,0 +1,104 @@
+import { jsonApiMediaType, readValidatedRequestBody } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import {
+  authenticatedOperation,
+  idempotency,
+  operationResponses,
+} from "../../../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../../../http/readRequestContext.ts";
+import {
+  connectionAuthorizationsCreateDocumentSchema,
+  connectionAuthorizationsDocumentSchema,
+  createConnectionAuthorization,
+} from "../../../../../modules/connections/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "createConnectionAuthorization",
+    tags: ["connections"],
+    summary: "Start connecting your account to a target system",
+    description:
+      "Starts the caller's authorization at the target system of an `oauth_per_person` server: the answer's `authorizationUrl` is where the person's browser goes. The gateway finds the target's authorization server from the server's Protected Resource Metadata (or its configured issuer) and registers a client there (or uses the configured one), once per server and configuration. The authorization uses the code flow with PKCE and a `state` bound to the tenant, the person and the server, usable once until `expiresAt`. Its callback (`completeConnectionAuthorization`) stores the connection and returns to the console. Anyone with `mcp-gateway.use` connects to an `approved` server, and whoever registered a server to it in any status but `rejected`, so a server waiting for that person's connection (`connect_account`) can be discovered; any other server, one that is missing or of another tenant is `404`. Only users connect accounts (`403` for a service account). No event: the connection, once authorized, emits `mcp_gateway.connection_created`.",
+    servers: [
+      {
+        url: "https://{tenantHost}",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }],
+    requestBody: {
+      required: true,
+      content: {
+        "application/vnd.api+json": {
+          schema: { $ref: "#/components/schemas/ConnectionAuthorizationsCreateDocument" },
+        },
+      },
+    },
+    responses: {
+      "201": {
+        description: "Started",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": {
+            schema: { $ref: "#/components/schemas/ConnectionAuthorizationsDocument" },
+          },
+        },
+      },
+      "400": { $ref: "#/components/responses/BadRequest" },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": {
+        description:
+          "The caller lacks `mcp-gateway.use` (`code`: `permission_missing`), or is a service account, which cannot authorize in a browser (`connection_needs_user`).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
+      "404": { $ref: "#/components/responses/NotFound" },
+      "409": {
+        description:
+          "The server needs no personal connection (`code`: `connection_not_required`), the gateway cannot connect accounts: no key ring for tokens is configured or the tenant origin is not known (`connections_unavailable`), or the server's URL or OAuth configuration changed while its target was found (`server_changed`; start again).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
+      "502": {
+        description:
+          "The target system cannot be used: no or malformed metadata (`code`: `oauth_discovery_failed`), no PKCE S256 or client registration (`oauth_target_unsupported`), a URL the gateway may not call (`oauth_url_forbidden`), an issuer other than the configured one (`oauth_discovery_failed`), or a refused registration (`oauth_target_rejected`, `oauth_client_invalid`).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
+      "503": {
+        description: "The target's authorization server did not answer (`code`: `oauth_target_unavailable`).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp-gateway.use",
+    "x-fundus-events": [],
+  },
+});
+
+/** `POST /v1/connection-authorizations`: Start connecting your account to a target system. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("createConnectionAuthorization"),
+    idempotency(),
+    operationResponses({
+      "201": {
+        contentType: jsonApiMediaType,
+        schema: connectionAuthorizationsDocumentSchema,
+        headers: ["ETag"],
+      },
+    }),
+  ],
+  handler: async (event) => {
+    const document = await readValidatedRequestBody(event, {
+      contentType: jsonApiMediaType,
+      schema: connectionAuthorizationsCreateDocumentSchema,
+    });
+    return createConnectionAuthorization(readRequestContext(event), document);
+  },
+});

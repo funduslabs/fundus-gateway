@@ -189,7 +189,7 @@ arrive in Mailpit (`http://localhost:8025`).
    (`POST G/virtual-servers`) and grants that tool to themself
    (`POST G/permissions`). The client setup of the virtual server
    (`GET G/catalog/virtual-servers/{id}/client-setup`) shows its MCP URL,
-   `http://fundus.localhost:3000/api/mcp-gateway/mcp/<slug>`.
+   `http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/<slug>`.
 4. **An MCP client signs in and calls the tool.** The client gets `401`
    at the MCP URL, finds the platform as the authorization server through
    the Protected Resource Metadata, registers itself (RFC 7591) and sends

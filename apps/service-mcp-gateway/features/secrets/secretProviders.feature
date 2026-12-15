@@ -59,7 +59,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
         "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
       """
     And the response status is 200
-    When "bob" calls the MCP tool "vault__read" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the event stream's last message has the value "complete" at "/result/resultType"
     And the last call to the MCP server "vault" has the header "Authorization" "Bearer kv-token-of-vault"
@@ -74,7 +74,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
         "reference": "azkv://fundus-test/vault-token", "injection": "header", "headerName": "X-API-Key" } } }
       """
     And the response status is 200
-    When "bob" calls the MCP tool "vault__read" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the event stream's last message has the value "complete" at "/result/resultType"
     And the last call to the MCP server "vault" has the header "X-API-Key" "azkv-token-of-vault"
@@ -92,7 +92,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
       """
       { "delayMs": 4000 }
       """
-    When "bob" starts calling the MCP tool "db__query" at "/mcp/secrets" on "mcp-gateway"
+    When "bob" starts calling the MCP tool "db__query" at "/v1/mcp/secrets" on "mcp-gateway"
     And the MCP server "db" has received a call
     Then the credential of the last call to the MCP server "db" logs in to PostgreSQL
     When 3000 ms have passed
@@ -112,7 +112,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
       """
       { "status": 500 }
       """
-    When "bob" calls the MCP tool "db__query" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "db__query" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the event stream's last message has the value "-31005" at "/error/code"
     And no PostgreSQL login accepts the credential of the last call to the MCP server "db"
@@ -139,7 +139,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
 
   Scenario: A stored reference that no longer suits the server's mode is refused at the call
     Given the credential reference of the server "dbServer" now is "vault://secret/mcp/vault#token"
-    When "bob" calls the MCP tool "db__query" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "db__query" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response value "/error/code" is "-31004"
     And the response value "/error/message" matches "secret_kind_mismatch"
@@ -208,7 +208,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
       """
     And the response status is 200
     And <change>
-    When "bob" calls the MCP tool "vault__read" at "/mcp/secrets" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/error/code" is "-31004"

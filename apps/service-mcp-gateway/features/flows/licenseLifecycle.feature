@@ -27,7 +27,7 @@ Feature: The gateway follows the license of a tenant
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
         "relationships": { "server": { "data": { "type": "servers", "id": "{jiraServer}" } } } } }
       """
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the outbox of "acme" delivered everything
 
   Scenario: An expired license stops the definition checks and a renewal restarts them

@@ -26,7 +26,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
     ...jsonApi.listOperations((input, after, signal) =>
       jsonApi.readResourcePage(
         () =>
-          api.GET("/v1/servers", {
+          api.GET("/api/mcp-gateway/v1/servers", {
             params: { query: listQuery(input, after) },
             headers: jsonApiAccept,
             ...signalOption(signal),
@@ -38,7 +38,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
     create: (registration, options) =>
       readVersionedServer(
         () =>
-          api.POST("/v1/servers", {
+          api.POST("/api/mcp-gateway/v1/servers", {
             headers: {
               ...JSON_API_WRITE,
               ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
@@ -51,7 +51,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
     get: (id, options) =>
       readVersionedServer(
         () =>
-          api.GET("/v1/servers/{id}", {
+          api.GET("/api/mcp-gateway/v1/servers/{id}", {
             params: { path: { id: requireResourceId(id, "a server") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -61,7 +61,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
     update: (id, changes, options) =>
       readVersionedServer(
         () =>
-          api.PATCH("/v1/servers/{id}", {
+          api.PATCH("/api/mcp-gateway/v1/servers/{id}", {
             params: {
               path: { id: requireResourceId(id, "a server") },
               header: { "If-Match": options.ifMatch },
@@ -74,7 +74,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
       ),
     delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
-        api.DELETE("/v1/servers/{id}", {
+        api.DELETE("/api/mcp-gateway/v1/servers/{id}", {
           params: {
             path: { id: requireResourceId(id, "a server") },
             header: { "If-Match": options.ifMatch },
@@ -87,7 +87,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
     credentials: (id, options) =>
       readVersionedServerCredentials(
         () =>
-          api.GET("/v1/servers/{id}/credentials", {
+          api.GET("/api/mcp-gateway/v1/servers/{id}/credentials", {
             params: { path: { id: requireResourceId(id, "a server") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
@@ -97,7 +97,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
     updateCredentials: (id, changes, options) =>
       readVersionedServerCredentials(
         () =>
-          api.PATCH("/v1/servers/{id}/credentials", {
+          api.PATCH("/api/mcp-gateway/v1/servers/{id}/credentials", {
             params: {
               path: { id: requireResourceId(id, "a server") },
               header: { "If-Match": options.ifMatch },
@@ -117,7 +117,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
       return jsonApi.listOperations((input, after, signal) =>
         jsonApi.readResourcePage(
           () =>
-            api.GET("/v1/servers/{id}/tools", {
+            api.GET("/api/mcp-gateway/v1/servers/{id}/tools", {
               params: { path: { id: serverId }, query: listQuery(input, after) },
               headers: jsonApiAccept,
               ...signalOption(signal),
@@ -136,7 +136,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
         jsonApi.readPages((after) =>
           jsonApi.readResourcePage(
             async () => {
-              const answer = await api.GET("/v1/servers/{id}/recommended-permissions", {
+              const answer = await api.GET("/api/mcp-gateway/v1/servers/{id}/recommended-permissions", {
                 params: {
                   path: { id: serverId },
                   query: { "page[size]": 200, ...(after === undefined ? {} : { "page[after]": after }) },
@@ -161,7 +161,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
     applyRecommendedPermissions: (id, grants, options) =>
       readVersionedServer(
         () =>
-          api.POST("/v1/servers/{id}/apply-recommended-permissions", {
+          api.POST("/api/mcp-gateway/v1/servers/{id}/apply-recommended-permissions", {
             params: {
               path: { id: requireResourceId(id, "a server") },
               header: { "If-Match": options.ifMatch },

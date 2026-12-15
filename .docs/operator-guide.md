@@ -33,7 +33,7 @@ runs both:
 | Part                   | Image                                   | What it does                                                                                                                                      |
 | ---------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Platform               | `ghcr.io/funduslabs/fundus-platform`    | Sign-in, users, teams, roles, tokens, OAuth for MCP clients, authorisation (SpiceDB), webhooks, the console shell; the one entry point            |
-| Gateway                | `ghcr.io/funduslabs/fundus-mcp-gateway` | The gateway's API, the MCP proxy (`/api/mcp-gateway/mcp/<virtual server>`) and its console module; reached only through the platform              |
+| Gateway                | `ghcr.io/funduslabs/fundus-mcp-gateway` | The gateway's API, the MCP proxy (`/api/mcp-gateway/v1/mcp/<virtual server>`) and its console module; reached only through the platform           |
 | PostgreSQL 18          |                                         | Database `fundus` (schemas `platform` and `mcp_gateway`), database `spicedb`, and the gateway's erasure journal in database `mcp_gateway_journal` |
 | SpiceDB                | `authzed/spicedb`                       | Relationships and permission checks; the platform writes its schema, the gateway's fragment included                                              |
 | Valkey (two instances) | `valkey/valkey`                         | The platform's realtime fan-out; the gateway's `Idempotency-Key` records (with a password)                                                        |
@@ -260,7 +260,7 @@ the same through the API and is what CI runs.
       and its page says which step is next.
    3. **Virtual servers → New:** pick tools from approved servers. The
       virtual server's MCP URL is
-      `<base URL>/api/mcp-gateway/mcp/<slug>`.
+      `<base URL>/api/mcp-gateway/v1/mcp/<slug>`.
    4. **Access** (`manage_servers`): grant tools to people, teams or
       service accounts. An approver can instead switch a server to observe
       mode to see who would be blocked before enforcing. See
@@ -328,7 +328,7 @@ platform:
       origin: http://mcp-gateway:3000 # every gateway replica (a Service or DNS name)
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET} # the same value as the gateway's platform.clientSecret
       webhooks: # the platform events the gateway handles: deleted people, licenses
-        - url: http://mcp-gateway:3000/webhooks/platform
+        - url: http://mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
           eventTypes: [user.deleted, user.deactivated, license.*]
           secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET} # whsec_…; the same value as the gateway's platform.webhookSecret
       plans:
@@ -349,7 +349,7 @@ the whole section as one YAML example.
 | **`platform.baseUrl`**                                |                                       | The platform's `baseUrl` (or base host in `multi`); the issuer of every JWT the gateway accepts                                                                                                                                                                                                     |
 | `platform.url`                                        | `baseUrl`                             | Where the gateway reaches the platform's JWKS and API, if not at `baseUrl`; must answer under the name of `baseUrl`                                                                                                                                                                                 |
 | **`platform.clientSecret`**                           |                                       | The gateway's client credentials at the platform (reference); the same value as the registration's `secret`                                                                                                                                                                                         |
-| `platform.webhookSecret`                              | unset                                 | Verifies the platform's event deliveries to `/webhooks/platform` (`whsec_…`, reference); the same value as the registration's `webhooks[].secret`. Without it deleted people, expired licenses and the license purge are not handled                                                                |
+| `platform.webhookSecret`                              | unset                                 | Verifies the platform's event deliveries to `/api/mcp-gateway/v1/webhooks/platform` (`whsec_…`, reference); the same value as the registration's `webhooks[].secret`. Without it deleted people, expired licenses and the license purge are not handled                                             |
 | **`database.url`**                                    |                                       | PostgreSQL URL of the application role (`mcp_gateway_app`: owns no table, no `BYPASSRLS`)                                                                                                                                                                                                           |
 | **`database.ownerUrl`**                               |                                       | PostgreSQL URL of the migration role (`mcp_gateway_owner`: creates the schema `mcp_gateway`, owns its tables)                                                                                                                                                                                       |
 | `database.poolSize`                                   | `10`                                  | Connections of the application role per replica                                                                                                                                                                                                                                                     |

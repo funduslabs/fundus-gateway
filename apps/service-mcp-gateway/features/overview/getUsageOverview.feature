@@ -75,7 +75,7 @@ Feature: Count the calls per server and virtual server
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
     And the outbox of "acme" delivered everything
-    And "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     When "ada" calls GET "/v1/overview/usage" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/calls" is "8"

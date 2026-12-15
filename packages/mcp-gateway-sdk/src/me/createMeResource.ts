@@ -9,7 +9,7 @@ export function createMeResource(api: GatewayApi): MeResource {
   return {
     get: (options) =>
       jsonApi.readDocument(
-        () => api.GET("/v1/me", { headers: jsonApiAccept, ...signalOption(options?.signal) }),
+        () => api.GET("/api/mcp-gateway/v1/me", { headers: jsonApiAccept, ...signalOption(options?.signal) }),
         "GET /v1/me",
         toCaller,
       ),

@@ -80,7 +80,7 @@ describe("the catalog in the console", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Copy command" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
     expect(writeText.mock.calls[0]![0]).toMatch(
-      /^claude mcp add --transport http support-desk 'https?:\/\/[^']+\/api\/mcp-gateway\/mcp\/support-desk'$/u,
+      /^claude mcp add --transport http support-desk 'https?:\/\/[^']+\/api\/mcp-gateway\/v1\/mcp\/support-desk'$/u,
     );
 
     // Cursor: the install link.

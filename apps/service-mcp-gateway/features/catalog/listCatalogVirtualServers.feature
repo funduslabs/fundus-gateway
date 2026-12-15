@@ -49,7 +49,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/type" is "catalog-virtual-servers"
     And the response value "/data/1/attributes/slug" is "support"
     And the response value "/data/1/attributes/description" is "Tickets and answers."
-    And the response value "/data/1/attributes/mcpPath" is "/api/mcp-gateway/mcp/support"
+    And the response value "/data/1/attributes/mcpPath" is "/api/mcp-gateway/v1/mcp/support"
     And the response value "/data/1/attributes/tools/0/exposedName" is "jira__create_issue"
     And the response value "/data/1/attributes/tools/1/exposedName" is "jira__search"
     And the response value "/data/1/attributes/tools/2/exposedName" is "wiki__read"

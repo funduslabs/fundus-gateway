@@ -125,7 +125,7 @@ export const manifest = defineManifest({
   ],
   schema: schemaFragment,
   events: eventTypes,
-  oauthResources: ["/mcp/{virtualServer}"],
+  oauthResources: ["/v1/mcp/{id}"],
   slots: {
     offers: [
       {

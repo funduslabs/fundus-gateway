@@ -38,9 +38,9 @@ Feature: Observe mode records would-be denials without enforcing them
   Scenario: In observe mode a call without a grant goes through and is recorded as a would-be denial
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And I mark the end of the outbox of "acme"
-    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the MCP result lists the tools "jira__create_issue, jira__search"
-    When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     And the MCP server "jira" has received a call
     And the audit record of "acme" names "carol" by a pseudonym I remember as "carolPseudonym"
@@ -55,7 +55,7 @@ Feature: Observe mode records would-be denials without enforcing them
   Scenario: A granted call in observe mode is allowed, not flagged
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And I mark the end of the outbox of "acme"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
     And the audit record of "acme" has:
       """
@@ -65,11 +65,11 @@ Feature: Observe mode records would-be denials without enforcing them
 
   Scenario: Switching to enforcing denies the same call on the next request
     Given "alice" switched observe mode of "{jiraServer}" "on"
-    And "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the event stream's last message has the value "complete" at "/result/resultType"
     When "alice" switched observe mode of "{jiraServer}" "off"
     And I mark the end of the outbox of "acme"
-    And "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31001"
     And the response value "/error/data/reason" is "permission_missing"
     And the latest audit record of "acme" has:
@@ -78,20 +78,20 @@ Feature: Observe mode records would-be denials without enforcing them
         "permission": "mcp_gateway/tool#call", "outcome": "denied" }
       """
     And the outbox of "acme" holds no row after the mark
-    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/result/tools" is "[]"
-    When "bob" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
   Scenario: Enforcing takes effect before SpiceDB has dropped observe mode
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And "alice" switched observe mode of "{jiraServer}" "off"
     And the relationship "mcp_gateway/server:{jiraServer}#observed@mcp_gateway/gateway:{acme}" exists
-    When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31001"
     And the response value "/error/data/reason" is "permission_missing"
     And the MCP server "jira" received no call
-    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/result/tools" is "[]"
     When "alice" calls GET "/v1/tools/{jiraSearch}/permission-check?subjectType=user&subjectId={carol}" on "mcp-gateway"
     Then the response body contains:
@@ -109,7 +109,7 @@ Feature: Observe mode records would-be denials without enforcing them
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
     And I mark the end of the outbox of "acme"
-    When "<person>" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "<person>" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
     And the MCP server "jira" received no call
@@ -132,7 +132,7 @@ Feature: Observe mode records would-be denials without enforcing them
       { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Runaway requests.",
         "person": { "type": "user", "id": "{<person>}" } } } }
       """
-    When "<person>" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "<person>" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
     And the MCP server "jira" received no call
@@ -141,7 +141,7 @@ Feature: Observe mode records would-be denials without enforcing them
       { "state": "final", "decision": "denied", "reason": "stopped",
         "permission": "mcp_gateway/gateway#admitted", "outcome": "denied" }
       """
-    When "<person>" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "<person>" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/error/code" is "-31003"
 
     Examples:
@@ -157,8 +157,8 @@ Feature: Observe mode records would-be denials without enforcing them
       { "data": { "type": "kill-switches", "attributes": { "scope": "server", "reason": "Incident." },
         "relationships": { "server": { "data": { "type": "servers", "id": "{jiraServer}" } } } } }
       """
-    When "carol" calls the MCP tool "jira__search" at "/mcp/support" on "mcp-gateway" with the arguments '{}'
+    When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
-    When "carol" sends the MCP request "tools/list" to "/mcp/support" on "mcp-gateway"
+    When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/result/tools" is "[]"

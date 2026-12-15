@@ -1,0 +1,70 @@
+import { jsonApiMediaType, readValidatedPath } from "@funduslabs/server";
+import { defineHandler, defineRouteMeta } from "nitro";
+import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { readRequestContext } from "../../../../../http/readRequestContext.ts";
+import {
+  getTemplate,
+  templatePathSchema,
+  templatesDocumentSchema,
+} from "../../../../../modules/templates/index.ts";
+
+defineRouteMeta({
+  openAPI: {
+    operationId: "getTemplate",
+    tags: ["templates"],
+    summary: "Get a catalog template",
+    description:
+      "One catalog template. Needs `mcp-gateway.manage_servers`; an id the catalog does not have is `404`.",
+    servers: [
+      {
+        url: "https://{tenantHost}",
+        variables: { tenantHost: { default: "acme.example.com" } },
+      },
+    ],
+    parameters: [
+      {
+        name: "fields[templates]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `templates` to return; the others are left out.",
+      },
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: { type: "string", pattern: "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$", maxLength: 64 },
+        description: "The template's id.",
+      },
+    ],
+    responses: {
+      "200": {
+        description: "OK",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/TemplatesDocument" } },
+        },
+      },
+      "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": { $ref: "#/components/responses/Forbidden" },
+      "404": { $ref: "#/components/responses/NotFound" },
+    },
+    security: [{ bearerToken: [] }, { sessionCookie: [] }],
+    "x-fundus-permission": "mcp-gateway.manage_servers",
+    "x-fundus-events": [],
+  },
+});
+
+/** `GET /v1/templates/{id}`: Get a catalog template. */
+export default defineHandler({
+  middleware: [
+    ...authenticatedOperation("getTemplate"),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: templatesDocumentSchema, headers: ["ETag"] },
+    }),
+  ],
+  handler: async (event) => {
+    const path = await readValidatedPath(event, templatePathSchema);
+    return getTemplate(readRequestContext(event), path.id);
+  },
+});

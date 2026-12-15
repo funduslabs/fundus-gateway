@@ -10,7 +10,7 @@ export function createGatewayResource(api: GatewayApi): GatewayResource {
     create: (options) =>
       jsonApi.readDocument(
         () =>
-          api.POST("/v1/gateway", {
+          api.POST("/api/mcp-gateway/v1/gateway", {
             headers: {
               ...jsonApiAccept,
               ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
