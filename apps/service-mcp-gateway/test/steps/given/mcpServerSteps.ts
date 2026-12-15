@@ -63,15 +63,15 @@ Given(
 
 Given(
   "the MCP server {string} now lists the tools {string}",
-  function (this: GatewayWorld, name: string, tools: string) {
-    setMcpServerTools(this, name, stubToolsOf(tools));
+  async function (this: GatewayWorld, name: string, tools: string) {
+    await setMcpServerTools(this, name, stubToolsOf(tools));
   },
 );
 
 Given(
   "the MCP server {string} now lists the tools {string} and the tool:",
-  function (this: GatewayWorld, name: string, tools: string, definition: string) {
-    setMcpServerTools(this, name, [
+  async function (this: GatewayWorld, name: string, tools: string, definition: string) {
+    await setMcpServerTools(this, name, [
       ...stubToolsOf(tools),
       { definition: JSON.parse(definition) as { name: string } },
     ]);
@@ -80,12 +80,12 @@ Given(
 
 Given(
   "the MCP server {string} answers a call of {string} with:",
-  function (this: GatewayWorld, name: string, tool: string, answer: string) {
+  async function (this: GatewayWorld, name: string, tool: string, answer: string) {
     const tools = this.mcpServerTools.get(name) ?? [];
     if (!tools.some((entry) => entry.definition.name === tool)) {
       throw new Error(`The MCP server "${name}" has no tool "${tool}".`);
     }
-    setMcpServerTools(
+    await setMcpServerTools(
       this,
       name,
       tools.map((entry) =>

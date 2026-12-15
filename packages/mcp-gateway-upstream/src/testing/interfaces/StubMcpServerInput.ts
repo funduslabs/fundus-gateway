@@ -23,4 +23,6 @@ export interface StubMcpServerInput {
   readonly host?: string;
   /** The port it listens on; any free one by default. */
   readonly port?: number;
+  /** The origin its URLs name, where its clients reach it; `http://<host>:<port>` by default. */
+  readonly origin?: string;
 }

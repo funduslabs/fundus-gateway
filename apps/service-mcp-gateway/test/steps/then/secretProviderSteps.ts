@@ -6,9 +6,9 @@ import { requireMcpServer } from "../../support/requireMcpServer.ts";
 import { callVaultAsRoot } from "../../support/vault/callVaultAsRoot.ts";
 
 /** The bearer token of the last `tools/call` a stub MCP server received. */
-function lastBearerOf(world: GatewayWorld, name: string): string {
-  const call = requireMcpServer(world, name)
-    .requests.filter((request) => request.body["method"] === "tools/call")
+async function lastBearerOf(world: GatewayWorld, name: string): Promise<string> {
+  const call = (await requireMcpServer(world, name).requests())
+    .filter((request) => request.body["method"] === "tools/call")
     .at(-1);
   const authorization = call?.headers["authorization"];
   if (typeof authorization !== "string" || !authorization.startsWith("Bearer "))
@@ -38,7 +38,7 @@ async function logsIn(world: GatewayWorld, user: string, password: string): Prom
 Then(
   "the credential of the last call to the MCP server {string} logs in to PostgreSQL",
   async function (this: GatewayWorld, name: string) {
-    const password = lastBearerOf(this, name);
+    const password = await lastBearerOf(this, name);
     for (const login of await vaultLoginsOf(this)) {
       if (await logsIn(this, login, password)) {
         this.values.set("dynamicLogin", login);
@@ -54,7 +54,7 @@ Then(
   async function (this: GatewayWorld, name: string) {
     const login = this.values.get("dynamicLogin");
     ok(login !== undefined, "No login was found for the credential before.");
-    ok(await logsIn(this, login, lastBearerOf(this, name)), `The login ${login} no longer works.`);
+    ok(await logsIn(this, login, await lastBearerOf(this, name)), `The login ${login} no longer works.`);
   },
 );
 
@@ -78,7 +78,7 @@ Then("the PostgreSQL login of that credential is dropped", async function (this:
 Then(
   "no PostgreSQL login accepts the credential of the last call to the MCP server {string}",
   async function (this: GatewayWorld, name: string) {
-    const password = lastBearerOf(this, name);
+    const password = await lastBearerOf(this, name);
     await waitUntil(
       async () => {
         for (const login of await vaultLoginsOf(this)) {

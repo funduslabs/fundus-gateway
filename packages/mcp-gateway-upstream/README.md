@@ -72,6 +72,16 @@ Resource Metadata. Like a strict server it answers `400` when
 `MCP-Protocol-Version`, `Mcp-Method` or `Mcp-Name` (decoded) do not match
 the body.
 
+`startStubAuthorizationServer()` is the OAuth authorization server of
+servers people connect to. Both listen on `127.0.0.1` and name it in their
+URLs unless `host`, `port` and `origin` say otherwise.
+
+`src/testing/serveStubs.ts` runs both in a container: plain Node with `src/`
+copied in, which starts them on request on a range of ports, names
+`http://127.0.0.1:<port>` in their URLs and lets the tests read and change
+them over an HTTP control port. The features of the service run their stub
+servers this way.
+
 ## Tests
 
 `pnpm test` runs Vitest against the stub over real connections.

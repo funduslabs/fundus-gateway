@@ -1,45 +1,38 @@
 import { strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Given, Then, When } from "@cucumber/cucumber";
-import {
-  type StubAuthorizationServer,
-  startStubAuthorizationServer,
-} from "@funduslabs/mcp-gateway-upstream/testing";
 import { interpolate, readJsonPointer, requireLastExchange, useDatabase } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
+import type { AuthorizationServerStub } from "../../support/interfaces/AuthorizationServerStub.ts";
+import type { StubContainer } from "../../support/interfaces/StubContainer.ts";
 import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireMcpServer } from "../../support/requireMcpServer.ts";
 import { startMcpServer } from "../../support/startMcpServer.ts";
-import { exposeHostPort } from "../../support/service/hostPorts.ts";
 import { stubToolsOf } from "../../support/stubToolsOf.ts";
 
 /** The stub authorization server of the scenario by name. */
-function requireAuthorizationServer(world: GatewayWorld, name: string): StubAuthorizationServer {
+function requireAuthorizationServer(world: GatewayWorld, name: string): AuthorizationServerStub {
   const server = world.authorizationServers.get(name);
   if (server === undefined) throw new Error(`No OAuth authorization server "${name}" runs.`);
   return server;
 }
 
-/**
- * Starts a stub authorization server, reachable for the gateway containers
- * at the same URL (`exposeHostPort`), and remembers its issuer as `{<name>Issuer}`.
- */
+/** Starts a stub authorization server in the stub container and remembers its issuer as `{<name>Issuer}`. */
 async function startAuthorizationServer(
   world: GatewayWorld,
   name: string,
-  input: Parameters<typeof startStubAuthorizationServer>[0] = {},
+  input: Parameters<StubContainer["startAuthorizationServer"]>[0] = {},
 ): Promise<void> {
   if (world.authorizationServers.has(name))
     throw new Error(`The authorization server "${name}" runs already.`);
-  const server = await startStubAuthorizationServer(input);
-  await exposeHostPort(Number(new URL(server.issuer).port));
+  const server = await world.environment.stubs.startAuthorizationServer(input);
   world.authorizationServers.set(name, server);
   world.values.set(`${name}Issuer`, server.issuer);
 }
 
 /**
  * The person authorizes at the target with the authorization URL of the
- * last response: the stub consents for them at once, and their browser
+ * last response, sent from the stub container: the stub consents for them at once, and their browser
  * follows its redirect to the gateway's callback through the platform.
  * The callback's path is remembered as `{callbackPath}`.
  */
@@ -54,8 +47,8 @@ async function authorize(
       ? readJsonPointer(requireLastExchange(world).response.json, "/data/attributes/authorizationUrl")
       : world.values.get(remembered);
   if (typeof url !== "string") throw new Error("There is no authorization URL to open.");
-  const answer = await fetch(url, { redirect: "manual", headers: { "x-stub-subject": principal } });
-  const location = answer.headers.get("location") ?? "";
+  const answer = await world.environment.stubs.get(url, { "x-stub-subject": principal });
+  const location = answer.location ?? "";
   const prefix = `${world.fakePlatform.url}/api/${world.fakePlatform.productSlug}`;
   if (!location.startsWith(`${prefix}/`)) {
     throw new Error(`The target redirected to ${location}, not to the gateway at ${prefix}.`);
@@ -95,10 +88,10 @@ Given(
 
 Given(
   "the OAuth authorization server {string} knows the client {string} with the secret {string} for the server {string}",
-  function (this: GatewayWorld, name: string, clientId: string, secret: string, server: string) {
+  async function (this: GatewayWorld, name: string, clientId: string, secret: string, server: string) {
     const { fakePlatform } = this;
     const serverId = this.values.get(server) ?? "";
-    requireAuthorizationServer(this, name).addClient({
+    await requireAuthorizationServer(this, name).addClient({
       clientId,
       clientSecret: secret,
       redirectUris: [
@@ -110,29 +103,29 @@ Given(
 
 Given(
   "the OAuth authorization server {string} declines every authorization",
-  function (this: GatewayWorld, name: string) {
-    requireAuthorizationServer(this, name).setDecision("deny");
+  async function (this: GatewayWorld, name: string) {
+    await requireAuthorizationServer(this, name).setDecision("deny");
   },
 );
 
 Given(
   "the OAuth authorization server {string} expired every access token",
-  function (this: GatewayWorld, name: string) {
-    requireAuthorizationServer(this, name).expireAccessTokens();
+  async function (this: GatewayWorld, name: string) {
+    await requireAuthorizationServer(this, name).expireAccessTokens();
   },
 );
 
 Given(
   "the OAuth authorization server {string} ended every grant",
-  function (this: GatewayWorld, name: string) {
-    requireAuthorizationServer(this, name).endGrants();
+  async function (this: GatewayWorld, name: string) {
+    await requireAuthorizationServer(this, name).endGrants();
   },
 );
 
 Given(
   "the OAuth authorization server {string} ended every grant of {string}",
-  function (this: GatewayWorld, name: string, principal: string) {
-    requireAuthorizationServer(this, name).endGrantsOf(principal);
+  async function (this: GatewayWorld, name: string, principal: string) {
+    await requireAuthorizationServer(this, name).endGrants(principal);
   },
 );
 
@@ -188,21 +181,21 @@ Given(
 
 Then(
   "the last {word} request of the MCP server {string} carried an access token of {string} from {string}",
-  function (
+  async function (
     this: GatewayWorld,
     method: string,
     name: string,
     principal: string,
     authorizationServer: string,
   ) {
-    const authorization = requireMcpServer(this, name)
-      .requests.filter((request) => request.body["method"] === method)
+    const authorization = (await requireMcpServer(this, name).requests())
+      .filter((request) => request.body["method"] === method)
       .at(-1)?.headers["authorization"];
     const token = typeof authorization === "string" ? /^Bearer (.+)$/u.exec(authorization)?.[1] : undefined;
     strictEqual(
       token === undefined
         ? undefined
-        : requireAuthorizationServer(this, authorizationServer).subjectOf(token),
+        : await requireAuthorizationServer(this, authorizationServer).subjectOf(token),
       principal,
       `The last ${method} request to ${name} carried no access token of ${principal}.`,
     );
@@ -211,8 +204,8 @@ Then(
 
 Then(
   "the OAuth authorization server {string} received {int} token request(s) with the grant {string}",
-  function (this: GatewayWorld, name: string, count: number, grantType: string) {
-    const requests = requireAuthorizationServer(this, name).tokenRequests.filter(
+  async function (this: GatewayWorld, name: string, count: number, grantType: string) {
+    const requests = (await requireAuthorizationServer(this, name).tokenRequests()).filter(
       (request) => request.grantType === grantType,
     );
     strictEqual(requests.length, count, `${name} received ${requests.length} ${grantType} requests.`);
@@ -221,29 +214,32 @@ Then(
 
 Then(
   "the OAuth authorization server {string} revoked a grant of {string}",
-  function (this: GatewayWorld, name: string, principal: string) {
-    const revoked = requireAuthorizationServer(this, name).revokedSubjects();
+  async function (this: GatewayWorld, name: string, principal: string) {
+    const revoked = await requireAuthorizationServer(this, name).revokedSubjects();
     strictEqual(revoked.includes(principal), true, `${name} revoked no grant of ${principal}.`);
   },
 );
 
-Then("the OAuth authorization server {string} revoked no grant", function (this: GatewayWorld, name: string) {
-  const revoked = requireAuthorizationServer(this, name).revokedSubjects();
-  strictEqual(revoked.length, 0, `${name} revoked grants of ${revoked.join(", ")}.`);
-});
+Then(
+  "the OAuth authorization server {string} revoked no grant",
+  async function (this: GatewayWorld, name: string) {
+    const revoked = await requireAuthorizationServer(this, name).revokedSubjects();
+    strictEqual(revoked.length, 0, `${name} revoked grants of ${revoked.join(", ")}.`);
+  },
+);
 
 Then(
   "the OAuth authorization server {string} registered {int} client(s)",
-  function (this: GatewayWorld, name: string, count: number) {
-    const clients = requireAuthorizationServer(this, name).registeredClients();
+  async function (this: GatewayWorld, name: string, count: number) {
+    const clients = await requireAuthorizationServer(this, name).registeredClients();
     strictEqual(clients.length, count, `${name} knows ${clients.length} clients.`);
   },
 );
 
 Then(
   "the OAuth authorization server {string} received a token request of the client {string} authenticated with {string}",
-  function (this: GatewayWorld, name: string, clientId: string, method: string) {
-    const requests = requireAuthorizationServer(this, name).tokenRequests;
+  async function (this: GatewayWorld, name: string, clientId: string, method: string) {
+    const requests = await requireAuthorizationServer(this, name).tokenRequests();
     const found = requests.some((request) => request.clientId === clientId && request.authMethod === method);
     strictEqual(found, true, `${name} received no token request of ${clientId} with ${method}.`);
   },
@@ -263,7 +259,7 @@ Then(
 Then(
   "no token of {string} appears in a response, the outbox, an event or the gateway's log",
   async function (this: GatewayWorld, name: string) {
-    const tokens = requireAuthorizationServer(this, name).issuedTokens();
+    const tokens = await requireAuthorizationServer(this, name).issuedTokens();
     if (tokens.length === 0) throw new Error(`${name} issued no token.`);
     const log = readFileSync((this.target ?? this.environment.service).logFile, "utf8");
     const outbox = await useDatabase(

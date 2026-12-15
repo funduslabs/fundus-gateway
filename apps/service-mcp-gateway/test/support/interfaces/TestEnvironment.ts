@@ -6,6 +6,7 @@ import type {
   ValkeyEndpoint,
 } from "@funduslabs/testing";
 import type { GatewayContainer } from "./GatewayContainer.ts";
+import type { StubContainer } from "./StubContainer.ts";
 import type { AzureKeyVaultStub } from "../azureKeyVault/AzureKeyVaultStub.ts";
 import type { TestVault } from "../vault/TestVault.ts";
 
@@ -28,6 +29,8 @@ export interface TestEnvironment {
   readonly azureKeyVault: AzureKeyVaultStub;
   /** The platform as the gateway sees it, with its own SpiceDB. */
   readonly fakePlatform: FakePlatform;
+  /** The stub MCP servers and OAuth authorization servers the scenarios start. */
+  readonly stubs: StubContainer;
   /** The gateway under test. */
   readonly service: GatewayContainer;
   /** The metrics of the gateway under test, in the Prometheus text format. */

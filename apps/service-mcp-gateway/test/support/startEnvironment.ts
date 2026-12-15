@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { startAzureKeyVaultStub } from "./azureKeyVault/startAzureKeyVaultStub.ts";
 import { coverageDirectory } from "./coverageDirectory.ts";
 import { exposeContainerPort, exposeHostPort, type PortTarget } from "./service/hostPorts.ts";
+import { startStubContainer } from "./stubs/startStubContainer.ts";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import { startGateway } from "./service/startGateway.ts";
 import { waitForReadiness } from "./service/waitForReadiness.ts";
@@ -25,20 +26,22 @@ import { testVaultSecrets } from "./vault/testVaultSecrets.ts";
  * Starts everything a test run needs: PostgreSQL with the gateway's
  * database and roles and the erasure journal's, Valkey, HashiCorp Vault
  * (with a database engine on that PostgreSQL) and the Azure Key Vault stub
- * for the gateways with secret providers, the fake platform with its own SpiceDB and
+ * for the gateways with secret providers, the container of the stub MCP and
+ * authorization servers, the fake platform with its own SpiceDB and
  * the gateway's manifest, each reachable for the gateway containers
- * (`exposeHostPort`), then the gateway image with a generated test
+ * (`exposeContainerPort`, `exposeHostPort`), then the gateway image with a generated test
  * `fundus.config.yaml` and its Prometheus endpoint (`startGateway`). It waits until the gateway is
  * ready, points the fake platform's proxy at it and saves its
  * `/_openapi.json`, from which the response steps read the documented schemas.
  */
 export async function startEnvironment(): Promise<TestEnvironment> {
   const runDirectory = mkdtempSync(join(tmpdir(), "fundus-service-mcp-gateway-test-"));
-  const [postgres, valkey, fakePlatform, azureKeyVault] = await Promise.all([
+  const [postgres, valkey, fakePlatform, azureKeyVault, stubs] = await Promise.all([
     startPostgres({ database: "mcp_gateway" }),
     startValkey(),
     startFakePlatform({ manifest, clientSecret: testClientSecret }),
     startAzureKeyVaultStub(testVaultSecrets.azureVault),
+    startStubContainer(),
   ]);
   const journal = await createServiceDatabase({
     url: postgres.endpoint.url,
@@ -72,6 +75,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     fakePlatform,
     vault: vault.vault,
     azureKeyVault,
+    stubs,
     service,
     prometheusUrl: `http://127.0.0.1:${service.prometheusPort}/metrics`,
     runDirectory,
