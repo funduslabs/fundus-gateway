@@ -1,4 +1,4 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 

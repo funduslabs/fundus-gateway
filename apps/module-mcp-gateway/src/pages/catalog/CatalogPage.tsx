@@ -1,5 +1,5 @@
-import type { CatalogVirtualServer } from "@funduslabs/mcp-gateway-sdk";
-import { useCatalogVirtualServers } from "@funduslabs/mcp-gateway-sdk/react";
+import type { CatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import { useCatalogVirtualServers } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

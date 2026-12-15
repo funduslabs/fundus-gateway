@@ -1,4 +1,4 @@
-import type { KillSwitch, Server, Tool, ToolPermissionCheck } from "@funduslabs/mcp-gateway-sdk";
+import type { KillSwitch, Server, Tool, ToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk";
 
 /** What a decision of the gateway is explained with: the tone, the text's key in `pages.access.decision` and its values. */
 export interface AccessDecision {

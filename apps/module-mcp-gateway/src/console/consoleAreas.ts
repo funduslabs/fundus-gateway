@@ -1,4 +1,4 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 
 /** An area of the console: one page below `/mcp-gateway` and its sidebar entry. */
 export interface ConsoleArea {
@@ -12,7 +12,7 @@ export interface ConsoleArea {
 
 /**
  * The areas of the console, in sidebar order. The manifest's navigation
- * (`@funduslabs/mcp-gateway-contracts`) lists the same ids, paths and
+ * (`@fundusstack/mcp-gateway-contracts`) lists the same ids, paths and
  * permissions, which a test checks. Permissions only hide: the service
  * enforces every one.
  */

@@ -1,4 +1,4 @@
-import type { Server } from "@funduslabs/mcp-gateway-sdk";
+import type { Server } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { StatusIndicator } from "@funduslabs/ui";
 import { serverStatusTone } from "./serverStatus.ts";

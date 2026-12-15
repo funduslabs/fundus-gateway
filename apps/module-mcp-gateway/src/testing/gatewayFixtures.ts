@@ -13,7 +13,7 @@ import type {
   Tool,
   VirtualServer,
   WouldBeDenialsSummary,
-} from "@funduslabs/mcp-gateway-sdk";
+} from "@fundusstack/mcp-gateway-sdk";
 
 /** The kinds of the gateway's own resources, whose ids are UUIDv7, each with a hex digit of its own. */
 const GATEWAY_KINDS: Readonly<Record<string, string>> = {

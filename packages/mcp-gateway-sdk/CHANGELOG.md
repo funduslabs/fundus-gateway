@@ -1,4 +1,4 @@
-# @funduslabs/mcp-gateway-sdk
+# @fundusstack/mcp-gateway-sdk
 
 ## 0.2.0
 

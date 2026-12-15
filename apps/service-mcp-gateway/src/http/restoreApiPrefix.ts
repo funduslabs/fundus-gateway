@@ -1,4 +1,4 @@
-import { slug } from "@funduslabs/mcp-gateway-contracts";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 import type { H3Event } from "nitro";
 
 /** The prefix of every operation of the API (§ 8.2 (1)). */

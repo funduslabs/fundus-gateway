@@ -34,7 +34,7 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); pr
   exit 1
 }
 # The seed and the stubs import the repository's packages by name.
-[ -e ../node_modules/@funduslabs/mcp-gateway-upstream ] && [ -e ../node_modules/@funduslabs/mcp-gateway-installation ] || {
+[ -e ../node_modules/@fundusstack/mcp-gateway-upstream ] && [ -e ../node_modules/@fundusstack/mcp-gateway-installation ] || {
   echo "The demo needs the repository's packages: run pnpm install first." >&2
   exit 1
 }

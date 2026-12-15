@@ -1,6 +1,6 @@
 ---
-"@funduslabs/mcp-gateway-sdk": minor
-"@funduslabs/service-mcp-gateway": minor
+"@fundusstack/mcp-gateway-sdk": minor
+"@fundusstack/service-mcp-gateway": minor
 ---
 
 Bring the operation IDs and the contract values of the HTTP API in line with § 8.3 and § 8.5. **Breaking:** the operations that create or delete are named `create…` and `delete…` (`createServer`, `deleteServer`, `createPermission`, `deletePermission`, `createKillSwitch`, `createGateway`, `createReidentification`, `deleteConnection`, `createConnectionAuthorization`), and `checkToolPermission` is `getToolPermissionCheck`; the SDK methods follow: `servers.create` and `servers.delete`, `permissions.create` and `permissions.delete`, `killSwitches.create`, `gateway.create`, `reidentifications.create`, `connections.create` and `connections.delete`, with the option types `CreateServerOptions`, `CreatePermissionOptions`, `DeletePermissionOptions`, `CreateKillSwitchOptions`, `CreateGatewayOptions` and `CreateConnectionAuthorizationOptions`. Every operation declares exactly one `x-fundus-permission` (`mcp-gateway.<name>` or `mcp_gateway/server#manage`), and the MCP endpoint, the manifest, the receiver of platform events, the audit export and the browser callback of a connection declare their `x-fundus-protocol`. Reading servers and approvals, changing a server and the pending and stopped overviews now check `mcp-gateway.use` as well, and `openapi:check` fails on an operation out of shape.

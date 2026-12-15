@@ -1,6 +1,6 @@
 import type { OutboxTransaction } from "@funduslabs/events-server";
-import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
-import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
+import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
+import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";

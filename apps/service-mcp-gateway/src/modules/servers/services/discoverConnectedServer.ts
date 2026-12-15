@@ -1,4 +1,4 @@
-import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";

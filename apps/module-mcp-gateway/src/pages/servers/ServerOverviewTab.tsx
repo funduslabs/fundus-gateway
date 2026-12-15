@@ -1,4 +1,4 @@
-import type { Server } from "@funduslabs/mcp-gateway-sdk";
+import type { Server } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { Code, CopyButton, DescriptionList, PageSection } from "@funduslabs/ui";
 import { PrincipalName } from "../../console/PrincipalName.tsx";

@@ -2,7 +2,7 @@
  * @file The fast upstream MCP server of the benchmark: MCP 2026-07-28 over
  * Streamable HTTP with one tool, `search`, answering `tools/list` and
  * `tools/call` at once with JSON. Unlike the stub of
- * `@funduslabs/mcp-gateway-upstream/testing` it records nothing and checks
+ * `@fundusstack/mcp-gateway-upstream/testing` it records nothing and checks
  * only what a strict server must (the protocol headers match the body), so
  * its own cost stays flat at any rate. Port 4000 of its container; the
  * gateway reaches it at `http://mcp-stub:4000/mcp`, the benchmark directly

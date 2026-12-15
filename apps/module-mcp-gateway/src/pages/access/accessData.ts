@@ -1,6 +1,11 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { KillSwitch, KillSwitchFilter, Permission, PermissionFilter } from "@funduslabs/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@funduslabs/mcp-gateway-sdk/react";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type {
+  KillSwitch,
+  KillSwitchFilter,
+  Permission,
+  PermissionFilter,
+} from "@fundusstack/mcp-gateway-sdk";
+import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { type QueryClient, type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { collect, PAGE_SIZE } from "../../console/readAll.ts";

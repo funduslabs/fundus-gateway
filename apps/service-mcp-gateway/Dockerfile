@@ -27,12 +27,12 @@ COPY . .
 RUN --mount=type=secret,id=npm_token,env=NODE_AUTH_TOKEN,required=true \
     --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > ~/.npmrc \
-    && pnpm install --frozen-lockfile --filter "@funduslabs/service-mcp-gateway..." \
+    && pnpm install --frozen-lockfile --filter "@fundusstack/service-mcp-gateway..." \
     ; status=$?; rm -f ~/.npmrc; exit $status
 # In dependency order: the workspace packages, the console module, then the
 # Nitro build of the service, which copies the module into `.output/public/`
 # and bundles every dependency of the service into `.output/`.
-RUN pnpm --filter "@funduslabs/service-mcp-gateway..." run build
+RUN pnpm --filter "@fundusstack/service-mcp-gateway..." run build
 
 FROM ${NODE_IMAGE}
 # Version labels (OCI image spec), set by the release workflow.

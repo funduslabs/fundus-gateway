@@ -1,5 +1,5 @@
 {
-  "name": "@funduslabs/module-mcp-gateway",
+  "name": "@fundusstack/module-mcp-gateway",
   "version": "0.1.0",
   "private": true,
   "description": "The console of the Fundus MCP Gateway: the Module Federation remote fundus_mcp_gateway that the platform host loads below /mcp-gateway.",
@@ -15,11 +15,11 @@
   },
   "dependencies": {
     "@funduslabs/core": "catalog:",
-    "@funduslabs/mcp-gateway-contracts": "workspace:*",
-    "@funduslabs/mcp-gateway-sdk": "workspace:*",
     "@funduslabs/module-sdk": "catalog:",
     "@funduslabs/platform-sdk": "catalog:",
     "@funduslabs/ui": "catalog:",
+    "@fundusstack/mcp-gateway-contracts": "workspace:*",
+    "@fundusstack/mcp-gateway-sdk": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "react": "catalog:",

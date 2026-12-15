@@ -1,4 +1,4 @@
-import type { CookieJar } from "@funduslabs/mcp-gateway-installation";
+import type { CookieJar } from "@fundusstack/mcp-gateway-installation";
 
 /** What `setUpInstallation` built for the benchmark. */
 export interface Installation {

@@ -1,4 +1,4 @@
-import type { KillSwitch } from "@funduslabs/mcp-gateway-sdk";
+import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { Code, Link } from "@funduslabs/ui";
 import { Link as RouterLink } from "@tanstack/react-router";

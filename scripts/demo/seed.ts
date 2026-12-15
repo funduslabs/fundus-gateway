@@ -17,7 +17,7 @@ import {
   environment,
   expectStatus,
   sendRequest,
-} from "@funduslabs/mcp-gateway-installation";
+} from "@fundusstack/mcp-gateway-installation";
 import { changedUpdateContact, demoServers } from "./demoServers.ts";
 import {
   api,

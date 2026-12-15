@@ -1,5 +1,5 @@
-import type { UsageOverview } from "@funduslabs/mcp-gateway-sdk";
-import { useUsageOverview } from "@funduslabs/mcp-gateway-sdk/react";
+import type { UsageOverview } from "@fundusstack/mcp-gateway-sdk";
+import { useUsageOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import { DataTable, type DataTableColumn, Text } from "@funduslabs/ui";
 import { consoleAreas } from "../../console/consoleAreas.ts";

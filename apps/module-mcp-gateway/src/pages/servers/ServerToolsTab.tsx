@@ -1,6 +1,6 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { Server, Tool } from "@funduslabs/mcp-gateway-sdk";
-import { useApprovals } from "@funduslabs/mcp-gateway-sdk/react";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { Server, Tool } from "@fundusstack/mcp-gateway-sdk";
+import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Accordion,

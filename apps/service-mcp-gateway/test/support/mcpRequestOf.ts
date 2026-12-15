@@ -1,4 +1,4 @@
-import { protocolVersion } from "@funduslabs/mcp-gateway-upstream";
+import { protocolVersion } from "@fundusstack/mcp-gateway-upstream";
 
 /**
  * A JSON-RPC request of MCP 2026-07-28 with the `_meta` every request

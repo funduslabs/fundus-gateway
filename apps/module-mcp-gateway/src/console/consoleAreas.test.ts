@@ -1,4 +1,4 @@
-import { eventPrefix, manifest } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, manifest } from "@fundusstack/mcp-gateway-contracts";
 import { isNavigationIconName } from "@funduslabs/ui";
 import { describe, expect, it } from "vitest";
 import de from "../locales/de.json";

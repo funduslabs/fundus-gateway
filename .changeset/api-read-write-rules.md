@@ -1,6 +1,6 @@
 ---
-"@funduslabs/mcp-gateway-sdk": minor
-"@funduslabs/service-mcp-gateway": minor
+"@fundusstack/mcp-gateway-sdk": minor
+"@fundusstack/service-mcp-gateway": minor
 ---
 
 Apply the reading and writing rules of § 8.9 and § 8.10 to every operation. Every `GET` accepts `fields[<type>]` for the type it returns. `listTemplates`, `listRecommendedPermissions` and `listWouldBeDenials` are paged with `page[size]` (50, at most 200), `page[after]` and `page[before]`; the SDK reads every page. `GET /v1/connections/{id}` (`getConnection`) returns a connection with its `ETag`, and `POST /v1/reidentifications` takes an `Idempotency-Key` (the SDK's `reidentifications.create(request, { idempotencyKey })`), checking the caller's permissions before a replay. **Breaking:** `DELETE /v1/connections/{id}` requires `If-Match` (`428` without, `412` for a connection that changed), so `connections.delete(id, { ifMatch })` takes the `etag` of the new `connections.get(id)`; `POST /v1/servers/{id}/apply-recommended-permissions` answers `200` with the server instead of `204`, and `servers.applyRecommendedPermissions` returns it. `openapi:check` also fails on a `GET` without `fields[…]`, a list without paging, a `PATCH` or `DELETE` without `If-Match` and a creating `POST` without `Idempotency-Key`.

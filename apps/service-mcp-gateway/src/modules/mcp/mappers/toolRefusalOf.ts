@@ -1,4 +1,4 @@
-import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
+import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 

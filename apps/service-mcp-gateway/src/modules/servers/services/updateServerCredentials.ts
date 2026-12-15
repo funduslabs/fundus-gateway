@@ -1,5 +1,5 @@
 import { FundusError } from "@funduslabs/core";
-import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { parseSecretReference } from "@funduslabs/secrets";
 import {
   assertDocumentId,

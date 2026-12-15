@@ -1,5 +1,5 @@
 import { isFundusError } from "@funduslabs/core";
-import { eventPrefix, permissions } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, permissions } from "@fundusstack/mcp-gateway-contracts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";

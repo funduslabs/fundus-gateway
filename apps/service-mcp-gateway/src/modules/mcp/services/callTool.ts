@@ -1,6 +1,6 @@
 import { isFundusError } from "@funduslabs/core";
-import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
-import { upstreamErrorCodes } from "@funduslabs/mcp-gateway-upstream";
+import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
+import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import {
   type CallDecision,

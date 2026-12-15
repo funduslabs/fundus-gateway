@@ -14,7 +14,7 @@ collector through a tenant webhook (**Organization settings → Webhooks**)
 for the event types `mcp_gateway.*`, signed with the
 [Standard Webhooks](https://www.standardwebhooks.com/) scheme. Their types,
 `data`, actors and audience are in
-[`@funduslabs/mcp-gateway-contracts`](../packages/mcp-gateway-contracts/README.md#events).
+[`@fundusstack/mcp-gateway-contracts`](../packages/mcp-gateway-contracts/README.md#events).
 They carry the user ids of the administrators who acted, so agree on them
 with your data protection officer
 ([Data and pseudonymisation](./data-protection.md#6-who-can-see-what)).

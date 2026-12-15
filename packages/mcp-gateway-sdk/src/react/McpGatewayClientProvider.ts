@@ -3,7 +3,7 @@ import type { McpGatewayClientProviderProps } from "./interfaces/McpGatewayClien
 import { mcpGatewayClientContext } from "./mcpGatewayClientContext.ts";
 
 /**
- * Gives the hooks of `@funduslabs/mcp-gateway-sdk/react` their client,
+ * Gives the hooks of `@fundusstack/mcp-gateway-sdk/react` their client,
  * tenant and principal. Place it inside the `QueryClientProvider` of
  * TanStack Query; when the session changes, pass the new principal.
  */

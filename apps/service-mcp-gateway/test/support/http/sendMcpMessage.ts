@@ -1,5 +1,5 @@
 import { createId } from "@funduslabs/core";
-import { encodeHeaderValue, protocolVersion } from "@funduslabs/mcp-gateway-upstream";
+import { encodeHeaderValue, protocolVersion } from "@fundusstack/mcp-gateway-upstream";
 import { interpolate, sendHttpRequest } from "@funduslabs/testing";
 import { recordApiCall } from "./recordApiCall.ts";
 import { sendTimedHttpRequest } from "./sendTimedHttpRequest.ts";

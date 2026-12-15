@@ -1,5 +1,5 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { KillSwitch, Server } from "@funduslabs/mcp-gateway-sdk";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { KillSwitch, Server } from "@fundusstack/mcp-gateway-sdk";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

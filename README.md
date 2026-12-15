@@ -175,21 +175,22 @@ uses a local build of a stack package; commit only published versions.
 
 ### Releases
 
-Published packages (`@funduslabs/mcp-gateway-contracts`,
-`@funduslabs/mcp-gateway-sdk`) are released like
+Published packages (`@fundusstack/mcp-gateway-contracts`,
+`@fundusstack/mcp-gateway-sdk`) are released like
 the ones of `fundusstack`: every change adds a changeset (`pnpm changeset`).
 On every push to `main`, `.github/workflows/release.yml` runs the CI checks,
 publishes every package whose version is not in the registry yet
 (`pnpm release`) and opens or updates the "Version packages" pull request.
 Merging it publishes the new versions, and a new version of
-`@funduslabs/service-mcp-gateway` (private, versioned by Changesets too)
+`@fundusstack/service-mcp-gateway` (private, versioned by Changesets too)
 publishes the image `ghcr.io/funduslabs/fundus-mcp-gateway`. A change to
 the service or the console adds a changeset for
-`@funduslabs/service-mcp-gateway`, and a change to the console one for
-`@funduslabs/mcp-gateway-contracts` too, whose version names the module's
-URL. CI reads the `fundusstack` packages
-with the repository secret `PACKAGES_READ_TOKEN`; publishing uses
-`GITHUB_TOKEN`.
+`@fundusstack/service-mcp-gateway`, and a change to the console one for
+`@fundusstack/mcp-gateway-contracts` too, whose version names the module's
+URL. CI reads the `fundusstack` packages (`@funduslabs/*`, GitHub Packages)
+with the repository secret `PACKAGES_READ_TOKEN`; the gateway's own packages
+are published to npm (`https://registry.npmjs.org/`) with the repository
+secret `NPM_TOKEN`, a granular npm token for `@fundusstack`.
 
 ## License
 

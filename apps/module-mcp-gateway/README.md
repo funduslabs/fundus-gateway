@@ -1,4 +1,4 @@
-# @funduslabs/module-mcp-gateway
+# @fundusstack/module-mcp-gateway
 
 The console of the MCP Gateway: the Module Federation remote
 `fundus_mcp_gateway` that the platform host `module-platform` loads below
@@ -14,7 +14,7 @@ provides them, and the module talks to the platform only through
    `react`, `react-dom`, TanStack Router and Query, `@funduslabs/ui` and
    `@funduslabs/module-sdk` shared as strict singletons the host provides,
    public path `/_modules/mcp-gateway/<version>/`. `<version>` is the
-   manifest's (`@funduslabs/mcp-gateway-contracts`).
+   manifest's (`@fundusstack/mcp-gateway-contracts`).
 2. `service-mcp-gateway` bundles `dist/` and serves it below
    `/module/<version>/` (one image); its build fails when the
    module is missing or was built for another version.
@@ -50,7 +50,7 @@ provides them, and the module talks to the platform only through
 | Audit           | `/mcp-gateway/audit`           | `mcp_gateway.read_audit`            |
 
 The sidebar entries are the manifest's `navigation` in
-`@funduslabs/mcp-gateway-contracts` (the host draws them before it loads the
+`@fundusstack/mcp-gateway-contracts` (the host draws them before it loads the
 remote); `src/console/consoleAreas.ts` lists the same ids, paths and
 permissions, and a test keeps both equal. Without an area's permission its
 page says so instead of showing content. Permissions only hide: the service
@@ -249,7 +249,7 @@ revealed.
    a new area also goes into `consoleAreas` and the manifest's navigation.
 3. Every text in `src/locales/en.json` and `de.json` (a test compares the
    keys).
-4. Data only through the hooks of `@funduslabs/mcp-gateway-sdk/react`;
+4. Data only through the hooks of `@fundusstack/mcp-gateway-sdk/react`;
    `ConsolePage` gives them a client on `usePlatform().fetch`, so the
    module never sees a token. Loaders use `context.platform` and
    `context.queryClient`. Every `mcp_gateway.*` event refetches the
@@ -266,7 +266,7 @@ revealed.
    `actAs`. Stories render inside a router, so links work. A new route
    also gets a story in `src/routes.stories.tsx` (`parameters.route`:
    path, permissions, language); a test fails for a route without one.
-6. A changeset for `@funduslabs/mcp-gateway-contracts` (at least a
+6. A changeset for `@fundusstack/mcp-gateway-contracts` (at least a
    patch): the module is served under the manifest's version, and files
    below one version never change.
 

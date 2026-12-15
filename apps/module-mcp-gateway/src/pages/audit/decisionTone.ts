@@ -1,4 +1,4 @@
-import type { AuditRecord } from "@funduslabs/mcp-gateway-sdk";
+import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
 
 /** The tone of each decision of an audit record. */
 export const decisionTone = {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { FundusError } from "@funduslabs/core";
-import { eventPrefix, schemaTypes } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";

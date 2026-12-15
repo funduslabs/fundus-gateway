@@ -1,6 +1,6 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { WouldBeDenials } from "@funduslabs/mcp-gateway-sdk";
-import { useWouldBeDenials } from "@funduslabs/mcp-gateway-sdk/react";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { WouldBeDenials } from "@fundusstack/mcp-gateway-sdk";
+import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

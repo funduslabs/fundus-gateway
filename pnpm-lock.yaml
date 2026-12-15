@@ -211,13 +211,13 @@ importers:
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.2.4
-      '@funduslabs/mcp-gateway-contracts':
+      '@fundusstack/mcp-gateway-contracts':
         specifier: workspace:*
         version: link:packages/mcp-gateway-contracts
-      '@funduslabs/mcp-gateway-installation':
+      '@fundusstack/mcp-gateway-installation':
         specifier: workspace:*
         version: link:tooling/mcp-gateway-installation
-      '@funduslabs/mcp-gateway-upstream':
+      '@fundusstack/mcp-gateway-upstream':
         specifier: workspace:*
         version: link:packages/mcp-gateway-upstream
       '@funduslabs/tsconfig':
@@ -259,10 +259,10 @@ importers:
       '@funduslabs/core':
         specifier: 'catalog:'
         version: 0.1.1
-      '@funduslabs/mcp-gateway-contracts':
+      '@fundusstack/mcp-gateway-contracts':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-contracts
-      '@funduslabs/mcp-gateway-sdk':
+      '@fundusstack/mcp-gateway-sdk':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-sdk
       '@funduslabs/module-sdk':
@@ -356,10 +356,10 @@ importers:
       '@funduslabs/manifest':
         specifier: 'catalog:'
         version: 0.2.0
-      '@funduslabs/mcp-gateway-contracts':
+      '@fundusstack/mcp-gateway-contracts':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-contracts
-      '@funduslabs/mcp-gateway-upstream':
+      '@fundusstack/mcp-gateway-upstream':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-upstream
       '@funduslabs/platform-sdk':
@@ -408,10 +408,10 @@ importers:
       '@cucumber/cucumber':
         specifier: 'catalog:'
         version: 13.3.0
-      '@funduslabs/mcp-gateway-installation':
+      '@fundusstack/mcp-gateway-installation':
         specifier: workspace:*
         version: link:../../tooling/mcp-gateway-installation
-      '@funduslabs/module-mcp-gateway':
+      '@fundusstack/module-mcp-gateway':
         specifier: workspace:*
         version: link:../module-mcp-gateway
       '@funduslabs/testing':

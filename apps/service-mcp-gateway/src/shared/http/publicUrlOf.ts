@@ -1,4 +1,4 @@
-import { slug } from "@funduslabs/mcp-gateway-contracts";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 
 /**
  * The URL of a request as its caller sent it to the tenant origin, below

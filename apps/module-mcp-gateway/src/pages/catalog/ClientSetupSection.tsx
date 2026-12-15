@@ -1,5 +1,5 @@
-import type { ClientSetup } from "@funduslabs/mcp-gateway-sdk";
-import { useClientSetup } from "@funduslabs/mcp-gateway-sdk/react";
+import type { ClientSetup } from "@fundusstack/mcp-gateway-sdk";
+import { useClientSetup } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

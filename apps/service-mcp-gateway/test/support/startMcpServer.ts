@@ -1,5 +1,5 @@
 import type { AuthorizationServerStub } from "./interfaces/AuthorizationServerStub.ts";
-import type { StubTool } from "@funduslabs/mcp-gateway-upstream/testing";
+import type { StubTool } from "@fundusstack/mcp-gateway-upstream/testing";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 import type { StubContainer } from "./interfaces/StubContainer.ts";
 

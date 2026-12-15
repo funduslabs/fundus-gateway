@@ -1,4 +1,4 @@
-import type { Server } from "@funduslabs/mcp-gateway-sdk";
+import type { Server } from "@fundusstack/mcp-gateway-sdk";
 import type { StatusIndicatorProps } from "@funduslabs/ui";
 
 /** The tone of a server's status: green only for what is available. */

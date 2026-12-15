@@ -1,4 +1,4 @@
-# @funduslabs/service-mcp-gateway
+# @fundusstack/service-mcp-gateway
 
 The backend of the MCP Gateway: its API and the MCP proxy in one service,
 shipped in one image with the console module. It is built
@@ -388,7 +388,7 @@ scenarios name. The platform is the fake platform of
 through the fake platform's proxy (`"alice" calls GET "/v1/me" on
 "mcp-gateway"`) or directly with a product JWT it mints. Steps never import
 `src/`. Scenarios that reach an upstream MCP server start a stub MCP
-server of `@funduslabs/mcp-gateway-upstream/testing`, a real MCP server in
+server of `@fundusstack/mcp-gateway-upstream/testing`, a real MCP server in
 the stub container of the Cucumber process (`test/support/stubs/`, `serveStubs.ts`
 of that package), and so do those of OAuth authorization servers (`Given an
 MCP server "jira" with the tools "search"`, its URL as `{jira}`); requests

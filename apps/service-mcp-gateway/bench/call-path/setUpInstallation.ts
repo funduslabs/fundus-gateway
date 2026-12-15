@@ -8,7 +8,7 @@ import {
   readMail,
   signIn,
   skipMails,
-} from "@funduslabs/mcp-gateway-installation";
+} from "@fundusstack/mcp-gateway-installation";
 import type { Installation } from "./Installation.ts";
 
 /** The fast stub MCP server of `compose.yaml`, as the gateway reaches it. */

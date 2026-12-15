@@ -1,5 +1,5 @@
 import type { OutboxTransaction } from "@funduslabs/events-server";
-import { schemaTypes } from "@funduslabs/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-contracts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import type { GrantRow } from "../interfaces/GrantRow.ts";
 import { grantRelationshipOf } from "../mappers/grantRelationshipOf.ts";

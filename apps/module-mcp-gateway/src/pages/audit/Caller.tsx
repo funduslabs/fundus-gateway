@@ -1,4 +1,4 @@
-import type { AuditRecord } from "@funduslabs/mcp-gateway-sdk";
+import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { Code } from "@funduslabs/ui";
 import { PrincipalName } from "../../console/PrincipalName.tsx";

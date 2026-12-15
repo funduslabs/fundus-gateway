@@ -1,5 +1,5 @@
 import { isFundusError } from "@funduslabs/core";
-import type { VirtualServer } from "@funduslabs/mcp-gateway-sdk";
+import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

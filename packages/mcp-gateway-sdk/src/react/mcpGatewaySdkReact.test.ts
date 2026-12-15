@@ -93,7 +93,7 @@ function setup(
   return { wrapper, requests, queryClient };
 }
 
-describe("@funduslabs/mcp-gateway-sdk/react", () => {
+describe("@fundusstack/mcp-gateway-sdk/react", () => {
   it("reads the caller", async () => {
     const { wrapper, requests } = setup();
     const { result } = renderHook(() => useMe(), { wrapper });

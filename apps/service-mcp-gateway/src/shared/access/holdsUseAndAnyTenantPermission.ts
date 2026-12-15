@@ -1,4 +1,4 @@
-import { permissions as gatewayPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { permissions as gatewayPermissions } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
 import { callerPlatformClientOf } from "../clients/platform/callerPlatformClientOf.ts";
 

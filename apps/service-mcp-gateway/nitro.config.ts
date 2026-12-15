@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { manifest } from "@funduslabs/mcp-gateway-contracts";
+import { manifest } from "@fundusstack/mcp-gateway-contracts";
 import { defineConfig } from "nitro";
 
 /**
@@ -10,13 +10,13 @@ import { defineConfig } from "nitro";
  * fetches it there and serves it to browsers below
  * `/_modules/mcp-gateway/<version>/`.
  */
-const moduleDist = join(import.meta.dirname, "node_modules/@funduslabs/module-mcp-gateway/dist");
+const moduleDist = join(import.meta.dirname, "node_modules/@fundusstack/module-mcp-gateway/dist");
 
 /** Fails the build without the module, or with one built for another version. */
 function checkedModuleDist(): string {
   const remoteManifest = join(moduleDist, "mf-manifest.json");
   if (!existsSync(remoteManifest)) {
-    throw new Error(`${remoteManifest} is missing: build @funduslabs/module-mcp-gateway first.`);
+    throw new Error(`${remoteManifest} is missing: build @fundusstack/module-mcp-gateway first.`);
   }
   const { metaData } = JSON.parse(readFileSync(remoteManifest, "utf8")) as {
     metaData: { publicPath: string };

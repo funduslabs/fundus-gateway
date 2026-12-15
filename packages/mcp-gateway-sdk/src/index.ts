@@ -1,10 +1,10 @@
 /**
- * @file Public API of `@funduslabs/mcp-gateway-sdk`: the hand-written
+ * @file Public API of `@fundusstack/mcp-gateway-sdk`: the hand-written
  * client of the gateway API on types generated from
  * `service-mcp-gateway/openapi/v1.json` and the JSON:API client core of
  * `@funduslabs/api-client`, with the browser transport of the console
  * (`moduleFetch`) and the bearer token transport of automation.
- * React hooks: `@funduslabs/mcp-gateway-sdk/react`.
+ * React hooks: `@fundusstack/mcp-gateway-sdk/react`.
  */
 export { moduleFetch } from "@funduslabs/api-client";
 export type {

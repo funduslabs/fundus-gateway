@@ -1,4 +1,4 @@
-import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
+import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import { isUnstorableText } from "../../../shared/text/isUnstorableText.ts";
 import { discoveryFailed } from "../discoveryFailed.ts";
 

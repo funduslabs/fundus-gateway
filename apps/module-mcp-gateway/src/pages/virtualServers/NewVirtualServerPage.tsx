@@ -1,4 +1,4 @@
-import { useMcpGatewayClient, mcpGatewayQueryKey } from "@funduslabs/mcp-gateway-sdk/react";
+import { useMcpGatewayClient, mcpGatewayQueryKey } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";

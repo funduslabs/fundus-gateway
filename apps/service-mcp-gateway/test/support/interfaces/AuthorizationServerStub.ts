@@ -1,4 +1,4 @@
-import type { StubClient, StubTokenRequest } from "@funduslabs/mcp-gateway-upstream/testing";
+import type { StubClient, StubTokenRequest } from "@fundusstack/mcp-gateway-upstream/testing";
 
 /** A stub OAuth authorization server in the stub container (`StubContainer.startAuthorizationServer`). */
 export interface AuthorizationServerStub {

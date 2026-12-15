@@ -1,4 +1,4 @@
-import type { UpstreamClient } from "@funduslabs/mcp-gateway-upstream";
+import type { UpstreamClient } from "@fundusstack/mcp-gateway-upstream";
 import type { ProductCredentials } from "@funduslabs/platform-sdk";
 import type { OAuthConnectionClient, SecretResolver, SecretScheme } from "@funduslabs/secrets";
 import type { Pseudonymizer } from "@funduslabs/pseudonymization";

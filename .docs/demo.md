@@ -227,4 +227,4 @@ and claude.ai connect from Anthropic's side and cannot reach
   installation client of the benchmark, with its MCP sign-in
   ([`tooling/mcp-gateway-installation`](../tooling/mcp-gateway-installation/README.md)).
   The stubs run from the checkout, mounted with its `node_modules`, and
-  import `@funduslabs/mcp-gateway-upstream/testing` by name.
+  import `@fundusstack/mcp-gateway-upstream/testing` by name.

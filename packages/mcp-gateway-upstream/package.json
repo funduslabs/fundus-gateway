@@ -1,5 +1,5 @@
 {
-  "name": "@funduslabs/mcp-gateway-upstream",
+  "name": "@fundusstack/mcp-gateway-upstream",
   "version": "0.0.0",
   "private": true,
   "description": "The gateway's client for upstream MCP servers: MCP 2026-07-28 over Streamable HTTP with address checks, limits and a stub MCP server for tests.",

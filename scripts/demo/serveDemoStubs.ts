@@ -1,6 +1,6 @@
 /**
  * @file The upstream MCP servers of the local demo (`deploy/demo`): stubs of
- * `@funduslabs/mcp-gateway-upstream/testing` (its container mounts the
+ * `@fundusstack/mcp-gateway-upstream/testing` (its container mounts the
  * checkout with its `node_modules`), one port per server, each reached by the gateway
  * under its own host name (`deploy/demo/compose.yaml`). The seed changes a tool's
  * definition through `PUT /servers/{name}/tools` on port 4101, as a vendor
@@ -14,7 +14,7 @@ import {
   startStubMcpServer,
   type StubMcpServer,
   type StubTool,
-} from "@funduslabs/mcp-gateway-upstream/testing";
+} from "@fundusstack/mcp-gateway-upstream/testing";
 import { demoServers } from "./demoServers.ts";
 
 /** Where changed tools are kept between restarts. */

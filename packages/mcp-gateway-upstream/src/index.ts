@@ -1,7 +1,7 @@
 /**
- * @file Public API of `@funduslabs/mcp-gateway-upstream`: the gateway's
+ * @file Public API of `@fundusstack/mcp-gateway-upstream`: the gateway's
  * client for upstream MCP servers. The stub MCP server
- * for tests is `@funduslabs/mcp-gateway-upstream/testing`.
+ * for tests is `@fundusstack/mcp-gateway-upstream/testing`.
  */
 export { createUpstreamClient } from "./createUpstreamClient.ts";
 export { decodeHeaderValue } from "./decodeHeaderValue.ts";

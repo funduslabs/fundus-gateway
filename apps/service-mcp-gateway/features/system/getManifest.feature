@@ -1,6 +1,6 @@
 Feature: The gateway's manifest
   The platform reads /fundus-manifest.json from the service address. It is
-  the manifest of @funduslabs/mcp-gateway-contracts.
+  the manifest of @fundusstack/mcp-gateway-contracts.
 
   @operation:getManifest:200
   Scenario: The gateway serves its manifest

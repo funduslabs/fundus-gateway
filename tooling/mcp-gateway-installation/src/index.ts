@@ -1,5 +1,5 @@
 /**
- * @file Public API of `@funduslabs/mcp-gateway-installation`: a client of a
+ * @file Public API of `@fundusstack/mcp-gateway-installation`: a client of a
  * running installation, as a browser and an MCP client reach it, for the
  * benchmark of the call path (`apps/service-mcp-gateway/bench/call-path`)
  * and the seed of the local demo (`scripts/demo`).

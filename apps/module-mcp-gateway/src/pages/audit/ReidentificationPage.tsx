@@ -1,11 +1,11 @@
 import { isFundusError } from "@funduslabs/core";
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { Reidentification, RevealedReidentification } from "@funduslabs/mcp-gateway-sdk";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { Reidentification, RevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
 import {
   mcpGatewayQueryKey,
   useMcpGatewayClient,
   useReidentification,
-} from "@funduslabs/mcp-gateway-sdk/react";
+} from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,

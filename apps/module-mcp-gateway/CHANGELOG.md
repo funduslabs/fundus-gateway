@@ -1,4 +1,4 @@
-# @funduslabs/module-mcp-gateway
+# @fundusstack/module-mcp-gateway
 
 ## 0.1.0
 

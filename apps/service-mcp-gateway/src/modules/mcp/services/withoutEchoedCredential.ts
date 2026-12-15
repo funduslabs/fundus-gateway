@@ -1,4 +1,4 @@
-import { mcpErrorCodes } from "@funduslabs/mcp-gateway-contracts";
+import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
 import { repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 

@@ -1,4 +1,4 @@
-import { useMcpGatewayClient } from "@funduslabs/mcp-gateway-sdk/react";
+import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 
 /** The key of every connection attempt, so only one at a time sends the browser away. */

@@ -1,4 +1,4 @@
-import type { KillSwitch, ToolPermissionCheck } from "@funduslabs/mcp-gateway-sdk";
+import type { KillSwitch, ToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk";
 import { describe, expect, it } from "vitest";
 import { accessDecisionOf } from "./accessDecision.ts";
 

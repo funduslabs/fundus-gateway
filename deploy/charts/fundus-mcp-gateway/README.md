@@ -371,7 +371,7 @@ The chart's `version` and `appVersion` follow
 (`scripts/syncChartVersion.ts`), and the release workflow pushes the chart
 to `oci://ghcr.io/funduslabs/charts` after the image of that version. A
 change to the chart is released with the next version of
-service-mcp-gateway: add a changeset for `@funduslabs/service-mcp-gateway`.
+service-mcp-gateway: add a changeset for `@fundusstack/service-mcp-gateway`.
 The platform chart's version is pinned in `Chart.yaml` and `Chart.lock`
 (`helm dependency update` after a change), together with the platform
 image of the compose bundle.

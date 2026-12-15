@@ -1,5 +1,5 @@
-import type { WouldBeDenials } from "@funduslabs/mcp-gateway-sdk";
-import { useWouldBeDenials } from "@funduslabs/mcp-gateway-sdk/react";
+import type { WouldBeDenials } from "@fundusstack/mcp-gateway-sdk";
+import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import { DataTable, type DataTableColumn, Text } from "@funduslabs/ui";
 import { consoleAreas } from "../../console/consoleAreas.ts";

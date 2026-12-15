@@ -1,5 +1,5 @@
-import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
-import { mcpGatewayQueryKey, type McpGatewayQueryScope } from "@funduslabs/mcp-gateway-sdk/react";
+import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
+import { mcpGatewayQueryKey, type McpGatewayQueryScope } from "@fundusstack/mcp-gateway-sdk/react";
 import { useEvents } from "@funduslabs/module-sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";

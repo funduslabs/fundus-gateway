@@ -1,7 +1,7 @@
-import { useMcpGatewayClient, mcpGatewayQueryKey } from "@funduslabs/mcp-gateway-sdk/react";
+import { useMcpGatewayClient, mcpGatewayQueryKey } from "@fundusstack/mcp-gateway-sdk/react";
 import { useQuery } from "@tanstack/react-query";
 import { collect, PAGE_SIZE } from "../../console/readAll.ts";
-import type { Tool } from "@funduslabs/mcp-gateway-sdk";
+import type { Tool } from "@fundusstack/mcp-gateway-sdk";
 import { useAllServers } from "../virtualServers/useServerDirectory.ts";
 
 /** The names of servers and virtual servers by id, as far as the session may read them. */

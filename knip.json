@@ -17,7 +17,7 @@
         "scripts/*.ts",
         "bench/**/*.ts"
       ],
-      "ignoreDependencies": ["@funduslabs/module-mcp-gateway", "ajv"]
+      "ignoreDependencies": ["@fundusstack/module-mcp-gateway", "ajv"]
     },
     "packages/mcp-gateway-upstream": {
       "entry": ["src/testing/serveStubs.ts"]

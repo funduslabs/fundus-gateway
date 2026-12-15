@@ -21,7 +21,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { startStubMcpServer, type StubAuthorizationServer } from "@funduslabs/mcp-gateway-upstream/testing";
+import { startStubMcpServer, type StubAuthorizationServer } from "@fundusstack/mcp-gateway-upstream/testing";
 import { atlassianTools } from "./demoServers.ts";
 
 /** The issuer, as the browser and the gateway both reach it. */

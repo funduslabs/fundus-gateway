@@ -1,4 +1,4 @@
-import { slug } from "@funduslabs/mcp-gateway-contracts";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { isModuleRoutes } from "@funduslabs/module-sdk";
 import { createModuleStoryRouter, uncoveredRoutes } from "@funduslabs/storybook";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";

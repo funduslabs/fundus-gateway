@@ -1,6 +1,6 @@
-import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import type { StoppedOverview } from "@funduslabs/mcp-gateway-sdk";
-import { useStoppedOverview } from "@funduslabs/mcp-gateway-sdk/react";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { StoppedOverview } from "@fundusstack/mcp-gateway-sdk";
+import { useStoppedOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import { DataTable, type DataTableColumn, Link, StatusIndicator, Text } from "@funduslabs/ui";
 import { Link as RouterLink } from "@tanstack/react-router";

@@ -1,5 +1,5 @@
 import { isFundusError } from "@funduslabs/core";
-import { eventPrefix, eventSource } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, eventSource } from "@fundusstack/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";

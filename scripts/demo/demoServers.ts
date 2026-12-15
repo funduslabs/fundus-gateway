@@ -3,7 +3,7 @@
  * `serveOAuthTarget.ts`) and the changed definition the seed switches to.
  * Companies, people and records are invented.
  */
-import type { StubTool } from "@funduslabs/mcp-gateway-upstream/testing";
+import type { StubTool } from "@fundusstack/mcp-gateway-upstream/testing";
 
 /** A tool with string parameters and a fixed text answer. */
 function tool(

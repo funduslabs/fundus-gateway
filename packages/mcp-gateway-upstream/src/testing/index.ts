@@ -1,5 +1,5 @@
 /**
- * @file Test support of `@funduslabs/mcp-gateway-upstream`: the stub MCP
+ * @file Test support of `@fundusstack/mcp-gateway-upstream`: the stub MCP
  * server every feature that reaches an upstream server runs against, and
  * the stub OAuth authorization server of servers people connect to.
  */
