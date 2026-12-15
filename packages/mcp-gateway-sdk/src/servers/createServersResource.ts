@@ -1,4 +1,5 @@
 import { jsonApiAccept, listQuery, signalOption } from "@funduslabs/api-client";
+import { collect } from "../http/collect.ts";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { components } from "../openapi/v1.ts";
@@ -119,44 +120,53 @@ export function createServersResource(api: GatewayApi): ServersResource {
     },
     recommendedPermissions: async (id, options) => {
       const operation = "GET /v1/servers/{id}/recommended-permissions";
-      let etag: string | null = null;
-      const items = await jsonApi.readDocument(
-        async () => {
-          const answer = await api.GET("/v1/servers/{id}/recommended-permissions", {
-            params: { path: { id: requireServerId(id) } },
-            headers: jsonApiAccept,
-            ...signalOption(options?.signal),
-          });
-          etag = answer.response.headers.get("etag");
-          return answer;
-        },
-        operation,
-        (data) => {
-          if (!Array.isArray(data)) throw jsonApi.malformedAnswer(operation);
-          return data.map(toRecommendedPermission);
-        },
+      const serverId = requireServerId(id);
+      // Every page carries the `ETag` of all recommendations; they must not change while the pages are read.
+      const etags = new Set<string | null>();
+      const items = await collect(
+        jsonApi.readPages((after) =>
+          jsonApi.readResourcePage(
+            async () => {
+              const answer = await api.GET("/v1/servers/{id}/recommended-permissions", {
+                params: {
+                  path: { id: serverId },
+                  query: { "page[size]": 200, ...(after === undefined ? {} : { "page[after]": after }) },
+                },
+                headers: jsonApiAccept,
+                ...signalOption(options?.signal),
+              });
+              etags.add(answer.response.headers.get("etag"));
+              return answer;
+            },
+            operation,
+            toRecommendedPermission,
+          ),
+        ),
       );
-      if (etag === null || etag === "") throw jsonApi.malformedAnswer(operation);
+      const [etag] = etags;
+      if (etags.size !== 1 || etag === null || etag === undefined || etag === "") {
+        throw jsonApi.malformedAnswer(operation);
+      }
       return { items, etag };
     },
-    applyRecommendedPermissions: async (id, grants, options) => {
-      const { error, response } = await jsonApi.answerOf(
-        api.POST("/v1/servers/{id}/apply-recommended-permissions", {
-          params: { path: { id: requireServerId(id) }, header: { "If-Match": options.ifMatch } },
-          headers: {
-            ...JSON_API_WRITE,
-            ...(options.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
-          },
-          body: {
-            data: {
-              type: "recommended-permission-applications",
-              attributes: { grants: grants.map((grant) => ({ ...grant, grantees: [...grant.grantees] })) },
+    applyRecommendedPermissions: (id, grants, options) =>
+      readVersionedServer(
+        () =>
+          api.POST("/v1/servers/{id}/apply-recommended-permissions", {
+            params: { path: { id: requireServerId(id) }, header: { "If-Match": options.ifMatch } },
+            headers: {
+              ...JSON_API_WRITE,
+              ...(options.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
             },
-          },
-          ...signalOption(options.signal),
-        }),
-      );
-      if (!response.ok) throw jsonApi.toError(response, error);
-    },
+            body: {
+              data: {
+                type: "recommended-permission-applications",
+                attributes: { grants: grants.map((grant) => ({ ...grant, grantees: [...grant.grantees] })) },
+              },
+            },
+            ...signalOption(options.signal),
+          }),
+        "POST /v1/servers/{id}/apply-recommended-permissions",
+      ),
   };
 }

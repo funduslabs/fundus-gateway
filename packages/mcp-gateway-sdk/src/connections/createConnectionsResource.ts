@@ -4,6 +4,7 @@ import type { ConnectionsResource } from "../interfaces/ConnectionsResource.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import { requirePrefixedId } from "../permissions/requirePrefixedId.ts";
 import { toConnection } from "./toConnection.ts";
+import { readVersionedConnection } from "./readVersionedConnection.ts";
 import { toConnectionAuthorization } from "./toConnectionAuthorization.ts";
 
 /** The operation of the list, for errors. */
@@ -41,11 +42,24 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
         "POST /v1/connection-authorizations",
         toConnectionAuthorization,
       ),
+    get: (id, options) =>
+      readVersionedConnection(
+        () =>
+          api.GET("/v1/connections/{id}", {
+            params: { path: { id: requirePrefixedId(id, "mcn", "a connection") } },
+            headers: jsonApiAccept,
+            ...signalOption(options?.signal),
+          }),
+        "GET /v1/connections/{id}",
+      ),
     delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
         api.DELETE("/v1/connections/{id}", {
-          params: { path: { id: requirePrefixedId(id, "mcn", "a connection") } },
-          ...signalOption(options?.signal),
+          params: {
+            path: { id: requirePrefixedId(id, "mcn", "a connection") },
+            header: { "If-Match": options.ifMatch },
+          },
+          ...signalOption(options.signal),
         }),
       );
       if (!response.ok) throw jsonApi.toError(response, error);

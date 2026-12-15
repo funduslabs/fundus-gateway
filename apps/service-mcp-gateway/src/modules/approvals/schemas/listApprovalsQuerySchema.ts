@@ -2,6 +2,8 @@ import { z } from "zod";
 
 /** Query parameters of `listApprovals`. */
 export const listApprovalsQuerySchema = z.object({
+  /** Comma-separated attributes and relationships of `approvals` to return. */
+  "fields[approvals]": z.string().optional(),
   "page[size]": z.coerce.number().int().min(1).max(200).default(50),
   "page[after]": z.string().optional(),
   "page[before]": z.string().optional(),

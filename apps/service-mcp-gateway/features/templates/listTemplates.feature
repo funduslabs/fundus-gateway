@@ -29,6 +29,28 @@ Feature: List the catalog templates
     And the response value "/data/6/attributes/oauth/clientRegistration" is "client_id_metadata_document"
     And the response value "/data/6/attributes/oauth/scopes" is '["read","write"]'
 
+  Scenario: The catalog is read page by page
+    When "alice" calls GET "/v1/templates?page[size]=3" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response lists the resources "atlassian-rovo, microsoft-365, servicenow" in this order
+    And I remember the response value "/links/next" as "next"
+    When "alice" follows the link "{next}" on "mcp-gateway"
+    Then the response status is 200
+    And the response lists the resources "stub-microsoft-365, stub-rovo, stub-servicenow" in this order
+
+  Scenario: A sparse fieldset returns only the attributes asked for
+    When "alice" calls GET "/v1/templates?page[size]=1&fields[templates]=name,vendor" on "mcp-gateway"
+    Then the response status is 200
+    And the response lists the resources "atlassian-rovo" in this order
+    And the response has the value "/data/0/attributes/vendor"
+    And the response has no value "/data/0/attributes/url"
+
+  Scenario: A page size above 200 is refused
+    When "alice" calls GET "/v1/templates?page[size]=201" on "mcp-gateway"
+    Then the response status is 400
+    And the response matches the documented schema
+
   Scenario: Reading templates needs the permission to manage servers
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"

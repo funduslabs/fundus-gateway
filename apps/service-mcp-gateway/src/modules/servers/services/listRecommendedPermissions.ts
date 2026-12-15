@@ -1,12 +1,15 @@
 import { objectPermissions } from "@funduslabs/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult } from "@funduslabs/server";
+import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
+import { readInMemoryListPage } from "../../../shared/http/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
+import type { listRecommendedPermissionsQuerySchema } from "../schemas/listRecommendedPermissionsQuerySchema.ts";
 import { recommendationsEtagOf } from "./recommendationsEtagOf.ts";
 import { recommendationsOfServer } from "./recommendationsOfServer.ts";
 
@@ -15,14 +18,19 @@ import { recommendationsOfServer } from "./recommendationsOfServer.ts";
  * server's template, resolved against its tools. Granting is
  * managing the server, so reading what to grant needs
  * `mcp_gateway/server#manage` (.docs/api.md rule 4); a server that is
- * missing, of another tenant or not manageable is `404`. The `ETag`
- * covers the server's version and the resolved recommendations; applying
- * them needs it as `If-Match`.
+ * missing, of another tenant or not manageable is `404`. A page of them
+ * in the template's order; the `ETag` covers the server's version and all
+ * resolved recommendations, on every page; applying them needs it as
+ * `If-Match`.
  */
 export async function listRecommendedPermissions(
   context: RequestContext,
-  serverId: string,
+  input: {
+    readonly serverId: string;
+    readonly query: z.output<typeof listRecommendedPermissionsQuerySchema>;
+  },
 ): Promise<OperationResult> {
+  const { serverId } = input;
   if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
     throw notFoundError("The server");
   }
@@ -37,9 +45,20 @@ export async function listRecommendedPermissions(
     return { resources, etag: recommendationsEtagOf(server, resources) };
   });
   if (resolved === undefined) throw notFoundError("The server");
+  const page = await readInMemoryListPage({
+    query: input.query,
+    rows: resolved.resources.map((resource, position) => ({ resource, position })),
+    defaultSort: [{ field: "position", direction: "ascending" }],
+    valueOf: (row, field) => (field === "position" ? String(row.position).padStart(6, "0") : row.resource.id),
+  });
   return {
     status: 200,
-    document: createCollectionDocument({ resources: resolved.resources, url: publicUrlOf(context.url) }),
+    document: createCollectionDocument({
+      resources: page.rows.map((row) => row.resource),
+      url: publicUrlOf(context.url),
+      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
+      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+    }),
     headers: { ETag: resolved.etag },
   };
 }

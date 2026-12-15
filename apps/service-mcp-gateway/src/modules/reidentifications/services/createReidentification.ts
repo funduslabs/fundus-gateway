@@ -26,6 +26,25 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
 
 /**
+ * Fails unless the caller may request a re-identification: a person
+ * (`403` `person_required`) with `mcp_gateway.reidentify_audit` and
+ * `mcp_gateway.read_audit` (`403` `permission_missing`). The route checks
+ * it before `Idempotency-Key` too, so a replay never answers a caller who
+ * lost the permissions.
+ */
+export async function requireReidentificationRequester(context: RequestContext): Promise<void> {
+  // Until FUN-272: people-only permissions in the platform.
+  if (!isPerson(context)) throw personRequired();
+  if (!(await holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit]))) {
+    throw new FundusError(
+      "permission_missing",
+      `The permissions ${permissions.reidentifyAudit} and ${permissions.readAudit} are both needed.`,
+      { status: 403 },
+    );
+  }
+}
+
+/**
  * `createReidentification`: a person with
  * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` asks who is
  * behind the pseudonym of the audit records they cite, with a reason
@@ -42,15 +61,7 @@ export async function createReidentification(
   context: RequestContext,
   document: z.output<typeof reidentificationsCreateDocumentSchema>,
 ): Promise<OperationResult> {
-  // Until FUN-272: people-only permissions in the platform.
-  if (!isPerson(context)) throw personRequired();
-  if (!(await holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit]))) {
-    throw new FundusError(
-      "permission_missing",
-      `The permissions ${permissions.reidentifyAudit} and ${permissions.readAudit} are both needed.`,
-      { status: 403 },
-    );
-  }
+  await requireReidentificationRequester(context);
   const { reason } = document.data.attributes;
   const auditRecordIds = document.data.relationships.auditRecords.data.map((record) => record.id);
   const requester = { type: "user", id: context.caller.principal.id } as const;

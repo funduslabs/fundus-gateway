@@ -467,6 +467,14 @@
         "tags": ["approvals"],
         "parameters": [
           {
+            "name": "fields[approvals]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `approvals` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/PageSize"
           },
           {
@@ -558,6 +566,14 @@
       "get": {
         "tags": ["approvals"],
         "parameters": [
+          {
+            "name": "fields[approvals]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `approvals` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/Id"
           }
@@ -772,6 +788,14 @@
         "tags": ["audit"],
         "parameters": [
           {
+            "name": "fields[audit-records]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `audit-records` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/PageSize"
           },
           {
@@ -972,6 +996,14 @@
         "tags": ["audit"],
         "parameters": [
           {
+            "name": "fields[audit-records]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `audit-records` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/Id"
           }
         ],
@@ -1030,6 +1062,14 @@
       "get": {
         "tags": ["catalog"],
         "parameters": [
+          {
+            "name": "fields[catalog-virtual-servers]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `catalog-virtual-servers` to return; the others are left out."
+          },
           {
             "name": "page[size]",
             "in": "query",
@@ -1130,6 +1170,14 @@
         "tags": ["catalog"],
         "parameters": [
           {
+            "name": "fields[catalog-virtual-servers]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `catalog-virtual-servers` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/Id"
           }
         ],
@@ -1191,6 +1239,14 @@
       "get": {
         "tags": ["catalog"],
         "parameters": [
+          {
+            "name": "fields[client-setups]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `client-setups` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/Id"
           }
@@ -1457,6 +1513,14 @@
         "tags": ["connections"],
         "parameters": [
           {
+            "name": "fields[connections]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `connections` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/PageSize"
           },
           {
@@ -1534,6 +1598,9 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
           }
         ],
         "responses": {
@@ -1548,11 +1615,17 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
           }
         },
         "operationId": "deleteConnection",
         "summary": "Revoke your connection",
-        "description": "Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). A connection is not configuration, so no `If-Match`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.",
+        "description": "Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). `If-Match` must be the strong `ETag` of `getConnection`, so a connection that changed since it was read (a renewal, a call) is `412`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -1573,6 +1646,71 @@
         ],
         "x-fundus-permission": "mcp-gateway.use",
         "x-fundus-events": ["mcp_gateway.connection_revoked"]
+      },
+      "get": {
+        "tags": ["connections"],
+        "parameters": [
+          {
+            "name": "fields[connections]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `connections` to return; the others are left out."
+          },
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionsDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "operationId": "getConnection",
+        "summary": "Get your connection",
+        "description": "One of the caller's own connections with its strong `ETag`, which `deleteConnection` needs. Never contains a token. A connection that is missing, of another person or of another tenant is `404`. Needs `mcp-gateway.use`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}/api/mcp-gateway",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp-gateway.use",
+        "x-fundus-events": []
       }
     },
     "/v1/gateway": {
@@ -1670,6 +1808,14 @@
       "get": {
         "tags": ["kill-switches"],
         "parameters": [
+          {
+            "name": "fields[kill-switches]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `kill-switches` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/PageSize"
           },
@@ -1869,6 +2015,14 @@
         "tags": ["kill-switches"],
         "parameters": [
           {
+            "name": "fields[kill-switches]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `kill-switches` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/Id"
           }
         ],
@@ -2008,7 +2162,16 @@
     "/v1/me": {
       "get": {
         "tags": ["me"],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "fields[callers]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `callers` to return; the others are left out."
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2098,6 +2261,14 @@
         "tags": ["overview"],
         "parameters": [
           {
+            "name": "fields[denials-overviews]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `denials-overviews` to return; the others are left out."
+          },
+          {
             "name": "filter[from]",
             "in": "query",
             "schema": {
@@ -2165,7 +2336,16 @@
     "/v1/overview/pending": {
       "get": {
         "tags": ["overview"],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "fields[pending-overviews]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `pending-overviews` to return; the others are left out."
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2212,7 +2392,16 @@
     "/v1/overview/stopped": {
       "get": {
         "tags": ["overview"],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "fields[stopped-overviews]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `stopped-overviews` to return; the others are left out."
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2260,6 +2449,14 @@
       "get": {
         "tags": ["overview"],
         "parameters": [
+          {
+            "name": "fields[usage-overviews]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `usage-overviews` to return; the others are left out."
+          },
           {
             "name": "filter[from]",
             "in": "query",
@@ -2329,6 +2526,14 @@
       "get": {
         "tags": ["permissions"],
         "parameters": [
+          {
+            "name": "fields[permissions]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `permissions` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/PageSize"
           },
@@ -2574,6 +2779,14 @@
         "tags": ["permissions"],
         "parameters": [
           {
+            "name": "fields[permissions]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `permissions` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/Id"
           }
         ],
@@ -2632,6 +2845,14 @@
       "get": {
         "tags": ["reidentifications"],
         "parameters": [
+          {
+            "name": "fields[reidentifications]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `reidentifications` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/PageSize"
           },
@@ -2705,7 +2926,11 @@
       },
       "post": {
         "tags": ["reidentifications"],
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Created",
@@ -2768,7 +2993,7 @@
         },
         "operationId": "createReidentification",
         "summary": "Request a re-identification",
-        "description": "Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.",
+        "description": "Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. With an `Idempotency-Key`, a retry after a lost answer replays it, once the permissions are checked again; without one it is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -2805,6 +3030,14 @@
       "get": {
         "tags": ["reidentifications"],
         "parameters": [
+          {
+            "name": "fields[reidentifications]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `reidentifications` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/Id"
           }
@@ -3094,6 +3327,14 @@
         "tags": ["servers"],
         "parameters": [
           {
+            "name": "fields[servers]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `servers` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/PageSize"
           },
           {
@@ -3325,6 +3566,14 @@
         "tags": ["servers"],
         "parameters": [
           {
+            "name": "fields[servers]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `servers` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/Id"
           }
         ],
@@ -3496,8 +3745,20 @@
           }
         ],
         "responses": {
-          "204": {
-            "$ref": "#/components/responses/NoContent"
+          "200": {
+            "description": "The server the recommendations were applied to.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServersDocument"
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -3537,7 +3798,7 @@
         },
         "operationId": "applyRecommendedPermissions",
         "summary": "Apply recommended permissions of a server",
-        "description": "Grants the recommended permissions of the server's template that the administrator accepts, as one confirmed action: for each accepted recommendation, `call` on each of its tools the server lists, to each user and team chosen for it. `If-Match` must be the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so the confirmation refers to the recommendations the administrator saw; a changed server, catalog or tool list is a `412`. Every grantee must be a user or team of the organisation (`422` `grantee_unknown`), checked before anything is written; at most 500 grants, written atomically. The `everyone` audience is a hint: grants go to the users and teams given, never to the whole tenant. Grants may be applied before approval; nothing is usable until the server and its tools are approved. Emits one `mcp_gateway.permission_granted` per grant. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
+        "description": "Grants the recommended permissions of the server's template that the administrator accepts, as one confirmed action: for each accepted recommendation, `call` on each of its tools the server lists, to each user and team chosen for it. `If-Match` must be the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so the confirmation refers to the recommendations the administrator saw; a changed server, catalog or tool list is a `412`. Every grantee must be a user or team of the organisation (`422` `grantee_unknown`), checked before anything is written; at most 500 grants, written atomically. The `everyone` audience is a hint: grants go to the users and teams given, never to the whole tenant. Grants may be applied before approval; nothing is usable until the server and its tools are approved. Emits one `mcp_gateway.permission_granted` per grant and answers the server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -3574,6 +3835,14 @@
       "get": {
         "tags": ["servers"],
         "parameters": [
+          {
+            "name": "fields[server-credentials]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `server-credentials` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/Id"
           }
@@ -3727,7 +3996,24 @@
         "tags": ["templates"],
         "parameters": [
           {
+            "name": "fields[recommended-permissions]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `recommended-permissions` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
           }
         ],
         "responses": {
@@ -3746,6 +4032,9 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
@@ -3755,7 +4044,7 @@
         },
         "operationId": "listRecommendedPermissions",
         "summary": "List the recommended permissions of a server",
-        "description": "The recommended permissions of the catalog template the server was registered from, in the template's current version, resolved against the server's tools by their upstream names: the tools found and the names the server does not list. The strong `ETag` covers the server's version and the recommendations as resolved; `applyRecommendedPermissions` needs it as `If-Match`. Empty for a server without a template, or whose template is no longer in the catalog. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
+        "description": "The recommended permissions of the catalog template the server was registered from, in the template's current version, resolved against the server's tools by their upstream names: the tools found and the names the server does not list. A page of them in the template's order. The strong `ETag` covers the server's version and all recommendations as resolved, on every page; `applyRecommendedPermissions` needs it as `If-Match`. Empty for a server without a template, or whose template is no longer in the catalog. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -3782,6 +4071,14 @@
       "get": {
         "tags": ["tools"],
         "parameters": [
+          {
+            "name": "fields[tools]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `tools` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/Id"
           },
@@ -3855,7 +4152,25 @@
     "/v1/templates": {
       "get": {
         "tags": ["templates"],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "fields[templates]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `templates` to return; the others are left out."
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3867,6 +4182,9 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
@@ -3876,7 +4194,7 @@
         },
         "operationId": "listTemplates",
         "summary": "List the catalog templates",
-        "description": "The catalog templates of the installation: those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. The whole catalog, ordered by vendor and name. Needs `mcp-gateway.manage_servers`.",
+        "description": "The catalog templates of the installation: those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. A page of the catalog, ordered by vendor and name. Needs `mcp-gateway.manage_servers`.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -3903,6 +4221,14 @@
       "get": {
         "tags": ["templates"],
         "parameters": [
+          {
+            "name": "fields[templates]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `templates` to return; the others are left out."
+          },
           {
             "name": "id",
             "in": "path",
@@ -3970,6 +4296,14 @@
       "get": {
         "tags": ["permissions"],
         "parameters": [
+          {
+            "name": "fields[tool-permission-checks]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `tool-permission-checks` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/Id"
           },
@@ -4047,6 +4381,14 @@
       "get": {
         "tags": ["virtual-servers"],
         "parameters": [
+          {
+            "name": "fields[virtual-servers]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `virtual-servers` to return; the others are left out."
+          },
           {
             "$ref": "#/components/parameters/PageSize"
           },
@@ -4266,6 +4608,14 @@
         "tags": ["virtual-servers"],
         "parameters": [
           {
+            "name": "fields[virtual-servers]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `virtual-servers` to return; the others are left out."
+          },
+          {
             "$ref": "#/components/parameters/Id"
           }
         ],
@@ -4421,6 +4771,14 @@
         "tags": ["audit"],
         "parameters": [
           {
+            "name": "fields[would-be-denials]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `would-be-denials` to return; the others are left out."
+          },
+          {
             "name": "filter[from]",
             "in": "query",
             "schema": {
@@ -4455,6 +4813,15 @@
               "default": "tool"
             },
             "description": "Count per tool or per server."
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
           }
         ],
         "responses": {
@@ -4480,7 +4847,7 @@
         },
         "operationId": "listWouldBeDenials",
         "summary": "Count what enforcement would have blocked",
-        "description": "The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). At most 1000 groups; `meta.truncated` tells when there were more. Needs `mcp-gateway.read_audit`.",
+        "description": "The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). A page of at most 1000 groups; `meta.truncated` tells when there were more, and `meta` counts over all of them. Pass `filter[to]` to page through a range that does not move. Needs `mcp-gateway.read_audit`.",
         "servers": [
           {
             "url": "https://{tenantHost}/api/mcp-gateway",
@@ -6324,6 +6691,15 @@
               }
             ],
             "description": "The scopes the target granted; `null` when it did not say."
+          }
+        }
+      },
+      "ConnectionsDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Connections"
           }
         }
       },
@@ -9423,13 +9799,16 @@
       },
       "WouldBeDenialsListDocument": {
         "type": "object",
-        "required": ["data", "meta"],
+        "required": ["data", "links", "meta"],
         "properties": {
           "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WouldBeDenials"
             }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
           },
           "meta": {
             "type": "object",
@@ -9466,7 +9845,7 @@
               },
               "truncated": {
                 "type": "boolean",
-                "description": "Whether more than the 1000 groups of `data` had would-be denials."
+                "description": "Whether more than the 1000 groups that are paged had would-be denials."
               }
             }
           }

@@ -13,13 +13,17 @@ import { currentTargetCondition } from "./currentTargetCondition.ts";
 /**
  * Reads a person's connections of the transaction's tenant, of the servers
  * in `serverIds` (all when empty), in the sort order, starting after the
- * cursor (keyset pagination). A connection is usable while it was made for
+ * cursor (keyset pagination); with `connectionId`, only that one. A connection is usable while it was made for
  * the server's URL and current target, and its access token can be renewed
  * or does not expire within `refreshAheadMs`, as a call decides.
  */
 export async function listConnectionRows(
   transaction: TenantTransaction,
-  input: ListRowsRequest & { readonly principalId: string; readonly serverIds: readonly string[] },
+  input: ListRowsRequest & {
+    readonly principalId: string;
+    readonly serverIds: readonly string[];
+    readonly connectionId?: string;
+  },
 ): Promise<ConnectionListRow[]> {
   const { after, orderBy } = sortConditionsOf(input, connectionSortColumns, ["connectedAt"]);
   const connection = connectionsConnection;
@@ -46,6 +50,7 @@ export async function listConnectionRows(
         eq(connection.tenantId, transaction.tenantId),
         eq(connection.principalId, input.principalId),
         input.serverIds.length > 0 ? inArray(connection.serverId, [...input.serverIds]) : undefined,
+        input.connectionId === undefined ? undefined : eq(connection.id, input.connectionId),
         after,
       ),
     )

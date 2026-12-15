@@ -23,6 +23,13 @@ defineRouteMeta({
       },
     ],
     parameters: [
+      {
+        name: "fields[tool-permission-checks]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `tool-permission-checks` to return; the others are left out.",
+      },
       { $ref: "#/components/parameters/Id" },
       {
         name: "subjectType",

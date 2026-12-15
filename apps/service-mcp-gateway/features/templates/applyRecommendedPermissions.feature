@@ -29,8 +29,9 @@ Feature: Apply the recommended permissions of a server
         { "recommendation": "write", "grantees": [ { "type": "user", "id": "{bob}" }, { "type": "team", "id": "tea_0000000000000000000000002x" } ] }
       ] } } }
       """
-    Then the response status is 204
+    Then the response status is 200
     And the response matches the documented schema
+    And the response value "/data/id" is "{server}"
     And SpiceDB has the relationship "mcp_gateway/tool:{search}#grantee@team:tea_0000000000000000000000001x#all_members"
     And SpiceDB has the relationship "mcp_gateway/tool:{getIssue}#grantee@team:tea_0000000000000000000000001x#all_members"
     And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#grantee@user:{bob}"
@@ -58,7 +59,7 @@ Feature: Apply the recommended permissions of a server
       { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [
         { "recommendation": "read", "grantees": [ { "type": "user", "id": "{bob}" } ] } ] } } }
       """
-    Then the response status is 204
+    Then the response status is 200
     And the outbox holds 2 events "mcp_gateway.permission_granted" of "acme"
     When "alice" calls GET "/v1/permissions/{grant}" on "mcp-gateway"
     And I remember the response header "ETag" as "grantEtag"
@@ -74,7 +75,7 @@ Feature: Apply the recommended permissions of a server
         { "recommendation": "read", "grantees": [ { "type": "user", "id": "{bob}" } ] }
       ] } } }
       """
-    Then the response status is 204
+    Then the response status is 200
     And SpiceDB has the relationship "mcp_gateway/tool:{search}#grantee@user:{bob}"
     And SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#grantee@user:{bob}"
     And the outbox holds 2 events "mcp_gateway.permission_granted" of "acme"
@@ -109,13 +110,13 @@ Feature: Apply the recommended permissions of a server
       { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [
         { "recommendation": "read", "grantees": [ { "type": "user", "id": "{bob}" } ] } ] } } }
       """
-    Then the response status is 204
+    Then the response status is 200
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the headers "If-Match" "{recommendationsEtag}" and "Idempotency-Key" "apply-read" and:
       """
       { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [
         { "recommendation": "read", "grantees": [ { "type": "user", "id": "{bob}" } ] } ] } } }
       """
-    Then the response status is 204
+    Then the response status is 200
     And the outbox holds 2 events "mcp_gateway.permission_granted" of "acme"
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the headers "If-Match" "*" and "Idempotency-Key" "apply-read" and:
       """

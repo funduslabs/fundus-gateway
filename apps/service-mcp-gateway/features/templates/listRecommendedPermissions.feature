@@ -32,6 +32,25 @@ Feature: List the recommended permissions of a server
     And the response value "/data/1/attributes/tools/0/name" is "create_issue"
     And the response value "/data/1/attributes/missingTools" is '["delete_project"]'
 
+  Scenario: The recommendations are read page by page, each page with the ETag of all of them
+    Given "alice" registered the MCP server "tracker" from the template "stub-tracker" as "server"
+    And "alice" calls GET "/v1/servers/{server}/recommended-permissions" on "mcp-gateway"
+    And I remember the response header "etag" as "allEtag"
+    When "alice" calls GET "/v1/servers/{server}/recommended-permissions?page[size]=1" on "mcp-gateway"
+    Then the response status is 200
+    And the response lists the resources "{server}.read" in this order
+    And the response header "etag" is "{allEtag}"
+    And I remember the response value "/links/next" as "next"
+    When "alice" follows the link "{next}" on "mcp-gateway"
+    Then the response lists the resources "{server}.write" in this order
+    And the response header "etag" is "{allEtag}"
+
+  Scenario: A page size of 0 is refused
+    Given "alice" registered the MCP server "tracker" from the template "stub-tracker" as "server"
+    When "alice" calls GET "/v1/servers/{server}/recommended-permissions?page[size]=0" on "mcp-gateway"
+    Then the response status is 400
+    And the response matches the documented schema
+
   Scenario: Two servers of the same template have their own recommendations
     Given "alice" registered the MCP server "tracker" from the template "stub-tracker" as "server"
     And an MCP server "second" with the tools "search"

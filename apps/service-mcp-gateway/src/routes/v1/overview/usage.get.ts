@@ -4,7 +4,7 @@ import { authenticatedOperation, operationResponses } from "../../../http/middle
 import { readRequestContext } from "../../../http/readRequestContext.ts";
 import {
   getUsageOverview,
-  overviewRangeQuerySchema,
+  usageOverviewQuerySchema,
   usageOverviewsDocumentSchema,
 } from "../../../modules/overview/index.ts";
 
@@ -22,6 +22,13 @@ defineRouteMeta({
       },
     ],
     parameters: [
+      {
+        name: "fields[usage-overviews]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `usage-overviews` to return; the others are left out.",
+      },
       {
         name: "filter[from]",
         in: "query",
@@ -63,6 +70,6 @@ export default defineHandler({
   handler: async (event) =>
     getUsageOverview(
       readRequestContext(event),
-      await readValidatedQuery(event, { schema: overviewRangeQuerySchema }),
+      await readValidatedQuery(event, { schema: usageOverviewQuerySchema }),
     ),
 });

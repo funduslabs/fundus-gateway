@@ -5,7 +5,7 @@ import { readRequestContext } from "../../../http/readRequestContext.ts";
 import {
   denialsOverviewsDocumentSchema,
   getDenialsOverview,
-  overviewRangeQuerySchema,
+  denialsOverviewQuerySchema,
 } from "../../../modules/overview/index.ts";
 
 defineRouteMeta({
@@ -22,6 +22,13 @@ defineRouteMeta({
       },
     ],
     parameters: [
+      {
+        name: "fields[denials-overviews]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `denials-overviews` to return; the others are left out.",
+      },
       {
         name: "filter[from]",
         in: "query",
@@ -63,6 +70,6 @@ export default defineHandler({
   handler: async (event) =>
     getDenialsOverview(
       readRequestContext(event),
-      await readValidatedQuery(event, { schema: overviewRangeQuerySchema }),
+      await readValidatedQuery(event, { schema: denialsOverviewQuerySchema }),
     ),
 });

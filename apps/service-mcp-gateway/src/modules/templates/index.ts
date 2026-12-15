@@ -2,6 +2,7 @@ export type { TemplateCatalog } from "./interfaces/TemplateCatalog.ts";
 export type { TemplateRegistration } from "./interfaces/TemplateRegistration.ts";
 export { templatePathSchema } from "./schemas/templatePathSchema.ts";
 export { templatesDocumentSchema } from "./schemas/templatesDocumentSchema.ts";
+export { listTemplatesQuerySchema } from "./schemas/listTemplatesQuerySchema.ts";
 export { templatesListDocumentSchema } from "./schemas/templatesListDocumentSchema.ts";
 export { getTemplate } from "./services/getTemplate.ts";
 export { listTemplates } from "./services/listTemplates.ts";

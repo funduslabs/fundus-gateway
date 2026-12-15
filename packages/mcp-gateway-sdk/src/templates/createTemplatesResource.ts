@@ -1,4 +1,5 @@
 import { jsonApiAccept, signalOption } from "@funduslabs/api-client";
+import { collect } from "../http/collect.ts";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { TemplatesResource } from "../interfaces/TemplatesResource.ts";
@@ -14,13 +15,21 @@ const GET = "GET /v1/templates/{id}";
 export function createTemplatesResource(api: GatewayApi): TemplatesResource {
   return {
     list: (options) =>
-      jsonApi.readDocument(
-        () => api.GET("/v1/templates", { headers: jsonApiAccept, ...signalOption(options?.signal) }),
-        LIST,
-        (data) => {
-          if (!Array.isArray(data)) throw jsonApi.malformedAnswer(LIST);
-          return data.map((value) => toTemplate(value, LIST));
-        },
+      collect(
+        jsonApi.readPages((after) =>
+          jsonApi.readResourcePage(
+            () =>
+              api.GET("/v1/templates", {
+                params: {
+                  query: { "page[size]": 200, ...(after === undefined ? {} : { "page[after]": after }) },
+                },
+                headers: jsonApiAccept,
+                ...signalOption(options?.signal),
+              }),
+            LIST,
+            (value) => toTemplate(value, LIST),
+          ),
+        ),
       ),
     get: (id, options) =>
       jsonApi.readDocument(

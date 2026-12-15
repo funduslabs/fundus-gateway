@@ -1,4 +1,5 @@
 import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { CreateReidentificationOptions } from "./CreateReidentificationOptions.ts";
 import type { Reidentification } from "./Reidentification.ts";
 import type { ReidentificationDecisionOptions } from "./ReidentificationDecisionOptions.ts";
 import type { ReidentificationFilter } from "./ReidentificationFilter.ts";
@@ -18,11 +19,14 @@ export interface ReidentificationsResource extends ListOperations<
 > {
   /**
    * `POST /v1/reidentifications`: asks who is behind the pseudonym of the
-   * cited records. No `Idempotency-Key`: after a lost answer, a retry is
-   * `409` `reidentification_open` while the request waits for its decision;
-   * the request is in the list.
+   * cited records. With an `idempotencyKey`, a retry after a lost answer
+   * replays it; without one it is `409` `reidentification_open` while the
+   * request waits for its decision, and the request is in the list.
    */
-  readonly create: (request: ReidentificationRequest, options?: RequestOptions) => Promise<Reidentification>;
+  readonly create: (
+    request: ReidentificationRequest,
+    options?: CreateReidentificationOptions,
+  ) => Promise<Reidentification>;
   /** `GET /v1/reidentifications/{id}`: one request, without the identity; `404` when it is missing or not readable. */
   readonly get: (id: string, options?: RequestOptions) => Promise<Reidentification>;
   /** `POST /v1/reidentifications/{id}/approve`: approves it as the second person, with a comment. */

@@ -1,6 +1,7 @@
+import { FundusError } from "@funduslabs/core";
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
 import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
-import type { OperationResult } from "@funduslabs/server";
+import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
@@ -9,6 +10,8 @@ import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
 import { findOwnConnection } from "../repositories/findOwnConnection.ts";
+import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListRow.ts";
+import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { revokeAtTarget } from "./revokeAtTarget.ts";
 
@@ -23,17 +26,31 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * the target refuses or does not answer. The person's next call to the
  * server is refused with the link to connect again (`-31004`). A connection
  * that is missing, of another person or of another tenant is `404`.
+ * `If-Match` must be the strong `ETag` of the connection as
+ * `getConnection` shows it (`428` without one, after the permission check),
+ * checked under the lock (`412` otherwise).
  * Needs `mcp_gateway.use` (`403`).
  */
 export async function deleteConnection(
   context: RequestContext,
-  connectionId: string,
+  input: { readonly connectionId: string; readonly ifMatch: string | undefined },
 ): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.use);
+  const { connectionId } = input;
+  const ifMatch = input.ifMatch?.trim();
+  if (ifMatch === undefined || ifMatch === "") {
+    throw new FundusError("precondition_required", "If-Match is required.", {
+      status: 428,
+      details: { source: { header: "If-Match" } },
+    });
+  }
   const principalId = context.caller.principal.id;
   const revoked = await withTenantTransaction(context, async (transaction) => {
     const row = await findOwnConnection(transaction, { connectionId, principalId, lock: true });
     if (row === undefined) return false;
+    const current = await findOwnConnectionListRow(transaction, { connectionId, principalId });
+    if (current === undefined) return false;
+    assertIfMatch({ ifMatch, currentEtag: computeEtag(connectionResourceOf(current)) });
     const atTarget = await revokeAtTarget(context, { transaction, row });
     context.logger.info("connection revoked", { serverId: row.serverId, atTarget });
     await deleteConnectionRow(transaction, row.id);

@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { listLinksSchema } from "../../../shared/http/listLinksSchema.ts";
 import { wouldBeDenialGroupings } from "../wouldBeDenialConstants.ts";
 import { wouldBeDenialsSchema } from "./wouldBeDenialsSchema.ts";
 
-/** zod twin of `WouldBeDenialsListDocument`: the would-be denials of a time range, by tool or server. */
+/** zod twin of `WouldBeDenialsListDocument`: a page of the would-be denials of a time range, by tool or server. */
 export const wouldBeDenialsListDocumentSchema = z.strictObject({
   data: z.array(wouldBeDenialsSchema),
+  links: listLinksSchema,
   meta: z.strictObject({
     from: z.iso.datetime({ offset: true }),
     to: z.iso.datetime({ offset: true }),

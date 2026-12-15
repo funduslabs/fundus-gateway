@@ -73,9 +73,10 @@ defineRouteMeta({
           },
           WouldBeDenialsListDocument: {
             type: "object",
-            required: ["data", "meta"],
+            required: ["data", "links", "meta"],
             properties: {
               data: { type: "array", items: { $ref: "#/components/schemas/WouldBeDenials" } },
+              links: { $ref: "#/components/schemas/ListLinks" },
               meta: {
                 type: "object",
                 description: "The range and grouping counted, and the totals over all groups.",
@@ -95,7 +96,7 @@ defineRouteMeta({
                   servers: { type: "integer", minimum: 0 },
                   truncated: {
                     type: "boolean",
-                    description: "Whether more than the 1000 groups of `data` had would-be denials.",
+                    description: "Whether more than the 1000 groups that are paged had would-be denials.",
                   },
                 },
               },

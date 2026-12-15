@@ -9,9 +9,11 @@ The stack-wide rules, in short (the sources are linked):
 - Resources follow JSON:API 1.1 (`application/vnd.api+json`): plural
   kebab-case types, camelCase members, `createId` IDs with a prefix, cursor
   paging (`page[size]`, `page[after]`, `page[before]`), `filter[<field>]`,
-  `sort`, `include`, `fields[<type>]`, a strong `ETag` on every resource and
-  `If-Match` on `PATCH` and `DELETE` of configuration, `Idempotency-Key` on
-  every creating `POST`, errors as JSON:API `errors` with the `FundusError`
+  `sort`, `include`, `fields[<type>]` on every `GET` (applied to the written
+  document by `operationResponses`, so the `ETag` stays that of the whole
+  resource), a strong `ETag` on every resource and `If-Match` on every
+  `PATCH` and `DELETE`, `Idempotency-Key` on every creating `POST`, a command
+  that answers the resource it addressed, errors as JSON:API `errors` with the `FundusError`
   code, a missing resource or one a per-object permission denies as `404`,
   and a caller without the operation's tenant-wide permission as `403`
   (rule 4)

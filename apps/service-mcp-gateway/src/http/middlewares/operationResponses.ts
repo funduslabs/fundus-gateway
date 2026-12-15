@@ -1,6 +1,7 @@
 import { createResponseMiddleware, type ResponseDefinition } from "@funduslabs/server";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "../../readApplicationContext.ts";
+import { withSparseFieldsets } from "./withSparseFieldsets.ts";
 
 /**
  * The last route middleware of every operation: `406` when `Accept` rules
@@ -8,8 +9,15 @@ import { readApplicationContext } from "../../readApplicationContext.ts";
  * written as the response (media type, headers, `ETag`), validated against
  * `responses` when `http.validateResponses` is on (the test
  * configuration). `responses` repeats the successful responses of
- * `defineRouteMeta` with their zod schemas.
+ * `defineRouteMeta` with their zod schemas. The `fields[<type>]` of a
+ * `GET` trim the written document afterwards (`withSparseFieldsets`), so
+ * the whole resource is validated and its `ETag` stays that of the whole
+ * resource.
  */
 export function operationResponses(responses: Readonly<Record<string, ResponseDefinition>>): Middleware {
-  return createResponseMiddleware({ responses, applicationOf: readApplicationContext });
+  const respond = createResponseMiddleware({ responses, applicationOf: readApplicationContext });
+  return async (event, next) => {
+    const response = await respond(event, next);
+    return event.req.method === "GET" ? withSparseFieldsets(event, response) : response;
+  };
 }

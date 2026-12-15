@@ -1,8 +1,10 @@
 import { permissions } from "@funduslabs/mcp-gateway-contracts";
-import { type OperationResult, parseFilters } from "@funduslabs/server";
+import { createCollectionDocument, type OperationResult, parseFilters } from "@funduslabs/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
+import { readInMemoryListPage } from "../../../shared/http/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { wouldBeDenialsResourceOf } from "../mappers/wouldBeDenialsResourceOf.ts";
 import { countWouldBeDenials } from "../repositories/countWouldBeDenials.ts";
@@ -20,6 +22,8 @@ import { auditTimeRangeOf } from "./auditTimeRangeOf.ts";
  * Read from the audit records, so it needs `mcp_gateway.read_audit`
  * (`403` without). Callers are counted by pseudonym, never
  * named, and never grouped by team, which would tie pseudonyms to people.
+ * The at most 1000 groups with the most calls are paged in that order;
+ * `meta` counts over the whole range.
  */
 export async function listWouldBeDenials(
   context: RequestContext,
@@ -40,10 +44,23 @@ export async function listWouldBeDenials(
       limit: maxWouldBeDenialGroups + 1,
     }),
   );
+  const page = await readInMemoryListPage({
+    query,
+    rows: counted.groups
+      .slice(0, maxWouldBeDenialGroups)
+      .map((group, position) => ({ resource: wouldBeDenialsResourceOf(group), position })),
+    defaultSort: [{ field: "position", direction: "ascending" }],
+    valueOf: (row, field) => (field === "position" ? String(row.position).padStart(6, "0") : row.resource.id),
+  });
   return {
     status: 200,
     document: {
-      data: counted.groups.slice(0, maxWouldBeDenialGroups).map(wouldBeDenialsResourceOf),
+      ...createCollectionDocument({
+        resources: page.rows.map((row) => row.resource),
+        url: publicUrlOf(context.url),
+        ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
+        ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+      }),
       meta: {
         from: from.toISOString(),
         to: to.toISOString(),

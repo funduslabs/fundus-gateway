@@ -1,9 +1,10 @@
-import { jsonApiMediaType, readValidatedPath } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedPath, readValidatedQuery } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../http/readRequestContext.ts";
 import {
   listRecommendedPermissions,
+  listRecommendedPermissionsQuerySchema,
   recommendedPermissionsListDocumentSchema,
   serverPathSchema,
 } from "../../../../modules/servers/index.ts";
@@ -14,14 +15,26 @@ defineRouteMeta({
     tags: ["templates"],
     summary: "List the recommended permissions of a server",
     description:
-      "The recommended permissions of the catalog template the server was registered from, in the template's current version, resolved against the server's tools by their upstream names: the tools found and the names the server does not list. The strong `ETag` covers the server's version and the recommendations as resolved; `applyRecommendedPermissions` needs it as `If-Match`. Empty for a server without a template, or whose template is no longer in the catalog. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
+      "The recommended permissions of the catalog template the server was registered from, in the template's current version, resolved against the server's tools by their upstream names: the tools found and the names the server does not list. A page of them in the template's order. The strong `ETag` covers the server's version and all recommendations as resolved, on every page; `applyRecommendedPermissions` needs it as `If-Match`. Empty for a server without a template, or whose template is no longer in the catalog. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
         variables: { tenantHost: { default: "acme.example.com" } },
       },
     ],
-    parameters: [{ $ref: "#/components/parameters/Id" }],
+    parameters: [
+      {
+        name: "fields[recommended-permissions]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `recommended-permissions` to return; the others are left out.",
+      },
+      { $ref: "#/components/parameters/Id" },
+      { $ref: "#/components/parameters/PageSize" },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
+    ],
     responses: {
       "200": {
         description: "OK",
@@ -32,6 +45,7 @@ defineRouteMeta({
           },
         },
       },
+      "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
       "404": { $ref: "#/components/responses/NotFound" },
     },
@@ -55,6 +69,7 @@ export default defineHandler({
   ],
   handler: async (event) => {
     const path = await readValidatedPath(event, serverPathSchema);
-    return listRecommendedPermissions(readRequestContext(event), path.id);
+    const query = await readValidatedQuery(event, { schema: listRecommendedPermissionsQuerySchema });
+    return listRecommendedPermissions(readRequestContext(event), { serverId: path.id, query });
   },
 });

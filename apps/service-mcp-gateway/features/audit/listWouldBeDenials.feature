@@ -65,6 +65,17 @@ Feature: Count what enforcement would have blocked
     And the response does not contain "{dave}"
     And the response does not contain "{carolPseudonym}"
 
+  Scenario: The would-be denials are read page by page, with the totals on every page
+    When "ada" calls GET "/v1/would-be-denials?page[size]=1" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response lists the resources "{jiraSearch}" in this order
+    And the response value "/meta/calls" is "4"
+    And I remember the response value "/links/next" as "next"
+    When "ada" follows the link "{next}" on "mcp-gateway"
+    Then the response lists the resources "{jiraCreateIssue}" in this order
+    And the response value "/meta/calls" is "4"
+
   Scenario: An auditor sees the would-be denials per server
     When "ada" calls GET "/v1/would-be-denials?groupBy=server&filter[server]={jiraServer}" on "mcp-gateway"
     Then the response status is 200
