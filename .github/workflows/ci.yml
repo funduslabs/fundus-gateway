@@ -146,10 +146,8 @@ jobs:
   # from this checkout, passes ci/smoke-test.sh, with the scripted first run
   # (deploy/first-run.sh) inside, before and after an upgrade to three
   # replicas.
-  # Runs on GitHub's runners, not the self-hosted one: kind's node image
-  # cannot mount inside a Sysbox container (nestybox/sysbox#1060).
   chart:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, fundus-hetzner]
     env:
       CHART: deploy/charts/fundus-mcp-gateway
     steps:
@@ -197,9 +195,13 @@ jobs:
         run: docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+      # kind's own node image does not start in the runner's Sysbox container.
+      - run: docker build -t kindest-node:sysbox -f ci/kind-node.Dockerfile ci
       - uses: helm/kind-action@1544676c07bb3570fcb70166beaa07c4528fd4aa # v1.15.1
         with:
+          version: v0.33.0
           cluster_name: fundus
+          node_image: kindest-node:sysbox
       - run: kind load docker-image fundus-mcp-gateway:ci --name fundus
       # The stub MCP server and the webhook receiver of the first run.
       - name: First run fixtures
