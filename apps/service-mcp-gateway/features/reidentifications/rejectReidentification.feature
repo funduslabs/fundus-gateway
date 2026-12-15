@@ -42,6 +42,8 @@ Feature: Reject a re-identification
     And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"
 
+  @operation:rejectReidentification:200 @operation:revealReidentification:409
+  @event:mcp_gateway.reidentification_rejected
   Scenario: A second person rejects the request
     When "dave" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
       """
@@ -63,6 +65,7 @@ Feature: Reject a re-identification
     Then the response status is 409
     And the response value "/errors/0/code" is "reidentification_not_approved"
 
+  @operation:rejectReidentification:409
   Scenario: The requester cannot reject their own request
     When "carol" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
       """
@@ -72,6 +75,7 @@ Feature: Reject a re-identification
     And the response value "/errors/0/code" is "approver_is_requester"
     And the response matches the documented schema
 
+  @operation:rejectReidentification:400
   Scenario: A rejection without a comment is refused
     When "dave" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
       """
@@ -90,11 +94,13 @@ Feature: Reject a re-identification
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:rejectReidentification:403
     Examples:
       | id                             |
       | {request}                      |
       | 0193a000-0000-700a-8000-000000000000 |
 
+  @operation:rejectReidentification:404
   Scenario: A request that does not exist is not found
     When "dave" calls POST "/v1/reidentifications/0193a000-0000-700a-8000-000000000000/reject" on "mcp-gateway" with:
       """
@@ -117,11 +123,13 @@ Feature: Reject a re-identification
     And the response value "/errors/0/code" is "person_required"
     And the response matches the documented schema
 
+    @operation:rejectReidentification:403
     Examples:
       | id                             |
       | {request}                      |
       | 0193a000-0000-700a-8000-000000000000 |
 
+  @operation:rejectReidentification:200
   Scenario: A client acting for the second person rejects for him
     When "dave" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" through the application "agent" with:
       """
@@ -131,6 +139,7 @@ Feature: Reject a re-identification
     And the response value "/data/attributes/status" is "rejected"
     And the response value "/data/attributes/decision/outcome" is "rejected"
 
+  @operation:rejectReidentification:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/reidentifications/{request}/reject" on the gateway
     Then the response status is 401

@@ -40,6 +40,8 @@ Feature: The connections of a deleted or deactivated person are revoked
     Then the response lists 0 resources
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
+    @operation:listConnections:200 @operation:receivePlatformEvent:204 @event:mcp_gateway.connection_revoked
+    @event:mcp_gateway.person_erased @event:user.deactivated @event:user.deleted
     Examples:
       | event            | erasures |
       | user.deleted     | 1        |

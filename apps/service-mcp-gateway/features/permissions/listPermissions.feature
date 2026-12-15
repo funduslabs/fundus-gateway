@@ -37,6 +37,7 @@ Feature: List the permissions
         "relationships": { "server": { "data": { "type": "servers", "id": "{wikiServer}" } } } } }
       """
 
+  @operation:listPermissions:200
   Scenario: The grants come oldest first
     When "alice" calls GET "/v1/permissions" on "mcp-gateway"
     Then the response status is 200
@@ -44,6 +45,7 @@ Feature: List the permissions
     And the response matches the documented schema
     And the response lists the resources "{bobSearch}, {platformJira}, {bobWiki}" in this order
 
+  @operation:listPermissions:200
   Scenario: Grants are read newest first, page by page
     When "alice" calls GET "/v1/permissions?sort=-createdAt&page[size]=2" on "mcp-gateway"
     Then the response status is 200
@@ -58,6 +60,7 @@ Feature: List the permissions
     Then the response status is 200
     And the response lists the resources "<grants>" in this order
 
+    @operation:listPermissions:200
     Examples:
       | filter                                      | grants                    |
       | filter[server]={jiraServer}                 | {bobSearch}, {platformJira} |
@@ -76,6 +79,7 @@ Feature: List the permissions
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:listPermissions:403
     Examples:
       | permission                  |
       | mcp_gateway.use             |
@@ -88,12 +92,14 @@ Feature: List the permissions
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+    @operation:listPermissions:400
     Examples:
       | query                   |
       | filter[access]=all      |
       | sort=subject            |
       | page[size]=0            |
 
+  @operation:listPermissions:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/permissions" on the gateway
     Then the response status is 401

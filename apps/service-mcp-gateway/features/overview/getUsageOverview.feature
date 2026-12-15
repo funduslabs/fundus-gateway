@@ -35,6 +35,7 @@ Feature: Count the calls per server and virtual server
     And the audit log of "acme" holds 1 denied call of "dave" to the tool "{jiraCreateIssue}" for "permission_missing"
     And the audit log of "acme" holds 1 allowed call of "carol" to the tool "{wikiReadPage}"
 
+  @operation:getUsageOverview:200
   Scenario: An auditor sees the calls per server and virtual server
     When "rita" calls GET "/v1/overview/usage" on "mcp-gateway"
     Then the response status is 200
@@ -57,6 +58,7 @@ Feature: Count the calls per server and virtual server
     And the response does not contain "{carolPseudonym}"
     And the response does not contain "{davePseudonym}"
 
+  @operation:getUsageOverview:200
   Scenario: An auditor who may not read servers or virtual servers sees their ids without names
     When "ada" calls GET "/v1/overview/usage" on "mcp-gateway"
     Then the response status is 200
@@ -65,6 +67,7 @@ Feature: Count the calls per server and virtual server
     And the response value "/data/attributes/byVirtualServer/0/virtualServerName" is "null"
     And the usage overview matches the audit log of "acme"
 
+  @operation:getUsageOverview:200
   Scenario: A call through the call path is counted
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -82,6 +85,7 @@ Feature: Count the calls per server and virtual server
     And the response value "/data/attributes/people" is "3"
     And the usage overview matches the audit log of "acme"
 
+  @operation:getUsageOverview:200
   Scenario: Only the ten servers and virtual servers with the most calls are listed
     Given the audit log of "acme" holds allowed calls to 11 servers
     When "ada" calls GET "/v1/overview/usage" on "mcp-gateway"
@@ -92,6 +96,7 @@ Feature: Count the calls per server and virtual server
     And the response value "/data/attributes/truncated/virtualServers" is "true"
     And the usage overview matches the audit log of "acme"
 
+  @operation:getUsageOverview:200
   Scenario: Calls before the time range are counted only in a range that holds them
     Given the audit records of "acme" were made 10 days ago
     When "ada" calls GET "/v1/overview/usage" on "mcp-gateway"
@@ -106,6 +111,7 @@ Feature: Count the calls per server and virtual server
     And the response value "/data/attributes/from" is "{elevenDaysAgo}"
     And the usage overview matches the audit log of "acme"
 
+  @operation:getUsageOverview:200
   Scenario: Another organization's calls are not counted
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gil" is a user of "globex"
@@ -124,6 +130,7 @@ Feature: Count the calls per server and virtual server
     Then the response status is 400
     And the response matches the documented schema
 
+    @operation:getUsageOverview:400
     Examples:
       | query                                                                  |
       | filter[from]={fortyDaysAgo}                                            |
@@ -131,12 +138,14 @@ Feature: Count the calls per server and virtual server
       | filter[to]=tomorrow                                                    |
       | groupBy=client                                                         |
 
+  @operation:getUsageOverview:403
   Scenario: Without mcp_gateway.read_audit the usage is forbidden
     When "alice" calls GET "/v1/overview/usage" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+  @operation:getUsageOverview:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/overview/usage" on the gateway
     Then the response status is 401

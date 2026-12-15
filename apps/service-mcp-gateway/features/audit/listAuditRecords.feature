@@ -40,6 +40,7 @@ Feature: List the audit records
         "outcome": "denied", "errorCode": -31003 }
       """
 
+  @operation:listAuditRecords:200
   Scenario: An auditor sees every record, newest first, under pseudonyms and without the client
     When "ada" calls GET "/v1/audit-records" on "mcp-gateway"
     Then the response status is 200
@@ -59,6 +60,7 @@ Feature: List the audit records
     Then the response status is 200
     And the response lists the resources "<listed>" in this order
 
+    @operation:listAuditRecords:200
     Examples:
       | query                                                                    | listed                                    |
       | filter[from]=2026-11-30T09:00:00Z&filter[to]=2026-11-30T11:00:00Z        | {observed}, {denied}                      |
@@ -77,6 +79,7 @@ Feature: List the audit records
       | sort=startedAt                                                           | {allowed}, {denied}, {observed}, {agent}  |
       | sort=-startedAt&page[size]=1                                             | {agent}                                   |
 
+  @operation:listAuditRecords:200
   Scenario: The next page continues after the cursor
     When "ada" calls GET "/v1/audit-records?page[size]=3" on "mcp-gateway"
     Then the response lists the resources "{agent}, {observed}, {denied}" in this order
@@ -89,6 +92,7 @@ Feature: List the audit records
     Then the response status is 200
     And the response lists the resources "{agent}, {observed}, {denied}" in this order
 
+  @operation:listAuditRecords:403
   Scenario: Without mcp_gateway.read_audit the list is refused
     When "bob" calls GET "/v1/audit-records" on "mcp-gateway"
     Then the response status is 403
@@ -101,6 +105,7 @@ Feature: List the audit records
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+    @operation:listAuditRecords:400
     Examples:
       | query                                                             |
       | filter[decision]=maybe                                            |
@@ -114,6 +119,7 @@ Feature: List the audit records
       | filter[decision]=,                                                |
       | filter[to]=2026-11-30T09:00:00.0001Z                              |
 
+  @operation:listAuditRecords:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/audit-records" on the gateway
     Then the response status is 401

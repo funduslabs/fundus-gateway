@@ -11,6 +11,7 @@ Feature: List the tools of a server
     And "alice" holds the permission "mcp_gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
 
+  @operation:listServerTools:200
   Scenario: The snapshot holds every field of a definition
     Given an MCP server "jira" with the tool:
       """
@@ -40,6 +41,7 @@ Feature: List the tools of a server
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#server@mcp_gateway/server:{server}"
     And SpiceDB has no relationship "mcp_gateway/tool:{tool}#approved@mcp_gateway/gateway:{acme}"
 
+  @operation:listServerTools:200
   Scenario: A name that does not fit is derived, with part of its hash
     Given an MCP server "wiki" with the tools "search.pages, a_tool_whose_name_is_far_too_long_to_be_exposed_with_its_prefix"
     And "alice" registered the MCP server "wiki" as "server"
@@ -48,6 +50,7 @@ Feature: List the tools of a server
     And the response value "/data/0/attributes/exposedName" matches "^wiki__a_tool_whose_name_is_far_too_long_to_be_exposed_w_[0-9a-f]{8}$"
     And the response value "/data/1/attributes/exposedName" matches "^wiki__search_pages_[0-9a-f]{8}$"
 
+  @operation:listServerTools:200
   Scenario: Tools are read page by page, by name
     Given an MCP server "jira" with the tools "search, create_issue, archive"
     And "alice" registered the MCP server "jira" as "server"
@@ -60,6 +63,7 @@ Feature: List the tools of a server
     Then the response lists 1 resource
     And the response value "/data/0/attributes/name" is "archive"
 
+  @operation:listServerTools:400
   Scenario: Invalid list parameters are refused
     Given an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
@@ -78,6 +82,7 @@ Feature: List the tools of a server
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:listServerTools:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7001-8000-000000000000 |
@@ -92,11 +97,13 @@ Feature: List the tools of a server
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:listServerTools:403
     Examples:
       | caller | id                             |
       | dave   | {server}                       |
       | dave   | 0193a000-0000-7001-8000-000000000000 |
 
+  @operation:listServerTools:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/servers/0193a000-0000-7001-8000-000000000000/tools" on the gateway
     Then the response status is 401

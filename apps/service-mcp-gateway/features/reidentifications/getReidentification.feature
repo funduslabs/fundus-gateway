@@ -44,6 +44,7 @@ Feature: Get a re-identification
     And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"
 
+  @operation:getReidentification:200
   Scenario: The second person reads the request they judge
     When "dave" calls GET "/v1/reidentifications/{request}" on "mcp-gateway"
     Then the response status is 200
@@ -60,6 +61,7 @@ Feature: Get a re-identification
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:getReidentification:404
     Examples:
       | caller | id                             |
       | dave   | 0193a000-0000-700a-8000-000000000000 |
@@ -71,6 +73,7 @@ Feature: Get a re-identification
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:getReidentification:403
     Examples:
       | caller | id                             |
       | erin   | {request}                      |
@@ -78,12 +81,14 @@ Feature: Get a re-identification
       | erin   | 0193a000-0000-700a-8000-000000000000 |
       | bob    | 0193a000-0000-700a-8000-000000000000 |
 
+  @operation:getReidentification:200
   Scenario: An application acting for a person reads what the person may read
     When "dave" calls GET "/v1/reidentifications/{request}" on "mcp-gateway" through the application "agent"
     Then the response status is 200
     And the response value "/data/id" is "{request}"
     And the response does not contain "{bob}"
 
+  @operation:getReidentification:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/reidentifications/{request}" on the gateway
     Then the response status is 401

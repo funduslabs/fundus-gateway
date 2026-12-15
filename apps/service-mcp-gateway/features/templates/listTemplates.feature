@@ -12,6 +12,7 @@ Feature: List the catalog templates
     And "alice" holds the permission "mcp_gateway.use"
     And "alice" holds the permission "mcp_gateway.manage_servers"
 
+  @operation:listTemplates:200
   Scenario: An administrator lists the templates, ordered by vendor and name
     When "alice" calls GET "/v1/templates" on "mcp-gateway"
     Then the response status is 200
@@ -29,6 +30,7 @@ Feature: List the catalog templates
     And the response value "/data/6/attributes/oauth/clientRegistration" is "client_id_metadata_document"
     And the response value "/data/6/attributes/oauth/scopes" is '["read","write"]'
 
+  @operation:listTemplates:200
   Scenario: The catalog is read page by page
     When "alice" calls GET "/v1/templates?page[size]=3" on "mcp-gateway"
     Then the response status is 200
@@ -39,6 +41,7 @@ Feature: List the catalog templates
     Then the response status is 200
     And the response lists the resources "stub-microsoft-365, stub-rovo, stub-servicenow" in this order
 
+  @operation:listTemplates:200
   Scenario: A sparse fieldset returns only the attributes asked for
     When "alice" calls GET "/v1/templates?page[size]=1&fields[templates]=name,vendor" on "mcp-gateway"
     Then the response status is 200
@@ -46,11 +49,13 @@ Feature: List the catalog templates
     And the response has the value "/data/0/attributes/vendor"
     And the response has no value "/data/0/attributes/url"
 
+  @operation:listTemplates:400
   Scenario: A page size above 200 is refused
     When "alice" calls GET "/v1/templates?page[size]=201" on "mcp-gateway"
     Then the response status is 400
     And the response matches the documented schema
 
+  @operation:listTemplates:403
   Scenario: Reading templates needs the permission to manage servers
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
@@ -60,6 +65,7 @@ Feature: List the catalog templates
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+  @operation:listTemplates:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/templates" on the gateway
     Then the response status is 401

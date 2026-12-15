@@ -45,6 +45,7 @@ Feature: Re-identifications close when their time has passed
     And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"
 
+  @operation:approveReidentification:409 @event:mcp_gateway.reidentification_closed
   Scenario: A request nobody decided expires
     When the re-identification "request" of "acme" is past its deadline
     Then the re-identification "request" of "acme" is closed as "expired"
@@ -60,6 +61,7 @@ Feature: Re-identifications close when their time has passed
     Then the response status is 409
     And the response value "/errors/0/code" is "approval_closed"
 
+  @operation:revealReidentification:409 @event:mcp_gateway.reidentification_closed
   Scenario: An approval nobody revealed closes
     Given "dave" approved the re-identification "request"
     When the re-identification "request" of "acme" is past its deadline
@@ -73,6 +75,7 @@ Feature: Re-identifications close when their time has passed
     And the response value "/errors/0/code" is "reidentification_not_approved"
     And the response does not contain "{bob}"
 
+  @operation:revealReidentification:409 @event:mcp_gateway.reidentification_closed
   Scenario: After a recorded restore, earlier requests close and reveal nothing
     Given "dave" approved the re-identification "request"
     When a second gateway recording a database restore now

@@ -26,6 +26,7 @@ Feature: Get the client setup of a virtual server
       """
     And I remember the response value "/data/id" as "support"
 
+  @operation:getClientSetup:200
   Scenario: A business user gets the URL and the configuration of every client
     When "bob" calls GET "/v1/catalog/virtual-servers/{support}/client-setup" on "mcp-gateway"
     Then the response status is 200
@@ -61,6 +62,7 @@ Feature: Get the client setup of a virtual server
     And the response value "/data/attributes/clients/generic/config" is "{\"mcpServers\":{\"support\":{\"type\":\"http\",\"url\":\"{tenantOrigin}/api/mcp-gateway/v1/mcp/support\"}}}"
     And the response value "/data/attributes/clients/generic/configPath" is "null"
 
+  @operation:getClientSetup:200
   Scenario: The setup holds no credential
     When "bob" calls GET "/v1/catalog/virtual-servers/{support}/client-setup" on "mcp-gateway"
     Then the response status is 200
@@ -68,6 +70,7 @@ Feature: Get the client setup of a virtual server
     And the response does not contain "token"
     And the response does not contain "secret"
 
+  @operation:getClientSetup:200
   Scenario: A user without a grant for any of its tools gets the setup too
     The catalog shows the virtual server to every holder of `mcp_gateway.use`
     (.docs/api.md rule 6), so the person can connect and then ask for access.
@@ -86,12 +89,14 @@ Feature: Get the client setup of a virtual server
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:getClientSetup:404
     Examples:
       | id                             |
       | 0193a000-0000-7002-8000-000000000000 |
       | support                        |
       | {support}                      |
 
+  @operation:getClientSetup:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/catalog/virtual-servers/{support}/client-setup" on the gateway
     Then the response status is 401

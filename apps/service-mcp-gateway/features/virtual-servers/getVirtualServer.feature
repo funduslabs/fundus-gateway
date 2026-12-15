@@ -29,6 +29,7 @@ Feature: Get a virtual server
     And I remember the response value "/data/id" as "virtualServer"
     And I remember the response header "etag" as "virtualServerEtag"
 
+  @operation:getVirtualServer:200
   Scenario: An administrator reads a virtual server
     When "alice" calls GET "/v1/virtual-servers/{virtualServer}" on "mcp-gateway"
     Then the response status is 200
@@ -40,6 +41,7 @@ Feature: Get a virtual server
     And the response value "/data/attributes/tools/0/available" is "true"
     And the response value "/data/attributes/tools/1/exposedName" is "wiki__read"
 
+  @operation:getVirtualServer:200
   Scenario: The tools of a blocked server stay selected but are unavailable
     Given "alice" calls PATCH "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}" and:
       """
@@ -51,6 +53,7 @@ Feature: Get a virtual server
     And the response value "/data/attributes/tools/0/available" is "false"
     And the response value "/data/attributes/tools/1/available" is "true"
 
+  @operation:getVirtualServer:200
   Scenario: The tools of a removed server stay selected with their names but are unavailable
     Given "alice" calls DELETE "/v1/servers/{wikiServer}" on "mcp-gateway" with the header "If-Match" "{wikiServerEtag}"
     When "alice" calls GET "/v1/virtual-servers/{virtualServer}" on "mcp-gateway"
@@ -70,6 +73,7 @@ Feature: Get a virtual server
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:getVirtualServer:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7002-8000-000000000000 |
@@ -84,11 +88,13 @@ Feature: Get a virtual server
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:getVirtualServer:403
     Examples:
       | caller | id                             |
       | dave   | {virtualServer}                |
       | dave   | 0193a000-0000-7002-8000-000000000000 |
 
+  @operation:getVirtualServer:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/virtual-servers/{virtualServer}" on the gateway
     Then the response status is 401

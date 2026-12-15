@@ -20,6 +20,7 @@ Feature: Grant a permission
     And I remember the response value "/data/0/id" as "tool"
     And the outbox of "acme" delivered everything
 
+  @operation:createPermission:201 @operation:getToolPermissionCheck:200 @event:mcp_gateway.permission_granted
   Scenario: An administrator grants a user a tool, and the user may call it right away
     When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
       """
@@ -47,6 +48,7 @@ Feature: Grant a permission
     Then the response value "/data/attributes/allowed" is "true"
     And the response value "/data/attributes/granted" is "true"
 
+  @operation:createPermission:201 @operation:getToolPermissionCheck:200
   Scenario: A team grant with subteams reaches the members of its subteams
     Given the team "platform" of "acme"
     And the team "engineering" of "acme"
@@ -65,6 +67,7 @@ Feature: Grant a permission
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response value "/data/attributes/call" is "true"
 
+  @operation:createPermission:201 @operation:getToolPermissionCheck:200
   Scenario: A team grant without subteams reaches the team's own members only
     Given the team "platform" of "acme"
     And the team "engineering" of "acme"
@@ -93,6 +96,7 @@ Feature: Grant a permission
     Then the response status is 201
     And SpiceDB has the relationship "mcp_gateway/server:{server}#<relation>@service_account:{agent}"
 
+    @operation:createPermission:201
     Examples:
       | access    | relation         |
       | prompts   | prompt_grantee   |
@@ -109,6 +113,7 @@ Feature: Grant a permission
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
 
+    @operation:createPermission:400
     Examples:
       | attributes                                                                                      | relationships                                                                                                        |
       | { "access": "prompts", "subject": { "type": "user", "id": "{bob}" } }                           | { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                                                          |
@@ -133,6 +138,7 @@ Feature: Grant a permission
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
 
+    @operation:createPermission:404
     Examples:
       | caller | kind   | id                             |
       | alice  | server | 0193a000-0000-7001-8000-000000000000 |
@@ -140,6 +146,7 @@ Feature: Grant a permission
       | carol  | server | {server}                       |
       | carol  | tool   | {tool}                         |
 
+  @operation:createPermission:409 @event:mcp_gateway.permission_granted
   Scenario: The same grant is refused the second time
     Given "alice" granted the permission "first" with:
       """
@@ -172,6 +179,7 @@ Feature: Grant a permission
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
 
+    @operation:createPermission:422
     Examples:
       | type            | id                             |
       | user            | {erin}                         |
@@ -179,6 +187,7 @@ Feature: Grant a permission
       | service_account | sac_00000000000000000000000000 |
       | team            | tea_00000000000000000000000000 |
 
+  @operation:createPermission:503 @operation:listPermissions:200
   Scenario: A grant SpiceDB refuses is stored and answered with 503
     Given SpiceDB lost the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}"
     When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
@@ -194,6 +203,7 @@ Feature: Grant a permission
     When "alice" calls GET "/v1/permissions?filter[tool]={tool}" on "mcp-gateway"
     Then the response lists 1 resource
 
+  @operation:createPermission:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/permissions" on the gateway
     Then the response status is 401

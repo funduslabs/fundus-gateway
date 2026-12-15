@@ -18,6 +18,8 @@ Feature: Reject an approval
     And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "approval"
 
+  @operation:approveApproval:409 @operation:getServer:200 @operation:rejectApproval:200
+  @event:mcp_gateway.server_rejected
   Scenario: An approver rejects a server with a reason
     When "bob" calls POST "/v1/approvals/{approval}/reject" on "mcp-gateway" with:
       """
@@ -39,6 +41,7 @@ Feature: Reject an approval
     Then the response status is 409
     And the response value "/errors/0/code" is "approval_closed"
 
+  @operation:listApprovals:200 @operation:updateServer:200
   Scenario: A rejected server asks for approval again at a new URL
     Given "bob" calls POST "/v1/approvals/{approval}/reject" on "mcp-gateway" with:
       """
@@ -66,16 +69,19 @@ Feature: Reject an approval
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_rejected" of "acme"
 
+    @operation:rejectApproval:400
     Examples:
       | body                          |
       | { "meta": {} }                |
       | { "meta": { "reason": "" } }  |
 
+  @operation:rejectApproval:400
   Scenario: A rejection without a body is refused
     When "bob" calls POST "/v1/approvals/{approval}/reject" on "mcp-gateway"
     Then the response status is 400
     And the response value "/errors/0/code" is "invalid_request"
 
+  @operation:getApproval:200 @operation:rejectApproval:404
   Scenario: A withdrawn approval cannot be rejected
     Given "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     And I remember the response header "etag" as "etag"
@@ -100,11 +106,13 @@ Feature: Reject an approval
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_rejected" of "acme"
 
+    @operation:rejectApproval:404
     Examples:
       | caller | id                             |
       | bob    | 0193a000-0000-7009-8000-000000000000 |
       | alice  | {approval}                     |
 
+  @operation:rejectApproval:409
   Scenario: A decided approval cannot be rejected
     Given "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     When "bob" calls POST "/v1/approvals/{approval}/reject" on "mcp-gateway" with:
@@ -115,6 +123,7 @@ Feature: Reject an approval
     And the response value "/errors/0/code" is "approval_closed"
     And the response matches the documented schema
 
+  @operation:rejectApproval:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/approvals/{approval}/reject" on the gateway
     Then the response status is 401

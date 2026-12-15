@@ -1,7 +1,7 @@
 import { createId } from "@funduslabs/core";
 import { encodeHeaderValue, protocolVersion } from "@funduslabs/mcp-gateway-upstream";
 import { interpolate, sendHttpRequest } from "@funduslabs/testing";
-import { recordApiCall } from "../../coverage/recordApiCall.ts";
+import { recordApiCall } from "./recordApiCall.ts";
 import { sendTimedHttpRequest } from "./sendTimedHttpRequest.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { McpSendInput } from "../interfaces/McpSendInput.ts";
@@ -21,8 +21,8 @@ const NAMED: Readonly<Record<string, string>> = {
  * body when it has them; `headers` replace and `without` drop any of them.
  * `{tenantOrigin}` is the origin the scenario's requests reach the fake
  * platform at. With `direct`, the message goes to the gateway process with
- * a product JWT, as if the proxy had admitted it, to `service` if given. Records the call for the
- * API coverage gate unless the fake platform answered itself, and keeps
+ * a product JWT, as if the proxy had admitted it, to `service` if given. Records the call
+ * (`recordApiCall`) unless the fake platform answered itself, and keeps
  * the exchange and when its response began and ended (`lastTiming`).
  * `signal` closes the request as a client that goes away; nothing is kept
  * then.

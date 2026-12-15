@@ -1,12 +1,12 @@
 import { interpolate, sendHttpRequest } from "@funduslabs/testing";
-import { recordApiCall } from "../../coverage/recordApiCall.ts";
+import { recordApiCall } from "./recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { GatewayRequestInput } from "../interfaces/GatewayRequestInput.ts";
 
 /**
  * Sends a request straight to the scenario's gateway process (the shared
  * one unless a step started another), as the platform proxy or a probe
- * would, records it for the API coverage gate and keeps the exchange.
+ * would, records it (`recordApiCall`) and keeps the exchange.
  */
 export async function sendToGateway(world: GatewayWorld, input: GatewayRequestInput): Promise<void> {
   const service = world.target ?? world.environment.service;

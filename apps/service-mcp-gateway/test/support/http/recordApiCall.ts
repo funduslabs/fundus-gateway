@@ -1,12 +1,15 @@
 import { createApiCallRecorder } from "@funduslabs/testing";
-import { coverageDirectory } from "../support/coverageDirectory.ts";
+import { coverageDirectory } from "../coverageDirectory.ts";
 
-/** Records a call for the coverage gate; the gateway's own recorder. */
+/** The recorder of `@funduslabs/testing`, which finds the operation of a call. */
 const recordCall = createApiCallRecorder({ coverageDirectory });
 
 /**
- * Records one response of a scenario for the API coverage gate and returns
- * the operation of the service's `/_openapi.json` it belongs to, if any.
+ * Records one response of a scenario in the run's folder and returns the
+ * operation of the service's `/_openapi.json` it belongs to, if any, whose
+ * documented schema the response steps check. Which scenario covers which
+ * operation and status is stated by its `@operation:` tag and checked by
+ * `pnpm tests:missing`, not counted at run time.
  * The document is the one `startEnvironment` saved from the running service.
  * The proxy forwards `/v1/…` without `/api/mcp-gateway`, which the gateway
  * gives back before routing, so such a path is recorded with the prefix.

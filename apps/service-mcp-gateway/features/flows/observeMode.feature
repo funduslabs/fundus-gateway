@@ -35,6 +35,7 @@ Feature: Observe mode records would-be denials without enforcing them
       """
     And the outbox of "acme" delivered everything
 
+  @operation:callMcp:200
   Scenario: In observe mode a call without a grant goes through and is recorded as a would-be denial
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And I mark the end of the outbox of "acme"
@@ -52,6 +53,7 @@ Feature: Observe mode records would-be denials without enforcing them
     And the outbox of "acme" holds no row after the mark
     And the audit records of "acme" never name "carol"
 
+  @operation:callMcp:200
   Scenario: A granted call in observe mode is allowed, not flagged
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And I mark the end of the outbox of "acme"
@@ -63,6 +65,7 @@ Feature: Observe mode records would-be denials without enforcing them
       """
     And the outbox of "acme" holds no row after the mark
 
+  @operation:callMcp:200 @operation:getServer:200 @operation:updateServer:200
   Scenario: Switching to enforcing denies the same call on the next request
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
@@ -83,6 +86,7 @@ Feature: Observe mode records would-be denials without enforcing them
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
+  @operation:callMcp:200 @operation:getToolPermissionCheck:200 @operation:listCatalogVirtualServers:200
   Scenario: Enforcing takes effect before SpiceDB has dropped observe mode
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And "alice" switched observe mode of "{jiraServer}" "off"
@@ -119,6 +123,7 @@ Feature: Observe mode records would-be denials without enforcing them
       """
     And the outbox of "acme" holds no row after the mark
 
+    @operation:callMcp:200
     Examples:
       | mode | person |
       | on   | carol  |
@@ -144,12 +149,14 @@ Feature: Observe mode records would-be denials without enforcing them
     When "<person>" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/error/code" is "-31003"
 
+    @operation:callMcp:200
     Examples:
       | mode | person |
       | on   | carol  |
       | on   | bob    |
       | off  | bob    |
 
+  @operation:callMcp:200
   Scenario: A stopped server is refused in observe mode
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And "kim" triggered the kill switch "jiraSwitch" with:

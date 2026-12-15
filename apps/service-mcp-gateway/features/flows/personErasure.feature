@@ -44,6 +44,10 @@ Feature: A person deleted in the platform is erased from the gateway
       """
     And the outbox of "acme" delivered everything
 
+  @operation:createReidentification:409 @operation:listKillSwitches:200 @operation:listPermissions:200
+  @operation:receivePlatformEvent:204 @event:mcp_gateway.kill_switch_released
+  @event:mcp_gateway.permission_revoked @event:mcp_gateway.person_erased
+  @event:mcp_gateway.reidentification_closed @event:user.deleted
   Scenario: A deleted person loses their grants, kill switches and pseudonym
     When the platform delivers "user.deleted" for "bob"
     Then the response status is 204
@@ -81,6 +85,7 @@ Feature: A person deleted in the platform is erased from the gateway
     Then the response status is 409
     And the response value "/errors/0/code" is "subject_erased"
 
+  @operation:receivePlatformEvent:204 @event:mcp_gateway.person_erased @event:user.deleted
   Scenario: A delivery that arrives again is accepted and changes nothing
     Given the platform delivers "user.deleted" for "bob"
     When the platform delivers the last event again
@@ -88,6 +93,7 @@ Feature: A person deleted in the platform is erased from the gateway
     And the outbox holds 1 event "mcp_gateway.person_erased" of "acme"
     And the gateway handled 1 delivery of "acme"
 
+  @operation:receivePlatformEvent:204 @event:user.deleted
   Scenario: The deletion of a person in an organization without the gateway's license changes nothing
     Given the organization "globex" holds no license of "mcp-gateway"
     And "gina" is a user of "globex"

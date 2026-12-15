@@ -12,6 +12,7 @@ Feature: Register a remote MCP server from a catalog template
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "tracker" with the tools "search, get_issue, create_issue"
 
+  @operation:createServer:201 @operation:getServer:200 @event:mcp_gateway.server_registered
   Scenario: An administrator registers a server from a template
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
@@ -38,6 +39,7 @@ Feature: Register a remote MCP server from a catalog template
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/template/id" is "stub-tracker"
 
+  @operation:createServer:201
   Scenario: The administrator's name, description and prefix win over the template's
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
@@ -51,6 +53,7 @@ Feature: Register a remote MCP server from a catalog template
     And the response value "/data/attributes/description" is "Only team A"
     And the response value "/data/attributes/prefix" is "tracker-a"
 
+  @operation:createServer:201
   Scenario: A template whose server wants a person's sign-in waits for its discovery
     Given an MCP server "sso" that wants a token and has the tools "read"
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
@@ -77,6 +80,7 @@ Feature: Register a remote MCP server from a catalog template
     And the outbox holds 0 events "mcp_gateway.server_registered" of "acme"
     And the MCP server "tracker" received 0 requests
 
+    @operation:createServer:400
     Examples:
       | attributes                                                                                           | pointer                                         |
       | "template": { "id": "stub-unknown", "variables": { "port": "{trackerPort}" } }                       | /data/attributes/template/id                    |

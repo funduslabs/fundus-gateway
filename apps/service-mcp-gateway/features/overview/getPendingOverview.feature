@@ -45,6 +45,7 @@ Feature: Count what waits for the caller's decision
     And an MCP server "notes" with the tools "read_note"
     And "mia" registered the MCP server "notes" as "notesServer"
 
+  @operation:getPendingOverview:200 @operation:listApprovals:200
   Scenario: An approver sees the open approval requests of servers and tools
     # Jira was approved on registration, since alice may approve; wiki and notes wait.
     When "alice" calls GET "/v1/overview/pending" on "mcp-gateway"
@@ -62,6 +63,7 @@ Feature: Count what waits for the caller's decision
     Then the response lists 2 resources
     And the response value "/data/0/attributes/createdAt" is "{oldest}"
 
+  @operation:getPendingOverview:200
   Scenario: A decided request no longer waits
     Given "alice" calls GET "/v1/approvals?filter[subject]={wikiServer}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "approval"
@@ -70,6 +72,7 @@ Feature: Count what waits for the caller's decision
     Then the response status is 200
     And the response value "/data/attributes/approvals/servers/count" is "1"
 
+  @operation:getPendingOverview:200
   Scenario: Another person sees the re-identification they may decide
     When "dave" calls GET "/v1/overview/pending" on "mcp-gateway"
     Then the response status is 200
@@ -79,12 +82,14 @@ Feature: Count what waits for the caller's decision
     And the response does not contain "{carol}"
     And the response does not contain "{request}"
 
+  @operation:getPendingOverview:200
   Scenario: A request past its deadline no longer waits, even before it is closed
     Given the re-identification "request" of "acme" is past its deadline
     When "dave" calls GET "/v1/overview/pending" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/reidentifications/count" is "0"
 
+  @operation:getPendingOverview:200
   Scenario: The requester's own request does not wait for them
     When "carol" calls GET "/v1/overview/pending" on "mcp-gateway"
     Then the response status is 200
@@ -97,11 +102,13 @@ Feature: Count what waits for the caller's decision
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:getPendingOverview:403
     Examples:
       | caller |
       | bob    |
       | mia    |
 
+  @operation:getPendingOverview:200
   Scenario: Another organization's requests do not wait
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gil" is a user of "globex"
@@ -114,6 +121,7 @@ Feature: Count what waits for the caller's decision
     And the response value "/data/attributes/approvals/servers/count" is "0"
     And the response value "/data/attributes/reidentifications/count" is "0"
 
+  @operation:getPendingOverview:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/overview/pending" on the gateway
     Then the response status is 401

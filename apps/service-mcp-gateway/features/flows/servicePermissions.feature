@@ -17,6 +17,9 @@ Feature: The gateway checks the permissions of its operations itself
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:deleteConnection:403 @operation:getCatalogVirtualServer:403 @operation:getClientSetup:403
+    @operation:getConnection:403 @operation:getMe:403 @operation:listCatalogVirtualServers:403
+    @operation:listConnections:403
     Examples:
       | method | path                                                                  |
       | GET    | /v1/me                                                                |
@@ -27,6 +30,7 @@ Feature: The gateway checks the permissions of its operations itself
       | GET    | /v1/connections/0193a000-0000-7006-8000-000000000000                        |
       | DELETE | /v1/connections/0193a000-0000-7006-8000-000000000000                        |
 
+  @operation:createConnectionAuthorization:403
   Scenario: A person without mcp_gateway.use cannot start connecting an account
     When "dave" calls POST "/v1/connection-authorizations" on the gateway directly with:
       """
@@ -36,12 +40,14 @@ Feature: The gateway checks the permissions of its operations itself
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+  @operation:completeConnectionAuthorization:403
   Scenario: A person without mcp_gateway.use cannot complete connecting an account
     When "dave" calls GET "/v1/connection-authorizations/callback/0193a000-0000-7001-8000-000000000000?state=s&code=c" on the gateway directly
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+  @operation:getMe:200
   Scenario: The same person is let through once they hold mcp_gateway.use
     Given "dave" holds the permission "mcp_gateway.use"
     When "dave" calls GET "/v1/me" on the gateway directly
@@ -55,6 +61,10 @@ Feature: The gateway checks the permissions of its operations itself
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:exportAuditRecords:403 @operation:getPendingOverview:403 @operation:getStoppedOverview:403
+    @operation:listApprovals:403 @operation:listAuditRecords:403 @operation:listKillSwitches:403
+    @operation:listPermissions:403 @operation:listReidentifications:403 @operation:listServers:403
+    @operation:listVirtualServers:403
     Examples:
       | path                                                                                   |
       | /v1/approvals                                                                          |

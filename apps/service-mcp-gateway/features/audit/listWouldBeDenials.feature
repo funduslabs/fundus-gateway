@@ -39,6 +39,7 @@ Feature: Count what enforcement would have blocked
     And the audit log of "acme" holds 1 observed call of "dave" to the tool "{jiraCreateIssue}"
     And the audit log of "acme" holds 1 allowed call of "bob" to the tool "{jiraSearch}"
 
+  @operation:listWouldBeDenials:200
   Scenario: An auditor sees the would-be denials per tool, most calls first
     When "ada" calls GET "/v1/would-be-denials" on "mcp-gateway"
     Then the response status is 200
@@ -65,6 +66,7 @@ Feature: Count what enforcement would have blocked
     And the response does not contain "{dave}"
     And the response does not contain "{carolPseudonym}"
 
+  @operation:listWouldBeDenials:200
   Scenario: The would-be denials are read page by page, with the totals on every page
     When "ada" calls GET "/v1/would-be-denials?page[size]=1" on "mcp-gateway"
     Then the response status is 200
@@ -76,6 +78,7 @@ Feature: Count what enforcement would have blocked
     Then the response lists the resources "{jiraCreateIssue}" in this order
     And the response value "/meta/calls" is "4"
 
+  @operation:listWouldBeDenials:200
   Scenario: An auditor sees the would-be denials per server
     When "ada" calls GET "/v1/would-be-denials?groupBy=server&filter[server]={jiraServer}" on "mcp-gateway"
     Then the response status is 200
@@ -88,6 +91,7 @@ Feature: Count what enforcement would have blocked
     And the response value "/data/0/relationships/tool/data" is "null"
     And the response value "/meta/groupBy" is "server"
 
+  @operation:listWouldBeDenials:200
   Scenario: A call recorded through the call path in observe mode is counted
     Given "erin" is a user of "acme"
     And "erin" holds the permission "mcp_gateway.use"
@@ -101,6 +105,7 @@ Feature: Count what enforcement would have blocked
     And the response value "/meta/calls" is "5"
     And the response value "/meta/people" is "3"
 
+  @operation:listWouldBeDenials:200
   Scenario: The range includes a call at its start and excludes one at its end
     Given the audit log of "acme" holds 1 observed call of "frank" to the tool "{jiraCreateIssue}" at "2026-06-01T10:00:00.000Z"
     And the audit log of "acme" holds 2 observed calls of "frank" to the tool "{jiraCreateIssue}" at "2026-06-08T10:00:00.000Z"
@@ -111,12 +116,14 @@ Feature: Count what enforcement would have blocked
     Then the response value "/meta/calls" is "2"
     And the response value "/data/0/attributes/firstCalledAt" is "2026-06-08T10:00:00.000Z"
 
+  @operation:listWouldBeDenials:200
   Scenario: Another server has no would-be denials
     When "ada" calls GET "/v1/would-be-denials?filter[server]=0193a000-0000-7001-8000-0000000000ff" on "mcp-gateway"
     Then the response status is 200
     And the response lists 0 resources
     And the response value "/meta/calls" is "0"
 
+  @operation:listWouldBeDenials:200
   Scenario: Calls before the time range are not counted
     Given the audit records of "acme" were made 10 days ago
     When "ada" calls GET "/v1/would-be-denials" on "mcp-gateway"
@@ -130,6 +137,7 @@ Feature: Count what enforcement would have blocked
     And the response value "/meta/calls" is "4"
     And the response value "/meta/from" is "{elevenDaysAgo}"
 
+  @operation:listWouldBeDenials:200
   Scenario: Another organization's would-be denials are not counted
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gil" is a user of "globex"
@@ -147,6 +155,7 @@ Feature: Count what enforcement would have blocked
     Then the response status is 400
     And the response matches the documented schema
 
+    @operation:listWouldBeDenials:400
     Examples:
       | query                                                   |
       | filter[from]={hundredDaysAgo}                           |
@@ -157,12 +166,14 @@ Feature: Count what enforcement would have blocked
       | filter[from]=9999-12-31T00:00:00Z&filter[to]=9999-12-31T23:59:59-01:00 |
       | groupBy=team                                            |
 
+  @operation:listWouldBeDenials:403
   Scenario: Without mcp_gateway.read_audit the would-be denials are forbidden
     When "alice" calls GET "/v1/would-be-denials" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+  @operation:listWouldBeDenials:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/would-be-denials" on the gateway
     Then the response status is 401

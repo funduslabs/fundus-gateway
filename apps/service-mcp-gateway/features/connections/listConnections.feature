@@ -24,6 +24,7 @@ Feature: List your connections
     And "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     And "bob" connected their account to the server "wikiServer"
 
+  @operation:listConnections:200
   Scenario: A person lists their own connections, without tokens
     When "bob" calls GET "/v1/connections" on "mcp-gateway"
     Then the response status is 200
@@ -37,11 +38,14 @@ Feature: List your connections
     And the response value "/data/0/attributes/lastUsedAt" is "null"
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
+  @operation:listConnections:200
   Scenario: Another person's connections are not listed
     When "carol" calls GET "/v1/connections" on "mcp-gateway"
     Then the response status is 200
     And the response lists 0 resources
 
+  @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
+  @operation:listConnections:200
   Scenario: A connection made for an earlier OAuth configuration is broken until the person connects again
     Given "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"
     And I remember the response header "etag" as "wikiEtag"
@@ -56,6 +60,7 @@ Feature: List your connections
     Then the response lists 1 resource
     And the response value "/data/0/attributes/status" is "active"
 
+  @operation:listConnections:200
   Scenario: Connections are filtered by server and read page by page
     Given an MCP server "notes" that accepts the tokens of "atlas" and has the tools "list"
     And "alice" registered the MCP server "notes" with the credential mode "oauth_per_person" as "notesServer"
@@ -79,12 +84,14 @@ Feature: List your connections
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+    @operation:listConnections:400
     Examples:
       | query               |
       | sort=serverName     |
       | page[size]=0        |
       | page[after]=garbage |
 
+  @operation:listConnections:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/connections" on the gateway
     Then the response status is 401

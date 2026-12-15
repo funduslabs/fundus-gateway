@@ -387,16 +387,30 @@ containers, fake platform and service process; every scenario starts with
 a reset fake platform and empty gateway tables, so the servers of earlier
 scenarios do not keep the service's background workers busy.
 `npx cucumber-js features/mcp/callTool.feature` runs one file.
-After the run, the API coverage gate fails unless every documented
-status of every operation was answered, and `c8` reports the line coverage
-of the service processes in `coverage/lines/`.
+After the run, `c8` reports the line coverage of the service processes in
+`coverage/lines/`.
+
+Every scenario names what it covers by tags (policy § 6.3 (5)):
+`@operation:<operationId>:<status>` for each documented status of an operation
+it calls in a `When` step, and `@event:<type>` for each event of the gateway
+it sees published and each platform event it delivers. In an outline the tags
+stand on the `Examples:` block. `pnpm tests:missing` (part of `pnpm
+check:push`) fails when a documented status of `openapi/v1.json`, an event of
+the manifest or a platform event the service acts on has no tagged scenario.
+It lists the events the manifest declares for later features and the gateway
+does not publish yet (prompts and the expiry of audit records), and fails once
+one of them has a tagged scenario or is no longer declared. The gateway receives no
+webhook of a third party and exposes no MCP tool of its own, so it has no
+`@webhook:` or `@mcp:` tags.
 
 The contract suite of `@funduslabs/testing` runs with
 them: `authentication`, `dataIsolation`, `events`, `manifest`,
 `moduleBoundaries` and `system` from `node_modules/@funduslabs/testing/contract/`
-(`cucumber.json`), configured in `test/steps/contractSteps.ts`. After the
-run the contract gate fails unless every operation that addresses a
-tenant's resource by path was probed from another tenant and every
-operation that declares events wrote one to the outbox. `webhooks` runs
+(`cucumber.json`), configured in `test/steps/contractSteps.ts`. With the
+`outbox` option, a step that calls an operation which declares events records
+whether one of them reached the outbox. After the run,
+`scripts/checkContractCoverage.ts` fails unless every operation that
+addresses a tenant's resource by path was probed from another tenant and
+every operation that declares events wrote one to the outbox. `webhooks` runs
 against `POST /api/mcp-gateway/v1/webhooks/platform`; `localization` joins once the service has message
 catalogs.

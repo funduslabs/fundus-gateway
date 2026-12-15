@@ -22,6 +22,8 @@ Feature: Delete a virtual server
     And I remember the response value "/data/id" as "virtualServer"
     And I remember the response header "etag" as "virtualServerEtag"
 
+  @operation:createVirtualServer:201 @operation:deleteVirtualServer:204 @operation:getVirtualServer:404
+  @operation:listServerTools:200 @event:mcp_gateway.virtual_server_deleted
   Scenario: An administrator deletes a virtual server, and its servers stay
     When "alice" calls DELETE "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}"
     Then the response status is 204
@@ -40,6 +42,7 @@ Feature: Delete a virtual server
       """
     Then the response status is 201
 
+  @operation:deleteVirtualServer:412
   Scenario: A deletion based on an old version is refused
     Given "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
@@ -50,6 +53,7 @@ Feature: Delete a virtual server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.virtual_server_deleted" of "acme"
 
+  @operation:deleteVirtualServer:400
   Scenario: A deletion with an empty If-Match is refused
     When "alice" calls DELETE "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" ""
     Then the response status is 400
@@ -57,6 +61,7 @@ Feature: Delete a virtual server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.virtual_server_deleted" of "acme"
 
+  @operation:deleteVirtualServer:428
   Scenario: A deletion without If-Match is refused
     When "alice" calls DELETE "/v1/virtual-servers/{virtualServer}" on "mcp-gateway"
     Then the response status is 428
@@ -72,11 +77,13 @@ Feature: Delete a virtual server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.virtual_server_deleted" of "acme"
 
+    @operation:deleteVirtualServer:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7002-8000-000000000000 |
       | bob    | {virtualServer}                |
 
+  @operation:deleteVirtualServer:401
   Scenario: Without a product JWT the gateway answers 401
     When I call DELETE "/v1/virtual-servers/{virtualServer}" on the gateway
     Then the response status is 401

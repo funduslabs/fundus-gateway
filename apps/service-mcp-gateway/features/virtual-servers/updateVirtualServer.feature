@@ -28,6 +28,7 @@ Feature: Update a virtual server
     And I remember the response value "/data/id" as "virtualServer"
     And I remember the response header "etag" as "virtualServerEtag"
 
+  @operation:updateVirtualServer:200 @event:mcp_gateway.virtual_server_updated
   Scenario: An administrator renames a virtual server and replaces its tools
     When "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
@@ -49,6 +50,7 @@ Feature: Update a virtual server
         "data": { "virtualServerId": "{virtualServer}", "changedFields": ["name", "tools"] } }
       """
 
+  @operation:updateVirtualServer:200
   Scenario: A change to nothing emits no event
     When "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
@@ -59,6 +61,7 @@ Feature: Update a virtual server
     And the response header "etag" is "{virtualServerEtag}"
     And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "acme"
 
+  @operation:updateVirtualServer:200 @operation:updateVirtualServer:422
   Scenario: A tool of a blocked server stays selected, but cannot be added again once taken out
     Given "alice" calls PATCH "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}" and:
       """
@@ -91,6 +94,7 @@ Feature: Update a virtual server
     And the response value "/errors/0/source/pointer" is "/data/attributes/tools/1/toolId"
     And the response matches the documented schema
 
+  @operation:updateVirtualServer:200 @operation:updateVirtualServer:409
   Scenario: A tool whose exposed name is selected already under a removed server's tool is a collision
     Given "alice" calls DELETE "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}"
     And "alice" registered the MCP server "jira" as "newJiraServer"
@@ -116,6 +120,7 @@ Feature: Update a virtual server
     And the response value "/data/attributes/tools/0/toolId" is "{newJiraSearch}"
     And the response value "/data/attributes/tools/0/available" is "true"
 
+  @operation:updateVirtualServer:400
   Scenario: The slug cannot be changed
     When "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
@@ -125,6 +130,7 @@ Feature: Update a virtual server
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
 
+  @operation:updateVirtualServer:422
   Scenario: A document that names another virtual server is refused
     When "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
@@ -134,6 +140,7 @@ Feature: Update a virtual server
     And the response value "/errors/0/code" is "validation_failed"
     And the response matches the documented schema
 
+  @operation:updateVirtualServer:412 @event:mcp_gateway.virtual_server_updated
   Scenario: A change based on an old version is refused
     Given "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
@@ -147,6 +154,7 @@ Feature: Update a virtual server
     And the response matches the documented schema
     And the outbox holds 1 event "mcp_gateway.virtual_server_updated" of "acme"
 
+  @operation:updateVirtualServer:428
   Scenario: A change without If-Match is refused
     When "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with:
       """
@@ -168,11 +176,13 @@ Feature: Update a virtual server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "acme"
 
+    @operation:updateVirtualServer:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7002-8000-000000000000 |
       | bob    | {virtualServer}                |
 
+  @operation:updateVirtualServer:401
   Scenario: Without a product JWT the gateway answers 401
     When I call PATCH "/v1/virtual-servers/{virtualServer}" on the gateway
     Then the response status is 401

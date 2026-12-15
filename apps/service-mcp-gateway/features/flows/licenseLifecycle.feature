@@ -30,6 +30,8 @@ Feature: The gateway follows the license of a tenant
     And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the outbox of "acme" delivered everything
 
+  @operation:receivePlatformEvent:204 @event:license.activated @event:license.expired
+  @event:mcp_gateway.background_work_paused @event:mcp_gateway.background_work_resumed
   Scenario: An expired license stops the definition checks and a renewal restarts them
     Given the license of "acme" is now expired
     When the platform delivers "license.expired" for the license of "acme"
@@ -46,12 +48,15 @@ Feature: The gateway follows the license of a tenant
     And the definition checks of "acme" are running
     And the platform received the event "mcp_gateway.background_work_resumed"
 
+  @operation:receivePlatformEvent:204 @event:license.expired
   Scenario: A late license.expired after a renewal stops nothing
     When the platform delivers "license.expired" for the license of "acme"
     Then the response status is 204
     And the definition checks of "acme" are running
     And the outbox holds 0 events "mcp_gateway.background_work_paused" of "acme"
 
+  @operation:createGateway:409 @operation:receivePlatformEvent:204 @event:license.data_purge_due
+  @event:mcp_gateway.tenant_data_purged
   Scenario: The data of a tenant is purged once the platform says it is due, and only its data
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gina" is a user of "globex"
@@ -80,6 +85,7 @@ Feature: The gateway follows the license of a tenant
     Then the response status is 204
     And the outbox holds 1 event "mcp_gateway.tenant_data_purged" of "acme"
 
+  @operation:receivePlatformEvent:204 @event:license.data_purge_due
   Scenario: A purge is refused while the license gives access again
     Given the license of "acme" is now expired
     And I remember the data retention of the license of "acme" as "retainedUntil"
@@ -92,6 +98,7 @@ Feature: The gateway follows the license of a tenant
     And the gateway holds rows of "acme"
     And the outbox holds 0 events "mcp_gateway.tenant_data_purged" of "acme"
 
+  @operation:receivePlatformEvent:204 @event:license.data_purge_due
   Scenario: An event of an earlier expiry purges nothing
     Given the license of "acme" is now expired
     When the platform delivers "license.data_purge_due" for the license of "acme" with the data:

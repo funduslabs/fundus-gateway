@@ -26,6 +26,8 @@ Feature: The console's journeys of the security and platform teams
     And I remember the response value "/data/0/id" as "jiraSearch"
     And the outbox of "acme" delivered everything
 
+  @operation:callMcp:200 @operation:createKillSwitch:201 @operation:createPermission:201
+  @operation:getToolPermissionCheck:200
   Scenario: A team's grant lets a member call the tool until the member is stopped
     Given the team "platform" of "acme"
     And "bob" is a member of the team "platform"
@@ -57,6 +59,10 @@ Feature: The console's journeys of the security and platform teams
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"
 
+  @operation:approveReidentification:200 @operation:approveReidentification:409
+  @operation:createReidentification:201 @operation:exportAuditRecords:200 @operation:listAuditRecords:200
+  @operation:revealReidentification:200 @operation:revealReidentification:403
+  @operation:revealReidentification:409
   Scenario: A denied call is found by its denial, exported as OCSF and re-identified by two people
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
@@ -107,6 +113,8 @@ Feature: The console's journeys of the security and platform teams
     Then the response status is 409
     And the response does not contain "{bob}"
 
+  @operation:getDenialsOverview:200 @operation:getUsageOverview:200 @operation:listAuditRecords:200
+  @operation:listWouldBeDenials:200
   Scenario: The overview counts a blocked and an observed call as the audit log lists them
     Given "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And "alice" switched observe mode of "{jiraServer}" "on"
@@ -125,6 +133,8 @@ Feature: The console's journeys of the security and platform teams
     When "alice" calls GET "/v1/audit-records?filter[decision]=observed&filter[tool]={jiraSearch}" on "mcp-gateway"
     Then the response lists 1 resource
 
+  @operation:getPendingOverview:200 @operation:getStoppedOverview:200 @operation:listApprovals:200
+  @operation:listKillSwitches:200
   Scenario: What waits and what is stopped are what the approvals and kill switches list
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
@@ -153,6 +163,8 @@ Feature: The console's journeys of the security and platform teams
     Then the response lists 1 resource
     And the response value "/data/0/id" is "{searchSwitch}"
 
+  @operation:approveApproval:200 @operation:createServer:201 @operation:getServer:200
+  @operation:listApprovals:200 @operation:listServerTools:200 @event:mcp_gateway.tool_definition_changed
   Scenario: A server from a template is approved by its requester and re-approved from the diff of its changed tool
     Given an MCP server "tracker" with the tools "get_issue, search" described as "Finds tickets."
     When "alice" registered the MCP server "tracker" from the template "stub-tracker" as "trackerServer"

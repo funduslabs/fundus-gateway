@@ -45,6 +45,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
       """
     And the outbox of "acme" delivered everything
 
+  @operation:callMcp:200
   Scenario: A person calls with their own token, never the client's
     Given "bob" connected their account to the server "wikiServer"
     When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
@@ -54,6 +55,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
     And the last call to the MCP server "wiki" has no header "Cookie"
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
+  @operation:callMcp:200
   Scenario: A person without a connection is told where to connect
     When "carol" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
@@ -64,6 +66,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
     And the response value "/error/message" matches "connect your account at"
     And the MCP server "wiki" received no call
 
+  @operation:callMcp:200
   Scenario: A token the target rejects is renewed on the next call
     Given "bob" connected their account to the server "wikiServer"
     And the OAuth authorization server "atlas" expired every access token
@@ -77,6 +80,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
     And the OAuth authorization server "atlas" received 1 token request with the grant "refresh_token"
     And the last tools/call request of the MCP server "wiki" carried an access token of "bob" from "atlas"
 
+  @operation:callMcp:200 @event:mcp_gateway.connection_revoked
   Scenario: A connection the target no longer renews is removed
     Given "bob" connected their account to the server "wikiServer"
     And the OAuth authorization server "atlas" ended every grant of "bob"
@@ -93,6 +97,8 @@ Feature: OAuth per person: each person calls a target system with their own acco
     When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/data/cause" is "connection_missing"
 
+  @operation:callMcp:200 @operation:deleteConnection:204 @operation:getConnection:200
+  @operation:listCatalogVirtualServers:200 @operation:listConnections:200
   Scenario: "My connections" shows the last use, and a revoked connection refuses the next call
     Given "bob" connected their account to the server "wikiServer"
     And "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
@@ -112,6 +118,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response value "/data/0/attributes/tools/0/connection" is "missing"
 
+  @operation:listCatalogVirtualServers:200
   Scenario: The catalog shows whether the person is connected, also after the OAuth configuration changed
     Given "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"
     And I remember the response header "etag" as "wikiEtag"
@@ -125,6 +132,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
     When "carol" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response value "/data/0/attributes/tools/0/connection" is "missing"
 
+  @event:mcp_gateway.tool_definition_changed
   Scenario: The definition checks list the tools with the registering person's connection
     Given "bob" connected their account to the server "wikiServer"
     When the MCP server "wiki" now lists the tools "read, write"
@@ -165,6 +173,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
         """
       And the outbox of "acme" delivered everything
 
+    @operation:callMcp:200
     Scenario: A token that expires within 30 seconds is renewed first, and the rotated grant is kept
       Given "bob" connected their account to the server "notesServer"
       When "bob" calls the MCP tool "notes__list" at "/v1/mcp/notes" on "mcp-gateway" with the arguments '{}'

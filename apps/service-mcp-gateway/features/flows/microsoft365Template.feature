@@ -18,6 +18,7 @@ Feature: The catalog template for Microsoft 365
     And "alice" holds the permission "mcp_gateway.use"
     And "alice" holds the permission "mcp_gateway.manage_servers"
 
+  @operation:getTemplate:200
   Scenario: The template file names Microsoft's server and its OAuth setup
     When "alice" calls GET "/v1/templates/microsoft-365" on "mcp-gateway"
     Then the response status is 200
@@ -49,6 +50,7 @@ Feature: The catalog template for Microsoft 365
     And the response has no value "/data/attributes/recommendedPermissions/4"
     And the response value "/data/attributes/description/de" matches "^E-Mail, Kalender, Teams"
 
+  @operation:createServer:201 @operation:getServerCredentials:200 @operation:updateServerCredentials:200
   Scenario: A server registered from the template signs in at its tenant's authority
     Given "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "workiq" that wants a token and has the tools "fetch, ask, do_action"
@@ -99,6 +101,7 @@ Feature: The catalog template for Microsoft 365
     And the response value "/errors/0/source/pointer" is "/data/attributes/template/variables/tenantId"
     And the MCP server "workiq" received 0 requests
 
+    @operation:createServer:400
     Examples:
       | tenant                                                   |
       |                                                          |
@@ -107,6 +110,7 @@ Feature: The catalog template for Microsoft 365
       | , "tenantId": "4F0C1A2B-3C4D-4E5F-8A9B-0C1D2E3F4A5B"     |
       | , "tenantId": ".."                                       |
 
+  @operation:listRecommendedPermissions:200
   Scenario: The recommendations keep reading, writing, deleting and acting apart
     Given "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "workiq" with the tools "fetch, fetch_blob, call_function, ask, list_agents, get_schema, search_paths, create_entity, update_entity, delete_entity, do_action"

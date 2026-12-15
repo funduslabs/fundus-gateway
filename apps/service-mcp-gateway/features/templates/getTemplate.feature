@@ -8,6 +8,7 @@ Feature: Get a catalog template
     And "alice" holds the permission "mcp_gateway.use"
     And "alice" holds the permission "mcp_gateway.manage_servers"
 
+  @operation:getTemplate:200
   Scenario: An administrator reads a template
     When "alice" calls GET "/v1/templates/stub-tracker" on "mcp-gateway"
     Then the response status is 200
@@ -26,11 +27,13 @@ Feature: Get a catalog template
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:getTemplate:404
     Examples:
       | id           |
       | stub-unknown |
       | Not_A_Slug   |
 
+  @operation:getTemplate:403
   Scenario: Reading a template needs the permission to manage servers
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
@@ -38,6 +41,7 @@ Feature: Get a catalog template
     Then the response status is 403
     And the response matches the documented schema
 
+  @operation:getTemplate:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/templates/stub-tracker" on the gateway
     Then the response status is 401

@@ -15,6 +15,7 @@ Feature: Get an approval
     And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "approval"
 
+  @operation:getApproval:200
   Scenario: The registering administrator reads the approval request of a new server
     When "alice" calls GET "/v1/approvals/{approval}" on "mcp-gateway"
     Then the response status is 200
@@ -36,6 +37,7 @@ Feature: Get an approval
     And the response has no value "/data/attributes/warnings/0"
     And the response value "/data/attributes/closedAt" is "null"
 
+  @operation:getApproval:200
   Scenario: A server with one credential for every user carries a warning
     Given "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
@@ -49,6 +51,7 @@ Feature: Get an approval
     When "alice" calls GET "/v1/approvals/{sharedApproval}" on "mcp-gateway"
     Then the response value "/data/attributes/warnings/0" is "shared_credential"
 
+  @operation:getApproval:200
   Scenario: An approver reads it as well
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
@@ -65,6 +68,7 @@ Feature: Get an approval
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
 
+    @operation:getApproval:404
     Examples:
       | caller | id                             |
       | alice  | 0193a000-0000-7009-8000-000000000000 |
@@ -79,11 +83,13 @@ Feature: Get an approval
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
+    @operation:getApproval:403
     Examples:
       | caller | id                             |
       | carol  | {approval}                     |
       | carol  | 0193a000-0000-7009-8000-000000000000 |
 
+  @operation:getApproval:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/approvals/{approval}" on the gateway
     Then the response status is 401

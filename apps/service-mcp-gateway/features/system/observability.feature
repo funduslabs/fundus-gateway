@@ -13,12 +13,14 @@ Feature: Logs and metrics of the gateway
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp_gateway.use"
 
+  @operation:getMe:200
   Scenario: A handled request writes no log entry and no request ID
     When "alice" calls GET "/v1/me" on the gateway directly
     Then the response status is 200
     And the response has no header "x-request-id"
     And the gateway logged nothing for the last request
 
+  @operation:getMe:401
   Scenario: Refused requests write no log entry and no request ID
     When "alice" calls GET "/v1/me" on the gateway directly with her platform token
     Then the response status is 401
@@ -29,6 +31,7 @@ Feature: Logs and metrics of the gateway
     And the response has no header "x-request-id"
     And the gateway logged nothing for the last request
 
+  @operation:callMcp:200
   Scenario: What the gateway logs while it handles a request names the caller
     Given "alice" holds the permission "mcp_gateway.manage_servers"
     And "alice" holds the permission "mcp_gateway.approve_servers"
@@ -57,6 +60,7 @@ Feature: Logs and metrics of the gateway
       { "sub": "{bob}", "tenantId": "{acme}", "service.name": "service-mcp-gateway" }
       """
 
+  @operation:callMcp:200
   Scenario: A gateway without telemetry settings serves its metrics on port 9464
     Given "alice" holds the permission "mcp_gateway.manage_servers"
     And "alice" holds the permission "mcp_gateway.approve_servers"

@@ -20,6 +20,8 @@ Feature: Approve an approval
     And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "approval"
 
+  @operation:approveApproval:200 @operation:getServer:200 @operation:listServerTools:200
+  @event:mcp_gateway.server_approved
   Scenario: An approver approves a server, and it and its tools become available
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     Then the response status is 200
@@ -45,6 +47,7 @@ Feature: Approve an approval
     When "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "approved"
 
+  @operation:approveApproval:200
   Scenario: An approver gives a reason with the approval
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway" with:
       """
@@ -53,6 +56,7 @@ Feature: Approve an approval
     Then the response status is 200
     And the response value "/data/attributes/decisions/0/reason" is "Reviewed with the platform team."
 
+  @operation:approveApproval:200 @event:mcp_gateway.server_approved
   Scenario: A principal who registered and may approve approves their own registration later
     Given "alice" holds the permission "mcp_gateway.approve_servers"
     When "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
@@ -63,6 +67,7 @@ Feature: Approve an approval
       { "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": true } }
       """
 
+  @operation:approveApproval:409 @event:mcp_gateway.server_approved
   Scenario: A decided approval cannot be decided again
     Given "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
@@ -81,11 +86,13 @@ Feature: Approve an approval
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.server_approved" of "acme"
 
+    @operation:approveApproval:400
     Examples:
       | body                              |
       | { "meta": { "reason": " " } }     |
       | { "meta": { "comment": "Fine" } } |
 
+  @operation:approveApproval:400 @operation:rejectApproval:400
   Scenario: A reason PostgreSQL cannot store is refused
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway" with:
       """
@@ -110,12 +117,14 @@ Feature: Approve an approval
     And the outbox holds 0 events "mcp_gateway.server_approved" of "acme"
     And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
 
+    @operation:approveApproval:404
     Examples:
       | caller | id                             |
       | bob    | 0193a000-0000-7009-8000-000000000000 |
       | bob    | not-an-id                      |
       | alice  | {approval}                     |
 
+  @operation:approveApproval:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/approvals/{approval}/approve" on the gateway
     Then the response status is 401

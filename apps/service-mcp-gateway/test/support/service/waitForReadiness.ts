@@ -7,8 +7,8 @@ const READINESS_TIMEOUT_MS = 60_000;
  * Waits until `/health/ready` of the gateway on the port answers `200`,
  * so the first scenario does not race the connections to PostgreSQL and
  * Valkey; with `except`, until every other check passes, for a gateway
- * that is cut off from that dependency on purpose. Not recorded for the
- * coverage gate: it is setup, not a scenario.
+ * that is cut off from that dependency on purpose. Not recorded
+ * (`recordApiCall`): it is setup, not a scenario.
  */
 export async function waitForReadiness(port: number, except?: string): Promise<void> {
   await waitUntil(

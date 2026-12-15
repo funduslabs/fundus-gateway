@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { appDirectory } from "../support/appDirectory.ts";
 import { coverageDirectory } from "../support/coverageDirectory.ts";
 import type { GatewayWorld } from "../support/GatewayWorld.ts";
-import { recordApiCall } from "../coverage/recordApiCall.ts";
+import { recordApiCall } from "../support/http/recordApiCall.ts";
 import { platformEventsPath } from "../support/http/postPlatformDelivery.ts";
 import { platformEventOf } from "../support/platformEventOf.ts";
 import { testWebhookSecret } from "../support/testWebhookSecret.ts";

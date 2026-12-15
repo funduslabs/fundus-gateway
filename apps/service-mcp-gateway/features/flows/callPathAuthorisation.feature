@@ -26,6 +26,7 @@ Feature: Authorisation in the call path
     And I remember the response value "/data/1/id" as "jiraSearch"
     And the outbox of "acme" delivered everything
 
+  @operation:callMcp:200
   Scenario: A person without a grant sees no tool and is told what to do next
     When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
@@ -40,6 +41,7 @@ Feature: Authorisation in the call path
     And the response value "/error/message" matches "^Calling the tool jira__search needs the permission mcp_gateway/tool#call; ask an administrator of the MCP gateway to grant it to you\. The catalog shows the tools you can use: http://"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200
   Scenario: A team grant reaches the team's members and nobody else
     Given the team "platform" of "acme"
     And "bob" is a member of the team "platform"
@@ -59,6 +61,7 @@ Feature: Authorisation in the call path
     When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31001"
 
+  @operation:callMcp:200 @operation:deletePermission:204
   Scenario: A revoked grant denies the next call without delay
     Given "alice" granted the permission "bobSearch" with:
       """
@@ -77,6 +80,7 @@ Feature: Authorisation in the call path
     When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/result/tools" is "[]"
 
+  @operation:callMcp:200
   Scenario: A service account with a grant calls the tool like a person
     Given "reportBot" is a service account of "acme"
     And "reportBot" holds the permission "mcp_gateway.use"
@@ -92,6 +96,7 @@ Feature: Authorisation in the call path
     When "reportBot" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
+  @operation:callMcp:200
   Scenario: A server in observe mode lets a call without a grant through
     Given "alice" switched observe mode of "{jiraServer}" "on"
     When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
@@ -99,6 +104,7 @@ Feature: Authorisation in the call path
     When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
+  @operation:callMcp:200
   Scenario: A call is one evaluation before the forward and one check after it
     Given "alice" granted the permission "bobJira" with:
       """
@@ -112,6 +118,7 @@ Feature: Authorisation in the call path
     Then the event stream's last message has the value "complete" at "/result/resultType"
     And the gateway sent 2 authorisation requests for "tools/call" since
 
+  @operation:callMcp:200
   Scenario: A list with many tools is one bulk evaluation
     Given an MCP server "docs" with the tools "t01, t02, t03, t04, t05, t06, t07, t08, t09, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40"
     And "alice" registered the MCP server "docs" as "docsServer"
@@ -146,11 +153,13 @@ Feature: Authorisation in the call path
     And the response value "/error/data/reason" is "stopped"
     And the MCP server "jira" received no call
 
+    @operation:callMcp:200
     Examples:
       | tool          |
       | jira__search  |
       | jira__missing |
 
+  @operation:callMcp:200
   Scenario: A stopped person cannot tell a tool of a blocked server from an unknown one
     Given "alice" calls PATCH "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}" and:
       """
@@ -166,11 +175,13 @@ Feature: Authorisation in the call path
     Then the response value "/error/code" is "-31003"
     And the gateway sent 2 authorisation requests for "tools/call" since
 
+  @operation:callMcp:200
   Scenario: A stopped person's list with a foreign cursor is refused as stopped
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
     When "bob" sends the MCP request "tools/list" with the cursor "not-ours" to "/v1/mcp/support" on "mcp-gateway"
     Then the response value "/error/code" is "-31003"
 
+  @operation:callMcp:200
   Scenario: A person without mcp_gateway.use gets no list
     Given "dave" is a user of "acme"
     When "dave" sends the MCP request "tools/list" to "/v1/mcp/support" on the gateway directly

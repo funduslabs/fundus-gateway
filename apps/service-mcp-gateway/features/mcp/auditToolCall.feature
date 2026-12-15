@@ -34,6 +34,7 @@ Feature: Every tool call leaves one audit record and no event
     And the outbox of "acme" delivered everything
     And I mark the end of the outbox of "acme"
 
+  @operation:callMcp:200
   Scenario: An allowed call is recorded under a pseudonym without an event
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{"query": "salary of jane"}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
@@ -51,6 +52,7 @@ Feature: Every tool call leaves one audit record and no event
     And the audit records of "acme" never hold "salary of jane"
     And the pseudonym keys of "acme" are kept apart by row-level security
 
+  @operation:callMcp:200
   Scenario: A call refused for a missing permission is recorded without an event
     Given "carol" is a user of "acme"
     And "carol" holds the permission "mcp_gateway.use"
@@ -66,6 +68,7 @@ Feature: Every tool call leaves one audit record and no event
     And the audit records of "acme" never name "carol"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200 @operation:updateServer:200
   Scenario: A call to a tool of a blocked server is recorded without an event
     When "alice" calls PATCH "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}" and:
       """
@@ -83,6 +86,7 @@ Feature: Every tool call leaves one audit record and no event
     And the audit records of "acme" never name "bob"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200
   Scenario: A call of a person stopped by the kill switch is recorded as refused at admission
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
@@ -96,6 +100,7 @@ Feature: Every tool call leaves one audit record and no event
     And the outbox of "acme" holds no row after the mark
     And the audit records of "acme" never name "bob"
 
+  @operation:callMcp:200
   Scenario: A call to a tool stopped by its kill switch is recorded as stopped, without the kill switch's reason
     Given "kim" is a user of "acme"
     And "kim" holds the permission "mcp_gateway.use"
@@ -118,6 +123,7 @@ Feature: Every tool call leaves one audit record and no event
     And the audit records of "acme" never name "bob"
     And the MCP server "jira" received no call
 
+  @operation:callMcp:200
   Scenario: A call of a person stopped through the kill-switch API is recorded as refused at admission
     Given "kim" is a user of "acme"
     And "kim" holds the permission "mcp_gateway.use"
@@ -139,6 +145,7 @@ Feature: Every tool call leaves one audit record and no event
     And the audit records of "acme" never hold "Runaway agent"
     And the audit records of "acme" never name "bob"
 
+  @operation:callMcp:200
   Scenario: Arguments outside the input schema are a refused call, without the arguments
     Given an MCP server "crm" with the tool:
       """
@@ -171,6 +178,7 @@ Feature: Every tool call leaves one audit record and no event
     And the outbox of "acme" holds no row after the mark
     And the audit records of "acme" never hold "secret-argument"
 
+  @operation:callMcp:200
   Scenario: A call the upstream server fails keeps its decision and records the failure
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -185,6 +193,7 @@ Feature: Every tool call leaves one audit record and no event
       """
     And the outbox of "acme" holds no row after the mark
 
+  @operation:callMcp:200
   Scenario: A call that times out upstream is recorded as timed out
     Given the MCP server "jira" answers a call of "search" with:
       """
@@ -214,6 +223,7 @@ Feature: Every tool call leaves one audit record and no event
       """
     And the outbox of "acme" holds no row after the mark
 
+  @operation:callMcp:200
   Scenario: A service account is named by its id, with the application acting for it
     Given "agent" is a service account of "acme"
     And "agent" holds the permission "mcp_gateway.use"
@@ -239,6 +249,7 @@ Feature: Every tool call leaves one audit record and no event
     Then the sweeper finalises the call record "stale" of "acme" as unknown
     And the outbox of "acme" holds no row after the mark
 
+  @operation:callMcp:200
   Scenario: A person keeps one pseudonym across calls
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
@@ -246,6 +257,7 @@ Feature: Every tool call leaves one audit record and no event
     And every audit record of "acme" names "bob" by the same pseudonym
     And the outbox of "acme" holds no row after the mark
 
+  @operation:callMcp:200
   Scenario: An unknown tool is a protocol error and not recorded
     When "bob" calls the MCP tool "jira__delete_everything" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/data/reason" is "unknown_tool"

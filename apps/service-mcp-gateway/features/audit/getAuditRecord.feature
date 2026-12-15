@@ -28,6 +28,7 @@ Feature: Get an audit record and why it was decided so
     And the response value "/data/attributes/explanation/summary" matches "<summary>"
     And the response value "/data/attributes/explanation/nextStep" matches "<nextStep>"
 
+    @operation:getAuditRecord:200
     Examples:
       | decision | reason             | outcome   | permission                   | rule               | summary                                     | nextStep                       |
       | denied   | permission_missing | denied    | mcp_gateway/tool#call        | permission_missing | lacks mcp_gateway/tool#call                 | mcp_gateway.manage_servers     |
@@ -41,6 +42,7 @@ Feature: Get an audit record and why it was decided so
       | denied   | input_refused      | denied    | mcp_gateway/tool#call        | input_refused      | asked the client for input                  | without asking for input       |
       | allowed  | granted            | timed_out | mcp_gateway/tool#call        | granted            | holds mcp_gateway/tool#call.*timed out      | .*                             |
 
+  @operation:getAuditRecord:200
   Scenario: An allowed call has no next step
     Given the audit log of "acme" holds the record "record" with:
       """
@@ -50,6 +52,7 @@ Feature: Get an audit record and why it was decided so
     Then the response value "/data/attributes/explanation/rule" is "granted"
     And the response value "/data/attributes/explanation/nextStep" is "null"
 
+  @operation:getAuditRecord:200 @operation:listAuditRecords:200
   Scenario: A call stopped by a kill switch is explained without the kill switch's reason
     Given "alice" is a user of "acme"
     And "alice" holds the permission "mcp_gateway.use"
@@ -89,6 +92,7 @@ Feature: Get an audit record and why it was decided so
     And the response never holds "Leaks confidential tickets"
     And the response never holds "{bob}"
 
+  @operation:getAuditRecord:403
   Scenario: Without mcp_gateway.read_audit a record is refused, as one that does not exist is
     Given the audit log of "acme" holds the record "record" with:
       """
@@ -107,11 +111,13 @@ Feature: Get an audit record and why it was decided so
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
 
+    @operation:getAuditRecord:404
     Examples:
       | id                             |
       | 0193a000-0000-7008-8000-000000abc001 |
       | 0193a000-0000-7003-8000-000000abc001 |
 
+  @operation:getAuditRecord:401
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/audit-records/0193a000-0000-7008-8000-000000abc001" on the gateway
     Then the response status is 401

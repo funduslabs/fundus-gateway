@@ -22,6 +22,7 @@ Feature: Create a virtual server
     And "alice" calls GET "/v1/servers/{snowServer}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "snowCreate"
 
+  @operation:createVirtualServer:201 @event:mcp_gateway.virtual_server_created
   Scenario: An administrator bundles tools of two servers with the same name, and they do not collide
     When "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
       """
@@ -48,6 +49,7 @@ Feature: Create a virtual server
       { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "virtualServerId": "{virtualServer}" } }
       """
 
+  @operation:createVirtualServer:201
   Scenario: A virtual server starts without tools
     When "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
       """
@@ -57,6 +59,7 @@ Feature: Create a virtual server
     And the response value "/data/attributes/description" is ""
     And the response has no value "/data/attributes/tools/0"
 
+  @operation:createVirtualServer:201 @event:mcp_gateway.virtual_server_created
   Scenario: A retry with the same Idempotency-Key creates the virtual server once
     When "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with the header "Idempotency-Key" "create-support" and:
       """
@@ -72,6 +75,7 @@ Feature: Create a virtual server
     And the response value "/data/id" is "{first}"
     And the outbox holds 1 event "mcp_gateway.virtual_server_created" of "acme"
 
+  @operation:createVirtualServer:409 @event:mcp_gateway.virtual_server_created
   Scenario: A slug is unique in the tenant
     Given "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
       """
@@ -110,12 +114,14 @@ Feature: Create a virtual server
     And the response matches the documented schema
     And the outbox holds 0 events "mcp_gateway.virtual_server_created" of "acme"
 
+    @operation:createVirtualServer:422
     Examples:
       | tool                           |
       | {wikiRead}                     |
       | {snowCreate}                   |
       | 0193a000-0000-7003-8000-000000000000 |
 
+  @operation:createVirtualServer:403
   Scenario: Without mcp_gateway.manage_servers nothing is created
     Given "dave" is a user of "acme"
     And "dave" holds the permission "mcp_gateway.use"
@@ -139,6 +145,7 @@ Feature: Create a virtual server
     And the response value "/errors/0/source/pointer" is "<pointer>"
     And the response matches the documented schema
 
+    @operation:createVirtualServer:400
     Examples:
       | attributes                                                                                       | pointer                           |
       | { "name": "Support", "slug": "Support" }                                                         | /data/attributes/slug             |
@@ -151,6 +158,7 @@ Feature: Create a virtual server
       | { "name": "Sup\u0000port", "slug": "support" }                                                   | /data/attributes/name             |
       | { "name": "Support", "slug": "support", "description": "\u0000" }                                | /data/attributes/description      |
 
+  @operation:createVirtualServer:401
   Scenario: Without a product JWT the gateway answers 401
     When I call POST "/v1/virtual-servers" on the gateway
     Then the response status is 401
