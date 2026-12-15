@@ -114,7 +114,7 @@ Feature: Check whether a person may call a tool
 
     Examples:
       | caller | id                             |
-      | alice  | tol_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7003-8000-000000000000 |
 
   Scenario Outline: A caller without manage_servers is refused before the tool is looked up
     Given "carol" is a user of "acme"
@@ -128,7 +128,7 @@ Feature: Check whether a person may call a tool
     Examples:
       | caller | id                             |
       | carol  | {tool}                         |
-      | carol  | tol_00000000000000000000000000 |
+      | carol  | 0193a000-0000-7003-8000-000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on the gateway

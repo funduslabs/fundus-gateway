@@ -1,5 +1,4 @@
-import { createId } from "@funduslabs/core";
-import { eventPrefix, idPrefixes, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix, objectPermissions } from "@funduslabs/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
@@ -20,6 +19,7 @@ import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelation
 import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";
 import { queueGrantWrites } from "./queueGrantChange.ts";
 import { resolveGrantTarget } from "./resolveGrantTarget.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /**
  * `createPermission`: grants a user, service account or team access to a
@@ -52,7 +52,7 @@ export async function createPermission(
   const { caller } = context;
   const granted = await withTenantTransaction(context, async (transaction) => {
     const row = await insertGrant(transaction, {
-      id: createId(idPrefixes.permission),
+      id: createUuidV7(),
       serverId: target.serverId,
       toolId: target.toolId,
       access: attributes.access,

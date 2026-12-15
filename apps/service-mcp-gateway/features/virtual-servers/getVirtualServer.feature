@@ -72,7 +72,7 @@ Feature: Get a virtual server
 
     Examples:
       | caller | id                             |
-      | alice  | vsr_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7002-8000-000000000000 |
       | alice  | support                        |
 
   Scenario Outline: A caller without manage_servers is refused before the virtual server is looked up
@@ -87,7 +87,7 @@ Feature: Get a virtual server
     Examples:
       | caller | id                             |
       | dave   | {virtualServer}                |
-      | dave   | vsr_00000000000000000000000000 |
+      | dave   | 0193a000-0000-7002-8000-000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/virtual-servers/{virtualServer}" on the gateway

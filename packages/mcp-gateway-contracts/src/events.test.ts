@@ -8,20 +8,27 @@ import {
   eventSchema,
   eventSource,
   eventTypes,
-  idPrefixes,
   manifest,
   type McpGatewayEvent,
   type McpGatewayEventData,
   type McpGatewayEventType,
 } from "./index.ts";
 
+let lastId = 0;
+
+/** A distinct UUIDv7, the form of the gateway's ids. */
+function resourceId(): string {
+  lastId += 1;
+  return `0193a000-0000-7000-8000-${lastId.toString(16).padStart(12, "0")}`;
+}
+
 const tenantId = createId("ten");
-const serverId = createId(idPrefixes.server);
-const toolId = createId(idPrefixes.tool);
-const promptId = createId(idPrefixes.prompt);
-const virtualServerId = createId(idPrefixes.virtualServer);
-const approvalId = createId(idPrefixes.approval);
-const reidentificationId = createId(idPrefixes.reidentificationRequest);
+const serverId = resourceId();
+const toolId = resourceId();
+const promptId = resourceId();
+const virtualServerId = resourceId();
+const approvalId = resourceId();
+const reidentificationId = resourceId();
 const hash = "a".repeat(64);
 const time = "2026-12-02T08:00:00.000Z";
 
@@ -66,7 +73,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
   "mcp_gateway.virtual_server_deleted": [{ virtualServerId }],
   "mcp_gateway.permission_granted": [
     {
-      permissionId: createId(idPrefixes.permission),
+      permissionId: resourceId(),
       serverId,
       objectType: "server",
       objectId: serverId,
@@ -76,7 +83,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
       includeSubteams: true,
     },
     {
-      permissionId: createId(idPrefixes.permission),
+      permissionId: resourceId(),
       serverId,
       objectType: "tool",
       objectId: toolId,
@@ -88,7 +95,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
   ],
   "mcp_gateway.permission_revoked": [
     {
-      permissionId: createId(idPrefixes.permission),
+      permissionId: resourceId(),
       serverId,
       objectType: "prompt",
       objectId: promptId,
@@ -99,12 +106,12 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
     },
   ],
   "mcp_gateway.kill_switch_triggered": [
-    { killSwitchId: createId(idPrefixes.killSwitch), scope: "person" },
-    { killSwitchId: createId(idPrefixes.killSwitch), scope: "tool", serverId, toolId },
+    { killSwitchId: resourceId(), scope: "person" },
+    { killSwitchId: resourceId(), scope: "tool", serverId, toolId },
   ],
   "mcp_gateway.kill_switch_released": [
-    { killSwitchId: createId(idPrefixes.killSwitch), scope: "server", serverId },
-    { killSwitchId: createId(idPrefixes.killSwitch), scope: "prompt", serverId, promptId },
+    { killSwitchId: resourceId(), scope: "server", serverId },
+    { killSwitchId: resourceId(), scope: "prompt", serverId, promptId },
   ],
   "mcp_gateway.connection_created": [{ serverId }],
   "mcp_gateway.connection_revoked": [{ serverId }],
@@ -420,7 +427,7 @@ describe("eventSchema", () => {
 
   it("names the target of a kill switch by scope, and never a person", () => {
     const type = "mcp_gateway.kill_switch_triggered";
-    const killSwitchId = createId(idPrefixes.killSwitch);
+    const killSwitchId = resourceId();
     const valid = (data: Record<string, unknown>) => accepts(eventWith(type, { killSwitchId, ...data }));
 
     expect(valid({ scope: "person", serverId })).toBe(false);
@@ -435,10 +442,8 @@ describe("eventSchema", () => {
     const [server, tool] = samples["mcp_gateway.permission_granted"] as Record<string, unknown>[];
 
     expect(acceptsData("mcp_gateway.permission_granted", { ...tool, access: "sampling" })).toBe(false);
-    expect(acceptsData("mcp_gateway.permission_granted", { ...tool, objectId: promptId })).toBe(false);
-    expect(
-      acceptsData("mcp_gateway.permission_granted", { ...server, objectId: createId(idPrefixes.server) }),
-    ).toBe(false);
+    expect(acceptsData("mcp_gateway.permission_granted", { ...tool, objectId: createId("tol") })).toBe(false);
+    expect(acceptsData("mcp_gateway.permission_granted", { ...server, objectId: resourceId() })).toBe(false);
     expect(acceptsData("mcp_gateway.permission_granted", { ...server, subjectId: createId("usr") })).toBe(
       false,
     );

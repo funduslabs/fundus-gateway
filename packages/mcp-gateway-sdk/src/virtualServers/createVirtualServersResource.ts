@@ -3,8 +3,8 @@ import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { VirtualServersResource } from "../interfaces/VirtualServersResource.ts";
 import { readVersionedVirtualServer } from "./readVersionedVirtualServer.ts";
-import { requireVirtualServerId } from "./requireVirtualServerId.ts";
 import { toVirtualServer } from "./toVirtualServer.ts";
+import { requireResourceId } from "../http/requireResourceId.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/virtual-servers";
@@ -44,7 +44,7 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
       readVersionedVirtualServer(
         () =>
           api.GET("/v1/virtual-servers/{id}", {
-            params: { path: { id: requireVirtualServerId(id) } },
+            params: { path: { id: requireResourceId(id, "a virtual server") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -54,7 +54,10 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
       readVersionedVirtualServer(
         () =>
           api.PATCH("/v1/virtual-servers/{id}", {
-            params: { path: { id: requireVirtualServerId(id) }, header: { "If-Match": options.ifMatch } },
+            params: {
+              path: { id: requireResourceId(id, "a virtual server") },
+              header: { "If-Match": options.ifMatch },
+            },
             headers: JSON_API_WRITE,
             body: { data: { type: "virtual-servers", id, attributes: { ...changes } } },
             ...signalOption(options.signal),
@@ -64,7 +67,10 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
     delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
         api.DELETE("/v1/virtual-servers/{id}", {
-          params: { path: { id: requireVirtualServerId(id) }, header: { "If-Match": options.ifMatch } },
+          params: {
+            path: { id: requireResourceId(id, "a virtual server") },
+            header: { "If-Match": options.ifMatch },
+          },
           ...signalOption(options.signal),
         }),
       );

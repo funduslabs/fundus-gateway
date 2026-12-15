@@ -51,13 +51,13 @@ export interface ToolApprovalSnapshot {
  * cites as the occasion the approver judges. The pseudonym is the subject.
  */
 interface ReidentificationApprovalSnapshot {
-  /** `aud_…`, as cited. */
+  /** UUIDv7, as cited. */
   readonly auditRecordIds: readonly string[];
 }
 
 /** One tool an approval covers. */
 interface ApprovalSnapshotTool {
-  /** `tol_…`. */
+  /** UUIDv7. */
   readonly id: string;
   /** The tool's name at the server. */
   readonly name: string;

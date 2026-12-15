@@ -40,21 +40,19 @@ export interface AuditSearch {
 /** The ranges when the URL names none: the day before now. */
 const defaultAuditRange = "24h" satisfies AuditRange;
 
-/** An id as `createId` makes it, with `prefix`. */
-function idPattern(prefix: string): RegExp {
-  return new RegExp(`^${prefix}_[0-9a-z]{26}$`, "u");
-}
+/** The id of a resource of the gateway, a UUIDv7. */
+const RESOURCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
 /** A pseudonym or a service account id, as the audit log names a caller. */
 export const PRINCIPAL = /^(psn|sac)_[0-9A-Za-z]{1,64}$/u;
 
 /** The ids each parameter may hold; anything else in the URL is ignored. */
 const idParameters = {
-  virtualServer: idPattern("vsr"),
-  server: idPattern("srv"),
-  tool: idPattern("tol"),
+  virtualServer: RESOURCE_ID,
+  server: RESOURCE_ID,
+  tool: RESOURCE_ID,
   principal: PRINCIPAL,
-  record: idPattern("aud"),
+  record: RESOURCE_ID,
 } as const;
 
 /** A filter list of one value, or none. */

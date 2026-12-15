@@ -15,9 +15,30 @@ import type {
   WouldBeDenialsSummary,
 } from "@funduslabs/mcp-gateway-sdk";
 
-/** An id as `createId` makes it, from a prefix and a number: `fixtureId("srv", 1)` → `srv_00…01`. */
+/** The kinds of the gateway's own resources, whose ids are UUIDv7, each with a hex digit of its own. */
+const GATEWAY_KINDS: Readonly<Record<string, string>> = {
+  srv: "1",
+  vsr: "2",
+  tol: "3",
+  pgr: "4",
+  ksw: "5",
+  mcn: "6",
+  mca: "7",
+  aud: "8",
+  apv: "9",
+  rid: "a",
+};
+
+/**
+ * An id from a kind and a number. A resource of the gateway gets a UUIDv7,
+ * unique per kind (`fixtureId("srv", 1)` → `0193a000-0000-7001-8000-000000000001`);
+ * a resource of the platform (`usr`, `tea`, `sac`, `psn`) the prefixed id
+ * it issues (`usr_00…01`).
+ */
 export function fixtureId(prefix: string, number: number): string {
-  return `${prefix}_${String(number).padStart(26, "0")}`;
+  const kind = GATEWAY_KINDS[prefix];
+  if (kind === undefined) return `${prefix}_${String(number).padStart(26, "0")}`;
+  return `0193a000-0000-700${kind}-8000-${number.toString(16).padStart(12, "0")}`;
 }
 
 /** A tool of a server, with the server it belongs to. */

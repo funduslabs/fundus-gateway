@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { idPrefixes } from "../idPrefixes.ts";
 import { idSchema } from "./idSchema.ts";
 
 /*
@@ -9,12 +8,15 @@ import { idSchema } from "./idSchema.ts";
  * is strict, so a field that is not listed is rejected.
  */
 
-const serverId = idSchema(idPrefixes.server);
-const virtualServerId = idSchema(idPrefixes.virtualServer);
-const toolId = idSchema(idPrefixes.tool);
-const promptId = idSchema(idPrefixes.prompt);
-const approvalId = idSchema(idPrefixes.approval);
-const reidentificationId = idSchema(idPrefixes.reidentificationRequest);
+/** The id of a resource of the gateway, a UUIDv7. */
+const resourceId = () => z.uuidv7("must be a UUIDv7.");
+
+const serverId = resourceId();
+const virtualServerId = resourceId();
+const toolId = resourceId();
+const promptId = resourceId();
+const approvalId = resourceId();
+const reidentificationId = resourceId();
 
 /** SHA-256 of a pinned definition, lowercase hex. */
 const definitionHash = z.string().regex(/^[0-9a-f]{64}$/u, "must be a SHA-256 hex digest.");
@@ -140,24 +142,17 @@ const GRANTABLE_ACCESS = {
   prompt: ["prompts"],
 } as const;
 
-/** Prefix of the id of each object type a grant is on. */
-const OBJECT_PREFIXES = {
-  server: idPrefixes.server,
-  tool: idPrefixes.tool,
-  prompt: idPrefixes.prompt,
-} as const;
-
 /**
  * A grant. It names its grantee: granting is an
  * administrative action.
  */
 const permissionData = z
   .strictObject({
-    permissionId: idSchema(idPrefixes.permission),
+    permissionId: resourceId(),
     /** The server of the object; for a server grant the object itself. */
     serverId,
     objectType: z.enum(["server", "tool", "prompt"]),
-    objectId: z.string(),
+    objectId: resourceId(),
     access: z.enum(["tools", "prompts", "resources", "sampling"]),
     subjectType: z.enum(["user", "service_account", "team"]),
     subjectId: z.string(),
@@ -165,13 +160,6 @@ const permissionData = z
     includeSubteams: z.boolean(),
   })
   .superRefine((data, context) => {
-    if (!idSchema(OBJECT_PREFIXES[data.objectType]).safeParse(data.objectId).success) {
-      context.addIssue({
-        code: "custom",
-        path: ["objectId"],
-        message: `must be the id of a ${data.objectType}.`,
-      });
-    }
     if (data.objectType === "server" && data.objectId !== data.serverId) {
       context.addIssue({
         code: "custom",
@@ -205,7 +193,7 @@ const permissionData = z
  */
 const killSwitchData = z
   .strictObject({
-    killSwitchId: idSchema(idPrefixes.killSwitch),
+    killSwitchId: resourceId(),
     scope: z.enum(["server", "tool", "prompt", "person"]),
     /** The stopped server, or the server of the stopped tool or prompt. */
     serverId: serverId.optional(),

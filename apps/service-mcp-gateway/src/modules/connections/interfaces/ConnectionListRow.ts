@@ -1,6 +1,6 @@
 /** A person's connection as "My connections" lists it: never its tokens. */
 export interface ConnectionListRow {
-  /** `mcn_…`. */
+  /** UUIDv7. */
   readonly id: string;
   /** The server whose target system it reaches. */
   readonly serverId: string;

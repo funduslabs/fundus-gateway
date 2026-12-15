@@ -82,7 +82,7 @@ Feature: Get a virtual server of the catalog
 
     Examples:
       | id                             |
-      | vsr_00000000000000000000000000 |
+      | 0193a000-0000-7002-8000-000000000000 |
       | support                        |
       | {docs}                         |
 

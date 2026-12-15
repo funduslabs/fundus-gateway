@@ -217,7 +217,7 @@ Feature: Apply the recommended permissions of a server
 
     Examples:
       | caller | id                             |
-      | alice  | srv_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7001-8000-000000000000 |
       | dave   | {server}                       |
 
   Scenario: Without a product JWT the gateway answers 401

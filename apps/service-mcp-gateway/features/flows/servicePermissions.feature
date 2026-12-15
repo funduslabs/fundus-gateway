@@ -21,23 +21,23 @@ Feature: The gateway checks the permissions of its operations itself
       | method | path                                                                  |
       | GET    | /v1/me                                                                |
       | GET    | /v1/catalog/virtual-servers                                           |
-      | GET    | /v1/catalog/virtual-servers/vsr_00000000000000000000000000            |
-      | GET    | /v1/catalog/virtual-servers/vsr_00000000000000000000000000/client-setup |
+      | GET    | /v1/catalog/virtual-servers/0193a000-0000-7002-8000-000000000000            |
+      | GET    | /v1/catalog/virtual-servers/0193a000-0000-7002-8000-000000000000/client-setup |
       | GET    | /v1/connections                                                       |
-      | GET    | /v1/connections/mcn_00000000000000000000000000                        |
-      | DELETE | /v1/connections/mcn_00000000000000000000000000                        |
+      | GET    | /v1/connections/0193a000-0000-7006-8000-000000000000                        |
+      | DELETE | /v1/connections/0193a000-0000-7006-8000-000000000000                        |
 
   Scenario: A person without mcp_gateway.use cannot start connecting an account
     When "dave" calls POST "/v1/connection-authorizations" on the gateway directly with:
       """
-      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "srv_00000000000000000000000000" } } }
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "0193a000-0000-7001-8000-000000000000" } } }
       """
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
   Scenario: A person without mcp_gateway.use cannot complete connecting an account
-    When "dave" calls GET "/v1/connection-authorizations/callback/srv_00000000000000000000000000?state=s&code=c" on the gateway directly
+    When "dave" calls GET "/v1/connection-authorizations/callback/0193a000-0000-7001-8000-000000000000?state=s&code=c" on the gateway directly
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema

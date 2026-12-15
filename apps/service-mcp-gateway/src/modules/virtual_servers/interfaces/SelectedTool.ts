@@ -1,6 +1,6 @@
 /** A tool a virtual server selects, with the mapping stored for it. */
 export interface SelectedTool {
-  /** `tol_…`. */
+  /** UUIDv7. */
   readonly toolId: string;
   /** The server that serves it. */
   readonly serverId: string;

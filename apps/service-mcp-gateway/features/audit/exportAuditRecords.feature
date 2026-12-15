@@ -15,7 +15,7 @@ Feature: Export the audit records as JSON lines and as OCSF
     And "bob" is a user of "acme"
     And "bob" holds the permission "mcp_gateway.use"
     And I remember "psn_01kbx2b7a0q9m4ngr5y8h3c6zt" as "pseudonym"
-    And I remember "tol_01kbx2b7a0q9m4ngr5y8h3c6zt" as "search"
+    And I remember "0193a000-0000-7003-8000-000000abc001" as "search"
     And the audit log of "acme" holds the record "first" with:
       """
       { "startedAt": "2026-11-30T08:00:00.000Z", "principal": "{pseudonym}", "itemId": "{search}",
@@ -112,10 +112,10 @@ Feature: Export the audit records as JSON lines and as OCSF
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-29T00:00:00Z&filter[to]=2026-11-30T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
     And the export holds 1200 lines
-    And line 1 of the export has the value "\"aud_00000000000000000000000001\"" at "/id"
-    And line 500 of the export has the value "\"aud_00000000000000000000000500\"" at "/id"
-    And line 501 of the export has the value "\"aud_00000000000000000000000501\"" at "/id"
-    And line 1200 of the export has the value "\"aud_00000000000000000000001200\"" at "/id"
+    And line 1 of the export has the value "\"0193a000-0000-7008-8000-000000000001\"" at "/id"
+    And line 500 of the export has the value "\"0193a000-0000-7008-8000-000000000500\"" at "/id"
+    And line 501 of the export has the value "\"0193a000-0000-7008-8000-000000000501\"" at "/id"
+    And line 1200 of the export has the value "\"0193a000-0000-7008-8000-000000001200\"" at "/id"
     And the platform received the event "mcp_gateway.audit_records_exported" with:
       """
       { "data": { "recordCount": 1200 } }

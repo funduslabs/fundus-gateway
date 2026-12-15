@@ -18,7 +18,7 @@ export const auditInFlight = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** The `in_flight` record, `aud_…`. */
+    /** The `in_flight` record, UUIDv7. */
     recordId: text("record_id").notNull(),
     /** When the record counts as lost. */
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),

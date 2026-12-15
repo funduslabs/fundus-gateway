@@ -114,7 +114,7 @@ Feature: Reveal a re-identification
     And the outbox holds 0 events "mcp_gateway.pseudonym_reidentified" of "acme"
 
   Scenario: A request that does not exist is not found
-    When "carol" calls POST "/v1/reidentifications/rid_00000000000000000000000000/reveal" on "mcp-gateway"
+    When "carol" calls POST "/v1/reidentifications/0193a000-0000-700a-8000-000000000000/reveal" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
@@ -129,7 +129,7 @@ Feature: Reveal a re-identification
     Examples:
       | id                             |
       | {request}                      |
-      | rid_00000000000000000000000000 |
+      | 0193a000-0000-700a-8000-000000000000 |
 
   Scenario Outline: A service account is refused as no person before the request is looked up
     Given "auditor" is a service account of "acme"
@@ -144,7 +144,7 @@ Feature: Reveal a re-identification
     Examples:
       | id                             |
       | {request}                      |
-      | rid_00000000000000000000000000 |
+      | 0193a000-0000-700a-8000-000000000000 |
 
   Scenario: An application acting for the requester reveals the identity for her
     Given "dave" approved the re-identification "request"

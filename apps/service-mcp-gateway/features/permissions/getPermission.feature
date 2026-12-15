@@ -64,7 +64,7 @@ Feature: Get a permission
 
     Examples:
       | caller | id                             |
-      | alice  | pgr_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7004-8000-000000000000 |
       | alice  | not-an-id                      |
 
   Scenario Outline: A caller without manage_servers is refused before the grant is looked up
@@ -79,7 +79,7 @@ Feature: Get a permission
     Examples:
       | caller | id                             |
       | carol  | {permission}                   |
-      | carol  | pgr_00000000000000000000000000 |
+      | carol  | 0193a000-0000-7004-8000-000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/permissions/{permission}" on the gateway

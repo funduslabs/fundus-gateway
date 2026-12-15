@@ -4,7 +4,7 @@ import type { CallPrincipal } from "./CallPrincipal.ts";
 
 /** An `in_flight` record, written before the first upstream request. */
 export interface OpenCallRecord {
-  /** `aud_…`. */
+  /** UUIDv7. */
   readonly id: string;
   /** Who, as written. */
   readonly principal: CallPrincipal;

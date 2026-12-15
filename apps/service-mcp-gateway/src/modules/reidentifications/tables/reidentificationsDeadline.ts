@@ -18,7 +18,7 @@ export const reidentificationsDeadline = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** The open re-identification, `rid_…`. */
+    /** The open re-identification, UUIDv7. */
     reidentificationId: text("reidentification_id").notNull(),
     /** From when on it is closed. */
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),

@@ -49,7 +49,7 @@ defineRouteMeta({
         name: "filter[subject]",
         in: "query",
         schema: { type: "string" },
-        description: "Comma-separated subject ids (`srv_…`, `tol_…`); any of them matches.",
+        description: "Comma-separated ids of servers and tools; any of them matches.",
       },
       {
         name: "sort",

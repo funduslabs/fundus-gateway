@@ -3,9 +3,9 @@ import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { PermissionsResource } from "../interfaces/PermissionsResource.ts";
 import { readVersionedPermission } from "./readVersionedPermission.ts";
-import { requirePrefixedId } from "./requirePrefixedId.ts";
 import { toPermission } from "./toPermission.ts";
 import { toToolPermissionCheck } from "./toToolPermissionCheck.ts";
+import { requireResourceId } from "../http/requireResourceId.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/permissions";
@@ -34,12 +34,12 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
         grant.toolId === undefined
           ? {
               server: {
-                data: { type: "servers" as const, id: requirePrefixedId(grant.serverId, "srv", "a server") },
+                data: { type: "servers" as const, id: requireResourceId(grant.serverId, "a server") },
               },
             }
           : {
               tool: {
-                data: { type: "tools" as const, id: requirePrefixedId(grant.toolId, "tol", "a tool") },
+                data: { type: "tools" as const, id: requireResourceId(grant.toolId, "a tool") },
               },
             };
       return readVersionedPermission(
@@ -61,7 +61,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
       readVersionedPermission(
         () =>
           api.GET("/v1/permissions/{id}", {
-            params: { path: { id: requirePrefixedId(id, "pgr", "a permission") } },
+            params: { path: { id: requireResourceId(id, "a permission") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -71,7 +71,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
       const { error, response } = await jsonApi.answerOf(
         api.DELETE("/v1/permissions/{id}", {
           params: {
-            path: { id: requirePrefixedId(id, "pgr", "a permission") },
+            path: { id: requireResourceId(id, "a permission") },
             header: { "If-Match": options.ifMatch },
           },
           ...signalOption(options.signal),
@@ -84,7 +84,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
         () =>
           api.GET("/v1/tools/{id}/permission-check", {
             params: {
-              path: { id: requirePrefixedId(toolId, "tol", "a tool") },
+              path: { id: requireResourceId(toolId, "a tool") },
               query: { subjectType: subject.type, subjectId: subject.id },
             },
             headers: jsonApiAccept,

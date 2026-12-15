@@ -87,7 +87,7 @@ Feature: Count the calls per server and virtual server
     When "ada" calls GET "/v1/overview/usage" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
-    And the response value "/data/attributes/byServer/0/serverId" is "srv_00000000000000000000000011"
+    And the response value "/data/attributes/byServer/0/serverId" is "0193a000-0000-7001-8000-000000000011"
     And the response value "/data/attributes/truncated/servers" is "true"
     And the response value "/data/attributes/truncated/virtualServers" is "true"
     And the usage overview matches the audit log of "acme"

@@ -78,10 +78,10 @@ Feature: List the recommended permissions of a server
 
     Examples:
       | caller | id                             |
-      | alice  | srv_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7001-8000-000000000000 |
       | dave   | {server}                       |
 
   Scenario: Without a product JWT the gateway answers 401
-    When I call GET "/v1/servers/srv_00000000000000000000000000/recommended-permissions" on the gateway
+    When I call GET "/v1/servers/0193a000-0000-7001-8000-000000000000/recommended-permissions" on the gateway
     Then the response status is 401
     And the response matches the documented schema

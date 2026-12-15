@@ -2,7 +2,7 @@ import type { ServerCredential } from "../../servers/index.ts";
 
 /** A stored tool with what a `tools/call` needs of it and of its server. */
 export interface CallableTool {
-  /** `tol_…`. */
+  /** UUIDv7. */
   readonly toolId: string;
   /** The server that serves it. */
   readonly serverId: string;

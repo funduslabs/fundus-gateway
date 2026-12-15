@@ -1,6 +1,7 @@
 import { index, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * A virtual server: a bundle of tools of several servers under one MCP URL,
@@ -12,7 +13,7 @@ export const virtualServersServer = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `vsr_…`. */
+    /** UUIDv7. */
     id: text("id").notNull(),
     /** Display name. */
     name: text("name").notNull(),
@@ -27,6 +28,7 @@ export const virtualServersServer = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("virtual_servers_server"),
     uniqueIndex("virtual_servers_server_slug").on(table.tenantId, table.slug),
     index("virtual_servers_server_created").on(table.tenantId, table.createdAt, table.id),
     tenantIsolationPolicy(),

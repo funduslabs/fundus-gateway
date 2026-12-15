@@ -33,7 +33,7 @@ defineRouteMeta({
                   required: ["type", "id", "attributes"],
                   properties: {
                     type: { type: "string", const: "gateways" },
-                    id: { $ref: "#/components/schemas/Id" },
+                    id: { $ref: "#/components/schemas/PlatformId" },
                     attributes: {
                       type: "object",
                       required: ["createdAt"],

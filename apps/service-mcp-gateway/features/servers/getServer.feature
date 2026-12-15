@@ -40,7 +40,7 @@ Feature: Get a server
 
     Examples:
       | caller | id                             |
-      | alice  | srv_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7001-8000-000000000000 |
       | alice  | not-a-server-id                |
 
   Scenario Outline: A caller without a console permission is refused before the server is looked up
@@ -54,7 +54,7 @@ Feature: Get a server
     Examples:
       | caller | id                             |
       | dave   | {server}                       |
-      | dave   | srv_00000000000000000000000000 |
+      | dave   | 0193a000-0000-7001-8000-000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/servers/{server}" on the gateway

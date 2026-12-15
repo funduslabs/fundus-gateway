@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, check, integer, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * A remote MCP server registered in the gateway, like its SpiceDB object
@@ -13,7 +14,7 @@ export const serversServer = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `srv_…`. */
+    /** UUIDv7. */
     id: text("id").notNull(),
     /** Display name. */
     name: text("name").notNull(),
@@ -84,6 +85,7 @@ export const serversServer = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("servers_server"),
     uniqueIndex("servers_server_prefix").on(table.tenantId, table.prefix),
     check("servers_server_owner_type", sql`owner_type in ('user', 'team')`),
     check(

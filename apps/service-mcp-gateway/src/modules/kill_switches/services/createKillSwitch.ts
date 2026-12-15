@@ -1,5 +1,4 @@
-import { createId } from "@funduslabs/core";
-import { eventPrefix, idPrefixes } from "@funduslabs/mcp-gateway-contracts";
+import { eventPrefix } from "@funduslabs/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";
@@ -22,6 +21,7 @@ import { canReadKillSwitches } from "./canReadKillSwitches.ts";
 import { mayStop } from "./mayStop.ts";
 import { queueKillSwitchWrite } from "./queueKillSwitchChange.ts";
 import { resolveKillSwitchTarget } from "./resolveKillSwitchTarget.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /** What a `404` of a trigger says is missing, by scope. */
 const MISSING = { server: "The server", tool: "The tool", person: "The person" } as const;
@@ -62,7 +62,7 @@ export async function createKillSwitch(
   const { caller } = context;
   const triggered = await withTenantTransaction(context, async (transaction) => {
     const row = await insertKillSwitch(transaction, {
-      id: createId(idPrefixes.killSwitch),
+      id: createUuidV7(),
       scope: target.scope,
       serverId,
       toolId: target.scope === "tool" ? target.toolId : null,

@@ -1,6 +1,6 @@
 /** A stored tool with the status of its server, as another module selects it by id. */
 export interface ToolReference {
-  /** `tol_…`. */
+  /** UUIDv7. */
   readonly toolId: string;
   /** The server that serves it. */
   readonly serverId: string;

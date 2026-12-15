@@ -4,6 +4,7 @@ import { Given, Then, When } from "@cucumber/cucumber";
 import { createId } from "@funduslabs/core";
 import { interpolate, useDatabase, waitUntil } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
+import { randomResourceId } from "../../support/randomResourceId.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 import { requirePrincipal } from "../../support/requirePrincipal.ts";
 
@@ -177,7 +178,7 @@ When(
   async function (this: GatewayWorld, key: string, name: string) {
     // A replica that died during a call leaves its record in flight.
     const tenantId = requireOrganization(this, name).tenantId;
-    const id = createId("aud");
+    const id = randomResourceId();
     await useDatabase(
       this.environment.postgres.url,
       (sql) => sql`
@@ -233,7 +234,7 @@ async function seedCalls(
         insert into mcp_gateway.audit_record (tenant_id, id, state, started_at, finished_at, principal_type,
           principal, virtual_server_id, server_id, method, item_type, item_id, exposed_name, upstream_name,
           decision, reason, permission, credential_kind, outcome, request_bytes, trace_id)
-        select tool.tenant_id, ${createId("aud")}, 'final', ${startedAt}, ${startedAt}, 'user', ${pseudonym},
+        select tool.tenant_id, ${randomResourceId()}, 'final', ${startedAt}, ${startedAt}, 'user', ${pseudonym},
           ${world.values.get("support") ?? "vsv_unknown"}, tool.server_id, 'tools/call', 'tool', tool.id,
           tool.name, tool.name, ${input.decision}, ${reason},
           'mcp_gateway/tool#call', 'none', ${denied ? "denied" : "succeeded"}, 2, ${"0".repeat(32)}

@@ -138,8 +138,8 @@ Feature: Trigger a kill switch
 
     Examples:
       | caller | scope  | person                                         | relationships                                                                         |
-      | kim    | server |                                                | , "relationships": { "server": { "data": { "type": "servers", "id": "srv_00000000000000000000000000" } } } |
-      | kim    | tool   |                                                | , "relationships": { "tool": { "data": { "type": "tools", "id": "tol_00000000000000000000000000" } } }     |
+      | kim    | server |                                                | , "relationships": { "server": { "data": { "type": "servers", "id": "0193a000-0000-7001-8000-000000000000" } } } |
+      | kim    | tool   |                                                | , "relationships": { "tool": { "data": { "type": "tools", "id": "0193a000-0000-7003-8000-000000000000" } } }     |
       | alice  | server |                                                | , "relationships": { "server": { "data": { "type": "servers", "id": "{server}" } } }                       |
       | alice  | tool   |                                                | , "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                             |
       | alice  | person | , "person": { "type": "user", "id": "{bob}" }  |                                                                                       |

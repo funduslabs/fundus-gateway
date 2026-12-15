@@ -2,6 +2,6 @@
 export interface ReidentificationDeadline {
   /** The tenant of the row. */
   readonly tenantId: string;
-  /** `rid_…`. */
+  /** UUIDv7. */
   readonly reidentificationId: string;
 }

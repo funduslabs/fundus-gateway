@@ -2,6 +2,7 @@ import { foreignKey, index, primaryKey, text, timestamp, uniqueIndex } from "dri
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 import { serversServer } from "../../servers/index.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * An authorization a person started at a target system and has not
@@ -15,7 +16,7 @@ export const connectionsAuthorization = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `mca_…`, the id of the `connection-authorizations` resource. */
+    /** UUIDv7, the id of the `connection-authorizations` resource. */
     id: text("id").notNull(),
     /** The id of the authorization inside its `state`, given back by the OAuth client on the callback. */
     stateId: text("state_id").notNull(),
@@ -34,6 +35,7 @@ export const connectionsAuthorization = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("connections_authorization"),
     uniqueIndex("connections_authorization_state").on(table.tenantId, table.stateId),
     index("connections_authorization_expiry").on(table.tenantId, table.expiresAt),
     foreignKey({

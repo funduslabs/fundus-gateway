@@ -6,10 +6,10 @@ import type { components } from "../openapi/v1.ts";
 import type { ServersResource } from "../interfaces/ServersResource.ts";
 import { readVersionedServer } from "./readVersionedServer.ts";
 import { readVersionedServerCredentials } from "./readVersionedServerCredentials.ts";
-import { requireServerId } from "./requireServerId.ts";
 import { toRecommendedPermission } from "./toRecommendedPermission.ts";
 import { toServer } from "./toServer.ts";
 import { toTool } from "./toTool.ts";
+import { requireResourceId } from "../http/requireResourceId.ts";
 
 /** The body of `PATCH /v1/servers/{id}/credentials`. */
 type ServerCredentialsUpdateDocument = components["schemas"]["ServerCredentialsUpdateDocument"];
@@ -52,7 +52,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
       readVersionedServer(
         () =>
           api.GET("/v1/servers/{id}", {
-            params: { path: { id: requireServerId(id) } },
+            params: { path: { id: requireResourceId(id, "a server") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -62,7 +62,10 @@ export function createServersResource(api: GatewayApi): ServersResource {
       readVersionedServer(
         () =>
           api.PATCH("/v1/servers/{id}", {
-            params: { path: { id: requireServerId(id) }, header: { "If-Match": options.ifMatch } },
+            params: {
+              path: { id: requireResourceId(id, "a server") },
+              header: { "If-Match": options.ifMatch },
+            },
             headers: JSON_API_WRITE,
             body: { data: { type: "servers", id, attributes: { ...changes } } },
             ...signalOption(options.signal),
@@ -72,7 +75,10 @@ export function createServersResource(api: GatewayApi): ServersResource {
     delete: async (id, options) => {
       const { error, response } = await jsonApi.answerOf(
         api.DELETE("/v1/servers/{id}", {
-          params: { path: { id: requireServerId(id) }, header: { "If-Match": options.ifMatch } },
+          params: {
+            path: { id: requireResourceId(id, "a server") },
+            header: { "If-Match": options.ifMatch },
+          },
           ...signalOption(options.signal),
         }),
       );
@@ -82,7 +88,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
       readVersionedServerCredentials(
         () =>
           api.GET("/v1/servers/{id}/credentials", {
-            params: { path: { id: requireServerId(id) } },
+            params: { path: { id: requireResourceId(id, "a server") } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -92,7 +98,10 @@ export function createServersResource(api: GatewayApi): ServersResource {
       readVersionedServerCredentials(
         () =>
           api.PATCH("/v1/servers/{id}/credentials", {
-            params: { path: { id: requireServerId(id) }, header: { "If-Match": options.ifMatch } },
+            params: {
+              path: { id: requireResourceId(id, "a server") },
+              header: { "If-Match": options.ifMatch },
+            },
             headers: JSON_API_WRITE,
             // openapi-fetch drops the `null`-only alternative (removal) from the body type; the document's own type keeps it.
             body: {
@@ -104,7 +113,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
       ),
     tools: (id) => {
       const operation = "GET /v1/servers/{id}/tools";
-      const serverId = requireServerId(id);
+      const serverId = requireResourceId(id, "a server");
       return jsonApi.listOperations((input, after, signal) =>
         jsonApi.readResourcePage(
           () =>
@@ -120,7 +129,7 @@ export function createServersResource(api: GatewayApi): ServersResource {
     },
     recommendedPermissions: async (id, options) => {
       const operation = "GET /v1/servers/{id}/recommended-permissions";
-      const serverId = requireServerId(id);
+      const serverId = requireResourceId(id, "a server");
       // Every page carries the `ETag` of all recommendations; they must not change while the pages are read.
       const etags = new Set<string | null>();
       const items = await collect(
@@ -153,7 +162,10 @@ export function createServersResource(api: GatewayApi): ServersResource {
       readVersionedServer(
         () =>
           api.POST("/v1/servers/{id}/apply-recommended-permissions", {
-            params: { path: { id: requireServerId(id) }, header: { "If-Match": options.ifMatch } },
+            params: {
+              path: { id: requireResourceId(id, "a server") },
+              header: { "If-Match": options.ifMatch },
+            },
             headers: {
               ...JSON_API_WRITE,
               ...(options.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),

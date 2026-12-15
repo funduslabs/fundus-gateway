@@ -42,7 +42,7 @@ import {
 /** A `connections` resource object as the gateway answers it. */
 const CONNECTION = {
   type: "connections",
-  id: "mcn_01kbx2b7a0q9m4ngr5y8h3c6zw",
+  id: "0193a000-0000-7006-8000-000000000001",
   attributes: {
     serverName: "Wiki",
     status: "broken",
@@ -50,7 +50,7 @@ const CONNECTION = {
     lastUsedAt: "2026-12-02T09:00:00.000Z",
     scopes: null,
   },
-  relationships: { server: { data: { type: "servers", id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" } } },
+  relationships: { server: { data: { type: "servers", id: "0193a000-0000-7001-8000-000000000001" } } },
 };
 
 /** Renders the hooks under a fresh query client and a client whose `fetch` is an in-memory gateway. */
@@ -175,7 +175,7 @@ describe("server hooks", () => {
   /** A `servers` resource object as the gateway answers it. */
   const SERVER = {
     type: "servers",
-    id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    id: "0193a000-0000-7001-8000-000000000001",
     attributes: {
       name: "Jira",
       description: "",
@@ -195,7 +195,7 @@ describe("server hooks", () => {
   /** A `server-credentials` resource object as the gateway answers it. */
   const CREDENTIALS = {
     type: "server-credentials",
-    id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    id: "0193a000-0000-7001-8000-000000000001",
     attributes: {
       mode: "secret_reference",
       reference: "vault://secret/mcp/jira#token",
@@ -286,20 +286,22 @@ describe("server hooks", () => {
   it("reads a page of the tools of a server with its cursor", async () => {
     const { wrapper, requests } = serversSetup();
     const { result } = renderHook(
-      () => useServerTools("srv_01kbx2b7a0q9m4ngr5y8h3c6zt", { after: "this-page", sort: "name" }),
+      () => useServerTools("0193a000-0000-7001-8000-000000000001", { after: "this-page", sort: "name" }),
       { wrapper },
     );
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toEqual({ items: [], after: "next-page" });
-    expect(requests[0]?.pathname).toBe("/api/mcp-gateway/v1/servers/srv_01kbx2b7a0q9m4ngr5y8h3c6zt/tools");
+    expect(requests[0]?.pathname).toBe(
+      "/api/mcp-gateway/v1/servers/0193a000-0000-7001-8000-000000000001/tools",
+    );
     expect(requests[0]?.searchParams.get("page[after]")).toBe("this-page");
   });
 
   it("reads one server with its ETag", async () => {
     const { wrapper } = serversSetup();
-    const { result } = renderHook(() => useServer("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+    const { result } = renderHook(() => useServer("0193a000-0000-7001-8000-000000000001"), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -308,7 +310,9 @@ describe("server hooks", () => {
 
   it("reads the credential configuration of a server with its ETag", async () => {
     const { wrapper, requests } = serversSetup();
-    const { result } = renderHook(() => useServerCredentials("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+    const { result } = renderHook(() => useServerCredentials("0193a000-0000-7001-8000-000000000001"), {
+      wrapper,
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -318,7 +322,7 @@ describe("server hooks", () => {
       etag: '"c1"',
     });
     expect(requests[0]?.pathname).toBe(
-      "/api/mcp-gateway/v1/servers/srv_01kbx2b7a0q9m4ngr5y8h3c6zt/credentials",
+      "/api/mcp-gateway/v1/servers/0193a000-0000-7001-8000-000000000001/credentials",
     );
   });
 
@@ -336,7 +340,7 @@ describe("server hooks", () => {
 
   it("reads the recommended permissions of a server", async () => {
     const { wrapper, requests } = serversSetup();
-    const { result } = renderHook(() => useRecommendedPermissions("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"), {
+    const { result } = renderHook(() => useRecommendedPermissions("0193a000-0000-7001-8000-000000000001"), {
       wrapper,
     });
 
@@ -344,7 +348,7 @@ describe("server hooks", () => {
 
     expect(result.current.data).toEqual({ items: [], etag: '"r1"' });
     expect(requests[0]?.pathname).toBe(
-      "/api/mcp-gateway/v1/servers/srv_01kbx2b7a0q9m4ngr5y8h3c6zt/recommended-permissions",
+      "/api/mcp-gateway/v1/servers/0193a000-0000-7001-8000-000000000001/recommended-permissions",
     );
   });
 });
@@ -353,7 +357,7 @@ describe("approval hooks", () => {
   /** An `approvals` resource object as the gateway answers it. */
   const APPROVAL = {
     type: "approvals",
-    id: "apv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    id: "0193a000-0000-7009-8000-000000000001",
     attributes: {
       subjectType: "servers",
       status: "pending",
@@ -368,7 +372,7 @@ describe("approval hooks", () => {
       closedBy: null,
       withdrawalReason: null,
     },
-    relationships: { subject: { data: { type: "servers", id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" } } },
+    relationships: { subject: { data: { type: "servers", id: "0193a000-0000-7001-8000-000000000001" } } },
   };
 
   /** Renders the hooks under a client whose `fetch` answers the approvals resource. */
@@ -406,19 +410,19 @@ describe("approval hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data?.items.map((approval) => approval.subject.id)).toEqual([
-      "srv_01kbx2b7a0q9m4ngr5y8h3c6zt",
+      "0193a000-0000-7001-8000-000000000001",
     ]);
     expect(requests[0]?.searchParams.get("filter[status]")).toBe("pending");
   });
 
   it("reads one approval", async () => {
     const { wrapper, requests } = approvalsSetup();
-    const { result } = renderHook(() => useApproval("apv_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+    const { result } = renderHook(() => useApproval("0193a000-0000-7009-8000-000000000001"), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toMatchObject({ status: "pending", reason: "The server was registered." });
-    expect(requests[0]?.pathname).toBe("/api/mcp-gateway/v1/approvals/apv_01kbx2b7a0q9m4ngr5y8h3c6zt");
+    expect(requests[0]?.pathname).toBe("/api/mcp-gateway/v1/approvals/0193a000-0000-7009-8000-000000000001");
   });
 });
 
@@ -426,7 +430,7 @@ describe("re-identification hooks", () => {
   /** A `reidentifications` resource object as the gateway answers it. */
   const REIDENTIFICATION = {
     type: "reidentifications",
-    id: "rid_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    id: "0193a000-0000-700a-8000-000000000001",
     attributes: {
       status: "requested",
       closeReason: null,
@@ -441,7 +445,7 @@ describe("re-identification hooks", () => {
       expiresAt: "2026-12-09T08:00:00.000Z",
     },
     relationships: {
-      auditRecords: { data: [{ type: "audit-records", id: "aud_01kbx2b7a0q9m4ngr5y8h3c6zt" }] },
+      auditRecords: { data: [{ type: "audit-records", id: "0193a000-0000-7008-8000-000000000001" }] },
     },
   };
 
@@ -485,27 +489,29 @@ describe("re-identification hooks", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data?.items.map((item) => item.auditRecordIds)).toEqual([
-      ["aud_01kbx2b7a0q9m4ngr5y8h3c6zt"],
+      ["0193a000-0000-7008-8000-000000000001"],
     ]);
     expect(requests[0]?.searchParams.get("filter[status]")).toBe("requested");
   });
 
   it("reads one re-identification", async () => {
     const { wrapper, requests } = reidentificationsSetup();
-    const { result } = renderHook(() => useReidentification("rid_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+    const { result } = renderHook(() => useReidentification("0193a000-0000-700a-8000-000000000001"), {
+      wrapper,
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toMatchObject({ status: "requested", decision: null });
     expect(requests[0]?.pathname).toBe(
-      "/api/mcp-gateway/v1/reidentifications/rid_01kbx2b7a0q9m4ngr5y8h3c6zt",
+      "/api/mcp-gateway/v1/reidentifications/0193a000-0000-700a-8000-000000000001",
     );
   });
 });
 
 describe("permission hooks", () => {
-  const PERMISSION_ID = "pgr_01kbx2b7a0q9m4ngr5y8h3c6zt";
-  const TOOL_ID = "tol_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const PERMISSION_ID = "0193a000-0000-7004-8000-000000000001";
+  const TOOL_ID = "0193a000-0000-7003-8000-000000000001";
   const USER_ID = "usr_01kbx2b7a0q9m4ngr5y8h3c6zu";
 
   /** A `permissions` resource object as the gateway answers it: a server grant to a team. */
@@ -519,7 +525,7 @@ describe("permission hooks", () => {
       createdAt: "2026-12-02T08:00:00.000Z",
     },
     relationships: {
-      server: { data: { type: "servers", id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" } },
+      server: { data: { type: "servers", id: "0193a000-0000-7001-8000-000000000001" } },
       tool: { data: null },
     },
   };
@@ -602,7 +608,7 @@ describe("permission hooks", () => {
 });
 
 describe("kill switch hooks", () => {
-  const KILL_SWITCH_ID = "ksw_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const KILL_SWITCH_ID = "0193a000-0000-7005-8000-000000000001";
 
   /** A `kill-switches` resource object as the gateway answers it: an active person kill switch. */
   const KILL_SWITCH = {
@@ -672,7 +678,7 @@ describe("kill switch hooks", () => {
 });
 
 describe("audit hooks", () => {
-  const RECORD_ID = "aud_01kbx2b7a0q9m4ngr5y8h3c6zt";
+  const RECORD_ID = "0193a000-0000-7008-8000-000000000001";
 
   /** An `audit-records` resource object as the gateway answers it: an allowed call of a service account. */
   const RECORD = {
@@ -710,9 +716,9 @@ describe("audit hooks", () => {
       },
     },
     relationships: {
-      virtualServer: { data: { type: "virtual-servers", id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt" } },
-      server: { data: { type: "servers", id: "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" } },
-      tool: { data: { type: "tools", id: "tol_01kbx2b7a0q9m4ngr5y8h3c6zt" } },
+      virtualServer: { data: { type: "virtual-servers", id: "0193a000-0000-7002-8000-000000000001" } },
+      server: { data: { type: "servers", id: "0193a000-0000-7001-8000-000000000001" } },
+      tool: { data: { type: "tools", id: "0193a000-0000-7003-8000-000000000001" } },
       prompt: { data: null },
     },
   };
@@ -768,7 +774,7 @@ describe("virtual server hooks", () => {
   /** A `virtual-servers` resource object as the gateway answers it. */
   const VIRTUAL_SERVER = {
     type: "virtual-servers",
-    id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    id: "0193a000-0000-7002-8000-000000000001",
     attributes: {
       name: "Support",
       slug: "support",
@@ -821,7 +827,9 @@ describe("virtual server hooks", () => {
 
   it("reads one virtual server with its ETag", async () => {
     const { wrapper } = virtualServersSetup();
-    const { result } = renderHook(() => useVirtualServer("vsr_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+    const { result } = renderHook(() => useVirtualServer("0193a000-0000-7002-8000-000000000001"), {
+      wrapper,
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -833,7 +841,7 @@ describe("catalog hooks", () => {
   /** A `catalog-virtual-servers` resource object as the gateway answers it. */
   const CATALOG_VIRTUAL_SERVER = {
     type: "catalog-virtual-servers",
-    id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    id: "0193a000-0000-7002-8000-000000000001",
     attributes: {
       name: "Support",
       slug: "support",
@@ -849,7 +857,7 @@ describe("catalog hooks", () => {
   const VSCODE_SERVER = JSON.stringify({ name: "support", ...HTTP });
   const CLIENT_SETUP = {
     type: "client-setups",
-    id: "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt",
+    id: "0193a000-0000-7002-8000-000000000001",
     attributes: {
       name: "Support",
       slug: "support",
@@ -930,7 +938,7 @@ describe("catalog hooks", () => {
 
   it("reads one virtual server of the catalog", async () => {
     const { wrapper } = catalogSetup();
-    const { result } = renderHook(() => useCatalogVirtualServer("vsr_01kbx2b7a0q9m4ngr5y8h3c6zt"), {
+    const { result } = renderHook(() => useCatalogVirtualServer("0193a000-0000-7002-8000-000000000001"), {
       wrapper,
     });
 
@@ -941,7 +949,7 @@ describe("catalog hooks", () => {
 
   it("reads the client setup of a virtual server", async () => {
     const { wrapper } = catalogSetup();
-    const { result } = renderHook(() => useClientSetup("vsr_01kbx2b7a0q9m4ngr5y8h3c6zt"), { wrapper });
+    const { result } = renderHook(() => useClientSetup("0193a000-0000-7002-8000-000000000001"), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 

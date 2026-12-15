@@ -3,6 +3,7 @@ import { check, foreignKey, index, primaryKey, text, timestamp, uniqueIndex } fr
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 import { serversServer, serversTool } from "../../servers/index.ts";
+import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * A kill switch: the record of the `blocked`
@@ -18,7 +19,7 @@ export const killSwitchesSwitch = mcpGatewaySchema.table(
   {
     /** The tenant the row belongs to. */
     tenantId: text("tenant_id").notNull(),
-    /** `ksw_…`. */
+    /** UUIDv7. */
     id: text("id").notNull(),
     /** `server`, `tool` or `person`. */
     scope: text("scope").notNull(),
@@ -55,6 +56,7 @@ export const killSwitchesSwitch = mcpGatewaySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
+    uuidV7IdCheck("kill_switches_switch"),
     // One kill switch at a time per target: releasing one never removes the relationship of another.
     uniqueIndex("kill_switches_switch_target")
       .on(table.tenantId, sql`coalesce(${table.toolId}, ${table.serverId}, ${table.personId})`)

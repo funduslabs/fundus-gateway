@@ -14,9 +14,9 @@ Feature: List the audit records
     And "bob" holds the permission "mcp_gateway.use"
     And "bob" holds the permission "mcp_gateway.manage_servers"
     And I remember "psn_01kbx2b7a0q9m4ngr5y8h3c6zt" as "pseudonym"
-    And I remember "vsr_01kbx2b7a0q9m4ngr5y8h3c6zt" as "support"
-    And I remember "srv_01kbx2b7a0q9m4ngr5y8h3c6zt" as "jira"
-    And I remember "tol_01kbx2b7a0q9m4ngr5y8h3c6zt" as "search"
+    And I remember "0193a000-0000-7002-8000-000000abc001" as "support"
+    And I remember "0193a000-0000-7001-8000-000000abc001" as "jira"
+    And I remember "0193a000-0000-7003-8000-000000abc001" as "search"
     And the audit log of "acme" holds the record "allowed" with:
       """
       { "startedAt": "2026-11-30T08:00:00.000Z", "principal": "{pseudonym}", "virtualServerId": "{support}",

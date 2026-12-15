@@ -116,7 +116,7 @@ Feature: Release a kill switch
 
     Examples:
       | caller | id                             |
-      | kim    | ksw_00000000000000000000000000 |
+      | kim    | 0193a000-0000-7005-8000-000000000000 |
       | alice  | {killSwitch}                   |
 
   Scenario: A release held up behind a refused change answers 503, still stops, and completes later

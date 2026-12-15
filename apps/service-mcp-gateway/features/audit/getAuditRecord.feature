@@ -98,7 +98,7 @@ Feature: Get an audit record and why it was decided so
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
-    When "bob" calls GET "/v1/audit-records/aud_01kbx2b7a0q9m4ngr5y8h3c6zt" on "mcp-gateway"
+    When "bob" calls GET "/v1/audit-records/0193a000-0000-7008-8000-000000abc001" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
 
@@ -109,10 +109,10 @@ Feature: Get an audit record and why it was decided so
 
     Examples:
       | id                             |
-      | aud_01kbx2b7a0q9m4ngr5y8h3c6zt |
-      | tol_01kbx2b7a0q9m4ngr5y8h3c6zt |
+      | 0193a000-0000-7008-8000-000000abc001 |
+      | 0193a000-0000-7003-8000-000000abc001 |
 
   Scenario: Without a product JWT the gateway answers 401
-    When I call GET "/v1/audit-records/aud_01kbx2b7a0q9m4ngr5y8h3c6zt" on the gateway
+    When I call GET "/v1/audit-records/0193a000-0000-7008-8000-000000abc001" on the gateway
     Then the response status is 401
     And the response matches the documented schema

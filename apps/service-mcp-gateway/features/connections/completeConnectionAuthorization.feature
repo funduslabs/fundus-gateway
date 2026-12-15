@@ -98,7 +98,7 @@ Feature: Complete connecting your account to a target system
     And the response header "location" is "/mcp-gateway/connections?server={wikiServer}&error=oauth_callback_invalid"
 
   Scenario: The callback of an unknown server is not found
-    When "alice" calls GET "/v1/connection-authorizations/callback/srv_0000000000000000000000000z?code=abc&state=x" on "mcp-gateway"
+    When "alice" calls GET "/v1/connection-authorizations/callback/0193a000-0000-7001-8000-0000000000fe?code=abc&state=x" on "mcp-gateway"
     Then the response status is 404
     And the response matches the documented schema
 

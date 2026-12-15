@@ -135,8 +135,8 @@ Feature: Grant a permission
 
     Examples:
       | caller | kind   | id                             |
-      | alice  | server | srv_00000000000000000000000000 |
-      | alice  | tool   | tol_00000000000000000000000000 |
+      | alice  | server | 0193a000-0000-7001-8000-000000000000 |
+      | alice  | tool   | 0193a000-0000-7003-8000-000000000000 |
       | carol  | server | {server}                       |
       | carol  | tool   | {tool}                         |
 

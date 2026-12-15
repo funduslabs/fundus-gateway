@@ -102,7 +102,7 @@ Feature: Reject an approval
 
     Examples:
       | caller | id                             |
-      | bob    | apv_00000000000000000000000000 |
+      | bob    | 0193a000-0000-7009-8000-000000000000 |
       | alice  | {approval}                     |
 
   Scenario: A decided approval cannot be rejected

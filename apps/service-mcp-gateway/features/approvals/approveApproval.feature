@@ -112,7 +112,7 @@ Feature: Approve an approval
 
     Examples:
       | caller | id                             |
-      | bob    | apv_00000000000000000000000000 |
+      | bob    | 0193a000-0000-7009-8000-000000000000 |
       | bob    | not-an-id                      |
       | alice  | {approval}                     |
 

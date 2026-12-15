@@ -1,5 +1,5 @@
-import { createId, isFundusError } from "@funduslabs/core";
-import { eventPrefix, idPrefixes, permissions } from "@funduslabs/mcp-gateway-contracts";
+import { isFundusError } from "@funduslabs/core";
+import { eventPrefix, permissions } from "@funduslabs/mcp-gateway-contracts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -16,6 +16,7 @@ import { findTarget } from "../repositories/findTarget.ts";
 import { saveConnection } from "../repositories/saveConnection.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { sessionBindingOf } from "./sessionBindingOf.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /** The console page the person returns to, with the outcome for a server. */
 function pageOf(
@@ -99,7 +100,7 @@ async function complete(
   // The callback must arrive where this tenant's authorizations of the server are sent back to.
   if (oauthRedirectUriOf(context, serverId) !== target.redirectUri) return fail("oauth_callback_invalid");
   // A new row id each time: connecting again replaces the person's connection, tokens bound to the new row.
-  const connectionId = createId(idPrefixes.connection);
+  const connectionId = createUuidV7();
   const owner = { tenantId: caller.tenantId, principalId };
   const associatedData = connectionRowOf(connectionId);
   const grant = await oauth.completeAuthorization({

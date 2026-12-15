@@ -1581,7 +1581,10 @@ export interface components {
       /** @description Teams only: the grant reaches the members of its subteams too; `false` when left out. */
       includeSubteams?: boolean;
     };
-    /** @description Prefixed, globally unique id (createId). */
+    /**
+     * Format: uuid
+     * @description The id of a resource of the gateway, a UUIDv7 (RFC 9562).
+     */
     Id: string;
     JsonRpcError: {
       /** @description A code of `mcpErrorCodes` (`@funduslabs/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`). */
@@ -1868,6 +1871,8 @@ export interface components {
       occurredAt: components["schemas"]["Timestamp"];
       data: Record<string, unknown>;
     };
+    /** @description The id of a resource of the platform (a tenant, user, team or service account), as the platform issues it. */
+    PlatformId: string;
     RecommendedPermissionApplicationsDocument: {
       data: {
         /** @constant */
@@ -2508,7 +2513,7 @@ export interface components {
           description?: string;
           /** @description None when left out. The selected tools, each once, by id (`listServerTools`). The list replaces the stored selection. A tool not selected yet must be a tool of the tenant whose server is `approved`; a tool selected already may stay although its server is no longer available. */
           tools?: {
-            toolId: string;
+            toolId: components["schemas"]["Id"];
           }[];
         };
       };
@@ -2524,7 +2529,7 @@ export interface components {
       data: {
         /** @constant */
         type: "virtual-servers";
-        id: string;
+        id: components["schemas"]["Id"];
         /** @description The attributes to change. `slug` is immutable, so it is not accepted. */
         attributes: {
           /** @description Not blank, no NUL; leading and trailing white space is removed. */
@@ -2532,7 +2537,7 @@ export interface components {
           description?: string;
           /** @description The selected tools, each once, by id (`listServerTools`). The list replaces the stored selection. A tool not selected yet must be a tool of the tenant whose server is `approved`; a tool selected already may stay although its server is no longer available. */
           tools?: {
-            toolId: string;
+            toolId: components["schemas"]["Id"];
           }[];
         };
       };
@@ -2556,7 +2561,7 @@ export interface components {
           data: {
             /** @constant */
             type: "servers";
-            id: string;
+            id: components["schemas"]["Id"];
           };
         };
         /** @description The tool; `null` when counted by server. */
@@ -2564,7 +2569,7 @@ export interface components {
           data: {
             /** @constant */
             type: "tools";
-            id: string;
+            id: components["schemas"]["Id"];
           } | null;
         };
       };
@@ -2965,7 +2970,7 @@ export interface operations {
         "filter[status]"?: string;
         /** @description Comma-separated subject types (`servers`, `tools`); any of them matches. */
         "filter[subjectType]"?: string;
-        /** @description Comma-separated subject ids (`srv_…`, `tol_…`); any of them matches. */
+        /** @description Comma-separated ids of servers and tools; any of them matches. */
         "filter[subject]"?: string;
         /** @description Comma-separated, `-` for descending. Field: `createdAt`. */
         sort?: string;
@@ -3520,7 +3525,7 @@ export interface operations {
             data: {
               /** @constant */
               type: "gateways";
-              id: components["schemas"]["Id"];
+              id: components["schemas"]["PlatformId"];
               attributes: {
                 createdAt: components["schemas"]["Timestamp"];
               };
@@ -3726,9 +3731,9 @@ export interface operations {
             data: {
               /** @constant */
               type: "callers";
-              id: components["schemas"]["Id"];
+              id: components["schemas"]["PlatformId"];
               attributes: {
-                tenantId: components["schemas"]["Id"];
+                tenantId: components["schemas"]["PlatformId"];
                 /** @enum {string} */
                 principalType: "user" | "service_account";
                 /** @description The OAuth application acting for the principal, if any. */

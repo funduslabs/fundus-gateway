@@ -51,7 +51,10 @@ defineRouteMeta({
                       data: {
                         type: "object",
                         required: ["type", "id"],
-                        properties: { type: { type: "string", const: "servers" }, id: { type: "string" } },
+                        properties: {
+                          type: { type: "string", const: "servers" },
+                          id: { $ref: "#/components/schemas/Id" },
+                        },
                       },
                     },
                   },
@@ -63,7 +66,10 @@ defineRouteMeta({
                       data: {
                         type: ["object", "null"],
                         required: ["type", "id"],
-                        properties: { type: { type: "string", const: "tools" }, id: { type: "string" } },
+                        properties: {
+                          type: { type: "string", const: "tools" },
+                          id: { $ref: "#/components/schemas/Id" },
+                        },
                       },
                     },
                   },

@@ -151,7 +151,7 @@ Feature: Approve a re-identification
       | { "meta": { "reason": "" } } |
 
   Scenario: A request that does not exist is not found
-    When "dave" calls POST "/v1/reidentifications/rid_00000000000000000000000000/approve" on "mcp-gateway" with:
+    When "dave" calls POST "/v1/reidentifications/0193a000-0000-700a-8000-000000000000/approve" on "mcp-gateway" with:
       """
       { "meta": { "reason": "Approved." } }
       """
@@ -174,7 +174,7 @@ Feature: Approve a re-identification
       | caller | id                             |
       | erin   | {request}                      |
       | alice  | {request}                      |
-      | erin   | rid_00000000000000000000000000 |
+      | erin   | 0193a000-0000-700a-8000-000000000000 |
 
   Scenario Outline: A service account is refused as no person before the request is looked up
     Given "auditor" is a service account of "acme"
@@ -192,7 +192,7 @@ Feature: Approve a re-identification
     Examples:
       | id                             |
       | {request}                      |
-      | rid_00000000000000000000000000 |
+      | 0193a000-0000-700a-8000-000000000000 |
 
   Scenario: A client acting for the second person approves for him
     When "dave" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" through the application "agent" with:

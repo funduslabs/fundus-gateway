@@ -44,12 +44,12 @@ defineRouteMeta({
                   required: ["type", "id", "attributes"],
                   properties: {
                     type: { type: "string", const: "callers" },
-                    id: { $ref: "#/components/schemas/Id" },
+                    id: { $ref: "#/components/schemas/PlatformId" },
                     attributes: {
                       type: "object",
                       required: ["tenantId", "principalType", "actingClientId"],
                       properties: {
-                        tenantId: { $ref: "#/components/schemas/Id" },
+                        tenantId: { $ref: "#/components/schemas/PlatformId" },
                         principalType: { type: "string", enum: ["user", "service_account"] },
                         actingClientId: {
                           type: ["string", "null"],

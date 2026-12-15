@@ -1,9 +1,8 @@
-import { createId } from "@funduslabs/core";
-import { idPrefixes } from "@funduslabs/mcp-gateway-contracts";
 import type { UpstreamTool } from "@funduslabs/mcp-gateway-upstream";
 import type { NewTool } from "../interfaces/NewTool.ts";
 import { definitionHashOf } from "./definitionHashOf.ts";
 import { exposedNameOf, plainExposedNameOf } from "./exposedNameOf.ts";
+import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /**
  * The records of newly discovered tools of a server: a fresh id each and an
@@ -36,7 +35,7 @@ export function newToolsOf(
     taken.add(exposedName);
   }
   return tools.map((tool) => ({
-    id: createId(idPrefixes.tool),
+    id: createUuidV7(),
     serverId: server.id,
     name: tool.name,
     exposedName: names.get(tool.name) as string,

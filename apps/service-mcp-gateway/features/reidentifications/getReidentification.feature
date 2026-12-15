@@ -62,7 +62,7 @@ Feature: Get a re-identification
 
     Examples:
       | caller | id                             |
-      | dave   | rid_00000000000000000000000000 |
+      | dave   | 0193a000-0000-700a-8000-000000000000 |
       | dave   | not-an-id                      |
 
   Scenario Outline: A person without both permissions is refused before the request is looked up
@@ -75,8 +75,8 @@ Feature: Get a re-identification
       | caller | id                             |
       | erin   | {request}                      |
       | bob    | {request}                      |
-      | erin   | rid_00000000000000000000000000 |
-      | bob    | rid_00000000000000000000000000 |
+      | erin   | 0193a000-0000-700a-8000-000000000000 |
+      | bob    | 0193a000-0000-700a-8000-000000000000 |
 
   Scenario: An application acting for a person reads what the person may read
     When "dave" calls GET "/v1/reidentifications/{request}" on "mcp-gateway" through the application "agent"

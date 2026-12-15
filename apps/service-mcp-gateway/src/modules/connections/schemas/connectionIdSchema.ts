@@ -1,6 +1,4 @@
 import { z } from "zod";
 
-/** A connection id, `mcn_…`. */
-export const connectionIdSchema = z
-  .string()
-  .regex(/^mcn_[0-9a-hjkmnp-tv-z]{26}$/u, "Must be a connection id.");
+/** A connection id, UUIDv7. */
+export const connectionIdSchema = z.uuidv7("Must be a connection id.");

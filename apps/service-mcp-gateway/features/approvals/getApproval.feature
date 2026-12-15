@@ -67,7 +67,7 @@ Feature: Get an approval
 
     Examples:
       | caller | id                             |
-      | alice  | apv_00000000000000000000000000 |
+      | alice  | 0193a000-0000-7009-8000-000000000000 |
       | alice  | {server}                       |
 
   Scenario Outline: A caller without manage_servers or approve_servers is refused before the approval is looked up
@@ -82,7 +82,7 @@ Feature: Get an approval
     Examples:
       | caller | id                             |
       | carol  | {approval}                     |
-      | carol  | apv_00000000000000000000000000 |
+      | carol  | 0193a000-0000-7009-8000-000000000000 |
 
   Scenario: Without a product JWT the gateway answers 401
     When I call GET "/v1/approvals/{approval}" on the gateway

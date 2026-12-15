@@ -17,7 +17,7 @@ export const virtualServersTool = mcpGatewaySchema.table(
     tenantId: text("tenant_id").notNull(),
     /** The virtual server. */
     virtualServerId: text("virtual_server_id").notNull(),
-    /** The selected tool, `tol_…`. */
+    /** The selected tool, UUIDv7. */
     toolId: text("tool_id").notNull(),
     /** The server that served the tool when it was selected. */
     serverId: text("server_id").notNull(),
