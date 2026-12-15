@@ -1,4 +1,4 @@
-/** A request a scenario sends to a gateway process directly, without the platform proxy. */
+/** A request a scenario sends to a gateway container directly, without the platform proxy. */
 export interface GatewayRequestInput {
   /** HTTP method. */
   readonly method: string;

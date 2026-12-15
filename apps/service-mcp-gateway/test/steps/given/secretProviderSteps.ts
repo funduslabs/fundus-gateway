@@ -1,6 +1,7 @@
 import { Given } from "@cucumber/cucumber";
-import { type ServiceProcess, useDatabase } from "@funduslabs/testing";
+import { useDatabase } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
+import type { GatewayContainer } from "../../support/interfaces/GatewayContainer.ts";
 import { callVaultAsRoot } from "../../support/vault/callVaultAsRoot.ts";
 import {
   isolatedProviderGateway,
@@ -22,7 +23,7 @@ async function useProviderGateway(world: GatewayWorld, unreachable?: (typeof pro
     data: { token: testVaultSecrets.kvToken },
   });
   environment.azureKeyVault.setSecret(testVaultSecrets.azureSecret, testVaultSecrets.azureToken);
-  let gateway: ServiceProcess;
+  let gateway: GatewayContainer;
   if (unreachable === undefined) {
     gateway = await sharedProviderGateway(environment);
   } else {

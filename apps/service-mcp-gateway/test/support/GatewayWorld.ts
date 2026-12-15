@@ -5,7 +5,6 @@ import type {
   FakePlatformWorld,
   FakePrincipal,
   HttpExchange,
-  ServiceProcess,
 } from "@funduslabs/testing";
 import type {
   StubAuthorizationServer,
@@ -13,13 +12,14 @@ import type {
   StubTool,
 } from "@funduslabs/mcp-gateway-upstream/testing";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
+import type { GatewayContainer } from "./interfaces/GatewayContainer.ts";
 import { testEnvironment } from "./testEnvironment.ts";
 
 /**
  * The world of one scenario: what it sent and received, the values it
  * remembered, the organisations and principals it created at the fake
  * platform, the stub MCP servers and OAuth authorization servers and the
- * extra gateway processes it started. Cucumber requires
+ * extra gateway containers it started. Cucumber requires
  * a class for it.
  */
 export class GatewayWorld extends World implements FakePlatformWorld {
@@ -43,9 +43,9 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   readonly organizations = new Map<string, FakeOrganization>();
   /** The principals of the scenario by name. */
   readonly principals = new Map<string, FakePrincipal>();
-  /** Gateway processes the scenario started besides the shared one; stopped after it. */
-  readonly replicas: ServiceProcess[] = [];
-  /** The log of a gateway process that did not start, with the reason it gave. */
+  /** Gateway containers the scenario started besides the shared one; stopped after it. */
+  readonly replicas: GatewayContainer[] = [];
+  /** The log of a gateway container that did not start, with the reason it gave. */
   failedStart: string | undefined;
   /** The stub MCP servers of the scenario by name; closed after it. */
   readonly mcpServers = new Map<string, StubMcpServer>();
@@ -55,8 +55,8 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   readonly mcpServerTools = new Map<string, readonly StubTool[]>();
   /** Whether the fake platform's proxy forwards to a gateway of the scenario instead of the shared one. */
   proxiedToReplica = false;
-  /** The gateway process the scenario's direct requests go to: the shared one unless a step started another. */
-  target: ServiceProcess | undefined;
+  /** The gateway container the scenario's direct requests go to: the shared one unless a step started another. */
+  target: GatewayContainer | undefined;
 
   /** The environment of the run. */
   get environment(): TestEnvironment {

@@ -49,7 +49,6 @@ catalog:
   "@types/react-dom": ^19.3.0
   ajv: ^8.20.0
   axe-core: ^4.14.1
-  c8: ^12.0.0
   canonicalize: ^5.1.0
   drizzle-kit: ^0.31.11
   drizzle-orm: ^0.45.4
@@ -70,6 +69,7 @@ catalog:
   react-dom: ^19.3.1
   sherif: ^1.13.0
   storybook: ^10.6.9
+  testcontainers: ^12.2.2
   tsdown: ^0.23.7
   turbo: ^2.11.13
   typescript: ^7.0.2

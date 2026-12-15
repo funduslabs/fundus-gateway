@@ -10,6 +10,7 @@ import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireMcpServer } from "../../support/requireMcpServer.ts";
 import { startMcpServer } from "../../support/startMcpServer.ts";
+import { exposeHostPort } from "../../support/service/hostPorts.ts";
 import { stubToolsOf } from "../../support/stubToolsOf.ts";
 
 /** The stub authorization server of the scenario by name. */
@@ -19,7 +20,10 @@ function requireAuthorizationServer(world: GatewayWorld, name: string): StubAuth
   return server;
 }
 
-/** Starts a stub authorization server and remembers its issuer as `{<name>Issuer}`. */
+/**
+ * Starts a stub authorization server, reachable for the gateway containers
+ * at the same URL (`exposeHostPort`), and remembers its issuer as `{<name>Issuer}`.
+ */
 async function startAuthorizationServer(
   world: GatewayWorld,
   name: string,
@@ -28,6 +32,7 @@ async function startAuthorizationServer(
   if (world.authorizationServers.has(name))
     throw new Error(`The authorization server "${name}" runs already.`);
   const server = await startStubAuthorizationServer(input);
+  await exposeHostPort(Number(new URL(server.issuer).port));
   world.authorizationServers.set(name, server);
   world.values.set(`${name}Issuer`, server.issuer);
 }

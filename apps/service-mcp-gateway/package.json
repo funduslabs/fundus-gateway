@@ -15,7 +15,7 @@
     "openapi:export": "node scripts/exportOpenApi.ts && oxfmt openapi/v1.json",
     "openapi:check": "pnpm openapi:export && git diff --exit-code -- openapi/v1.json && test -z \"$(git ls-files --others --exclude-standard -- openapi/v1.json)\" && node scripts/checkOpenApiShape.ts",
     "typecheck": "tsc --noEmit",
-    "test:features": "rm -rf coverage && cucumber-js && c8 report && node scripts/checkContractCoverage.ts"
+    "test:features": "rm -rf coverage && test/buildImage.sh && cucumber-js ${FEATURES_PARALLEL:+--parallel $FEATURES_PARALLEL} && node scripts/checkContractCoverage.ts"
   },
   "dependencies": {
     "@funduslabs/approvals": "catalog:",
@@ -47,9 +47,9 @@
     "@funduslabs/testing": "catalog:",
     "@funduslabs/tsconfig": "catalog:",
     "@types/node": "catalog:",
-    "c8": "catalog:",
     "drizzle-kit": "catalog:",
     "oxfmt": "catalog:",
+    "testcontainers": "catalog:",
     "typescript": "catalog:"
   }
 }

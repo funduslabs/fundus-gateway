@@ -59,9 +59,14 @@ jobs:
       - run: pnpm test:spicedb
       # Version PRs only change versions, changelogs and changesets, and main
       # runs the features before anything is published.
+      # They build the image from the Dockerfile and run against it (06 Testing § 6.3 (1)).
       - name: Cucumber features
         if: ${{ !startsWith(github.head_ref || github.ref_name, 'changeset-release/') }}
         run: pnpm test:features
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+          # Two workers, each with its gateway and data store containers, fit the runner's 4.6 GB.
+          FEATURES_PARALLEL: "2"
       - run: pnpm build
       - run: pnpm publint
 

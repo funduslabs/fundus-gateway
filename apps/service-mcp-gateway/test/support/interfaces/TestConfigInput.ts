@@ -1,7 +1,7 @@
 import type { FakePlatform, PostgresEndpoint, ServiceDatabase, ValkeyEndpoint } from "@funduslabs/testing";
 import type { UnreachableDependency } from "./UnreachableDependency.ts";
 
-/** What `writeTestConfig` needs to write a `fundus.config.yaml` for a gateway process. */
+/** What `writeTestConfig` needs to write a `fundus.config.yaml` for a gateway container. */
 export interface TestConfigInput {
   /** PostgreSQL with the gateway's database and roles. */
   readonly postgres: PostgresEndpoint;
@@ -36,8 +36,6 @@ export interface TestConfigInput {
   readonly connections?: null;
   /** The catalog templates to write as files; the test templates when absent. */
   readonly templates?: readonly unknown[];
-  /** Port of the Prometheus endpoint on loopback; a free one when absent. */
-  readonly prometheusPort?: number;
   /** Writes no `telemetry` section, so the gateway serves `/metrics` where its defaults say. */
   readonly defaultTelemetry?: boolean;
   /** Settings of `audit.reidentification`, next to the test's sweep interval, e.g. `restoredAt`. */

@@ -270,7 +270,7 @@ function toolCallOf(tool: string, args: string, meta: Readonly<Record<string, un
   return mcpRequestOf("tools/call", { name: tool, arguments: JSON.parse(args) as unknown }, meta);
 }
 
-/** The gateway process `Given a second gateway` started. */
+/** The gateway container `Given a second gateway` started. */
 function requireSecondGateway(world: GatewayWorld): ServiceProcess {
   const [replica] = world.replicas;
   if (replica === undefined) throw new Error('No second gateway: add "Given a second gateway".');

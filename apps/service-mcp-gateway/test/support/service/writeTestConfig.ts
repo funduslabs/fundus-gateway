@@ -8,6 +8,8 @@ import { testTemplates } from "../testTemplates.ts";
 import { testWebhookSecret } from "../testWebhookSecret.ts";
 import { clientSecretVariable } from "./clientSecretVariable.ts";
 import { databaseUrlOf } from "./databaseUrlOf.ts";
+import { postgresInDockerNetwork } from "./inDockerNetwork.ts";
+import { gatewayPorts } from "./gatewayPorts.ts";
 import { ownerUrlOf } from "./ownerUrlOf.ts";
 import { unreachableAddress } from "./unreachableAddress.ts";
 import { testConnectionKeys } from "../testConnectionKeys.ts";
@@ -21,7 +23,7 @@ const optInTemplateFiles = [
 ];
 
 /**
- * Writes the `fundus.config.yaml` of a gateway process: the fake platform
+ * Writes the `fundus.config.yaml` of a gateway container: the fake platform
  * as its platform (mode `single`), the application and migration roles of
  * the test PostgreSQL, the test Valkey, response validation on, a short
  * readiness timeout, an outbox dispatcher that polls every 100 ms, a
@@ -31,8 +33,8 @@ const optInTemplateFiles = [
  * journal's database and the secret of the platform's deliveries. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. The Prometheus
- * endpoint listens on loopback at `prometheusPort`, or a free port, unless `defaultTelemetry`
- * leaves the `telemetry` section out. The catalog
+ * endpoint listens on every address of the container at `gatewayPorts.prometheus`, unless
+ * `defaultTelemetry` leaves the `telemetry` section out. The catalog
  * templates (`templates`, else the test templates and the opt-in vendor templates of
  * `.docs/templates/`, listed as an installation lists them) are written as files next to it. The test secret
  * provider answers `testSecrets`, or the entries of `secrets`. People's tokens are encrypted with
@@ -83,19 +85,19 @@ export function writeTestConfig(input: TestConfigInput): string {
         ...(input.connections === null ? {} : { connections: { encryptionKeys: testConnectionKeys } }),
         ...(input.defaultTelemetry === true
           ? {}
-          : { telemetry: { prometheus: { port: input.prometheusPort ?? 0 } } }),
+          : { telemetry: { prometheus: { host: "0.0.0.0", port: gatewayPorts.prometheus } } }),
         audit: {
           pseudonymKeys: [{ version: 1, key: testPseudonymKey }],
           sweeper: { poll: "200ms", grace: "1s" },
           reidentification: { sweepInterval: "200ms", ...input.reidentification },
           erasureJournal: {
             url: postgresUrl({
-              endpoint: input.postgres,
+              endpoint: postgresInDockerNetwork(input.postgres),
               role: input.journal.application,
               database: input.journal.database,
             }),
             ownerUrl: postgresUrl({
-              endpoint: input.postgres,
+              endpoint: postgresInDockerNetwork(input.postgres),
               role: input.journal.owner,
               database: input.journal.database,
             }),

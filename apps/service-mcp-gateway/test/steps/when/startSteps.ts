@@ -1,5 +1,4 @@
 import { When } from "@cucumber/cucumber";
-import { findFreePort } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import type { TestConfigInput } from "../../support/interfaces/TestConfigInput.ts";
 import { startGateway } from "../../support/service/startGateway.ts";
@@ -76,15 +75,13 @@ async function startWithConfig(
   });
   try {
     const replica = await startGateway({
-      port: await findFreePort(),
       configFile,
       runDirectory: environment.runDirectory,
-      v8CoverageDirectory: environment.v8CoverageDirectory,
       name,
     });
     world.replicas.push(replica);
   } catch (error) {
-    // startServiceProcess fails with the process's log when it exits early.
+    // startGateway fails with the gateway's log when its container exits early.
     world.failedStart = error instanceof Error ? error.message : String(error);
   }
 }

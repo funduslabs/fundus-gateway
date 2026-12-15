@@ -34,8 +34,10 @@
       "cache": false
     },
     "test:features": {
-      "dependsOn": ["build"],
-      "outputs": []
+      "dependsOn": ["^build"],
+      "outputs": [],
+      "cache": false,
+      "passThroughEnv": ["NODE_AUTH_TOKEN", "FEATURES_PARALLEL"]
     },
     "dev": {
       "cache": false,

@@ -4,7 +4,7 @@
  * per scenario, the last
  * exchanges and the gateway log of a failed scenario printed to stderr
  * (the progress formatter does not show attachments), and the extra
- * gateway processes, stub MCP servers and stub authorization servers of a
+ * gateway containers, stub MCP servers and stub authorization servers of a
  * scenario stopped after it, and the definition checks of its servers
  * dropped, with the fake platform's proxy pointed back at the shared
  * gateway.
