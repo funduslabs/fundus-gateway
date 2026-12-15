@@ -32,9 +32,10 @@ import { argumentErrorsOf } from "./argumentErrorsOf.ts";
 import { authorizeToolCall } from "./authorizeToolCall.ts";
 import { connectionMissing, credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { paramHeadersOf } from "./paramHeadersOf.ts";
-import { notRecorded, reasonOf, recordToolCall } from "./recordToolCall.ts";
+import { notRecorded, recordToolCall } from "./recordToolCall.ts";
 import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
 import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
+import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 
 /**
  * `tools/call`: the exposed name is looked up
@@ -107,7 +108,7 @@ export async function callTool(
   try {
     checked = await argumentErrorsOf({ hash: tool.approvedDefinitionHash ?? "", inputSchema }, args);
   } catch (cause) {
-    context.logger.error("argument check failed", { toolId: tool.toolId, reason: reasonOf(cause) });
+    context.logger.error("argument check failed", { toolId: tool.toolId, ...errorFieldsOf(cause) });
     return recordToolCall(context, { call: audited, decision, error: internalFailure() });
   }
   if ("unusable" in checked) {
@@ -145,7 +146,7 @@ export async function callTool(
   try {
     record = await openCallRecord(context, { call: audited, decision });
   } catch (cause) {
-    context.logger.error("tool call not recorded", { reason: reasonOf(cause) });
+    context.logger.error("tool call not recorded", errorFieldsOf(cause));
     // No upstream request follows: a dynamic secret's lease ends here.
     await credential.release();
     return { error: notRecorded(false) };
@@ -161,31 +162,28 @@ export async function callTool(
         let outcome: McpOutcome;
         try {
           // A dynamic secret's lease ends with the upstream call.
-          const answer = await measureUpstream(
-            context.telemetry,
-            { serverId: tool.serverId, method: "tools/call" },
-            () =>
-              context.upstream.callTool(
-                { url: tool.serverUrl, connectionScope: context.caller.tenantId },
-                {
-                  name: tool.name,
-                  arguments: args,
-                  paramHeaders,
-                  // The gateway relays no input requests yet, so it declares no capability upstream.
-                  clientCapabilities: {},
-                  ...(call.progressToken === undefined
-                    ? {}
-                    : {
-                        progressToken: call.progressToken,
-                        onProgress: (progress) => {
-                          // A progress message that repeats the credential is dropped, never relayed.
-                          if (!repeatsCredential(progress, echoes))
-                            stream.notify("notifications/progress", progress);
-                        },
-                      }),
-                },
-                { headers: credential.headers, trace: context.trace, signal: stream.signal },
-              ),
+          const answer = await measureUpstream(context.telemetry, { method: "tools/call" }, () =>
+            context.upstream.callTool(
+              { url: tool.serverUrl, connectionScope: context.caller.tenantId },
+              {
+                name: tool.name,
+                arguments: args,
+                paramHeaders,
+                // The gateway relays no input requests yet, so it declares no capability upstream.
+                clientCapabilities: {},
+                ...(call.progressToken === undefined
+                  ? {}
+                  : {
+                      progressToken: call.progressToken,
+                      onProgress: (progress) => {
+                        // A progress message that repeats the credential is dropped, never relayed.
+                        if (!repeatsCredential(progress, echoes))
+                          stream.notify("notifications/progress", progress);
+                      },
+                    }),
+              },
+              { headers: credential.headers, trace: context.trace, signal: stream.signal },
+            ),
           ).finally(() => credential.release());
           upstreamDurationMs = Math.round(performance.now() - started);
           outcome =
@@ -233,7 +231,7 @@ export async function callTool(
         // The upstream request may have run: the call is `unknown`, and the client must check before repeating it.
         context.logger.error("tool call failed after its forward", {
           toolId: tool.toolId,
-          reason: reasonOf(cause),
+          ...errorFieldsOf(cause),
         });
         const recorded = await finishToolCall(context, record, {
           outcome: "unknown",
@@ -252,7 +250,7 @@ async function cancelled(
   record: OpenCallRecord,
   upstreamDurationMs: number | undefined,
 ): Promise<McpOutcome> {
-  context.logger.info("tool call cancelled by the client", { auditRecordId: record.id });
+  context.logger.debug("tool call cancelled by the client", { auditRecordId: record.id });
   await finishToolCall(context, record, {
     outcome: "cancelled",
     ...(upstreamDurationMs === undefined ? {} : { upstreamDurationMs }),
@@ -277,7 +275,7 @@ async function finishToolCall(
     await finishCallRecord(context, { record, decision, ending });
     return true;
   } catch (cause) {
-    context.logger.error("tool call not recorded", { reason: reasonOf(cause) });
+    context.logger.error("tool call not recorded", errorFieldsOf(cause));
     return false;
   }
 }

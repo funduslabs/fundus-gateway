@@ -19,6 +19,7 @@ import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck
 import { createGatewaySecrets } from "./secrets/createGatewaySecrets.ts";
 import { createOAuthConnections } from "./secrets/createOAuthConnections.ts";
 import { createUpstream } from "./upstream/createUpstream.ts";
+import { errorFieldsOf } from "./telemetry/errorFieldsOf.ts";
 
 /** Name of the deployable in `/version`, logs, traces and metrics. */
 const SERVICE_NAME = "service-mcp-gateway";
@@ -41,8 +42,11 @@ const SERVICE_NAME = "service-mcp-gateway";
  */
 export function createApplicationContext(zedTokenStores: ZedTokenStores): ApplicationContext {
   const config = loadGatewayConfig();
-  const logger = createLogger({ level: config.logLevel, fields: { service: SERVICE_NAME } });
   const build = { name: SERVICE_NAME, version: packageJson.version, apiVersions: ["v1"] };
+  const logger = createLogger({
+    level: config.logLevel,
+    fields: { "service.name": build.name, "service.version": build.version },
+  });
   const platformUrl = config.platform.url ?? config.platform.baseUrl;
   const database = createDatabase(config);
   const exportDatabase = createDatabase(config, {
@@ -52,7 +56,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
   const erasureJournalDatabase = createErasureJournalDatabase(config);
   const valkey = createValkeyConnection(config);
   valkey.on("error", (error: Error) => {
-    logger.warn("valkey connection failed", { reason: error.message });
+    logger.warn("valkey connection failed", errorFieldsOf(error));
   });
   const start = { databaseReady: false };
   const gatewaySecrets = createGatewaySecrets(config, logger);

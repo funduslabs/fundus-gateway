@@ -54,7 +54,7 @@ export async function discoverTools(context: RequestContext, input: DiscoveryInp
     }
     if (REFUSED_URL.includes(error.code)) throw serverUrlRefused(error.code);
     if (deadline.aborted) throw discoveryFailed(upstreamErrorCodes.timedOut);
-    context.logger.info("tool discovery failed", { reason: error.code });
+    context.logger.debug("tool discovery failed", { reason: error.code });
     throw discoveryFailed(error.code);
   }
 }

@@ -30,7 +30,7 @@ export async function revokeConnectionsOfPerson(
   const outbox = outboxTransactionOf(transaction);
   for (const row of rows) {
     const atTarget = await revokeAtTarget(context, { transaction, row });
-    context.logger.info("connection revoked", { serverId: row.serverId, atTarget });
+    context.logger.debug("connection revoked", { serverId: row.serverId, atTarget });
     await deleteConnectionRow(transaction, row.id);
     await gatewayOutbox.emitEvent(outbox, {
       type: `${eventPrefix}.connection_revoked`,

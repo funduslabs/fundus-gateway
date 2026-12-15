@@ -28,12 +28,11 @@ for another version (Turborepo builds it first).
 
 | Order | Where                       | What                                                                                                   |
 | ----- | --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 1     | `src/middleware/01.*`       | Request id and trace context (`X-Request-Id`, `traceresponse`, the request's span)                     |
-| 2     | `src/middleware/02.*`       | Access log: one line per request                                                                       |
-| 3     | `src/middleware/03.*`       | Errors handed to `src/errorHandler.ts`, written as JSON:API error documents                            |
-| 4     | `authenticatedOperation(…)` | Route middleware: `describeOperation`, then the product JWT (`401`, `503` without the platform's keys) |
-| 5     | `idempotency()`             | Route middleware of a creating `POST`: `Idempotency-Key` in Valkey, scoped to tenant and principal     |
-| 6     | `operationResponses(…)`     | Route middleware: `406`, the written response, validated against its zod schema in tests               |
+| 1     | `src/middleware/01.*`       | Trace context and the request's span (`traceresponse`), a logger with `traceId` and `spanId`           |
+| 2     | `src/middleware/02.*`       | Errors handed to `src/errorHandler.ts`, written as JSON:API error documents                            |
+| 3     | `authenticatedOperation(…)` | Route middleware: `describeOperation`, then the product JWT (`401`, `503` without the platform's keys) |
+| 4     | `idempotency()`             | Route middleware of a creating `POST`: `Idempotency-Key` in Valkey, scoped to tenant and principal     |
+| 5     | `operationResponses(…)`     | Route middleware: `406`, the written response, validated against its zod schema in tests               |
 
 The service accepts exactly one credential: the JWT the platform signs for
 the audience `mcp-gateway`, verified against
@@ -55,15 +54,15 @@ headers compared with the body, `_meta`, the method, the virtual server by
 slug in the caller's tenant, `gateway#admitted`, then the method's handler
 in `mcpMethods`; `tools/list` and `tools/call` ask `gateway#admitted` in
 their own one evaluation (`evaluateForCaller`), timed
-in `mcp_gateway.authz.duration`, uncached and fully consistent. Handlers get an `McpRequestContext`: the caller, the virtual
+in `fundus.mcp-gateway.authz.duration`, uncached and fully consistent. Handlers get an `McpRequestContext`: the caller, the virtual
 server, the client (`act` and its declared info and capabilities), the
 `Mcp-Param-*` headers and the message. Served today: `server/discover`,
 `tools/list`, which lists the approved, pinned definitions from PostgreSQL
 the caller is admitted to (`tool#admit`) and names servers whose
 definitions could not be checked in `_meta`, and `tools/call`; a
 notification `notifications/cancelled` is accepted with `202`. Upstream
-requests are timed per server with `measureUpstream`
-(`mcp_gateway.upstream.duration`).
+requests are timed per method with `measureUpstream`
+(`fundus.mcp-gateway.upstream.duration`).
 
 `tools/call` (`callTool`)
 resolves the exposed name among the virtual server's selected tools,
@@ -110,7 +109,7 @@ features/<tag>/<operationId>.feature, features/flows/
 scripts/exportOpenApi.ts        writes the snapshot
 src/
   routes/                       one file per operation (URL-shaped names)
-  middleware/                   request id, access log, error hand-over
+  middleware/                   trace context, error hand-over
   plugin.ts                     the application context and shutdown
   errorHandler.ts
   config/                       the products.mcp-gateway section
@@ -164,7 +163,7 @@ products:
       poll: 10s # pause of a replica's checker when nothing was due
       lease: 2m # a claimed check stays with its replica; above upstream.discoveryTimeout
       batchSize: 10 # checks one replica runs side by side
-    telemetry: {} # otlp and prometheus, see @funduslabs/server
+    telemetry: {} # otlp (off) and prometheus (127.0.0.1:9464), see @funduslabs/server
     upstream: # requests to upstream MCP servers
       allowHttp: false # http upstream URLs; https only otherwise
       allowLoopback: false # development and tests only

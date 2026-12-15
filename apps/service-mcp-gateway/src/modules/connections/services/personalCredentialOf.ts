@@ -111,7 +111,7 @@ export async function personalCredentialOf(
         return await updateConnectionGrant(transaction, { id: locked.id, grant });
       } catch (error) {
         if (!isFundusError(error) || !error.code.startsWith("oauth_")) throw error;
-        context.logger.info("connection not renewed", { serverId: server.id, reason: error.code });
+        context.logger.warn("connection not renewed", { serverId: server.id, reason: error.code });
         if (error.code !== "oauth_grant_invalid") return { unavailable: error.code };
         await deleteConnectionRow(transaction, locked.id);
         await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {

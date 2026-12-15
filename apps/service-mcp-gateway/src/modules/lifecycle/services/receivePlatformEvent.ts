@@ -1,8 +1,10 @@
 import { FundusError } from "@funduslabs/core";
+import type { TraceContext } from "@funduslabs/server";
 import { verifyWebhookSignature } from "@funduslabs/events-server";
 import { slug } from "@funduslabs/mcp-gateway-contracts";
 import type { z } from "zod";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
+import { runInSpan } from "../../../shared/telemetry/runInSpan.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import {
   licenseEventDataSchema,
@@ -45,11 +47,17 @@ function dataOf<TSchema extends z.ZodType>(event: PlatformEvent, schema: TSchema
  * person, `user.deactivated` revokes their connections, `license.*` of the
  * gateway's license follows its access and `license.data_purge_due`
  * purges the tenant's data. Every delivery is handled once, by its
- * `webhook-id`; others are accepted and ignored.
+ * `webhook-id`; others are accepted and ignored. The handling of an event
+ * runs in a span of its own, a child of the span of the delivery
+ * (`trace`).
  */
 export async function receivePlatformEvent(
   context: ApplicationContext,
-  input: { readonly headers: Readonly<Record<string, string | undefined>>; readonly body: string },
+  input: {
+    readonly headers: Readonly<Record<string, string | undefined>>;
+    readonly body: string;
+    readonly trace?: TraceContext;
+  },
 ): Promise<void> {
   const secret = context.config.platform.webhookSecret;
   if (secret === undefined || !verifyWebhookSignature({ secret, headers: input.headers, body: input.body })) {
@@ -68,9 +76,23 @@ export async function receivePlatformEvent(
   const handled =
     event.type === "user.deleted" || event.type === "user.deactivated" || event.type.startsWith("license.");
   if (!handled) return;
+  await runInSpan(
+    context,
+    {
+      name: "fundus.mcp-gateway.platform_event.process",
+      kind: "consumer",
+      ...(input.trace === undefined ? {} : { parent: input.trace }),
+      attributes: { "fundus.mcp-gateway.event.type": event.type },
+    },
+    (logger) => handleEvent({ ...context, logger }, event),
+  );
+}
+
+/** Acts on an event the gateway handles, for a tenant that holds a license of the gateway. */
+async function handleEvent(context: ApplicationContext, event: PlatformEvent): Promise<void> {
   const license = await readTenantLicense(context, event.tenantId);
   if (license === undefined) {
-    context.logger.info("platform event of a tenant without a license ignored", { eventId: event.id });
+    context.logger.debug("platform event of a tenant without a license ignored", { eventId: event.id });
     return;
   }
   if (event.type === "user.deleted") {

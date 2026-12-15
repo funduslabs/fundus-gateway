@@ -31,6 +31,7 @@
     "@funduslabs/secrets-azure-key-vault": "catalog:",
     "@funduslabs/secrets-vault": "catalog:",
     "@funduslabs/server": "catalog:",
+    "@opentelemetry/api": "catalog:",
     "ajv": "catalog:",
     "canonicalize": "catalog:",
     "drizzle-orm": "catalog:",

@@ -47,7 +47,7 @@ export async function revokeAtTarget(
   } catch (error) {
     // The deadline ends the request with the signal's own reason, not a `FundusError`.
     if (!isFundusError(error) && !signal.aborted) throw error;
-    context.logger.info("connection not revoked at the target", {
+    context.logger.warn("connection not revoked at the target", {
       serverId: row.serverId,
       reason: isFundusError(error) ? error.code : "oauth_target_timeout",
     });

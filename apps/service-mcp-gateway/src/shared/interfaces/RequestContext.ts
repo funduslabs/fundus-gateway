@@ -9,7 +9,7 @@ import type { ApplicationContext } from "./ApplicationContext.ts";
  * `readRequestContext` reads it from the request.
  */
 export interface RequestContext extends ApplicationContext, RequestFields {
-  /** Logger that adds `requestId` and `traceId` to every line. */
+  /** Logger that adds `traceId`, `spanId`, `sub`, `tenantId` and `act` to every entry. */
   readonly logger: RequestFields["logger"];
   /** Who calls: tenant, principal and acting client, only from the platform JWT. */
   readonly caller: PlatformCaller;

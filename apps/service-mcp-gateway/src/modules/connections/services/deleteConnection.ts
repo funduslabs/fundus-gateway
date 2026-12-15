@@ -52,7 +52,7 @@ export async function deleteConnection(
     if (current === undefined) return false;
     assertIfMatch({ ifMatch, currentEtag: computeEtag(connectionResourceOf(current)) });
     const atTarget = await revokeAtTarget(context, { transaction, row });
-    context.logger.info("connection revoked", { serverId: row.serverId, atTarget });
+    context.logger.debug("connection revoked", { serverId: row.serverId, atTarget });
     await deleteConnectionRow(transaction, row.id);
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: `${eventPrefix}.connection_revoked`,

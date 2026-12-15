@@ -1,6 +1,8 @@
-import { type PollingWorker, startPollingWorker } from "@funduslabs/events-server";
+import type { PollingWorker } from "@funduslabs/events-server";
 import { withReidentificationSweeperTransaction } from "../../../shared/database/withReidentificationSweeperTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
+import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
+import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
 import { findDueDeadlines } from "../repositories/findDueDeadlines.ts";
 import { closeDueReidentification } from "./closeDueReidentification.ts";
 
@@ -17,35 +19,35 @@ const RETRY_ROUNDS = 10;
  * each re-identification in its tenant's transaction, with
  * `mcp_gateway.reidentification_closed`; a full batch is followed by the
  * next at once. Replicas may find the same deadline; the second finds it
- * closed. A closing that fails is logged and left out for
- * `RETRY_ROUNDS` intervals, so failing deadlines never hold back the ones
- * behind them.
+ * closed. Every round runs in a span of its own. A closing that fails is
+ * logged and left out for `RETRY_ROUNDS` intervals, so failing deadlines
+ * never hold back the ones behind them.
  */
 export function startReidentificationSweeper(context: ApplicationContext): PollingWorker {
   const { sweepInterval, restoredAt } = context.config.audit.reidentification;
   const retryAt = new Map<string, number>();
-  return startPollingWorker({
-    runRound: async () => {
+  return startTracedPollingWorker(context, {
+    spanName: "fundus.mcp-gateway.reidentification_sweep.round",
+    runRound: async (round) => {
       const now = Date.now();
       for (const [id, at] of retryAt) if (at <= now) retryAt.delete(id);
-      const due = await withReidentificationSweeperTransaction(context, (database) =>
+      const due = await withReidentificationSweeperTransaction(round, (database) =>
         findDueDeadlines(database, { limit: BATCH_SIZE, restoredAt, skipped: [...retryAt.keys()] }),
       );
       for (const deadline of due) {
         try {
-          await closeDueReidentification(context, deadline);
+          await closeDueReidentification(round, deadline);
         } catch (error) {
           retryAt.set(deadline.reidentificationId, Date.now() + RETRY_ROUNDS * sweepInterval);
-          context.logger.warn("closing a re-identification failed", {
+          round.logger.warn("closing a re-identification failed", {
             reidentificationId: deadline.reidentificationId,
-            reason: error instanceof Error ? error.message : String(error),
+            ...errorFieldsOf(error),
           });
         }
       }
       return due.length === BATCH_SIZE ? "more" : "idle";
     },
     intervalMs: sweepInterval,
-    logger: context.logger,
     failureMessage: "re-identification sweep failed",
   });
 }

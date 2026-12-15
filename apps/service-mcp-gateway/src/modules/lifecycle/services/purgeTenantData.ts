@@ -108,7 +108,7 @@ export async function purgeTenantData(
     let until = started?.dataRetainedUntil;
     if (until === undefined) {
       if (!isPurgeDue({ ...input, now: new Date() })) {
-        context.logger.info("data purge not due", { tenantId, eventId: event.id });
+        context.logger.debug("data purge not due", { tenantId, eventId: event.id });
         await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
         return undefined;
       }
@@ -121,7 +121,7 @@ export async function purgeTenantData(
     return until;
   });
   if (retainedUntil === undefined) return;
-  context.logger.warn("tenant data purge started", { tenantId });
+  context.logger.info("tenant data purge started", { tenantId });
   const purgers: readonly ((transaction: TenantTransaction) => Promise<number>)[] = [
     (transaction) => purgeReidentificationRows(transaction, BATCH_SIZE),
     (transaction) => purgeApprovalRows(transaction, BATCH_SIZE),
@@ -155,6 +155,6 @@ export async function purgeTenantData(
     return ids;
   });
   // The keys of audit.pseudonymKeys are configuration: the operator removes the tenant's.
-  context.logger.warn("tenant data purged; remove its pseudonym keys from audit.pseudonymKeys", { tenantId });
+  context.logger.info("tenant data purged; remove its pseudonym keys from audit.pseudonymKeys", { tenantId });
   await applyQueuedRelationships(context, { tenantId, messageIds });
 }

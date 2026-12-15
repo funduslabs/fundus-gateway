@@ -9,9 +9,13 @@ import { writeTestConfig } from "../../support/service/writeTestConfig.ts";
 /** The dependencies a second gateway can be cut off from. */
 const DEPENDENCIES: readonly UnreachableDependency[] = ["platform", "database", "valkey"];
 
-Given("a second gateway", { timeout: 120_000 }, async function (this: GatewayWorld) {
-  const { environment } = this;
-  const name = `replica-${this.replicas.length + 1}`;
+/** Starts a second gateway on the shared dependencies, ready to serve the scenario. */
+async function startSecondGateway(
+  world: GatewayWorld,
+  input: { readonly defaultTelemetry?: boolean },
+): Promise<void> {
+  const { environment } = world;
+  const name = `replica-${world.replicas.length + 1}`;
   const configFile = writeTestConfig({
     postgres: environment.postgres,
     valkey: environment.valkey,
@@ -19,6 +23,7 @@ Given("a second gateway", { timeout: 120_000 }, async function (this: GatewayWor
     journal: environment.journal,
     directory: environment.runDirectory,
     name,
+    ...input,
   });
   const replica = await startGateway({
     port: await findFreePort(),
@@ -27,10 +32,22 @@ Given("a second gateway", { timeout: 120_000 }, async function (this: GatewayWor
     v8CoverageDirectory: environment.v8CoverageDirectory,
     name,
   });
-  this.replicas.push(replica);
+  world.replicas.push(replica);
   // A replica serves the scenario only once it reached PostgreSQL and migrated, like the shared one.
   await waitForReadiness(replica.port);
+}
+
+Given("a second gateway", { timeout: 120_000 }, async function (this: GatewayWorld) {
+  await startSecondGateway(this, {});
 });
+
+Given(
+  "a second gateway without telemetry settings",
+  { timeout: 120_000 },
+  async function (this: GatewayWorld) {
+    await startSecondGateway(this, { defaultTelemetry: true });
+  },
+);
 
 Given(
   "a second gateway recording a database restore now",

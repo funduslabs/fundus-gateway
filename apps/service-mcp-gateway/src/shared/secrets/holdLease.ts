@@ -1,16 +1,12 @@
-import { isFundusError, type Logger } from "@funduslabs/core";
+import type { Logger } from "@funduslabs/core";
 import type { VaultLease, VaultSecretProvider } from "@funduslabs/secrets-vault";
+import { errorFieldsOf } from "../telemetry/errorFieldsOf.ts";
 
 /** Share of a lease's remaining time after which it is renewed. */
 const RENEW_AT_SHARE = 0.5;
 
 /** The longest delay a Node.js timer holds. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
-
-/** The provider's code of a failed renewal or revocation, for the log. */
-function reasonOf(error: unknown): string {
-  return isFundusError(error) ? error.code : "unexpected_error";
-}
 
 /**
  * Holds the lease of a dynamic secret while its upstream operation runs: renews it, while Vault says it is renewable, after half
@@ -56,7 +52,7 @@ export function holdLease(input: {
       );
       schedule(renewed.expiresAt, renewed.renewable);
     } catch (error) {
-      logger.warn("dynamic secret lease not renewed", { tenantId, reference, reason: reasonOf(error) });
+      logger.warn("dynamic secret lease not renewed", { tenantId, reference, ...errorFieldsOf(error) });
     }
   };
   schedule(lease.expiresAt, lease.renewable);
@@ -69,7 +65,7 @@ export function holdLease(input: {
     try {
       await vault.revokeLease({ leaseId: lease.id }, { tenantId });
     } catch (error) {
-      logger.warn("dynamic secret lease not revoked", { tenantId, reference, reason: reasonOf(error) });
+      logger.warn("dynamic secret lease not revoked", { tenantId, reference, ...errorFieldsOf(error) });
     }
   };
 }
