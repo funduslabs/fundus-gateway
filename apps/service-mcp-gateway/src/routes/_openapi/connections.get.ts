@@ -71,6 +71,11 @@ defineRouteMeta({
               },
             },
           },
+          ConnectionsDocument: {
+            type: "object",
+            required: ["data"],
+            properties: { data: { $ref: "#/components/schemas/Connections" } },
+          },
           ConnectionsListDocument: {
             type: "object",
             required: ["data", "links"],

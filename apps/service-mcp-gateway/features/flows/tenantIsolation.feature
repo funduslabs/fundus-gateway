@@ -321,7 +321,9 @@ Feature: Tenants stay apart in the gateway's data
     When "alice" calls GET "/v1/connections" on "mcp-gateway"
     Then the response status is 200
     And the response lists nothing of the other organization
-    When "alice" calls DELETE "/v1/connections/{globexConnection}" on "mcp-gateway"
+    When "alice" calls GET "/v1/connections/{globexConnection}" on "mcp-gateway"
+    Then the resource of the other organization is not found
+    When "alice" calls DELETE "/v1/connections/{globexConnection}" on "mcp-gateway" with the header "If-Match" "*"
     Then the resource of the other organization is not found
     And the OAuth authorization server "atlas" revoked no grant
     And the outbox holds 0 events "mcp_gateway.connection_revoked" of "globex"

@@ -21,7 +21,16 @@ defineRouteMeta({
         variables: { tenantHost: { default: "acme.example.com" } },
       },
     ],
-    parameters: [{ $ref: "#/components/parameters/Id" }],
+    parameters: [
+      {
+        name: "fields[permissions]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `permissions` to return; the others are left out.",
+      },
+      { $ref: "#/components/parameters/Id" },
+    ],
     responses: {
       "200": {
         description: "OK",

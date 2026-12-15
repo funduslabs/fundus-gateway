@@ -10,6 +10,7 @@ export { ifMatchHeadersSchema } from "./schemas/ifMatchHeadersSchema.ts";
 export { listServerToolsQuerySchema } from "./schemas/listServerToolsQuerySchema.ts";
 export { listServersQuerySchema } from "./schemas/listServersQuerySchema.ts";
 export { recommendedPermissionApplicationsDocumentSchema } from "./schemas/recommendedPermissionApplicationsDocumentSchema.ts";
+export { listRecommendedPermissionsQuerySchema } from "./schemas/listRecommendedPermissionsQuerySchema.ts";
 export { recommendedPermissionsListDocumentSchema } from "./schemas/recommendedPermissionsListDocumentSchema.ts";
 export { serverCredentialsDocumentSchema } from "./schemas/serverCredentialsDocumentSchema.ts";
 export { serverCredentialsUpdateDocumentSchema } from "./schemas/serverCredentialsUpdateDocumentSchema.ts";

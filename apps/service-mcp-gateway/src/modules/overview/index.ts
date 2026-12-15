@@ -1,5 +1,5 @@
 export { denialsOverviewsDocumentSchema } from "./schemas/denialsOverviewsDocumentSchema.ts";
-export { overviewRangeQuerySchema } from "./schemas/overviewRangeQuerySchema.ts";
+export { denialsOverviewQuerySchema, usageOverviewQuerySchema } from "./schemas/overviewRangeQuerySchema.ts";
 export { pendingOverviewsDocumentSchema } from "./schemas/pendingOverviewsDocumentSchema.ts";
 export { stoppedOverviewsDocumentSchema } from "./schemas/stoppedOverviewsDocumentSchema.ts";
 export { usageOverviewsDocumentSchema } from "./schemas/usageOverviewsDocumentSchema.ts";

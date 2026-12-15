@@ -72,6 +72,52 @@ Feature: Request a re-identification
     Then the response lists 1 resource
     And the response value "/data/0/attributes/subjectType" is "servers"
 
+  Scenario: A retry with the same Idempotency-Key replays the request instead of refusing it
+    When "carol" calls POST "/v1/reidentifications" on "mcp-gateway" with the header "Idempotency-Key" "reidentify-bob" and:
+      """
+      { "data": { "type": "reidentifications",
+        "attributes": { "reason": "Suspected data exfiltration through the ticket search." },
+        "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "{bobCall}" } ] } } } }
+      """
+    Then the response status is 201
+    And I remember the response value "/data/id" as "request"
+    When "carol" calls POST "/v1/reidentifications" on "mcp-gateway" with the header "Idempotency-Key" "reidentify-bob" and:
+      """
+      { "data": { "type": "reidentifications",
+        "attributes": { "reason": "Suspected data exfiltration through the ticket search." },
+        "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "{bobCall}" } ] } } } }
+      """
+    Then the response status is 201
+    And the response matches the documented schema
+    And the response value "/data/id" is "{request}"
+    And the outbox holds 1 event "mcp_gateway.reidentification_requested" of "acme"
+    When "carol" calls POST "/v1/reidentifications" on "mcp-gateway" with:
+      """
+      { "data": { "type": "reidentifications",
+        "attributes": { "reason": "Suspected data exfiltration through the ticket search." },
+        "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "{bobCall}" } ] } } } }
+      """
+    Then the response status is 409
+    And the response value "/errors/0/code" is "reidentification_open"
+
+  Scenario: A replay is refused to a caller who lost the permissions meanwhile
+    Given "carol" calls POST "/v1/reidentifications" on "mcp-gateway" with the header "Idempotency-Key" "reidentify-bob" and:
+      """
+      { "data": { "type": "reidentifications",
+        "attributes": { "reason": "Suspected data exfiltration through the ticket search." },
+        "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "{bobCall}" } ] } } } }
+      """
+    And SpiceDB lost the relationship "tenant:{acme}#assigned_mcp_gateway_reidentify_audit@user:{carol}"
+    When "carol" calls POST "/v1/reidentifications" on "mcp-gateway" with the header "Idempotency-Key" "reidentify-bob" and:
+      """
+      { "data": { "type": "reidentifications",
+        "attributes": { "reason": "Suspected data exfiltration through the ticket search." },
+        "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "{bobCall}" } ] } } } }
+      """
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
+    And the response does not contain "{bobPseudonym}"
+
   Scenario: A request for a pseudonym that waits for a decision is refused
     Given "carol" requested the re-identification "first" of the audit record "bobCall"
     When "dave" calls POST "/v1/reidentifications" on "mcp-gateway" with:

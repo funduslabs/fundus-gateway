@@ -18,6 +18,7 @@ import {
   ifMatchHeadersSchema,
   recommendedPermissionApplicationsDocumentSchema,
   serverPathSchema,
+  serversDocumentSchema,
 } from "../../../../modules/servers/index.ts";
 
 defineRouteMeta({
@@ -26,7 +27,7 @@ defineRouteMeta({
     tags: ["templates"],
     summary: "Apply recommended permissions of a server",
     description:
-      "Grants the recommended permissions of the server's template that the administrator accepts, as one confirmed action: for each accepted recommendation, `call` on each of its tools the server lists, to each user and team chosen for it. `If-Match` must be the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so the confirmation refers to the recommendations the administrator saw; a changed server, catalog or tool list is a `412`. Every grantee must be a user or team of the organisation (`422` `grantee_unknown`), checked before anything is written; at most 500 grants, written atomically. The `everyone` audience is a hint: grants go to the users and teams given, never to the whole tenant. Grants may be applied before approval; nothing is usable until the server and its tools are approved. Emits one `mcp_gateway.permission_granted` per grant. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
+      "Grants the recommended permissions of the server's template that the administrator accepts, as one confirmed action: for each accepted recommendation, `call` on each of its tools the server lists, to each user and team chosen for it. `If-Match` must be the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so the confirmation refers to the recommendations the administrator saw; a changed server, catalog or tool list is a `412`. Every grantee must be a user or team of the organisation (`422` `grantee_unknown`), checked before anything is written; at most 500 grants, written atomically. The `everyone` audience is a hint: grants go to the users and teams given, never to the whole tenant. Grants may be applied before approval; nothing is usable until the server and its tools are approved. Emits one `mcp_gateway.permission_granted` per grant and answers the server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -47,7 +48,13 @@ defineRouteMeta({
       },
     },
     responses: {
-      "204": { $ref: "#/components/responses/NoContent" },
+      "200": {
+        description: "The server the recommendations were applied to.",
+        headers: { ETag: { $ref: "#/components/headers/ETag" } },
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ServersDocument" } },
+        },
+      },
       "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
       "404": { $ref: "#/components/responses/NotFound" },
@@ -80,7 +87,9 @@ export default defineHandler({
     ...authenticatedOperation("applyRecommendedPermissions"),
     exactIfMatch(),
     idempotency({ scopeHeader: "if-match" }),
-    operationResponses({ "204": {} }),
+    operationResponses({
+      "200": { contentType: jsonApiMediaType, schema: serversDocumentSchema, headers: ["ETag"] },
+    }),
   ],
   handler: async (event) => {
     const path = await readValidatedPath(event, serverPathSchema);

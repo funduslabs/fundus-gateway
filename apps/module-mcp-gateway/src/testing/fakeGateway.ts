@@ -845,6 +845,7 @@ export function fakeGateway(
           tool: { data: toolId === null ? null : { type: "tools", id: toolId } },
         },
       })),
+      links: { next: null, prev: null },
       meta: { ...narrowed, from: from.toISOString(), to: to.toISOString() },
     });
   };
@@ -911,6 +912,7 @@ export function fakeGateway(
           data: (fixtures.recommendations[id] ?? []).map((recommendation) =>
             resource("recommended-permissions", recommendation),
           ),
+          links: { next: null, prev: null },
         },
         200,
         { etag: etagOf(`recommendations:${id}`) },
@@ -931,7 +933,7 @@ export function fakeGateway(
             addGrant({ access: "tools", subject: grantee, serverId: id, toolId: tool.id });
         }
       }
-      return new Response(null, { status: 204 });
+      return versioned("servers", server);
     }
     if (child === "credentials") {
       const current = credentialsOf(server);
@@ -1490,10 +1492,27 @@ export function fakeGateway(
           links: { next: null, prev: null },
         });
       }
+      const id = rest.slice(1);
+      const connection = connections.get(id);
+      if (connection === undefined) return failure(404, "not_found");
+      if (request.method === "GET") {
+        const { serverId, ...attributes } = connection;
+        return document(
+          {
+            data: {
+              ...(resource("connections", attributes) as object),
+              relationships: { server: { data: { type: "servers", id: serverId } } },
+            },
+          },
+          200,
+          { etag: etagOf(`connection:${id}`) },
+        );
+      }
       if (request.method === "DELETE") {
-        return connections.delete(rest.slice(1))
-          ? new Response(null, { status: 204 })
-          : failure(404, "not_found");
+        if (request.headers.get("if-match") !== etagOf(`connection:${id}`))
+          return failure(412, "precondition_failed");
+        connections.delete(id);
+        return new Response(null, { status: 204 });
       }
     }
     if (collection === "templates" && request.method === "GET") {

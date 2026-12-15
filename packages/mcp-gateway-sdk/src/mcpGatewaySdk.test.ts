@@ -524,13 +524,33 @@ describe("my connections", () => {
     expect([error.code, error.status]).toEqual(["internal", 502]);
   });
 
-  it("revokes a connection", async () => {
+  it("reads a connection with its ETag", async () => {
+    gateway.answer(`${CONNECTIONS}/${CONNECTION_ID}`, () => ({
+      status: 200,
+      headers: { etag: '"v1"' },
+      body: { data: CONNECTION },
+    }));
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+
+    const connection = await client.connections.get(CONNECTION_ID);
+
+    expect(connection).toEqual({
+      id: CONNECTION_ID,
+      ...CONNECTION.attributes,
+      serverId: SERVER_ID,
+      etag: '"v1"',
+    });
+  });
+
+  it("revokes a connection with the ETag it was read with", async () => {
     gateway.answer(`${CONNECTIONS}/${CONNECTION_ID}`, () => ({ status: 204 }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    await client.connections.delete(CONNECTION_ID);
+    await client.connections.delete(CONNECTION_ID, { ifMatch: '"v1"' });
 
-    expect(gateway.requests.map((request) => request.method)).toEqual(["DELETE"]);
+    expect(gateway.requests.map((request) => [request.method, request.headers["if-match"]])).toEqual([
+      ["DELETE", '"v1"'],
+    ]);
   });
 
   it("fails with the gateway's error when the connection is not found", async () => {
@@ -540,7 +560,7 @@ describe("my connections", () => {
     }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    const error = await rejectionOf(client.connections.delete(CONNECTION_ID));
+    const error = await rejectionOf(client.connections.delete(CONNECTION_ID, { ifMatch: '"v1"' }));
 
     expect([error.code, error.status]).toEqual(["not_found", 404]);
   });
@@ -548,7 +568,9 @@ describe("my connections", () => {
   it("refuses an id that is no connection id before sending a request", async () => {
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
 
-    const error = await rejectionOf(client.connections.delete("srv_01kbx2b7a0q9m4ngr5y8h3c6zt"));
+    const error = await rejectionOf(
+      client.connections.delete("srv_01kbx2b7a0q9m4ngr5y8h3c6zt", { ifMatch: '"v1"' }),
+    );
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toEqual([]);
@@ -1235,9 +1257,13 @@ describe("servers", () => {
     expect(error.code).toBe("internal");
   });
 
-  it("applies recommended permissions with If-Match and an Idempotency-Key", async () => {
+  it("applies recommended permissions with If-Match and an Idempotency-Key and answers the server", async () => {
     let body = "";
-    gateway.answer(`${SERVER}/apply-recommended-permissions`, () => ({ status: 204 }));
+    gateway.answer(`${SERVER}/apply-recommended-permissions`, () => ({
+      status: 200,
+      body: { data: SERVER_RESOURCE },
+      headers: { etag: '"v2"' },
+    }));
     const client = createMcpGatewayClient({
       tenantUrl: gateway.url,
       transport: bearerToken("fpat_secret"),
@@ -1247,11 +1273,13 @@ describe("servers", () => {
       },
     });
 
-    await client.servers.applyRecommendedPermissions(
+    const server = await client.servers.applyRecommendedPermissions(
       SERVER_ID,
       [{ recommendation: "read", grantees: [{ type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zw" }] }],
       { ifMatch: '"r1"', idempotencyKey: "apply-read" },
     );
+
+    expect(server).toMatchObject({ id: SERVER_ID, etag: '"v2"' });
 
     const [request] = gateway.requests;
     expect(request?.method).toBe("POST");

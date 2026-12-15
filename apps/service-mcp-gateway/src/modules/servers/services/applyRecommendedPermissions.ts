@@ -1,6 +1,6 @@
 import { FundusError } from "@funduslabs/core";
 import { objectPermissions } from "@funduslabs/mcp-gateway-contracts";
-import { createValidationError, type OperationResult } from "@funduslabs/server";
+import { createResourceResult, createValidationError, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -9,6 +9,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import type { Grantee } from "../interfaces/Grantee.ts";
 import type { GrantTools } from "../interfaces/GrantTools.ts";
 import type { ToolGrant } from "../interfaces/ToolGrant.ts";
+import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import type { recommendedPermissionApplicationsDocumentSchema } from "../schemas/recommendedPermissionApplicationsDocumentSchema.ts";
@@ -41,7 +42,8 @@ function conflict(code: string, detail: string): FundusError {
  * to each chosen grantee with `grantTools` of the module `permissions`, which
  * stores them as grants; tools the server does
  * not list are left out. Nothing is usable before approval, since
- * `tool#call` needs the tool to be available.
+ * `tool#call` needs the tool to be available. Answers the server the
+ * command addressed, with its `ETag` (§ 8.10 (2)).
  */
 export async function applyRecommendedPermissions(
   context: RequestContext,
@@ -67,7 +69,7 @@ export async function applyRecommendedPermissions(
   }
   await assertGranteesInTenant(context, [...grantees.values()]);
   const { caller } = context;
-  const messageIds = await withTenantTransaction(context, async (transaction) => {
+  const applied = await withTenantTransaction(context, async (transaction) => {
     const server = await findServer(transaction, { serverId, lock: true });
     if (server === undefined) return undefined;
     if (server.status === "discovery_pending") {
@@ -126,13 +128,14 @@ export async function applyRecommendedPermissions(
         ],
       });
     }
-    return input.grantTools(transaction, {
+    const ids = await input.grantTools(transaction, {
       serverId,
       actor: { type: caller.principal.type, id: caller.principal.id },
       grants: [...grants.values()],
     });
+    return { server, messageIds: ids };
   });
-  if (messageIds === undefined) throw notFoundError("The server");
-  await applyRelationships(context, messageIds);
-  return { status: 204 };
+  if (applied === undefined) throw notFoundError("The server");
+  await applyRelationships(context, applied.messageIds);
+  return createResourceResult({ status: 200, resource: serverResourceOf(applied.server) });
 }

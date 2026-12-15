@@ -1,6 +1,8 @@
 export { completeConnectionAuthorization } from "./services/completeConnectionAuthorization.ts";
 export { connectionAuthorizationsCreateDocumentSchema } from "./schemas/connectionAuthorizationsCreateDocumentSchema.ts";
 export { connectionAuthorizationsDocumentSchema } from "./schemas/connectionAuthorizationsDocumentSchema.ts";
+export { connectionsDocumentSchema } from "./schemas/connectionsDocumentSchema.ts";
+export { getConnection } from "./services/getConnection.ts";
 export { connectionCallbackPathSchema } from "./schemas/connectionCallbackPathSchema.ts";
 export { connectionPathSchema } from "./schemas/connectionPathSchema.ts";
 export { connectionsListDocumentSchema } from "./schemas/connectionsListDocumentSchema.ts";

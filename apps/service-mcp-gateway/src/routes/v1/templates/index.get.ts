@@ -1,8 +1,12 @@
-import { jsonApiMediaType } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../http/readRequestContext.ts";
-import { listTemplates, templatesListDocumentSchema } from "../../../modules/templates/index.ts";
+import {
+  listTemplates,
+  listTemplatesQuerySchema,
+  templatesListDocumentSchema,
+} from "../../../modules/templates/index.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -10,12 +14,24 @@ defineRouteMeta({
     tags: ["templates"],
     summary: "List the catalog templates",
     description:
-      "The catalog templates of the installation: those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. The whole catalog, ordered by vendor and name. Needs `mcp-gateway.manage_servers`.",
+      "The catalog templates of the installation: those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. A page of the catalog, ordered by vendor and name. Needs `mcp-gateway.manage_servers`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
         variables: { tenantHost: { default: "acme.example.com" } },
       },
+    ],
+    parameters: [
+      {
+        name: "fields[templates]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `templates` to return; the others are left out.",
+      },
+      { $ref: "#/components/parameters/PageSize" },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
     ],
     responses: {
       "200": {
@@ -24,6 +40,7 @@ defineRouteMeta({
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/TemplatesListDocument" } },
         },
       },
+      "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
       "403": { $ref: "#/components/responses/Forbidden" },
     },
@@ -39,5 +56,8 @@ export default defineHandler({
     ...authenticatedOperation("listTemplates"),
     operationResponses({ "200": { contentType: jsonApiMediaType, schema: templatesListDocumentSchema } }),
   ],
-  handler: (event) => listTemplates(readRequestContext(event)),
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: listTemplatesQuerySchema });
+    return listTemplates(readRequestContext(event), query);
+  },
 });

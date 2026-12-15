@@ -75,11 +75,12 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
   /**
    * `POST /v1/servers/{id}/apply-recommended-permissions`: grants the
    * accepted recommendations to the users and teams chosen for each, with
-   * the `etag` of `recommendedPermissions` as `ifMatch`; `422` `grantee_unknown`, `409` `server_without_template` or `server_tools_not_discovered`.
+   * the `etag` of `recommendedPermissions` as `ifMatch`, and answers the
+   * server; `422` `grantee_unknown`, `409` `server_without_template` or `server_tools_not_discovered`.
    */
   readonly applyRecommendedPermissions: (
     id: string,
     grants: readonly RecommendedPermissionGrant[],
     options: ApplyRecommendedPermissionsOptions,
-  ) => Promise<void>;
+  ) => Promise<VersionedServer>;
 }

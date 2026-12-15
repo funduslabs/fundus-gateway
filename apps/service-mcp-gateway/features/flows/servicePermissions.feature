@@ -24,6 +24,7 @@ Feature: The gateway checks the permissions of its operations itself
       | GET    | /v1/catalog/virtual-servers/vsr_00000000000000000000000000            |
       | GET    | /v1/catalog/virtual-servers/vsr_00000000000000000000000000/client-setup |
       | GET    | /v1/connections                                                       |
+      | GET    | /v1/connections/mcn_00000000000000000000000000                        |
       | DELETE | /v1/connections/mcn_00000000000000000000000000                        |
 
   Scenario: A person without mcp_gateway.use cannot start connecting an account

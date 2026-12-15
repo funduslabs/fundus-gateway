@@ -32,7 +32,10 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
       return jsonApi.readDocument(
         () =>
           api.POST("/v1/reidentifications", {
-            headers: JSON_API_WRITE,
+            headers: {
+              ...JSON_API_WRITE,
+              ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
+            },
             body: {
               data: {
                 type: "reidentifications",

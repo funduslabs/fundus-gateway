@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["audit"],
     summary: "Count what enforcement would have blocked",
     description:
-      "The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). At most 1000 groups; `meta.truncated` tells when there were more. Needs `mcp-gateway.read_audit`.",
+      "The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). A page of at most 1000 groups; `meta.truncated` tells when there were more, and `meta` counts over all of them. Pass `filter[to]` to page through a range that does not move. Needs `mcp-gateway.read_audit`.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
@@ -22,6 +22,13 @@ defineRouteMeta({
       },
     ],
     parameters: [
+      {
+        name: "fields[would-be-denials]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `would-be-denials` to return; the others are left out.",
+      },
       {
         name: "filter[from]",
         in: "query",
@@ -46,6 +53,9 @@ defineRouteMeta({
         schema: { type: "string", enum: ["tool", "server"], default: "tool" },
         description: "Count per tool or per server.",
       },
+      { $ref: "#/components/parameters/PageSize" },
+      { $ref: "#/components/parameters/PageAfter" },
+      { $ref: "#/components/parameters/PageBefore" },
     ],
     responses: {
       "200": {

@@ -99,7 +99,9 @@ Feature: OAuth per person: each person calls a target system with their own acco
     When "bob" calls GET "/v1/connections" on "mcp-gateway"
     Then the response value "/data/0/attributes/lastUsedAt" matches "^\d{4}-\d{2}-\d{2}T"
     And I remember the response value "/data/0/id" as "bobConnection"
-    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway"
+    And "bob" calls GET "/v1/connections/{bobConnection}" on "mcp-gateway"
+    And I remember the response header "ETag" as "bobConnectionEtag"
+    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway" with the header "If-Match" "{bobConnectionEtag}"
     Then the response status is 204
     And the OAuth authorization server "atlas" revoked a grant of "bob"
     When "bob" calls the MCP tool "wiki__read" at "/mcp/knowledge" on "mcp-gateway" with the arguments '{}'

@@ -2,6 +2,8 @@ import { z } from "zod";
 
 /** Query parameters of `listKillSwitches`. */
 export const listKillSwitchesQuerySchema = z.object({
+  /** Comma-separated attributes and relationships of `kill-switches` to return. */
+  "fields[kill-switches]": z.string().optional(),
   "page[size]": z.coerce.number().int().min(1).max(200).default(50),
   "page[after]": z.string().optional(),
   "page[before]": z.string().optional(),

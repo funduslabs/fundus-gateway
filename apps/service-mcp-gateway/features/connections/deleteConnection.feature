@@ -3,7 +3,8 @@ Feature: Revoke your connection
   asks the target to revoke the grant where it offers revocation (RFC
   7009), then deletes the encrypted tokens, also when the target does not
   answer, and emits `mcp_gateway.connection_revoked` naming the person by
-  pseudonym. Nobody revokes another person's connection.
+  pseudonym. The revocation names the version of the connection it
+  confirms (`If-Match`). Nobody revokes another person's connection.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
@@ -26,10 +27,12 @@ Feature: Revoke your connection
     And "bob" connected their account to the server "wikiServer"
     And "bob" calls GET "/v1/connections" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "bobConnection"
+    And "bob" calls GET "/v1/connections/{bobConnection}" on "mcp-gateway"
+    And I remember the response header "ETag" as "bobConnectionEtag"
     And the outbox of "acme" delivered everything
 
   Scenario: A person revokes their connection at the target and in the gateway
-    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway"
+    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway" with the header "If-Match" "{bobConnectionEtag}"
     Then the response status is 204
     And the response has no body
     And the OAuth authorization server "atlas" revoked a grant of "bob"
@@ -40,13 +43,13 @@ Feature: Revoke your connection
       """
     When "bob" calls GET "/v1/connections" on "mcp-gateway"
     Then the response lists 0 resources
-    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway"
+    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway" with the header "If-Match" "{bobConnectionEtag}"
     Then the response status is 404
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
   Scenario: The tokens are deleted when the target does not answer
     Given the OAuth authorization server "atlas" is down
-    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway"
+    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway" with the header "If-Match" "{bobConnectionEtag}"
     Then the response status is 204
     And the outbox holds 1 event "mcp_gateway.connection_revoked" of "acme"
     When "bob" calls GET "/v1/connections" on "mcp-gateway"
@@ -59,17 +62,41 @@ Feature: Revoke your connection
       """
       { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": { "scopes": ["read"] } } } }
       """
-    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway"
+    And "bob" calls GET "/v1/connections/{bobConnection}" on "mcp-gateway"
+    And I remember the response header "ETag" as "bobConnectionEtag"
+    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway" with the header "If-Match" "{bobConnectionEtag}"
     Then the response status is 204
     And the OAuth authorization server "atlas" revoked no grant
     When "bob" calls GET "/v1/connections" on "mcp-gateway"
     Then the response lists 0 resources
 
+  Scenario: A revocation without If-Match is refused
+    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway"
+    Then the response status is 428
+    And the response matches the documented schema
+    And the OAuth authorization server "atlas" revoked no grant
+    When "bob" calls GET "/v1/connections" on "mcp-gateway"
+    Then the response lists 1 resource
+
+  Scenario: A revocation of a connection that changed since it was read is refused
+    Given "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"
+    And I remember the response header "etag" as "wikiEtag"
+    And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+      """
+      { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": { "scopes": ["read"] } } } }
+      """
+    When "bob" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway" with the header "If-Match" "{bobConnectionEtag}"
+    Then the response status is 412
+    And the response matches the documented schema
+    And the outbox holds 0 events "mcp_gateway.connection_revoked" of "acme"
+    When "bob" calls GET "/v1/connections" on "mcp-gateway"
+    Then the response lists 1 resource
+
   Scenario: Another person's connection is not found
-    When "carol" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway"
+    When "carol" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway" with the header "If-Match" "{bobConnectionEtag}"
     Then the response status is 404
     And the response matches the documented schema
-    When "alice" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway"
+    When "alice" calls DELETE "/v1/connections/{bobConnection}" on "mcp-gateway" with the header "If-Match" "{bobConnectionEtag}"
     Then the response status is 404
     And the OAuth authorization server "atlas" revoked no grant
     And the outbox holds 0 events "mcp_gateway.connection_revoked" of "acme"

@@ -23,6 +23,13 @@ defineRouteMeta({
     ],
     parameters: [
       {
+        name: "fields[catalog-virtual-servers]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `catalog-virtual-servers` to return; the others are left out.",
+      },
+      {
         name: "page[size]",
         in: "query",
         schema: { type: "integer", minimum: 1, maximum: 50, default: 20 },

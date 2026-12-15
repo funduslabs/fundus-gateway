@@ -4,7 +4,7 @@ import { usePlatform } from "@funduslabs/module-sdk";
 import { Alert, Button, Code, Field, Text, Textarea } from "@funduslabs/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 
@@ -55,9 +55,17 @@ export function RequestReidentificationForm({
   const path = useConsolePath();
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const keys = useRef(new Map<string, string>());
   const request = useMutation({
-    mutationFn: (text: string) => client.reidentifications.create({ auditRecordIds, reason: text }),
+    mutationFn: (text: string) => {
+      const payload = JSON.stringify({ auditRecordIds, reason: text });
+      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
+      keys.current.set(payload, idempotencyKey);
+      return client.reidentifications.create({ auditRecordIds, reason: text }, { idempotencyKey });
+    },
     onSuccess: async (requested) => {
+      // A retry of a failed request repeats its key; the next request after a success is a new one.
+      keys.current.clear();
       await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "reidentifications") });
       notifications.toast({ title: i18n.t(`${REQUEST}.sent`), tone: "success" });
       await navigate({ to: path(consoleAreas.audit, "reidentifications", requested.id) });

@@ -4,7 +4,10 @@
  * `operationId` (unique, camelCase, its verb fixed by the method), at least
  * one tag, exactly one valid `x-fundus-permission`, `x-fundus-events` on
  * every `POST`, `PATCH` and `DELETE`, and an `x-fundus-protocol` only with a
- * value of the protocol table. An operation that implements a protocol may
+ * value of the protocol table; and the rules of § 8.9 and § 8.10 that a
+ * document shows: `fields[<type>]` on every JSON:API `GET` for the type it
+ * returns, cursor pagination on every list, `If-Match` on every `PATCH` and
+ * `DELETE`, and `Idempotency-Key` on every creating `POST`. An operation that implements a protocol may
  * name its verb after the protocol, since the protocol, not a resource,
  * defines what it does. Run by `pnpm openapi:check` after the export, so
  * `pnpm check:push` fails on the first operation out of shape.
@@ -64,12 +67,90 @@ interface Operation {
   readonly "x-fundus-events"?: unknown;
   /** The protocol the operation implements (§ 8.3 (3)). */
   readonly "x-fundus-protocol"?: unknown;
+  /** The parameters, inline (`name`) or as a reference to a component. */
+  readonly parameters?: readonly { readonly name?: string; readonly $ref?: string }[];
+  /** The responses by status. */
+  readonly responses?: Record<string, { readonly content?: Record<string, { readonly schema?: Schema }> }>;
+}
+
+/** The part of a JSON schema this check follows to the `type` of a resource. */
+interface Schema {
+  /** A reference to a component schema. */
+  readonly $ref?: string;
+  /** The members of an object. */
+  readonly properties?: Record<
+    string,
+    Schema & { readonly const?: string; readonly enum?: readonly string[] }
+  >;
+  /** The items of an array. */
+  readonly items?: Schema;
 }
 
 /** The part of the snapshot this check reads. */
 interface OpenApiDocument {
   /** Operations by path and method. */
   readonly paths: Record<string, Record<string, Operation | undefined>>;
+  /** The component schemas and parameters. */
+  readonly components: {
+    readonly schemas: Record<string, Schema>;
+    readonly parameters: Record<string, { readonly name: string }>;
+  };
+}
+
+/** The component a `$ref` names, or the schema itself. */
+function resolved(schema: Schema | undefined, document: OpenApiDocument): Schema | undefined {
+  return schema?.$ref === undefined
+    ? schema
+    : document.components.schemas[schema.$ref.split("/").at(-1) ?? ""];
+}
+
+/** The resource `type`s of the `data` of a JSON:API document schema. */
+function resourceTypesOf(schema: Schema | undefined, document: OpenApiDocument): string[] {
+  const data = resolved(resolved(schema, document)?.properties?.["data"], document);
+  const resource = resolved(data?.items ?? data, document);
+  const type = resource?.properties?.["type"];
+  if (type?.const !== undefined) return [type.const];
+  return [...(type?.enum ?? [])];
+}
+
+/** The names of an operation's parameters, those of referenced components included. */
+function parameterNamesOf(operation: Operation, document: OpenApiDocument): string[] {
+  return (operation.parameters ?? []).map(
+    (parameter) =>
+      parameter.name ?? document.components.parameters[parameter.$ref?.split("/").at(-1) ?? ""]?.name ?? "",
+  );
+}
+
+/** The problems of an operation with the rules of § 8.9 and § 8.10 that its document shows. */
+function readWriteProblemsOf(
+  method: string,
+  path: string,
+  operation: Operation,
+  document: OpenApiDocument,
+): string[] {
+  const name = `${method.toUpperCase()} ${path}`;
+  const names = parameterNamesOf(operation, document);
+  const problems: string[] = [];
+  const operationId = operation.operationId ?? "";
+  if (method === "get") {
+    const schema = operation.responses?.["200"]?.content?.["application/vnd.api+json"]?.schema;
+    for (const type of schema === undefined ? [] : resourceTypesOf(schema, document)) {
+      if (!names.includes(`fields[${type}]`)) problems.push(`${name} does not accept fields[${type}].`);
+    }
+    if (
+      operationId.startsWith("list") &&
+      !["page[size]", "page[after]", "page[before]"].every((page) => names.includes(page))
+    ) {
+      problems.push(`${name} is a list without page[size], page[after] and page[before].`);
+    }
+  }
+  if ((method === "patch" || method === "delete") && !names.includes("If-Match")) {
+    problems.push(`${name} does not require If-Match.`);
+  }
+  if (method === "post" && operationId.startsWith("create") && !names.includes("Idempotency-Key")) {
+    problems.push(`${name} does not accept Idempotency-Key.`);
+  }
+  return problems;
 }
 
 /** The camelCase form of a kebab-case path segment (`apply-recommended-permissions` → `applyRecommendedPermissions`). */
@@ -124,6 +205,9 @@ for (const [path, item] of Object.entries(document.paths)) {
     const operation = item[method];
     if (operation === undefined) continue;
     problems.push(...problemsOf(method, path, operation));
+    if (operation["x-fundus-protocol"] === undefined) {
+      problems.push(...readWriteProblemsOf(method, path, operation, document));
+    }
     if (operation.operationId !== undefined && seen.has(operation.operationId)) {
       problems.push(`${method.toUpperCase()} ${path}: operationId ${operation.operationId} is used twice.`);
     }

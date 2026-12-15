@@ -42,6 +42,7 @@ export type { CreateVirtualServerOptions } from "./interfaces/CreateVirtualServe
 export type { Gateway } from "./interfaces/Gateway.ts";
 export type { GatewayResource } from "./interfaces/GatewayResource.ts";
 export type { GatewayTransport } from "./interfaces/GatewayTransport.ts";
+export type { CreateReidentificationOptions } from "./interfaces/CreateReidentificationOptions.ts";
 export type { CreatePermissionOptions } from "./interfaces/CreatePermissionOptions.ts";
 export type { KillSwitch } from "./interfaces/KillSwitch.ts";
 export type { KillSwitchFilter } from "./interfaces/KillSwitchFilter.ts";
@@ -75,6 +76,7 @@ export type { ReidentificationRequest } from "./interfaces/ReidentificationReque
 export type { ReidentificationsResource } from "./interfaces/ReidentificationsResource.ts";
 export type { RevealedIdentity } from "./interfaces/RevealedIdentity.ts";
 export type { RevealedReidentification } from "./interfaces/RevealedReidentification.ts";
+export type { DeleteConnectionOptions } from "./interfaces/DeleteConnectionOptions.ts";
 export type { DeletePermissionOptions } from "./interfaces/DeletePermissionOptions.ts";
 export type { Server } from "./interfaces/Server.ts";
 export type { ServerChanges } from "./interfaces/ServerChanges.ts";
@@ -92,6 +94,7 @@ export type { ToolListInput } from "./interfaces/ToolListInput.ts";
 export type { ToolPermissionCheck } from "./interfaces/ToolPermissionCheck.ts";
 export type { ToolPermissionSubject } from "./interfaces/ToolPermissionSubject.ts";
 export type { CreateKillSwitchOptions } from "./interfaces/CreateKillSwitchOptions.ts";
+export type { VersionedConnection } from "./interfaces/VersionedConnection.ts";
 export type { VersionedKillSwitch } from "./interfaces/VersionedKillSwitch.ts";
 export type { VersionedPermission } from "./interfaces/VersionedPermission.ts";
 export type { VersionedServer } from "./interfaces/VersionedServer.ts";

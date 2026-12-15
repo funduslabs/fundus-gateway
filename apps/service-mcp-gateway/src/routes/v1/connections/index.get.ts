@@ -22,6 +22,13 @@ defineRouteMeta({
       },
     ],
     parameters: [
+      {
+        name: "fields[connections]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `connections` to return; the others are left out.",
+      },
       { $ref: "#/components/parameters/PageSize" },
       { $ref: "#/components/parameters/PageAfter" },
       { $ref: "#/components/parameters/PageBefore" },

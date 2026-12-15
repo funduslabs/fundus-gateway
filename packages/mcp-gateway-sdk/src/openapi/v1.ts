@@ -351,12 +351,16 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * Get your connection
+     * @description One of the caller's own connections with its strong `ETag`, which `deleteConnection` needs. Never contains a token. A connection that is missing, of another person or of another tenant is `404`. Needs `mcp-gateway.use`.
+     */
+    get: operations["getConnection"];
     put?: never;
     post?: never;
     /**
      * Revoke your connection
-     * @description Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). A connection is not configuration, so no `If-Match`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.
+     * @description Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). `If-Match` must be the strong `ETag` of `getConnection`, so a connection that changed since it was read (a renewal, a call) is `412`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.
      */
     delete: operations["deleteConnection"];
     options?: never;
@@ -611,7 +615,7 @@ export interface paths {
     put?: never;
     /**
      * Request a re-identification
-     * @description Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.
+     * @description Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. With an `Idempotency-Key`, a retry after a lost answer replays it, once the permissions are checked again; without one it is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.
      */
     post: operations["createReidentification"];
     delete?: never;
@@ -763,7 +767,7 @@ export interface paths {
     put?: never;
     /**
      * Apply recommended permissions of a server
-     * @description Grants the recommended permissions of the server's template that the administrator accepts, as one confirmed action: for each accepted recommendation, `call` on each of its tools the server lists, to each user and team chosen for it. `If-Match` must be the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so the confirmation refers to the recommendations the administrator saw; a changed server, catalog or tool list is a `412`. Every grantee must be a user or team of the organisation (`422` `grantee_unknown`), checked before anything is written; at most 500 grants, written atomically. The `everyone` audience is a hint: grants go to the users and teams given, never to the whole tenant. Grants may be applied before approval; nothing is usable until the server and its tools are approved. Emits one `mcp_gateway.permission_granted` per grant. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     * @description Grants the recommended permissions of the server's template that the administrator accepts, as one confirmed action: for each accepted recommendation, `call` on each of its tools the server lists, to each user and team chosen for it. `If-Match` must be the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so the confirmation refers to the recommendations the administrator saw; a changed server, catalog or tool list is a `412`. Every grantee must be a user or team of the organisation (`422` `grantee_unknown`), checked before anything is written; at most 500 grants, written atomically. The `everyone` audience is a hint: grants go to the users and teams given, never to the whole tenant. Grants may be applied before approval; nothing is usable until the server and its tools are approved. Emits one `mcp_gateway.permission_granted` per grant and answers the server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
      */
     post: operations["applyRecommendedPermissions"];
     delete?: never;
@@ -805,7 +809,7 @@ export interface paths {
     };
     /**
      * List the recommended permissions of a server
-     * @description The recommended permissions of the catalog template the server was registered from, in the template's current version, resolved against the server's tools by their upstream names: the tools found and the names the server does not list. The strong `ETag` covers the server's version and the recommendations as resolved; `applyRecommendedPermissions` needs it as `If-Match`. Empty for a server without a template, or whose template is no longer in the catalog. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     * @description The recommended permissions of the catalog template the server was registered from, in the template's current version, resolved against the server's tools by their upstream names: the tools found and the names the server does not list. A page of them in the template's order. The strong `ETag` covers the server's version and all recommendations as resolved, on every page; `applyRecommendedPermissions` needs it as `If-Match`. Empty for a server without a template, or whose template is no longer in the catalog. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
      */
     get: operations["listRecommendedPermissions"];
     put?: never;
@@ -845,7 +849,7 @@ export interface paths {
     };
     /**
      * List the catalog templates
-     * @description The catalog templates of the installation: those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. The whole catalog, ordered by vendor and name. Needs `mcp-gateway.manage_servers`.
+     * @description The catalog templates of the installation: those that ship with the gateway and those of the files in its configuration, the same for every tenant. Each says how to register a vendor's MCP server: the URL with its tenant-specific variables, the credential mode and OAuth setup, the recommended permissions, and descriptions in English and German. A page of the catalog, ordered by vendor and name. Needs `mcp-gateway.manage_servers`.
      */
     get: operations["listTemplates"];
     put?: never;
@@ -957,7 +961,7 @@ export interface paths {
     };
     /**
      * Count what enforcement would have blocked
-     * @description The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). At most 1000 groups; `meta.truncated` tells when there were more. Needs `mcp-gateway.read_audit`.
+     * @description The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). A page of at most 1000 groups; `meta.truncated` tells when there were more, and `meta` counts over all of them. Pass `filter[to]` to page through a range that does not move. Needs `mcp-gateway.read_audit`.
      */
     get: operations["listWouldBeDenials"];
     put?: never;
@@ -1484,6 +1488,9 @@ export interface components {
       lastUsedAt: components["schemas"]["Timestamp"] | null;
       /** @description The scopes the target granted; `null` when it did not say. */
       scopes: string[] | null;
+    };
+    ConnectionsDocument: {
+      data: components["schemas"]["Connections"];
     };
     ConnectionsListDocument: {
       data: components["schemas"]["Connections"][];
@@ -2564,6 +2571,7 @@ export interface components {
     };
     WouldBeDenialsListDocument: {
       data: components["schemas"]["WouldBeDenials"][];
+      links: components["schemas"]["ListLinks"];
       /** @description The range and grouping counted, and the totals over all groups. */
       meta: {
         from: components["schemas"]["Timestamp"];
@@ -2575,7 +2583,7 @@ export interface components {
         people: number;
         tools: number;
         servers: number;
-        /** @description Whether more than the 1000 groups of `data` had would-be denials. */
+        /** @description Whether more than the 1000 groups that are paged had would-be denials. */
         truncated: boolean;
       };
     };
@@ -2946,6 +2954,8 @@ export interface operations {
   listApprovals: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `approvals` to return; the others are left out. */
+        "fields[approvals]"?: string;
         "page[size]"?: components["parameters"]["PageSize"];
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -2982,7 +2992,10 @@ export interface operations {
   };
   getApproval: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `approvals` to return; the others are left out. */
+        "fields[approvals]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -3080,6 +3093,8 @@ export interface operations {
   listAuditRecords: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `audit-records` to return; the others are left out. */
+        "fields[audit-records]"?: string;
         "page[size]"?: components["parameters"]["PageSize"];
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -3174,7 +3189,10 @@ export interface operations {
   };
   getAuditRecord: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `audit-records` to return; the others are left out. */
+        "fields[audit-records]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -3201,6 +3219,8 @@ export interface operations {
   listCatalogVirtualServers: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `catalog-virtual-servers` to return; the others are left out. */
+        "fields[catalog-virtual-servers]"?: string;
         /** @description Virtual servers per page; a page can hold fewer when `filter[usable]` leaves one without tools. */
         "page[size]"?: number;
         /** @description Cursor from `links.next`. */
@@ -3237,7 +3257,10 @@ export interface operations {
   };
   getCatalogVirtualServer: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `catalog-virtual-servers` to return; the others are left out. */
+        "fields[catalog-virtual-servers]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -3264,7 +3287,10 @@ export interface operations {
   };
   getClientSetup: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `client-setups` to return; the others are left out. */
+        "fields[client-setups]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -3389,6 +3415,8 @@ export interface operations {
   listConnections: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `connections` to return; the others are left out. */
+        "fields[connections]"?: string;
         "page[size]"?: components["parameters"]["PageSize"];
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -3419,10 +3447,42 @@ export interface operations {
       403: components["responses"]["Forbidden"];
     };
   };
+  getConnection: {
+    parameters: {
+      query?: {
+        /** @description Comma-separated attributes and relationships of `connections` to return; the others are left out. */
+        "fields[connections]"?: string;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ConnectionsDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
   deleteConnection: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
       path: {
         id: components["parameters"]["Id"];
       };
@@ -3434,6 +3494,8 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      412: components["responses"]["PreconditionFailed"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   createGateway: {
@@ -3482,6 +3544,8 @@ export interface operations {
   listKillSwitches: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `kill-switches` to return; the others are left out. */
+        "fields[kill-switches]"?: string;
         "page[size]"?: components["parameters"]["PageSize"];
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -3571,7 +3635,10 @@ export interface operations {
   };
   getKillSwitch: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `kill-switches` to return; the others are left out. */
+        "fields[kill-switches]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -3637,7 +3704,10 @@ export interface operations {
   };
   getMe: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `callers` to return; the others are left out. */
+        "fields[callers]"?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -3675,6 +3745,8 @@ export interface operations {
   getDenialsOverview: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `denials-overviews` to return; the others are left out. */
+        "fields[denials-overviews]"?: string;
         /** @description Start of the range, inclusive; seven days before its end when left out. */
         "filter[from]"?: string;
         /** @description End of the range, exclusive; now when left out. */
@@ -3702,7 +3774,10 @@ export interface operations {
   };
   getPendingOverview: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `pending-overviews` to return; the others are left out. */
+        "fields[pending-overviews]"?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -3724,7 +3799,10 @@ export interface operations {
   };
   getStoppedOverview: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `stopped-overviews` to return; the others are left out. */
+        "fields[stopped-overviews]"?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -3747,6 +3825,8 @@ export interface operations {
   getUsageOverview: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `usage-overviews` to return; the others are left out. */
+        "fields[usage-overviews]"?: string;
         /** @description Start of the range, inclusive; seven days before its end when left out. */
         "filter[from]"?: string;
         /** @description End of the range, exclusive; now when left out. */
@@ -3775,6 +3855,8 @@ export interface operations {
   listPermissions: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `permissions` to return; the others are left out. */
+        "fields[permissions]"?: string;
         "page[size]"?: components["parameters"]["PageSize"];
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -3862,7 +3944,10 @@ export interface operations {
   };
   getPermission: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `permissions` to return; the others are left out. */
+        "fields[permissions]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -3911,6 +3996,8 @@ export interface operations {
   listReidentifications: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `reidentifications` to return; the others are left out. */
+        "fields[reidentifications]"?: string;
         "page[size]"?: components["parameters"]["PageSize"];
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -3944,7 +4031,9 @@ export interface operations {
   createReidentification: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4005,7 +4094,10 @@ export interface operations {
   };
   getReidentification: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `reidentifications` to return; the others are left out. */
+        "fields[reidentifications]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -4140,6 +4232,8 @@ export interface operations {
   listServers: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `servers` to return; the others are left out. */
+        "fields[servers]"?: string;
         "page[size]"?: components["parameters"]["PageSize"];
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -4224,7 +4318,10 @@ export interface operations {
   };
   getServer: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `servers` to return; the others are left out. */
+        "fields[servers]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -4341,7 +4438,16 @@ export interface operations {
       };
     };
     responses: {
-      204: components["responses"]["NoContent"];
+      /** @description The server the recommendations were applied to. */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ServersDocument"];
+        };
+      };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
@@ -4369,7 +4475,10 @@ export interface operations {
   };
   getServerCredentials: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `server-credentials` to return; the others are left out. */
+        "fields[server-credentials]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -4447,7 +4556,15 @@ export interface operations {
   };
   listRecommendedPermissions: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `recommended-permissions` to return; the others are left out. */
+        "fields[recommended-permissions]"?: string;
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -4466,6 +4583,7 @@ export interface operations {
           "application/vnd.api+json": components["schemas"]["RecommendedPermissionsListDocument"];
         };
       };
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
     };
@@ -4473,6 +4591,8 @@ export interface operations {
   listServerTools: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `tools` to return; the others are left out. */
+        "fields[tools]"?: string;
         "page[size]"?: components["parameters"]["PageSize"];
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -4506,7 +4626,15 @@ export interface operations {
   };
   listTemplates: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `templates` to return; the others are left out. */
+        "fields[templates]"?: string;
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -4522,13 +4650,17 @@ export interface operations {
           "application/vnd.api+json": components["schemas"]["TemplatesListDocument"];
         };
       };
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
     };
   };
   getTemplate: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `templates` to return; the others are left out. */
+        "fields[templates]"?: string;
+      };
       header?: never;
       path: {
         /** @description The template's id. */
@@ -4556,6 +4688,8 @@ export interface operations {
   getToolPermissionCheck: {
     parameters: {
       query: {
+        /** @description Comma-separated attributes and relationships of `tool-permission-checks` to return; the others are left out. */
+        "fields[tool-permission-checks]"?: string;
         /** @description Whether the subject is a user or a service account. */
         subjectType: "user" | "service_account";
         /** @description The user (`usr_…`) or service account (`sac_…`). */
@@ -4587,6 +4721,8 @@ export interface operations {
   listVirtualServers: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `virtual-servers` to return; the others are left out. */
+        "fields[virtual-servers]"?: string;
         "page[size]"?: components["parameters"]["PageSize"];
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -4667,7 +4803,10 @@ export interface operations {
   };
   getVirtualServer: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Comma-separated attributes and relationships of `virtual-servers` to return; the others are left out. */
+        "fields[virtual-servers]"?: string;
+      };
       header?: never;
       path: {
         id: components["parameters"]["Id"];
@@ -4769,6 +4908,8 @@ export interface operations {
   listWouldBeDenials: {
     parameters: {
       query?: {
+        /** @description Comma-separated attributes and relationships of `would-be-denials` to return; the others are left out. */
+        "fields[would-be-denials]"?: string;
         /** @description Start of the range, inclusive; seven days before its end when left out. */
         "filter[from]"?: string;
         /** @description End of the range, exclusive; now when left out. */
@@ -4777,6 +4918,11 @@ export interface operations {
         "filter[server]"?: string;
         /** @description Count per tool or per server. */
         groupBy?: "tool" | "server";
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
       };
       header?: never;
       path?: never;

@@ -17,6 +17,15 @@ defineRouteMeta({
         variables: { tenantHost: { default: "acme.example.com" } },
       },
     ],
+    parameters: [
+      {
+        name: "fields[stopped-overviews]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `stopped-overviews` to return; the others are left out.",
+      },
+    ],
     responses: {
       "200": {
         description: "OK",

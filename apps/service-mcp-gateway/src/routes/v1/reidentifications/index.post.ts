@@ -1,11 +1,12 @@
 import { jsonApiMediaType, readValidatedRequestBody } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../http/middlewares/index.ts";
+import { authenticatedOperation, idempotency, operationResponses } from "../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../http/readRequestContext.ts";
 import {
   reidentificationsCreateDocumentSchema,
   reidentificationsDocumentSchema,
   createReidentification,
+  requireReidentificationRequester,
 } from "../../../modules/reidentifications/index.ts";
 
 defineRouteMeta({
@@ -14,13 +15,14 @@ defineRouteMeta({
     tags: ["reidentifications"],
     summary: "Request a re-identification",
     description:
-      "Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. It takes no `Idempotency-Key`: a retry after a lost answer is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.",
+      "Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. With an `Idempotency-Key`, a retry after a lost answer replays it, once the permissions are checked again; without one it is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.",
     servers: [
       {
         url: "https://{tenantHost}/api/mcp-gateway",
         variables: { tenantHost: { default: "acme.example.com" } },
       },
     ],
+    parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }],
     requestBody: {
       required: true,
       content: {
@@ -76,9 +78,11 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [
     ...authenticatedOperation("createReidentification"),
-    // No `Idempotency-Key`: a replay would answer the stored reason and pseudonym
-    // without checking the caller again, and a retry is safe, since a second request for the
-    // pseudonym is `409` `reidentification_open`.
+    // The caller is checked before a replay, which answers the stored reason and pseudonym.
+    async (event) => {
+      await requireReidentificationRequester(readRequestContext(event));
+    },
+    idempotency(),
     operationResponses({
       "201": { contentType: jsonApiMediaType, schema: reidentificationsDocumentSchema, headers: ["ETag"] },
     }),

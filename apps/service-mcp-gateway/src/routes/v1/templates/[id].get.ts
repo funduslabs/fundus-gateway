@@ -23,6 +23,13 @@ defineRouteMeta({
     ],
     parameters: [
       {
+        name: "fields[templates]",
+        in: "query",
+        schema: { type: "string" },
+        description:
+          "Comma-separated attributes and relationships of `templates` to return; the others are left out.",
+      },
+      {
         name: "id",
         in: "path",
         required: true,
