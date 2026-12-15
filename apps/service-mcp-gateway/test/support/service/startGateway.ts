@@ -9,10 +9,7 @@ import { clientSecretVariable } from "./clientSecretVariable.ts";
 import { followHostPorts, type PortTarget } from "./hostPorts.ts";
 import { gatewayImage } from "./gatewayImage.ts";
 import { gatewayPorts } from "./gatewayPorts.ts";
-
-/** Plain Node, as in the gateway's Dockerfile: the loopback forwarder imports nothing else. */
-const FORWARDER_IMAGE =
-  "node:24.23.0-alpine3.24@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c";
+import { nodeImage } from "./nodeImage.ts";
 
 /** Where the forwarder's script lies in its container. */
 const FORWARDER_SCRIPT = "/forwarder/forwardLoopback.mts";
@@ -113,7 +110,7 @@ export async function startGateway(input: GatewayProcessInput): Promise<GatewayC
  */
 class ForwarderContainer extends GenericContainer {
   constructor() {
-    super(FORWARDER_IMAGE);
+    super(nodeImage);
     this.hostConfig.Sysctls = { "net.ipv4.ip_local_port_range": "10000 19999" };
   }
 }

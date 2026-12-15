@@ -378,22 +378,25 @@ token for GitHub Packages in `NODE_AUTH_TOKEN`), started with Testcontainers
 with a test configuration and reached only through its ports. Each gateway
 container shares the network namespace of a small Node container, which
 publishes its ports and forwards every port the run exposes
-(`test/support/service/hostPorts.ts`): those of the data stores straight to
-their containers over the Docker network, those of the test process
-through Testcontainers' tunnel. So the gateway reaches PostgreSQL, Valkey,
-the platform and the stub servers at `127.0.0.1:<port>`, the same addresses
-the test configuration and the scenarios name. The platform is the fake platform of
+(`test/support/service/hostPorts.ts`): those of the data stores and the
+stub servers straight to their containers over the Docker network, those
+of the test process through Testcontainers' tunnel. So
+the gateway reaches PostgreSQL, Valkey, the platform and the stub servers
+at `127.0.0.1:<port>`, the same addresses the test configuration and the
+scenarios name. The platform is the fake platform of
 `@funduslabs/testing` with its own SpiceDB. Scenarios call the service
 through the fake platform's proxy (`"alice" calls GET "/v1/me" on
 "mcp-gateway"`) or directly with a product JWT it mints. Steps never import
-`src/`. Scenarios that reach an upstream MCP server start the stub MCP
-server of `@funduslabs/mcp-gateway-upstream/testing` on loopback, exposed to the gateway (`Given an
+`src/`. Scenarios that reach an upstream MCP server start a stub MCP
+server of `@funduslabs/mcp-gateway-upstream/testing`, a real MCP server in
+the stub container of the Cucumber process (`test/support/stubs/`, `serveStubs.ts`
+of that package), and so do those of OAuth authorization servers (`Given an
 MCP server "jira" with the tools "search"`, its URL as `{jira}`); requests
 with headers of their own (`If-Match`, `Idempotency-Key`) go through the
 fake platform's proxy with `… with the header "If-Match" "{serverEtag}"`.
 Cucumber runs 4 workers (`parallel` in `cucumber.json`; `FEATURES_PARALLEL`
 sets another number, 2 in CI), each with its own
-containers, fake platform and gateway container; every scenario starts with
+containers, fake platform, stub container and gateway container; every scenario starts with
 a reset fake platform and empty gateway tables, so the servers of earlier
 scenarios do not keep the service's background workers busy.
 `npx cucumber-js features/mcp/callTool.feature` runs one file against the

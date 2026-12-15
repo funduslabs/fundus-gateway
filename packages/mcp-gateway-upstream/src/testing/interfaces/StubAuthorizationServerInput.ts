@@ -10,4 +10,10 @@ export interface StubAuthorizationServerInput {
   readonly accessTokenLifetime?: number;
   /** `scopes_supported` of the metadata; `read` by default. */
   readonly scopes?: readonly string[];
+  /** The address it listens on; `127.0.0.1` by default, `0.0.0.0` in a container other containers call. */
+  readonly host?: string;
+  /** The port it listens on; any free one by default. */
+  readonly port?: number;
+  /** Its issuer, where its clients reach it; `http://<host>:<port>` by default. */
+  readonly origin?: string;
 }

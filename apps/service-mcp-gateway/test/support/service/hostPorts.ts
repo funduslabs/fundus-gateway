@@ -24,8 +24,8 @@ async function addPort(port: number, target: PortTarget): Promise<void> {
 /**
  * Makes a port of the test machine reachable for the gateway containers as
  * `127.0.0.1:<port>`, the address the test configuration and the scenarios
- * name it with: a server of the test process (the fake platform, a stub
- * server). Testcontainers tunnels it to `host.testcontainers.internal`, and
+ * name it with: a server of the test process (the fake platform, the Azure
+ * Key Vault stub). Testcontainers tunnels it to `host.testcontainers.internal`, and
  * each gateway's loopback forwarder (`startGateway`) passes it on.
  */
 export async function exposeHostPort(port: number): Promise<void> {
@@ -38,7 +38,8 @@ export async function exposeHostPort(port: number): Promise<void> {
  * Makes the port of another container reachable for the gateway containers
  * as `127.0.0.1:<port>`, straight over the Docker network rather than
  * through the tunnel: a data store of the run at its mapped port, which the
- * test configuration names, leads to its own port in the container.
+ * test configuration names, leads to its own port in the container, and a
+ * stub server of the stub container (`startStubContainer`) to its port there.
  */
 export async function exposeContainerPort(port: number, target: PortTarget): Promise<void> {
   await addPort(port, target);

@@ -23,7 +23,7 @@ interface IssuedRefresh {
 }
 
 /**
- * Starts an OAuth authorization server for tests on `127.0.0.1`: metadata
+ * Starts an OAuth authorization server for tests, on `127.0.0.1` unless `host` says otherwise: metadata
  * (RFC 8414) at its root issuer, Dynamic Client Registration (RFC 7591),
  * the code flow with PKCE S256 whose `/authorize` consents at once for the
  * person named in the `X-Stub-Subject` header (or declines with
@@ -221,8 +221,9 @@ export async function startStubAuthorizationServer(
       else response.destroy();
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const host = input.host ?? "127.0.0.1";
+  await new Promise<void>((resolve) => server.listen(input.port ?? 0, host, resolve));
+  origin = input.origin ?? `http://${host}:${(server.address() as AddressInfo).port}`;
 
   return {
     issuer: origin,

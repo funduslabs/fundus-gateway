@@ -6,11 +6,9 @@ import type {
   FakePrincipal,
   HttpExchange,
 } from "@funduslabs/testing";
-import type {
-  StubAuthorizationServer,
-  StubMcpServer,
-  StubTool,
-} from "@funduslabs/mcp-gateway-upstream/testing";
+import type { StubTool } from "@funduslabs/mcp-gateway-upstream/testing";
+import type { AuthorizationServerStub } from "./interfaces/AuthorizationServerStub.ts";
+import type { McpServerStub } from "./interfaces/McpServerStub.ts";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import type { GatewayContainer } from "./interfaces/GatewayContainer.ts";
 import { testEnvironment } from "./testEnvironment.ts";
@@ -48,9 +46,9 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   /** The log of a gateway container that did not start, with the reason it gave. */
   failedStart: string | undefined;
   /** The stub MCP servers of the scenario by name; closed after it. */
-  readonly mcpServers = new Map<string, StubMcpServer>();
+  readonly mcpServers = new Map<string, McpServerStub>();
   /** The stub OAuth authorization servers of the scenario by name; closed after it. */
-  readonly authorizationServers = new Map<string, StubAuthorizationServer>();
+  readonly authorizationServers = new Map<string, AuthorizationServerStub>();
   /** The tools each stub MCP server serves now, by its name. */
   readonly mcpServerTools = new Map<string, readonly StubTool[]>();
   /** Whether the fake platform's proxy forwards to a gateway of the scenario instead of the shared one. */

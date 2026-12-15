@@ -190,7 +190,7 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
   });
   const host = input.host ?? "127.0.0.1";
   await new Promise<void>((resolve) => server.listen(input.port ?? 0, host, resolve));
-  origin = `http://${host}:${(server.address() as AddressInfo).port}`;
+  origin = input.origin ?? `http://${host}:${(server.address() as AddressInfo).port}`;
 
   return {
     url: `${origin}${MCP_PATH}`,
