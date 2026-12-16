@@ -76,15 +76,16 @@ Then(
       active: "k1",
       keys: writeMasterKeyFiles(this.environment.runDirectory, Object.keys(testMasterKeys)),
     });
+    if (!keyManagement.isOk) throw new Error(keyManagement.error.detail);
     const keys = await Promise.all(
       [first, second].map(async (name) => {
         const owner = requireOrganization(this, name).tenantId;
         const rows = await dataKeysOf(this, owner);
         if (rows.length !== 1) throw new Error(`${name} has ${rows.length} data keys, not 1.`);
         const [row] = rows;
-        return (await keyManagement.unwrapDataKey({ wrappedKey: row?.wrappedKey ?? "", owner })).toString(
-          "base64",
-        );
+        const key = await keyManagement.value.unwrapDataKey({ wrappedKey: row?.wrappedKey ?? "", owner });
+        if (!key.isOk) throw new Error(key.error.detail);
+        return key.value.toString("base64");
       }),
     );
     if (keys[0] === keys[1]) throw new Error(`${first} and ${second} share their data key.`);

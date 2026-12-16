@@ -1,5 +1,5 @@
 import { FundusError } from "@funduslabs/core";
-import { isFundusError as isStackError } from "@fundusstack/core";
+import { ERROR_CODES, type IError, type IResult } from "@fundusstack/core";
 import {
   createDataKeys,
   createKeyManagement,
@@ -21,9 +21,9 @@ import { secretsDataKey } from "./tables/secretsDataKey.ts";
  * transit engine of OpenBao or HashiCorp Vault) and the data keys of
  * `secrets_data_key`, kept unwrapped in memory for `durations.dataKeyCache`;
  * `undefined` without `keyManagement`, so no secret can be stored. A key
- * file is read now: a missing or bad one fails the start. Errors of
+ * file is read now: a missing or bad one fails the start. Failures of
  * `@fundusstack/secrets` come back as `FundusError`s of `@funduslabs/core`
- * with the same code, status and message, which name no secret.
+ * with the same code and the status of the error code registry.
  */
 export function createStoredSecrets(
   config: GatewayConfig,
@@ -31,24 +31,26 @@ export function createStoredSecrets(
 ): StoredSecrets | undefined {
   const keyManagement = config.keyManagement;
   if (keyManagement === undefined) return undefined;
-  const dataKeys: DataKeys = asGatewayErrors(() =>
-    createDataKeys({
-      keyManagement: createKeyManagement(keyManagement),
-      store: createDataKeyStore(context),
-      cacheTtlMs: config.durations.dataKeyCache,
-    }),
-  );
+  const dataKeys: DataKeys = createDataKeys({
+    keyManagement: valueOf(createKeyManagement(keyManagement)),
+    store: createDataKeyStore(context),
+    cacheTtlMs: config.durations.dataKeyCache,
+  });
   return {
     encrypt: async (input) => {
-      const keyRing = await asGatewayErrorsAsync(() => dataKeys.keyRingOf(input.tenantId));
-      return asGatewayErrors(() =>
-        encryptSecret({ keyRing, plaintext: input.plaintext, associatedData: associatedDataOf(input) }),
+      const keyRing = valueOf(await dataKeys.keyRingOf(input.tenantId));
+      return valueOf(
+        await encryptSecret({ keyRing, plaintext: input.plaintext, associatedData: associatedDataOf(input) }),
       );
     },
     decrypt: async (input) => {
-      const keyRing = await asGatewayErrorsAsync(() => dataKeys.keyRingOf(input.tenantId));
-      return asGatewayErrors(() =>
-        decryptSecret({ keyRing, ciphertext: input.ciphertext, associatedData: associatedDataOf(input) }),
+      const keyRing = valueOf(await dataKeys.keyRingOf(input.tenantId));
+      return valueOf(
+        await decryptSecret({
+          keyRing,
+          ciphertext: input.ciphertext,
+          associatedData: associatedDataOf(input),
+        }),
       );
     },
     rewrap: async () => {
@@ -58,7 +60,7 @@ export function createStoredSecrets(
           .from(secretsDataKey);
         return rows.map((row) => row.tenantId);
       });
-      return asGatewayErrorsAsync(() => dataKeys.rewrap(owners));
+      return valueOf(await dataKeys.rewrap(owners));
     },
   };
 }
@@ -68,29 +70,16 @@ function associatedDataOf(input: StoredSecretInput): Readonly<Record<string, str
   return { ...input.associatedData, tenantId: input.tenantId };
 }
 
-/** An error of `@fundusstack/secrets` as the gateway's `FundusError`, which its error handling knows. */
-function gatewayErrorOf(error: unknown): unknown {
-  if (!isStackError(error)) return error;
-  return new FundusError(error.code, error.message, {
-    status: error.status,
-    ...(error.details === undefined ? {} : { details: error.details }),
+/**
+ * The value of a result of `@fundusstack/secrets`, or its error as the
+ * gateway's `FundusError` with the same code, the status of the error code
+ * registry and the detail as message, which names no secret.
+ */
+function valueOf<TValue>(result: IResult<TValue, IError>): TValue {
+  if (result.isOk) return result.value;
+  const { code, detail, cause } = result.error;
+  throw new FundusError(code, detail, {
+    status: ERROR_CODES[code as keyof typeof ERROR_CODES].status,
+    ...(cause === undefined ? {} : { cause }),
   });
-}
-
-/** Runs `work`, turning errors of `@fundusstack/secrets` into the gateway's. */
-function asGatewayErrors<TResult>(work: () => TResult): TResult {
-  try {
-    return work();
-  } catch (error) {
-    throw gatewayErrorOf(error);
-  }
-}
-
-/** `asGatewayErrors` for asynchronous work. */
-async function asGatewayErrorsAsync<TResult>(work: () => Promise<TResult>): Promise<TResult> {
-  try {
-    return await work();
-  } catch (error) {
-    throw gatewayErrorOf(error);
-  }
 }
