@@ -1,4 +1,4 @@
-import { Button, Code, Link } from "@funduslabs/ui";
+import { Button, Code, Link } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";

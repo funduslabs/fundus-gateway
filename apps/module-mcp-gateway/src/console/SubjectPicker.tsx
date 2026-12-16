@@ -1,5 +1,5 @@
-import { usePlatform } from "@funduslabs/module-sdk";
-import { useServiceAccounts, useTeams, useUsers } from "@funduslabs/platform-sdk/react";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { useServiceAccounts, useTeams, useUsers } from "@fundusstack/platform-sdk/react";
 import {
   Field,
   Fieldset,
@@ -9,9 +9,10 @@ import {
   RadioGroupItem,
   Spinner,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useDeferredValue, useState } from "react";
 import { principalKindOf, viewDirectory } from "./PrincipalName.tsx";
+import { useI18n } from "./i18n.tsx";
 
 /** A user, team or service account of the organisation, as grants and kill switches name them. */
 export interface Subject {
@@ -22,15 +23,12 @@ export interface Subject {
 /** The kinds of subject a picker offers. */
 export type SubjectType = "user" | "team" | "service_account";
 
-/** The id prefix of each kind (`createId` of the platform). */
-const idPrefixes = { user: "usr", team: "tea", service_account: "sac" } as const satisfies Record<
-  SubjectType,
-  string
->;
+/** An id of the platform's directory: a UUID, of whichever kind. */
+const SUBJECT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
-/** Whether `id` is an id of the platform of kind `type`. */
-export function isSubjectId(type: SubjectType, id: string): boolean {
-  return new RegExp(`^${idPrefixes[type]}_[0-9a-hjkmnp-tv-z]{26}$`, "u").test(id);
+/** Whether `id` is an id of the platform's directory. */
+export function isSubjectId(id: string): boolean {
+  return SUBJECT_ID.test(id);
 }
 
 /** The directory search needs at least two characters (`filter[search]`). */
@@ -54,12 +52,13 @@ export interface SubjectPickerProps {
 /**
  * Picks a user, team or service account of the organisation. With
  * `platform.view_directory` the session searches the directory of the
- * platform (`@funduslabs/platform-sdk/react`) by name or email; without it,
+ * platform (`@fundusstack/platform-sdk/react`) by name or email; without it,
  * the directory is closed to it, so it enters the id, which the gateway
  * checks against the organisation.
  */
 export function SubjectPicker({ legend, types, value, onChange, error }: SubjectPickerProps) {
-  const { i18n, permissions } = usePlatform();
+  const i18n = useI18n();
+  const { permissions } = usePlatform();
   const [type, setType] = useState<SubjectType>(value?.type ?? types[0] ?? "user");
   const directory = permissions.has(viewDirectory);
   const text = (key: string, values?: Readonly<Record<string, string | number>>) =>
@@ -105,15 +104,15 @@ function SubjectIdInput({
   readonly value: Subject | undefined;
   readonly onChange: (subject: Subject | undefined) => void;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const [id, setId] = useState(value?.type === type ? value.id : "");
   const trimmed = id.trim();
-  const invalid = trimmed !== "" && !isSubjectId(type, trimmed);
+  const invalid = trimmed !== "" && !isSubjectId(trimmed);
   return (
     <Field
       label={i18n.t(`console.subjectPicker.id_${type}`)}
-      description={i18n.t("console.subjectPicker.idDescription", { prefix: idPrefixes[type] })}
-      error={invalid ? i18n.t("console.subjectPicker.idInvalid", { prefix: idPrefixes[type] }) : undefined}
+      description={i18n.t("console.subjectPicker.idDescription")}
+      error={invalid ? i18n.t("console.subjectPicker.idInvalid") : undefined}
     >
       <Input
         value={id}
@@ -123,7 +122,7 @@ function SubjectIdInput({
         onChange={(event) => {
           setId(event.target.value);
           const next = event.target.value.trim();
-          onChange(isSubjectId(type, next) ? { type, id: next } : undefined);
+          onChange(isSubjectId(next) ? { type, id: next } : undefined);
         }}
       />
     </Field>
@@ -153,7 +152,7 @@ function DirectorySearch({
   readonly value: Subject | undefined;
   readonly onChange: (subject: Subject | undefined) => void;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const [search, setSearch] = useState("");
   const query = useDeferredValue(search.trim());
   return (
@@ -259,7 +258,7 @@ function MatchList({
   value,
   onChange,
 }: Omit<MatchesProps, "query"> & { readonly type: SubjectType; readonly found: Matches }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   if (found.isError)
     return (
       <Text tone="muted" role="alert">

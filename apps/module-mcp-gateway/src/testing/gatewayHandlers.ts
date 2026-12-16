@@ -1,4 +1,4 @@
-import type { CreateTestPlatformOptions } from "@funduslabs/module-sdk/testing";
+import type { ICreateTestPlatformArgs } from "@fundusstack/module-sdk/testing";
 import { http, type RequestHandler } from "msw";
 import { fakeGateway } from "./fakeGateway.ts";
 import { gatewayFetch } from "./gatewayFetch.ts";
@@ -7,7 +7,7 @@ import { gatewayFetch } from "./gatewayFetch.ts";
  * MSW handlers that answer every request below `/api/` with `fetch`, a
  * handler of the test platform such as `fakeGateway()` or `gatewayFetch()`.
  */
-export function fetchHandlers(fetch: NonNullable<CreateTestPlatformOptions["fetch"]>): RequestHandler[] {
+export function fetchHandlers(fetch: NonNullable<ICreateTestPlatformArgs["fetch"]>): RequestHandler[] {
   return [http.all("*/api/*", ({ request }) => fetch(request))];
 }
 

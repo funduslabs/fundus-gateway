@@ -1,4 +1,4 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type {
   Server,
@@ -10,7 +10,7 @@ import {
   useMcpGatewayClient,
   useServerCredentials,
 } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
@@ -23,9 +23,10 @@ import {
   RadioGroup,
   RadioGroupItem,
   Spinner,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.servers.credentials`. */
 const CREDENTIALS = "pages.servers.credentials";
@@ -81,7 +82,7 @@ function refusalKeyOf(error: unknown): string {
  * secret, here; a stored secret is written only.
  */
 export function ServerCredentialsTab({ server }: { readonly server: Server }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const credentials = useServerCredentials(server.id);
   if (credentials.data === undefined) {
     if (credentials.isError) {
@@ -176,7 +177,8 @@ function CredentialsForm({
   readonly server: Server;
   readonly current: VersionedServerCredentials;
 }) {
-  const { i18n, notifications, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { notifications, permissions: granted } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const stored = current.mode === "stored_secret";
@@ -284,13 +286,13 @@ function CredentialsForm({
         </Alert>
       ) : null}
       <div>
-        <Button type="submit" variant="primary" loading={save.isPending && !removes(save.variables)}>
+        <Button type="submit" variant="primary" isLoading={save.isPending && !removes(save.variables)}>
           {i18n.t(`${CREDENTIALS}.${stored ? "saveSecret" : "save"}`)}
         </Button>{" "}
         {(stored ? !current.secretStored : current.reference === null) ? null : (
           <Button
             variant="danger"
-            loading={save.isPending && removes(save.variables)}
+            isLoading={save.isPending && removes(save.variables)}
             onClick={() => save.mutate(stored ? { secret: null } : { reference: null })}
           >
             {i18n.t(`${CREDENTIALS}.${stored ? "removeSecret" : "remove"}`)}

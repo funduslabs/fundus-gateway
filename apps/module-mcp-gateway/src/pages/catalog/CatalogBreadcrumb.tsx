@@ -1,4 +1,3 @@
-import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -6,15 +5,16 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** "Catalog › <current>" above the title of a page below the catalog. */
 export function CatalogBreadcrumb({ current }: { readonly current: ReactNode }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   return (
     <Breadcrumb aria-label={i18n.t("pages.catalog.breadcrumb")}>

@@ -97,9 +97,8 @@ replicas=$(docker compose ps --quiet mcp-gateway | wc -l)
 index=1
 while [ "$index" -le "$replicas" ]; do
   run() { docker compose exec -T --index "$index" mcp-gateway "$@"; }
-  version=$(run wget -q -O - http://127.0.0.1:3000/.well-known/fundus-manifest | jq -er .version)
-  run wget -q -O /dev/null "http://127.0.0.1:3000/module/$version/mf-manifest.json" || {
-    echo "Replica $index does not serve the console module $version." >&2
+  run wget -q -O /dev/null http://127.0.0.1:3000/module/mf-manifest.json || {
+    echo "Replica $index does not serve the console module." >&2
     exit 1
   }
   run wget -q -O /dev/null http://fundus.localhost:3000/api/platform/v1/auth/oauth/jwks || {

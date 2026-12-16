@@ -1,11 +1,11 @@
 import type { Server } from "@fundusstack/mcp-gateway-sdk";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { StatusIndicator } from "@funduslabs/ui";
+import { StatusIndicator } from "@fundusstack/ui";
 import { serverStatusTone } from "./serverStatus.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** A server's status as a labelled LED. */
 export function ServerStatus({ status }: { readonly status: Server["status"] }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <StatusIndicator tone={serverStatusTone[status]}>
       {i18n.t(`pages.servers.status.${status}`)}

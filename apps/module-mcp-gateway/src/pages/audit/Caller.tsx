@@ -1,7 +1,7 @@
 import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Code } from "@funduslabs/ui";
+import { Code } from "@fundusstack/ui";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /**
  * The caller of an audit record as the log names it: a person always by
@@ -10,7 +10,7 @@ import { PrincipalName } from "../../console/PrincipalName.tsx";
  * and keeps its name.
  */
 export function Caller({ record }: { readonly record: Pick<AuditRecord, "principal" | "principalType"> }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   if (record.principalType === "service_account")
     return <PrincipalName principal={{ type: "service_account", id: record.principal }} />;
   return (

@@ -1,11 +1,11 @@
 import type { Approval } from "@fundusstack/mcp-gateway-sdk";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Code } from "@funduslabs/ui";
+import { Code } from "@fundusstack/ui";
 import { useAllServers } from "../virtualServers/useServerDirectory.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** What a request asks to approve: a server by name, or a tool by the name clients see. */
 export function ApprovalSubject({ approval }: { readonly approval: Approval }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const servers = useAllServers();
   if ("tool" in approval.snapshot) return <Code>{approval.snapshot.tool.exposedName}</Code>;
   // "Removed" only once the servers are read and it is not among them; until then its id.

@@ -1,15 +1,16 @@
 import type { Server } from "@fundusstack/mcp-gateway-sdk";
-import type { StatusIndicatorProps } from "@funduslabs/ui";
+import type { IStatusIndicatorProps } from "@fundusstack/ui";
 
 /** The tone of a server's status: green only for what is available. */
-export const serverStatusTone: Readonly<Record<Server["status"], NonNullable<StatusIndicatorProps["tone"]>>> =
-  {
-    discovery_pending: "warning",
-    pending_approval: "warning",
-    approved: "success",
-    rejected: "danger",
-    blocked: "danger",
-  };
+export const serverStatusTone: Readonly<
+  Record<Server["status"], NonNullable<IStatusIndicatorProps["tone"]>>
+> = {
+  discovery_pending: "warning",
+  pending_approval: "warning",
+  approved: "success",
+  rejected: "danger",
+  blocked: "danger",
+};
 
 /** The status filters of the list, with the statuses each matches. */
 export const serverStatusFilters = {

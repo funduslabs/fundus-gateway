@@ -1,9 +1,10 @@
 import type { AuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Button } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { Button } from "@fundusstack/ui";
 import { useMutation } from "@tanstack/react-query";
 import { saveFile } from "./saveFile.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.audit.export`. */
 const EXPORT = "pages.audit.export";
@@ -31,7 +32,8 @@ export function ExportButtons({
 }: {
   readonly filter: (AuditRecordFilter & { from: string }) | undefined;
 }) {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client } = useMcpGatewayClient();
   const exported = useMutation({
     mutationFn: async ({
@@ -72,7 +74,7 @@ export function ExportButtons({
       <Button
         variant="secondary"
         disabled={filter === undefined || (exported.isPending && running !== "json")}
-        loading={running === "json"}
+        isLoading={running === "json"}
         onClick={() => run("json")}
       >
         {i18n.t(`${EXPORT}.json`)}
@@ -80,7 +82,7 @@ export function ExportButtons({
       <Button
         variant="secondary"
         disabled={filter === undefined || (exported.isPending && running !== "ocsf")}
-        loading={running === "ocsf"}
+        isLoading={running === "ocsf"}
         onClick={() => run("ocsf")}
       >
         {i18n.t(`${EXPORT}.ocsf`)}

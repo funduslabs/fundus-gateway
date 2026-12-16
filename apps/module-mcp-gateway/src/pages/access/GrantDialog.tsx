@@ -1,7 +1,7 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import type { Permission, PermissionGrant, Server, Tool } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
@@ -19,11 +19,12 @@ import {
   RadioGroup,
   RadioGroupItem,
   Switch,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { type Subject, SubjectPicker } from "../../console/SubjectPicker.tsx";
 import { refetchAccess } from "./accessData.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.access.grant`. */
 const GRANT = "pages.access.grant";
@@ -64,7 +65,8 @@ export interface GrantDialogProps {
  * an `Idempotency-Key`, so a retry grants once.
  */
 export function GrantDialog({ server, tools, toolId }: GrantDialogProps) {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -204,7 +206,7 @@ export function GrantDialog({ server, tools, toolId }: GrantDialogProps) {
             >
               {i18n.t(`${GRANT}.cancel`)}
             </Button>
-            <Button type="submit" variant="primary" loading={grant.isPending}>
+            <Button type="submit" variant="primary" isLoading={grant.isPending}>
               {i18n.t(`${GRANT}.confirm`)}
             </Button>
           </DialogFooter>

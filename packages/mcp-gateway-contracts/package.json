@@ -1,7 +1,7 @@
 {
   "name": "@fundusstack/mcp-gateway-contracts",
   "version": "0.5.0",
-  "description": "Contracts of the Fundus MCP Gateway: its events in the plain envelope, permissions, plugin slots, manifest, SpiceDB schema fragment and MCP error codes.",
+  "description": "Contracts of the Fundus MCP Gateway: its events in the plain envelope, permissions, the extension points of the console, manifest, SpiceDB schema fragment and MCP error codes.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -14,13 +14,18 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./extension-points": "./src/extensionPoints.ts"
   },
   "publishConfig": {
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./extension-points": {
+        "types": "./dist/extensionPoints.d.ts",
+        "default": "./dist/extensionPoints.js"
       }
     },
     "access": "restricted",
@@ -41,10 +46,19 @@
     "@funduslabs/authz": "catalog:",
     "@funduslabs/testing": "catalog:",
     "@funduslabs/tsconfig": "catalog:",
+    "@fundusstack/module-sdk": "catalog:",
     "@types/node": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@fundusstack/module-sdk": "^0.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@fundusstack/module-sdk": {
+      "optional": true
+    }
   }
 }

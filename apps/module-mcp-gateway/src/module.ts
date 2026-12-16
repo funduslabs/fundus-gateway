@@ -1,0 +1,71 @@
+import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
+import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";
+import {
+  defineModule,
+  definePlugin,
+  type IIsEnabled,
+  platformNavigationItems,
+  platformRoutes,
+} from "@fundusstack/module-sdk";
+import packageJson from "../package.json" with { type: "json" };
+
+/** Enabled only for holders of `permission`; the service enforces it anyway. */
+function holding(permission: string): IIsEnabled {
+  return ({ permissions: granted }) => granted.has(permission);
+}
+
+/**
+ * The console's module configuration, the only file the build exposes
+ * (`./module`): enabled for holders of `mcp-gateway.use`, it offers the
+ * extension point `serverTabs` and adds the console's pages below
+ * `/mcp-gateway` and one navigation item per console area
+ * (`console/consoleAreas.ts`), each hidden without the area's permission.
+ * It imports only the module SDK and the contracts package; the pages load
+ * when the host asks for them.
+ */
+export default defineModule({
+  slug,
+  version: packageJson.version,
+  isEnabled: holding(permissions.use),
+  extensionPoints: [serverTabs],
+  plugins: [
+    definePlugin(platformRoutes, { load: () => import("./routes.tsx").then((file) => file.routes) }),
+    definePlugin(platformNavigationItems, {
+      meta: { label: { en: "Overview", de: "Übersicht" }, icon: "layout-dashboard", path: "/" },
+    }),
+    definePlugin(platformNavigationItems, {
+      meta: { label: { en: "Catalog", de: "Katalog" }, icon: "book-open", path: "/catalog" },
+    }),
+    definePlugin(platformNavigationItems, {
+      meta: { label: { en: "My connections", de: "Meine Verbindungen" }, icon: "plug", path: "/connections" },
+    }),
+    definePlugin(platformNavigationItems, {
+      isEnabled: holding(permissions.manageServers),
+      meta: { label: { en: "Servers", de: "Server" }, icon: "server", path: "/servers" },
+    }),
+    definePlugin(platformNavigationItems, {
+      isEnabled: holding(permissions.approveServers),
+      meta: { label: { en: "Approvals", de: "Freigaben" }, icon: "inbox", path: "/approvals" },
+    }),
+    definePlugin(platformNavigationItems, {
+      isEnabled: holding(permissions.manageServers),
+      meta: {
+        label: { en: "Virtual servers", de: "Virtuelle Server" },
+        icon: "layers",
+        path: "/virtual-servers",
+      },
+    }),
+    definePlugin(platformNavigationItems, {
+      isEnabled: holding(permissions.manageServers),
+      meta: { label: { en: "Access", de: "Zugriff" }, icon: "shield-check", path: "/access" },
+    }),
+    definePlugin(platformNavigationItems, {
+      isEnabled: holding(permissions.useKillSwitch),
+      meta: { label: { en: "Kill switches", de: "Notabschaltungen" }, icon: "zap", path: "/kill-switches" },
+    }),
+    definePlugin(platformNavigationItems, {
+      isEnabled: holding(permissions.readAudit),
+      meta: { label: { en: "Audit", de: "Audit" }, icon: "scroll-text", path: "/audit" },
+    }),
+  ],
+});

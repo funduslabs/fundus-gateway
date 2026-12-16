@@ -1,10 +1,10 @@
-import { mockServiceWorker } from "@funduslabs/storybook/main";
+import { mockServiceWorker } from "@fundusstack/storybook/main";
 import type { StorybookConfig } from "@storybook/react-vite";
 import { mergeConfig } from "vite";
 
 /**
  * Stories of the console's pages and routes, rendered without the host:
- * each gets the test platform of `@funduslabs/module-sdk/testing` (see
+ * each gets the test platform of `@fundusstack/module-sdk/testing` (see
  * `preview.tsx`) and its API from MSW, whose worker `mockServiceWorker()`
  * serves.
  */

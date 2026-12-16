@@ -1,29 +1,21 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { manifest } from "@fundusstack/mcp-gateway-contracts";
 import { defineConfig } from "nitro";
 
 /**
  * The console module's build (`module-mcp-gateway`, a dev dependency, so
- * Turborepo builds it first). The image serves it below
- * `/module/<version>/`, `<version>` being the manifest's; the platform
- * fetches it there and serves it to browsers below
- * `/_modules/mcp-gateway/<version>/`.
+ * Turborepo builds it first). The image serves it below `/module/`; the
+ * platform's module proxy fetches it there and serves it to browsers below
+ * `/_modules/mcp-gateway/`. Its addresses are relative to `mf-manifest.json`
+ * and every other file name has a content hash, so no path names a version.
  */
 const moduleDist = join(import.meta.dirname, "node_modules/@fundusstack/module-mcp-gateway/dist");
 
-/** Fails the build without the module, or with one built for another version. */
+/** Fails the build without the module. */
 function checkedModuleDist(): string {
   const remoteManifest = join(moduleDist, "mf-manifest.json");
   if (!existsSync(remoteManifest)) {
     throw new Error(`${remoteManifest} is missing: build @fundusstack/module-mcp-gateway first.`);
-  }
-  const { metaData } = JSON.parse(readFileSync(remoteManifest, "utf8")) as {
-    metaData: { publicPath: string };
-  };
-  const publicPath = `/_modules/${manifest.id}/${manifest.version}/`;
-  if (metaData.publicPath !== publicPath) {
-    throw new Error(`The module was built for ${metaData.publicPath}, not ${publicPath}: build it again.`);
   }
   return moduleDist;
 }
@@ -38,9 +30,9 @@ export default defineConfig({
   ignore: ["modules/**", "plugins/**", "tasks/**", "api/**"],
   // No custom server entry: Nitro's own serves the routes.
   serverEntry: false,
-  // The only public assets: the module's files, unchanged for a version;
-  // ETag and Last-Modified let the platform revalidate them.
-  publicAssets: [{ baseURL: `/module/${manifest.version}`, dir: checkedModuleDist() }],
+  // The only public assets: the module's files; ETag and Last-Modified let
+  // the platform revalidate the entry, the only file without a content hash.
+  publicAssets: [{ baseURL: "/module", dir: checkedModuleDist() }],
   sourcemap: true,
   // Loaded by the argument validator's worker threads at run time, not imported, so
   // it is traced into `.output/server/node_modules` instead of bundled.

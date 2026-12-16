@@ -24,9 +24,6 @@ const OAUTH_RESOURCE_PATTERN = /^(?:\/(?:[^/{}]*|\{[A-Za-z][A-Za-z0-9_]*\}))+$/u
 /** A `{field}` placeholder of a notification template. */
 const PLACEHOLDER_PATTERN = /\{[A-Za-z][A-Za-z0-9_]*\}/gu;
 
-/** A slot id: `<slug>.<view>.<place>`. */
-const SLOT_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/u;
-
 /** A text in at least English and German, keyed by language tag, plain and 1 to `maxLength` characters. */
 function localizedTextSchema(maxLength: number) {
   const text = z
@@ -59,23 +56,9 @@ function isPlainPath(path: string): boolean {
 /** A name inside a namespace, such as a permission name. */
 const nameSchema = z.string().regex(/^[a-z][a-z0-9_]*$/u, "must be snake_case.");
 
-/** An absolute path below a mount point. */
-const pathSchema = z.string().max(1000).refine(isPlainPath, "must be a plain absolute path.");
-
-/** A navigation entry of the console. */
-const navigationItemSchema = z.strictObject({
-  id: z.string().regex(/^[a-z][a-z0-9_-]*$/u, "must be lower-case letters, digits, - and _."),
-  label: localizedTextSchema(200),
-  path: pathSchema,
-  icon: z.string().regex(/^[a-z][a-z0-9-]*$/u, "must be an icon name."),
-  permission: nameSchema.optional(),
-});
-
 /**
  * The manifest the gateway serves at `/.well-known/fundus-manifest`: the
- * members of the target format, and those of the earlier format that the
- * platform still reads until the module configuration (FUN-180) replaces
- * them. Unknown members are refused.
+ * members of the target format. Unknown members are refused.
  */
 export const manifestSchema = z
   .strictObject({
@@ -117,52 +100,11 @@ export const manifestSchema = z
           "must be a plain absolute path whose { and } only form whole {parameter} segments.",
         ),
     ),
-    /** @deprecated The release whose module the host loads, until FUN-180. */
-    version: z
-      .string()
-      .regex(/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u, "must be <major>.<minor>.<patch>."),
-    /** @deprecated The remote, until FUN-180. */
-    module: z.strictObject({
-      entry: pathSchema.refine((path) => path.endsWith("/mf-manifest.json"), "must name mf-manifest.json."),
-    }),
-    /** @deprecated The sidebar entries, until FUN-180. */
-    navigation: z
-      .array(navigationItemSchema.extend({ children: z.array(navigationItemSchema).optional() }))
-      .max(20),
-    /** @deprecated The plugin slots the console offers, until FUN-180. */
-    slots: z.strictObject({
-      offers: z.array(
-        z.strictObject({
-          id: z.string().regex(SLOT_PATTERN, "must be <slug>.<view>.<place>."),
-          description: localizedTextSchema(200),
-        }),
-      ),
-    }),
   })
   .superRefine((manifest, context) => {
     const declared = new Set(["use", ...manifest.permissions.map((permission) => permission.name)]);
     if (declared.size !== manifest.permissions.length + 1) {
       context.addIssue({ code: "custom", path: ["permissions"], message: "names must be unique." });
-    }
-    for (const [index, entry] of manifest.navigation.entries()) {
-      for (const item of [entry, ...(entry.children ?? [])]) {
-        if (item.permission !== undefined && !declared.has(item.permission)) {
-          context.addIssue({
-            code: "custom",
-            path: ["navigation", index],
-            message: `${item.permission} is not a declared permission.`,
-          });
-        }
-      }
-    }
-    for (const [index, offer] of manifest.slots.offers.entries()) {
-      if (!offer.id.startsWith(`${manifest.slug}.`)) {
-        context.addIssue({
-          code: "custom",
-          path: ["slots", "offers", index, "id"],
-          message: `must start with ${manifest.slug}.`,
-        });
-      }
     }
     for (const [index, notification] of manifest.notifications.entries()) {
       if (!notification.event.startsWith(`${manifest.slug}.`)) {

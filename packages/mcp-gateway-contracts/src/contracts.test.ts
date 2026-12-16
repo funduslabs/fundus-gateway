@@ -1,6 +1,6 @@
 import { schemaFragmentProblemOf } from "@funduslabs/authz";
 import { validateManifest } from "@funduslabs/manifest";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import packageJson from "../package.json" with { type: "json" };
 import {
   manifest,
@@ -10,8 +10,6 @@ import {
   permissions,
   schemaFragment,
   schemaTypes,
-  type ServerDetailTabsProps,
-  slots,
   slug,
   spiceDbPermissionNameOf,
 } from "./index.ts";
@@ -37,29 +35,6 @@ describe("manifest", () => {
     expect(manifest.requiredPlatformVersion).toBe("^0.2");
   });
 
-  it("lists the console's areas in the navigation, in English and German", () => {
-    expect(
-      manifest.navigation.map((entry) => [
-        entry.id,
-        entry.path,
-        "permission" in entry ? entry.permission : undefined,
-      ]),
-    ).toEqual([
-      ["overview", "/", undefined],
-      ["catalog", "/catalog", undefined],
-      ["connections", "/connections", undefined],
-      ["servers", "/servers", "manage_servers"],
-      ["approvals", "/approvals", "approve_servers"],
-      ["virtual-servers", "/virtual-servers", "manage_servers"],
-      ["access", "/access", "manage_servers"],
-      ["kill-switches", "/kill-switches", "use_kill_switch"],
-      ["audit", "/audit", "read_audit"],
-    ]);
-    for (const entry of manifest.navigation) {
-      expect(Object.keys(entry.label)).toEqual(["en", "de"]);
-    }
-  });
-
   it("declares the tenant-wide permissions of the access model in English and German", () => {
     expect(manifest.permissions.map((permission) => `${slug}.${permission.name}`)).toEqual(
       Object.values(permissions).filter((permission) => permission !== permissions.use),
@@ -77,9 +52,10 @@ describe("manifest", () => {
     }
   });
 
-  it("carries the SpiceDB schema fragment and offers the slots", () => {
+  it("carries the SpiceDB schema fragment and leaves navigation and slots to the module configuration", () => {
     expect(manifest.schema).toBe(schemaFragment);
-    expect(manifest.slots.offers.map((offer) => offer.id)).toEqual(Object.values(slots));
+    expect(Object.keys(manifest)).not.toContain("navigation");
+    expect(Object.keys(manifest)).not.toContain("slots");
   });
 
   it("serves the MCP endpoint of every virtual server as an OAuth protected resource", () => {
@@ -141,25 +117,6 @@ describe("mcpErrorCodes", () => {
 
   it("gives every situation its own code", () => {
     expect(new Set(Object.values(mcpErrorCodes)).size).toBe(Object.values(mcpErrorCodes).length);
-  });
-});
-
-describe("slots", () => {
-  it("are named <slug>.<view>.<place>", () => {
-    for (const slot of Object.values(slots)) {
-      const [owner, view, place, ...rest] = slot.split(".");
-
-      expect({ owner, rest }).toEqual({ owner: slug, rest: [] });
-      expect([view, place]).toEqual([
-        expect.stringMatching(/^[a-z][a-z0-9_]*$/u),
-        expect.stringMatching(/^[a-z][a-z0-9_]*$/u),
-      ]);
-    }
-  });
-
-  it("offer the server detail tabs with the server's id", () => {
-    expect(slots.serverDetailTabs).toBe("mcp-gateway.server_detail.tabs");
-    expectTypeOf<ServerDetailTabsProps>().toEqualTypeOf<{ serverId: string }>();
   });
 });
 

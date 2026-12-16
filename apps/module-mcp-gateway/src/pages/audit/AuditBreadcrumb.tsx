@@ -1,4 +1,3 @@
-import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -6,11 +5,12 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** "Audit › <current>", or "Audit › Re-identifications › <current>" below the inbox. */
 export function AuditBreadcrumb({
@@ -20,7 +20,7 @@ export function AuditBreadcrumb({
   readonly current: ReactNode;
   readonly inReidentifications?: boolean;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   return (
     <Breadcrumb aria-label={i18n.t("pages.audit.breadcrumb")}>

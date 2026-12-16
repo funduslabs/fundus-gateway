@@ -1,6 +1,5 @@
 import type { ClientSetup } from "@fundusstack/mcp-gateway-sdk";
 import { useClientSetup } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Button,
@@ -15,7 +14,8 @@ import {
   TabsList,
   TabsTrigger,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.catalog.setup`. */
 const SETUP = "pages.catalog.setup";
@@ -42,7 +42,7 @@ export function ClientSetupSection({
   /** The MCP URL of the catalog's virtual server, shown even when the setup cannot be read. */
   readonly mcpUrl: string;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const setup = useClientSetup(virtualServerId);
   return (
     <PageSection title={i18n.t(`${SETUP}.title`)} description={i18n.t(`${SETUP}.signIn`)}>
@@ -78,7 +78,7 @@ export function ClientSetupSection({
 }
 
 function ClientSetupTabs({ setup }: { readonly setup: ClientSetup }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <>
       <Tabs defaultValue="claude">
@@ -107,7 +107,7 @@ function ClientInstructions({
   readonly client: (typeof CLIENTS)[number];
   readonly configuration: ClientSetup["clients"][(typeof CLIENTS)[number]];
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const config = JSON.stringify(configuration.config, null, 2);
   return (
     <>
@@ -154,14 +154,14 @@ function CopyableCode({
           {label} <Copy value={code} label={copyLabel} />
         </Text>
       </figcaption>
-      <CodeBlock code={code} copyable={false} />
+      <CodeBlock code={code} isCopyable={false} />
     </figure>
   );
 }
 
 /** A copy button with the console's texts. */
 function Copy({ value, label }: { readonly value: string; readonly label: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <CopyButton
       value={value}

@@ -1,8 +1,8 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { useAuditRecord } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Badge,
@@ -18,7 +18,7 @@ import {
   SheetTitle,
   Spinner,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useState } from "react";
 import { type ConsoleArea, consoleAreas } from "../../console/consoleAreas.ts";
@@ -28,6 +28,7 @@ import type { AuditSearch } from "./auditSearch.ts";
 import { Caller } from "./Caller.tsx";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
 import type { AuditNames } from "./useAuditNames.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";
@@ -51,7 +52,7 @@ export interface AuditRecordPanelProps {
  * the request to learn who is behind the pseudonym.
  */
 export function AuditRecordPanel({ recordId, search, setSearch, names, onClose }: AuditRecordPanelProps) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   // The record last shown, whose link in the list gets the focus back when the panel closes.
   const [shown, setShown] = useState(recordId);
   if (recordId !== undefined && recordId !== shown) setShown(recordId);
@@ -96,7 +97,7 @@ function RecordDetail({
   setSearch,
   names,
 }: Omit<AuditRecordPanelProps, "onClose"> & { readonly recordId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const record = useAuditRecord(recordId);
   if (record.data === undefined)
     return (
@@ -190,7 +191,8 @@ function nextStepLinks(record: AuditRecord): NextStepLink[] {
 
 /** "Why was this blocked?": the rule that applied, in words, and what to do about it. */
 function Explanation({ record }: { readonly record: AuditRecord }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const rule = record.explanation.rule;
   const links = nextStepLinks(record).filter((link) =>
@@ -224,7 +226,7 @@ function Explanation({ record }: { readonly record: AuditRecord }) {
 
 /** What was called, through which virtual server, by whom, and how it ended. */
 function CallDetails({ record, names }: { readonly record: AuditRecord; readonly names: AuditNames }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const optional = (key: string, term: string, value: string | number | null) =>
     value === null ? [] : [{ key, term: i18n.t(`${DETAIL}.${term}`), details: <Code>{String(value)}</Code> }];
   return (
@@ -319,7 +321,7 @@ function SimilarCalls({
   readonly search: AuditSearch;
   readonly setSearch: (search: AuditSearch) => void;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const { record: _open, tool: _tool, ...listed } = search;
   const filters: { key: "virtualServer" | "server" | "tool"; value: string; next: AuditSearch }[] = [
     {
@@ -380,7 +382,8 @@ function CallerActions({
   readonly search: AuditSearch;
   readonly setSearch: (search: AuditSearch) => void;
 }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const [requesting, setRequesting] = useState(false);
   const { record: _open, ...listed } = search;
   const mayRequest = record.principalType === "user" && granted.has(permissions.reidentifyAudit);

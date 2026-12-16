@@ -1,6 +1,7 @@
-import { usePlatform } from "@funduslabs/module-sdk";
-import { useServiceAccount, useTeam, useUser } from "@funduslabs/platform-sdk/react";
-import { Code } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { useServiceAccount, useTeam, useUser } from "@fundusstack/platform-sdk/react";
+import { Code } from "@fundusstack/ui";
+import { useI18n } from "./i18n.tsx";
 
 /** The tenant-wide permission of the platform that reads the directory's users, teams and service accounts. */
 export const viewDirectory = "platform.view_directory";
@@ -22,7 +23,8 @@ export function principalKindOf(type: string): string {
  * and id.
  */
 export function PrincipalName({ principal }: PrincipalNameProps) {
-  const { i18n, principal: session, permissions } = usePlatform();
+  const i18n = useI18n();
+  const { principal: session, permissions } = usePlatform();
   const directory =
     permissions.has(viewDirectory) && principal.type !== "system" && principal.id !== session.id;
   const idOf = (type: string) => (directory && principal.type === type ? principal.id : undefined);

@@ -1,6 +1,6 @@
-import type { PlatformI18n } from "@funduslabs/module-sdk";
-import type { DataTableColumn } from "@funduslabs/ui";
+import type { IDataTableColumn } from "@fundusstack/ui";
 import { OVERVIEW } from "./QuestionCard.tsx";
+import { type ConsoleI18n } from "../../console/i18n.tsx";
 
 /** The calls of a group and their distinct callers, counted by pseudonym. */
 interface Counted {
@@ -9,7 +9,7 @@ interface Counted {
 }
 
 /** The columns of a group's calls and callers. */
-export function countColumns<TRow extends Counted>(i18n: PlatformI18n): DataTableColumn<TRow>[] {
+export function countColumns<TRow extends Counted>(i18n: ConsoleI18n): IDataTableColumn<TRow>[] {
   return [
     { id: "calls", header: i18n.t(`${OVERVIEW}.columnCalls`), cell: (row) => i18n.formatNumber(row.calls) },
     {
@@ -22,8 +22,8 @@ export function countColumns<TRow extends Counted>(i18n: PlatformI18n): DataTabl
 
 /** The columns of a group's calls and callers, and how many of its calls were denied or only observed. */
 export function usageColumns<TRow extends Counted & { readonly denied: number; readonly observed: number }>(
-  i18n: PlatformI18n,
-): DataTableColumn<TRow>[] {
+  i18n: ConsoleI18n,
+): IDataTableColumn<TRow>[] {
   return [
     ...countColumns<TRow>(i18n),
     {

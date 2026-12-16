@@ -1,7 +1,7 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Server, Tool } from "@fundusstack/mcp-gateway-sdk";
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Accordion,
   AccordionContent,
@@ -17,11 +17,12 @@ import {
   Spinner,
   StatusIndicator,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { useAllServerTools } from "../virtualServers/useServerDirectory.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.servers.tools`. */
 const TOOLS = "pages.servers.tools";
@@ -41,7 +42,7 @@ const toolTone = {
  * re-approval.
  */
 export function ServerToolsTab({ server }: { readonly server: Server }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const tools = useAllServerTools(server.id);
   if (tools.data === undefined) {
     if (tools.isError) {
@@ -94,7 +95,8 @@ export function ServerToolsTab({ server }: { readonly server: Server }) {
 
 /** One tool's definition as listed and its pin. */
 function ToolDefinition({ server, tool }: { readonly server: Server; readonly tool: Tool }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const mayApprove = granted.has(permissions.approveServers);
   const approvals = useApprovals({ filter: { subject: [tool.id], status: ["pending"] } });

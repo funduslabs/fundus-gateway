@@ -1,21 +1,20 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import type { CatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useCatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   NavigationIcon,
   PageSection,
   Spinner,
   StatusIndicator,
-  type StatusIndicatorProps,
+  type IStatusIndicatorProps,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link, useParams } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
@@ -31,12 +30,13 @@ import {
   serversToConnectOf,
 } from "./catalogTools.ts";
 import { ClientSetupSection } from "./ClientSetupSection.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.catalog.detail`. */
 const DETAIL = "pages.catalog.detail";
 
 /** The tone of each state of a tool. */
-const TONES: Record<CatalogToolState, NonNullable<StatusIndicatorProps["tone"]>> = {
+const TONES: Record<CatalogToolState, NonNullable<IStatusIndicatorProps["tone"]>> = {
   ready: "success",
   connect: "warning",
   permission_missing: "neutral",
@@ -59,7 +59,7 @@ export default function CatalogVirtualServerRoute() {
  * do about it.
  */
 export function CatalogVirtualServerPage({ virtualServerId }: { readonly virtualServerId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage
       area={consoleAreas.catalog}
@@ -75,13 +75,13 @@ export function CatalogVirtualServerPage({ virtualServerId }: { readonly virtual
 
 /** The name, once it is read. */
 function VirtualServerTitle({ virtualServerId }: { readonly virtualServerId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const virtualServer = useCatalogVirtualServer(virtualServerId);
   return <>{virtualServer.data?.name ?? i18n.t(`${DETAIL}.title`)}</>;
 }
 
 function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const virtualServer = useCatalogVirtualServer(virtualServerId);
   if (virtualServer.isPending) return <Spinner label={i18n.t(`${DETAIL}.loading`)} />;
   if (virtualServer.isError) {
@@ -106,7 +106,7 @@ function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: st
 
 /** The step before the first call: one per server whose tools need the person's own account. */
 function ConnectAccounts({ virtualServer }: { readonly virtualServer: CatalogVirtualServer }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const servers = serversToConnectOf(virtualServer);
   if (servers.length === 0) return null;
   return (
@@ -129,7 +129,7 @@ function ConnectAccount({
   readonly serverId: string;
   readonly serverName: string;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const connect = useConnectAccount(serverId);
   return (
     <div>
@@ -140,7 +140,7 @@ function ConnectAccount({
         </Alert>
       ) : null}
       <Button
-        loading={connect.isPending}
+        isLoading={connect.isPending}
         disabled={connect.busy && !connect.isPending}
         onClick={connect.connect}
       >
@@ -160,7 +160,7 @@ function connectFailureOf(error: unknown): string {
 }
 
 /** The columns of the tools: tool, description, server, whether the person can use it. */
-function toolColumns(i18n: PlatformI18n): DataTableColumn<CatalogTool>[] {
+function toolColumns(i18n: ConsoleI18n): IDataTableColumn<CatalogTool>[] {
   return [
     {
       id: "tool",
@@ -201,7 +201,7 @@ function toolColumns(i18n: PlatformI18n): DataTableColumn<CatalogTool>[] {
  * gateway failed.
  */
 function VirtualServerMissing({ error, retry }: { readonly error: unknown; readonly retry: () => void }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const back = (
     <Button asChild variant="secondary">

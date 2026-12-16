@@ -13,7 +13,7 @@ export interface paths {
     };
     /**
      * The gateway's manifest
-     * @description The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. Until the host loads the module configuration, it also has `version`, `module`, `navigation` and `slots`. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
+     * @description The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. The console's pages and navigation are not part of it: the platform loads them from the module configuration of the console module. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
      */
     get: operations["getManifest"];
     put?: never;
@@ -2828,17 +2828,6 @@ export interface operations {
              *     ]
              */
             oauthResources: string[];
-            /**
-             * @deprecated
-             * @example 0.3.0
-             */
-            version?: string;
-            /** @deprecated */
-            module?: Record<string, unknown>;
-            /** @deprecated */
-            navigation?: unknown[];
-            /** @deprecated */
-            slots?: Record<string, unknown>;
           };
         };
       };

@@ -8,12 +8,11 @@ import type { manifestSchema } from "./manifestSchema.ts";
  * besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that
  * are notifications (`mcp-gateway.<resource>.<event>`, the types the
  * gateway sends) and the OAuth protected resources below
- * `/api/mcp-gateway`. Texts and the console's navigation are those of the
- * earlier manifest of the contracts package, which `/fundus-manifest.json`
- * serves until the platform no longer reads it (FUN-130 part B).
- *
- * `version`, `module`, `navigation` and `slots` stay until the host loads
- * the module configuration (FUN-180).
+ * `/api/mcp-gateway`. Texts are those of the earlier manifest of the
+ * contracts package, which `/fundus-manifest.json` serves until the
+ * platform no longer reads it (FUN-130 part B). The console's pages,
+ * navigation and extension points are its module configuration
+ * (`module-mcp-gateway`), which the platform loads from the module's files.
  */
 export const manifest: z.input<typeof manifestSchema> = {
   slug,
@@ -69,8 +68,4 @@ export const manifest: z.input<typeof manifestSchema> = {
     },
   ],
   oauthResources: ["/v1/mcp/{virtualServer}"],
-  version: earlierManifest.version,
-  module: { entry: "/mf-manifest.json" },
-  navigation: earlierManifest.navigation,
-  slots: { offers: earlierManifest.slots.offers },
 };

@@ -1,46 +1,42 @@
-import { createModuleRoute } from "@funduslabs/module-sdk";
-import { createTestPlatform, type CreateTestPlatformOptions } from "@funduslabs/module-sdk/testing";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
 import {
-  createMemoryHistory,
-  createRootRouteWithContext,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
-import { render } from "@testing-library/react";
-import de from "../locales/de.json";
-import en from "../locales/en.json";
-import routes from "../routes.tsx";
+  createModulePagesRouter,
+  createTestPlatform,
+  type ICreateTestPlatformArgs,
+  TestPlatformProvider,
+} from "@fundusstack/module-sdk/testing";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider } from "@tanstack/react-router";
+import { act, render } from "@testing-library/react";
+import module from "../module.ts";
 import { gatewayFetch } from "./gatewayFetch.ts";
 
 /**
- * Mounts `./routes` below `/mcp-gateway` as `module-platform` does, with
- * `createModuleRoute` of the shared SDK, and opens `path`. Requests are
- * answered by `options.fetch`, by default `gatewayFetch()`.
+ * Registers the module configuration in a test platform with the host's
+ * checks, mounts its pages below `/mcp-gateway` as the host does and opens
+ * `path`. The user holds `mcp-gateway.use`, without which the module is off,
+ * and `options.permissions`. Requests are answered by `options.fetch`, by
+ * default `gatewayFetch()`.
+ * @param path The path below `/mcp-gateway`, with search parameters.
+ * @param options The test platform's arguments.
+ * @returns The test platform, the query client and the router.
  */
-export function openConsole(
-  path: string,
-  options: Omit<CreateTestPlatformOptions, "product" | "translations"> = {},
-) {
+export async function openConsole(path: string, options: Omit<ICreateTestPlatformArgs, "module"> = {}) {
   const test = createTestPlatform({
     fetch: gatewayFetch(),
     ...options,
-    product: { slug: "mcp-gateway" },
-    translations: { en, de },
+    permissions: [permissions.use, ...(options.permissions ?? [])],
+    module: { slug, name: "MCP Gateway", version: module.version },
   });
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({ component: Outlet });
-  const productRoute = createModuleRoute({ parentRoute: rootRoute, routes, platform: test.platform });
-  const router = createRouter({
-    routeTree: rootRoute.addChildren([productRoute]),
-    history: createMemoryHistory({ initialEntries: [`/mcp-gateway${path}`] }),
-    context: { queryClient },
+  const { router, queryClient } = await createModulePagesRouter({ module, platform: test, path });
+  await act(async () => {
+    render(
+      <TestPlatformProvider platform={test}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </TestPlatformProvider>,
+    );
   });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
   return { test, queryClient, router };
 }

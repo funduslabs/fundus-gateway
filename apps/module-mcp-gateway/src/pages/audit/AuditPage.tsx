@@ -1,19 +1,19 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { AuditRecord, AuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 import { useAuditRecords } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Badge,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   Link,
   NavigationIcon,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
@@ -35,6 +35,7 @@ import { decisionTone } from "./decisionTone.ts";
 import { ExportButtons } from "./ExportButtons.tsx";
 import { RequestReidentificationDialog } from "./RequestReidentificationDialog.tsx";
 import { type AuditNames, useAuditNames } from "./useAuditNames.ts";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.audit`. */
 const AUDIT = "pages.audit";
@@ -74,7 +75,8 @@ export default function AuditPage() {
 
 /** The export of the filtered range and, for who may re-identify, their requests. */
 function AuditActions({ filter }: { readonly filter: ReturnType<typeof auditFilterOf> }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   return (
     <>
@@ -104,7 +106,7 @@ interface AuditExplorerProps {
 }
 
 function AuditExplorer({ search, setSearch, filter, now, onRefresh }: AuditExplorerProps) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const names = useAuditNames();
   const problem = rangeProblemOf(search);
   const { record, ...listed } = search;
@@ -158,7 +160,8 @@ interface AuditListProps {
  * viewer comes back to it; a later page stays where the viewer left it.
  */
 function AuditList({ search, filter, names, onRefresh }: AuditListProps) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
   useRefreshOnFocus(() => {
@@ -203,7 +206,7 @@ function AuditList({ search, filter, names, onRefresh }: AuditListProps) {
         rows={page?.items ?? []}
         getRowId={(row) => row.id}
         caption={i18n.t(`${AUDIT}.caption`)}
-        loading={records.isPending}
+        isLoading={records.isPending}
         emptyState={<Text tone="muted">{i18n.t(`${AUDIT}.noResults`)}</Text>}
       />
       {cursors.length === 1 && page?.after === undefined ? null : (
@@ -234,11 +237,11 @@ function AuditList({ search, filter, names, onRefresh }: AuditListProps) {
  * the decision out of view.
  */
 function columns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
   search: AuditSearch,
   names: AuditNames,
-): DataTableColumn<AuditRecord>[] {
+): IDataTableColumn<AuditRecord>[] {
   return [
     {
       id: "startedAt",

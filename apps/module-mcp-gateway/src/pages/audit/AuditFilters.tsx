@@ -1,14 +1,13 @@
-import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Button,
   Combobox,
-  type ComboboxOption,
+  type IComboboxOption,
   Field,
   Input,
   NavigationIcon,
   SegmentedControl,
   SegmentedControlItem,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useState } from "react";
 import {
   auditDecisionFilters,
@@ -23,6 +22,7 @@ import {
   timeOfLocalInput,
 } from "./auditSearch.ts";
 import { type AuditNames, useServerTools } from "./useAuditNames.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.audit.filters`. */
 const FILTERS = "pages.audit.filters";
@@ -37,7 +37,7 @@ export interface AuditFiltersProps {
 function optionsOf(
   items: readonly { readonly id: string; readonly name: string }[],
   chosen: string | undefined,
-): ComboboxOption[] {
+): IComboboxOption[] {
   const options = items.map((item) => ({ value: item.id, label: item.name, keywords: [item.id] }));
   return chosen === undefined || options.some((option) => option.value === chosen)
     ? options
@@ -58,7 +58,7 @@ function without(search: AuditSearch, ...keys: (keyof AuditSearch)[]): AuditSear
  * with a single user names that user.
  */
 export function AuditFilters({ search, setSearch, names }: AuditFiltersProps) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const serverTools = useServerTools(search.server);
   const set = (key: keyof AuditSearch, value: string | null, ...cleared: (keyof AuditSearch)[]) =>
     setSearch(
@@ -130,7 +130,7 @@ export function AuditFilters({ search, setSearch, names }: AuditFiltersProps) {
           placeholder={i18n.t(`${FILTERS}.any`)}
           searchPlaceholder={i18n.t(`${FILTERS}.search`)}
           emptyText={i18n.t(`${FILTERS}.noMatches`)}
-          clearable
+          isClearable
         />
       </Field>
       <Field label={i18n.t(`${FILTERS}.server`)}>
@@ -142,7 +142,7 @@ export function AuditFilters({ search, setSearch, names }: AuditFiltersProps) {
           placeholder={i18n.t(`${FILTERS}.any`)}
           searchPlaceholder={i18n.t(`${FILTERS}.search`)}
           emptyText={i18n.t(`${FILTERS}.noMatches`)}
-          clearable
+          isClearable
         />
       </Field>
       <Field
@@ -160,7 +160,7 @@ export function AuditFilters({ search, setSearch, names }: AuditFiltersProps) {
           searchPlaceholder={i18n.t(`${FILTERS}.search`)}
           emptyText={i18n.t(`${FILTERS}.noMatches`)}
           disabled={search.server === undefined && search.tool === undefined}
-          clearable
+          isClearable
         />
       </Field>
       <CallerFilter principal={search.principal} onChange={(value) => set("principal", value)} />
@@ -186,7 +186,7 @@ function CallerFilter({
   readonly principal: string | undefined;
   readonly onChange: (value: string | null) => void;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const [text, setText] = useState(principal ?? "");
   // A caller set from elsewhere (a record's details, clearing the filters) replaces what was typed.
   const [shown, setShown] = useState(principal);

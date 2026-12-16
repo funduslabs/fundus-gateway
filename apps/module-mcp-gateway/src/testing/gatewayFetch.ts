@@ -1,4 +1,4 @@
-import type { CreateTestPlatformOptions } from "@funduslabs/module-sdk/testing";
+import type { ICreateTestPlatformArgs } from "@fundusstack/module-sdk/testing";
 
 /** The test platform's session, as `createTestPlatform` sets it up. */
 const testSession = { tenantId: "ten_test", principalId: "usr_test" };
@@ -8,7 +8,7 @@ const testSession = { tenantId: "ten_test", principalId: "usr_test" };
  * the platform proxy: `GET /api/mcp-gateway/v1/me` for the test session,
  * `404` for anything else. With `status`, every request gets that status.
  */
-export function gatewayFetch(status?: number): NonNullable<CreateTestPlatformOptions["fetch"]> {
+export function gatewayFetch(status?: number): NonNullable<ICreateTestPlatformArgs["fetch"]> {
   return (request) => {
     if (status !== undefined) return new Response(null, { status });
     const { pathname } = new URL(request.url);

@@ -2,7 +2,6 @@ import { defineManifest } from "@funduslabs/manifest";
 import packageJson from "../package.json" with { type: "json" };
 import { eventTypes } from "./events/eventTypes.ts";
 import { schemaFragment } from "./schemaFragment.ts";
-import { slots } from "./slots.ts";
 import { slug } from "./slug.ts";
 
 /** The prefix of the event types in the earlier format, `mcp_gateway.<resource>_<event>`. */
@@ -14,12 +13,14 @@ const EARLIER_EVENT_PREFIX = "mcp_gateway";
  * from before `/.well-known/fundus-manifest`, where it serves the manifest
  * it builds from this one, until no supported platform reads the earlier
  * path (FUN-130 part B). `version` is
- * this package's version, the one slot fills of other products target. It
- * declares the console's navigation, the tenant-wide permissions,
- * the SpiceDB schema fragment and every event type of
- * the event catalogue in the earlier format: `mcp-gateway.server.registered`
- * is `mcp_gateway.server_registered`, the type under which the gateway
- * delivers it to fundus-platform 0.2.
+ * this package's version. It declares the tenant-wide permissions, the
+ * SpiceDB schema fragment and every event type of the event catalogue in
+ * the earlier format: `mcp-gateway.server.registered` is
+ * `mcp_gateway.server_registered`, the type under which the gateway
+ * delivers it to fundus-platform 0.2. The console's navigation and
+ * extension points are part of its module configuration
+ * (`module-mcp-gateway`), which only a platform that loads module
+ * configurations reads.
  */
 export const manifest = defineManifest({
   manifestVersion: 1,
@@ -33,60 +34,6 @@ export const manifest = defineManifest({
   requiredPlatformVersion: "^0.2",
   eventPrefix: EARLIER_EVENT_PREFIX,
   module: { entry: "/mf-manifest.json" },
-  // The console's areas (`module-mcp-gateway`); each `permission` only hides
-  // the entry, the service enforces it.
-  navigation: [
-    { id: "overview", label: { en: "Overview", de: "Übersicht" }, path: "/", icon: "layout-dashboard" },
-    { id: "catalog", label: { en: "Catalog", de: "Katalog" }, path: "/catalog", icon: "book-open" },
-    {
-      id: "connections",
-      label: { en: "My connections", de: "Meine Verbindungen" },
-      path: "/connections",
-      icon: "plug",
-    },
-    {
-      id: "servers",
-      label: { en: "Servers", de: "Server" },
-      path: "/servers",
-      icon: "server",
-      permission: "manage_servers",
-    },
-    {
-      id: "approvals",
-      label: { en: "Approvals", de: "Freigaben" },
-      path: "/approvals",
-      icon: "inbox",
-      permission: "approve_servers",
-    },
-    {
-      id: "virtual-servers",
-      label: { en: "Virtual servers", de: "Virtuelle Server" },
-      path: "/virtual-servers",
-      icon: "layers",
-      permission: "manage_servers",
-    },
-    {
-      id: "access",
-      label: { en: "Access", de: "Zugriff" },
-      path: "/access",
-      icon: "shield-check",
-      permission: "manage_servers",
-    },
-    {
-      id: "kill-switches",
-      label: { en: "Kill switches", de: "Notabschaltungen" },
-      path: "/kill-switches",
-      icon: "zap",
-      permission: "use_kill_switch",
-    },
-    {
-      id: "audit",
-      label: { en: "Audit", de: "Audit" },
-      path: "/audit",
-      icon: "scroll-text",
-      permission: "read_audit",
-    },
-  ],
   permissions: [
     {
       name: "manage_servers",
@@ -135,15 +82,4 @@ export const manifest = defineManifest({
     return `${EARLIER_EVENT_PREFIX}.${resource}_${event}`;
   }),
   oauthResources: ["/v1/mcp/{id}"],
-  slots: {
-    offers: [
-      {
-        id: slots.serverDetailTabs,
-        description: {
-          en: "Extra tabs on the detail page of a server; props: the server's id.",
-          de: "Zusätzliche Tabs auf der Detailseite eines Servers; Props: die ID des Servers.",
-        },
-      },
-    ],
-  },
 });

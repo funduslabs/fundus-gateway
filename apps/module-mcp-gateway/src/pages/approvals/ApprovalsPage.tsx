@@ -1,19 +1,18 @@
 import type { Approval } from "@fundusstack/mcp-gateway-sdk";
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Badge,
   Button,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   Link,
   NavigationIcon,
   SegmentedControl,
   SegmentedControlItem,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
@@ -21,6 +20,7 @@ import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { approvalKindOf, ApprovalSubject } from "./ApprovalSubject.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.approvals`. */
 const INBOX = "pages.approvals";
@@ -49,7 +49,7 @@ export default function ApprovalsPage() {
  * who asked and why, and when. Pending ones by default.
  */
 function ApprovalList() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const [status, setStatus] = useState<StatusFilter>("pending");
   const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
@@ -102,7 +102,7 @@ function ApprovalList() {
           rows={page?.items ?? []}
           getRowId={(row) => row.id}
           caption={i18n.t(`${INBOX}.caption`)}
-          loading={approvals.isPending}
+          isLoading={approvals.isPending}
           emptyState={<Text tone="muted">{i18n.t(`${INBOX}.noResults`)}</Text>}
         />
       )}
@@ -138,7 +138,7 @@ const statusTone = {
 } as const satisfies Record<Approval["status"], string>;
 
 /** The columns of the inbox: what, who, why, when and the status. */
-function columns(i18n: PlatformI18n, path: ReturnType<typeof useConsolePath>): DataTableColumn<Approval>[] {
+function columns(i18n: ConsoleI18n, path: ReturnType<typeof useConsolePath>): IDataTableColumn<Approval>[] {
   return [
     {
       id: "what",

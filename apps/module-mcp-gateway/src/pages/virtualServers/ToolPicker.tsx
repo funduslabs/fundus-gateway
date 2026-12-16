@@ -1,7 +1,7 @@
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Checkbox, Code, EmptyState, Field, Fieldset, Input, NavigationIcon, Text } from "@funduslabs/ui";
+import { Checkbox, Code, EmptyState, Field, Fieldset, Input, NavigationIcon, Text } from "@fundusstack/ui";
 import { useDeferredValue, useState } from "react";
 import type { ServerTools } from "./useServerDirectory.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** A tool the virtual server selects although it can no longer be selected anew. */
 export interface UnavailableSelection {
@@ -35,7 +35,7 @@ function matches(query: string, texts: readonly (string | null)[]): boolean {
  * come last, so they can be removed.
  */
 export function ToolPicker({ servers, unavailable, selected, onToggle }: ToolPickerProps) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const [search, setSearch] = useState("");
   const query = useDeferredValue(search.trim().toLowerCase());
   const groups = servers.flatMap(({ server, tools }) => {
@@ -78,7 +78,7 @@ export function ToolPicker({ servers, unavailable, selected, onToggle }: ToolPic
         <Fieldset
           key={server.id}
           legend={server.name}
-          // The legend of @funduslabs/ui 1.1.0 is not the fieldset's first child, so it does not name the group.
+          // The legend of @fundusstack/ui 1.1.0 is not the fieldset's first child, so it does not name the group.
           aria-label={server.name}
           description={i18n.t("pages.virtualServers.form.serverGroup", {
             prefix: server.prefix,

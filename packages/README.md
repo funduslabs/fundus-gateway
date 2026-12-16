@@ -3,8 +3,9 @@
 Libraries of the MCP Gateway: `packages/mcp-gateway-<part>` →
 `@fundusstack/mcp-gateway-<part>`:
 
-- `mcp-gateway-contracts` (published): manifest, event prefix and source, ID
-  prefixes, plugin slots; permissions, SpiceDB fragment and event types follow.
+- `mcp-gateway-contracts` (published): manifest, event prefix and source,
+  permissions, SpiceDB fragment, event types and, in `/extension-points`, the
+  extension points of the console.
   Extensions depend on this, never on the apps.
 - `mcp-gateway-sdk` (published): API client.
 - `mcp-gateway-domain` (internal, not published): domain logic.

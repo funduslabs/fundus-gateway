@@ -31,7 +31,7 @@ export interface AuditSearch {
   readonly virtualServer?: string;
   readonly server?: string;
   readonly tool?: string;
-  /** A pseudonym `psn_…` or a service account id `sac_…`. */
+  /** A pseudonym `psn_…` or a service account id, a UUID. */
   readonly principal?: string;
   /** The record whose details are open. */
   readonly record?: string;
@@ -43,8 +43,9 @@ const defaultAuditRange = "24h" satisfies AuditRange;
 /** The id of a resource of the gateway, a UUIDv7. */
 const RESOURCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
-/** A pseudonym or a service account id, as the audit log names a caller. */
-export const PRINCIPAL = /^(psn|sac)_[0-9A-Za-z]{1,64}$/u;
+/** A pseudonym or a service account id of the platform, as the audit log names a caller. */
+export const PRINCIPAL =
+  /^(?:psn_[0-9A-Za-z]{1,64}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/u;
 
 /** The ids each parameter may hold; anything else in the URL is ignored. */
 const idParameters = {

@@ -8,7 +8,7 @@ import { openConsole } from "../../testing/openConsole.tsx";
 afterEach(cleanup);
 
 /** Opens the console with the fake gateway, as a person who may manage servers. */
-function openVirtualServers(path: string, fixtures = gatewayFixtures) {
+async function openVirtualServers(path: string, fixtures = gatewayFixtures) {
   return openConsole(path, { permissions: [permissions.manageServers], fetch: fakeGateway(fixtures) });
 }
 
@@ -19,7 +19,7 @@ function toolCheckbox(name: string): HTMLElement {
 
 describe("virtual servers in the console", () => {
   it("creates a virtual server from tools of two approved servers and shows its MCP URL", async () => {
-    const { test, router } = openVirtualServers("/virtual-servers");
+    const { test, router } = await openVirtualServers("/virtual-servers");
 
     fireEvent.click(await screen.findByRole("link", { name: "New virtual server" }));
     expect(await screen.findByRole("heading", { level: 1, name: "New virtual server" })).toBeDefined();
@@ -55,7 +55,7 @@ describe("virtual servers in the console", () => {
   });
 
   it("refuses an invalid name and URL name before anything is sent", async () => {
-    const { test } = openVirtualServers("/virtual-servers/new");
+    const { test } = await openVirtualServers("/virtual-servers/new");
 
     fireEvent.change(await screen.findByLabelText(/^URL name/u), { target: { value: "1-Bad" } });
     fireEvent.click(screen.getByRole("button", { name: "Create virtual server" }));
@@ -69,7 +69,7 @@ describe("virtual servers in the console", () => {
   it("keeps a picked tool whose server is blocked meanwhile visible until it is removed", async () => {
     let jiraBlocked = false;
     const gateway = fakeGateway();
-    const { test } = openConsole("/virtual-servers/new", {
+    const { test } = await openConsole("/virtual-servers/new", {
       permissions: [permissions.manageServers],
       fetch: async (request) => {
         const answer = await gateway(request);
@@ -89,7 +89,7 @@ describe("virtual servers in the console", () => {
     );
 
     jiraBlocked = true;
-    act(() => void test.emit({ type: "mcp_gateway.server_blocked" }));
+    act(() => void test.emit({ type: "mcp-gateway.server.blocked" }));
     const gone = await screen.findByRole("group", { name: "No longer available" }, { timeout: 3000 });
     expect(within(gone).getByText(/its server was blocked or removed/u)).toBeDefined();
     expect(screen.queryByRole("group", { name: "Jira" })).toBeNull();
@@ -106,7 +106,7 @@ describe("virtual servers in the console", () => {
   it("recovers a create whose answer was lost, also after other values were tried", async () => {
     const gateway = fakeGateway();
     let posts = 0;
-    const { test } = openConsole("/virtual-servers/new", {
+    const { test } = await openConsole("/virtual-servers/new", {
       permissions: [permissions.manageServers],
       fetch: async (request) => {
         const answer = await gateway(request);
@@ -137,7 +137,7 @@ describe("virtual servers in the console", () => {
 
   it("shows a tool's status as unknown when the definitions cannot be read", async () => {
     const gateway = fakeGateway();
-    openConsole(`/virtual-servers/${fixtureId("vsr", 2)}`, {
+    await openConsole(`/virtual-servers/${fixtureId("vsr", 2)}`, {
       permissions: [permissions.manageServers],
       fetch: (request) =>
         new URL(request.url).pathname.endsWith("/tools")
@@ -153,7 +153,7 @@ describe("virtual servers in the console", () => {
   });
 
   it("says when the URL name is taken", async () => {
-    openVirtualServers("/virtual-servers/new");
+    await openVirtualServers("/virtual-servers/new");
 
     fireEvent.change(await screen.findByLabelText(/^Name/u), { target: { value: "Support desk" } });
     fireEvent.click(screen.getByRole("button", { name: "Create virtual server" }));
@@ -162,7 +162,7 @@ describe("virtual servers in the console", () => {
   });
 
   it("lists the virtual servers with their tools, servers and unavailable tools", async () => {
-    openVirtualServers("/virtual-servers");
+    await openVirtualServers("/virtual-servers");
 
     const table = await screen.findByRole("table", { name: "Virtual servers" });
     const support = (await within(table).findByRole("link", { name: "Support desk" })).closest("tr")!;
@@ -172,7 +172,7 @@ describe("virtual servers in the console", () => {
   });
 
   it("shows the tools of a blocked server as unavailable and who has access to its tools", async () => {
-    openVirtualServers(`/virtual-servers/${fixtureId("vsr", 1)}`);
+    await openVirtualServers(`/virtual-servers/${fixtureId("vsr", 1)}`);
 
     const tools = await screen.findByRole("table", { name: "Tools of the virtual server" });
     const crm = (await within(tools).findByText("crm__find_customer")).closest("tr")!;
@@ -206,7 +206,7 @@ describe("virtual servers in the console", () => {
         },
       ],
     };
-    const { test } = openVirtualServers(`/virtual-servers/${fixtureId("vsr", 2)}/edit`, fixtures);
+    const { test } = await openVirtualServers(`/virtual-servers/${fixtureId("vsr", 2)}/edit`, fixtures);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Edit virtual server" })).toBeDefined();
     expect(((await screen.findByLabelText(/^URL name/u)) as HTMLInputElement).readOnly).toBe(true);
@@ -238,7 +238,7 @@ describe("virtual servers in the console", () => {
   });
 
   it("deletes a virtual server after a confirmation", async () => {
-    const { test, router } = openVirtualServers(`/virtual-servers/${fixtureId("vsr", 2)}`);
+    const { test, router } = await openVirtualServers(`/virtual-servers/${fixtureId("vsr", 2)}`);
 
     fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete Engineering?" });
@@ -257,7 +257,7 @@ describe("virtual servers in the console", () => {
   });
 
   it("says when a virtual server does not exist", async () => {
-    openVirtualServers(`/virtual-servers/${fixtureId("vsr", 99)}`);
+    await openVirtualServers(`/virtual-servers/${fixtureId("vsr", 99)}`);
 
     expect(await screen.findByText("This virtual server does not exist")).toBeDefined();
   });

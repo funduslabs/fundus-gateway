@@ -82,7 +82,7 @@ describe("the overview's links", () => {
 
 describe("the overview", () => {
   it("answers security's questions in order and offers the stop", async () => {
-    openConsole("", { permissions: security, fetch: fakeGateway() });
+    await openConsole("", { permissions: security, fetch: fakeGateway() });
 
     expect(await questions()).toEqual([
       "What was blocked?",
@@ -104,7 +104,7 @@ describe("the overview", () => {
   });
 
   it("links a blocked tool to its blocked calls in the audit explorer", async () => {
-    const { router } = openConsole("", { permissions: security, fetch: fakeGateway() });
+    const { router } = await openConsole("", { permissions: security, fetch: fakeGateway() });
     const blocked = await card("What was blocked?");
     const byTool = await within(blocked).findByRole("table", { name: "Blocked calls per tool" });
     expect((await rowsOf(byTool)).map((row) => row.textContent)).toContain("search_issuesJira11");
@@ -124,7 +124,7 @@ describe("the overview", () => {
   });
 
   it("opens all blocked calls of the period", async () => {
-    const { router } = openConsole("", { permissions: security, fetch: fakeGateway() });
+    const { router } = await openConsole("", { permissions: security, fetch: fakeGateway() });
     fireEvent.click(
       await within(await card("What was blocked?")).findByRole("link", { name: "Open the blocked calls" }),
     );
@@ -134,7 +134,7 @@ describe("the overview", () => {
   });
 
   it("links a virtual server to the calls through it", async () => {
-    const { router } = openConsole("", { permissions: security, fetch: fakeGateway() });
+    const { router } = await openConsole("", { permissions: security, fetch: fakeGateway() });
     const usage = await card("Which clients access which systems?");
     expect(
       await within(usage).findByText(
@@ -152,7 +152,7 @@ describe("the overview", () => {
   });
 
   it("links a server to the calls to it", async () => {
-    const { router } = openConsole("", { permissions: security, fetch: fakeGateway() });
+    const { router } = await openConsole("", { permissions: security, fetch: fakeGateway() });
     const usage = await card("Which clients access which systems?");
     const byServer = await within(usage).findByRole("table", { name: "Calls per server" });
 
@@ -163,7 +163,7 @@ describe("the overview", () => {
   });
 
   it("says what waits and opens the approvals inbox", async () => {
-    openConsole("", { permissions: security, fetch: fakeGateway() });
+    await openConsole("", { permissions: security, fetch: fakeGateway() });
     const pending = await card("What is waiting for me?");
     expect(
       await within(pending).findByText(
@@ -182,7 +182,7 @@ describe("the overview", () => {
   });
 
   it("opens the re-identifications that wait", async () => {
-    openConsole("", { permissions: security, fetch: fakeGateway() });
+    await openConsole("", { permissions: security, fetch: fakeGateway() });
     fireEvent.click(
       await within(await card("What is waiting for me?")).findByRole("link", {
         name: "Open the re-identifications",
@@ -194,7 +194,7 @@ describe("the overview", () => {
 
   it("leaves out what the viewer may not decide", async () => {
     const gateway = fakeGateway();
-    openConsole("", {
+    await openConsole("", {
       permissions: [permissions.approveServers],
       fetch: async (request) => {
         if (new URL(request.url).pathname.endsWith("/overview/pending")) {
@@ -223,7 +223,7 @@ describe("the overview", () => {
   });
 
   it("links a would-be denial to its observed calls", async () => {
-    const { router } = openConsole("", { permissions: security, fetch: fakeGateway() });
+    const { router } = await openConsole("", { permissions: security, fetch: fakeGateway() });
     const would = await card("What would enforcement block?");
     expect(
       await within(would).findByText(
@@ -244,7 +244,7 @@ describe("the overview", () => {
 
   it("shows only what the current permissions cover, whatever the answer holds", async () => {
     // The fake answers every part, as a cached answer from before a role changed would.
-    openConsole("", { permissions: [permissions.approveServers], fetch: fakeGateway() });
+    await openConsole("", { permissions: [permissions.approveServers], fetch: fakeGateway() });
     const pending = await card("What is waiting for me?");
     expect(await within(pending).findByText(/wait for your approval/u)).toBeDefined();
     expect(within(pending).queryByText(/re-identify/u)).toBeNull();
@@ -255,7 +255,7 @@ describe("the overview", () => {
   });
 
   it("names a would-be denial's tool and server only to who may read servers", async () => {
-    openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
+    await openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
     const would = await card("What would enforcement block?");
     const table = await within(would).findByRole("table", { name: "Would-be denials per tool" });
     const rows = await rowsOf(table);
@@ -266,7 +266,7 @@ describe("the overview", () => {
 
   it("names servers, tools and virtual servers only by the viewer's current permissions", async () => {
     // The fake names everything, as an answer cached before a role changed would.
-    openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
+    await openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
     const blocked = await card("What was blocked?");
     const byTool = await within(blocked).findByRole("table", { name: "Blocked calls per tool" });
     expect(within(byTool).getByRole("link", { name: fixtureId("tol", 1) })).toBeDefined();
@@ -278,7 +278,7 @@ describe("the overview", () => {
   });
 
   it("counts up to now again on request", async () => {
-    const { test } = openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
+    const { test } = await openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
     await within(await card("What was blocked?")).findByText(/were blocked/u);
     const ends = () =>
       test.requests
@@ -296,7 +296,7 @@ describe("the overview", () => {
   });
 
   it("counts up to now again when the viewer comes back, as a call is no event", async () => {
-    const { test } = openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
+    const { test } = await openConsole("", { permissions: [permissions.readAudit], fetch: fakeGateway() });
     await within(await card("What was blocked?")).findByText(/were blocked/u);
     const ends = () =>
       test.requests
@@ -312,7 +312,7 @@ describe("the overview", () => {
   });
 
   it("says what is stopped and opens the kill switches", async () => {
-    openConsole("", { permissions: security, fetch: fakeGateway() });
+    await openConsole("", { permissions: security, fetch: fakeGateway() });
     const stopped = await card("Is anything stopped?");
     expect(
       await within(stopped).findByText("Kill switches stop 0 servers, 1 tool and 0 people."),
@@ -328,7 +328,7 @@ describe("the overview", () => {
   });
 
   it("opens the blocked servers", async () => {
-    const { router } = openConsole("", { permissions: security, fetch: fakeGateway() });
+    const { router } = await openConsole("", { permissions: security, fetch: fakeGateway() });
     fireEvent.click(
       await within(await card("Is anything stopped?")).findByRole("link", {
         name: "Open the blocked servers",
@@ -345,7 +345,7 @@ describe("the overview", () => {
 
   it("counts another period", async () => {
     const gateway = fakeGateway();
-    const { router, test } = openConsole("", { permissions: [permissions.readAudit], fetch: gateway });
+    const { router, test } = await openConsole("", { permissions: [permissions.readAudit], fetch: gateway });
     await card("What was blocked?");
 
     fireEvent.click(screen.getByRole("radio", { name: "Last 24 hours" }));
@@ -364,7 +364,7 @@ describe("the overview", () => {
   });
 
   it("shows anyone without a question the way to the catalog", async () => {
-    const { test } = openConsole("");
+    const { test } = await openConsole("");
 
     expect(await screen.findByText("No questions to answer for your role")).toBeDefined();
     expect(screen.getByRole("link", { name: "Open the catalog" }).getAttribute("href")).toBe(
@@ -376,7 +376,7 @@ describe("the overview", () => {
   it("explains an answer that could not be loaded and loads it again", async () => {
     let failing = true;
     const gateway = fakeGateway();
-    openConsole("", {
+    await openConsole("", {
       permissions: [permissions.useKillSwitch],
       fetch: (request) => (failing ? new Response(null, { status: 503 }) : gateway(request)),
     });
@@ -392,7 +392,7 @@ describe("the overview", () => {
   });
 
   it("shows German texts in German", async () => {
-    openConsole("", { permissions: security, fetch: fakeGateway(), language: "de" });
+    await openConsole("", { permissions: security, fetch: fakeGateway(), language: "de" });
 
     expect(await screen.findByRole("heading", { level: 2, name: "Was wurde blockiert?" })).toBeDefined();
     expect(await screen.findByText("Kill-Switches stoppen 0 Server, 1 Tool und 0 Personen.")).toBeDefined();

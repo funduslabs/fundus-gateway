@@ -46,7 +46,7 @@ async function rows(): Promise<HTMLElement[]> {
 describe("the audit explorer", () => {
   it("lists calls by pseudonym, filters the denials and explains why one was blocked", async () => {
     const gateway = fakeGateway();
-    const { router } = openConsole("/audit", { permissions: analyst, fetch: gateway });
+    const { router } = await openConsole("/audit", { permissions: analyst, fetch: gateway });
 
     expect(await rows()).toHaveLength(7);
     // People are named by pseudonym only; the directory's names never appear.
@@ -80,7 +80,7 @@ describe("the audit explorer", () => {
 
   it("exports the filtered range as OCSF, and the export is recorded", async () => {
     const gateway = fakeGateway();
-    const { test } = openConsole("/audit?decision=denied", { permissions: analyst, fetch: gateway });
+    const { test } = await openConsole("/audit?decision=denied", { permissions: analyst, fetch: gateway });
     await rows();
 
     fireEvent.click(screen.getByRole("button", { name: "Export OCSF" }));
@@ -108,7 +108,7 @@ describe("the audit explorer", () => {
   it("opens with the range and filters of a link, such as the would-be denials of a server", async () => {
     const to = new Date().toISOString();
     const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { test } = openConsole(
+    const { test } = await openConsole(
       `/audit?decision=observed&server=${fixtureId("srv", 2)}&from=${from}&to=${to}`,
       { permissions: analyst, fetch: fakeGateway() },
     );
@@ -125,7 +125,7 @@ describe("the audit explorer", () => {
 
   it("exports as JSON only the calls that had ended", async () => {
     const gateway = fakeGateway();
-    const { test } = openConsole("/audit", { permissions: analyst, fetch: gateway });
+    const { test } = await openConsole("/audit", { permissions: analyst, fetch: gateway });
     expect(await rows()).toHaveLength(7);
 
     fireEvent.click(screen.getByRole("button", { name: "Export JSON" }));
@@ -150,7 +150,7 @@ describe("the audit explorer", () => {
       id: fixtureId("aud", 100 + index),
       startedAt: new Date(Date.now() - (300 + index) * 60 * 1000).toISOString(),
     }));
-    openConsole("/audit", {
+    await openConsole("/audit", {
       permissions: analyst,
       fetch: fakeGateway({ ...gatewayFixtures, auditRecords: [...gatewayFixtures.auditRecords, ...many] }),
     });
@@ -169,7 +169,7 @@ describe("the audit explorer", () => {
       id: fixtureId("aud", 100 + index),
       startedAt: new Date(Date.now() - (300 + index) * 60 * 1000).toISOString(),
     }));
-    const { test } = openConsole("/audit", {
+    const { test } = await openConsole("/audit", {
       permissions: analyst,
       fetch: fakeGateway({ ...gatewayFixtures, auditRecords: [...gatewayFixtures.auditRecords, ...many] }),
     });
@@ -199,7 +199,7 @@ describe("the audit explorer", () => {
   });
 
   it("gives the focus back to the call's link when its details close", async () => {
-    openConsole("/audit", { permissions: analyst, fetch: fakeGateway() });
+    await openConsole("/audit", { permissions: analyst, fetch: fakeGateway() });
     const [first] = await rows();
     const link = within(first!).getByRole("link");
     link.focus();
@@ -215,7 +215,7 @@ describe("the audit explorer", () => {
 
   it("lets someone who only reads the log filter by a call's server and tool", async () => {
     // The lists of servers and virtual servers are empty for them, as the gateway answers (api.md rule 4).
-    const { router } = openConsole(`/audit?record=${fixtureId("aud", 1)}`, {
+    const { router } = await openConsole(`/audit?record=${fixtureId("aud", 1)}`, {
       permissions: [permissions.readAudit],
       fetch: fakeGateway({ ...gatewayFixtures, servers: [], tools: [], virtualServers: [] }),
     });
@@ -235,7 +235,7 @@ describe("the audit explorer", () => {
   });
 
   it("refuses a malformed end of a custom range instead of widening it", async () => {
-    openConsole("/audit?range=custom&from=2026-12-01T00:00:00Z&to=2026-12-01T10:0x:00Z", {
+    await openConsole("/audit?range=custom&from=2026-12-01T00:00:00Z&to=2026-12-01T10:0x:00Z", {
       permissions: analyst,
       fetch: fakeGateway(),
     });
@@ -249,14 +249,14 @@ describe("the audit explorer", () => {
   });
 
   it("keeps a malformed range in the URL from breaking the page", async () => {
-    openConsole("/audit?range=constructor", { permissions: analyst, fetch: fakeGateway() });
+    await openConsole("/audit?range=constructor", { permissions: analyst, fetch: fakeGateway() });
 
     expect(await rows()).toHaveLength(7);
     expect(screen.getByRole("radio", { name: "Last 24 hours" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("offers no re-identification to someone who only reads the log", async () => {
-    openConsole(`/audit?record=${fixtureId("aud", 1)}`, {
+    await openConsole(`/audit?record=${fixtureId("aud", 1)}`, {
       permissions: [permissions.readAudit],
       fetch: fakeGateway(),
     });
@@ -273,7 +273,7 @@ describe("re-identification with four eyes", () => {
     const gateway = fakeGateway();
 
     // The analyst asks who is behind the pseudonym of a stopped call.
-    const requester = openConsole(`/audit?record=${fixtureId("aud", 4)}`, {
+    const requester = await openConsole(`/audit?record=${fixtureId("aud", 4)}`, {
       permissions: analyst,
       fetch: gateway,
     });
@@ -295,7 +295,7 @@ describe("re-identification with four eyes", () => {
 
     // A second person decides it from the inbox, with a comment, and never sees the identity.
     gateway.actAs(fixtureId("usr", 2));
-    openConsole("/audit/reidentifications", {
+    await openConsole("/audit/reidentifications", {
       permissions: dataProtection,
       principal: { id: fixtureId("usr", 2) },
       fetch: gateway,
@@ -324,7 +324,7 @@ describe("re-identification with four eyes", () => {
 
     // The requester reveals it, once, in a view marked as re-identified.
     gateway.actAs(testPrincipalId);
-    openConsole(requestPath.replace("/mcp-gateway", ""), { permissions: analyst, fetch: gateway });
+    await openConsole(requestPath.replace("/mcp-gateway", ""), { permissions: analyst, fetch: gateway });
     fireEvent.click(await screen.findByRole("button", { name: "Reveal the identity" }));
     const confirm = await screen.findByRole("alertdialog", { name: "Reveal the identity now?" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Reveal" }));
@@ -334,7 +334,7 @@ describe("re-identification with four eyes", () => {
     cleanup();
 
     // Opened again, the identity is gone for good.
-    openConsole(requestPath.replace("/mcp-gateway", ""), { permissions: analyst, fetch: gateway });
+    await openConsole(requestPath.replace("/mcp-gateway", ""), { permissions: analyst, fetch: gateway });
     expect((await screen.findAllByText("Revealed")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Ada Admin")).toBeNull();
     expect(screen.queryByRole("button", { name: "Reveal the identity" })).toBeNull();
@@ -342,7 +342,7 @@ describe("re-identification with four eyes", () => {
 
   it("asks from a pseudonym, citing the calls of it the list shows", async () => {
     const gateway = fakeGateway();
-    const { test } = openConsole(`/audit?principal=${pseudonyms[1]}`, {
+    const { test } = await openConsole(`/audit?principal=${pseudonyms[1]}`, {
       permissions: analyst,
       fetch: gateway,
     });
@@ -377,7 +377,7 @@ describe("re-identification with four eyes", () => {
   });
 
   it("says when a request for the pseudonym already waits for a decision", async () => {
-    openConsole(`/audit?record=${fixtureId("aud", 1)}`, { permissions: analyst, fetch: fakeGateway() });
+    await openConsole(`/audit?record=${fixtureId("aud", 1)}`, { permissions: analyst, fetch: fakeGateway() });
     const panel = await screen.findByRole("dialog", { name: "Why was this blocked?" });
     fireEvent.click(within(panel).getByRole("button", { name: "Request re-identification" }));
     fireEvent.change(within(panel).getByRole("textbox"), {
@@ -391,7 +391,7 @@ describe("re-identification with four eyes", () => {
   });
 
   it("keeps the identity out of every cache and drops it on another request", async () => {
-    const { queryClient, router } = openConsole(`/audit/reidentifications/${fixtureId("rid", 2)}`, {
+    const { queryClient, router } = await openConsole(`/audit/reidentifications/${fixtureId("rid", 2)}`, {
       permissions: analyst,
       fetch: fakeGateway(),
     });
@@ -422,7 +422,7 @@ describe("re-identification with four eyes", () => {
   });
 
   it("reveals nothing once the window has passed", async () => {
-    openConsole(`/audit/reidentifications/${fixtureId("rid", 4)}`, {
+    await openConsole(`/audit/reidentifications/${fixtureId("rid", 4)}`, {
       permissions: analyst,
       fetch: fakeGateway(),
     });
@@ -436,7 +436,7 @@ describe("re-identification with four eyes", () => {
   });
 
   it("keeps the re-identifications from someone who only reads the log", async () => {
-    const { test } = openConsole("/audit/reidentifications", { permissions: [permissions.readAudit] });
+    const { test } = await openConsole("/audit/reidentifications", { permissions: [permissions.readAudit] });
 
     expect(await screen.findByText("You cannot open this area")).toBeDefined();
     expect(test.requests).toEqual([]);

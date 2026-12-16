@@ -1,26 +1,26 @@
 import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useVirtualServers } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Badge,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   Field,
   Input,
   Link,
   NavigationIcon,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useDeferredValue, useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { useAllServers } from "./useServerDirectory.ts";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.virtualServers`. */
 const LIST = "pages.virtualServers";
@@ -35,7 +35,7 @@ export default function VirtualServersPage() {
 }
 
 function CreateButton() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   return (
     <Button asChild variant="primary">
@@ -50,7 +50,7 @@ function CreateButton() {
  * activity until the audit log records calls.
  */
 function VirtualServerList() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const [search, setSearch] = useState("");
   const query = useDeferredValue(search.trim());
@@ -111,7 +111,7 @@ function VirtualServerList() {
           rows={page?.items ?? []}
           getRowId={(row) => row.id}
           caption={i18n.t(`${LIST}.title`)}
-          loading={virtualServers.isPending}
+          isLoading={virtualServers.isPending}
           emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
         />
       )}
@@ -139,10 +139,10 @@ function VirtualServerList() {
 
 /** The columns of the list: name and URL name, tools, servers, last change. */
 function listColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
   serverName: (id: string) => string | undefined,
-): DataTableColumn<VirtualServer>[] {
+): IDataTableColumn<VirtualServer>[] {
   return [
     {
       id: "name",

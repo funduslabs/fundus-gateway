@@ -1,8 +1,8 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
@@ -16,9 +16,10 @@ import {
   DialogTrigger,
   Field,
   Textarea,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.servers.statusChange`. */
 const CHANGE = "pages.servers.statusChange";
@@ -39,7 +40,8 @@ function refusalKeyOf(error: unknown): string {
  * version it was opened for, so a change meanwhile is refused (`412`).
  */
 export function ServerStatusAction({ server: current }: { readonly server: VersionedServer }) {
-  const { i18n, notifications, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { notifications, permissions: granted } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<VersionedServer | undefined>(undefined);
@@ -131,7 +133,7 @@ export function ServerStatusAction({ server: current }: { readonly server: Versi
             >
               {i18n.t(`${CHANGE}.cancel`)}
             </Button>
-            <Button type="submit" variant={block ? "danger" : "primary"} loading={change.isPending}>
+            <Button type="submit" variant={block ? "danger" : "primary"} isLoading={change.isPending}>
               {i18n.t(`${CHANGE}.${key}Confirm`)}
             </Button>
           </DialogFooter>

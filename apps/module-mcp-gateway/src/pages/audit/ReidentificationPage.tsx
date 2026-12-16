@@ -1,4 +1,4 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Reidentification, RevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
 import {
@@ -6,7 +6,7 @@ import {
   useMcpGatewayClient,
   useReidentification,
 } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   AlertDialog,
@@ -36,7 +36,7 @@ import {
   Spinner,
   Text,
   Textarea,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useParams } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -47,6 +47,7 @@ import { useConsolePath } from "../../console/useConsolePath.ts";
 import { AuditBreadcrumb } from "./AuditBreadcrumb.tsx";
 import { searchParamsOf } from "./auditSearch.ts";
 import { reidentificationTone } from "./ReidentificationsPage.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -66,7 +67,8 @@ export default function ReidentificationRoute() {
  * requester reveals the identity once, in a view marked as re-identified.
  */
 export function ReidentificationPage({ reidentificationId }: { readonly reidentificationId: string }) {
-  const { i18n, tenant, principal } = usePlatform();
+  const i18n = useI18n();
+  const { tenant, principal } = usePlatform();
   return (
     <ConsolePage
       area={consoleAreas.audit}
@@ -91,7 +93,7 @@ export function ReidentificationPage({ reidentificationId }: { readonly reidenti
 }
 
 function ReidentificationTitle({ reidentificationId }: { readonly reidentificationId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const request = useReidentification(reidentificationId);
   if (request.data === undefined) return <>{i18n.t(`${DETAIL}.title`)}</>;
   return (
@@ -102,7 +104,7 @@ function ReidentificationTitle({ reidentificationId }: { readonly reidentificati
 }
 
 function ReidentificationDetail({ reidentificationId }: { readonly reidentificationId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const request = useReidentification(reidentificationId);
   const [revealed, setRevealed] = useState<RevealedReidentification | undefined>(undefined);
@@ -145,7 +147,7 @@ function ReidentificationDetail({ reidentificationId }: { readonly reidentificat
 
 /** Who asked, why, when, until when, and the calls the request cites. */
 function RequestSection({ request }: { readonly request: Reidentification }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   return (
     <PageSection title={i18n.t(`${DETAIL}.requestTitle`)}>
@@ -219,7 +221,7 @@ function RequestSection({ request }: { readonly request: Reidentification }) {
 
 /** The second person's decision with their comment. */
 function DecisionSection({ request }: { readonly request: Reidentification }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const decision = request.decision;
   if (decision === null) return null;
   return (
@@ -303,7 +305,8 @@ function Step({
   readonly request: Reidentification;
   readonly onRevealed: (revealed: RevealedReidentification) => void;
 }) {
-  const { i18n, principal } = usePlatform();
+  const i18n = useI18n();
+  const { principal } = usePlatform();
   const mine = request.requester.id === principal.id;
   const expiresAt =
     request.expiresAt === null
@@ -351,7 +354,8 @@ function Step({
 
 /** Approve or reject, with the comment both need, as the second person. */
 function Decide({ request }: { readonly request: Reidentification }) {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const [outcome, setOutcome] = useState<"approve" | "reject" | undefined>(undefined);
@@ -455,7 +459,7 @@ function Decide({ request }: { readonly request: Reidentification }) {
               <Button
                 type="submit"
                 variant={outcome === "reject" ? "danger" : "primary"}
-                loading={decide.isPending}
+                isLoading={decide.isPending}
               >
                 {i18n.t(`${DETAIL}.${outcome ?? "approve"}Confirm`)}
               </Button>
@@ -479,7 +483,7 @@ function Reveal({
   readonly request: Reidentification;
   readonly onRevealed: (revealed: RevealedReidentification) => void;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
@@ -515,7 +519,7 @@ function Reveal({
         tone="warning"
         title={i18n.t(`${DETAIL}.revealTitle`)}
         actions={
-          <Button variant="primary" loading={pending} onClick={() => setConfirming(true)} data-reveal="">
+          <Button variant="primary" isLoading={pending} onClick={() => setConfirming(true)} data-reveal="">
             {i18n.t(`${DETAIL}.reveal`)}
           </Button>
         }
@@ -568,7 +572,7 @@ function Reveal({
  * re-identified view that was recorded and is shown this once.
  */
 function RevealedIdentity({ revealed }: { readonly revealed: RevealedReidentification }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const { identity, reidentification } = revealed;
   return (
     <PageSection

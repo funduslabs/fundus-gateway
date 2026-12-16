@@ -5,7 +5,7 @@ Deployables of the MCP Gateway (naming in the
 Private packages (`"private": true`) named `@funduslabs/<folder>`, built
 together into one container image `fundus-mcp-gateway`:
 
-- `module-mcp-gateway`: frontend, a Module Federation remote (`fundus_mcp_gateway`)
+- `module-mcp-gateway`: frontend, a module of the platform (`fundus_mcp_gateway`)
   loaded by the platform. No own login or administration.
 - `service-mcp-gateway`: backend (API and MCP proxy) with its own schema
   (`mcp_gateway`) and database roles.
