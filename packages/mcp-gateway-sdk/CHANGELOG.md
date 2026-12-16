@@ -1,5 +1,12 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.4.1
+
+### Patch Changes
+
+- 068be0e: The manifest at `/.well-known/fundus-manifest` no longer has `version`, `module`, `navigation` or `slots`: the platform loads the console's pages and navigation from its module configuration. The image serves the console's build below `/module/` instead of `/module/<version>/`, so the platform's module address of the gateway is `<gateway origin>/module`. The types of `getManifest` in the SDK follow.
+- e91e5bd: The descriptions of `getEarlierManifest` and of a JSON-RPC error's `code` no longer point to exports of `@fundusstack/mcp-gateway-contracts` that are gone.
+
 ## 0.4.0
 
 ### Minor Changes
