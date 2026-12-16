@@ -1,4 +1,4 @@
-import { createResponseMiddleware, type ResponseDefinition } from "@funduslabs/server";
+import { type ResponseDefinition, respondToOperation, toHttpError } from "@fundusstack/server";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "../../readApplicationContext.ts";
 import { withSparseFieldsets } from "./withSparseFieldsets.ts";
@@ -15,9 +15,13 @@ import { withSparseFieldsets } from "./withSparseFieldsets.ts";
  * resource.
  */
 export function operationResponses(responses: Readonly<Record<string, ResponseDefinition>>): Middleware {
-  const respond = createResponseMiddleware({ responses, applicationOf: readApplicationContext });
   return async (event, next) => {
-    const response = await respond(event, next);
+    const result = await respondToOperation(event, next, {
+      responses,
+      applicationOf: readApplicationContext,
+    });
+    if (!result.isOk) throw toHttpError(result.error);
+    const response = result.value;
     return event.req.method === "GET" ? withSparseFieldsets(event, response) : response;
   };
 }

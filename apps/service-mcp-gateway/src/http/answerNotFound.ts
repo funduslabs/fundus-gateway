@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /**
  * Answers `404` `not_found` like an unknown path; the handler of the

@@ -1,7 +1,8 @@
 import { spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
 import { callerPlatformClientOf } from "../clients/platform/callerPlatformClientOf.ts";
+import { valueOf } from "../results/valueOf.ts";
 
 /**
  * Fails with `403` `permission_missing` unless the caller holds a
@@ -15,12 +16,14 @@ export async function requireTenantPermission(
   context: Pick<RequestContext, "config" | "caller">,
   permission: string,
 ): Promise<void> {
-  const allowed = await callerPlatformClientOf(context).authz.check({
-    resource: `tenant:${context.caller.tenantId}`,
-    permission: spiceDbPermissionNameOf(permission),
-    // Fully consistent: a permission revoked a moment ago must not let a state change through.
-    consistency: { kind: "full" },
-  });
+  const allowed = valueOf(
+    await callerPlatformClientOf(context).authz.check({
+      resource: `tenant:${context.caller.tenantId}`,
+      permission: spiceDbPermissionNameOf(permission),
+      // Fully consistent: a permission revoked a moment ago must not let a state change through.
+      consistency: { kind: "full" },
+    }),
+  );
   if (!allowed) {
     throw new FundusError("permission_missing", `The permission ${permission} is missing.`, { status: 403 });
   }

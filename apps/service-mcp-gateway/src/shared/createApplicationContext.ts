@@ -1,7 +1,11 @@
-import { createLogger } from "@funduslabs/core";
+import { createLogger } from "@fundusstack/core";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
-import { createProductCredentials } from "@funduslabs/platform-sdk";
-import { createPlatformJwtVerifier, createTelemetry, createValkeyIdempotencyStore } from "@funduslabs/server";
+import { createProductCredentials, createServiceCredentials } from "@fundusstack/platform-sdk";
+import {
+  createPlatformJwtVerifier,
+  createTelemetry,
+  createValkeyIdempotencyStore,
+} from "@fundusstack/server";
 import packageJson from "../../package.json" with { type: "json" };
 import { loadGatewayConfig } from "../config/loadGatewayConfig.ts";
 import { loadTemplateCatalog } from "../modules/templates/index.ts";
@@ -20,6 +24,8 @@ import { createGatewaySecrets } from "./secrets/createGatewaySecrets.ts";
 import { createOAuthConnections } from "./secrets/createOAuthConnections.ts";
 import { createStoredSecrets } from "./secrets/createStoredSecrets.ts";
 import { createUpstream } from "./upstream/createUpstream.ts";
+import { tenantIssuers } from "./http/tenantIssuers.ts";
+import { valueOf } from "./results/valueOf.ts";
 import { errorFieldsOf } from "./telemetry/errorFieldsOf.ts";
 
 /** Name of the deployable in `/version`, logs, traces and metrics. */
@@ -48,7 +54,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
   const build = { name: SERVICE_NAME, version: packageJson.version, apiVersions: ["v1"] };
   const logger = createLogger({
     level: config.logLevel,
-    fields: { "service.name": build.name, "service.version": build.version },
+    service: { name: build.name, version: build.version },
   });
   const platformUrl = config.platform.url ?? config.platform.baseUrl;
   const database = createDatabase(config);
@@ -74,7 +80,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
       trustedProxies: config.http.trustedProxies,
     },
     verifyPlatformJwt: createPlatformJwtVerifier({
-      issuers: { mode: config.platform.tenancy, baseUrl: config.platform.baseUrl },
+      issuers: tenantIssuers,
       audience: slug,
       platformUrl,
     }),
@@ -83,10 +89,15 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
       productSlug: slug,
       clientSecret: config.platform.clientSecret,
     }),
+    serviceCredentials: createServiceCredentials({
+      platformUrl,
+      serviceSlug: slug,
+      authentication: { clientSecret: config.platform.clientSecret },
+    }),
     database,
     exportDatabase,
     valkey,
-    idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
+    idempotencyStore: valueOf(createValkeyIdempotencyStore({ valkey, service: slug })),
     ...createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase }),
     ...gatewaySecrets,
     storedSecrets,
@@ -100,7 +111,11 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     }),
     templates: loadTemplateCatalog(config.templates.files),
     erasureJournalDatabase,
-    pseudonymizer: createGatewayPseudonymizer({ config, journalDatabase: erasureJournalDatabase }),
+    pseudonymizer: createGatewayPseudonymizer({
+      config,
+      journalDatabase: erasureJournalDatabase,
+      dataKeys: storedSecrets.dataKeys,
+    }),
     zedTokenStores,
     start,
     readinessChecks: [

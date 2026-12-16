@@ -1,5 +1,5 @@
-import type { Logger } from "@funduslabs/core";
-import type { OperationResult } from "@funduslabs/server";
+import type { Logger } from "@fundusstack/core";
+import type { OperationResult } from "@fundusstack/server";
 import { jsonRpcErrorOf, type McpReply } from "../modules/mcp/index.ts";
 import { errorFieldsOf } from "../shared/telemetry/errorFieldsOf.ts";
 

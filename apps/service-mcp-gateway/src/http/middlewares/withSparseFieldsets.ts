@@ -3,7 +3,7 @@ import {
   jsonApiMediaType,
   parseFieldsets,
   type JsonApiResource,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { H3Event } from "nitro/h3";
 
 /** A JSON:API document as the response middleware wrote it. */

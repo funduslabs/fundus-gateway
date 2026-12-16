@@ -1,5 +1,5 @@
-import type { LogFields } from "@funduslabs/core";
-import { createErrorHandler } from "@funduslabs/server";
+import type { LogFields } from "@fundusstack/core";
+import { createErrorHandler } from "@fundusstack/server";
 import { defineErrorHandler, type H3Event } from "nitro";
 import { findRequestLogger, setRequestLogger } from "./http/requestLogger.ts";
 import { jsonRpcIdOf } from "./http/middlewares/jsonRpcErrors.ts";
@@ -13,7 +13,7 @@ const handleError = createErrorHandler({ applicationOf: readApplicationContext }
 /**
  * `handleError`, whose one log entry of a server error has a fixed
  * message and only the name, code and stack trace of its cause: the
- * handler of `@funduslabs/server` uses the error's message as the entry's
+ * handler of `@fundusstack/server` uses the error's message as the entry's
  * message and logs the message of the cause.
  */
 function handleErrorWithoutMessages(error: unknown, event: H3Event): Response | undefined {
@@ -47,11 +47,10 @@ function serverErrorFieldsOf(fields: LogFields | undefined): LogFields {
  * once; no response carries `X-Request-Id`, the trace ID is the only
  * correlation ID.
  */
-export default defineErrorHandler((error, event) => {
-  // Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.
-  const response = handleErrorWithoutMessages(error, event as H3Event);
+export function answerError(error: unknown, event: H3Event): Response | undefined {
+  const response = handleErrorWithoutMessages(error, event);
   response?.headers.delete("x-request-id");
-  const jsonRpc = jsonRpcIdOf(event as H3Event);
+  const jsonRpc = jsonRpcIdOf(event);
   if (response === undefined || jsonRpc === undefined) return response;
   const headers = new Headers(response.headers);
   headers.set("content-type", "application/json");
@@ -61,4 +60,7 @@ export default defineErrorHandler((error, event) => {
     error: jsonRpcErrorOf(error, response.status),
   };
   return new Response(JSON.stringify(body), { status: response.status, headers });
-});
+}
+
+// Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.
+export default defineErrorHandler((error, event) => answerError(error, event as H3Event));

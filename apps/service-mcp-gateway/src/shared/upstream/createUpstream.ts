@@ -1,8 +1,9 @@
 import { createUpstreamClient, type UpstreamClient } from "@fundusstack/mcp-gateway-upstream";
-import { createProtectedAddressGuard } from "@funduslabs/server";
+import { createProtectedAddressGuard } from "@fundusstack/server";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { protectedHostsOf } from "./protectedHostsOf.ts";
 import { errorFieldsOf } from "../telemetry/errorFieldsOf.ts";
+import { valueOf } from "../results/valueOf.ts";
 
 /**
  * The client for upstream MCP servers and its address guard, from
@@ -18,23 +19,25 @@ export function createUpstream(
 ): Pick<ApplicationContext, "upstream" | "upstreamGuard"> {
   const { upstream } = input.config;
   let client: UpstreamClient | undefined;
-  const upstreamGuard = createProtectedAddressGuard({
-    protectedHosts: protectedHostsOf(input),
-    allowLoopback: upstream.allowLoopback,
-    nat64Prefixes: upstream.nat64Prefixes,
-    refreshIntervalMs: upstream.addressRefresh,
-    onResolveFailed: (_host, error) => {
-      // The host is configuration, which no log entry names.
-      input.logger.warn("protected host not resolved", errorFieldsOf(error));
-    },
-    onChanged: (addresses) => {
-      input.logger.info("protected addresses changed", { count: addresses.length });
-      // Connections opened under the old addresses must not outlive them.
-      client?.refreshConnections().catch((error: unknown) => {
-        input.logger.warn("upstream connections not refreshed", errorFieldsOf(error));
-      });
-    },
-  });
+  const upstreamGuard = valueOf(
+    createProtectedAddressGuard({
+      protectedHosts: protectedHostsOf(input),
+      allowLoopback: upstream.allowLoopback,
+      nat64Prefixes: upstream.nat64Prefixes,
+      refreshIntervalMs: upstream.addressRefresh,
+      onResolveFailed: (_host, error) => {
+        // The host is configuration, which no log entry names.
+        input.logger.warn("protected host not resolved", errorFieldsOf(error));
+      },
+      onChanged: (addresses) => {
+        input.logger.info("protected addresses changed", { count: addresses.length });
+        // Connections opened under the old addresses must not outlive them.
+        client?.refreshConnections().catch((error: unknown) => {
+          input.logger.warn("upstream connections not refreshed", errorFieldsOf(error));
+        });
+      },
+    }),
+  );
   client = createUpstreamClient({
     guard: (signal) => upstreamGuard.current(signal),
     allowHttp: upstream.allowHttp,

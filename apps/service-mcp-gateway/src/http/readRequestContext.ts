@@ -1,7 +1,8 @@
-import { readPlatformCaller, readRequestFields } from "@funduslabs/server";
 import type { H3Event } from "nitro";
 import { readApplicationContext } from "../readApplicationContext.ts";
+import { readCaller } from "./middlewares/authenticatedOperation.ts";
 import type { RequestContext } from "../shared/interfaces/RequestContext.ts";
+import { requestFieldsOf } from "./requestFieldsOf.ts";
 
 /**
  * The request context of an authenticated operation, which handlers,
@@ -13,7 +14,7 @@ import type { RequestContext } from "../shared/interfaces/RequestContext.ts";
 export function readRequestContext(event: H3Event): RequestContext {
   return {
     ...readApplicationContext(event),
-    ...readRequestFields(event),
-    caller: readPlatformCaller(event),
+    ...requestFieldsOf(event),
+    caller: readCaller(event),
   };
 }

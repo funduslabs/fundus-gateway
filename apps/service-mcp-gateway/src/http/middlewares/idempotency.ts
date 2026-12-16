@@ -1,6 +1,8 @@
-import { createIdempotencyRouteMiddleware, readPlatformCaller } from "@funduslabs/server";
+import { runIdempotentRequest, toHttpError } from "@fundusstack/server";
+import type { H3Event } from "nitro";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "../../readApplicationContext.ts";
+import { readCaller } from "./authenticatedOperation.ts";
 
 /**
  * `Idempotency-Key` of a creating `POST` (conventions, "HTTP APIs"): comes
@@ -12,15 +14,20 @@ import { readApplicationContext } from "../../readApplicationContext.ts";
  * value replays the stored response.
  */
 export function idempotency(input: { readonly scopeHeader?: string } = {}): Middleware {
-  return createIdempotencyRouteMiddleware({
-    scopeOf: (event) => {
-      const caller = readPlatformCaller(event);
+  const idempotent = {
+    scopeOf: (event: H3Event) => {
+      const caller = readCaller(event);
       const scope = `${caller.tenantId}:${caller.principal.id}`;
       return input.scopeHeader === undefined
         ? scope
         : `${scope}:${event.req.headers.get(input.scopeHeader) ?? ""}`;
     },
-    retentionOf: (event) => readApplicationContext(event).config.durations.idempotencyRetention,
-    storeOf: (event) => readApplicationContext(event).idempotencyStore,
-  });
+    retentionOf: (event: H3Event) => readApplicationContext(event).config.durations.idempotencyRetention,
+    storeOf: (event: H3Event) => readApplicationContext(event).idempotencyStore,
+  };
+  return async (event, next) => {
+    const result = await runIdempotentRequest(event, next, idempotent);
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
+  };
 }

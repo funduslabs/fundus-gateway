@@ -1,17 +1,17 @@
 import type { UpstreamClient } from "@fundusstack/mcp-gateway-upstream";
-import type { ProductCredentials } from "@funduslabs/platform-sdk";
-import type { SecretResolver, SecretScheme } from "@funduslabs/secrets";
-import type { Pseudonymizer } from "@funduslabs/pseudonymization";
+import type { ProductCredentials, ServiceCredentials } from "@fundusstack/platform-sdk";
+import type { SecretResolver, SecretScheme } from "@fundusstack/secrets";
+import type { Pseudonymizer } from "@fundusstack/pseudonymization";
 import type {
   HttpApplication,
   PlatformJwtVerifier,
   ProtectedAddressGuard,
   ServerApplication,
   Telemetry,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { Valkey } from "iovalkey";
 import type postgres from "postgres";
-import type { OutboxDispatcher } from "@funduslabs/events-server";
+import type { OutboxDispatcher } from "@fundusstack/events-server";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import type { TemplateCatalog } from "../../modules/templates/index.ts";
 import type { GatewayDatabase } from "../database/interfaces/GatewayDatabase.ts";
@@ -23,7 +23,7 @@ import type { StartState } from "../startup/interfaces/StartState.ts";
 
 /**
  * Everything the service creates once at start and shares between
- * requests: what the HTTP layer of `@funduslabs/server` needs (logger,
+ * requests: what the HTTP layer of `@fundusstack/server` needs (logger,
  * idempotency store, server settings), what health and version report
  * (readiness checks, build) and the gateway's own dependencies. Created by
  * the Nitro plugin.
@@ -38,6 +38,8 @@ export interface ApplicationContext
   readonly verifyPlatformJwt: PlatformJwtVerifier;
   /** The gateway's credentials at the platform, for work outside a request (events, relationships). */
   readonly platformCredentials: ProductCredentials;
+  /** The gateway's own credentials (client credentials per tenant), for confirming deletions. */
+  readonly serviceCredentials: ServiceCredentials;
   /** The Drizzle database on the connection pool of the application role. */
   readonly database: GatewayDatabase;
   /** The pool of audit exports' snapshots (`database.exportPoolSize`), apart from `database`. */
@@ -64,10 +66,10 @@ export interface ApplicationContext
   readonly secrets: SecretSource;
   /** The schemes of secret references a configured provider resolves. */
   readonly secretSchemes: readonly SecretScheme[];
-  /** The secrets the gateway stores itself, envelope encrypted; `undefined` without `keyManagement`. */
-  readonly storedSecrets: StoredSecrets | undefined;
-  /** The OAuth clients of people's connections to target systems, one per tenant; `undefined` without `keyManagement`. */
-  readonly oauthConnections: OAuthConnections | undefined;
+  /** The secrets the gateway stores itself, envelope encrypted. */
+  readonly storedSecrets: StoredSecrets;
+  /** The OAuth clients of people's connections to target systems, one per tenant. */
+  readonly oauthConnections: OAuthConnections;
   /** The catalog templates, shipped and configured, validated at start. */
   readonly templates: TemplateCatalog;
   /** The pseudonymisation of people in audit records and connection events. */

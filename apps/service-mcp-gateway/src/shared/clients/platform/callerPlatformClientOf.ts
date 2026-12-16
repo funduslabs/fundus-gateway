@@ -1,4 +1,4 @@
-import { createPlatformClient, forwardedJwt, type PlatformClient } from "@funduslabs/platform-sdk";
+import { createPlatformClient, forwardedJwt, type PlatformClient } from "@fundusstack/platform-sdk";
 import type { RequestContext } from "../../interfaces/RequestContext.ts";
 
 /**
