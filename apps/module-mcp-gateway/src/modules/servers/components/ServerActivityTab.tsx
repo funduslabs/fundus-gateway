@@ -14,10 +14,10 @@ import {
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
-import { PAGE_SIZE } from "../../../services/readAll.ts";
+import { PAGE_SIZE } from "../../../constants/PAGE_SIZE.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useAllServerTools } from "../../../hooks/useServerDirectory.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.servers.activity`. */
 const ACTIVITY = "pages.servers.activity";

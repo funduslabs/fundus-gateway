@@ -4,13 +4,15 @@ import { usePlatform } from "@fundusstack/module-sdk";
 import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useAllServers, useAllServerTools } from "../../../hooks/useServerDirectory.ts";
+import { useAllServers } from "../../../hooks/useAllServers.ts";
+import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { AuditLink, NameOrId, OpenButton } from "./AuditLink.tsx";
 import { countColumns } from "../services/countColumns.ts";
 import { overviewNamesOf } from "../services/overviewCards.ts";
 import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "../services/overviewPeriod.ts";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.overview.wouldBeDenied`. */
 const WOULD = `${OVERVIEW}.wouldBeDenied`;

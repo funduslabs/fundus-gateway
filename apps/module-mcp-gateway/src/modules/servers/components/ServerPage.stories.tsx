@@ -1,7 +1,7 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fixtureId } from "../../../constants/gatewayFixtures.ts";
-import { gatewayHandlers } from "../../../constants/gatewayHandlers.ts";
+import { fixtureId } from "../../../services/fixtureId.ts";
+import { gatewayHandlers } from "../../../services/gatewayHandlers.ts";
 import { ServerPage } from "./ServerPage.tsx";
 
 /** A manager who may also approve: the block and unblock actions show. */

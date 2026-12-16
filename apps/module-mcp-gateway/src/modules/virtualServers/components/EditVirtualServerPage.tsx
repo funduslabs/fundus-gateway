@@ -10,7 +10,7 @@ import { VirtualServerMissing } from "./VirtualServerMissing.tsx";
 import { useUpdateVirtualServer } from "../hooks/useUpdateVirtualServer.ts";
 import { VirtualServerForm } from "./VirtualServerForm.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** `/mcp-gateway/virtual-servers/$virtualServerId/edit`. */
 export function EditVirtualServerRouteComponent() {

@@ -20,7 +20,8 @@ import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { approvalKindOf, ApprovalSubject } from "./ApprovalSubject.tsx";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.approvals`. */
 const INBOX = "pages.approvals";

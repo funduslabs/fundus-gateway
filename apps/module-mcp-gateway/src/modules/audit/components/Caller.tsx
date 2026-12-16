@@ -1,7 +1,7 @@
 import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { Code } from "@fundusstack/ui";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /**
  * The caller of an audit record as the log names it: a person always by

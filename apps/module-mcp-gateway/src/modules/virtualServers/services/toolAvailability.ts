@@ -1,5 +1,5 @@
 import type { Server, Tool, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { type ConsoleI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
 
 /**
  * Why clients do not see a selected tool, translated: its server is gone,

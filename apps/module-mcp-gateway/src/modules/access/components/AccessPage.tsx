@@ -16,13 +16,16 @@ import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
-import { type Subject, SubjectPicker } from "../../../components/SubjectPicker.tsx";
+import type { Subject } from "../../../interfaces/Subject.ts";
+import { SubjectPicker } from "../../../components/SubjectPicker.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { ServerStatus } from "../../../components/ServerStatus.tsx";
-import { useAllServers } from "../../../hooks/useServerDirectory.ts";
-import { stopPermission, useKillSwitchesInEffect } from "../../../hooks/accessData.ts";
+import { useAllServers } from "../../../hooks/useAllServers.ts";
+import { stopPermission } from "../../../constants/stopPermission.ts";
+import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
 import { WouldBeDenialsSection } from "./WouldBeDenialsSection.tsx";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.access`. */
 const ACCESS = "pages.access";

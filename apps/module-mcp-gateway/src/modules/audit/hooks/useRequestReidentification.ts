@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.audit.request`. */
 const REQUEST = "pages.audit.request";

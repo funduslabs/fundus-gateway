@@ -4,7 +4,7 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useCreateVirtualServer } from "../hooks/useCreateVirtualServer.ts";
 import { VirtualServerForm } from "./VirtualServerForm.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** `/mcp-gateway/virtual-servers/new`: creates a virtual server from tools of approved servers. */
 export function NewVirtualServerPage() {

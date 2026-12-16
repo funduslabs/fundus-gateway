@@ -3,7 +3,7 @@ import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /**
  * Shown when a virtual server cannot be read: missing (or not readable,

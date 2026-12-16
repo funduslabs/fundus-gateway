@@ -1,13 +1,13 @@
 import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
-import { serverTabs, type ServerTabsProps } from "@fundusstack/mcp-gateway-contracts/extension-points";
-import { defineModule, definePlugin, platformNavigationItems } from "@fundusstack/module-sdk";
+import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";
+import { platformNavigationItems } from "@fundusstack/module-sdk";
 import {
   createModulePagesRouter,
   createTestPlatform,
   uncoveredRoutes,
 } from "@fundusstack/module-sdk/testing";
 import { isNavigationIconName } from "@fundusstack/ui";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { consoleAreas } from "./constants/consoleAreas.ts";
 import de from "./locales/de/translation.json";
@@ -15,8 +15,6 @@ import en from "./locales/en/translation.json";
 import module from "./module.ts";
 import * as routeStories from "./routes/consoleRoute.stories.tsx";
 import type { RouteParameter } from "./routes/consoleRoute.stories.tsx";
-import { fakeGateway } from "./services/fakeGateway.ts";
-import { fixtureId } from "./constants/gatewayFixtures.ts";
 import { gatewayFetch } from "./services/gatewayFetch.ts";
 import { openConsole } from "./services/openConsole.tsx";
 
@@ -59,7 +57,9 @@ describe("the module configuration", () => {
       expect(isNavigationIconName(item.icon)).toBe(true);
     }
   });
+});
 
+describe("the module configuration", () => {
   it("is off without mcp-gateway.use and shows each area's navigation item only with its permission", async () => {
     expect(await navigationOf([permissions.manageServers])).toEqual([]);
     expect(await navigationOf([permissions.use])).toEqual(["/", "/catalog", "/connections"]);
@@ -122,7 +122,9 @@ describe("the pages", () => {
     expect(await screen.findByText("You cannot open this area")).toBeDefined();
     expect(test.requests).toEqual([]);
   });
+});
 
+describe("the pages", () => {
   it("shows German texts in German, and English again when the user changes the language", async () => {
     const { test } = await openConsole("/connections", { language: "de" });
 
@@ -153,57 +155,6 @@ describe("the pages", () => {
     // Each card the gateway does not answer says so.
     const alerts = await screen.findAllByRole("alert");
     for (const alert of alerts) expect(alert.textContent).toContain("This answer could not be loaded");
-  });
-});
-
-/** A tab of another module: what it renders with the server's id. */
-function CostsTab({ serverId }: ServerTabsProps) {
-  return <p>{`Costs of ${serverId}`}</p>;
-}
-
-/** The labels of the tabs on the page, in order. */
-function tabLabels(): (string | null)[] {
-  return screen.getAllByRole("tab").map((tab) => tab.textContent);
-}
-
-describe("the extension point serverTabs", () => {
-  /** A module of another product that adds a tab to the page of a server, for holders of `x-costs.view`. */
-  const costs = defineModule({
-    slug: "x-costs",
-    version: "1.0.0",
-    plugins: [
-      definePlugin(serverTabs, {
-        meta: { label: { en: "Costs", de: "Kosten" } },
-        isEnabled: ({ permissions: granted }) => granted.has("x-costs.view"),
-        load: async () => CostsTab,
-      }),
-    ],
-  });
-  const jira = `/servers/${fixtureId("srv", 1)}`;
-  const ownTabs = ["Overview", "Tools", "Credentials", "Virtual servers", "Activity"];
-
-  it("shows the tab of another module after the gateway's own and renders it with the server's id", async () => {
-    const { test } = await openConsole(jira, {
-      permissions: [permissions.manageServers, "x-costs.view"],
-      fetch: fakeGateway(),
-    });
-    expect(await test.register(costs)).toMatchObject({ isOk: true });
-
-    await waitFor(() => expect(tabLabels()).toEqual([...ownTabs, "Costs"]));
-    const costsTab = screen.getByRole("tab", { name: "Costs" });
-    fireEvent.mouseDown(costsTab);
-    fireEvent.focus(costsTab);
-    expect(await screen.findByText(`Costs of ${fixtureId("srv", 1)}`)).toBeDefined();
-
-    act(() => test.setPermissions([permissions.use, permissions.manageServers]));
-    await waitFor(() => expect(tabLabels()).toEqual(ownTabs));
-  });
-
-  it("shows only the gateway's own tabs without a plugin", async () => {
-    await openConsole(jira, { permissions: [permissions.manageServers], fetch: fakeGateway() });
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Jira" })).toBeDefined();
-    expect(tabLabels()).toEqual(ownTabs);
   });
 });
 

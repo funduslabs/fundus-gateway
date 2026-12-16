@@ -1,8 +1,8 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { viewDirectory } from "../../../components/PrincipalName.tsx";
-import { emptyGatewayFixtures } from "../../../constants/gatewayFixtures.ts";
-import { gatewayHandlers } from "../../../constants/gatewayHandlers.ts";
+import { viewDirectory } from "../../../constants/viewDirectory.ts";
+import { emptyGatewayFixtures } from "../../../constants/emptyGatewayFixtures.ts";
+import { gatewayHandlers } from "../../../services/gatewayHandlers.ts";
 import { KillSwitchesPage } from "./KillSwitchesPage.tsx";
 
 /** Someone who may stop, with the directory's names. */

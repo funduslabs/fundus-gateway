@@ -6,7 +6,7 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { OpenButton } from "./AuditLink.tsx";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.overview.pending`. */
 const PENDING = `${OVERVIEW}.pending`;

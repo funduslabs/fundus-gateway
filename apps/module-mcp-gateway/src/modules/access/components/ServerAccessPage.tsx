@@ -20,17 +20,20 @@ import { Link as RouterLink, useParams } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { StopButton } from "../../../components/KillSwitchDialogs.tsx";
+import { StopButton } from "../../../components/StopButton.tsx";
 import { ServerStatus } from "../../../components/ServerStatus.tsx";
-import { useAllServerTools } from "../../../hooks/useServerDirectory.ts";
-import { stopPermission, useAllPermissions, useKillSwitchesInEffect } from "../../../hooks/accessData.ts";
+import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
+import { stopPermission } from "../../../constants/stopPermission.ts";
+import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
+import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
 import { AccessBreadcrumb } from "./AccessBreadcrumb.tsx";
 import { GrantDialog } from "./GrantDialog.tsx";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { ObserveModeSwitch } from "../../../components/ObserveModeSwitch.tsx";
 import { RecommendedPermissionsSection } from "./RecommendedPermissionsSection.tsx";
 import { WouldBeDenialsSection } from "./WouldBeDenialsSection.tsx";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.access.server`. */
 const SERVER = "pages.access.server";

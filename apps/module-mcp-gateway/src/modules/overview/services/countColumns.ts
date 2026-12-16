@@ -1,6 +1,6 @@
 import type { IDataTableColumn } from "@fundusstack/ui";
 import { OVERVIEW } from "../components/QuestionCard.tsx";
-import { type ConsoleI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
 
 /** The calls of a group and their distinct callers, counted by pseudonym. */
 interface Counted {

@@ -29,15 +29,17 @@ import { useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useAllPermissions } from "../../../hooks/accessData.ts";
+import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
 import { useDeleteVirtualServer } from "../hooks/useDeleteVirtualServer.ts";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { unavailabilityOf } from "../services/toolAvailability.ts";
-import { useAllServers, useSelectableTools } from "../../../hooks/useServerDirectory.ts";
+import { useAllServers } from "../../../hooks/useAllServers.ts";
+import { useSelectableTools } from "../../../hooks/useSelectableTools.ts";
 import { VirtualServerMissing } from "./VirtualServerMissing.tsx";
 import { mcpUrlOf } from "../services/virtualServerRules.ts";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";

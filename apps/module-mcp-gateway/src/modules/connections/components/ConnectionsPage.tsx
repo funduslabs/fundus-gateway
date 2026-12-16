@@ -26,7 +26,8 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useRevokeConnection } from "../hooks/useRevokeConnection.ts";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.connections`. */
 const TEXTS = "pages.connections";

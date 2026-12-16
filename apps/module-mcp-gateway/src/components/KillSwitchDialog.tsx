@@ -1,0 +1,116 @@
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Field,
+  Textarea,
+} from "@fundusstack/ui";
+import type { FormEvent } from "react";
+import { useI18n } from "../hooks/useI18n.ts";
+import type { IKillSwitchDialogProps } from "../interfaces/IKillSwitchDialogProps.ts";
+
+/** Texts of `pages.killSwitches.stop`. */
+const STOP = "pages.killSwitches.stop";
+
+/** The longest reason the gateway keeps (`KillSwitchReason`). */
+const MAX_REASON = 1000;
+
+/**
+ * A dialog that stops or lifts a kill switch with a required reason. The
+ * reason is only an error once the form was submitted; opening or closing
+ * the dialog empties it and forgets the last request.
+ * @param props The dialog's state, request, texts and content.
+ * @returns The button that opens the dialog, and the dialog.
+ */
+export function KillSwitchDialog(props: IKillSwitchDialogProps) {
+  const { dialog, request } = props;
+  const i18n = useI18n();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    dialog.setSubmitted(true);
+    if (props.ready === false || dialog.reason.trim() === "") return;
+    props.onConfirm();
+  };
+  return (
+    <Dialog
+      open={dialog.open}
+      onOpenChange={(next) => {
+        if (request.isPending) return;
+        request.reset();
+        props.onReset?.();
+        dialog.setReason("");
+        dialog.setSubmitted(false);
+        dialog.setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>{props.trigger}</DialogTrigger>
+      <DialogContent closeLabel={i18n.t(`${STOP}.close`)}>
+        <form onSubmit={submit} noValidate>
+          <DialogHeader>
+            <DialogTitle>{props.title}</DialogTitle>
+            <DialogDescription>{props.description}</DialogDescription>
+          </DialogHeader>
+          <KillSwitchDialogBody {...props} />
+          <KillSwitchDialogFooter {...props} />
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * The content, the required reason and why the last request was refused.
+ * @param props The dialog's state, request, texts and content.
+ * @returns The dialog's body.
+ */
+function KillSwitchDialogBody({ dialog, request, texts, refusalKeyOf, children }: IKillSwitchDialogProps) {
+  const i18n = useI18n();
+  return (
+    <DialogBody>
+      {children}
+      <Field
+        label={i18n.t(`${texts}.reason`)}
+        description={i18n.t(`${texts}.reasonDescription`)}
+        error={dialog.submitted && dialog.reason.trim() === "" ? i18n.t(`${STOP}.reasonRequired`) : undefined}
+        required
+      >
+        <Textarea
+          value={dialog.reason}
+          maxLength={MAX_REASON}
+          onChange={(event) => dialog.setReason(event.target.value)}
+        />
+      </Field>
+      {request.isError ? (
+        <Alert tone="danger" role="alert" title={i18n.t(`${texts}.failedTitle`)}>
+          {i18n.t(refusalKeyOf(request.error))}
+        </Alert>
+      ) : null}
+    </DialogBody>
+  );
+}
+
+/**
+ * Cancel, and the button that sends the request.
+ * @param props The dialog's state, request, texts and confirming variant.
+ * @returns The dialog's footer.
+ */
+function KillSwitchDialogFooter({ dialog, request, texts, confirmVariant }: IKillSwitchDialogProps) {
+  const i18n = useI18n();
+  return (
+    <DialogFooter>
+      <Button variant="secondary" disabled={request.isPending} onClick={() => dialog.setOpen(false)}>
+        {i18n.t(`${STOP}.cancel`)}
+      </Button>
+      <Button type="submit" variant={confirmVariant} isLoading={request.isPending}>
+        {i18n.t(`${texts}.confirm`)}
+      </Button>
+    </DialogFooter>
+  );
+}

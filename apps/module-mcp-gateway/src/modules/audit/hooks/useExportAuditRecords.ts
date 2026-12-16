@@ -2,7 +2,7 @@ import type { AuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation } from "@tanstack/react-query";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IExportFormat } from "../interfaces/IExportFormat.ts";
 import { saveFile } from "../services/saveFile.ts";
 

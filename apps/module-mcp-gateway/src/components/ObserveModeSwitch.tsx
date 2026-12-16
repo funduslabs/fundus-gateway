@@ -1,4 +1,3 @@
-import { isFundusError } from "../services/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
@@ -16,9 +15,10 @@ import {
   StatusIndicator,
   Switch,
 } from "@fundusstack/ui";
-import { useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { useChangeObserveMode } from "../hooks/useChangeObserveMode.ts";
-import { useI18n } from "../providers/i18n.tsx";
+import { useI18n } from "../hooks/useI18n.ts";
+import { isFundusError } from "../services/isFundusError.ts";
 
 /** Texts of `pages.access.observe`. */
 const OBSERVE = "pages.access.observe";
@@ -36,6 +36,8 @@ function refusalKeyOf(error: unknown): string {
  * approval and every kill switch stay enforced. People who may approve
  * servers switch it after a confirmation that says what changes; anyone
  * else sees whether it is on.
+ * @param props The server, at the version the switch shows.
+ * @returns The switch, or whether observe mode is on.
  */
 export function ObserveModeSwitch({ server: current }: { readonly server: VersionedServer }) {
   const i18n = useI18n();
@@ -44,7 +46,6 @@ export function ObserveModeSwitch({ server: current }: { readonly server: Versio
   const [confirming, setConfirming] = useState<VersionedServer | undefined>(undefined);
   // The confirmation has no trigger of its own: closing it gives the focus back to the switch.
   const switchRef = useRef<HTMLButtonElement>(null);
-  const change = useChangeObserveMode(() => setConfirming(undefined));
   if (!granted.has(permissions.approveServers)) {
     return (
       <StatusIndicator tone={current.observed ? "warning" : "neutral"}>
@@ -52,8 +53,6 @@ export function ObserveModeSwitch({ server: current }: { readonly server: Versio
       </StatusIndicator>
     );
   }
-  const target = confirming ?? current;
-  const key = target.observed ? "disable" : "enable";
   return (
     <>
       <Field
@@ -64,41 +63,81 @@ export function ObserveModeSwitch({ server: current }: { readonly server: Versio
       >
         <Switch ref={switchRef} checked={current.observed} onCheckedChange={() => setConfirming(current)} />
       </Field>
-      <AlertDialog
-        open={confirming !== undefined}
-        onOpenChange={(next) => {
-          if (change.isPending) return;
-          change.reset();
-          if (!next) setConfirming(undefined);
+      <ObserveModeSwitchDialog
+        target={confirming ?? current}
+        confirming={confirming !== undefined}
+        onClose={() => setConfirming(undefined)}
+        switchRef={switchRef}
+      />
+    </>
+  );
+}
+
+/** The confirmation of a switch of observe mode, for the version of the server it was opened for. */
+function ObserveModeSwitchDialog({
+  target,
+  confirming,
+  onClose,
+  switchRef,
+}: {
+  readonly target: VersionedServer;
+  readonly confirming: boolean;
+  readonly onClose: () => void;
+  readonly switchRef: RefObject<HTMLButtonElement | null>;
+}) {
+  const change = useChangeObserveMode(onClose);
+  return (
+    <AlertDialog
+      open={confirming}
+      onOpenChange={(next) => {
+        if (change.isPending) return;
+        change.reset();
+        if (!next) onClose();
+      }}
+    >
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          switchRef.current?.focus();
         }}
       >
-        <AlertDialogContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            switchRef.current?.focus();
-          }}
+        <ObserveModeSwitchDialogBody target={target} change={change} />
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** The confirmation's title, what changes, why the last switch was refused, and its buttons. */
+function ObserveModeSwitchDialogBody({
+  target,
+  change,
+}: {
+  readonly target: VersionedServer;
+  readonly change: ReturnType<typeof useChangeObserveMode>;
+}) {
+  const i18n = useI18n();
+  const key = target.observed ? "disable" : "enable";
+  return (
+    <>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{i18n.t(`${OBSERVE}.${key}Title`, { name: target.name })}</AlertDialogTitle>
+        <AlertDialogDescription>{i18n.t(`${OBSERVE}.${key}Description`)}</AlertDialogDescription>
+      </AlertDialogHeader>
+      {change.isError ? (
+        <Alert tone="danger" role="alert" title={i18n.t(`${OBSERVE}.failedTitle`)}>
+          {i18n.t(refusalKeyOf(change.error))}
+        </Alert>
+      ) : null}
+      <AlertDialogFooter>
+        <AlertDialogCancel disabled={change.isPending}>{i18n.t(`${OBSERVE}.cancel`)}</AlertDialogCancel>
+        <Button
+          variant={target.observed ? "primary" : "danger"}
+          isLoading={change.isPending}
+          onClick={() => change.mutate(target)}
         >
-          <AlertDialogHeader>
-            <AlertDialogTitle>{i18n.t(`${OBSERVE}.${key}Title`, { name: target.name })}</AlertDialogTitle>
-            <AlertDialogDescription>{i18n.t(`${OBSERVE}.${key}Description`)}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {change.isError ? (
-            <Alert tone="danger" role="alert" title={i18n.t(`${OBSERVE}.failedTitle`)}>
-              {i18n.t(refusalKeyOf(change.error))}
-            </Alert>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={change.isPending}>{i18n.t(`${OBSERVE}.cancel`)}</AlertDialogCancel>
-            <Button
-              variant={target.observed ? "primary" : "danger"}
-              isLoading={change.isPending}
-              onClick={() => change.mutate(target)}
-            >
-              {i18n.t(`${OBSERVE}.${key}Confirm`)}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          {i18n.t(`${OBSERVE}.${key}Confirm`)}
+        </Button>
+      </AlertDialogFooter>
     </>
   );
 }

@@ -9,20 +9,18 @@ import {
   SegmentedControlItem,
 } from "@fundusstack/ui";
 import { useState } from "react";
-import {
-  auditDecisionFilters,
-  type AuditDecisionFilter,
-  type AuditRange,
-  auditRanges,
-  type AuditSearch,
-  isFiltered,
-  localInputOf,
-  PRINCIPAL,
-  rangeProblemOf,
-  timeOfLocalInput,
-} from "../../../services/auditSearch.ts";
+import { auditDecisionFilters } from "../../../constants/auditDecisionFilters.ts";
+import type { AuditDecisionFilter } from "../../../interfaces/AuditDecisionFilter.ts";
+import type { AuditRange } from "../../../interfaces/AuditRange.ts";
+import { auditRanges } from "../../../constants/auditRanges.ts";
+import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+import { isFiltered } from "../../../services/isFiltered.ts";
+import { localInputOf } from "../../../services/localInputOf.ts";
+import { PRINCIPAL } from "../../../constants/PRINCIPAL.ts";
+import { rangeProblemOf } from "../../../services/rangeProblemOf.ts";
+import { timeOfLocalInput } from "../../../services/timeOfLocalInput.ts";
 import { type AuditNames, useServerTools } from "../hooks/useAuditNames.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.audit.filters`. */
 const FILTERS = "pages.audit.filters";

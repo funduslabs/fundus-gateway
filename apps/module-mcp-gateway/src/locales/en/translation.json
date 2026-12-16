@@ -1137,6 +1137,7 @@
         "scope_person": "Person",
         "scope_server": "Server",
         "scope_tool": "Tool",
+        "scopeSeparator": ": ",
         "person": "Person or agent",
         "choose_server": "Server",
         "choose_tool": "Tool",

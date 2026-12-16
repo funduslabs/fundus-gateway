@@ -1,51 +1,32 @@
-import { isFundusError } from "../services/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import type { Permission, Server, Tool } from "@fundusstack/mcp-gateway-sdk";
+import type { Permission } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
-import {
-  Alert,
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Button,
-  Code,
-  DataTable,
-  type IDataTableColumn,
-  Link,
-  StatusIndicator,
-  Text,
-} from "@fundusstack/ui";
+import { Code, DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
-import { useState } from "react";
 import { consoleAreas } from "../constants/consoleAreas.ts";
-import { PrincipalName } from "./PrincipalName.tsx";
 import { useConsolePath } from "../hooks/useConsolePath.ts";
-import { useRevokeGrant } from "../hooks/useRevokeGrant.ts";
-import { type ConsoleI18n, useI18n } from "../providers/i18n.tsx";
+import { useI18n } from "../hooks/useI18n.ts";
+import type { ConsoleI18n } from "../interfaces/ConsoleI18n.ts";
+import type { IGrantsTableProps } from "../interfaces/IGrantsTableProps.ts";
+import { PrincipalName } from "./PrincipalName.tsx";
+import { RevokeGrant } from "./RevokeGrant.tsx";
 
 /** Texts of `pages.access.grants`. */
 const GRANTS = "pages.access.grants";
 
-export interface GrantsTableProps {
-  readonly grants: readonly Permission[];
-  /** The caption of the table. */
-  readonly caption: string;
-  /** The tools the grants may name, to show them by name. */
-  readonly tools: readonly Pick<Tool, "id" | "exposedName">[];
-  /** With servers, a column names each grant's server and links to who has access to it. */
-  readonly servers?: readonly Pick<Server, "id" | "name">[] | undefined;
-  readonly isLoading?: boolean;
-  /** Shown when there is no grant. */
-  readonly empty: string;
-}
-
-/** Grants with who holds them, what and on what, since when, and revoke for people who manage servers. */
-export function GrantsTable({ grants, caption, tools, servers, isLoading = false, empty }: GrantsTableProps) {
+/**
+ * Grants with who holds them, what and on what, since when, and revoke for people who manage servers.
+ * @param props The grants, the tools and servers they name, and the table's texts.
+ * @returns The table of grants.
+ */
+export function GrantsTable({
+  grants,
+  caption,
+  tools,
+  servers,
+  isLoading = false,
+  empty,
+}: IGrantsTableProps) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
@@ -62,68 +43,29 @@ export function GrantsTable({ grants, caption, tools, servers, isLoading = false
   );
 }
 
-function grantColumns({
-  i18n,
-  path,
-  tools,
-  servers,
-  mayManage,
-}: {
+/** What the columns of the table are built from. */
+interface IGrantColumnsArgs {
+  /** The texts. */
   readonly i18n: ConsoleI18n;
+  /** Builds the console's paths. */
   readonly path: ReturnType<typeof useConsolePath>;
-  readonly tools: GrantsTableProps["tools"];
-  readonly servers: GrantsTableProps["servers"];
+  /** The tools the grants may name. */
+  readonly tools: IGrantsTableProps["tools"];
+  /** The servers the grants are on, for a column of their own. */
+  readonly servers: IGrantsTableProps["servers"];
+  /** Whether the session may revoke grants. */
   readonly mayManage: boolean;
-}): IDataTableColumn<Permission>[] {
-  const toolName = (id: string) => tools.find((tool) => tool.id === id)?.exposedName ?? id;
+}
+
+/** The columns of the table, with the server and revoke columns only where they apply. */
+function grantColumns(args: IGrantColumnsArgs): IDataTableColumn<Permission>[] {
+  const { i18n, servers, mayManage } = args;
+  const toolName = (id: string) => args.tools.find((tool) => tool.id === id)?.exposedName ?? id;
   return [
-    {
-      id: "subject",
-      header: i18n.t(`${GRANTS}.columnSubject`),
-      cell: (row) => (
-        <>
-          <PrincipalName principal={row.subject} />
-          {row.subject.type === "team" && row.subject.includeSubteams === true ? (
-            <Text tone="muted"> {i18n.t(`${GRANTS}.withSubteams`)}</Text>
-          ) : null}
-        </>
-      ),
-    },
-    ...(servers === undefined
-      ? []
-      : [
-          {
-            id: "server",
-            header: i18n.t(`${GRANTS}.columnServer`),
-            cell: (row: Permission) => (
-              <Link asChild>
-                <RouterLink to={path(consoleAreas.access, "servers", row.serverId)}>
-                  {servers.find((server) => server.id === row.serverId)?.name ?? row.serverId}
-                </RouterLink>
-              </Link>
-            ),
-          },
-        ]),
-    {
-      id: "on",
-      header: i18n.t(`${GRANTS}.columnOn`),
-      cell: (row) =>
-        row.toolId === null ? (
-          i18n.t(`${GRANTS}.wholeServer`, { access: i18n.t(`pages.access.accessKind.${row.access}`) })
-        ) : (
-          <Code>{toolName(row.toolId)}</Code>
-        ),
-    },
-    {
-      id: "createdAt",
-      header: i18n.t(`${GRANTS}.columnSince`),
-      cell: (row) =>
-        row.status === "revoking" ? (
-          <StatusIndicator tone="warning">{i18n.t(`${GRANTS}.revoking`)}</StatusIndicator>
-        ) : (
-          <time dateTime={row.createdAt}>{i18n.formatRelativeTime(row.createdAt)}</time>
-        ),
-    },
+    subjectColumn(i18n),
+    ...(servers === undefined ? [] : [serverColumn(args, servers)]),
+    onColumn(i18n, toolName),
+    sinceColumn(i18n),
     ...(mayManage
       ? [
           {
@@ -138,61 +80,64 @@ function grantColumns({
   ];
 }
 
-/** The message of a refused revocation, naming the next step. */
-function refusalKeyOf(error: unknown): string {
-  if (isFundusError(error) && error.code === "relationships_not_applied") return `${GRANTS}.errorNotApplied`;
-  if (isFundusError(error) && error.status === 412) return `${GRANTS}.errorChanged`;
-  if (isFundusError(error) && error.status === 404) return `${GRANTS}.errorGone`;
-  return `${GRANTS}.errorUnknown`;
+/** Who holds the grant. */
+function subjectColumn(i18n: ConsoleI18n): IDataTableColumn<Permission> {
+  return {
+    id: "subject",
+    header: i18n.t(`${GRANTS}.columnSubject`),
+    cell: (row) => (
+      <>
+        <PrincipalName principal={row.subject} />
+        {row.subject.type === "team" && row.subject.includeSubteams === true ? (
+          <Text tone="muted"> {i18n.t(`${GRANTS}.withSubteams`)}</Text>
+        ) : null}
+      </>
+    ),
+  };
 }
 
-/**
- * Revokes a grant after a confirmation that names who loses what. It reads
- * the grant's current `ETag` first, so a grant left `revoking` is revoked
- * again with it.
- */
-function RevokeGrant({ grant, toolName }: { readonly grant: Permission; readonly toolName: string | null }) {
-  const i18n = useI18n();
-  const [open, setOpen] = useState(false);
-  const revoke = useRevokeGrant({ grantId: grant.id, onRevoked: () => setOpen(false) });
-  return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (revoke.isPending) return;
-        revoke.reset();
-        setOpen(next);
-      }}
-    >
-      <AlertDialogTrigger asChild>
-        <Button variant="secondary" size="sm">
-          {i18n.t(`${GRANTS}.revoke`)}
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{i18n.t(`${GRANTS}.revokeTitle`)}</AlertDialogTitle>
-          <AlertDialogDescription>
-            <PrincipalName principal={grant.subject} />{" "}
-            {toolName === null
-              ? i18n.t(`${GRANTS}.revokeServer`, {
-                  access: i18n.t(`pages.access.accessKind.${grant.access}`),
-                })
-              : i18n.t(`${GRANTS}.revokeTool`, { tool: toolName })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {revoke.isError ? (
-          <Alert tone="danger" role="alert" title={i18n.t(`${GRANTS}.revokeFailedTitle`)}>
-            {i18n.t(refusalKeyOf(revoke.error))}
-          </Alert>
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={revoke.isPending}>{i18n.t(`${GRANTS}.cancel`)}</AlertDialogCancel>
-          <Button variant="danger" isLoading={revoke.isPending} onClick={() => revoke.mutate()}>
-            {i18n.t(`${GRANTS}.revokeConfirm`)}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
+/** The grant's server, linking to who has access to it. */
+function serverColumn(
+  { i18n, path }: IGrantColumnsArgs,
+  servers: NonNullable<IGrantsTableProps["servers"]>,
+): IDataTableColumn<Permission> {
+  return {
+    id: "server",
+    header: i18n.t(`${GRANTS}.columnServer`),
+    cell: (row: Permission) => (
+      <Link asChild>
+        <RouterLink to={path(consoleAreas.access, "servers", row.serverId)}>
+          {servers.find((server) => server.id === row.serverId)?.name ?? row.serverId}
+        </RouterLink>
+      </Link>
+    ),
+  };
+}
+
+/** What the grant is on: the whole server or one tool. */
+function onColumn(i18n: ConsoleI18n, toolName: (id: string) => string): IDataTableColumn<Permission> {
+  return {
+    id: "on",
+    header: i18n.t(`${GRANTS}.columnOn`),
+    cell: (row) =>
+      row.toolId === null ? (
+        i18n.t(`${GRANTS}.wholeServer`, { access: i18n.t(`pages.access.accessKind.${row.access}`) })
+      ) : (
+        <Code>{toolName(row.toolId)}</Code>
+      ),
+  };
+}
+
+/** Since when the grant holds, or that it is being revoked. */
+function sinceColumn(i18n: ConsoleI18n): IDataTableColumn<Permission> {
+  return {
+    id: "createdAt",
+    header: i18n.t(`${GRANTS}.columnSince`),
+    cell: (row) =>
+      row.status === "revoking" ? (
+        <StatusIndicator tone="warning">{i18n.t(`${GRANTS}.revoking`)}</StatusIndicator>
+      ) : (
+        <time dateTime={row.createdAt}>{i18n.formatRelativeTime(row.createdAt)}</time>
+      ),
+  };
 }

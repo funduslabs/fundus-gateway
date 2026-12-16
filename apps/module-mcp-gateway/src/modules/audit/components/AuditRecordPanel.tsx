@@ -21,14 +21,15 @@ import {
 } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useState } from "react";
-import { type ConsoleArea, consoleAreas } from "../../../constants/consoleAreas.ts";
+import type { ConsoleArea } from "../../../interfaces/ConsoleArea.ts";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { decisionTone } from "../constants/decisionTone.ts";
-import type { AuditSearch } from "../../../services/auditSearch.ts";
+import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
 import { Caller } from "./Caller.tsx";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
 import type { AuditNames } from "../hooks/useAuditNames.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";

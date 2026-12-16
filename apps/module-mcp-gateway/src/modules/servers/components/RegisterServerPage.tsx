@@ -23,7 +23,7 @@ import { errorPointerOf } from "../../../services/errorPointerOf.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useRegisterServer } from "../hooks/useRegisterServer.ts";
 import { ServersBreadcrumb } from "./ServersBreadcrumb.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.servers.registration`. */
 const REGISTER = "pages.servers.registration";

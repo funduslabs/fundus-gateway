@@ -41,7 +41,7 @@ import { ApprovalsBreadcrumb } from "./ApprovalsBreadcrumb.tsx";
 import { approvalKindOf, ApprovalSubject } from "./ApprovalSubject.tsx";
 import { DefinitionDiff } from "./DefinitionDiff.tsx";
 import { definitionChanges } from "../services/definitionDiff.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.approvals.detail`. */
 const DETAIL = "pages.approvals.detail";

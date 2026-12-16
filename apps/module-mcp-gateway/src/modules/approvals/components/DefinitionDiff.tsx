@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@fundusstack/ui";
 import { type MemberChange, visibleText } from "../services/definitionDiff.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.approvals.diff`. */
 const DIFF = "pages.approvals.diff";

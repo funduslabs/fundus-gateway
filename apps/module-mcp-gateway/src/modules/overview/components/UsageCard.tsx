@@ -9,7 +9,8 @@ import { usageColumns } from "../services/countColumns.ts";
 import { overviewNamesOf } from "../services/overviewCards.ts";
 import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "../services/overviewPeriod.ts";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.overview.usage`. */
 const USAGE = `${OVERVIEW}.usage`;

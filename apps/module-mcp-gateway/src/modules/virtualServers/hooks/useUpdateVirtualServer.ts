@@ -3,7 +3,7 @@ import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gatewa
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 import type { VirtualServerFormValues } from "../components/VirtualServerForm.tsx";
 
 /** The virtual server to change, at the version the form started from, and where to go after. */

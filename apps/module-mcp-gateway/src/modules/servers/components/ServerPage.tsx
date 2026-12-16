@@ -20,10 +20,10 @@ import { useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useKillSwitchesInEffect } from "../../../hooks/accessData.ts";
+import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
 import { ObserveModeSwitch } from "../../../components/ObserveModeSwitch.tsx";
-import { StopButton } from "../../../components/KillSwitchDialogs.tsx";
-import { useAllServerTools } from "../../../hooks/useServerDirectory.ts";
+import { StopButton } from "../../../components/StopButton.tsx";
+import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { ServerActivityTab } from "./ServerActivityTab.tsx";
 import { ServerCredentialsTab } from "./ServerCredentialsTab.tsx";
 import { ServerOverviewTab } from "./ServerOverviewTab.tsx";
@@ -32,7 +32,7 @@ import { ServerStatus } from "../../../components/ServerStatus.tsx";
 import { ServerStatusAction } from "./ServerStatusAction.tsx";
 import { ServerToolsTab } from "./ServerToolsTab.tsx";
 import { ServerVirtualServersTab } from "./ServerVirtualServersTab.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.servers.detail`. */
 const DETAIL = "pages.servers.detail";

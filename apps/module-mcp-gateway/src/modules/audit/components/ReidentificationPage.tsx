@@ -42,9 +42,9 @@ import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { AuditBreadcrumb } from "./AuditBreadcrumb.tsx";
-import { searchParamsOf } from "../../../services/auditSearch.ts";
+import { searchParamsOf } from "../../../services/searchParamsOf.ts";
 import { reidentificationTone } from "./ReidentificationsPage.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";

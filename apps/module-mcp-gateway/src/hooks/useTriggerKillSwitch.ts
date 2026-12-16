@@ -3,8 +3,8 @@ import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { useI18n } from "../providers/i18n.tsx";
-import { refetchAccess } from "./accessData.ts";
+import { useI18n } from "./useI18n.ts";
+import { refetchAccess } from "../services/refetchAccess.ts";
 
 /** Texts of `pages.killSwitches.stop`. */
 const STOP = "pages.killSwitches.stop";

@@ -1,6 +1,6 @@
 import { Alert, Button, PageSection, Spinner } from "@fundusstack/ui";
 import type { ReactNode } from "react";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.overview`. */
 export const OVERVIEW = "pages.overview";

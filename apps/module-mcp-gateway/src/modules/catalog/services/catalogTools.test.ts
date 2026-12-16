@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fixtureId, gatewayFixtures } from "../../../constants/gatewayFixtures.ts";
+import { fixtureId } from "../../../services/fixtureId.ts";
+import { gatewayFixtures } from "../../../constants/gatewayFixtures.ts";
 import {
   type CatalogTool,
   catalogDescriptionOf,

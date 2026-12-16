@@ -1,9 +1,11 @@
 import { mcpGatewayQueryKey } from "@fundusstack/mcp-gateway-sdk/react";
 import { createTestPlatform, TestPlatformProvider } from "@fundusstack/module-sdk/testing";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { eventRefetchDelayMs, GatewayEvents } from "./GatewayEvents.tsx";
+import { eventRefetchDelayMs } from "../constants/eventRefetchDelayMs.ts";
+import { useGatewayProbeQuery } from "../hooks/useGatewayProbeQuery.ts";
+import { GatewayEvents } from "./GatewayEvents.tsx";
 
 afterEach(cleanup);
 
@@ -11,7 +13,7 @@ const scope = { tenantId: "ten_test", principalId: "usr_test" };
 
 /** A query of the gateway's answers of the session, read by `read`. */
 function GatewayAnswer({ read }: { readonly read: () => number }) {
-  const answer = useQuery({ queryKey: [...mcpGatewayQueryKey(scope), "servers"], queryFn: read });
+  const answer = useGatewayProbeQuery(scope, read);
   return <p>{`Read ${answer.data ?? 0} times`}</p>;
 }
 
