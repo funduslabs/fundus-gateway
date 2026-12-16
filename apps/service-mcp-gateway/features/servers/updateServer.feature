@@ -6,7 +6,7 @@ Feature: Update a server
   name. Changing a server needs `mcp_gateway/server#manage`.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -19,7 +19,7 @@ Feature: Update a server
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": {
-        "name": "Jira Cloud", "owner": { "type": "team", "id": "tea_0000000000000000000000001x" } } } }
+        "name": "Jira Cloud", "owner": { "type": "team", "id": "0193a000-0000-7000-8000-000000000011" } } } }
       """
     Then the response status is 200
     And the response content type is "application/vnd.api+json"
@@ -29,7 +29,7 @@ Feature: Update a server
     And the response value "/data/attributes/status" is "pending_approval"
     And I remember the response header "etag" as "renamedEtag"
     And the value "renamedEtag" differs from the value "serverEtag"
-    And the platform received the event "mcp_gateway.server_updated" with:
+    And the platform received the event "mcp-gateway.server.updated" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}", "changedFields": ["name", "owner"] } }
       """
@@ -49,7 +49,7 @@ Feature: Update a server
     Then the response status is 200
     And the response value "/data/attributes/url" is "{jira2}"
     And the response value "/data/attributes/status" is "pending_approval"
-    And the platform received the event "mcp_gateway.server_updated" with:
+    And the platform received the event "mcp-gateway.server.updated" with:
       """
       { "data": { "serverId": "{server}", "changedFields": ["url"] } }
       """
@@ -275,7 +275,7 @@ Feature: Update a server
     And the response matches the documented schema
     And the response value "/data/attributes/status" is "blocked"
     And I remember the response header "etag" as "blockedEtag"
-    And the platform received the event "mcp_gateway.server_blocked" with:
+    And the platform received the event "mcp-gateway.server.blocked" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}" } }
       """
@@ -293,7 +293,7 @@ Feature: Update a server
       """
     Then the response status is 200
     And the response value "/data/attributes/status" is "approved"
-    And the platform received the event "mcp_gateway.server_unblocked" with:
+    And the platform received the event "mcp-gateway.server.unblocked" with:
       """
       { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}" } }
       """
@@ -318,7 +318,7 @@ Feature: Update a server
     And the response matches the documented schema
     And the response value "/data/attributes/statusReason" is "The vendor reported a leak."
     And I remember the response header "etag" as "blockedEtag"
-    And the platform received the event "mcp_gateway.server_blocked" with:
+    And the platform received the event "mcp-gateway.server.blocked" with:
       """
       { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}" } }
       """
@@ -410,7 +410,7 @@ Feature: Update a server
     And the response value "/data/attributes/status" is "pending_approval"
     And I remember the response header "etag" as "observedEtag"
     And the value "observedEtag" differs from the value "serverEtag"
-    And the platform received the event "mcp_gateway.server_observe_mode_changed" with:
+    And the platform received the event "mcp-gateway.server.observe_mode_changed" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "observed": true } }
       """
@@ -428,7 +428,7 @@ Feature: Update a server
       """
     Then the response status is 200
     And the response value "/data/attributes/observed" is "false"
-    And the platform received the event "mcp_gateway.server_observe_mode_changed" with:
+    And the platform received the event "mcp-gateway.server.observe_mode_changed" with:
       """
       { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "observed": false } }
       """

@@ -11,7 +11,7 @@ Feature: A person deleted in the platform is erased from the gateway
   changes nothing.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -47,25 +47,25 @@ Feature: A person deleted in the platform is erased from the gateway
   @operation:createReidentification:409 @operation:listKillSwitches:200 @operation:listPermissions:200
   @operation:receivePlatformEvent:204 @event:mcp-gateway.kill_switch.released
   @event:mcp-gateway.permission.revoked @event:mcp-gateway.person.erased
-  @event:mcp-gateway.reidentification.closed @event:user.deleted
+  @event:mcp-gateway.reidentification.closed @event:platform.user.deleted
   Scenario: A deleted person loses their grants, kill switches and pseudonym
-    When the platform delivers "user.deleted" for "bob"
+    When the platform delivers "platform.user.deleted" for "bob"
     Then the response status is 204
     And the response has no body
-    And the platform received the event "mcp_gateway.person_erased" with:
+    And the platform received the event "mcp-gateway.person.erased" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "system" },
+      { "tenantId": "{acme}", "actor": { "type": "system" },
         "data": { "grantCount": 1, "killSwitchCount": 1, "connectionCount": 0, "reidentificationCount": 1 } }
       """
-    And the platform received the event "mcp_gateway.permission_revoked" with:
+    And the platform received the event "mcp-gateway.permission.revoked" with:
       """
       { "actor": { "type": "system" }, "data": { "permissionId": "{bobJira}", "subjectId": "{bob}" } }
       """
-    And the platform received the event "mcp_gateway.kill_switch_released" with:
+    And the platform received the event "mcp-gateway.kill_switch.released" with:
       """
       { "actor": { "type": "system" }, "data": { "killSwitchId": "{bobSwitch}", "scope": "person" } }
       """
-    And the platform received the event "mcp_gateway.reidentification_closed" with:
+    And the platform received the event "mcp-gateway.reidentification.closed" with:
       """
       { "actor": { "type": "system" }, "data": { "reidentificationId": "{request}", "reason": "subject_erased" } }
       """
@@ -85,19 +85,10 @@ Feature: A person deleted in the platform is erased from the gateway
     Then the response status is 409
     And the response value "/errors/0/code" is "subject_erased"
 
-  @operation:receivePlatformEvent:204 @event:mcp-gateway.person.erased @event:user.deleted
+  @operation:receivePlatformEvent:204 @event:mcp-gateway.person.erased @event:platform.user.deleted
   Scenario: A delivery that arrives again is accepted and changes nothing
-    Given the platform delivers "user.deleted" for "bob"
+    Given the platform delivers "platform.user.deleted" for "bob"
     When the platform delivers the last event again
     Then the response status is 204
     And the outbox holds 1 event "mcp-gateway.person.erased" of "acme"
     And the gateway handled 1 delivery of "acme"
-
-  @operation:receivePlatformEvent:204 @event:user.deleted
-  Scenario: The deletion of a person in an organization without the gateway's license changes nothing
-    Given the organization "globex" holds no license of "mcp-gateway"
-    And "gina" is a user of "globex"
-    When the platform delivers "user.deleted" for "gina"
-    Then the response status is 204
-    And the gateway handled 0 deliveries of "globex"
-    And the outbox holds 0 events "mcp-gateway.person.erased" of "globex"

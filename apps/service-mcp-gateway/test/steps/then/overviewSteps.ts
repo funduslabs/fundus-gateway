@@ -1,6 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { Then } from "@cucumber/cucumber";
-import { requireLastExchange, useDatabase } from "@funduslabs/testing";
+import { requireLastExchange, useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 

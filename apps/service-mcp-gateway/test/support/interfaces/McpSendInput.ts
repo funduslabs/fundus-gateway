@@ -1,4 +1,4 @@
-import type { ServiceProcess } from "@funduslabs/testing";
+import type { ServiceProcess } from "@fundusstack/testing";
 
 /** An MCP message a principal sends to a virtual server through the fake platform's proxy. */
 export interface McpSendInput {

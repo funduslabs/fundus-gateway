@@ -6,7 +6,7 @@ Feature: Update a virtual server
   `mcp-gateway.virtual_server.updated` names the changed attributes.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -44,7 +44,7 @@ Feature: Update a virtual server
     And the response has no value "/data/attributes/tools/1"
     And I remember the response header "etag" as "newEtag"
     And the value "newEtag" differs from the value "virtualServerEtag"
-    And the platform received the event "mcp_gateway.virtual_server_updated" with:
+    And the platform received the event "mcp-gateway.virtual_server.updated" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" },
         "data": { "virtualServerId": "{virtualServer}", "changedFields": ["name", "tools"] } }

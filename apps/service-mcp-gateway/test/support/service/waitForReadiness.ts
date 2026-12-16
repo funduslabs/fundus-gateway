@@ -1,4 +1,4 @@
-import { sendHttpRequest, waitUntil } from "@funduslabs/testing";
+import { sendHttpRequest, waitUntil } from "@fundusstack/testing";
 
 /** How long the gateway may take to reach its dependencies after start. */
 const READINESS_TIMEOUT_MS = 60_000;

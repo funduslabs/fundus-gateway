@@ -1,6 +1,7 @@
 import { Then } from "@cucumber/cucumber";
-import { useDatabase } from "@funduslabs/testing";
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { useDatabase } from "@fundusstack/testing";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deletionOf } from "../../support/deletionOf.ts";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 
@@ -73,5 +74,20 @@ Then(
         select count(*)::int as count from mcp_gateway.lifecycle_delivery where tenant_id = ${tenantId}`,
     );
     strictEqual(row?.count ?? 0, expected);
+  },
+);
+
+Then(
+  /^the platform awaits the confirmation of the deletion of (the tenant|the gateway's data) of "([^"]*)"$/,
+  function (this: GatewayWorld, what: string, organization: string) {
+    strictEqual(this.fakePlatform.deletionConfirmedAt(deletionOf(this, what, organization)), null);
+  },
+);
+
+Then(
+  /^the platform received the confirmation of the deletion of (the tenant|the gateway's data) of "([^"]*)"$/,
+  function (this: GatewayWorld, what: string, organization: string) {
+    const confirmedAt = this.fakePlatform.deletionConfirmedAt(deletionOf(this, what, organization));
+    ok(typeof confirmedAt === "string", `The deletion of ${what} of "${organization}" was not confirmed.`);
   },
 );

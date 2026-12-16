@@ -1,5 +1,5 @@
 import { When } from "@cucumber/cucumber";
-import type { ServiceProcess } from "@funduslabs/testing";
+import type { ServiceProcess } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { sendMcpMessage } from "../../support/http/sendMcpMessage.ts";
 import { mcpRequestOf } from "../../support/mcpRequestOf.ts";

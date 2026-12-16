@@ -1,4 +1,5 @@
-import { interpolate, sendHttpRequest } from "@funduslabs/testing";
+import { interpolate, sendHttpRequest } from "@fundusstack/testing";
+import { forwardedHeadersOf } from "./forwardedHeadersOf.ts";
 import { recordApiCall } from "./recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { GatewayRequestInput } from "../interfaces/GatewayRequestInput.ts";
@@ -6,14 +7,17 @@ import type { GatewayRequestInput } from "../interfaces/GatewayRequestInput.ts";
 /**
  * Sends a request straight to the scenario's gateway container (the shared
  * one unless a step started another), as the platform proxy or a probe
- * would, records it (`recordApiCall`) and keeps the exchange.
+ * would (with a bearer token, the headers the proxy forwards), records it
+ * (`recordApiCall`) and keeps the exchange.
  */
 export async function sendToGateway(world: GatewayWorld, input: GatewayRequestInput): Promise<void> {
   const service = world.target ?? world.environment.service;
   const path = interpolate(input.path, world.values);
   const body = input.body === undefined ? undefined : interpolate(input.body, world.values);
   const headers = {
-    ...(input.bearerToken === undefined ? {} : { authorization: `Bearer ${input.bearerToken}` }),
+    ...(input.bearerToken === undefined
+      ? {}
+      : { authorization: `Bearer ${input.bearerToken}`, ...forwardedHeadersOf(world.fakePlatform) }),
     ...(body === undefined ? {} : { "content-type": "application/vnd.api+json" }),
   };
   const request = {

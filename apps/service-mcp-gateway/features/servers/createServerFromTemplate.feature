@@ -5,7 +5,7 @@ Feature: Register a remote MCP server from a catalog template
   normal flow: discovery, events and approval.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -31,7 +31,7 @@ Feature: Register a remote MCP server from a catalog template
     And the response value "/data/attributes/template/id" is "stub-tracker"
     And the response value "/data/attributes/template/version" is "3"
     And I remember the response value "/data/id" as "server"
-    And the platform received the event "mcp_gateway.server_registered" with:
+    And the platform received the event "mcp-gateway.server.registered" with:
       """
       { "tenantId": "{acme}", "data": { "serverId": "{server}" } }
       """
@@ -45,7 +45,7 @@ Feature: Register a remote MCP server from a catalog template
       """
       { "data": { "type": "servers", "attributes": {
         "name": "Tracker of team A", "description": "Only team A", "prefix": "tracker-a",
-        "owner": { "type": "team", "id": "tea_0000000000000000000000001x" },
+        "owner": { "type": "team", "id": "0193a000-0000-7000-8000-000000000011" },
         "template": { "id": "stub-tracker", "variables": { "port": "{trackerPort}" } } } } }
       """
     Then the response status is 201

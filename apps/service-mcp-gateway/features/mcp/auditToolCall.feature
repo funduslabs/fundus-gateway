@@ -7,7 +7,7 @@ Feature: Every tool call leaves one audit record and no event
   unknown tool name is a protocol error, not a call, and is not recorded.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"

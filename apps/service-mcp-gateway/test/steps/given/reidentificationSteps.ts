@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 import { Given, Then, When } from "@cucumber/cucumber";
-import { interpolate, postgresUrl, requireLastExchange, useDatabase } from "@funduslabs/testing";
+import { interpolate, postgresUrl, requireLastExchange, useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy, sendThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
@@ -60,7 +60,7 @@ Given(
 );
 
 /**
- * The erasure of a user as `@funduslabs/pseudonymization` leaves it: the
+ * The erasure of a user as `@fundusstack/pseudonymization` leaves it: the
  * mapping row of the pseudonym is gone, so the
  * pseudonym leads to nobody. Written as the owner, past row-level security.
  */

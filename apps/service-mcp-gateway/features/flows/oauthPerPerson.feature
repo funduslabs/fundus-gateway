@@ -7,7 +7,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
   use the connection of the person who registered the server.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -89,9 +89,9 @@ Feature: OAuth per person: each person calls a target system with their own acco
     Then the response status is 200
     And the response value "/error/code" is "-31004"
     And the response value "/error/data/cause" is "connection_revoked"
-    And the platform received the event "mcp_gateway.connection_revoked" with:
+    And the platform received the event "mcp-gateway.connection.revoked" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}",
+      { "tenantId": "{acme}",
         "actor": { "type": "system" }, "data": { "serverId": "{wikiServer}" } }
       """
     When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
@@ -136,7 +136,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
   Scenario: The definition checks list the tools with the registering person's connection
     Given "bob" connected their account to the server "wikiServer"
     When the MCP server "wiki" now lists the tools "read, write"
-    Then the platform received the event "mcp_gateway.tool_definition_changed" with:
+    Then the platform received the event "mcp-gateway.tool.definition_changed" with:
       """
       { "actor": { "type": "system" }, "data": { "serverId": "{wikiServer}", "change": "added" } }
       """

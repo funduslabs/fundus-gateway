@@ -3,7 +3,7 @@ Feature: Reject a re-identification
   `mcp-gateway.read_audit` rejects a re-identification with a comment. A rejection is final; nobody sees the identity.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -55,7 +55,7 @@ Feature: Reject a re-identification
     And the response value "/data/attributes/decision/outcome" is "rejected"
     And the response value "/data/attributes/decision/comment" is "The occasion does not justify it."
     And the response value "/data/attributes/expiresAt" is "null"
-    And the platform received the event "mcp_gateway.reidentification_rejected" with:
+    And the platform received the event "mcp-gateway.reidentification.rejected" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{dave}" },
         "data": { "reidentificationId": "{request}" } }

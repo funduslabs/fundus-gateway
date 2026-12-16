@@ -4,7 +4,7 @@ import type {
   ServiceDatabase,
   StartedContainer,
   ValkeyEndpoint,
-} from "@funduslabs/testing";
+} from "@fundusstack/testing";
 import type { GatewayContainer } from "./GatewayContainer.ts";
 import type { StubContainer } from "./StubContainer.ts";
 import type { AzureKeyVaultStub } from "../azureKeyVault/AzureKeyVaultStub.ts";

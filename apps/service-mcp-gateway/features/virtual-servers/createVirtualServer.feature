@@ -8,7 +8,7 @@ Feature: Create a virtual server
   `mcp_gateway.virtual_server_created`.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -51,9 +51,9 @@ Feature: Create a virtual server
       { "type": "mcp-gateway.virtual_server.created", "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" },
         "data": { "virtualServerId": "{virtualServer}" } }
       """
-    And the platform received the event "mcp_gateway.virtual_server_created" with:
+    And the platform received the event "mcp-gateway.virtual_server.created" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "virtualServerId": "{virtualServer}" } }
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "virtualServerId": "{virtualServer}" } }
       """
 
   @operation:createVirtualServer:201

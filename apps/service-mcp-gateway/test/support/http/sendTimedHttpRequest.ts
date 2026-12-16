@@ -1,9 +1,9 @@
 import { request } from "node:http";
-import { type HttpRequestInput, type ReceivedResponse, toReceivedResponse } from "@funduslabs/testing";
+import { type HttpRequestInput, type ReceivedResponse, toReceivedResponse } from "@fundusstack/testing";
 
 /**
  * Sends one HTTP request to 127.0.0.1 like `sendHttpRequest` of
- * `@funduslabs/testing`, and also says when its status and headers arrived,
+ * `@fundusstack/testing`, and also says when its status and headers arrived,
  * when the first event of an event stream arrived and when its body ended, in milliseconds after it was sent: whether a
  * stream began before its answer was ready. `signal` closes the connection,
  * as a client that goes away; the promise then fails.

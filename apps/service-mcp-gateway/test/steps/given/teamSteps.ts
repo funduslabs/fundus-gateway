@@ -1,14 +1,19 @@
 import { Given } from "@cucumber/cucumber";
-import { createId } from "@funduslabs/core";
+import { createUuidV7 } from "@fundusstack/core";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { relationshipOf } from "../../support/relationshipOf.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 import { requirePrincipal } from "../../support/requirePrincipal.ts";
 
+/** The key under which a scenario remembers the id of a team it created, besides the team's name. */
+function teamKeyOf(name: string): string {
+  return `team:${name}`;
+}
+
 /** The id of a team the scenario created under that name. */
 function requireTeam(world: GatewayWorld, name: string): string {
-  const id = world.values.get(name);
-  if (id?.startsWith("tea_") !== true) throw new Error(`No team "${name}" in this scenario.`);
+  const id = world.values.get(teamKeyOf(name));
+  if (id === undefined) throw new Error(`No team "${name}" in this scenario.`);
   return id;
 }
 
@@ -18,10 +23,11 @@ function requireTeam(world: GatewayWorld, name: string): string {
 Given(
   "the team {string} of {string}",
   async function (this: GatewayWorld, name: string, organization: string) {
-    const id = createId("tea");
+    const id = createUuidV7();
     const { tenantId } = requireOrganization(this, organization);
     await this.fakePlatform.writeRelationships([relationshipOf(`team:${id}#tenant@tenant:${tenantId}`)]);
     this.values.set(name, id);
+    this.values.set(teamKeyOf(name), id);
   },
 );
 

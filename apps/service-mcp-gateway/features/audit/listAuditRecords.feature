@@ -6,7 +6,7 @@ Feature: List the audit records
   Readable with `mcp-gateway.read_audit` only.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "ada" is a user of "acme"
     And "ada" holds the permission "mcp-gateway.use"
     And "ada" holds the permission "mcp-gateway.read_audit"

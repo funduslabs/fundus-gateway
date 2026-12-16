@@ -8,7 +8,7 @@ Feature: Register a remote MCP server
   not have yet waits for its discovery.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -37,9 +37,9 @@ Feature: Register a remote MCP server
     And I remember the response value "/data/id" as "server"
     And SpiceDB has the relationship "mcp_gateway/server:{server}#tenant@tenant:{acme}"
     And SpiceDB has the relationship "mcp_gateway/server:{server}#gateway@mcp_gateway/gateway:{acme}"
-    And the platform received the event "mcp_gateway.server_registered" with:
+    And the platform received the event "mcp-gateway.server.registered" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}" } }
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}" } }
       """
     And the MCP server "jira" received 1 request
     When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
@@ -57,7 +57,7 @@ Feature: Register a remote MCP server
       """
     Then the response value "/data/attributes/status" is "pending_approval"
     And I remember the response value "/data/id" as "server"
-    And the platform received no event "mcp_gateway.server_approved"
+    And the platform received no event "mcp-gateway.server.approved"
     And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     When "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     Then the response lists 1 resource
@@ -83,7 +83,7 @@ Feature: Register a remote MCP server
     Then the response value "/data/0/attributes/status" is "approved"
     And the response value "/data/0/attributes/decisions/0/byRequester" is "true"
     And I remember the response value "/data/0/id" as "approval"
-    And the platform received the event "mcp_gateway.server_approved" with:
+    And the platform received the event "mcp-gateway.server.approved" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" },
         "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": true } }
@@ -98,7 +98,7 @@ Feature: Register a remote MCP server
       """
       { "data": { "type": "servers", "attributes": {
         "name": "Jira", "url": "{jira}", "prefix": "jira",
-        "owner": { "type": "team", "id": "tea_0000000000000000000000001x" }, "credentialMode": "none" } } }
+        "owner": { "type": "team", "id": "0193a000-0000-7000-8000-000000000011" }, "credentialMode": "none" } } }
       """
     Then the response status is 201
     And the response value "/data/attributes/owner/type" is "team"
@@ -139,7 +139,7 @@ Feature: Register a remote MCP server
     And the response value "/data/attributes/discoveryNextStep" is "<next step>"
     And the response value "/data/attributes/discoveredAt" is "null"
     And I remember the response value "/data/id" as "server"
-    And the platform received the event "mcp_gateway.server_registered"
+    And the platform received the event "mcp-gateway.server.registered"
     When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then the response lists 0 resources
 
@@ -220,7 +220,7 @@ Feature: Register a remote MCP server
 
   @operation:createServer:409
   Scenario: A server is registered only after the tenant's gateway is provisioned
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "erin" is a user of "globex"
     And "erin" holds the permission "mcp-gateway.use"
     And "erin" holds the permission "mcp-gateway.manage_servers"
@@ -251,7 +251,6 @@ Feature: Register a remote MCP server
       | prefix     | owner type | mode   |
       | Jira       | user       | none   |
       | jira__x    | user       | none   |
-      | jira       | team       | none   |
       | jira       | user       | static |
 
   Scenario Outline: A URL that is no URL or has a query is refused, since credentials never go into the URL

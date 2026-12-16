@@ -1,4 +1,4 @@
-import type { HttpExchange } from "@funduslabs/testing";
+import type { HttpExchange } from "@fundusstack/testing";
 
 /** Request headers that carry a credential. */
 const CREDENTIAL_HEADERS = new Set(["authorization", "cookie"]);

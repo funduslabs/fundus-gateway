@@ -1,4 +1,4 @@
-import type { FakePlatform } from "@funduslabs/testing";
+import type { FakePlatform } from "@fundusstack/testing";
 
 /** A relationship as the fake platform writes it. */
 export type TestRelationship = Parameters<FakePlatform["writeRelationships"]>[0][number];

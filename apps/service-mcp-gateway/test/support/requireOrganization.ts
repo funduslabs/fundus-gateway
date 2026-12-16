@@ -1,4 +1,4 @@
-import type { FakeOrganization } from "@funduslabs/testing";
+import type { FakeOrganization } from "@fundusstack/testing";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 
 /** The organisation a scenario created under that name; fails for an unknown name. */

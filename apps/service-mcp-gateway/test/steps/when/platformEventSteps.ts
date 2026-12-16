@@ -1,9 +1,8 @@
 import { When } from "@cucumber/cucumber";
-import { interpolate } from "@funduslabs/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
+import { deletionOf } from "../../support/deletionOf.ts";
 import { postPlatformDelivery } from "../../support/http/postPlatformDelivery.ts";
 import { platformEventOf } from "../../support/platformEventOf.ts";
-import { requireOrganization } from "../../support/requireOrganization.ts";
 import { requirePrincipal } from "../../support/requirePrincipal.ts";
 
 /** The value under which the last delivered event is remembered, for delivering it again. */
@@ -14,19 +13,6 @@ async function deliver(world: GatewayWorld, event: Record<string, unknown>): Pro
   const body = JSON.stringify(event);
   world.values.set(LAST_EVENT, body);
   await postPlatformDelivery(world, { body, webhookId: String(event["id"]) });
-}
-
-/** `data` of a `license.*` event of the organisation's license, as the fake platform reports it now. */
-function licenseDataOf(world: GatewayWorld, organization: string): Record<string, unknown> {
-  const { tenantId } = requireOrganization(world, organization);
-  const license = world.fakePlatform.licenseOf(tenantId);
-  if (license === undefined) throw new Error(`"${organization}" holds no license.`);
-  return {
-    licenseId: license.id,
-    productId: world.fakePlatform.productSlug,
-    plan: "standard",
-    ...(license.dataRetainedUntil === null ? {} : { dataRetainedUntil: license.dataRetainedUntil }),
-  };
 }
 
 When(
@@ -41,22 +27,29 @@ When(
 );
 
 When(
-  "the platform delivers {string} for the license of {string}",
-  async function (this: GatewayWorld, type: string, organization: string) {
-    const { tenantId } = requireOrganization(this, organization);
-    await deliver(this, platformEventOf({ type, tenantId, data: licenseDataOf(this, organization) }));
+  /^the platform starts the deletion of (the tenant|the gateway's data) of "([^"]*)" and delivers it$/,
+  async function (this: GatewayWorld, what: string, organization: string) {
+    const event = await this.fakePlatform.startDeletion(deletionOf(this, what, organization));
+    await deliver(this, { ...event });
   },
 );
 
 When(
-  "the platform delivers {string} for the license of {string} with the data:",
-  async function (this: GatewayWorld, type: string, organization: string, data: string) {
-    const { tenantId } = requireOrganization(this, organization);
-    const overrides = JSON.parse(interpolate(data, this.values)) as Record<string, unknown>;
-    await deliver(
-      this,
-      platformEventOf({ type, tenantId, data: { ...licenseDataOf(this, organization), ...overrides } }),
-    );
+  "the platform delivers a deletion of the gateway's data of {string} that no longer runs",
+  async function (this: GatewayWorld, organization: string) {
+    // Started and given up again before the delivery arrives: the organisation enabled the gateway again.
+    const deletion = deletionOf(this, "the gateway's data", organization);
+    const event = await this.fakePlatform.startDeletion(deletion);
+    this.fakePlatform.finishDeletion(deletion);
+    await this.fakePlatform.setProductEnabled(deletion.tenantId, true);
+    await deliver(this, { ...event });
+  },
+);
+
+When(
+  /^the platform finishes the deletion of (the tenant|the gateway's data) of "([^"]*)"$/,
+  function (this: GatewayWorld, what: string, organization: string) {
+    this.fakePlatform.finishDeletion(deletionOf(this, what, organization));
   },
 );
 
@@ -95,17 +88,5 @@ When(
       default:
         throw new Error(`Unknown delivery "${how}".`);
     }
-  },
-);
-
-When(
-  "I remember the data retention of the license of {string} as {string}",
-  function (this: GatewayWorld, organization: string, key: string) {
-    const until = this.fakePlatform.licenseOf(
-      requireOrganization(this, organization).tenantId,
-    )?.dataRetainedUntil;
-    if (until === undefined || until === null)
-      throw new Error(`The license of "${organization}" keeps no data.`);
-    this.values.set(key, until);
   },
 );

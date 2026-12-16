@@ -1,4 +1,4 @@
-import type { FakePrincipal } from "@funduslabs/testing";
+import type { FakePrincipal } from "@fundusstack/testing";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 
 /** The principal a scenario created under that name; fails for an unknown name. */

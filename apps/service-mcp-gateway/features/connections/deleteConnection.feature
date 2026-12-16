@@ -7,7 +7,7 @@ Feature: Revoke your connection
   confirms (`If-Match`). Nobody revokes another person's connection.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -38,10 +38,11 @@ Feature: Revoke your connection
     Then the response status is 204
     And the response has no body
     And the OAuth authorization server "atlas" revoked a grant of "bob"
-    And the platform received the event "mcp_gateway.connection_revoked" with:
+    And the actor of the last event "mcp-gateway.connection.revoked" of "acme" in the outbox is a pseudonym
+    And the platform received the event "mcp-gateway.connection.revoked" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}",
-        "actor": { "type": "user", "pseudonymous": true }, "data": { "serverId": "{wikiServer}" } }
+      { "tenantId": "{acme}",
+        "actor": { "type": "user" }, "data": { "serverId": "{wikiServer}" } }
       """
     When "bob" calls GET "/v1/connections" on "mcp-gateway"
     Then the response lists 0 resources

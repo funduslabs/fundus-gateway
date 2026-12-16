@@ -8,48 +8,48 @@ Feature: Receive a platform event
   and ignored.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "bob" is a user of "acme"
 
-  @operation:receivePlatformEvent:204 @event:user.deleted
+  @operation:receivePlatformEvent:204 @event:platform.user.deleted
   Scenario: A signed event is accepted
-    When the platform delivers "user.deleted" for "bob"
+    When the platform delivers "platform.user.deleted" for "bob"
     Then the response status is 204
     And the gateway handled 1 delivery of "acme"
 
-  @operation:receivePlatformEvent:204 @event:team.created
+  @operation:receivePlatformEvent:204 @event:platform.team.created
   Scenario: An event type the gateway does not handle is accepted and ignored
-    When the platform delivers "team.created" for "bob"
+    When the platform delivers "platform.team.created" for "bob"
     Then the response status is 204
     And the gateway handled 0 deliveries of "acme"
 
   @operation:receivePlatformEvent:401
   Scenario: An unsigned delivery is refused
-    When a delivery of "user.deleted" for "bob" without a signature is posted to the gateway
+    When a delivery of "platform.user.deleted" for "bob" without a signature is posted to the gateway
     Then the response status is 401
     And the response value "/errors/0/code" is "unauthenticated"
     And the gateway handled 0 deliveries of "acme"
 
   @operation:receivePlatformEvent:400
   Scenario: A delivery whose webhook-id is not its event's id is refused
-    When a delivery of "user.deleted" for "bob" under another webhook-id is posted to the gateway
+    When a delivery of "platform.user.deleted" for "bob" under another webhook-id is posted to the gateway
     Then the response status is 400
     And the response value "/errors/0/code" is "bad_request"
     And the gateway handled 0 deliveries of "acme"
 
   @operation:receivePlatformEvent:413
   Scenario: A delivery larger than 64 KiB is refused
-    When a delivery of "user.deleted" for "bob" larger than 64 KiB is posted to the gateway
+    When a delivery of "platform.user.deleted" for "bob" larger than 64 KiB is posted to the gateway
     Then the response status is 413
 
   @operation:receivePlatformEvent:415
   Scenario: A delivery of another content type than JSON is refused
-    When a delivery of "user.deleted" for "bob" as plain text is posted to the gateway
+    When a delivery of "platform.user.deleted" for "bob" as plain text is posted to the gateway
     Then the response status is 415
 
   @operation:receivePlatformEvent:400
   Scenario: A signed body that is not JSON is refused
-    When a delivery of "user.deleted" for "bob" with a body that is not JSON is posted to the gateway
+    When a delivery of "platform.user.deleted" for "bob" with a body that is not JSON is posted to the gateway
     Then the response status is 400
     And the response value "/errors/0/code" is "bad_request"
     And the gateway handled 0 deliveries of "acme"

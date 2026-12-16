@@ -4,7 +4,7 @@ Feature: Only the platform's product JWT reaches the gateway
   proxy; a credential sent to the service directly is refused.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
 
@@ -37,7 +37,7 @@ Feature: Only the platform's product JWT reaches the gateway
 
   @operation:getMe:401
   Scenario: A product JWT whose tenant was changed is refused
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "alice" holds a product JWT whose claim "tenantId" is changed to "{globex}" as "otherTenant"
     When I call GET "/v1/me" on the gateway with the bearer token "{otherTenant}"
     Then the response status is 401

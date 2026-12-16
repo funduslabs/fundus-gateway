@@ -32,7 +32,7 @@ Feature: A secret provider the gateway cannot reach
   @operation:callMcp:200 @operation:updateServerCredentials:422
   Scenario: A call whose vault is down is refused with the next step
     Given a gateway with the Vault and Azure Key Vault providers that cannot reach "Vault"
-    And the organization "acme" holds a license of "mcp-gateway"
+    And the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"

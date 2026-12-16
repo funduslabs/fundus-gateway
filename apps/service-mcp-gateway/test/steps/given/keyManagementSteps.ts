@@ -21,7 +21,7 @@ const TRANSIT_KEY = "fundus-test-master";
  */
 async function useKeyManagementGateway(
   world: GatewayWorld,
-  keyManagement: NonNullable<TestConfigInput["keyManagement"]> | null,
+  keyManagement: NonNullable<TestConfigInput["keyManagement"]>,
 ): Promise<void> {
   const { environment } = world;
   const name = `key-management-${world.replicas.length + 1}`;
@@ -75,7 +75,3 @@ Given(
     });
   },
 );
-
-Given("a gateway without key management", { timeout: 120_000 }, async function (this: GatewayWorld) {
-  await useKeyManagementGateway(this, null);
-});

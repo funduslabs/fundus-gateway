@@ -1,5 +1,5 @@
 import { Given } from "@cucumber/cucumber";
-import { useDatabase } from "@funduslabs/testing";
+import { useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import {
   connectionRowOf,

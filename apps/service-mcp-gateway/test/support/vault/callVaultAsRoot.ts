@@ -1,4 +1,4 @@
-import type { VaultEndpoint } from "@funduslabs/testing";
+import type { VaultEndpoint } from "@fundusstack/testing";
 
 /**
  * Calls Vault's HTTP API with the root token, to set it up or look into

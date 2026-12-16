@@ -6,7 +6,7 @@ Feature: Grant a permission
   so the next check sees it.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -38,7 +38,7 @@ Feature: Grant a permission
     And I remember the response value "/data/id" as "permission"
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"
     And the outbox holds 1 event "mcp-gateway.permission.granted" of "acme"
-    And the platform received the event "mcp_gateway.permission_granted" with:
+    And the platform received the event "mcp-gateway.permission.granted" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {
         "permissionId": "{permission}", "serverId": "{server}", "objectType": "tool", "objectId": "{tool}",
@@ -120,7 +120,6 @@ Feature: Grant a permission
       | { "access": "tools", "subject": { "type": "user", "id": "{bob}" } }                             | {}                                                                                                                   |
       | { "access": "tools", "subject": { "type": "user", "id": "{bob}" } }                             | { "server": { "data": { "type": "servers", "id": "{server}" } }, "tool": { "data": { "type": "tools", "id": "{tool}" } } } |
       | { "access": "tools", "subject": { "type": "user", "id": "{bob}", "includeSubteams": true } }    | { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                                                          |
-      | { "access": "tools", "subject": { "type": "team", "id": "{bob}" } }                             | { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                                                          |
       | { "access": "everything", "subject": { "type": "user", "id": "{bob}" } }                        | { "server": { "data": { "type": "servers", "id": "{server}" } } }                                                    |
 
   Scenario Outline: A server or tool that does not exist or is not managed by the caller is not found
@@ -166,7 +165,7 @@ Feature: Grant a permission
     And the outbox holds 1 event "mcp-gateway.permission.granted" of "acme"
 
   Scenario Outline: A subject outside the organization is refused
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "erin" is a user of "globex"
     When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
       """
@@ -181,11 +180,12 @@ Feature: Grant a permission
 
     @operation:createPermission:422
     Examples:
-      | type            | id                             |
-      | user            | {erin}                         |
-      | user            | usr_00000000000000000000000000 |
-      | service_account | sac_00000000000000000000000000 |
-      | team            | tea_00000000000000000000000000 |
+      | type            | id                                   |
+      | user            | {erin}                               |
+      | user            | 0193a000-0000-7000-8000-000000000001 |
+      | service_account | 0193a000-0000-7000-8000-000000000002 |
+      | team            | 0193a000-0000-7000-8000-000000000003 |
+      | team            | {bob}                                |
 
   @operation:createPermission:503 @operation:listPermissions:200
   Scenario: A grant SpiceDB refuses is stored and answered with 503

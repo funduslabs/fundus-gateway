@@ -18,7 +18,7 @@ import {
   setWorldConstructor,
   Status,
 } from "@cucumber/cucumber";
-import { formatExchange, useDatabase } from "@funduslabs/testing";
+import { formatExchange, useDatabase } from "@fundusstack/testing";
 import { readFileSync } from "node:fs";
 import { GatewayWorld } from "./GatewayWorld.ts";
 import { withoutCredentials } from "./http/withoutCredentials.ts";

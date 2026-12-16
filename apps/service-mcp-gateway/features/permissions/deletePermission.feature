@@ -6,7 +6,7 @@ Feature: Revoke a permission
   revoked relationship no longer counts on the next check.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -35,7 +35,7 @@ Feature: Revoke a permission
     Then the response status is 204
     And the response has no body
     And SpiceDB has no relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"
-    And the platform received the event "mcp_gateway.permission_revoked" with:
+    And the platform received the event "mcp-gateway.permission.revoked" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {
         "permissionId": "{permission}", "serverId": "{server}", "objectType": "tool", "objectId": "{tool}",

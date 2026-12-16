@@ -1,4 +1,4 @@
-import type { PostgresEndpoint, ValkeyEndpoint } from "@funduslabs/testing";
+import type { PostgresEndpoint, ValkeyEndpoint } from "@fundusstack/testing";
 import { containerTargetOf } from "./hostPorts.ts";
 
 /**

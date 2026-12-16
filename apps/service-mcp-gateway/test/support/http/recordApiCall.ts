@@ -1,7 +1,7 @@
-import { createApiCallRecorder } from "@funduslabs/testing";
+import { createApiCallRecorder } from "@fundusstack/testing";
 import { coverageDirectory } from "../coverageDirectory.ts";
 
-/** The recorder of `@funduslabs/testing`, which finds the operation of a call. */
+/** The recorder of `@fundusstack/testing`, which finds the operation of a call. */
 const recordCall = createApiCallRecorder({ coverageDirectory });
 
 /**

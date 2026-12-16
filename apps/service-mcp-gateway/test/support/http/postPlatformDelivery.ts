@@ -1,5 +1,5 @@
-import { signWebhook } from "@funduslabs/events-server";
-import { sendHttpRequest } from "@funduslabs/testing";
+import { signWebhook } from "@fundusstack/events-server";
+import { sendHttpRequest } from "@fundusstack/testing";
 import { recordApiCall } from "./recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import { testWebhookSecret } from "../testWebhookSecret.ts";

@@ -1,4 +1,4 @@
-import { createId } from "@funduslabs/core";
+import { createUuidV7 } from "@fundusstack/core";
 
 /**
  * A platform event as the platform delivers it to products (`source`:
@@ -11,11 +11,10 @@ export function platformEventOf(input: {
   readonly data: Readonly<Record<string, unknown>>;
 }): Record<string, unknown> {
   return {
-    id: createId("evt"),
+    id: createUuidV7(),
     type: input.type,
-    source: "fundus-platform",
     tenantId: input.tenantId,
-    actor: { type: "system", id: "license-sweeper" },
+    actor: { type: "system" },
     occurredAt: new Date().toISOString(),
     data: input.data,
   };

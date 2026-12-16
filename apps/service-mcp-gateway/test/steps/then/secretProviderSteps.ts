@@ -1,6 +1,6 @@
 import { ok } from "node:assert/strict";
 import { Then, When } from "@cucumber/cucumber";
-import { postgresUrl, useDatabase, waitUntil } from "@funduslabs/testing";
+import { postgresUrl, useDatabase, waitUntil } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireMcpServer } from "../../support/requireMcpServer.ts";
 import { callVaultAsRoot } from "../../support/vault/callVaultAsRoot.ts";
