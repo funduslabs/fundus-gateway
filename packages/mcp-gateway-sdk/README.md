@@ -152,7 +152,9 @@ documented body is `internal` (`502`).
 `src/openapi/v1.ts` is generated, never edited:
 `pnpm --filter @fundusstack/mcp-gateway-sdk openapi:export` regenerates it
 from the snapshot, and `pnpm openapi:check` (in CI) fails when it differs
-from the committed file. The operations of `/health/*`, `/version` and
+from the committed file. `scripts/exportOpenApiTypes.ts` runs
+`openapi-typescript` with `@typescript/typescript6`, since it needs the
+compiler API that TypeScript 7 no longer offers. The operations of `/health/*`, `/version` and
 `/fundus-manifest.json` are on the internal service address, not on the
 tenant origin, so the client has no resource for them.
 
