@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { FundusError } from "@funduslabs/core";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { FundusError } from "@fundusstack/core";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
@@ -19,8 +18,6 @@ import { purgeReidentificationRows } from "../../reidentifications/index.ts";
 import { purgeServerRows } from "../../servers/index.ts";
 import { purgeVirtualServerRows } from "../../virtual_servers/index.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
-import type { TenantLicense } from "../interfaces/TenantLicense.ts";
-import { isPurgeDue } from "../mappers/isPurgeDue.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { purgeLifecycleRows } from "../repositories/purgeLifecycleRows.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
@@ -32,7 +29,7 @@ import {
   leaseTenantPurge,
   renewTenantPurge,
 } from "../repositories/tenantPurgeRecord.ts";
-import { applyQueuedRelationships } from "./applyQueuedRelationships.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /** Rows one transaction of the purge deletes. */
 const BATCH_SIZE = 500;
@@ -61,37 +58,29 @@ function purgeLeaseLost(): FundusError {
   );
 }
 
-/** The gateway's SpiceDB types whose relationships of the tenant are deleted, the dependent ones first. */
-const RELATIONSHIP_TYPES = [schemaTypes.tool, schemaTypes.prompt, schemaTypes.server, schemaTypes.gateway];
-
 /**
- * `license.data_purge_due`: deletes every
- * piece of the tenant's data in the gateway once the platform's check
- * holds (`isPurgeDue`). The purge record comes first, once every request
- * admitted before it has ended: from its commit the tenant's requests are
- * refused, and the pseudonymisation is fenced and its mapping deleted
+ * Deletes every piece of the tenant's data in the gateway, for
+ * `platform.tenant.purge_due` and `platform.product.purge_due`
+ * (`handleDeletionEvent`, which confirms it to the platform afterwards). The
+ * purge record comes first, once every request admitted before it has
+ * ended: from its commit the tenant's requests are refused, and the
+ * pseudonymisation is fenced and its mapping and keys deleted
  * (`purgeTenant`). The delivery holds the purge under a lease that every
  * later step renews and checks, so two deliveries never purge side by side
- * and one whose lease was taken over stops (`503`). Then each module's rows go in
- * batches of their own transaction, connections revoked at their target
- * first and the data keys of the tenant's stored secrets after its servers; then the tenant's relationships in the gateway's namespace are
- * deleted through the outbox, the erasure journal purged, the purge
- * record removed and one `mcp-gateway.tenant_data.purged` emitted. Each
- * step is idempotent: a crash resumes on the platform's next delivery once
- * the lease ran out, which continues a started purge whatever the license
- * says then.
+ * and one whose lease was taken over stops (`503`). Then each module's rows
+ * go in batches of their own transaction, connections revoked at their
+ * target first and the data keys of the tenant's stored secrets after its
+ * servers; then the purge record is removed, one
+ * `mcp-gateway.tenant_data.purged` emitted and the erasure journal purged.
+ * The platform deletes the tenant's relationships itself. Each step is
+ * idempotent: a crash resumes on the platform's next delivery once the
+ * lease ran out, and a delivery handled before deletes nothing again.
  */
 export async function purgeTenantData(
   context: ApplicationContext,
-  input: {
-    readonly event: PlatformEvent;
-    readonly license: TenantLicense;
-    readonly licenseId: string;
-    readonly dataRetainedUntil: string | undefined;
-  },
+  input: { readonly event: PlatformEvent; readonly tenantId: string },
 ): Promise<void> {
-  const { event, license } = input;
-  const tenantId = event.tenantId;
+  const { event, tenantId } = input;
   const leaseToken = randomUUID();
   const inTenant = <TResult>(work: (transaction: TenantTransaction) => Promise<TResult>) =>
     withPlatformEventTransaction(context, { tenantId, work, purge: true });
@@ -108,17 +97,12 @@ export async function purgeTenantData(
     if (started?.leased === true) throw purgeRunning();
     let until = started?.dataRetainedUntil;
     if (until === undefined) {
-      if (!isPurgeDue({ ...input, now: new Date() })) {
-        context.logger.debug("data purge not due", { tenantId, eventId: event.id });
-        await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
-        return undefined;
-      }
-      until = license.dataRetainedUntil ?? new Date();
+      until = new Date();
       // Requests admitted before the purge end first; later ones see its record.
       await lockTenantWriters(transaction);
     }
     await leaseTenantPurge(transaction, { dataRetainedUntil: until, leaseToken, leaseMs: LEASE_MS });
-    await context.pseudonymizer.purgeTenant({ sql: pseudonymSqlOf(transaction), tenantId });
+    valueOf(await context.pseudonymizer.purgeTenant({ sql: pseudonymSqlOf(transaction), tenantId }));
     return until;
   });
   if (retainedUntil === undefined) return;
@@ -139,14 +123,9 @@ export async function purgeTenantData(
   for (const purge of purgers) {
     while ((await inLease(purge)) > 0);
   }
-  const messageIds = await inLease(async (transaction) => {
+  await inLease(async (transaction) => {
     await lockTenantPurge(transaction);
     const outbox = outboxTransactionOf(transaction);
-    const ids: string[] = [];
-    for (const resourceType of RELATIONSHIP_TYPES) {
-      ids.push(await gatewayOutbox.enqueueRelationshipDelete(outbox, { filter: { resourceType } }));
-    }
-    await context.pseudonymizer.finishTenantPurge({ sql: pseudonymSqlOf(transaction), tenantId });
     await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.tenant_data.purged",
       actor: gatewayActor,
@@ -154,9 +133,9 @@ export async function purgeTenantData(
     });
     await deleteTenantPurge(transaction);
     await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
-    return ids;
   });
-  // The keys of audit.pseudonymKeys are configuration: the operator removes the tenant's.
-  context.logger.info("tenant data purged; remove its pseudonym keys from audit.pseudonymKeys", { tenantId });
-  await applyQueuedRelationships(context, { tenantId, messageIds });
+  await inTenant(async (transaction) =>
+    valueOf(await context.pseudonymizer.finishTenantPurge({ sql: pseudonymSqlOf(transaction), tenantId })),
+  );
+  context.logger.info("tenant data purged", { tenantId });
 }

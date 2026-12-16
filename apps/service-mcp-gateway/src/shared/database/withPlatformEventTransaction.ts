@@ -5,8 +5,8 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
 /**
  * Runs the handling of a platform event in a transaction of the
  * event's tenant, like `withTenantTransaction`. The tenant comes from an
- * event whose Standard Webhooks signature was verified and whose tenant
- * holds a license of the gateway, never from an unverified request. Like a
+ * event whose Standard Webhooks signature was verified, never from an
+ * unverified request. Like a
  * request it is refused while the tenant's data is being purged (`503`, so
  * the platform delivers it again later), except the purge's own (`purge`).
  */

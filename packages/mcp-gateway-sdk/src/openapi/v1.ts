@@ -2136,7 +2136,7 @@ export interface components {
               reference: null;
             }
           | {
-              /** @description What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference`, `clientSecret` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. `clientSecret` is the secret itself, for an installation without a vault: written once, stored encrypted with the tenant's data key (`409` `secret_storage_unavailable` without key management) and never answered; a configuration without it removes it. */
+              /** @description What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference`, `clientSecret` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. `clientSecret` is the secret itself, for an installation without a vault: written once, stored encrypted with the tenant's data key and never answered; a configuration without it removes it. */
               oauth: {
                 /** Format: uri */
                 issuer?: string;
@@ -4543,7 +4543,7 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
-      /** @description The server's credential mode has no credential of this kind to configure (`code`: `credentials_not_configurable`), or the gateway has no `keyManagement` to store a secret with (`secret_storage_unavailable`). */
+      /** @description The server's credential mode has no credential of this kind to configure (`code`: `credentials_not_configurable`). */
       409: {
         headers: {
           [name: string]: unknown;

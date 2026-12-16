@@ -4,7 +4,8 @@ import { mcpGatewaySchema } from "../mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../tenantIsolationPolicy.ts";
 
 /**
- * A tenant whose data the gateway is purging after `license.data_purge_due`: at most one row per tenant, whose id is the
+ * A tenant whose data the gateway is purging after `platform.tenant.purge_due`
+ * or `platform.product.purge_due`: at most one row per tenant, whose id is the
  * tenant id, written before the first deletion and removed after the last.
  * While it exists, every request of the tenant is refused, so nothing
  * writes new tenant data. A request reads it right after setting its
@@ -17,7 +18,7 @@ export const tenantPurge = mcpGatewaySchema.table(
     tenantId: text("tenant_id").notNull(),
     /** The tenant id again, so the key is composite like every tenant table's. */
     id: text("id").notNull(),
-    /** `dataRetainedUntil` of the expired license the purge follows. */
+    /** When the purge started, reported as `dataRetainedUntil` of `mcp-gateway.tenant_data.purged`. */
     dataRetainedUntil: timestamp("data_retained_until", { withTimezone: true }).notNull(),
     /** When the purge started. */
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),

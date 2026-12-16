@@ -1,4 +1,4 @@
-import type { PollingWorker } from "@funduslabs/events-server";
+import type { PollingWorker } from "@fundusstack/events-server";
 import { withDefinitionCheckerTransaction } from "../../../shared/database/withDefinitionCheckerTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
@@ -40,5 +40,6 @@ export function startDefinitionChecks(
     },
     intervalMs: context.config.definitionChecks.poll,
     failureMessage: "definition checks failed",
+    name: "definition-checks",
   });
 }

@@ -162,6 +162,27 @@
       "when": 1797436439035,
       "tag": "0022_stored_oauth_client_secret",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797455433007,
+      "tag": "0023_uuid_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797455435288,
+      "tag": "0024_pseudonym_tenant_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797455437367,
+      "tag": "0025_drop_lifecycle_license",
+      "breakpoints": true
     }
   ]
 }

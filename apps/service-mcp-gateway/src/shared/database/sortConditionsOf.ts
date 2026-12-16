@@ -1,5 +1,5 @@
-import { FundusError } from "@funduslabs/core";
-import type { ListRowsRequest } from "@funduslabs/server";
+import { FundusError } from "@fundusstack/core";
+import type { ListRowsRequest } from "@fundusstack/server";
 import { asc, desc, sql, type SQL } from "drizzle-orm";
 import type { SortConditions } from "./interfaces/SortConditions.ts";
 import { keysetCondition } from "./keysetCondition.ts";
