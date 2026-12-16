@@ -1,11 +1,7 @@
 import { isFundusError } from "../../../services/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import type { RecommendedPermission, RecommendedPermissionGrant, Server } from "@fundusstack/mcp-gateway-sdk";
-import {
-  mcpGatewayQueryKey,
-  useMcpGatewayClient,
-  useRecommendedPermissions,
-} from "@fundusstack/mcp-gateway-sdk/react";
+import type { RecommendedPermission, Server } from "@fundusstack/mcp-gateway-sdk";
+import { useRecommendedPermissions } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -24,10 +20,10 @@ import {
   Switch,
   Text,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { type Subject, SubjectPicker } from "../../../components/SubjectPicker.tsx";
-import { refetchAccess } from "../../../hooks/accessData.ts";
+import { useRefetchAccess } from "../../../hooks/useRefetchAccess.ts";
+import { useApplyRecommendedPermissions } from "../hooks/useApplyRecommendedPermissions.ts";
 import { useI18n } from "../../../providers/i18n.tsx";
 
 /** Texts of `pages.access.recommended`. */
@@ -80,13 +76,10 @@ function Recommendation({
   readonly etag: string;
 }) {
   const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
+  const refetchAccess = useRefetchAccess();
   const [subject, setSubject] = useState<Subject | undefined>(undefined);
   const [includeSubteams, setIncludeSubteams] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const keys = useRef(new Map<string, string>());
   // What the dialog was opened for: a refetch while it is open must not change the tools that are granted.
   const [confirming, setConfirming] = useState<
     { readonly recommendation: RecommendedPermission; readonly etag: string } | undefined
@@ -94,32 +87,9 @@ function Recommendation({
   const shown = confirming?.recommendation ?? recommendation;
   const description =
     (shown.description as Readonly<Record<string, string>>)[i18n.language] ?? shown.description.en;
-  const apply = useMutation({
-    mutationFn: ({
-      grant,
-      etag: ifMatch,
-    }: {
-      readonly grant: RecommendedPermissionGrant;
-      readonly etag: string;
-    }) => {
-      const payload = JSON.stringify(grant);
-      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
-      keys.current.set(payload, idempotencyKey);
-      return client.servers.applyRecommendedPermissions(server.id, [grant], {
-        ifMatch,
-        idempotencyKey,
-      });
-    },
-    onSuccess: async () => {
-      // A retry of a failed request repeats its key; the next request after a success is a new one.
-      keys.current.clear();
-      setConfirming(undefined);
-      notifications.toast({ title: i18n.t(`${RECOMMENDED}.applied`), tone: "success" });
-      await refetchAccess(queryClient, scope);
-    },
-    // Grants it stored before a refusal show; the recommendations are read again only when the dialog closes,
-    // so a refusal stays readable even if the server no longer recommends anything.
-    onError: () => void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "permissions") }),
+  const apply = useApplyRecommendedPermissions({
+    serverId: server.id,
+    onApplied: () => setConfirming(undefined),
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -146,7 +116,7 @@ function Recommendation({
           open={confirming !== undefined}
           onOpenChange={(next) => {
             if (apply.isPending) return;
-            if (!next && apply.isError) void refetchAccess(queryClient, scope);
+            if (!next && apply.isError) void refetchAccess();
             apply.reset();
             setSubject(undefined);
             setIncludeSubteams(false);
@@ -197,7 +167,7 @@ function Recommendation({
                   variant="secondary"
                   disabled={apply.isPending}
                   onClick={() => {
-                    if (apply.isError) void refetchAccess(queryClient, scope);
+                    if (apply.isError) void refetchAccess();
                     apply.reset();
                     setConfirming(undefined);
                   }}

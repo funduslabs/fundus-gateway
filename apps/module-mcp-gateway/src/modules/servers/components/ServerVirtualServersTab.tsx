@@ -1,5 +1,4 @@
 import type { Server, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
   Button,
@@ -10,12 +9,11 @@ import {
   PageSection,
   Text,
 } from "@fundusstack/ui";
-import { useQuery } from "@tanstack/react-query";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
-import { collect, PAGE_SIZE } from "../../../services/readAll.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import { useAllVirtualServers } from "../hooks/useAllVirtualServers.ts";
 
 /** Texts of `pages.servers.virtualServers`. */
 const USED = "pages.servers.virtualServers";
@@ -30,11 +28,7 @@ interface UsingRow {
 export function ServerVirtualServersTab({ server }: { readonly server: Server }) {
   const i18n = useI18n();
   const path = useConsolePath();
-  const { client, ...scope } = useMcpGatewayClient();
-  const all = useQuery({
-    queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "all"),
-    queryFn: () => collect(client.virtualServers.list({ sort: "name", pageSize: PAGE_SIZE })),
-  });
+  const all = useAllVirtualServers();
   const rows: UsingRow[] = (all.data ?? []).flatMap((virtualServer) => {
     const toolCount = virtualServer.tools.filter((tool) => tool.serverId === server.id).length;
     return toolCount === 0 ? [] : [{ virtualServer, toolCount }];

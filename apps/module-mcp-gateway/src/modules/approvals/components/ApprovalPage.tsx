@@ -1,7 +1,7 @@
 import { isFundusError } from "../../../services/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Approval } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useApproval, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { useApproval } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Accordion,
@@ -30,7 +30,7 @@ import {
   Textarea,
   Timeline,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useDecideApproval } from "../hooks/useDecideApproval.ts";
 import { Link as RouterLink, useParams } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -344,28 +344,14 @@ function refusalKeyOf(error: unknown): string {
  */
 function Decision({ approval }: { readonly approval: Approval }) {
   const i18n = useI18n();
-  const { notifications, permissions: granted, principal } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
+  const { permissions: granted, principal } = usePlatform();
   const path = useConsolePath();
   const [outcome, setOutcome] = useState<"approve" | "reject" | undefined>(undefined);
   // The button that opened the dialog, which gets the focus back when it closes (Radix restores it only to a trigger).
   const opener = useRef<HTMLButtonElement | null>(null);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const decide = useMutation({
-    mutationFn: ({ kind, text }: { kind: "approve" | "reject"; text: string }) =>
-      kind === "approve"
-        ? client.approvals.approve(approval.id, text === "" ? {} : { reason: text })
-        : client.approvals.reject(approval.id, { reason: text }),
-    onSuccess: async (decided) => {
-      setOutcome(undefined);
-      queryClient.setQueryData(mcpGatewayQueryKey(scope, "approvals", "get", decided.id), decided);
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope) });
-      notifications.toast({ title: i18n.t(`${DETAIL}.decided.${decided.status}`), tone: "success" });
-    },
-    onError: () => void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "approvals") }),
-  });
+  const decide = useDecideApproval({ approvalId: approval.id, onDecided: () => setOutcome(undefined) });
 
   if (approval.status !== "pending") {
     const serverId = "tool" in approval.snapshot ? approval.snapshot.serverId : approval.subject.id;

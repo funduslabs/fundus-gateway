@@ -1,7 +1,6 @@
 import { isFundusError } from "../services/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Permission, Server, Tool } from "@fundusstack/mcp-gateway-sdk";
-import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -21,13 +20,12 @@ import {
   StatusIndicator,
   Text,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../constants/consoleAreas.ts";
 import { PrincipalName } from "./PrincipalName.tsx";
 import { useConsolePath } from "../hooks/useConsolePath.ts";
-import { refetchAccess } from "../hooks/accessData.ts";
+import { useRevokeGrant } from "../hooks/useRevokeGrant.ts";
 import { type ConsoleI18n, useI18n } from "../providers/i18n.tsx";
 
 /** Texts of `pages.access.grants`. */
@@ -155,22 +153,8 @@ function refusalKeyOf(error: unknown): string {
  */
 function RevokeGrant({ grant, toolName }: { readonly grant: Permission; readonly toolName: string | null }) {
   const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const revoke = useMutation({
-    mutationFn: async () => {
-      const current = await client.permissions.get(grant.id);
-      await client.permissions.delete(grant.id, { ifMatch: current.etag });
-    },
-    onSuccess: async () => {
-      setOpen(false);
-      notifications.toast({ title: i18n.t(`${GRANTS}.revoked`), tone: "success" });
-      await refetchAccess(queryClient, scope);
-    },
-    onError: () => void refetchAccess(queryClient, scope),
-  });
+  const revoke = useRevokeGrant({ grantId: grant.id, onRevoked: () => setOpen(false) });
   return (
     <AlertDialog
       open={open}

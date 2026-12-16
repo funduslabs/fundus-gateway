@@ -1,19 +1,14 @@
 import type { VersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import {
-  mcpGatewayQueryKey,
-  useMcpGatewayClient,
-  useVirtualServer,
-} from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@fundusstack/module-sdk";
+import { useVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { Spinner } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { VirtualServerMissing } from "./VirtualServerMissing.tsx";
-import { VirtualServerForm, type VirtualServerFormValues } from "./VirtualServerForm.tsx";
+import { useUpdateVirtualServer } from "../hooks/useUpdateVirtualServer.ts";
+import { VirtualServerForm } from "./VirtualServerForm.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
 import { useI18n } from "../../../providers/i18n.tsx";
 
@@ -57,31 +52,9 @@ function EditVirtualServer({ virtualServerId }: { readonly virtualServerId: stri
  */
 function ChangeVirtualServer(props: { readonly virtualServer: VersionedVirtualServer }) {
   const [virtualServer] = useState(props.virtualServer);
-  const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const path = useConsolePath();
   const detailPath = path(consoleAreas.virtualServers, virtualServer.id);
-  const update = useMutation({
-    mutationFn: (values: VirtualServerFormValues) =>
-      client.virtualServers.update(
-        virtualServer.id,
-        {
-          name: values.name,
-          description: values.description,
-          tools: values.toolIds.map((toolId) => ({ toolId })),
-        },
-        { ifMatch: virtualServer.etag },
-      ),
-    onSuccess: async (changed) => {
-      queryClient.setQueryData(mcpGatewayQueryKey(scope, "virtual-servers", "get", changed.id), changed);
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "page") });
-      notifications.toast({ title: i18n.t("pages.virtualServers.edit.saved"), tone: "success" });
-      await navigate({ to: detailPath });
-    },
-  });
+  const update = useUpdateVirtualServer({ virtualServer, detailPath });
   return (
     <VirtualServerForm
       initial={virtualServer}

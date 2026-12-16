@@ -1,7 +1,5 @@
 import { isFundusError } from "../../../services/isFundusError.ts";
-import type { Permission, PermissionGrant, Server, Tool } from "@fundusstack/mcp-gateway-sdk";
-import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@fundusstack/module-sdk";
+import type { Permission, Server, Tool } from "@fundusstack/mcp-gateway-sdk";
 import {
   Alert,
   Button,
@@ -20,10 +18,9 @@ import {
   RadioGroupItem,
   Switch,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { type Subject, SubjectPicker } from "../../../components/SubjectPicker.tsx";
-import { refetchAccess } from "../../../hooks/accessData.ts";
+import { useGrantAccess } from "../hooks/useGrantAccess.ts";
 import { useI18n } from "../../../providers/i18n.tsx";
 
 /** Texts of `pages.access.grant`. */
@@ -66,35 +63,14 @@ export interface GrantDialogProps {
  */
 export function GrantDialog({ server, tools, toolId }: GrantDialogProps) {
   const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [subject, setSubject] = useState<Subject | undefined>(undefined);
   const [includeSubteams, setIncludeSubteams] = useState(false);
   const [on, setOn] = useState(toolId ?? WHOLE_SERVER);
   const [access, setAccess] = useState<Permission["access"]>("tools");
   const [submitted, setSubmitted] = useState(false);
-  // One key per grant asked for, so a retry of the same grant is answered like the first request.
-  const keys = useRef(new Map<string, string>());
   const approved = tools.filter((tool) => tool.status === "approved");
-  const grant = useMutation({
-    mutationFn: (request: PermissionGrant) => {
-      const payload = JSON.stringify(request);
-      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
-      keys.current.set(payload, idempotencyKey);
-      return client.permissions.create(request, { idempotencyKey });
-    },
-    onSuccess: async () => {
-      // A retry of a failed request repeats its key; the next request after a success is a new one.
-      keys.current.clear();
-      setOpen(false);
-      notifications.toast({ title: i18n.t(`${GRANT}.granted`, { name: server.name }), tone: "success" });
-      await refetchAccess(queryClient, scope);
-    },
-    // A grant held up in the outbox (`503`) is stored: show it as it stands.
-    onError: () => void refetchAccess(queryClient, scope),
-  });
+  const grant = useGrantAccess({ serverName: server.name, onGranted: () => setOpen(false) });
   const reset = () => {
     grant.reset();
     setSubject(undefined);

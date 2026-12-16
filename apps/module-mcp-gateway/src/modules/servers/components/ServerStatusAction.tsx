@@ -1,7 +1,6 @@
 import { isFundusError } from "../../../services/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -17,7 +16,7 @@ import {
   Field,
   Textarea,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useChangeServerStatus } from "../hooks/useChangeServerStatus.ts";
 import { type FormEvent, useState } from "react";
 import { useI18n } from "../../../providers/i18n.tsx";
 
@@ -41,39 +40,13 @@ function refusalKeyOf(error: unknown): string {
  */
 export function ServerStatusAction({ server: current }: { readonly server: VersionedServer }) {
   const i18n = useI18n();
-  const { notifications, permissions: granted } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
+  const { permissions: granted } = usePlatform();
   const [confirming, setConfirming] = useState<VersionedServer | undefined>(undefined);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const server = confirming ?? current;
   const block = server.status === "approved";
-  const change = useMutation({
-    mutationFn: (target: VersionedServer) =>
-      client.servers.update(
-        target.id,
-        { status: target.status === "approved" ? "blocked" : "approved", reason: reason.trim() },
-        { ifMatch: target.etag },
-      ),
-    onSuccess: async (changed) => {
-      setConfirming(undefined);
-      queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "get", changed.id), changed);
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "virtual-servers") });
-      notifications.toast({
-        title: i18n.t(changed.status === "blocked" ? `${CHANGE}.blocked` : `${CHANGE}.unblocked`, {
-          name: changed.name,
-        }),
-        tone: "success",
-      });
-    },
-    // Another change won: read the server again, so the dialog opened next is for its new version.
-    onError: (error) => {
-      if (isFundusError(error) && (error.status === 412 || error.status === 409))
-        void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
-    },
-  });
+  const change = useChangeServerStatus({ reason, onChanged: () => setConfirming(undefined) });
   if (!granted.has(permissions.approveServers)) return null;
   if (current.status !== "approved" && current.status !== "blocked") return null;
   const reasonError = submitted && reason.trim() === "" ? i18n.t(`${CHANGE}.reasonRequired`) : undefined;

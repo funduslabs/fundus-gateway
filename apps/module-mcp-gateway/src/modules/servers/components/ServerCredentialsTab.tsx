@@ -5,11 +5,7 @@ import type {
   ServerCredentialsChanges,
   VersionedServerCredentials,
 } from "@fundusstack/mcp-gateway-sdk";
-import {
-  mcpGatewayQueryKey,
-  useMcpGatewayClient,
-  useServerCredentials,
-} from "@fundusstack/mcp-gateway-sdk/react";
+import { useServerCredentials } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -24,7 +20,7 @@ import {
   RadioGroupItem,
   Spinner,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSaveServerCredentials } from "../hooks/useSaveServerCredentials.ts";
 import { type FormEvent, useState } from "react";
 import { useI18n } from "../../../providers/i18n.tsx";
 
@@ -178,9 +174,7 @@ function CredentialsForm({
   readonly current: VersionedServerCredentials;
 }) {
   const i18n = useI18n();
-  const { notifications, permissions: granted } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
+  const { permissions: granted } = usePlatform();
   const stored = current.mode === "stored_secret";
   const [reference, setReference] = useState(current.reference ?? "");
   const [secret, setSecret] = useState("");
@@ -189,23 +183,7 @@ function CredentialsForm({
   );
   const [headerName, setHeaderName] = useState(current.headerName ?? "");
   const [submitted, setSubmitted] = useState(false);
-  const save = useMutation({
-    mutationFn: (changes: ServerCredentialsChanges) =>
-      client.servers.updateCredentials(server.id, changes, { ifMatch: current.etag }),
-    onSuccess: async (saved) => {
-      queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "credentials", server.id), saved);
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "approvals") });
-      notifications.toast({ title: i18n.t(`${CREDENTIALS}.saved`), tone: "success" });
-    },
-    // Another change won: read the configuration again.
-    onError: (error) => {
-      if (isFundusError(error) && error.status === 412)
-        void queryClient.invalidateQueries({
-          queryKey: mcpGatewayQueryKey(scope, "servers", "credentials", server.id),
-        });
-    },
-  });
+  const save = useSaveServerCredentials({ serverId: server.id, etag: current.etag });
   if (!granted.has(permissions.manageServers)) return null;
   const valueValid = stored ? SECRET.test(secret) : REFERENCE.test(reference.trim());
   const valueError =

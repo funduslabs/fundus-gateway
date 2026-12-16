@@ -1,12 +1,7 @@
 import { isFundusError } from "../../../services/isFundusError.ts";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, Code, Field, Text, Textarea } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useRef, useState } from "react";
-import { consoleAreas } from "../../../constants/consoleAreas.ts";
-import { useConsolePath } from "../../../hooks/useConsolePath.ts";
+import { type FormEvent, useState } from "react";
+import { useRequestReidentification } from "../hooks/useRequestReidentification.ts";
 import { useI18n } from "../../../providers/i18n.tsx";
 
 /** Texts of `pages.audit.request`. */
@@ -50,29 +45,9 @@ export function RequestReidentificationForm({
   onCancel,
 }: RequestReidentificationFormProps) {
   const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const path = useConsolePath();
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const keys = useRef(new Map<string, string>());
-  const request = useMutation({
-    mutationFn: (text: string) => {
-      const payload = JSON.stringify({ auditRecordIds, reason: text });
-      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
-      keys.current.set(payload, idempotencyKey);
-      return client.reidentifications.create({ auditRecordIds, reason: text }, { idempotencyKey });
-    },
-    onSuccess: async (requested) => {
-      // A retry of a failed request repeats its key; the next request after a success is a new one.
-      keys.current.clear();
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "reidentifications") });
-      notifications.toast({ title: i18n.t(`${REQUEST}.sent`), tone: "success" });
-      await navigate({ to: path(consoleAreas.audit, "reidentifications", requested.id) });
-    },
-  });
+  const request = useRequestReidentification(auditRecordIds);
   const trimmed = reason.trim();
   const reasonError =
     submitted && trimmed.length < reasonLength.min
