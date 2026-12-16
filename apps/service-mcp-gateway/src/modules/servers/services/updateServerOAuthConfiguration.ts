@@ -113,14 +113,16 @@ export async function updateServerOAuthConfiguration(
         `No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`,
       );
     }
+    let resolved;
     try {
-      await context.secretResolver.resolve(reference, {
+      resolved = await context.secretResolver.resolve(reference, {
         tenantId: caller.tenantId,
         signal: context.request.signal,
       });
     } catch (error) {
       throw credentialUnavailable(isFundusError(error) ? error.code : "secret_provider_failed");
     }
+    if (!resolved.isOk) throw credentialUnavailable(resolved.error.code);
   }
   // Resolving may take long; a permission revoked meanwhile must not let the change through.
   if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
