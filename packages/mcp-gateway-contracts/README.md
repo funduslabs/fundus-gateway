@@ -65,8 +65,8 @@ addresses or free text; every schema is strict. Parse an event with
 (below), which the service sets.
 
 **Actor**, by id only, never with a display name (`eventSchema` rejects
-one): _user_ is a real user (`usr_…`) and _account_ a service account
-(`sac_…`) acting administratively; _pseudonym_ is usage by a
+one): _user_ is a real user and _account_ a service account, each by the
+platform's UUIDv7, acting administratively; _pseudonym_ is usage by a
 user, `{ type: "user", id: "psn_…" }`; _gateway_ is `{ type: "system" }`: a
 definition check, the erasure of a user (FUN-89), closing, retention and
 purge. Re-identifications are requested, decided and revealed only by
@@ -108,10 +108,8 @@ rule 4).
 | `mcp-gateway.connection.revoked`          | `serverId`                                                                                                          | pseudonym, account, gateway | `read_audit`       |
 | `mcp-gateway.audit_records.exported`      | `format` (`json`, `ocsf`), `from`, `to`, `recordCount`; no other filters                                            | user, account               | `read_audit`       |
 | `mcp-gateway.audit_records.expired`       | `cutoff`, `recordCount`, `reidentificationCount`, `pseudonymCount`                                                  | gateway                     | `read_audit`       |
-| `mcp-gateway.tenant_data.purged`          | `dataRetainedUntil` of the license                                                                                  | gateway                     | `read_audit`       |
+| `mcp-gateway.tenant_data.purged`          | `dataRetainedUntil`: when the purge started                                                                         | gateway                     | `read_audit`       |
 | `mcp-gateway.person.erased`               | `grantCount`, `killSwitchCount`, `connectionCount`, `reidentificationCount`; never the person                       | gateway                     | `read_audit`       |
-| `mcp-gateway.background_work.paused`      | none: the tenant's license gives no access, its definition checks stop                                              | gateway                     | `manage_servers`   |
-| `mcp-gateway.background_work.resumed`     | none: the license gives access again, definition checks restart                                                     | gateway                     | `manage_servers`   |
 | `mcp-gateway.reidentification.requested`  | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
 | `mcp-gateway.reidentification.approved`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
 | `mcp-gateway.reidentification.rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |

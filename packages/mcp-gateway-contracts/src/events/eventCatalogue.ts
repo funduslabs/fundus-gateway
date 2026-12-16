@@ -22,7 +22,7 @@ const ADMINISTRATOR_OR_GATEWAY = ["user", "service_account", "system"] as const;
 const USER_OF_THE_GATEWAY = ["pseudonym", "service_account"] as const;
 /** Only a real user: service accounts can neither request, approve nor reveal (api.md rule 8). */
 const PERSON = ["user"] as const;
-/** Only the gateway: closing, retention, erasure, purge and the license's background work. */
+/** Only the gateway: closing, retention, erasure and purge. */
 const GATEWAY = ["system"] as const;
 
 type EventType = keyof typeof eventDataSchemas;
@@ -58,8 +58,6 @@ const DEFINITIONS: Record<EventType, Omit<EventDefinition, "data">> = {
   "mcp-gateway.audit_records.expired": { actors: GATEWAY, audience: AUDIT_READERS },
   "mcp-gateway.tenant_data.purged": { actors: GATEWAY, audience: AUDIT_READERS },
   "mcp-gateway.person.erased": { actors: GATEWAY, audience: AUDIT_READERS },
-  "mcp-gateway.background_work.paused": { actors: GATEWAY, audience: MANAGERS },
-  "mcp-gateway.background_work.resumed": { actors: GATEWAY, audience: MANAGERS },
   "mcp-gateway.reidentification.requested": { actors: PERSON, audience: REIDENTIFIERS },
   "mcp-gateway.reidentification.approved": { actors: PERSON, audience: REIDENTIFIERS },
   "mcp-gateway.reidentification.rejected": { actors: PERSON, audience: REIDENTIFIERS },
