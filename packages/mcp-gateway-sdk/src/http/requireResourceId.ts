@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** The id of a resource of the gateway: a UUIDv7 in lowercase. */
 const RESOURCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;

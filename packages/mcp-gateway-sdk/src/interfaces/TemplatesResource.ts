@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@funduslabs/api-client";
+import type { RequestOptions } from "@fundusstack/api-client";
 import type { Template } from "./Template.ts";
 
 /** The catalog templates of the installation, `/v1/templates`: read with `mcp-gateway.manage_servers`. */

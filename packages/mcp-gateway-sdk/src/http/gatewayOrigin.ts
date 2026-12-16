@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import type { GatewayTransport } from "../interfaces/GatewayTransport.ts";
 
 /** Hosts a token may be sent to over plain HTTP: the local machine only. */

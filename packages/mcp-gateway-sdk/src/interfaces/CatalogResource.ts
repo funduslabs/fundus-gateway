@@ -1,4 +1,4 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { CatalogFilter } from "./CatalogFilter.ts";
 import type { CatalogVirtualServer } from "./CatalogVirtualServer.ts";
 import type { ClientSetup } from "./ClientSetup.ts";

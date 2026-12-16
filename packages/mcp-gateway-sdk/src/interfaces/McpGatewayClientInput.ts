@@ -1,4 +1,4 @@
-import type { FetchFunction } from "@funduslabs/api-client";
+import type { FetchFunction } from "@fundusstack/api-client";
 import type { GatewayTransport } from "./GatewayTransport.ts";
 
 /** Input of `createMcpGatewayClient`. */

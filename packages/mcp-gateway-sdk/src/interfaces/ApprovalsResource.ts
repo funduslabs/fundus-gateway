@@ -1,4 +1,4 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { Approval } from "./Approval.ts";
 import type { ApprovalDecisionOptions } from "./ApprovalDecisionOptions.ts";
 import type { ApprovalFilter } from "./ApprovalFilter.ts";

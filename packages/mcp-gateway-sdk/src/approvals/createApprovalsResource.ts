@@ -1,4 +1,4 @@
-import { jsonApiAccept, listQuery, signalOption } from "@funduslabs/api-client";
+import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { ApprovalsResource } from "../interfaces/ApprovalsResource.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";

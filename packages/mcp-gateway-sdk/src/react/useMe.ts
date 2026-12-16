@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { Caller } from "../interfaces/Caller.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";

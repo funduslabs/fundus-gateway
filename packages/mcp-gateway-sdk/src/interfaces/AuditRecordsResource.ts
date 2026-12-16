@@ -1,4 +1,4 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { AuditExportInput } from "./AuditExportInput.ts";
 import type { AuditRecord } from "./AuditRecord.ts";
 import type { AuditRecordFilter } from "./AuditRecordFilter.ts";

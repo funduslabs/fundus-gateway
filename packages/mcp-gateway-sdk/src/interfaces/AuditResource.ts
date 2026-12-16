@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@funduslabs/api-client";
+import type { RequestOptions } from "@fundusstack/api-client";
 import type { WouldBeDenialsFilter } from "./WouldBeDenialsFilter.ts";
 import type { WouldBeDenialsSummary } from "./WouldBeDenialsSummary.ts";
 

@@ -1,4 +1,4 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { KillSwitch } from "./KillSwitch.ts";
 import type { KillSwitchFilter } from "./KillSwitchFilter.ts";
 import type { KillSwitchTrigger } from "./KillSwitchTrigger.ts";
