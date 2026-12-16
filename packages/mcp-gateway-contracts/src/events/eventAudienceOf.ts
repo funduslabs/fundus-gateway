@@ -1,4 +1,4 @@
-import type { EventAudience } from "@funduslabs/core";
+import type { McpGatewayEventAudience } from "../interfaces/McpGatewayEventAudience.ts";
 import type { McpGatewayEventType } from "../interfaces/McpGatewayEventType.ts";
 import { eventCatalogue } from "./eventCatalogue.ts";
 
@@ -8,7 +8,7 @@ import { eventCatalogue } from "./eventCatalogue.ts";
  * {@link eventCatalogue} entry, never a `user` entry, so a pseudonymised
  * event is not sent to the person behind it by id.
  */
-export function eventAudienceOf(type: McpGatewayEventType, tenantId: string): EventAudience[] {
+export function eventAudienceOf(type: McpGatewayEventType, tenantId: string): McpGatewayEventAudience[] {
   return eventCatalogue[type].audience.map((permission) => ({
     kind: "permission",
     resource: `tenant:${tenantId}`,

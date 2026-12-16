@@ -1,5 +1,4 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { createValidationError, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import type { TenantSnapshot } from "../../../shared/database/interfaces/TenantSnapshot.ts";
@@ -88,7 +87,7 @@ function streamRecords(
  * ends at `filter[to]` or at the time of the export, whichever is earlier,
  * and holds the records that reached their final state by then. The count
  * and the records are read from one snapshot. Before the first record
- * leaves the gateway, `mcp_gateway.audit_records_exported` is committed with the real actor, the format, the range and the number of
+ * leaves the gateway, `mcp-gateway.audit_records.exported` is committed with the real actor, the format, the range and the number of
  * records, without the other filters, which can name a pseudonym. Pseudonyms stay pseudonyms. Without
  * `mcp-gateway.read_audit` it is `403` and emits no event, like the list.
  */
@@ -120,7 +119,7 @@ export async function exportAuditRecords(
     const recordCount = await snapshot.read((transaction) => countAuditRecords(transaction, filters));
     await withTenantTransaction(context, (transaction) =>
       gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-        type: `${eventPrefix}.audit_records_exported`,
+        type: "mcp-gateway.audit_records.exported",
         actor: { type: caller.principal.type, id: caller.principal.id },
         data: { format: query.format, from: from.toISOString(), to: to.toISOString(), recordCount },
       }),

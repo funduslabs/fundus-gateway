@@ -1,4 +1,4 @@
-import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -18,7 +18,7 @@ import { queueGrantDeletion } from "./queueGrantChange.ts";
  * `mcp_gateway/server#manage` on its server; a grant that is missing, of
  * another tenant or on a server the caller does not manage is `404`. In
  * one tenant transaction the grant becomes `revoking`,
- * `mcp_gateway.permission_revoked` is emitted (once, the first time) and
+ * `mcp-gateway.permission.revoked` is emitted (once, the first time) and
  * the deletion of its relationship is queued; the grant is deleted when
  * SpiceDB confirmed it. The answer comes once it did (`503` otherwise, the
  * grant stays `revoking` and a repeated revocation queues the deletion
@@ -47,7 +47,7 @@ export async function deletePermission(
     if (current.revokedAt !== null) return queueGrantDeletion(outbox, current);
     const revoked = await markGrantRevoked(transaction, permissionId);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.permission_revoked`,
+      type: "mcp-gateway.permission.revoked",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: grantEventDataOf(revoked),
     });

@@ -1,4 +1,3 @@
-import { eventPrefix } from "../eventPrefix.ts";
 import type { EventDefinition } from "../interfaces/EventDefinition.ts";
 import { permissions } from "../permissions.ts";
 import { spiceDbPermissionNameOf } from "../spiceDbPermissionNameOf.ts";
@@ -26,50 +25,50 @@ const PERSON = ["user"] as const;
 /** Only the gateway: closing, retention, erasure, purge and the license's background work. */
 const GATEWAY = ["system"] as const;
 
-type ShortType = keyof typeof eventDataSchemas;
+type EventType = keyof typeof eventDataSchemas;
 
-/** Actors and audience of every event type, keyed by the type without the prefix. */
-const DEFINITIONS: Record<ShortType, Omit<EventDefinition, "data">> = {
-  gateway_provisioned: { actors: ADMINISTRATOR, audience: MANAGERS },
-  server_registered: { actors: ADMINISTRATOR, audience: SERVER_READERS },
-  server_updated: { actors: ADMINISTRATOR, audience: SERVER_READERS },
-  server_credentials_changed: { actors: ADMINISTRATOR, audience: SERVER_READERS },
-  server_removed: { actors: ADMINISTRATOR, audience: SERVER_READERS },
-  server_approved: { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
-  server_rejected: { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
-  server_blocked: { actors: ADMINISTRATOR, audience: SERVER_READERS },
-  server_unblocked: { actors: ADMINISTRATOR, audience: SERVER_READERS },
-  server_observe_mode_changed: { actors: ADMINISTRATOR, audience: SERVER_READERS },
-  tool_definition_changed: { actors: ADMINISTRATOR_OR_GATEWAY, audience: SERVER_READERS },
-  tool_approved: { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
-  tool_rejected: { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
-  prompt_definition_changed: { actors: ADMINISTRATOR_OR_GATEWAY, audience: SERVER_READERS },
-  prompt_approved: { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
-  prompt_rejected: { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
-  virtual_server_created: { actors: ADMINISTRATOR, audience: MANAGERS },
-  virtual_server_updated: { actors: ADMINISTRATOR, audience: MANAGERS },
-  virtual_server_deleted: { actors: ADMINISTRATOR, audience: MANAGERS },
-  permission_granted: { actors: ADMINISTRATOR, audience: MANAGERS },
-  permission_revoked: { actors: ADMINISTRATOR_OR_GATEWAY, audience: MANAGERS },
-  kill_switch_triggered: { actors: ADMINISTRATOR, audience: KILL_SWITCH_USERS },
-  kill_switch_released: { actors: ADMINISTRATOR_OR_GATEWAY, audience: KILL_SWITCH_USERS },
-  connection_created: { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
-  connection_revoked: { actors: [...USER_OF_THE_GATEWAY, "system"], audience: AUDIT_READERS },
-  audit_records_exported: { actors: ADMINISTRATOR, audience: AUDIT_READERS },
-  audit_records_expired: { actors: GATEWAY, audience: AUDIT_READERS },
-  tenant_data_purged: { actors: GATEWAY, audience: AUDIT_READERS },
-  person_erased: { actors: GATEWAY, audience: AUDIT_READERS },
-  background_work_paused: { actors: GATEWAY, audience: MANAGERS },
-  background_work_resumed: { actors: GATEWAY, audience: MANAGERS },
-  reidentification_requested: { actors: PERSON, audience: REIDENTIFIERS },
-  reidentification_approved: { actors: PERSON, audience: REIDENTIFIERS },
-  reidentification_rejected: { actors: PERSON, audience: REIDENTIFIERS },
-  reidentification_closed: { actors: GATEWAY, audience: REIDENTIFIERS },
-  pseudonym_reidentified: { actors: PERSON, audience: REIDENTIFIERS },
+/** Actors and audience of every event type. */
+const DEFINITIONS: Record<EventType, Omit<EventDefinition, "data">> = {
+  "mcp-gateway.gateway.provisioned": { actors: ADMINISTRATOR, audience: MANAGERS },
+  "mcp-gateway.server.registered": { actors: ADMINISTRATOR, audience: SERVER_READERS },
+  "mcp-gateway.server.updated": { actors: ADMINISTRATOR, audience: SERVER_READERS },
+  "mcp-gateway.server.credentials_changed": { actors: ADMINISTRATOR, audience: SERVER_READERS },
+  "mcp-gateway.server.removed": { actors: ADMINISTRATOR, audience: SERVER_READERS },
+  "mcp-gateway.server.approved": { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
+  "mcp-gateway.server.rejected": { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
+  "mcp-gateway.server.blocked": { actors: ADMINISTRATOR, audience: SERVER_READERS },
+  "mcp-gateway.server.unblocked": { actors: ADMINISTRATOR, audience: SERVER_READERS },
+  "mcp-gateway.server.observe_mode_changed": { actors: ADMINISTRATOR, audience: SERVER_READERS },
+  "mcp-gateway.tool.definition_changed": { actors: ADMINISTRATOR_OR_GATEWAY, audience: SERVER_READERS },
+  "mcp-gateway.tool.approved": { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
+  "mcp-gateway.tool.rejected": { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
+  "mcp-gateway.prompt.definition_changed": { actors: ADMINISTRATOR_OR_GATEWAY, audience: SERVER_READERS },
+  "mcp-gateway.prompt.approved": { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
+  "mcp-gateway.prompt.rejected": { actors: ADMINISTRATOR, audience: APPROVAL_READERS },
+  "mcp-gateway.virtual_server.created": { actors: ADMINISTRATOR, audience: MANAGERS },
+  "mcp-gateway.virtual_server.updated": { actors: ADMINISTRATOR, audience: MANAGERS },
+  "mcp-gateway.virtual_server.deleted": { actors: ADMINISTRATOR, audience: MANAGERS },
+  "mcp-gateway.permission.granted": { actors: ADMINISTRATOR, audience: MANAGERS },
+  "mcp-gateway.permission.revoked": { actors: ADMINISTRATOR_OR_GATEWAY, audience: MANAGERS },
+  "mcp-gateway.kill_switch.triggered": { actors: ADMINISTRATOR, audience: KILL_SWITCH_USERS },
+  "mcp-gateway.kill_switch.released": { actors: ADMINISTRATOR_OR_GATEWAY, audience: KILL_SWITCH_USERS },
+  "mcp-gateway.connection.created": { actors: USER_OF_THE_GATEWAY, audience: AUDIT_READERS },
+  "mcp-gateway.connection.revoked": { actors: [...USER_OF_THE_GATEWAY, "system"], audience: AUDIT_READERS },
+  "mcp-gateway.audit_records.exported": { actors: ADMINISTRATOR, audience: AUDIT_READERS },
+  "mcp-gateway.audit_records.expired": { actors: GATEWAY, audience: AUDIT_READERS },
+  "mcp-gateway.tenant_data.purged": { actors: GATEWAY, audience: AUDIT_READERS },
+  "mcp-gateway.person.erased": { actors: GATEWAY, audience: AUDIT_READERS },
+  "mcp-gateway.background_work.paused": { actors: GATEWAY, audience: MANAGERS },
+  "mcp-gateway.background_work.resumed": { actors: GATEWAY, audience: MANAGERS },
+  "mcp-gateway.reidentification.requested": { actors: PERSON, audience: REIDENTIFIERS },
+  "mcp-gateway.reidentification.approved": { actors: PERSON, audience: REIDENTIFIERS },
+  "mcp-gateway.reidentification.rejected": { actors: PERSON, audience: REIDENTIFIERS },
+  "mcp-gateway.reidentification.closed": { actors: GATEWAY, audience: REIDENTIFIERS },
+  "mcp-gateway.pseudonym.reidentified": { actors: PERSON, audience: REIDENTIFIERS },
 };
 
 /**
- * Every event type the gateway emits (`mcp_gateway.<snake_resource>_<past_tense>`),
+ * Every event type the gateway emits (`mcp-gateway.<resource>.<event>`),
  * with the zod schema of its `data`, who may be its actor (a pseudonym for
  * usage, the real actor for administrative actions) and who sees it in
  * realtime. Every state change of the gateway emits
@@ -77,10 +76,5 @@ const DEFINITIONS: Record<ShortType, Omit<EventDefinition, "data">> = {
  * this package; removing one or narrowing its `data` is a major one.
  */
 export const eventCatalogue = Object.fromEntries(
-  Object.entries(eventDataSchemas).map(([type, data]) => [
-    `${eventPrefix}.${type}`,
-    { data, ...DEFINITIONS[type as ShortType] },
-  ]),
-) as {
-  [TType in ShortType as `${typeof eventPrefix}.${TType}`]: EventDefinition<(typeof eventDataSchemas)[TType]>;
-};
+  Object.entries(eventDataSchemas).map(([type, data]) => [type, { data, ...DEFINITIONS[type as EventType] }]),
+) as { [TType in EventType]: EventDefinition<(typeof eventDataSchemas)[TType]> };

@@ -74,8 +74,8 @@ const navigationItemSchema = z.strictObject({
 /**
  * The manifest the gateway serves at `/.well-known/fundus-manifest`: the
  * members of the target format, and those of the earlier format that the
- * platform still reads until the module configuration (FUN-180) and the
- * plain event envelope (FUN-229) replace them. Unknown members are refused.
+ * platform still reads until the module configuration (FUN-180) replaces
+ * them. Unknown members are refused.
  */
 export const manifestSchema = z
   .strictObject({
@@ -101,7 +101,7 @@ export const manifestSchema = z
         event: z
           .string()
           .regex(
-            /^(?:[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*|[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.[a-z][a-z0-9]*(?:_[a-z0-9]+)+)$/u,
+            /^[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/u,
             "must be <slug>.<resource>.<event>.",
           ),
         title: localizedTextSchema(200),
@@ -138,15 +138,6 @@ export const manifestSchema = z
         }),
       ),
     }),
-    /** @deprecated The event types the gateway emits, until FUN-229 names them `<slug>.<resource>.<event>`. */
-    events: z.array(
-      z
-        .string()
-        .regex(
-          /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/u,
-          "must be <event_prefix>.<snake_resource>_<past_tense>.",
-        ),
-    ),
   })
   .superRefine((manifest, context) => {
     const declared = new Set(["use", ...manifest.permissions.map((permission) => permission.name)]);
@@ -174,11 +165,11 @@ export const manifestSchema = z
       }
     }
     for (const [index, notification] of manifest.notifications.entries()) {
-      if (!manifest.events.includes(notification.event)) {
+      if (!notification.event.startsWith(`${manifest.slug}.`)) {
         context.addIssue({
           code: "custom",
           path: ["notifications", index, "event"],
-          message: "must be one of the listed events.",
+          message: `must start with ${manifest.slug}.`,
         });
       }
       for (const member of ["title", "body"] as const) {

@@ -336,10 +336,12 @@ The data layer:
   oxlint refuses imports of another module's `tables/` or `repositories/`.
   New table: add it there, run `pnpm db:generate`, add `FORCE ROW LEVEL
   SECURITY` to the generated migration by hand.
-- A state change queues its `FundusEvent` and its relationship changes in
+- A state change queues its event, in the plain envelope and parsed with
+  the contracts' `eventSchema`, and its relationship changes in
   `mcp_gateway.outbox_message` in the same transaction
-  (`gatewayOutbox` of `src/shared/outbox/`). Each replica's dispatcher
-  delivers events to the platform (`POST /events`) and relationship changes
+  (`gatewayOutbox.emitEvent` of `src/shared/outbox/`). Each replica's dispatcher
+  delivers events to the platform (`POST /events`; for fundus-platform 0.2
+  under the earlier type, `earlierPlatformEventOf`) and relationship changes
   to `/authz/relationships`, with the product credential of the tenant; the
   service also applies a change's relationships right after its commit.
 - The audit module keeps one `audit_record` per call, the deadline of each

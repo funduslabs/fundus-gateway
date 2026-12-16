@@ -1,10 +1,12 @@
 import { defineManifest } from "@funduslabs/manifest";
 import packageJson from "../package.json" with { type: "json" };
-import { eventPrefix } from "./eventPrefix.ts";
 import { eventTypes } from "./events/eventTypes.ts";
 import { schemaFragment } from "./schemaFragment.ts";
 import { slots } from "./slots.ts";
 import { slug } from "./slug.ts";
+
+/** The prefix of the event types in the earlier format, `mcp_gateway.<resource>_<event>`. */
+const EARLIER_EVENT_PREFIX = "mcp_gateway";
 
 /**
  * @deprecated The gateway's manifest in the earlier format, manifest version 1.
@@ -15,7 +17,9 @@ import { slug } from "./slug.ts";
  * this package's version, the one slot fills of other products target. It
  * declares the console's navigation, the tenant-wide permissions,
  * the SpiceDB schema fragment and every event type of
- * the event catalogue.
+ * the event catalogue in the earlier format: `mcp-gateway.server.registered`
+ * is `mcp_gateway.server_registered`, the type under which the gateway
+ * delivers it to fundus-platform 0.2.
  */
 export const manifest = defineManifest({
   manifestVersion: 1,
@@ -27,7 +31,7 @@ export const manifest = defineManifest({
   },
   version: packageJson.version,
   requiredPlatformVersion: "^0.2",
-  eventPrefix,
+  eventPrefix: EARLIER_EVENT_PREFIX,
   module: { entry: "/mf-manifest.json" },
   // The console's areas (`module-mcp-gateway`); each `permission` only hides
   // the entry, the service enforces it.
@@ -126,7 +130,10 @@ export const manifest = defineManifest({
     },
   ],
   schema: schemaFragment,
-  events: eventTypes,
+  events: eventTypes.map((type) => {
+    const [, resource, event] = type.split(".");
+    return `${EARLIER_EVENT_PREFIX}.${resource}_${event}`;
+  }),
   oauthResources: ["/v1/mcp/{id}"],
   slots: {
     offers: [

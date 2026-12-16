@@ -1,7 +1,7 @@
 {
   "name": "@fundusstack/mcp-gateway-contracts",
   "version": "0.4.0",
-  "description": "Contracts of the Fundus MCP Gateway: manifest, permissions, SpiceDB schema fragment, event catalogue, ID prefixes and plugin slots.",
+  "description": "Contracts of the Fundus MCP Gateway: its events in the plain envelope, permissions, plugin slots, manifest, SpiceDB schema fragment and MCP error codes.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -34,7 +34,6 @@
     "test:spicedb": "vitest run spicedb"
   },
   "dependencies": {
-    "@funduslabs/core": "catalog:",
     "@funduslabs/manifest": "catalog:",
     "zod": "catalog:"
   },

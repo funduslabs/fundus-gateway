@@ -3,8 +3,6 @@ import { validateManifest } from "@funduslabs/manifest";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import packageJson from "../package.json" with { type: "json" };
 import {
-  eventPrefix,
-  eventSource,
   manifest,
   manifestPath,
   mcpErrorCodes,
@@ -93,18 +91,6 @@ describe("manifest", () => {
   });
 });
 
-describe("events", () => {
-  it("use the prefix mcp_gateway and the source fundus-mcp-gateway", () => {
-    expect(eventPrefix).toBe("mcp_gateway");
-    expect(eventSource).toBe("fundus-mcp-gateway");
-  });
-
-  it("derive the prefix from the slug", () => {
-    expect(eventPrefix).toBe(slug.replaceAll("-", "_"));
-    expect(eventSource).toBe(`fundus-${slug}`);
-  });
-});
-
 describe("mcpErrorCodes", () => {
   const gatewayCodes = [
     mcpErrorCodes.permissionMissing,
@@ -179,7 +165,7 @@ describe("slots", () => {
 
 describe("schemaFragment", () => {
   it("passes the fragment check of the platform", () => {
-    expect(schemaFragmentProblemOf({ namespace: eventPrefix, fragment: schemaFragment })).toBeUndefined();
+    expect(schemaFragmentProblemOf({ namespace: "mcp_gateway", fragment: schemaFragment })).toBeUndefined();
   });
 
   it("names its definitions after schemaTypes and its permissions after objectPermissions", () => {

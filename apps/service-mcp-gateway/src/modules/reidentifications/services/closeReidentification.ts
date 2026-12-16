@@ -1,5 +1,5 @@
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { gatewayActor } from "../../../shared/gatewayActor.ts";
+import { gatewayActor, gatewayApprovalActor } from "../../../shared/gatewayActor.ts";
 import { expireApproval, withdrawApproval } from "../../approvals/index.ts";
 import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
@@ -12,7 +12,7 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 
 /**
  * Closes an open re-identification the caller locked, as the gateway, with
- * `mcp_gateway.reidentification_closed`. A request
+ * `mcp-gateway.reidentification.closed`. A request
  * still waiting for its decision closes its approval request too: expired
  * once past its expiry (also when the person was erased meanwhile),
  * withdrawn otherwise; an approved one stays
@@ -33,11 +33,11 @@ export async function closeReidentification(
     // One time for the check and the transition, so the expiry cannot pass between them.
     const now = new Date();
     const expired = approval.expiresAt !== null && approval.expiresAt.getTime() <= now.getTime();
-    if (expired) await expireApproval(transaction, { row: approval, actor: gatewayActor, now });
+    if (expired) await expireApproval(transaction, { row: approval, actor: gatewayApprovalActor, now });
     else {
       await withdrawApproval(transaction, {
         row: approval,
-        actor: gatewayActor,
+        actor: gatewayApprovalActor,
         reason: `The re-identification was closed (${input.reason}).`,
         now,
       });

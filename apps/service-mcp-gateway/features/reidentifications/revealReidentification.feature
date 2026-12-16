@@ -1,7 +1,7 @@
 Feature: Reveal a re-identification
   After a second person approved it, the requester sees once, within the
   reveal window, who is behind the pseudonym: the user id, the display
-  name the platform shows them, and the client of each cited record. The reveal emits `mcp_gateway.pseudonym_reidentified`
+  name the platform shows them, and the client of each cited record. The reveal emits `mcp-gateway.pseudonym.reidentified`
   with the approval id only. Nobody else sees the identity, and it is
   written into no event.
 
@@ -46,7 +46,7 @@ Feature: Reveal a re-identification
     And "carol" requested the re-identification "request" of the audit record "bobCall"
 
   @operation:revealReidentification:200 @operation:revealReidentification:409
-  @event:mcp_gateway.pseudonym_reidentified
+  @event:mcp-gateway.pseudonym.reidentified
   Scenario: The requester sees the identity once
     Given "dave" approved the re-identification "request"
     When "carol" calls POST "/v1/reidentifications/{request}/reveal" on "mcp-gateway"
@@ -69,15 +69,15 @@ Feature: Reveal a re-identification
     And the response value "/errors/0/code" is "already_revealed"
     And the response matches the documented schema
     And the response does not contain "{bob}"
-    And the outbox holds 1 event "mcp_gateway.pseudonym_reidentified" of "acme"
+    And the outbox holds 1 event "mcp-gateway.pseudonym.reidentified" of "acme"
 
   @operation:revealReidentification:200 @operation:revealReidentification:409
-  @event:mcp_gateway.pseudonym_reidentified
+  @event:mcp-gateway.pseudonym.reidentified
   Scenario: Two reveals at once disclose the identity once
     Given "dave" approved the re-identification "request"
     When "carol" reveals the re-identification "request" twice at once
     Then the concurrent answers are "200,409"
-    And the outbox holds 1 event "mcp_gateway.pseudonym_reidentified" of "acme"
+    And the outbox holds 1 event "mcp-gateway.pseudonym.reidentified" of "acme"
 
   @operation:getReidentification:200 @operation:revealReidentification:403
   Scenario: The approver does not see the identity
@@ -96,7 +96,7 @@ Feature: Reveal a re-identification
     Then the response status is 409
     And the response value "/errors/0/code" is "reidentification_not_approved"
     And the response does not contain "{bob}"
-    And the outbox holds 0 events "mcp_gateway.pseudonym_reidentified" of "acme"
+    And the outbox holds 0 events "mcp-gateway.pseudonym.reidentified" of "acme"
 
   @operation:revealReidentification:409
   Scenario: After the reveal window nothing is revealed
@@ -107,7 +107,7 @@ Feature: Reveal a re-identification
     And the response value "/errors/0/code" matches "^(reveal_window_closed|reidentification_not_approved)$"
     And the response does not contain "{bob}"
 
-  @operation:revealReidentification:409 @event:mcp_gateway.reidentification_closed
+  @operation:revealReidentification:409 @event:mcp-gateway.reidentification.closed
   Scenario: The person behind an erased pseudonym is not revealed
     Given "dave" approved the re-identification "request"
     And the person behind the pseudonym "bobPseudonym" of "acme" was erased
@@ -119,7 +119,7 @@ Feature: Reveal a re-identification
       """
       { "data": { "reidentificationId": "{request}", "reason": "subject_erased" } }
       """
-    And the outbox holds 0 events "mcp_gateway.pseudonym_reidentified" of "acme"
+    And the outbox holds 0 events "mcp-gateway.pseudonym.reidentified" of "acme"
 
   @operation:revealReidentification:404
   Scenario: A request that does not exist is not found

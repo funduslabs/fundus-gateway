@@ -8,20 +8,16 @@ import {
 } from "@funduslabs/authz";
 import { startSpiceDb } from "@funduslabs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  eventPrefix,
-  manifest,
-  permissions,
-  schemaFragment,
-  slug,
-  spiceDbPermissionNameOf,
-} from "./index.ts";
+import { manifest, permissions, schemaFragment, slug, spiceDbPermissionNameOf } from "./index.ts";
 
 /*
  * The schema fragment in a real SpiceDB, composed with the
  * platform's schema as the platform composes it: the examples of the access model
  * and the fail-closed cases. Needs Docker (Testcontainers).
  */
+
+/** The gateway's SpiceDB namespace. */
+const NAMESPACE = "mcp_gateway";
 
 /** The platform permissions the base schema refers to. */
 const PLATFORM_PERMISSIONS = [
@@ -61,12 +57,12 @@ function forGateway(object: string, relation: string, tenant = "ten_a"): string[
 /** A tenant whose members hold `mcp-gateway.use` through the built-in role `member`, with a license. */
 function tenantOf(tenant: string, members: string[]): string[] {
   return [
-    `tenant:${tenant}#licensed_${eventPrefix}@product:${tenant}_mcp_gateway`,
+    `tenant:${tenant}#licensed_${NAMESPACE}@product:${tenant}_mcp_gateway`,
     ...forEveryone(`product:${tenant}_mcp_gateway`, "principal"),
     `tenant:${tenant}#role@role:${tenant}_member`,
     `role:${tenant}_member#tenant@tenant:${tenant}`,
     `role:${tenant}_member#assignee@user:*`,
-    ...forEveryone(`role:${tenant}_member`, `${eventPrefix}_use`),
+    ...forEveryone(`role:${tenant}_member`, `${NAMESPACE}_use`),
     ...members.map((member) => `tenant:${tenant}#member@${member}`),
     `mcp_gateway/gateway:${tenant}#tenant@tenant:${tenant}`,
   ];
@@ -137,9 +133,9 @@ beforeAll(async () => {
       permissions: [
         ...PLATFORM_PERMISSIONS.map((id) => ({ id, namespace: "platform" })),
         // @funduslabs/authz 0.1 turns only the dot into `_`; the SpiceDB name has no `-` either.
-        ...productPermissions.map((id) => ({ id: spiceDbPermissionNameOf(id), namespace: eventPrefix })),
+        ...productPermissions.map((id) => ({ id: spiceDbPermissionNameOf(id), namespace: NAMESPACE })),
       ],
-      products: [{ namespace: eventPrefix, fragment: schemaFragment }],
+      products: [{ namespace: NAMESPACE, fragment: schemaFragment }],
     }),
   );
   await write([
@@ -151,8 +147,8 @@ beforeAll(async () => {
       "user:carol",
       "service_account:sac_report_bot",
     ]),
-    `tenant:ten_a#assigned_${eventPrefix}_use@service_account:sac_report_bot`,
-    `tenant:ten_a#assigned_${eventPrefix}_manage_servers@user:carol`,
+    `tenant:ten_a#assigned_${NAMESPACE}_use@service_account:sac_report_bot`,
+    `tenant:ten_a#assigned_${NAMESPACE}_manage_servers@user:carol`,
     ...tenantOf("ten_b", ["user:mallory"]),
     "team:tea_platform#member@user:alice",
     "team:tea_eng#member@user:eve",

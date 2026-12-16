@@ -1,6 +1,5 @@
 import { FundusError } from "@funduslabs/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -21,7 +20,7 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * renewal running now finishes first and the newest grant is the one
  * revoked, the gateway asks the target to revoke the grant where it offers
  * revocation (RFC 7009 through `@funduslabs/secrets`), then deletes the
- * encrypted tokens and emits `mcp_gateway.connection_revoked` naming the
+ * encrypted tokens and emits `mcp-gateway.connection.revoked` naming the
  * person by pseudonym, in one transaction. The tokens are deleted even when
  * the target refuses or does not answer. The person's next call to the
  * server is refused with the link to connect again (`-31004`). A connection
@@ -55,7 +54,7 @@ export async function deleteConnection(
     context.logger.debug("connection revoked", { serverId: row.serverId, atTarget });
     await deleteConnectionRow(transaction, row.id);
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-      type: `${eventPrefix}.connection_revoked`,
+      type: "mcp-gateway.connection.revoked",
       actor: await connectionActorOf(context, transaction),
       data: { serverId: row.serverId },
     });

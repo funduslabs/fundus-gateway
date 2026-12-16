@@ -1,11 +1,10 @@
 import type { OutboxTransaction } from "@funduslabs/events-server";
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { openApproval, withdrawOpenApproval } from "../../approvals/index.ts";
-import { gatewayActor } from "../../../shared/gatewayActor.ts";
+import { gatewayActor, gatewayApprovalActor } from "../../../shared/gatewayActor.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
@@ -32,7 +31,7 @@ import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
  * - a tool no longer listed is removed with its open request and, after
  *   the commit, every relationship of it, grants included.
  *
- * Each emits `mcp_gateway.tool_definition_changed` with the gateway as its
+ * Each emits `mcp-gateway.tool.definition_changed` with the gateway as its
  * actor. A tool listed with its stored hash changes nothing, also when it
  * is `rejected`. Returns the relationship changes to queue.
  */
@@ -49,9 +48,13 @@ export async function followToolDefinitions(
   const stored = await findServerTools(transaction, serverId);
   const byId = new Map(stored.map((tool) => [tool.id, tool]));
   const changes = toolSnapshotChangesOf(server, stored, input.tools);
-  const emitChange = (toolId: string, change: string, definitionHash?: string): Promise<unknown> =>
+  const emitChange = (
+    toolId: string,
+    change: "added" | "changed" | "removed",
+    definitionHash?: string,
+  ): Promise<unknown> =>
     gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.tool_definition_changed`,
+      type: "mcp-gateway.tool.definition_changed",
       actor: gatewayActor,
       data: { serverId, toolId, change, ...(definitionHash === undefined ? {} : { definitionHash }) },
     });
@@ -59,7 +62,7 @@ export async function followToolDefinitions(
     await withdrawOpenApproval(transaction, {
       subjectType: "tools",
       subjectId: tool.id,
-      actor: gatewayActor,
+      actor: gatewayApprovalActor,
       reason: "The server no longer lists the tool.",
     });
     await emitChange(tool.id, "removed");
@@ -73,7 +76,7 @@ export async function followToolDefinitions(
     await openApproval(transaction, {
       subjectType: "tools",
       subjectId: tool.id,
-      requester: gatewayActor,
+      requester: gatewayApprovalActor,
       reason: "The server lists a new tool.",
       policy: serverApprovalPolicy,
       snapshot: toolApprovalSnapshotOf(tool, null),
@@ -96,13 +99,13 @@ export async function followToolDefinitions(
     await withdrawOpenApproval(transaction, {
       subjectType: "tools",
       subjectId: kept.id,
-      actor: gatewayActor,
+      actor: gatewayApprovalActor,
       reason: "The tool's definition changed again.",
     });
     await openApproval(transaction, {
       subjectType: "tools",
       subjectId: kept.id,
-      requester: gatewayActor,
+      requester: gatewayApprovalActor,
       reason: "The tool's definition changed.",
       policy: serverApprovalPolicy,
       snapshot: toolApprovalSnapshotOf({ ...row, ...kept }, pinned),

@@ -3,7 +3,7 @@ Feature: Approve a re-identification
   `mcp-gateway.read_audit` approves a re-identification with a comment
   (four eyes). The requester cannot approve their own
   request. The approver never sees the identity; the requester can reveal
-  it once within the window. `mcp_gateway.reidentification_approved`
+  it once within the window. `mcp-gateway.reidentification.approved`
   carries ids only.
 
   Background:
@@ -46,7 +46,7 @@ Feature: Approve a re-identification
     And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"
 
-  @operation:approveReidentification:200 @event:mcp_gateway.reidentification_approved
+  @operation:approveReidentification:200 @event:mcp-gateway.reidentification.approved
   Scenario: A second person approves the request
     When "dave" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" with:
       """
@@ -76,7 +76,7 @@ Feature: Approve a re-identification
     Then the response status is 409
     And the response value "/errors/0/code" is "approver_is_requester"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.reidentification_approved" of "acme"
+    And the outbox holds 0 events "mcp-gateway.reidentification.approved" of "acme"
     When "carol" calls GET "/v1/reidentifications/{request}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "requested"
 
@@ -127,7 +127,7 @@ Feature: Approve a re-identification
     And the response value "/errors/0/code" matches "^(subject_erased|approval_closed)$"
 
   @operation:approveReidentification:409 @operation:getReidentification:200
-  @event:mcp_gateway.reidentification_closed
+  @event:mcp-gateway.reidentification.closed
   Scenario: A request whose person was erased is closed instead
     Given the person behind the pseudonym "bobPseudonym" of "acme" was erased
     When "dave" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" with:
@@ -138,7 +138,7 @@ Feature: Approve a re-identification
     And the response value "/errors/0/code" is "subject_erased"
     And the platform received the event "mcp_gateway.reidentification_closed" with:
       """
-      { "actor": { "type": "system", "id": "fundus-mcp-gateway" },
+      { "actor": { "type": "system" },
         "data": { "reidentificationId": "{request}", "reason": "subject_erased" } }
       """
     When "dave" calls GET "/v1/reidentifications/{request}" on "mcp-gateway"
@@ -169,7 +169,7 @@ Feature: Approve a re-identification
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.reidentification_approved" of "acme"
+    And the outbox holds 0 events "mcp-gateway.reidentification.approved" of "acme"
 
   Scenario Outline: A person without both permissions is refused before the request is looked up
     When "<caller>" calls POST "/v1/reidentifications/<id>/approve" on "mcp-gateway" with:
@@ -179,7 +179,7 @@ Feature: Approve a re-identification
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.reidentification_approved" of "acme"
+    And the outbox holds 0 events "mcp-gateway.reidentification.approved" of "acme"
 
     @operation:approveReidentification:403
     Examples:

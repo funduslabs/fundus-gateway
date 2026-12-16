@@ -14,8 +14,9 @@ Feature: The gateway's manifest
     And the response value "/name/en" is "MCP Gateway"
     And the response value "/permissions/1/name" is "approve_servers"
     And the response value "/permissions/1/title/de" is "MCP-Server freigeben"
-    And the response value "/notifications/0/event" is "mcp_gateway.server_registered"
+    And the response value "/notifications/0/event" is "mcp-gateway.server.registered"
     And the response value "/notifications/0/title/en" is "MCP server waits for approval"
+    And the response has no value "/events"
     And the response value "/oauthResources/0" matches "^/v1/mcp/[{]virtualServer[}]$"
     And the response value "/schema" matches "definition mcp_gateway/server"
     And the response matches the documented schema
@@ -30,6 +31,7 @@ Feature: The gateway's manifest
     And the response value "/id" is "mcp-gateway"
     And the response value "/name/en" is "MCP Gateway"
     And the response value "/eventPrefix" is "mcp_gateway"
+    And the response value "/events/1" is "mcp_gateway.server_registered"
     And the response value "/oauthResources/0" matches "^/v1/mcp/[{]id[}]$"
     And the response matches the documented schema
     And the response is a manifest of the earlier format the platform accepts

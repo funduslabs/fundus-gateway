@@ -2,7 +2,7 @@ Feature: Register a remote MCP server
   The platform team offers approved MCP servers centrally. Registering one
   discovers its tools through the upstream client before anything is
   stored, then writes the server, a snapshot of every tool definition,
-  `mcp_gateway.server_registered` and the creation of their SpiceDB objects
+  `mcp-gateway.server.registered` and the creation of their SpiceDB objects
   in one tenant transaction. A new server
   waits for approval; a server that wants a credential the gateway does
   not have yet waits for its discovery.
@@ -15,7 +15,7 @@ Feature: Register a remote MCP server
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
 
-  @operation:createServer:201 @operation:listServerTools:200 @event:mcp_gateway.server_registered
+  @operation:createServer:201 @operation:listServerTools:200 @event:mcp-gateway.server.registered
   Scenario: An administrator registers a server, and the gateway discovers its tools
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
@@ -65,7 +65,7 @@ Feature: Register a remote MCP server
     And the response value "/data/0/attributes/requester/id" is "{alice}"
 
   @operation:createServer:201 @operation:listApprovals:200 @operation:listServerTools:200
-  @event:mcp_gateway.server_approved
+  @event:mcp-gateway.server.approved
   Scenario: A principal who may also approve gets the server approved on registration
     Given "alice" holds the permission "mcp-gateway.approve_servers"
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
@@ -104,7 +104,7 @@ Feature: Register a remote MCP server
     And the response value "/data/attributes/owner/type" is "team"
     And the response value "/data/attributes/description" is ""
 
-  @operation:createServer:201 @event:mcp_gateway.server_registered
+  @operation:createServer:201 @event:mcp-gateway.server.registered
   Scenario: A retry with the same Idempotency-Key registers the server once
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with the header "Idempotency-Key" "register-jira" and:
       """
@@ -122,7 +122,7 @@ Feature: Register a remote MCP server
       """
     Then the response status is 201
     And the response value "/data/id" is "{first}"
-    And the outbox holds 1 event "mcp_gateway.server_registered" of "acme"
+    And the outbox holds 1 event "mcp-gateway.server.registered" of "acme"
     And the MCP server "jira" received 1 request
 
   Scenario Outline: A server that wants a credential the gateway does not have yet waits for its discovery
@@ -143,7 +143,7 @@ Feature: Register a remote MCP server
     When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then the response lists 0 resources
 
-    @operation:createServer:201 @operation:listServerTools:200 @event:mcp_gateway.server_registered
+    @operation:createServer:201 @operation:listServerTools:200 @event:mcp-gateway.server.registered
     Examples:
       | mode             | next step             |
       | oauth_per_person | connect_account       |
@@ -163,7 +163,7 @@ Feature: Register a remote MCP server
     And the response value "/errors/0/code" is "discovery_failed"
     And the response value "/errors/0/source/pointer" is "/data/attributes/url"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_registered" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.registered" of "acme"
 
   Scenario Outline: A server that does not list its tools is not registered
     Given an MCP server "broken" that refuses to list its tools
@@ -176,7 +176,7 @@ Feature: Register a remote MCP server
     Then the response status is 422
     And the response value "/errors/0/code" is "discovery_failed"
     And the response value "/errors/0/detail" matches "<reason>"
-    And the outbox holds 0 events "mcp_gateway.server_registered" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.registered" of "acme"
 
     @operation:createServer:422
     Examples:
@@ -195,7 +195,7 @@ Feature: Register a remote MCP server
     And the response value "/errors/0/code" is "server_url_refused"
     And the response value "/errors/0/detail" matches "<reason>"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_registered" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.registered" of "acme"
 
     @operation:createServer:422
     Examples:

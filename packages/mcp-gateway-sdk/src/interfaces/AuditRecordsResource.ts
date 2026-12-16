@@ -18,7 +18,7 @@ export interface AuditRecordsResource extends ListOperations<
   /**
    * `GET /v1/audit-records/export`: the final records of the range as JSON
    * lines, oldest first, as the gateway streams them; each export is an
-   * event (`mcp_gateway.audit_records_exported`).
+   * event (`mcp-gateway.audit_records.exported`).
    */
   readonly exportRecords: (input: AuditExportInput) => Promise<ReadableStream<Uint8Array>>;
 }

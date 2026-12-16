@@ -1,5 +1,5 @@
 import { FundusError } from "@funduslabs/core";
-import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { parseSecretReference } from "@funduslabs/secrets";
 import {
   assertDocumentId,
@@ -97,7 +97,7 @@ function assertResolvable(context: RequestContext, mode: string, reference: stri
  * credential, is taken over and the server is checked again right away.
  * Changing the configuration needs no new approval: the approver approved
  * the mode, which stays. Emits
- * `mcp_gateway.server_credentials_changed` with how the target system is
+ * `mcp-gateway.server.credentials_changed` with how the target system is
  * reached from now on (`shared`, or `none` once the reference is removed);
  * nothing when nothing changed.
  */
@@ -210,7 +210,7 @@ export async function updateServerCredentials(
       await scheduleDefinitionCheck(transaction, { serverId, intervalMs: 0 });
     }
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.server_credentials_changed`,
+      type: "mcp-gateway.server.credentials_changed",
       actor,
       data: { serverId, credentialKind: requested === null ? "none" : "shared" },
     });

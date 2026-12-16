@@ -13,7 +13,7 @@ export interface paths {
     };
     /**
      * The gateway's manifest
-     * @description The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. Until the host loads the module configuration and the gateway sends events in the plain envelope, it also has `version`, `module`, `navigation`, `slots` and `events`. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
+     * @description The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. Until the host loads the module configuration, it also has `version`, `module`, `navigation` and `slots`. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
      */
     get: operations["getManifest"];
     put?: never;
@@ -95,7 +95,7 @@ export interface paths {
     put?: never;
     /**
      * Approve an approval
-     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp_gateway.server_approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp_gateway.tool_approved` is emitted; the server is unchanged. The body and its reason are optional.
+     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional.
      */
     post: operations["approveApproval"];
     delete?: never;
@@ -115,7 +115,7 @@ export interface paths {
     put?: never;
     /**
      * Reject an approval
-     * @description Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again. For a tool's request the tool becomes `rejected` and stays withheld, `mcp_gateway.tool_rejected` is emitted and the server is unchanged; a new definition of the tool asks again.
+     * @description Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp-gateway.server.rejected` is emitted; a new URL asks for approval again. For a tool's request the tool becomes `rejected` and stays withheld, `mcp-gateway.tool.rejected` is emitted and the server is unchanged; a new definition of the tool asks again.
      */
     post: operations["rejectApproval"];
     delete?: never;
@@ -153,7 +153,7 @@ export interface paths {
     };
     /**
      * Export the audit records
-     * @description The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp_gateway.audit_records_exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp-gateway.read_audit`; without it it is `403` and emits no event.
+     * @description The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp-gateway.audit_records.exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp-gateway.read_audit`; without it it is `403` and emits no event.
      */
     get: operations["exportAuditRecords"];
     put?: never;
@@ -255,7 +255,7 @@ export interface paths {
     put?: never;
     /**
      * Start connecting your account to a target system
-     * @description Starts the caller's authorization at the target system of an `oauth_per_person` server: the answer's `authorizationUrl` is where the person's browser goes. The gateway finds the target's authorization server from the server's Protected Resource Metadata (or its configured issuer) and registers a client there (or uses the configured one), once per server and configuration. The authorization uses the code flow with PKCE and a `state` bound to the tenant, the person and the server, usable once until `expiresAt`. Its callback (`completeConnectionAuthorization`) stores the connection and returns to the console. Anyone with `mcp-gateway.use` connects to an `approved` server, and whoever registered a server to it in any status but `rejected`, so a server waiting for that person's connection (`connect_account`) can be discovered; any other server, one that is missing or of another tenant is `404`. Only users connect accounts (`403` for a service account). No event: the connection, once authorized, emits `mcp_gateway.connection_created`.
+     * @description Starts the caller's authorization at the target system of an `oauth_per_person` server: the answer's `authorizationUrl` is where the person's browser goes. The gateway finds the target's authorization server from the server's Protected Resource Metadata (or its configured issuer) and registers a client there (or uses the configured one), once per server and configuration. The authorization uses the code flow with PKCE and a `state` bound to the tenant, the person and the server, usable once until `expiresAt`. Its callback (`completeConnectionAuthorization`) stores the connection and returns to the console. Anyone with `mcp-gateway.use` connects to an `approved` server, and whoever registered a server to it in any status but `rejected`, so a server waiting for that person's connection (`connect_account`) can be discovered; any other server, one that is missing or of another tenant is `404`. Only users connect accounts (`403` for a service account). No event: the connection, once authorized, emits `mcp-gateway.connection.created`.
      */
     post: operations["createConnectionAuthorization"];
     delete?: never;
@@ -273,7 +273,7 @@ export interface paths {
     };
     /**
      * Complete connecting your account to a target system
-     * @description The callback (redirect URI) of an authorization started with `createConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session. The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp_gateway.connection_created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp_gateway.server_updated`. Answers `303` to the console's "My connections" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A person without `mcp-gateway.use` is `403`. A server that is missing, of another tenant or not `oauth_per_person` is `404`.
+     * @description The callback (redirect URI) of an authorization started with `createConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session. The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp-gateway.connection.created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp-gateway.server.updated`. Answers `303` to the console's "My connections" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A person without `mcp-gateway.use` is `403`. A server that is missing, of another tenant or not `oauth_per_person` is `404`.
      */
     get: operations["completeConnectionAuthorization"];
     put?: never;
@@ -320,7 +320,7 @@ export interface paths {
     post?: never;
     /**
      * Revoke your connection
-     * @description Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). `If-Match` must be the strong `ETag` of `getConnection`, so a connection that changed since it was read (a renewal, a call) is `412`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.
+     * @description Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). `If-Match` must be the strong `ETag` of `getConnection`, so a connection that changed since it was read (a renewal, a call) is `412`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp-gateway.connection.revoked` naming the person by pseudonym.
      */
     delete: operations["deleteConnection"];
     options?: never;
@@ -339,7 +339,7 @@ export interface paths {
     put?: never;
     /**
      * Provision the tenant's gateway
-     * @description Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on. Emits `mcp_gateway.gateway_provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing.
+     * @description Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on. Emits `mcp-gateway.gateway.provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing.
      */
     post: operations["createGateway"];
     delete?: never;
@@ -403,7 +403,7 @@ export interface paths {
     put?: never;
     /**
      * Release a kill switch
-     * @description Lifts a kill switch with a reason: its `blocked` relationships are deleted from SpiceDB, also when the stopped person has left the organization meanwhile. Needs the permission that triggers it (`mcp_gateway/server#stop` or `mcp_gateway/gateway#stop`); a kill switch that is missing, of another tenant or on a target the caller may not stop is `404`. It is `releasing`, and still stops its target, until SpiceDB confirmed the deletion; then it is `released` and stays listed as a past kill switch. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the next request is no longer refused by it; access still needs a grant. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the kill switch stays `releasing` and the gateway keeps applying the deletion; releasing it again queues the deletion again and keeps the first reason. A released kill switch is `409` `kill_switch_released`. Emits `mcp_gateway.kill_switch_released` once.
+     * @description Lifts a kill switch with a reason: its `blocked` relationships are deleted from SpiceDB, also when the stopped person has left the organization meanwhile. Needs the permission that triggers it (`mcp_gateway/server#stop` or `mcp_gateway/gateway#stop`); a kill switch that is missing, of another tenant or on a target the caller may not stop is `404`. It is `releasing`, and still stops its target, until SpiceDB confirmed the deletion; then it is `released` and stays listed as a past kill switch. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the next request is no longer refused by it; access still needs a grant. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the kill switch stays `releasing` and the gateway keeps applying the deletion; releasing it again queues the deletion again and keeps the first reason. A released kill switch is `409` `kill_switch_released`. Emits `mcp-gateway.kill_switch.released` once.
      */
     post: operations["releaseKillSwitch"];
     delete?: never;
@@ -572,7 +572,7 @@ export interface paths {
     post?: never;
     /**
      * Revoke a permission
-     * @description Revokes a grant: its relationship is deleted from SpiceDB, also when the subject has left the organization meanwhile. Needs `mcp_gateway/server#manage` on its server; a grant that is missing, of another tenant or on a server the caller does not manage is `404`. The grant is `revoking` until SpiceDB confirmed the deletion, then it is gone. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the revoked relationship no longer counts on the next check; access through another grant, or observe mode, stays. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the grant stays `revoking` and the gateway keeps applying the deletion; revoking it again (with its current `ETag`) queues the deletion again. Emits `mcp_gateway.permission_revoked` once.
+     * @description Revokes a grant: its relationship is deleted from SpiceDB, also when the subject has left the organization meanwhile. Needs `mcp_gateway/server#manage` on its server; a grant that is missing, of another tenant or on a server the caller does not manage is `404`. The grant is `revoking` until SpiceDB confirmed the deletion, then it is gone. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the revoked relationship no longer counts on the next check; access through another grant, or observe mode, stays. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the grant stays `revoking` and the gateway keeps applying the deletion; revoking it again (with its current `ETag`) queues the deletion again. Emits `mcp-gateway.permission.revoked` once.
      */
     delete: operations["deletePermission"];
     options?: never;
@@ -675,7 +675,7 @@ export interface paths {
     put?: never;
     /**
      * Reveal a re-identification
-     * @description Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp_gateway.pseudonym_reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone but the requester is `403` `not_requester`. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`.
+     * @description Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp-gateway.pseudonym.reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone but the requester is `403` `not_requester`. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`.
      */
     post: operations["revealReidentification"];
     delete?: never;
@@ -699,7 +699,7 @@ export interface paths {
     put?: never;
     /**
      * Register a remote MCP server
-     * @description Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of upstream requests, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp-gateway.approve_servers` too, the request is approved on registration, the server is `approved` and `mcp_gateway.server_approved` says that requester and approver are the same principal.
+     * @description Registers a remote MCP server (MCP 2026-07-28 over Streamable HTTP) and discovers its tools: the gateway lists them through its upstream client, with the address checks of upstream requests, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp-gateway.approve_servers` too, the request is approved on registration, the server is `approved` and `mcp-gateway.server.approved` says that requester and approver are the same principal.
      */
     post: operations["createServer"];
     delete?: never;
@@ -724,14 +724,14 @@ export interface paths {
     post?: never;
     /**
      * Remove a server
-     * @description Removes a server with its tools and every relationship of them in SpiceDB, grants and states included. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.server_removed`.
+     * @description Removes a server with its tools and every relationship of them in SpiceDB, grants and states included. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.removed`.
      */
     delete: operations["deleteServer"];
     options?: never;
     head?: never;
     /**
      * Update a server
-     * @description Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp_gateway.server_observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.
+     * @description Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp-gateway.server.credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp-gateway.server.updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp-gateway.server.blocked`) or unblocks a blocked one (`approved`, `mcp-gateway.server.unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp-gateway.server.observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.
      */
     patch: operations["updateServer"];
     trace?: never;
@@ -747,7 +747,7 @@ export interface paths {
     put?: never;
     /**
      * Apply recommended permissions of a server
-     * @description Grants the recommended permissions of the server's template that the administrator accepts, as one confirmed action: for each accepted recommendation, `call` on each of its tools the server lists, to each user and team chosen for it. `If-Match` must be the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so the confirmation refers to the recommendations the administrator saw; a changed server, catalog or tool list is a `412`. Every grantee must be a user or team of the organisation (`422` `grantee_unknown`), checked before anything is written; at most 500 grants, written atomically. The `everyone` audience is a hint: grants go to the users and teams given, never to the whole tenant. Grants may be applied before approval; nothing is usable until the server and its tools are approved. Emits one `mcp_gateway.permission_granted` per grant and answers the server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     * @description Grants the recommended permissions of the server's template that the administrator accepts, as one confirmed action: for each accepted recommendation, `call` on each of its tools the server lists, to each user and team chosen for it. `If-Match` must be the exact `ETag` of `listRecommendedPermissions` (`*` is refused), so the confirmation refers to the recommendations the administrator saw; a changed server, catalog or tool list is a `412`. Every grantee must be a user or team of the organisation (`422` `grantee_unknown`), checked before anything is written; at most 500 grants, written atomically. The `everyone` audience is a hint: grants go to the users and teams given, never to the whole tenant. Grants may be applied before approval; nothing is usable until the server and its tools are approved. Emits one `mcp-gateway.permission.granted` per grant and answers the server. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
      */
     post: operations["applyRecommendedPermissions"];
     delete?: never;
@@ -775,7 +775,7 @@ export interface paths {
     head?: never;
     /**
      * Configure the credential of a server
-     * @description Sets or removes the secret reference of a `secret_reference` or `dynamic_secret` server and how the resolved credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. A reference, never a value: the gateway resolves it with the secret providers of its configuration for every upstream request and never stores, logs or answers the value. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.server_credentials_changed`; nothing when nothing changed.
+     * @description Sets or removes the secret reference of a `secret_reference` or `dynamic_secret` server and how the resolved credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. A reference, never a value: the gateway resolves it with the secret providers of its configuration for every upstream request and never stores, logs or answers the value. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.
      */
     patch: operations["updateServerCredentials"];
     trace?: never;
@@ -920,14 +920,14 @@ export interface paths {
     post?: never;
     /**
      * Delete a virtual server
-     * @description Deletes a virtual server and its selection of tools; the servers, their tools and the grants on them stay. Its MCP URL answers `404` until another virtual server takes the slug. Needs `mcp-gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_deleted`.
+     * @description Deletes a virtual server and its selection of tools; the servers, their tools and the grants on them stay. Its MCP URL answers `404` until another virtual server takes the slug. Needs `mcp-gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.virtual_server.deleted`.
      */
     delete: operations["deleteVirtualServer"];
     options?: never;
     head?: never;
     /**
      * Update a virtual server
-     * @description Changes the name, description or selected tools of a virtual server; `tools` replaces the selection. A tool not selected yet follows the rules of `createVirtualServer`; a tool selected already may stay although its server is blocked or removed. The slug is immutable. Needs `mcp-gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_updated` with the names of the changed attributes; nothing when nothing changed.
+     * @description Changes the name, description or selected tools of a virtual server; `tools` replaces the selection. A tool not selected yet follows the rules of `createVirtualServer`; a tool selected already may stay although its server is blocked or removed. The slug is immutable. Needs `mcp-gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.virtual_server.updated` with the names of the changed attributes; nothing when nothing changed.
      */
     patch: operations["updateVirtualServer"];
     trace?: never;
@@ -2799,7 +2799,7 @@ export interface operations {
             /** @description The SpiceDB schema fragment of the namespace `mcp_gateway/`. */
             schema: string;
             notifications: {
-              /** @example mcp_gateway.server_registered */
+              /** @example mcp-gateway.server.registered */
               event: string;
             }[];
             /**
@@ -2819,8 +2819,6 @@ export interface operations {
             navigation?: unknown[];
             /** @deprecated */
             slots?: Record<string, unknown>;
-            /** @deprecated */
-            events?: string[];
           };
         };
       };

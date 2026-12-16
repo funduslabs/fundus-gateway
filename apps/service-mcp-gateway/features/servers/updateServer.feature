@@ -14,7 +14,7 @@ Feature: Update a server
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "server"
 
-  @operation:updateServer:200 @event:mcp_gateway.server_updated
+  @operation:updateServer:200 @event:mcp-gateway.server.updated
   Scenario: An administrator renames a server and hands it to a team
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -35,7 +35,7 @@ Feature: Update a server
       """
     And the MCP server "jira" received 1 request
 
-  @operation:listServerTools:200 @operation:updateServer:200 @event:mcp_gateway.server_updated
+  @operation:listServerTools:200 @operation:updateServer:200 @event:mcp-gateway.server.updated
   Scenario: A new URL discovers the tools again and the stored tools follow by name
     Given "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "createIssue"
@@ -101,7 +101,7 @@ Feature: Update a server
       """
     Then the response status is 200
     And the response header "etag" is "{serverEtag}"
-    And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.updated" of "acme"
     And the MCP server "jira" received 1 request
 
   Scenario Outline: A URL the server cannot be discovered at changes nothing
@@ -113,7 +113,7 @@ Feature: Update a server
     Then the response status is 422
     And the response value "/errors/0/code" is "<code>"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.updated" of "acme"
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response header "etag" is "{serverEtag}"
 
@@ -125,7 +125,7 @@ Feature: Update a server
       | http://169.254.169.254/ | server_url_refused |
 
   @operation:getServer:200 @operation:updateServer:200 @operation:updateServer:412
-  @event:mcp_gateway.server_updated
+  @event:mcp-gateway.server.updated
   Scenario: A URL committed while the tools were discovered wins over the slower change
     Given an MCP server "slow" that answers its tool list after 2000 ms with the tools "search"
     And an MCP server "fast" with the tools "search"
@@ -142,7 +142,7 @@ Feature: Update a server
     And the request I started answers 412
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/url" is "{fast}"
-    And the outbox holds 1 event "mcp_gateway.server_updated" of "acme"
+    And the outbox holds 1 event "mcp-gateway.server.updated" of "acme"
 
   Scenario Outline: An invalid URL is refused
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
@@ -151,7 +151,7 @@ Feature: Update a server
       """
     Then the response status is 400
     And the response value "/errors/0/source/pointer" is "/data/attributes/url"
-    And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.updated" of "acme"
 
     @operation:updateServer:400
     Examples:
@@ -159,7 +159,7 @@ Feature: Update a server
       | not a url            |
       | {jira}?token=secret  |
 
-  @operation:updateServer:412 @event:mcp_gateway.server_updated
+  @operation:updateServer:412 @event:mcp-gateway.server.updated
   Scenario: A change based on an old version is refused
     Given "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
@@ -172,7 +172,7 @@ Feature: Update a server
     Then the response status is 412
     And the response value "/errors/0/code" is "precondition_failed"
     And the response matches the documented schema
-    And the outbox holds 1 event "mcp_gateway.server_updated" of "acme"
+    And the outbox holds 1 event "mcp-gateway.server.updated" of "acme"
 
   @operation:updateServer:428
   Scenario: A change without If-Match is refused
@@ -204,7 +204,7 @@ Feature: Update a server
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_updated" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.updated" of "acme"
 
     @operation:updateServer:404
     Examples:
@@ -257,7 +257,7 @@ Feature: Update a server
     When "alice" calls GET "/v1/approvals/{approval}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "approved"
 
-  @operation:updateServer:200 @event:mcp_gateway.server_blocked @event:mcp_gateway.server_unblocked
+  @operation:updateServer:200 @event:mcp-gateway.server.blocked @event:mcp-gateway.server.unblocked
   Scenario: An approver blocks an approved server and unblocks it again
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp-gateway.use"
@@ -286,7 +286,7 @@ Feature: Update a server
       """
     Then the response status is 200
     And the response header "etag" is "{blockedEtag}"
-    And the outbox holds 1 event "mcp_gateway.server_blocked" of "acme"
+    And the outbox holds 1 event "mcp-gateway.server.blocked" of "acme"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{blockedEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "approved" } } }
@@ -299,7 +299,7 @@ Feature: Update a server
       """
     And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
 
-  @operation:getServer:200 @operation:updateServer:200 @event:mcp_gateway.server_blocked
+  @operation:getServer:200 @operation:updateServer:200 @event:mcp-gateway.server.blocked
   Scenario: The reason of a block or an unblock stays with the server, not in the event
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp-gateway.use"
@@ -351,8 +351,8 @@ Feature: Update a server
     Then the response status is 409
     And the response value "/errors/0/code" is "server_status_transition_forbidden"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_blocked" of "acme"
-    And the outbox holds 0 events "mcp_gateway.server_unblocked" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.blocked" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.unblocked" of "acme"
     And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
 
     @operation:updateServer:409
@@ -386,7 +386,7 @@ Feature: Update a server
       """
     Then the response status is 400
     And the response value "/errors/0/source/pointer" is "/data/attributes/reason"
-    And the outbox holds 0 events "mcp_gateway.server_blocked" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.blocked" of "acme"
 
     @operation:updateServer:400
     Examples:
@@ -395,7 +395,7 @@ Feature: Update a server
       | { "status": "blocked", "reason": "   " }     |
       | { "status": "blocked", "reason": "a\u0000b" } |
 
-  @operation:updateServer:200 @event:mcp_gateway.server_observe_mode_changed
+  @operation:updateServer:200 @event:mcp-gateway.server.observe_mode_changed
   Scenario: An approver switches observe mode on and off
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp-gateway.use"
@@ -421,7 +421,7 @@ Feature: Update a server
       """
     Then the response status is 200
     And the response header "etag" is "{observedEtag}"
-    And the outbox holds 1 event "mcp_gateway.server_observe_mode_changed" of "acme"
+    And the outbox holds 1 event "mcp-gateway.server.observe_mode_changed" of "acme"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{observedEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": { "observed": false } } }
@@ -434,7 +434,7 @@ Feature: Update a server
       """
     And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
 
-  @operation:updateServer:200 @event:mcp_gateway.server_observe_mode_changed
+  @operation:updateServer:200 @event:mcp-gateway.server.observe_mode_changed
   Scenario: Repeating a switch repairs a lost observe-mode relationship
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp-gateway.use"
@@ -450,7 +450,7 @@ Feature: Update a server
     Then the response status is 200
     And the response header "etag" is "{observedEtag}"
     And SpiceDB has the relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
-    And the outbox holds 1 event "mcp_gateway.server_observe_mode_changed" of "acme"
+    And the outbox holds 1 event "mcp-gateway.server.observe_mode_changed" of "acme"
 
   @operation:getServer:200
   Scenario: A new server enforces its grants
@@ -468,7 +468,7 @@ Feature: Update a server
       """
     Then the response status is 400
     And the response value "/errors/0/source/pointer" is "/data/attributes/observed"
-    And the outbox holds 0 events "mcp_gateway.server_observe_mode_changed" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.observe_mode_changed" of "acme"
 
     @operation:updateServer:400
     Examples:
@@ -484,7 +484,7 @@ Feature: Update a server
       """
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
-    And the outbox holds 0 events "mcp_gateway.server_observe_mode_changed" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.observe_mode_changed" of "acme"
     And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
 
   @operation:updateServer:404

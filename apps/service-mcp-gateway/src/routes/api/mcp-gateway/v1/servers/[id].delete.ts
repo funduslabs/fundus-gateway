@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["servers"],
     summary: "Remove a server",
     description:
-      "Removes a server with its tools and every relationship of them in SpiceDB, grants and states included. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.server_removed`.",
+      "Removes a server with its tools and every relationship of them in SpiceDB, grants and states included. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.removed`.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -31,7 +31,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp_gateway/server#manage",
-    "x-fundus-events": ["mcp_gateway.server_removed"],
+    "x-fundus-events": ["mcp-gateway.server.removed"],
   },
 });
 

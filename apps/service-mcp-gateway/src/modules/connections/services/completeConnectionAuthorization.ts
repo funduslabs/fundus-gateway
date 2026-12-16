@@ -1,5 +1,5 @@
 import { isFundusError } from "@funduslabs/core";
-import { eventPrefix, permissions } from "@fundusstack/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -38,7 +38,7 @@ function pageOf(
  * this server and is used once, at this tenant's callback URL of the server; the code is exchanged with PKCE and the
  * grant stored encrypted as the caller's connection to the server
  * (connecting again replaces it) while the server is still reached at the
- * URL and with the configuration it was made for, with `mcp_gateway.connection_created`
+ * URL and with the configuration it was made for, with `mcp-gateway.connection.created`
  * naming the person by pseudonym. When the server waited for the caller,
  * who registered it, to connect, its tools are discovered with the new
  * token; a failure there leaves the server waiting and the
@@ -129,7 +129,7 @@ async function complete(
       grant,
     });
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-      type: `${eventPrefix}.connection_created`,
+      type: "mcp-gateway.connection.created",
       actor: await connectionActorOf(context, transaction),
       data: { serverId },
     });

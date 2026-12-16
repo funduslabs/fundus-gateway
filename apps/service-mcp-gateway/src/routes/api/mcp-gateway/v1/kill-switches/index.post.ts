@@ -61,7 +61,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.use_kill_switch",
-    "x-fundus-events": ["mcp_gateway.kill_switch_triggered"],
+    "x-fundus-events": ["mcp-gateway.kill_switch.triggered"],
   },
 });
 

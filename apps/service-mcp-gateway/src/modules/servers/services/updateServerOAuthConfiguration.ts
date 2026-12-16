@@ -1,5 +1,5 @@
 import { isFundusError } from "@funduslabs/core";
-import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { parseSecretReference } from "@funduslabs/secrets";
 import { assertIfMatch, computeEtag, createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
@@ -51,7 +51,7 @@ function holds(row: ServerRow, requested: ServerOAuthConfiguration): boolean {
  * a client registered beforehand and the scopes. The client's secret is a
  * secret reference that must resolve now for the tenant (`422`
  * `secret_provider_missing` or `credential_unavailable`), never a value.
- * Writes the configuration with `mcp_gateway.server_credentials_changed`
+ * Writes the configuration with `mcp-gateway.server.credentials_changed`
  * (`personal`); nothing when nothing changed. The target discovered with the
  * old configuration is not used again; people's connections
  * made with another client stop being used.
@@ -106,7 +106,7 @@ export async function updateServerOAuthConfiguration(
     // A check in flight listed with the old configuration's token: this takes its claim over and checks again now.
     await scheduleDefinitionCheck(transaction, { serverId, intervalMs: 0 });
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-      type: `${eventPrefix}.server_credentials_changed`,
+      type: "mcp-gateway.server.credentials_changed",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { serverId, credentialKind: "personal" },
     });

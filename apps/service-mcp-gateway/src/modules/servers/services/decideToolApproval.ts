@@ -1,4 +1,4 @@
-import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -32,8 +32,8 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * in the same transaction, an approval pins the definition of the request
  * (`422` `tool_schema_too_large` above the limits for tool schemas),
  * makes the tool `approved`, writes `approved` on it in SpiceDB and emits
- * `mcp_gateway.tool_approved`; a rejection makes it `rejected` and emits
- * `mcp_gateway.tool_rejected`. The server's status does not change.
+ * `mcp-gateway.tool.approved`; a rejection makes it `rejected` and emits
+ * `mcp-gateway.tool.rejected`. The server's status does not change.
  * Returns the decided request.
  */
 export async function decideToolApproval(
@@ -76,7 +76,7 @@ export async function decideToolApproval(
     else await rejectTool(transaction, toolId);
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.${approved ? "tool_approved" : "tool_rejected"}`,
+      type: approved ? "mcp-gateway.tool.approved" : "mcp-gateway.tool.rejected",
       actor,
       data: { serverId, toolId, definitionHash: current.definitionHash, approvalId },
     });

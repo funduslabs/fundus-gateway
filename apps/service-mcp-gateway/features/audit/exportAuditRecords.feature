@@ -3,7 +3,7 @@ Feature: Export the audit records as JSON lines and as OCSF
   oldest first as JSON lines: the records themselves, or OCSF 1.10.0 API
   Activity events with the Security Control profile. Pseudonyms
   stay pseudonyms; the client and the trace id are not exported. Each
-  export emits `mcp_gateway.audit_records_exported` with the real actor,
+  export emits `mcp-gateway.audit_records.exported` with the real actor,
   the format, the range and the number of records, never the other
   filters. Needs `mcp-gateway.read_audit`.
 
@@ -36,7 +36,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { }
       """
 
-  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
+  @operation:exportAuditRecords:200 @event:mcp-gateway.audit_records.exported
   Scenario: A JSON export holds the records of the range, oldest first, without the client
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[to]=2026-12-01T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
@@ -54,14 +54,14 @@ Feature: Export the audit records as JSON lines and as OCSF
     And the response never holds "app_secret_client"
     And the response never holds "Jane's agent"
     And the response never holds "4bf92f3577b34da6a3ce929d0e0e4736"
-    And the outbox holds 1 event "mcp_gateway.audit_records_exported" of "acme"
+    And the outbox holds 1 event "mcp-gateway.audit_records.exported" of "acme"
     And the platform received the event "mcp_gateway.audit_records_exported" with:
       """
       { "tenantId": "{acme}", "source": "fundus-mcp-gateway", "actor": { "type": "user", "id": "{ada}" },
         "data": { "format": "json", "from": "2026-11-30T00:00:00.000Z", "to": "2026-12-01T00:00:00.000Z", "recordCount": 3 } }
       """
 
-  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
+  @operation:exportAuditRecords:200 @event:mcp-gateway.audit_records.exported
   Scenario: An OCSF export holds one valid API Activity event per record
     When "ada" calls GET "/v1/audit-records/export?format=ocsf&filter[from]=2026-11-30T00:00:00Z&filter[to]=2026-12-01T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
@@ -90,7 +90,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { "data": { "format": "ocsf", "recordCount": 3 } }
       """
 
-  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
+  @operation:exportAuditRecords:200 @event:mcp-gateway.audit_records.exported
   Scenario: An export is filtered like the list, and its event leaves the other filters out
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[principal]={pseudonym}&filter[decision]=denied" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
@@ -99,9 +99,9 @@ Feature: Export the audit records as JSON lines and as OCSF
       """
       { "data": { "format": "json", "from": "2026-11-30T00:00:00.000Z", "recordCount": 1 } }
       """
-    And the outbox never holds "{pseudonym}" in an event "mcp_gateway.audit_records_exported" of "acme"
+    And the outbox never holds "{pseudonym}" in an event "mcp-gateway.audit_records.exported" of "acme"
 
-  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
+  @operation:exportAuditRecords:200 @event:mcp-gateway.audit_records.exported
   Scenario: Without an end the range ends at the time of the export
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[to]=2999-01-01T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
@@ -111,7 +111,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { "data": { "recordCount": 4 } }
       """
 
-  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
+  @operation:exportAuditRecords:200 @event:mcp-gateway.audit_records.exported
   Scenario: A large export streams every record in batches, ordered across ties at a batch boundary
     Given the audit log of "acme" holds 1200 records started on "2026-11-29"
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-29T00:00:00Z&filter[to]=2026-11-30T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
@@ -126,7 +126,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { "data": { "recordCount": 1200 } }
       """
 
-  @operation:exportAuditRecords:200 @event:mcp_gateway.audit_records_exported
+  @operation:exportAuditRecords:200 @event:mcp-gateway.audit_records.exported
   Scenario: A call still running at the end of the range is not exported
     Given the audit log of "acme" holds the record "spanning" with:
       """
@@ -144,14 +144,14 @@ Feature: Export the audit records as JSON lines and as OCSF
     When "bob" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
-    And the outbox holds 0 events "mcp_gateway.audit_records_exported" of "acme"
+    And the outbox holds 0 events "mcp-gateway.audit_records.exported" of "acme"
 
   Scenario Outline: An export without a valid range or format is refused
     When "ada" calls GET "/v1/audit-records/export?<query>" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 400
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.audit_records_exported" of "acme"
+    And the outbox holds 0 events "mcp-gateway.audit_records.exported" of "acme"
 
     @operation:exportAuditRecords:400
     Examples:

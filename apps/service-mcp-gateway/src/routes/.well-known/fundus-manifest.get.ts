@@ -18,7 +18,7 @@ defineRouteMeta({
     tags: ["system"],
     summary: "The gateway's manifest",
     description:
-      "The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. Until the host loads the module configuration and the gateway sends events in the plain envelope, it also has `version`, `module`, `navigation`, `slots` and `events`. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
+      "The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. Until the host loads the module configuration, it also has `version`, `module`, `navigation` and `slots`. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
     servers: [
       {
         url: "http://{serviceHost}",
@@ -72,7 +72,7 @@ defineRouteMeta({
                     type: "object",
                     required: ["event", "title", "body"],
                     properties: {
-                      event: { type: "string", examples: ["mcp_gateway.server_registered"] },
+                      event: { type: "string", examples: ["mcp-gateway.server.registered"] },
                       title: localizedText,
                       body: localizedText,
                     },
@@ -87,7 +87,6 @@ defineRouteMeta({
                 module: { type: "object", deprecated: true },
                 navigation: { type: "array", deprecated: true },
                 slots: { type: "object", deprecated: true },
-                events: { type: "array", deprecated: true, items: { type: "string" } },
               },
             },
           },

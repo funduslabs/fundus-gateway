@@ -15,7 +15,7 @@ Feature: Tenants stay apart in the gateway's data
     And "erin" holds the permission "mcp-gateway.use"
     And "erin" holds the permission "mcp-gateway.manage_servers"
 
-  @operation:createGateway:201 @event:mcp_gateway.gateway_provisioned
+  @operation:createGateway:201 @event:mcp-gateway.gateway.provisioned
   Scenario: Two tenants each provision their own gateway
     When "alice" calls POST "/v1/gateway" on "mcp-gateway"
     Then the response status is 201
@@ -24,8 +24,8 @@ Feature: Tenants stay apart in the gateway's data
     Then the response status is 201
     And the response value "/data/id" is "{globex}"
     And SpiceDB has the relationship "mcp_gateway/gateway:{globex}#tenant@tenant:{globex}"
-    And the outbox holds 1 event "mcp_gateway.gateway_provisioned" of "globex"
-    And the outbox holds 1 event "mcp_gateway.gateway_provisioned" of "acme"
+    And the outbox holds 1 event "mcp-gateway.gateway.provisioned" of "globex"
+    And the outbox holds 1 event "mcp-gateway.gateway.provisioned" of "acme"
 
   @operation:completeConnectionAuthorization:404 @operation:createConnectionAuthorization:404
   @operation:deleteServer:404 @operation:getServer:404 @operation:getServerCredentials:404
@@ -63,9 +63,9 @@ Feature: Tenants stay apart in the gateway's data
     Then the resource of the other organization is not found
     When "alice" calls GET "/v1/servers" on "mcp-gateway"
     Then the response lists nothing of the other organization
-    And the outbox holds 0 events "mcp_gateway.server_updated" of "globex"
-    And the outbox holds 0 events "mcp_gateway.server_removed" of "globex"
-    And the outbox holds 0 events "mcp_gateway.server_credentials_changed" of "globex"
+    And the outbox holds 0 events "mcp-gateway.server.updated" of "globex"
+    And the outbox holds 0 events "mcp-gateway.server.removed" of "globex"
+    And the outbox holds 0 events "mcp-gateway.server.credentials_changed" of "globex"
 
   @operation:listServerTools:200
   Scenario: Two tenants each register a server with the same prefix
@@ -109,8 +109,8 @@ Feature: Tenants stay apart in the gateway's data
     Then the resource of the other organization is not found
     When "alice" calls GET "/v1/approvals" on "mcp-gateway"
     Then the response lists nothing of the other organization
-    And the outbox holds 0 events "mcp_gateway.server_approved" of "globex"
-    And the outbox holds 0 events "mcp_gateway.server_rejected" of "globex"
+    And the outbox holds 0 events "mcp-gateway.server.approved" of "globex"
+    And the outbox holds 0 events "mcp-gateway.server.rejected" of "globex"
     And SpiceDB has no relationship "mcp_gateway/server:{globexServer}#approved@mcp_gateway/gateway:{globex}"
 
   @operation:applyRecommendedPermissions:404 @operation:listRecommendedPermissions:404
@@ -127,12 +127,12 @@ Feature: Tenants stay apart in the gateway's data
         { "recommendation": "read", "grantees": [ { "type": "user", "id": "{alice}" } ] } ] } } }
       """
     Then the resource of the other organization is not found
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "globex"
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "globex"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "acme"
 
   @operation:createPermission:404 @operation:deletePermission:404 @operation:getPermission:404
   @operation:getToolPermissionCheck:200 @operation:getToolPermissionCheck:404 @operation:listPermissions:200
-  @event:mcp_gateway.permission_granted
+  @event:mcp-gateway.permission.granted
   Scenario: One tenant's grants are not found, revoked or added to by another
     Given an MCP server "jira" with the tools "search"
     And "erin" calls POST "/v1/gateway" on "mcp-gateway"
@@ -178,8 +178,8 @@ Feature: Tenants stay apart in the gateway's data
     When "alice" calls GET "/v1/permissions" on "mcp-gateway"
     Then the response lists nothing of the other organization
     And SpiceDB has no relationship "mcp_gateway/server:{globexServer}#tool_grantee@user:{alice}"
-    And the outbox holds 1 event "mcp_gateway.permission_granted" of "globex"
-    And the outbox holds 0 events "mcp_gateway.permission_revoked" of "globex"
+    And the outbox holds 1 event "mcp-gateway.permission.granted" of "globex"
+    And the outbox holds 0 events "mcp-gateway.permission.revoked" of "globex"
 
   @operation:createKillSwitch:404 @operation:createKillSwitch:422 @operation:getKillSwitch:404
   @operation:listKillSwitches:200 @operation:releaseKillSwitch:404
@@ -220,11 +220,11 @@ Feature: Tenants stay apart in the gateway's data
     Then the response lists nothing of the other organization
     And SpiceDB has the relationship "mcp_gateway/tool:{globexTool}#blocked@mcp_gateway/gateway:{globex}"
     And SpiceDB has no relationship "mcp_gateway/gateway:{acme}#blocked@user:{erin}"
-    And the outbox holds 0 events "mcp_gateway.kill_switch_released" of "globex"
-    And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"
+    And the outbox holds 0 events "mcp-gateway.kill_switch.released" of "globex"
+    And the outbox holds 0 events "mcp-gateway.kill_switch.triggered" of "acme"
 
   @operation:exportAuditRecords:200 @operation:getAuditRecord:200 @operation:getAuditRecord:404
-  @operation:listAuditRecords:200 @event:mcp_gateway.audit_records_exported
+  @operation:listAuditRecords:200 @event:mcp-gateway.audit_records.exported
   Scenario: One tenant's audit records are neither found, listed nor exported by another
     Given "erin" holds the permission "mcp-gateway.read_audit"
     And "alice" holds the permission "mcp-gateway.read_audit"
@@ -247,7 +247,7 @@ Feature: Tenants stay apart in the gateway's data
       """
       { "tenantId": "{acme}", "data": { "recordCount": 0 } }
       """
-    And the outbox holds 0 events "mcp_gateway.audit_records_exported" of "globex"
+    And the outbox holds 0 events "mcp-gateway.audit_records.exported" of "globex"
 
   @operation:createVirtualServer:201 @operation:createVirtualServer:422 @operation:deleteVirtualServer:404
   @operation:getVirtualServer:404 @operation:listVirtualServers:200 @operation:updateVirtualServer:404
@@ -297,9 +297,9 @@ Feature: Tenants stay apart in the gateway's data
       """
     Then the response status is 422
     And the response value "/errors/0/code" is "tool_not_selectable"
-    And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "acme"
-    And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "globex"
-    And the outbox holds 0 events "mcp_gateway.virtual_server_deleted" of "globex"
+    And the outbox holds 0 events "mcp-gateway.virtual_server.updated" of "acme"
+    And the outbox holds 0 events "mcp-gateway.virtual_server.updated" of "globex"
+    And the outbox holds 0 events "mcp-gateway.virtual_server.deleted" of "globex"
 
   @operation:getCatalogVirtualServer:404 @operation:getClientSetup:404
   @operation:listCatalogVirtualServers:200
@@ -348,7 +348,7 @@ Feature: Tenants stay apart in the gateway's data
     When "alice" calls DELETE "/v1/connections/{globexConnection}" on "mcp-gateway" with the header "If-Match" "*"
     Then the resource of the other organization is not found
     And the OAuth authorization server "atlas" revoked no grant
-    And the outbox holds 0 events "mcp_gateway.connection_revoked" of "globex"
+    And the outbox holds 0 events "mcp-gateway.connection.revoked" of "globex"
     When "erin" calls GET "/v1/connections" on "mcp-gateway"
     Then the response lists the resource "{globexConnection}"
 
@@ -443,6 +443,6 @@ Feature: Tenants stay apart in the gateway's data
         "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "{acmeCall}" } ] } } } }
       """
     Then the resource of the other organization is not found
-    And the outbox holds 0 events "mcp_gateway.reidentification_approved" of "acme"
-    And the outbox holds 0 events "mcp_gateway.reidentification_rejected" of "acme"
-    And the outbox holds 0 events "mcp_gateway.reidentification_requested" of "globex"
+    And the outbox holds 0 events "mcp-gateway.reidentification.approved" of "acme"
+    And the outbox holds 0 events "mcp-gateway.reidentification.rejected" of "acme"
+    And the outbox holds 0 events "mcp-gateway.reidentification.requested" of "globex"

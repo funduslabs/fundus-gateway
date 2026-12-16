@@ -6,10 +6,10 @@ export interface EventDefinition<TData extends z.ZodType = z.ZodType> {
   data: TData;
   /**
    * Who may be the actor, by id only and without a display name:
-   * `pseudonym` is a user as `{ type: "user", id: "psn_…", pseudonymous: true }`
+   * `pseudonym` is a user with a pseudonym as id, `{ type: "user", id: "psn_…" }`
    * (usage); `user` is a real user (`usr_…`, an
    * administrative action); `service_account` is `sac_…`;
-   * `system` is the gateway itself (`{ type: "system", id: "fundus-mcp-gateway" }`).
+   * `system` is the gateway itself (`{ type: "system" }`).
    */
   actors: readonly ("pseudonym" | "user" | "service_account" | "system")[];
   /**

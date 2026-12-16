@@ -10,7 +10,7 @@ defineRouteMeta({
     tags: ["connections"],
     summary: "Revoke your connection",
     description:
-      "Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). `If-Match` must be the strong `ETag` of `getConnection`, so a connection that changed since it was read (a renewal, a call) is `412`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp_gateway.connection_revoked` naming the person by pseudonym.",
+      "Revokes one of the caller's own connections: the gateway asks the target to revoke the grant where its authorization server offers revocation (RFC 7009), then deletes the encrypted tokens, also when the target refuses or does not answer. The caller's next call to the server is refused with the link to connect again (`-31004`). `If-Match` must be the strong `ETag` of `getConnection`, so a connection that changed since it was read (a renewal, a call) is `412`. A connection that is missing, of another person or of another tenant is `404`. Emits `mcp-gateway.connection.revoked` naming the person by pseudonym.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -28,7 +28,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.use",
-    "x-fundus-events": ["mcp_gateway.connection_revoked"],
+    "x-fundus-events": ["mcp-gateway.connection.revoked"],
   },
 });
 

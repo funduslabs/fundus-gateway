@@ -203,7 +203,8 @@ arrive in Mailpit (`http://localhost:8025`).
 5. **The call is recorded.** The gateway writes the call's audit record, which the owner reads through the audit API
    (`GET G/audit-records`). A call changes nothing, so it is no event; the
    tenant's webhook gets only changes of state, such as
-   `mcp_gateway.virtual_server_created`. A SIEM imports the calls as an
+   `mcp_gateway.virtual_server_created` (`mcp-gateway.virtual_server.created`,
+   under the earlier type platform 0.2 delivers). A SIEM imports the calls as an
    export of the audit log ([SIEM export](../.docs/siem-export.md)).
 
 ```bash

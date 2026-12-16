@@ -1,7 +1,7 @@
 Feature: Grant a permission
   A holder of `mcp_gateway/server#manage` grants a user, service account or
   team access to a server or to one tool of it. The grant,
-  `mcp_gateway.permission_granted` and the relationship write are stored in
+  `mcp-gateway.permission.granted` and the relationship write are stored in
   one tenant transaction; the answer comes once SpiceDB applied the write,
   so the next check sees it.
 
@@ -20,7 +20,7 @@ Feature: Grant a permission
     And I remember the response value "/data/0/id" as "tool"
     And the outbox of "acme" delivered everything
 
-  @operation:createPermission:201 @operation:getToolPermissionCheck:200 @event:mcp_gateway.permission_granted
+  @operation:createPermission:201 @operation:getToolPermissionCheck:200 @event:mcp-gateway.permission.granted
   Scenario: An administrator grants a user a tool, and the user may call it right away
     When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
       """
@@ -37,7 +37,7 @@ Feature: Grant a permission
     And the response value "/data/relationships/tool/data/id" is "{tool}"
     And I remember the response value "/data/id" as "permission"
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"
-    And the outbox holds 1 event "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 1 event "mcp-gateway.permission.granted" of "acme"
     And the platform received the event "mcp_gateway.permission_granted" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {
@@ -111,7 +111,7 @@ Feature: Grant a permission
     Then the response status is 400
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "acme"
 
     @operation:createPermission:400
     Examples:
@@ -136,7 +136,7 @@ Feature: Grant a permission
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "acme"
 
     @operation:createPermission:404
     Examples:
@@ -146,7 +146,7 @@ Feature: Grant a permission
       | carol  | server | {server}                       |
       | carol  | tool   | {tool}                         |
 
-  @operation:createPermission:409 @event:mcp_gateway.permission_granted
+  @operation:createPermission:409 @event:mcp-gateway.permission.granted
   Scenario: The same grant is refused the second time
     Given "alice" granted the permission "first" with:
       """
@@ -163,7 +163,7 @@ Feature: Grant a permission
     Then the response status is 409
     And the response value "/errors/0/code" is "permission_exists"
     And the response matches the documented schema
-    And the outbox holds 1 event "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 1 event "mcp-gateway.permission.granted" of "acme"
 
   Scenario Outline: A subject outside the organization is refused
     Given the organization "globex" holds a license of "mcp-gateway"
@@ -177,7 +177,7 @@ Feature: Grant a permission
     Then the response status is 422
     And the response value "/errors/0/code" is "subject_not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "acme"
 
     @operation:createPermission:422
     Examples:

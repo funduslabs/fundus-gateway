@@ -1,4 +1,3 @@
-import { eventPrefix, eventSource } from "@fundusstack/mcp-gateway-contracts";
 import {
   createPseudonymizer,
   createSqlErasureJournal,
@@ -34,8 +33,10 @@ export function createGatewayPseudonymizer(input: {
           return work({ query: (text, parameters) => transaction.unsafe(text, [...parameters]) });
         })) as Awaited<ReturnType<typeof work>>,
     }),
-    eventPrefix,
-    source: eventSource,
+    // Required by @funduslabs/pseudonymization 0.1 for an event of its own, which the gateway does
+    // not send: it emits mcp-gateway.pseudonym.reidentified itself (FUN-279).
+    eventPrefix: "mcp_gateway",
+    source: "fundus-mcp-gateway",
     // An approval is revealed within this window or not at all.
     approvalMaxAgeMs: input.config.audit.reidentification.revealWindowHours * 3_600_000,
     // After a restore, no approval given before it is used.

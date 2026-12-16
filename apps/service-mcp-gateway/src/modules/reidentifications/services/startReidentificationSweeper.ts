@@ -17,7 +17,7 @@ const RETRY_ROUNDS = 10;
  * `audit.reidentification.sweepInterval` it reads due deadlines of every
  * tenant, and those of requests older than a recorded restore, and closes
  * each re-identification in its tenant's transaction, with
- * `mcp_gateway.reidentification_closed`; a full batch is followed by the
+ * `mcp-gateway.reidentification.closed`; a full batch is followed by the
  * next at once. Replicas may find the same deadline; the second finds it
  * closed. Every round runs in a span of its own. A closing that fails is
  * logged and left out for `RETRY_ROUNDS` intervals, so failing deadlines

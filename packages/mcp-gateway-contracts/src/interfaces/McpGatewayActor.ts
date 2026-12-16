@@ -1,11 +1,10 @@
 /**
- * The actor of a gateway event, by id only: a pseudonymised
- * user, a user, a service account (with `act`, the OAuth application of its
- * token, on usage events), or the gateway itself. Which of them an event
- * type allows is in its {@link EventDefinition}.
+ * The actor of a gateway event, by id only: a pseudonymised user (a
+ * pseudonym, `psn_…`, as id), a user, a service account (with `act`, the
+ * OAuth application of its token, on usage events), or the gateway itself.
+ * Which of them an event type allows is in its {@link EventDefinition}.
  */
 export type McpGatewayActor =
-  | { type: "user"; id: string; pseudonymous: true }
   | { type: "user"; id: string }
-  | { type: "service_account"; id: string; act?: string }
-  | { type: "system"; id: "fundus-mcp-gateway" };
+  | { type: "service_account"; id: string; act?: { sub: string } }
+  | { type: "system" };

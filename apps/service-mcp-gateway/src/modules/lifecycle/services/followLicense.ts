@@ -1,4 +1,3 @@
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
@@ -18,8 +17,8 @@ import { readTenantLicense } from "./readTenantLicense.ts";
  * as the platform reports it now, gives access, whatever order the events
  * arrive in: the events of a tenant are handled one at a time, each reading
  * the license under that lock. Without access the tenant's definition checks pause
- * (`mcp_gateway.background_work_paused`); with access again they resume and
- * are due at once (`mcp_gateway.background_work_resumed`). Nothing is
+ * (`mcp-gateway.background_work.paused`); with access again they resume and
+ * are due at once (`mcp-gateway.background_work.resumed`). Nothing is
  * deleted; the platform refuses the tenant's requests meanwhile.
  */
 export async function followLicense(
@@ -41,7 +40,7 @@ export async function followLicense(
       if (hadAccess !== license.access) {
         if (license.access) await pauseDefinitionChecks(transaction, { paused: false });
         await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-          type: `${eventPrefix}.${license.access ? "background_work_resumed" : "background_work_paused"}`,
+          type: license.access ? "mcp-gateway.background_work.resumed" : "mcp-gateway.background_work.paused",
           actor: gatewayActor,
           data: {},
         });

@@ -1,4 +1,3 @@
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -20,7 +19,7 @@ import { queueKillSwitchDeletion } from "./queueKillSwitchChange.ts";
  * permission that triggers it (`mayStop`); a kill switch that is missing,
  * of another tenant or on a target the caller may not stop is `404`. In
  * one tenant transaction it becomes `releasing`,
- * `mcp_gateway.kill_switch_released` is emitted (once, the first time) and
+ * `mcp-gateway.kill_switch.released` is emitted (once, the first time) and
  * the deletion of its relationships is queued; it still stops its target
  * until SpiceDB confirmed the deletion, then it is `released`. The answer
  * comes once it did (`503` otherwise: it stays `releasing`, and releasing
@@ -51,7 +50,7 @@ export async function releaseKillSwitch(
       releasedById: caller.principal.id,
     });
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.kill_switch_released`,
+      type: "mcp-gateway.kill_switch.released",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: killSwitchEventDataOf(releasing),
     });

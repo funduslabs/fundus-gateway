@@ -1,7 +1,7 @@
 // Fails when a scenario that 06 Testing § 6.3 (5) requires is missing (04 Continuous integration § 4.2 (2)).
 // Each scenario in features/ of a service names what it covers by a tag:
 // - `@operation:<operationId>:<status>` for every operation and response status in its openapi/ documents;
-// - `@event:<type>` for every event it publishes (the `events` of the manifest of
+// - `@event:<type>` for every event it publishes (the `eventTypes` of
 //   packages/mcp-gateway-contracts) and every platform event it consumes (each type its src/ compares
 //   with `event.type === "<type>"`, and at least one type of each prefix it accepts with
 //   `event.type.startsWith("<prefix>")`);
@@ -10,7 +10,7 @@
 // The events of `later` are declared for features the gateway does not have yet, so no scenario can
 // see them published; the check fails once one of them has a scenario or is no longer declared.
 // Module tests (§ 6.4 (3)) and system E2E tests (§ 6.5 (4)) are not checked here yet.
-import { manifest } from "@fundusstack/mcp-gateway-contracts";
+import { eventTypes } from "@fundusstack/mcp-gateway-contracts";
 import { readFileSync, statSync } from "node:fs";
 import { git, gitList } from "./git.ts";
 
@@ -69,15 +69,15 @@ function consumedEvents(service: string): { types: string[]; prefixes: string[] 
   return { types: [...types], prefixes: [...prefixes] };
 }
 
-/** Events the manifest declares for later features (prompts, retention of audit records; FUN-186). */
+/** Events the contracts declare for later features (prompts, retention of audit records; FUN-186). */
 const later = [
-  "mcp_gateway.prompt_definition_changed",
-  "mcp_gateway.prompt_approved",
-  "mcp_gateway.prompt_rejected",
-  "mcp_gateway.audit_records_expired",
+  "mcp-gateway.prompt.definition_changed",
+  "mcp-gateway.prompt.approved",
+  "mcp-gateway.prompt.rejected",
+  "mcp-gateway.audit_records.expired",
 ];
 
-const declared: readonly string[] = manifest.events;
+const declared: readonly string[] = eventTypes;
 const missing: string[] = [];
 const service = "apps/service-mcp-gateway";
 const tags = tagsIn(`${service}/features`);

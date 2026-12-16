@@ -1,5 +1,4 @@
 import { isFundusError } from "@funduslabs/core";
-import { eventPrefix, eventSource } from "@fundusstack/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -45,7 +44,7 @@ function expired(row: ConnectionRow): boolean {
  * is), checked again under the lock against the server's target, and the
  * rotated grant is stored even when the caller went away; a
  * renewal the target refuses (`oauth_grant_invalid`) removes the connection
- * with `mcp_gateway.connection_revoked` by the gateway (`missing`), any
+ * with `mcp-gateway.connection.revoked` by the gateway (`missing`), any
  * other failure of the target is `unavailable` with the code of
  * `@funduslabs/secrets`. A connection whose token is sent records its last
  * use, to the minute. `rejected` marks the token expired after the target
@@ -115,8 +114,8 @@ export async function personalCredentialOf(
         if (error.code !== "oauth_grant_invalid") return { unavailable: error.code };
         await deleteConnectionRow(transaction, locked.id);
         await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-          type: `${eventPrefix}.connection_revoked`,
-          actor: { type: "system", id: eventSource },
+          type: "mcp-gateway.connection.revoked",
+          actor: { type: "system" },
           data: { serverId: server.id },
         });
         return { missing: "connection_revoked" };

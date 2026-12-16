@@ -18,7 +18,7 @@ Feature: Configure the credential of a server
     And I remember the response header "etag" as "credentialsEtag"
 
   @operation:getServer:200 @operation:listApprovals:200 @operation:listServerTools:200
-  @operation:updateServerCredentials:200 @event:mcp_gateway.server_credentials_changed
+  @operation:updateServerCredentials:200 @event:mcp-gateway.server.credentials_changed
   Scenario: A server waiting for its credential is discovered with it and then waits for approval
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "discovery_pending"
@@ -78,7 +78,7 @@ Feature: Configure the credential of a server
     And no response of the scenario contains "token-of-jira"
 
   @operation:getServerCredentials:200 @operation:updateServer:200
-  @event:mcp_gateway.server_credentials_changed
+  @event:mcp-gateway.server.credentials_changed
   Scenario: A new URL never receives the credential configured for the old one
     Given an MCP server "jira" with the tools "search"
     And an MCP server "jiranext" with the tools "search"
@@ -122,7 +122,7 @@ Feature: Configure the credential of a server
       """
     Then the response status is 412
     And no request of the MCP server "jiranext" carried the header "Authorization"
-    And the outbox holds 0 events "mcp_gateway.server_credentials_changed" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.credentials_changed" of "acme"
 
   @operation:updateServerCredentials:200
   Scenario: The definition checks of an approved server send its credential
@@ -160,7 +160,7 @@ Feature: Configure the credential of a server
       | dynamic | dynamic_secret   | vault://database/creds/vault#password  |
 
   @operation:getServer:200 @operation:updateServerCredentials:200
-  @event:mcp_gateway.server_credentials_changed
+  @event:mcp-gateway.server.credentials_changed
   Scenario: Removing the credential leaves the server as it is
     Given "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
@@ -175,7 +175,7 @@ Feature: Configure the credential of a server
     Then the response status is 200
     And the response value "/data/attributes/reference" is "null"
     And the response value "/data/attributes/injection" is "null"
-    And the outbox holds 2 events "mcp_gateway.server_credentials_changed" of "acme"
+    And the outbox holds 2 events "mcp-gateway.server.credentials_changed" of "acme"
     And the platform received the event "mcp_gateway.server_credentials_changed" with:
       """
       { "data": { "serverId": "{server}", "credentialKind": "none" } }
@@ -183,7 +183,7 @@ Feature: Configure the credential of a server
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "pending_approval"
 
-  @operation:updateServerCredentials:200 @event:mcp_gateway.server_credentials_changed
+  @operation:updateServerCredentials:200 @event:mcp-gateway.server.credentials_changed
   Scenario: Nothing changes when the document holds the current configuration
     Given "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
@@ -198,7 +198,7 @@ Feature: Configure the credential of a server
       """
     Then the response status is 200
     And the response header "etag" is "{configuredEtag}"
-    And the outbox holds 1 event "mcp_gateway.server_credentials_changed" of "acme"
+    And the outbox holds 1 event "mcp-gateway.server.credentials_changed" of "acme"
 
   Scenario Outline: A reference that does not resolve changes nothing
     When "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
@@ -210,7 +210,7 @@ Feature: Configure the credential of a server
     And the response matches the documented schema
     And the response value "/errors/0/code" is "<code>"
     And no request of the MCP server "vault" carried the header "Authorization"
-    And the outbox holds 0 events "mcp_gateway.server_credentials_changed" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.credentials_changed" of "acme"
 
     @operation:updateServerCredentials:422
     Examples:
@@ -365,7 +365,7 @@ Feature: Configure the credential of a server
       And I remember the response header "etag" as "wikiEtag"
 
     @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
-    @operation:updateServerCredentials:200 @event:mcp_gateway.server_credentials_changed
+    @operation:updateServerCredentials:200 @event:mcp-gateway.server.credentials_changed
     Scenario: A client registered at the target beforehand is used instead of registering one
       Given the OAuth authorization server "atlas" knows the client "fundus" with the secret "secret-of-atlas" for the server "wikiServer"
       When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
@@ -419,9 +419,9 @@ Feature: Configure the credential of a server
       When "alice" authorizes at the target system with the authorization URL "oldAuthorizationUrl"
       Then the response status is 303
       And the response header "location" is "/mcp-gateway/connections?server={wikiServer}&error=oauth_state_invalid"
-      And the outbox holds 0 events "mcp_gateway.connection_created" of "acme"
+      And the outbox holds 0 events "mcp-gateway.connection.created" of "acme"
 
-    @operation:updateServerCredentials:200 @event:mcp_gateway.server_credentials_changed
+    @operation:updateServerCredentials:200 @event:mcp-gateway.server.credentials_changed
     Scenario: Removing the configuration goes back to discovery and registration
       Given "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
         """
@@ -435,7 +435,7 @@ Feature: Configure the credential of a server
       Then the response status is 200
       And the response value "/data/attributes/oauth/scopes" is "null"
       And the response value "/data/attributes/oauth/clientId" is "null"
-      And the outbox holds 2 events "mcp_gateway.server_credentials_changed" of "acme"
+      And the outbox holds 2 events "mcp-gateway.server.credentials_changed" of "acme"
 
     @operation:updateServerCredentials:422
     Scenario: A client secret that does not resolve changes nothing
@@ -446,7 +446,7 @@ Feature: Configure the credential of a server
         """
       Then the response status is 422
       And the response value "/errors/0/code" is "credential_unavailable"
-      And the outbox holds 0 events "mcp_gateway.server_credentials_changed" of "acme"
+      And the outbox holds 0 events "mcp-gateway.server.credentials_changed" of "acme"
 
     Scenario Outline: An OAuth configuration that is incomplete is refused
       When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:

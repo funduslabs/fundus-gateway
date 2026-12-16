@@ -11,7 +11,7 @@ defineRouteMeta({
     tags: ["permissions"],
     summary: "Revoke a permission",
     description:
-      "Revokes a grant: its relationship is deleted from SpiceDB, also when the subject has left the organization meanwhile. Needs `mcp_gateway/server#manage` on its server; a grant that is missing, of another tenant or on a server the caller does not manage is `404`. The grant is `revoking` until SpiceDB confirmed the deletion, then it is gone. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the revoked relationship no longer counts on the next check; access through another grant, or observe mode, stays. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the grant stays `revoking` and the gateway keeps applying the deletion; revoking it again (with its current `ETag`) queues the deletion again. Emits `mcp_gateway.permission_revoked` once.",
+      "Revokes a grant: its relationship is deleted from SpiceDB, also when the subject has left the organization meanwhile. Needs `mcp_gateway/server#manage` on its server; a grant that is missing, of another tenant or on a server the caller does not manage is `404`. The grant is `revoking` until SpiceDB confirmed the deletion, then it is gone. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the revoked relationship no longer counts on the next check; access through another grant, or observe mode, stays. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the grant stays `revoking` and the gateway keeps applying the deletion; revoking it again (with its current `ETag`) queues the deletion again. Emits `mcp-gateway.permission.revoked` once.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -29,7 +29,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.manage_servers",
-    "x-fundus-events": ["mcp_gateway.permission_revoked"],
+    "x-fundus-events": ["mcp-gateway.permission.revoked"],
   },
 });
 

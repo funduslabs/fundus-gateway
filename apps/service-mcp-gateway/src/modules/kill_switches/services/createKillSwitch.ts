@@ -1,4 +1,3 @@
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";
@@ -34,7 +33,7 @@ const MISSING = { server: "The server", tool: "The tool", person: "The person" }
  * `gateway_not_provisioned`), and must belong to the tenant (`422`
  * `subject_not_found`); a target is
  * stopped by one kill switch at a time (`409` `kill_switch_exists`). In
- * one tenant transaction the kill switch, `mcp_gateway.kill_switch_triggered`
+ * one tenant transaction the kill switch, `mcp-gateway.kill_switch.triggered`
  * and the `blocked` relationships are queued; the call path refuses a
  * stopped server's, tool's or person's calls once SpiceDB has applied that
  * exclusion, and PostgreSQL only tells such a refusal as a stop. The
@@ -74,7 +73,7 @@ export async function createKillSwitch(
     });
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.kill_switch_triggered`,
+      type: "mcp-gateway.kill_switch.triggered",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: killSwitchEventDataOf(row),
     });

@@ -439,9 +439,6 @@ importers:
 
   packages/mcp-gateway-contracts:
     dependencies:
-      '@funduslabs/core':
-        specifier: 'catalog:'
-        version: 0.1.1
       '@funduslabs/manifest':
         specifier: 'catalog:'
         version: 0.2.0

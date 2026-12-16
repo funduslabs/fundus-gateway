@@ -99,23 +99,25 @@ access (LLM gateway).
 
 ## Events
 
-One `FundusEvent` per change of state; their schemas and audiences are in the contracts package. A call changes nothing, so it is no
-event: it goes only to the audit log.
+One event per change of state, in the plain envelope of the platform's webhooks and realtime channel (`id`, `type`,
+`tenantId`, `occurredAt`, `actor`, `data`, `audience`); their schemas and audiences are in the contracts package. A call
+changes nothing, so it is no event: it goes only to the audit log. fundus-platform 0.2 receives each under its earlier
+type, `mcp_gateway.server_registered` for `mcp-gateway.server.registered`.
 
-- Gateway: `mcp_gateway.gateway_provisioned`
-- Servers: `mcp_gateway.server_registered`, `mcp_gateway.server_updated`, `mcp_gateway.server_credentials_changed`,
-  `mcp_gateway.server_removed`, `mcp_gateway.server_approved`, `mcp_gateway.server_rejected`, `mcp_gateway.server_blocked`,
-  `mcp_gateway.server_unblocked`, `mcp_gateway.server_observe_mode_changed`
-- Tools and prompts: `mcp_gateway.tool_definition_changed`, `mcp_gateway.tool_approved`, `mcp_gateway.tool_rejected`,
-  `mcp_gateway.prompt_definition_changed`, `mcp_gateway.prompt_approved`, `mcp_gateway.prompt_rejected`
-- Virtual servers: `mcp_gateway.virtual_server_created`, `mcp_gateway.virtual_server_updated`, `mcp_gateway.virtual_server_deleted`
-- Access: `mcp_gateway.permission_granted`, `mcp_gateway.permission_revoked`, `mcp_gateway.kill_switch_triggered`,
-  `mcp_gateway.kill_switch_released`
-- Connections (pseudonymised): `mcp_gateway.connection_created`, `mcp_gateway.connection_revoked`
-- Audit: `mcp_gateway.audit_records_exported`, `mcp_gateway.audit_records_expired`, `mcp_gateway.tenant_data_purged`
-- Platform lifecycle: `mcp_gateway.person_erased`, `mcp_gateway.background_work_paused`, `mcp_gateway.background_work_resumed`
-- Re-identification: `mcp_gateway.reidentification_requested`, `mcp_gateway.reidentification_approved`,
-  `mcp_gateway.reidentification_rejected`, `mcp_gateway.reidentification_closed`, `mcp_gateway.pseudonym_reidentified`
+- Gateway: `mcp-gateway.gateway.provisioned`
+- Servers: `mcp-gateway.server.registered`, `mcp-gateway.server.updated`, `mcp-gateway.server.credentials_changed`,
+  `mcp-gateway.server.removed`, `mcp-gateway.server.approved`, `mcp-gateway.server.rejected`, `mcp-gateway.server.blocked`,
+  `mcp-gateway.server.unblocked`, `mcp-gateway.server.observe_mode_changed`
+- Tools and prompts: `mcp-gateway.tool.definition_changed`, `mcp-gateway.tool.approved`, `mcp-gateway.tool.rejected`,
+  `mcp-gateway.prompt.definition_changed`, `mcp-gateway.prompt.approved`, `mcp-gateway.prompt.rejected`
+- Virtual servers: `mcp-gateway.virtual_server.created`, `mcp-gateway.virtual_server.updated`, `mcp-gateway.virtual_server.deleted`
+- Access: `mcp-gateway.permission.granted`, `mcp-gateway.permission.revoked`, `mcp-gateway.kill_switch.triggered`,
+  `mcp-gateway.kill_switch.released`
+- Connections (pseudonymised): `mcp-gateway.connection.created`, `mcp-gateway.connection.revoked`
+- Audit: `mcp-gateway.audit_records.exported`, `mcp-gateway.audit_records.expired`, `mcp-gateway.tenant_data.purged`
+- Platform lifecycle: `mcp-gateway.person.erased`, `mcp-gateway.background_work.paused`, `mcp-gateway.background_work.resumed`
+- Re-identification: `mcp-gateway.reidentification.requested`, `mcp-gateway.reidentification.approved`,
+  `mcp-gateway.reidentification.rejected`, `mcp-gateway.reidentification.closed`, `mcp-gateway.pseudonym.reidentified`
 
 ## Architecture
 

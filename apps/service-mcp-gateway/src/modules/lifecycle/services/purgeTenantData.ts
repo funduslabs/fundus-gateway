@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { FundusError } from "@funduslabs/core";
-import { eventPrefix, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
@@ -75,7 +75,7 @@ const RELATIONSHIP_TYPES = [schemaTypes.tool, schemaTypes.prompt, schemaTypes.se
  * batches of their own transaction, connections revoked at their target
  * first; then the tenant's relationships in the gateway's namespace are
  * deleted through the outbox, the erasure journal purged, the purge
- * record removed and one `mcp_gateway.tenant_data_purged` emitted. Each
+ * record removed and one `mcp-gateway.tenant_data.purged` emitted. Each
  * step is idempotent: a crash resumes on the platform's next delivery once
  * the lease ran out, which continues a started purge whatever the license
  * says then.
@@ -146,7 +146,7 @@ export async function purgeTenantData(
     }
     await context.pseudonymizer.finishTenantPurge({ sql: pseudonymSqlOf(transaction), tenantId });
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.tenant_data_purged`,
+      type: "mcp-gateway.tenant_data.purged",
       actor: gatewayActor,
       data: { dataRetainedUntil: retainedUntil.toISOString() },
     });

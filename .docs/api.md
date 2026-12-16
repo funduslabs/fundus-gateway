@@ -171,7 +171,7 @@ the move to public npm).
   events, the export of the audit log as NDJSON and the browser callback
   of a connection.
 - `x-fundus-events`: the full event types the operation can emit
-  (`mcp_gateway.server_registered`).
+  (`mcp-gateway.server.registered`).
 
 ## 3. Resources
 
@@ -213,9 +213,12 @@ Rules that hold across the table:
    `403`. The two-tenant feature covers every operation.
 2. **State changes are attributes** (`PATCH`), commands are
    `POST /<resources>/{id}/<verb>` and return the resource (conventions).
-   Each state change emits exactly one `FundusEvent`
-   (`source: "fundus-mcp-gateway"`, with `tenantId`) in the transaction
-   that makes it, together with its SpiceDB writes in the outbox.
+   Each state change emits exactly one event in the plain envelope
+   (`id`, `type`, `tenantId`, `occurredAt`, `actor`, `data`, `audience`;
+   the type `mcp-gateway.<resource>.<event>`) in the transaction that
+   makes it, together with its SpiceDB writes in the outbox.
+   fundus-platform 0.2 receives it under its earlier type,
+   `mcp_gateway.<resource>_<event>`, until the move to platform 0.7.
 3. **Access is not decided in the API layer.** Route middleware
    authenticates; services check the permission through
    `@funduslabs/authz`: the per-object permission where the

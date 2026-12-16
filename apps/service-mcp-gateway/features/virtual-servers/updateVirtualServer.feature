@@ -3,7 +3,7 @@ Feature: Update a virtual server
   `If-Match`; `tools` replaces the selection. A tool selected already may
   stay although its server is no longer available, and a tool added
   follows the rules of creation. The slug is immutable. One
-  `mcp_gateway.virtual_server_updated` names the changed attributes.
+  `mcp-gateway.virtual_server.updated` names the changed attributes.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
@@ -28,7 +28,7 @@ Feature: Update a virtual server
     And I remember the response value "/data/id" as "virtualServer"
     And I remember the response header "etag" as "virtualServerEtag"
 
-  @operation:updateVirtualServer:200 @event:mcp_gateway.virtual_server_updated
+  @operation:updateVirtualServer:200 @event:mcp-gateway.virtual_server.updated
   Scenario: An administrator renames a virtual server and replaces its tools
     When "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
@@ -59,7 +59,7 @@ Feature: Update a virtual server
       """
     Then the response status is 200
     And the response header "etag" is "{virtualServerEtag}"
-    And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "acme"
+    And the outbox holds 0 events "mcp-gateway.virtual_server.updated" of "acme"
 
   @operation:updateVirtualServer:200 @operation:updateVirtualServer:422
   Scenario: A tool of a blocked server stays selected, but cannot be added again once taken out
@@ -111,7 +111,7 @@ Feature: Update a virtual server
     And the response value "/errors/0/code" is "exposed_name_taken"
     And the response value "/errors/0/source/pointer" is "/data/attributes/tools/1/toolId"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "acme"
+    And the outbox holds 0 events "mcp-gateway.virtual_server.updated" of "acme"
     When "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{removedEtag}" and:
       """
       { "data": { "type": "virtual-servers", "id": "{virtualServer}", "attributes": { "tools": [ { "toolId": "{newJiraSearch}" } ] } } }
@@ -140,7 +140,7 @@ Feature: Update a virtual server
     And the response value "/errors/0/code" is "validation_failed"
     And the response matches the documented schema
 
-  @operation:updateVirtualServer:412 @event:mcp_gateway.virtual_server_updated
+  @operation:updateVirtualServer:412 @event:mcp-gateway.virtual_server.updated
   Scenario: A change based on an old version is refused
     Given "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
@@ -152,7 +152,7 @@ Feature: Update a virtual server
       """
     Then the response status is 412
     And the response matches the documented schema
-    And the outbox holds 1 event "mcp_gateway.virtual_server_updated" of "acme"
+    And the outbox holds 1 event "mcp-gateway.virtual_server.updated" of "acme"
 
   @operation:updateVirtualServer:428
   Scenario: A change without If-Match is refused
@@ -174,7 +174,7 @@ Feature: Update a virtual server
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.virtual_server_updated" of "acme"
+    And the outbox holds 0 events "mcp-gateway.virtual_server.updated" of "acme"
 
     @operation:updateVirtualServer:404
     Examples:

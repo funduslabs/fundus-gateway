@@ -4,7 +4,7 @@ import type { ServerRow } from "../interfaces/ServerRow.ts";
 
 /**
  * The attributes of an update that differ from the server as it is, and
- * their names for `mcp_gateway.server_updated` (`changedFields`).
+ * their names for `mcp-gateway.server.updated` (`changedFields`).
  */
 export function requestedChangesOf(
   current: ServerRow,

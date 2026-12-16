@@ -43,7 +43,7 @@ Feature: Reject a re-identification
     And "carol" requested the re-identification "request" of the audit record "bobCall"
 
   @operation:rejectReidentification:200 @operation:revealReidentification:409
-  @event:mcp_gateway.reidentification_rejected
+  @event:mcp-gateway.reidentification.rejected
   Scenario: A second person rejects the request
     When "dave" calls POST "/v1/reidentifications/{request}/reject" on "mcp-gateway" with:
       """

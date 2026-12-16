@@ -1,4 +1,3 @@
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import {
   assertDocumentId,
   assertIfMatch,
@@ -32,7 +31,7 @@ import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
  * of another tenant is `404`, and so is every one without the permission.
  * A tool selected already may stay although its server is no longer
  * available; a new one follows the rules of `createVirtualServer`. Emits
- * `mcp_gateway.virtual_server_updated` with the changed attributes, nothing
+ * `mcp-gateway.virtual_server.updated` with the changed attributes, nothing
  * when nothing changed.
  */
 export async function updateVirtualServer(
@@ -77,7 +76,7 @@ export async function updateVirtualServer(
     }
     const updated = await updateVirtualServerRow(transaction, { virtualServerId, changes });
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-      type: `${eventPrefix}.virtual_server_updated`,
+      type: "mcp-gateway.virtual_server.updated",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { virtualServerId, changedFields },
     });

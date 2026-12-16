@@ -1,4 +1,4 @@
-import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -19,7 +19,7 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
  * or not manageable by the caller is `404`. In one tenant transaction the
  * rows go, the open approval requests of it and its tools are withdrawn (decided requests stay as
- * the record of who decided), `mcp_gateway.server_removed` is emitted and every relationship
+ * the record of who decided), `mcp-gateway.server.removed` is emitted and every relationship
  * of its tools and of the server is queued for deletion, grants and
  * states included, so nothing of it stays in SpiceDB.
  */
@@ -54,7 +54,7 @@ export async function deleteServer(
     }
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.server_removed`,
+      type: "mcp-gateway.server.removed",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { serverId },
     });

@@ -1,6 +1,6 @@
 Feature: Delete a virtual server
   Deleting a virtual server with `If-Match` removes it and its selection of
-  tools with `mcp_gateway.virtual_server_deleted` in one tenant
+  tools with `mcp-gateway.virtual_server.deleted` in one tenant
   transaction. The servers and their tools stay.
 
   Background:
@@ -23,7 +23,7 @@ Feature: Delete a virtual server
     And I remember the response header "etag" as "virtualServerEtag"
 
   @operation:createVirtualServer:201 @operation:deleteVirtualServer:204 @operation:getVirtualServer:404
-  @operation:listServerTools:200 @event:mcp_gateway.virtual_server_deleted
+  @operation:listServerTools:200 @event:mcp-gateway.virtual_server.deleted
   Scenario: An administrator deletes a virtual server, and its servers stay
     When "alice" calls DELETE "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}"
     Then the response status is 204
@@ -51,7 +51,7 @@ Feature: Delete a virtual server
     When "alice" calls DELETE "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}"
     Then the response status is 412
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.virtual_server_deleted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.virtual_server.deleted" of "acme"
 
   @operation:deleteVirtualServer:400
   Scenario: A deletion with an empty If-Match is refused
@@ -59,7 +59,7 @@ Feature: Delete a virtual server
     Then the response status is 400
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.virtual_server_deleted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.virtual_server.deleted" of "acme"
 
   @operation:deleteVirtualServer:428
   Scenario: A deletion without If-Match is refused
@@ -75,7 +75,7 @@ Feature: Delete a virtual server
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.virtual_server_deleted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.virtual_server.deleted" of "acme"
 
     @operation:deleteVirtualServer:404
     Examples:

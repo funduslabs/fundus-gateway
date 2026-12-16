@@ -142,7 +142,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/attributes/tools/1/usable" is "false"
     And the response value "/data/1/attributes/tools/1/reason" is "stopped"
 
-  @operation:listCatalogVirtualServers:200 @event:mcp_gateway.tool_definition_changed
+  @operation:listCatalogVirtualServers:200 @event:mcp-gateway.tool.definition_changed
   Scenario: A tool stopped by a kill switch stays hidden, also when its definition changed and for a stopped person
     Given "kim" is a user of "acme"
     And "kim" holds the permission "mcp-gateway.use"
@@ -169,7 +169,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/attributes/tools/1/reason" is "stopped"
     And the response has no value "/data/1/attributes/tools/2"
 
-  @operation:listCatalogVirtualServers:200 @event:mcp_gateway.tool_definition_changed
+  @operation:listCatalogVirtualServers:200 @event:mcp-gateway.tool.definition_changed
   Scenario: A tool whose changed definition awaits approval is shown with its approved description
     Given "alice" granted the permission "serverGrant" with:
       """
@@ -273,7 +273,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/0/attributes/tools/0/descriptionSource" is "server"
 
   @operation:getCatalogVirtualServer:200 @operation:listCatalogVirtualServers:200
-  @event:mcp_gateway.tool_definition_changed
+  @event:mcp-gateway.tool.definition_changed
   Scenario: A tool that was never approved is not shown, nor found
     Given the MCP server "jira" now lists the tools "search, create_issue, archive"
     And the platform received the event "mcp_gateway.tool_definition_changed"

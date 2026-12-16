@@ -8,7 +8,7 @@ import { recordDelivery } from "../repositories/recordDelivery.ts";
 /**
  * `user.deactivated`: revokes the person's connections to
  * target systems, at the target where it offers revocation, and deletes
- * their tokens, each with `mcp_gateway.connection_revoked`. Grants, kill
+ * their tokens, each with `mcp-gateway.connection.revoked`. Grants, kill
  * switches and the pseudonym stay: the platform already refuses the person,
  * and a reactivated person keeps their access but connects again.
  */
