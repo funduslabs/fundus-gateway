@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.3.2
+
+### Patch Changes
+
+- e6c3ada: The OpenAPI types have the operation `getManifest` at `/.well-known/fundus-manifest` and `getEarlierManifest` at `/fundus-manifest.json`, and the documentation names the permissions `mcp-gateway.<name>`. The client's methods do not change.
+
 ## 0.3.1
 
 ### Patch Changes
