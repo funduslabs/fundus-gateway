@@ -1,0 +1,3 @@
+ALTER TABLE "mcp_gateway"."servers_server" DROP CONSTRAINT "servers_server_oauth_client";--> statement-breakpoint
+ALTER TABLE "mcp_gateway"."servers_server" ADD COLUMN "oauth_client_secret" text;--> statement-breakpoint
+ALTER TABLE "mcp_gateway"."servers_server" ADD CONSTRAINT "servers_server_oauth_client" CHECK ((oauth_client_id is null) = (oauth_client_auth_method is null) and (oauth_client_auth_method is null or oauth_client_auth_method in ('client_secret_basic', 'client_secret_post', 'none')) and (coalesce(oauth_client_auth_method, 'none') = 'none') = (oauth_client_secret_reference is null and oauth_client_secret is null) and (oauth_client_secret_reference is null or oauth_client_secret is null));

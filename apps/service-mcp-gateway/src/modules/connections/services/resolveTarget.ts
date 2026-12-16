@@ -63,6 +63,9 @@ export async function resolveTarget(
           ...(configured.clientSecretReference === null
             ? {}
             : { clientSecret: { reference: configured.clientSecretReference } }),
+          ...(configured.clientSecret === null
+            ? {}
+            : { clientSecret: { ciphertext: configured.clientSecret } }),
         };
   return withTenantTransaction(context, (transaction) =>
     storeTarget(transaction, { server, found: { target, client, redirectUri } }),

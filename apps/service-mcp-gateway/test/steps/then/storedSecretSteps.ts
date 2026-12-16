@@ -124,3 +124,18 @@ Then("{string} has {int} data key(s)", async function (this: GatewayWorld, name:
   const rows = await dataKeysOf(this, requireOrganization(this, name).tenantId);
   if (rows.length !== count) throw new Error(`${name} has ${rows.length} data keys, not ${count}.`);
 });
+
+Then(
+  "the OAuth client secret of the server {string} is encrypted and does not contain {string}",
+  async function (this: GatewayWorld, valueName: string, text: string) {
+    const [row] = await useDatabase(
+      this.environment.postgres.url,
+      (sql) => sql<{ secret: string | null }[]>`
+        select oauth_client_secret as secret from mcp_gateway.servers_server
+        where id = ${this.values.get(valueName) ?? ""}`,
+    );
+    if (row?.secret?.startsWith("v1.") !== true)
+      throw new Error("The server stores no encrypted client secret.");
+    if (row.secret.includes(text)) throw new Error(`The stored client secret contains "${text}".`);
+  },
+);

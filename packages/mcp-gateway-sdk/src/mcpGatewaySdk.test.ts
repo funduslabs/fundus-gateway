@@ -1111,6 +1111,7 @@ describe("servers", () => {
     );
 
     expect(credentials.oauth?.redirectUri).toBe(oauth.redirectUri);
+    expect(credentials.oauth?.clientSecretStored).toBe(false);
     expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
       data: {
         type: "server-credentials",
@@ -1119,6 +1120,51 @@ describe("servers", () => {
           oauth: { clientId: "fundus", clientSecretReference: oauth.clientSecretReference, scopes: ["read"] },
         },
       },
+    });
+  });
+
+  it("sends a pre-registered client's secret and reads only whether one is stored", async () => {
+    gateway.answer(`${SERVER}/credentials`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CREDENTIALS_RESOURCE,
+          attributes: {
+            mode: "oauth_per_person",
+            reference: null,
+            injection: null,
+            headerName: null,
+            oauth: {
+              issuer: "https://auth.vendor.example",
+              clientId: "fundus",
+              clientSecretReference: null,
+              clientSecretStored: true,
+              tokenEndpointAuthMethod: "client_secret_basic",
+              scopes: null,
+              redirectUri: null,
+            },
+            updatedAt: null,
+          },
+        },
+      },
+      headers: { etag: '"c5"' },
+    }));
+
+    const changes = {
+      issuer: "https://auth.vendor.example",
+      clientId: "fundus",
+      clientSecret: "secret-of-vendor",
+    };
+    const credentials = await serversClient().servers.updateCredentials(
+      SERVER_ID,
+      { oauth: changes },
+      { ifMatch: '"c4"' },
+    );
+
+    expect(credentials.oauth?.clientSecretStored).toBe(true);
+    expect(JSON.stringify(credentials)).not.toContain("secret-of-vendor");
+    expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
+      data: { type: "server-credentials", id: SERVER_ID, attributes: { oauth: changes } },
     });
   });
 

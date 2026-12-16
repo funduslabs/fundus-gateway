@@ -6,7 +6,12 @@ import type { oauthClientAuthMethods } from "../serverConstants.ts";
 export function serverOAuthConfigurationOf(
   row: Pick<
     ServerRow,
-    "oauthIssuer" | "oauthClientId" | "oauthClientSecretReference" | "oauthClientAuthMethod" | "oauthScopes"
+    | "oauthIssuer"
+    | "oauthClientId"
+    | "oauthClientSecretReference"
+    | "oauthClientSecret"
+    | "oauthClientAuthMethod"
+    | "oauthScopes"
   >,
 ): ServerOAuthConfiguration {
   return {
@@ -17,6 +22,7 @@ export function serverOAuthConfigurationOf(
         : {
             clientId: row.oauthClientId,
             clientSecretReference: row.oauthClientSecretReference,
+            clientSecret: row.oauthClientSecret,
             tokenEndpointAuthMethod: (row.oauthClientAuthMethod ??
               "none") as (typeof oauthClientAuthMethods)[number],
           },

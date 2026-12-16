@@ -392,6 +392,42 @@ Feature: Configure the credential of a server
       And no response of the scenario contains "secret-of-atlas"
       And the gateway's log does not contain "secret-of-atlas"
 
+    @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
+    @operation:updateServerCredentials:200 @operation:getServerCredentials:200
+    Scenario: A pre-registered client's secret is stored encrypted and never answered
+      Given the OAuth authorization server "atlas" knows the client "fundus" with the secret "secret-of-atlas" for the server "wikiServer"
+      When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecret": "secret-of-atlas",
+          "tokenEndpointAuthMethod": "client_secret_post" } } } }
+        """
+      Then the response status is 200
+      And the response matches the documented schema
+      And the response value "/data/attributes/oauth/clientSecretStored" is "true"
+      And the response value "/data/attributes/oauth/clientSecretReference" is "null"
+      And the OAuth client secret of the server "wikiServer" is encrypted and does not contain "secret-of-atlas"
+      When "alice" connected their account to the server "wikiServer"
+      Then the OAuth authorization server "atlas" registered 1 client
+      And the OAuth authorization server "atlas" received a token request of the client "fundus" authenticated with "client_secret_post"
+      When "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"
+      Then the response value "/data/attributes/oauth/clientSecretStored" is "true"
+      And no response of the scenario contains "secret-of-atlas"
+      And the gateway's log does not contain "secret-of-atlas"
+      And no event or message of the outbox contains "secret-of-atlas"
+
+    @operation:updateServerCredentials:409
+    Scenario: A gateway without key management stores no client secret
+      Given a gateway without key management
+      When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
+        """
+        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecret": "secret-of-atlas" } } } }
+        """
+      Then the response status is 409
+      And the response value "/errors/0/code" is "secret_storage_unavailable"
+      And no response of the scenario contains "secret-of-atlas"
+
     @operation:completeConnectionAuthorization:303
     Scenario: An authorization started before the configuration changed does not complete
       Given the OAuth authorization server "atlas" knows the client "fundus" with the secret "secret-of-atlas" for the server "wikiServer"
@@ -466,6 +502,9 @@ Feature: Configure the credential of a server
         | { "oauth": { "issuer": "ftp://auth.example.com" } }                                            | /data/attributes/oauth/issuer                  |
         | { "oauth": null, "reference": null }                                                           | /data/attributes/oauth                         |
         | {}                                                                                             | /data/attributes/reference                     |
+        | { "oauth": { "clientSecret": "secret-of-atlas" } }                                             | /data/attributes/oauth/clientSecret            |
+        | { "oauth": { "issuer": "https://auth.example.com", "clientId": "fundus", "clientSecret": "secret-of-atlas", "clientSecretReference": "vault://secret/oauth/atlas#client_secret" } } | /data/attributes/oauth/clientSecret |
+        | { "oauth": { "issuer": "https://auth.example.com", "clientId": "fundus", "clientSecret": "secret-of-atlas", "tokenEndpointAuthMethod": "none" } } | /data/attributes/oauth/clientSecret |
 
     @operation:updateServerCredentials:409
     Scenario: A secret reference is no configuration of an oauth_per_person server

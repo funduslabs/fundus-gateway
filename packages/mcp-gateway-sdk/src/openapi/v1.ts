@@ -2136,12 +2136,13 @@ export interface components {
               reference: null;
             }
           | {
-              /** @description What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference` and `tokenEndpointAuthMethod` need `clientId`, and `clientSecretReference` needs `issuer`, so the secret goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. */
+              /** @description What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference`, `clientSecret` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. `clientSecret` is the secret itself, for an installation without a vault: written once, stored encrypted with the tenant's data key (`409` `secret_storage_unavailable` without key management) and never answered; a configuration without it removes it. */
               oauth: {
                 /** Format: uri */
                 issuer?: string;
                 clientId?: string;
                 clientSecretReference?: components["schemas"]["SecretReference"];
+                clientSecret?: string;
                 /** @enum {string} */
                 tokenEndpointAuthMethod?: "client_secret_basic" | "client_secret_post" | "none";
                 scopes?: string[];
@@ -2158,8 +2159,10 @@ export interface components {
       issuer: string | null;
       /** @description A client registered at the target beforehand; `null` registers one. */
       clientId: string | null;
-      /** @description Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client. */
+      /** @description Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client or a stored secret. */
       clientSecretReference: components["schemas"]["SecretReference"] | null;
+      /** @description Whether the gateway stores the pre-registered client's secret, encrypted with the tenant's data key; the secret itself is never answered. */
+      clientSecretStored: boolean;
       /**
        * @description How the pre-registered client authenticates; `null` without one.
        * @enum {string|null}
