@@ -38,13 +38,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: "@funduslabs"
-      # Reads the fundusstack packages of GitHub Packages; publishing below
+      # Reads the restricted @fundusstack packages of npm; publishing below
       # writes the gateway's own packages to npm with NPM_TOKEN.
       - run: pnpm install --frozen-lockfile
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # Runs on every push, so a merged version PR publishes even when new
       # changesets have landed on main since it was last updated.
@@ -144,7 +141,6 @@ jobs:
           push: true
           tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
           secrets: |
-            npm_token=${{ secrets.PACKAGES_READ_TOKEN }}
             npm_read_token=${{ secrets.NPM_READ_TOKEN }}
           build-args: |
             VERSION=${{ steps.version.outputs.version }}

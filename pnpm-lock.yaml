@@ -18,69 +18,54 @@ catalogs:
     '@cucumber/cucumber':
       specifier: ^13.3.0
       version: 13.3.0
-    '@funduslabs/approvals':
-      specifier: ^0.1.0
-      version: 0.1.0
-    '@funduslabs/config':
-      specifier: ^0.1.1
-      version: 0.1.1
-    '@funduslabs/core':
-      specifier: ^0.1.1
-      version: 0.1.1
-    '@funduslabs/events-server':
-      specifier: ^0.2.1
-      version: 0.2.1
-    '@funduslabs/manifest':
-      specifier: ^0.2.0
-      version: 0.2.0
-    '@funduslabs/platform-sdk':
-      specifier: ^0.2.0
-      version: 0.2.0
-    '@funduslabs/pseudonymization':
-      specifier: ^0.1.1
-      version: 0.1.1
-    '@funduslabs/secrets':
-      specifier: ^0.3.1
-      version: 0.3.1
-    '@funduslabs/secrets-azure-key-vault':
-      specifier: ^0.1.0
-      version: 0.1.0
-    '@funduslabs/secrets-vault':
-      specifier: ^0.1.1
-      version: 0.1.1
-    '@funduslabs/server':
-      specifier: ^0.4.0
-      version: 0.4.0
-    '@funduslabs/testing':
-      specifier: ^0.5.2
-      version: 0.5.2
-    '@funduslabs/tsconfig':
-      specifier: ^0.1.0
-      version: 0.1.0
     '@fundusstack/api-client':
       specifier: ^0.2.2
       version: 0.2.2
+    '@fundusstack/approvals':
+      specifier: ^0.4.1
+      version: 0.4.1
     '@fundusstack/authz':
       specifier: ^0.5.0
       version: 0.5.0
+    '@fundusstack/config':
+      specifier: ^0.3.1
+      version: 0.3.1
     '@fundusstack/core':
       specifier: ^0.5.0
       version: 0.5.0
+    '@fundusstack/events-server':
+      specifier: ^0.6.1
+      version: 0.6.1
+    '@fundusstack/manifest':
+      specifier: ^0.7.0
+      version: 0.7.0
     '@fundusstack/module-sdk':
       specifier: 0.13.0
       version: 0.13.0
     '@fundusstack/platform-sdk':
+      specifier: ^0.12.0
+      version: 0.12.0
+    '@fundusstack/pseudonymization':
+      specifier: ^0.5.1
+      version: 0.5.1
+    '@fundusstack/secrets':
+      specifier: ^0.8.0
+      version: 0.8.0
+    '@fundusstack/secrets-azure-key-vault':
+      specifier: ^0.2.5
+      version: 0.2.5
+    '@fundusstack/secrets-vault':
+      specifier: ^0.2.5
+      version: 0.2.5
+    '@fundusstack/server':
       specifier: ^0.11.0
       version: 0.11.0
-    '@fundusstack/secrets':
-      specifier: ^0.7.0
-      version: 0.7.0
     '@fundusstack/storybook':
       specifier: ^0.5.0
       version: 0.5.0
     '@fundusstack/testing':
-      specifier: ^0.11.1
-      version: 0.11.1
+      specifier: ^0.12.0
+      version: 0.12.0
     '@fundusstack/tsconfig':
       specifier: ^0.2.0
       version: 0.2.0
@@ -227,9 +212,6 @@ importers:
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.2.4
-      '@funduslabs/tsconfig':
-        specifier: 'catalog:'
-        version: 0.1.0
       '@fundusstack/mcp-gateway-contracts':
         specifier: workspace:*
         version: link:packages/mcp-gateway-contracts
@@ -239,6 +221,9 @@ importers:
       '@fundusstack/mcp-gateway-upstream':
         specifier: workspace:*
         version: link:packages/mcp-gateway-upstream
+      '@fundusstack/tsconfig':
+        specifier: 'catalog:'
+        version: 0.2.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -283,7 +268,7 @@ importers:
         version: 0.13.0(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       '@fundusstack/platform-sdk':
         specifier: 'catalog:'
-        version: 0.11.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.12.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@fundusstack/ui':
         specifier: 'catalog:'
         version: 2.0.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
@@ -354,42 +339,21 @@ importers:
 
   apps/service-mcp-gateway:
     dependencies:
-      '@funduslabs/approvals':
+      '@fundusstack/approvals':
         specifier: 'catalog:'
-        version: 0.1.0
-      '@funduslabs/config':
-        specifier: 'catalog:'
-        version: 0.1.1
-      '@funduslabs/core':
-        specifier: 'catalog:'
-        version: 0.1.1
-      '@funduslabs/events-server':
-        specifier: 'catalog:'
-        version: 0.2.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
-      '@funduslabs/manifest':
-        specifier: 'catalog:'
-        version: 0.2.0
-      '@funduslabs/platform-sdk':
-        specifier: 'catalog:'
-        version: 0.2.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
-      '@funduslabs/pseudonymization':
-        specifier: 'catalog:'
-        version: 0.1.1
-      '@funduslabs/secrets':
+        version: 0.4.1
+      '@fundusstack/config':
         specifier: 'catalog:'
         version: 0.3.1
-      '@funduslabs/secrets-azure-key-vault':
-        specifier: 'catalog:'
-        version: 0.1.0
-      '@funduslabs/secrets-vault':
-        specifier: 'catalog:'
-        version: 0.1.1
-      '@funduslabs/server':
-        specifier: 'catalog:'
-        version: 0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       '@fundusstack/core':
         specifier: 'catalog:'
         version: 0.5.0
+      '@fundusstack/events-server':
+        specifier: 'catalog:'
+        version: 0.6.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+      '@fundusstack/manifest':
+        specifier: 'catalog:'
+        version: 0.7.0
       '@fundusstack/mcp-gateway-authz':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-authz
@@ -399,9 +363,24 @@ importers:
       '@fundusstack/mcp-gateway-upstream':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-upstream
+      '@fundusstack/platform-sdk':
+        specifier: 'catalog:'
+        version: 0.12.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+      '@fundusstack/pseudonymization':
+        specifier: 'catalog:'
+        version: 0.5.1
       '@fundusstack/secrets':
         specifier: 'catalog:'
-        version: 0.7.0
+        version: 0.8.0
+      '@fundusstack/secrets-azure-key-vault':
+        specifier: 'catalog:'
+        version: 0.2.5
+      '@fundusstack/secrets-vault':
+        specifier: 'catalog:'
+        version: 0.2.5
+      '@fundusstack/server':
+        specifier: 'catalog:'
+        version: 0.11.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -430,18 +409,18 @@ importers:
       '@cucumber/cucumber':
         specifier: 'catalog:'
         version: 13.3.0
-      '@funduslabs/testing':
-        specifier: 'catalog:'
-        version: 0.5.2(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
-      '@funduslabs/tsconfig':
-        specifier: 'catalog:'
-        version: 0.1.0
       '@fundusstack/mcp-gateway-installation':
         specifier: workspace:*
         version: link:../../tooling/mcp-gateway-installation
       '@fundusstack/module-mcp-gateway':
         specifier: workspace:*
         version: link:../module-mcp-gateway
+      '@fundusstack/testing':
+        specifier: 'catalog:'
+        version: 0.12.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+      '@fundusstack/tsconfig':
+        specifier: 'catalog:'
+        version: 0.2.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -468,7 +447,7 @@ importers:
         version: link:../mcp-gateway-contracts
       '@fundusstack/testing':
         specifier: 'catalog:'
-        version: 0.11.1(@cucumber/cucumber@13.3.0)
+        version: 0.12.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@fundusstack/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0
@@ -570,19 +549,19 @@ importers:
 
   packages/mcp-gateway-upstream:
     dependencies:
-      '@funduslabs/core':
+      '@fundusstack/core':
         specifier: 'catalog:'
-        version: 0.1.1
-      '@funduslabs/server':
+        version: 0.5.0
+      '@fundusstack/server':
         specifier: 'catalog:'
-        version: 0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+        version: 0.11.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@funduslabs/tsconfig':
+      '@fundusstack/tsconfig':
         specifier: 'catalog:'
-        version: 0.1.0
+        version: 0.2.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -597,7 +576,7 @@ importers:
     dependencies:
       '@fundusstack/testing':
         specifier: 'catalog:'
-        version: 0.11.1(@cucumber/cucumber@13.3.0)
+        version: 0.12.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
     devDependencies:
       '@fundusstack/tsconfig':
         specifier: 'catalog:'
@@ -1420,86 +1399,26 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@funduslabs/api-client@0.1.0':
-    resolution: {integrity: sha512-I9nseDtf2dxsu+gvbjf8+a/YyNCneOdh+IqpLqn+zWTsSTNRWX2hsiz9/OjQZtF9iIsUGqcWnP0yYR8vjfHyBQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/api-client/0.1.0/aac816ff296a1192f250e78e58a625d3e3424955}
-
-  '@funduslabs/approvals@0.1.0':
-    resolution: {integrity: sha512-TTHIj76Y0qThMb0kCtbqi7B4LK4phjqbnb65NCThxbKLmqul4wDfKzh7PggdwFK6WMA5+lbD9BzdWHAXCqOf1Q==, tarball: https://npm.pkg.github.com/download/@funduslabs/approvals/0.1.0/63368f13695a1d96724a6f5c6c92c19351c99b4f}
-
-  '@funduslabs/authz@0.1.1':
-    resolution: {integrity: sha512-dDO31e2oHO99ja8wKqIy4Q7zK+hrm244v2Lez/nJBgLi3vSgDxf3iCCLpySuzQoMF9Z6T1Nac0cCu8XGzjhcHg==, tarball: https://npm.pkg.github.com/download/@funduslabs/authz/0.1.1/35a3a884dffef5d381fdc53333a9e7ccc8b36d7e}
-
-  '@funduslabs/config@0.1.1':
-    resolution: {integrity: sha512-KrjOQk40IwcoWm9c+kMgTKuACJAWSMSjbY6QrEuU2ZUrd6J+qNU2S5g0RMSew149hY1vcV/g/yjXlnUnmsRM+g==, tarball: https://npm.pkg.github.com/download/@funduslabs/config/0.1.1/4c2f48bc9454cad521838fc53acc9853aa9457b5}
-
-  '@funduslabs/core@0.1.1':
-    resolution: {integrity: sha512-XtYVFbBx+0//hJLI9MnMXJ3NG3/gyjPsPRjTdcV13/F1jTUitgoSqfNn8R4xMP1pZCQPe6aiDHhwvJB5jsAGeg==, tarball: https://npm.pkg.github.com/download/@funduslabs/core/0.1.1/f03a904120942c760636836bb4ed37ae230bef8a}
-
-  '@funduslabs/events-server@0.2.1':
-    resolution: {integrity: sha512-gSbjper9dVa0ba+Hmnps50YWTBg2P73YZSQZECIEuSKk0JKpX8v8CYJcU24A7kd4Qc1T2ViBuoyXpPDLMOTgcA==, tarball: https://npm.pkg.github.com/download/@funduslabs/events-server/0.2.1/ea4d0d205e2644ec42b275f92bf0d7418b113828}
-
-  '@funduslabs/manifest@0.2.0':
-    resolution: {integrity: sha512-99JN71uk9rfj8nyDiE3rBTthiIWliam1gWP16LTFKvUnbY+VMq77OkV0urkK7mEMgowDhxSEFfMSU/Ca26T8lg==, tarball: https://npm.pkg.github.com/download/@funduslabs/manifest/0.2.0/3e9c9d8201344c3b7e2411e5653de901ca069beb}
-
-  '@funduslabs/manifest@0.3.0':
-    resolution: {integrity: sha512-MCic9f+D5KkJkcIFTEOreJ0T89NubGP9E02flT5aCuFyy7QpPXsVz09mQQtluWq2cLKMVGRidcviBFROZXZKDQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/manifest/0.3.0/887d18a312d6312147c4fd3e28d85d2bb3e55693}
-
-  '@funduslabs/platform-sdk@0.2.0':
-    resolution: {integrity: sha512-dphD02af2NbTlPT3Dtmp7Gj/2luEQddelt0VN/u11LJy4uZYiaphlKFM066tV/MiYkxpRoAt7DZG/KE4tmE8xQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/platform-sdk/0.2.0/266f876b7b595614329d9833c01be2f47bade8f9}
-    peerDependencies:
-      '@tanstack/react-query': ^5.100.0
-      react: ^19.0.0
-    peerDependenciesMeta:
-      '@tanstack/react-query':
-        optional: true
-      react:
-        optional: true
-
-  '@funduslabs/platform-sdk@0.2.3':
-    resolution: {integrity: sha512-Wb5oUkKrFCOtiabURFDdyZeIzlU1yMyTCGIaxNQCHyIb6oe+6ebfFcPLxvleCmfniWlOobXlmBrn0ExMSyIHWw==, tarball: https://npm.pkg.github.com/download/@funduslabs/platform-sdk/0.2.3/2cb8204a18f3f4369eb5de1229e583ddc9ae090f}
-    peerDependencies:
-      '@tanstack/react-query': ^5.100.0
-      react: ^19.0.0
-    peerDependenciesMeta:
-      '@tanstack/react-query':
-        optional: true
-      react:
-        optional: true
-
-  '@funduslabs/pseudonymization@0.1.1':
-    resolution: {integrity: sha512-iVUTrEK+rr9jEKrZBwPKs5SZNNp7QpMRWlkbEb7u1crJlMy0IOCjop3toBwatTgJ6NYh3YTl45HW9Kt3KHszrw==, tarball: https://npm.pkg.github.com/download/@funduslabs/pseudonymization/0.1.1/8d169fae5f70f5570b3949e608839c6d2d0dbf13}
-
-  '@funduslabs/secrets-azure-key-vault@0.1.0':
-    resolution: {integrity: sha512-jDU/S3P4Q6wsItlAMFIlrbjThPEJunmE9psvgcriR9RdzUQUIyL7clCIo+zyaiGCP4ctreEWQV5JDb2XWvh8YQ==, tarball: https://npm.pkg.github.com/download/@funduslabs/secrets-azure-key-vault/0.1.0/e910d7052016b4c81cdac3110c2d682633d25c05}
-
-  '@funduslabs/secrets-vault@0.1.1':
-    resolution: {integrity: sha512-dFYils0nqKCUfzgzJ/yLtGky9lILt3DQwuUbW/atT1AFwyDD5y5h1Qfh1nQ+f3CeD2N9xQjdNNix+5F8ZgAWew==, tarball: https://npm.pkg.github.com/download/@funduslabs/secrets-vault/0.1.1/cdcbbeadaf89221c72b198c73db6671f61f5e7df}
-
-  '@funduslabs/secrets@0.3.1':
-    resolution: {integrity: sha512-ELNRNVSYXThIO805PnE4RV456nqdwwRykqlPpux0kGoF0etIhn5YE/32CMNri6FrWEa3zlD9sEP6o6Btczlg5w==, tarball: https://npm.pkg.github.com/download/@funduslabs/secrets/0.3.1/9f16acf31dcb9fbe3b152f78d8d123b7d55a1786}
-
-  '@funduslabs/server@0.4.0':
-    resolution: {integrity: sha512-P+q/h49MEfbkUOXmifvdoyv++FAPPUiFAK500boXoQfftKC7MvlF8kk7uvX1nyW79CAJOH/Cq8tD9QSaG0qVOA==, tarball: https://npm.pkg.github.com/download/@funduslabs/server/0.4.0/5b51c9a0a8f6efbc0b40c9e37b42da99ca802718}
-
-  '@funduslabs/testing@0.5.2':
-    resolution: {integrity: sha512-6Rm3ZpJEQDnPRhMl3oYX3886I0/1H4WN6OvaPmVVElUIMIwVFYhuwL672ZuixaZek51C52Q9egGBPO6RjVK/3w==, tarball: https://npm.pkg.github.com/download/@funduslabs/testing/0.5.2/f2eb5e504ca489580ee1b7292ec6a2564ebc8ec8}
-    peerDependencies:
-      '@cucumber/cucumber': ^13.3.0
-
-  '@funduslabs/tsconfig@0.1.0':
-    resolution: {integrity: sha512-e35Sfa+wrcYVgnn1JkXx6ck1Qihwn8Pqrr8i3MQoxWJaZferHMVUrWlpaSZivEDiR4zw09bbDA54URzAenIvLA==, tarball: https://npm.pkg.github.com/download/@funduslabs/tsconfig/0.1.0/583cf8bb10f1816e7672b21fd6b5a1ef91376660}
-
   '@fundusstack/api-client@0.2.2':
     resolution: {integrity: sha512-djTz2iVyhNe//qQh34jeTgt6s/3x7aFuurQMUDH9bF8fEJKI7OfM5mZ/kA171lmPmQzW1CgZkc5aDiYgIp+7AA==}
 
   '@fundusstack/api-client@0.3.0':
     resolution: {integrity: sha512-sxVmmEotBcqhW4GfpS6ZHyCRBMjjctFi85W+FowJCCQiCSOeRrX9FmFzOqtdodRmAeR1HZZfk3L74dj5qz0FTQ==}
 
+  '@fundusstack/approvals@0.4.1':
+    resolution: {integrity: sha512-owxibwUHcqNLm46l8OkmVNALRLl4IjQwrkYkgSIO0uL+xj9iqW2rI84MGeRFgninReqGixEOjcYAiy7Kinh2sQ==}
+
   '@fundusstack/authz@0.5.0':
     resolution: {integrity: sha512-LoYuy9rLfHbFohABq3NyH/y+sCW5yjA/STErUr1cqdRzv2cUGdPXU7EvdztxWEmaxqk4MFwCxabjbndE9qa+iw==}
 
+  '@fundusstack/config@0.3.1':
+    resolution: {integrity: sha512-NAC8Mae9FAfaS/KGEQ+ZEOTG2udWnzqI4nJZJS7LbE2oezWrYUz668BlRoBLEYC+2j7tHLOifPBuNb4Po1ZeXw==}
+
   '@fundusstack/core@0.5.0':
     resolution: {integrity: sha512-OoytBMNhPYOfJiJVp32QhP1kbe2hkV1wANsXNDUkaGP1mOhdn4hna4r+LcA9KhO83GSqlEFxRrLPY6MklXg8rA==}
+
+  '@fundusstack/events-server@0.6.1':
+    resolution: {integrity: sha512-jMOFXvfJxfg17fLQUWLkqGGk+Nxiu0m7EQyiOITJ19/Al26Ln7wnoqSHPcNUOu98FU8PbyWu9MrIikV1yuIRdA==}
 
   '@fundusstack/manifest@0.7.0':
     resolution: {integrity: sha512-QhXDXCSWMIMWz0cidw4e2lngnu09TErStotSvHHqie3opsYsoZ/qjQeLhvHnkjE4RuPRItx/S8eZrGQQC17USA==}
@@ -1529,8 +1448,31 @@ packages:
       react:
         optional: true
 
-  '@fundusstack/secrets@0.7.0':
-    resolution: {integrity: sha512-tQxwseUF8qJ06e0H3z0QT1DzQQB+i5jXgLSTopkPjzdtpgrvH11mujYxVNXx22ICpvg6bazSzWAf1JR8T4flDw==}
+  '@fundusstack/platform-sdk@0.12.0':
+    resolution: {integrity: sha512-ZPs6RC6dZksk2tP84JRXav4FMaLvRp2GbOZdo9PojA/1jSl+PzO47IXAjkOYLh3EAO0+IIl/pTCLtj3ZndGAjw==}
+    peerDependencies:
+      '@tanstack/react-query': ^5.100.0
+      react: ^19.0.0
+    peerDependenciesMeta:
+      '@tanstack/react-query':
+        optional: true
+      react:
+        optional: true
+
+  '@fundusstack/pseudonymization@0.5.1':
+    resolution: {integrity: sha512-xjMhp5Fu7/JQPePYl5UMq9NJPjRXGgsQq8+/7pLlBcUM8llwx110XlHDt6b9C6qz9+XFDP6Zhor8M31kHI8epQ==}
+
+  '@fundusstack/secrets-azure-key-vault@0.2.5':
+    resolution: {integrity: sha512-/vTnIy12HZcSRJjI5dK0J7OZK1im8nsq70ia+hYNWw7nC3SqjDLG33dveniiYXqzUtTLIVhBS0YVSBmWrPgJOg==}
+
+  '@fundusstack/secrets-vault@0.2.5':
+    resolution: {integrity: sha512-H7So28bXhakL+cpsrO7Zji76YKZDsHFncKMBV7KpzIWvcBgjZ4dH1rUm2HONK+IrJy+lsLKTvq3f9K9bXWYGwg==}
+
+  '@fundusstack/secrets@0.8.0':
+    resolution: {integrity: sha512-NuF1Fqd9/1VlG3GI4tXn/wDWbCwLiDsQI5AW8uigSGqWBE9Lr4D8IUSudUy/ExS2213zqH08ufq/CXkimXjZ3Q==}
+
+  '@fundusstack/server@0.11.0':
+    resolution: {integrity: sha512-b0nPXT98vAXpl/BsvmJV96o7x5lR2BU9ok4XInAU9YJohbjftVNILUEDFaGoCcHkOZ3r0RbvkzBJlGAe/+OKnA==}
 
   '@fundusstack/storybook@0.5.0':
     resolution: {integrity: sha512-unPXQryDjF9+SQNZSg+CuYC11HKuCGP00m5sEdfiNtkEuwOmkqlMniCSpiWga9nknJ7+RIIPBYSLFQy3dDZNEA==}
@@ -1551,8 +1493,8 @@ packages:
       vitest:
         optional: true
 
-  '@fundusstack/testing@0.11.1':
-    resolution: {integrity: sha512-UfvCjp5s3DksDmZl2PNcdvsdT+Lnn52dPCXuas4dqI3Kh8zh+2sX/o4dk7CbLOaG1zeyUKunxHlFRPMVrc5Ojg==}
+  '@fundusstack/testing@0.12.0':
+    resolution: {integrity: sha512-dveO3KSbFK0pRXkNrXJauwFUno+Bh6AcqpJiQSh+WkNXvp7vMlx9D87eR2u4Wf8l8U2wmOd+jh2ka0SMYiaJ5Q==}
     peerDependencies:
       '@cucumber/cucumber': ^13.3.0
 
@@ -7062,122 +7004,6 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@funduslabs/api-client@0.1.0':
-    dependencies:
-      '@funduslabs/core': 0.1.1
-
-  '@funduslabs/approvals@0.1.0':
-    dependencies:
-      '@funduslabs/core': 0.1.1
-
-  '@funduslabs/authz@0.1.1': {}
-
-  '@funduslabs/config@0.1.1':
-    dependencies:
-      '@funduslabs/core': 0.1.1
-      yaml: 2.9.1
-      zod: 4.6.7
-
-  '@funduslabs/core@0.1.1':
-    dependencies:
-      zod: 4.6.7
-
-  '@funduslabs/events-server@0.2.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@funduslabs/core': 0.1.1
-      '@funduslabs/platform-sdk': 0.2.3(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
-    transitivePeerDependencies:
-      - '@tanstack/react-query'
-      - react
-
-  '@funduslabs/manifest@0.2.0':
-    dependencies:
-      '@funduslabs/core': 0.1.1
-      zod: 4.6.7
-
-  '@funduslabs/manifest@0.3.0':
-    dependencies:
-      '@funduslabs/core': 0.1.1
-      zod: 4.6.7
-
-  '@funduslabs/platform-sdk@0.2.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@funduslabs/core': 0.1.1
-      openapi-fetch: 0.17.0
-    optionalDependencies:
-      '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
-      react: 19.3.1
-
-  '@funduslabs/platform-sdk@0.2.3(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@funduslabs/api-client': 0.1.0
-      '@funduslabs/core': 0.1.1
-      openapi-fetch: 0.17.0
-    optionalDependencies:
-      '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
-      react: 19.3.1
-
-  '@funduslabs/pseudonymization@0.1.1':
-    dependencies:
-      '@funduslabs/approvals': 0.1.0
-      '@funduslabs/core': 0.1.1
-      '@funduslabs/secrets': 0.3.1
-
-  '@funduslabs/secrets-azure-key-vault@0.1.0':
-    dependencies:
-      '@funduslabs/config': 0.1.1
-      '@funduslabs/core': 0.1.1
-      '@funduslabs/secrets': 0.3.1
-      zod: 4.6.7
-
-  '@funduslabs/secrets-vault@0.1.1':
-    dependencies:
-      '@funduslabs/config': 0.1.1
-      '@funduslabs/core': 0.1.1
-      '@funduslabs/secrets': 0.3.1
-      zod: 4.6.7
-
-  '@funduslabs/secrets@0.3.1':
-    dependencies:
-      '@funduslabs/core': 0.1.1
-      zod: 4.6.7
-
-  '@funduslabs/server@0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
-    dependencies:
-      '@funduslabs/config': 0.1.1
-      '@funduslabs/core': 0.1.1
-      '@opentelemetry/api': 1.10.0
-      '@opentelemetry/exporter-metrics-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
-      '@opentelemetry/exporter-prometheus': 0.301.2(@opentelemetry/api@1.10.0)
-      '@opentelemetry/exporter-trace-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
-      '@opentelemetry/resources': 3.1.1(@opentelemetry/api@1.10.0)
-      '@opentelemetry/sdk-metrics': 3.1.1(@opentelemetry/api@1.10.0)
-      '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
-      h3: 2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
-      jose: 6.2.19
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - crossws
-      - ocache
-
-  '@funduslabs/testing@0.5.2(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
-    dependencies:
-      '@cucumber/cucumber': 13.3.0
-      '@funduslabs/authz': 0.1.1
-      '@funduslabs/core': 0.1.1
-      '@funduslabs/manifest': 0.3.0
-      jose: 6.2.19
-      postgres: 4.2.0
-      testcontainers: 12.2.2(bare-buffer@3.7.4)
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - bare-abort-controller
-      - bare-buffer
-      - react-native-b4a
-      - supports-color
-
-  '@funduslabs/tsconfig@0.1.0': {}
-
   '@fundusstack/api-client@0.2.2':
     dependencies:
       '@fundusstack/core': 0.5.0
@@ -7186,13 +7012,31 @@ snapshots:
     dependencies:
       '@fundusstack/core': 0.5.0
 
+  '@fundusstack/approvals@0.4.1':
+    dependencies:
+      '@fundusstack/core': 0.5.0
+
   '@fundusstack/authz@0.5.0':
     dependencies:
       '@fundusstack/core': 0.5.0
 
+  '@fundusstack/config@0.3.1':
+    dependencies:
+      '@fundusstack/core': 0.5.0
+      yaml: 2.9.1
+      zod: 4.6.7
+
   '@fundusstack/core@0.5.0':
     dependencies:
       zod: 4.6.7
+
+  '@fundusstack/events-server@0.6.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@fundusstack/core': 0.5.0
+      '@fundusstack/platform-sdk': 0.11.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+    transitivePeerDependencies:
+      - '@tanstack/react-query'
+      - react
 
   '@fundusstack/manifest@0.7.0':
     dependencies:
@@ -7229,10 +7073,57 @@ snapshots:
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
 
-  '@fundusstack/secrets@0.7.0':
+  '@fundusstack/platform-sdk@0.12.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@fundusstack/api-client': 0.3.0
+      '@fundusstack/core': 0.5.0
+      openapi-fetch: 0.17.0
+    optionalDependencies:
+      '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
+      react: 19.3.1
+
+  '@fundusstack/pseudonymization@0.5.1':
+    dependencies:
+      '@fundusstack/approvals': 0.4.1
+      '@fundusstack/core': 0.5.0
+      '@fundusstack/secrets': 0.8.0
+
+  '@fundusstack/secrets-azure-key-vault@0.2.5':
+    dependencies:
+      '@fundusstack/config': 0.3.1
+      '@fundusstack/core': 0.5.0
+      '@fundusstack/secrets': 0.8.0
+      zod: 4.6.7
+
+  '@fundusstack/secrets-vault@0.2.5':
+    dependencies:
+      '@fundusstack/config': 0.3.1
+      '@fundusstack/core': 0.5.0
+      '@fundusstack/secrets': 0.8.0
+      zod: 4.6.7
+
+  '@fundusstack/secrets@0.8.0':
     dependencies:
       '@fundusstack/core': 0.5.0
       zod: 4.6.7
+
+  '@fundusstack/server@0.11.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
+    dependencies:
+      '@fundusstack/config': 0.3.1
+      '@fundusstack/core': 0.5.0
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/exporter-metrics-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/exporter-prometheus': 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/exporter-trace-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-metrics': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
+      h3: 2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+      jose: 6.2.19
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - crossws
+      - ocache
 
   '@fundusstack/storybook@0.5.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(axe-core@4.14.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))':
     dependencies:
@@ -7243,7 +7134,7 @@ snapshots:
       vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  '@fundusstack/testing@0.11.1(@cucumber/cucumber@13.3.0)':
+  '@fundusstack/testing@0.12.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
     dependencies:
       '@cucumber/cucumber': 13.3.0
       '@fundusstack/authz': 0.5.0

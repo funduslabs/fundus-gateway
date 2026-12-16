@@ -5,7 +5,7 @@
  * declares events wrote one to the outbox. Catalog templates belong to no
  * tenant.
  */
-import { checkContractCoverage } from "@funduslabs/testing";
+import { checkContractCoverage } from "@fundusstack/testing";
 import { coverageDirectory } from "../test/support/coverageDirectory.ts";
 
 /**

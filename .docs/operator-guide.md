@@ -67,15 +67,15 @@ Architecture: [README](../README.md#architecture).
 ## 2. Before you start
 
 **Registry access.** Until the move to public registries,
-the platform image, the Helm charts and the `@funduslabs/*` npm packages
-are private on GitHub. You need a classic GitHub personal access token with
-`read:packages` for the `funduslabs` organisation:
+the platform image and the Helm charts are private on GitHub, and the
+`@fundusstack/*` npm packages are restricted on npm. You need:
 
-- `docker login ghcr.io -u <github-user>` (the token as password) pulls
-  `fundus-platform`;
-- `NODE_AUTH_TOKEN=<token>` lets the image build install the
-  `@funduslabs/*` packages;
-- `helm registry login ghcr.io` and an image pull secret for Kubernetes.
+- a classic GitHub personal access token with `read:packages` for the
+  `funduslabs` organisation: `docker login ghcr.io -u <github-user>` (the
+  token as password) pulls `fundus-platform`; `helm registry login ghcr.io`
+  and an image pull secret for Kubernetes;
+- `NPM_READ_TOKEN=<npm-token>`, a read-only token of the npm organisation
+  `fundusstack`, lets the image build install the `@fundusstack/*` packages.
 
 **The gateway image is built from a checkout until its first release.**
 `ghcr.io/funduslabs/fundus-mcp-gateway` is published by the release
@@ -83,7 +83,7 @@ workflow once the first version is released; until then the compose bundle
 builds it from your checkout (`docker compose up --build`), and the Helm
 chart needs that image pushed to a registry your cluster can pull from.
 Once it is published, set `FUNDUS_MCP_GATEWAY_IMAGE` (compose) or
-`image.tag` (Helm): no `NODE_AUTH_TOKEN` is needed then, but pulling it
+`image.tag` (Helm): no `NPM_READ_TOKEN` is needed then, but pulling it
 still needs the GHCR login (and, on Kubernetes, the image pull secret)
 while the images are private.
 
@@ -115,8 +115,7 @@ cd fundus-mcp-gateway/deploy
 docker compose version                   # must be 2.20 or later
 ./generate-env.sh                        # writes .env with random secrets
 docker login ghcr.io -u <github-user>    # password: the token
-export NODE_AUTH_TOKEN=<token>           # for the image build only; never stored in the image
-export NPM_READ_TOKEN=<npm-token>        # likewise: a read-only npm token of the organisation fundusstack
+export NPM_READ_TOKEN=<npm-token>        # read-only npm token of the organisation fundusstack; for the image build only, never stored in the image
 docker compose up -d --build             # builds fundus-mcp-gateway:dev, starts everything
 ./check-health.sh                        # waits until every replica is healthy and the gateway is registered
 ```
@@ -174,7 +173,7 @@ reference for every value; the short path:
    and install the directory with `ci/evaluation-values.yaml`. Two things
    that file assumes:
    - **The gateway image.** Until the first release, build it
-     (`docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -f apps/service-mcp-gateway/Dockerfile -t <your-registry>/fundus-mcp-gateway:<tag> .`),
+     (`docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t <your-registry>/fundus-mcp-gateway:<tag> .`),
      push it where the cluster can pull it (or `kind load docker-image`),
      and set `image.repository` and `image.tag`; the chart's default tag is
      the unreleased version.
@@ -391,14 +390,13 @@ the whole section as one YAML example.
 | `secrets.vault`                                       | unset                                 | HashiCorp Vault for `vault://` references and dynamic secrets: `address`, `namespace`, `auth` (`token`, `approle`, `kubernetes`; credentials by reference), `tenants` (`"*"` or ids), `mounts` (`kv` with `pathPrefix`, or `dynamic`), `cacheTtl` (`30s`), `timeout` (`10s`), `maxLeases` (`10000`) |
 | `secrets.azureKeyVault`                               | unset                                 | Azure Key Vault for `azkv://` references: `cloud` (`public`, `usgov`, `china`), `authorityHost`, `auth` (`workloadIdentity`, `managedIdentity`, `clientSecret`, `clientCertificate`), `vaults` (per vault `tenants`, `secretPrefix`, `url`), `cacheTtl` (`30s`), `timeout` (`10s`)                  |
 | `secrets.static`                                      | `[]`                                  | References answered from configuration (`reference`, `value` as `${env:…}`, `tenantIds`), for installations without a vault and only for a scheme no provider above serves                                                                                                                          |
-| **`audit.pseudonymKeys`**                             |                                       | One entry per key version: `version`, `key` (base64 of 32 random bytes, `openssl rand -base64 32`), `tenantIds` (exactly one with `multi`). Back it up like the database                                                                                                                            |
 | **`audit.erasureJournal.url`, `.ownerUrl`**           |                                       | The erasure journal: a PostgreSQL database of its own, never the gateway's, with an application and a migration role ([Backups](#9-backups-and-restore))                                                                                                                                            |
 | `audit.sweeper.poll`, `.grace`                        | `30s`, `2m`                           | _timer_. Records left `in_flight` (a lost replica) are finalised as `unknown` after `upstream.maxTimeout` plus `grace`                                                                                                                                                                              |
 | `audit.sweeper.batchSize`                             | `50`                                  | Records one replica finalises per round                                                                                                                                                                                                                                                             |
 | `audit.reidentification.revealWindowHours`            | `24`                                  | 1 to 168: how long after approval the requester may reveal an identity, once                                                                                                                                                                                                                        |
 | `audit.reidentification.sweepInterval`                | `1m`                                  | _timer_. How often requests and approvals past their deadline are closed                                                                                                                                                                                                                            |
 | `audit.reidentification.restoredAt`                   | unset                                 | Set after restoring a backup, before the gateway serves again ([Backups](#9-backups-and-restore)); leave it set                                                                                                                                                                                     |
-| `keyManagement`                                       | unset (no secret can be stored)       | Master key of the stored secrets: `type: file` with `active` and the path of each key file (base64 of 32 bytes; also a mounted Kubernetes secret), or `type: transit` with `address`, `mount` (`transit`), `key`, `token` or `tokenFile`, `namespace` for OpenBao or HashiCorp Vault. Back it up    |
+| **`keyManagement`**                                   |                                       | Master key of the stored secrets: `type: file` with `active` and the path of each key file (base64 of 32 bytes; also a mounted Kubernetes secret), or `type: transit` with `address`, `mount` (`transit`), `key`, `token` or `tokenFile`, `namespace` for OpenBao or HashiCorp Vault. Back it up    |
 | `durations.dataKeyCache`                              | `1m`                                  | How long a tenant's unwrapped data key stays in memory                                                                                                                                                                                                                                              |
 | `connections.encryptionKeys`                          | unset                                 | Deprecated: the key ring that encrypted people's OAuth tokens before data keys. It only decrypts; every start moves its tokens to the tenant's data key. Remove it once no start logs `connections moved to data keys`                                                                              |
 | `connections.authorizationTtl`                        | `10m`                                 | _timer_. How long a person may take to sign in at the target system                                                                                                                                                                                                                                 |
@@ -406,13 +404,12 @@ the whole section as one YAML example.
 | `telemetry.prometheus`                                | `127.0.0.1`, `9464`                   | `host` and `port` of `/metrics`, without authentication; `0.0.0.0` to scrape from outside the container                                                                                                                                                                                             |
 | `telemetry.otlp`                                      | unset (off)                           | `endpoint`, `headers` (secrets by reference), `exportInterval` (`10s`), `sampleRatio` (`1`): traces and metrics over OTLP/HTTP                                                                                                                                                                      |
 
-**Several tenants (`platform.tenancy: multi`).** Each `audit.pseudonymKeys`
-entry names exactly one tenant, every `secrets.static` entry needs
+**Several tenants (`platform.tenancy: multi`).** Every `secrets.static` entry needs
 `tenantIds`, and a Vault mount or Key Vault that several tenants share
 needs `{tenantId}` in its `pathPrefix` or `secretPrefix`, so one tenant's
 secret is never resolved for another; the gateway refuses to start
-otherwise. The provider packages' READMEs (`@funduslabs/secrets-vault`,
-`@funduslabs/secrets-azure-key-vault`) describe every provider setting.
+otherwise. The provider packages' READMEs (`@fundusstack/secrets-vault`,
+`@fundusstack/secrets-azure-key-vault`) describe every provider setting.
 
 **Providers and the upstream allow-list.** The gateway has no list of
 _allowed_ upstream hosts: an administrator approves each server, and
@@ -658,10 +655,6 @@ the rest is tracked for it:
   platform's `webhooks` registration above; **audit records are not yet
   deleted after a retention period**; see
   [Data and pseudonymisation](./data-protection.md#7-deletion).
-- **After a license purge**, remove the organisation's key from
-  `audit.pseudonymKeys` yourself: the key is configuration, which the
-  gateway cannot destroy; it then decrypts only backups from before the
-  purge.
 - **The console's audit page** is being built; the audit API behind it
   works (`/v1/audit-records`, its export, `/v1/reidentifications`).
 - **No published gateway image or chart yet** ([Before you start](#2-before-you-start)).

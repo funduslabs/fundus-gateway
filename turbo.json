@@ -37,7 +37,7 @@
       "dependsOn": ["^build"],
       "outputs": [],
       "cache": false,
-      "passThroughEnv": ["NODE_AUTH_TOKEN", "NPM_READ_TOKEN", "FEATURES_PARALLEL"]
+      "passThroughEnv": ["NPM_READ_TOKEN", "FEATURES_PARALLEL"]
     },
     "dev": {
       "cache": false,

@@ -156,17 +156,9 @@ PostgreSQL, SpiceDB, Valkey and Mailpit.
 
 Requires Node.js 24 (see `.nvmrc`), pnpm 10, [mise](https://mise.jdx.dev) and Docker.
 
-The `@funduslabs/*` packages come from the private GitHub Packages registry
-(`.npmrc` maps the scope). Add a classic personal access token
-with `read:packages` once to your user-level `~/.npmrc`, never to the
-repository:
-
-```ini
-//npm.pkg.github.com/:_authToken=<token>
-```
-
-`@fundusstack/secrets` is restricted on npm: export a read-only npm token of
-the organisation `fundusstack` as `NPM_READ_TOKEN`, which `.npmrc` reads.
+The `@fundusstack/*` packages are restricted on npm: export a read-only npm
+token of the organisation `fundusstack` as `NPM_READ_TOKEN`, which `.npmrc`
+reads.
 
 ```bash
 mise install      # the command-line tools of mise.toml
@@ -201,9 +193,9 @@ publishes the image `ghcr.io/funduslabs/fundus-mcp-gateway`. A change to
 the service or the console adds a changeset for
 `@fundusstack/service-mcp-gateway`, and a change to the console one for
 `@fundusstack/mcp-gateway-contracts` too, whose version names the module's
-URL. CI reads the `fundusstack` packages (`@funduslabs/*`, GitHub Packages)
-with the repository secret `PACKAGES_READ_TOKEN` and `@fundusstack/secrets`
-with `NPM_READ_TOKEN`; the gateway's own packages
+URL. CI reads the `@fundusstack/*` packages with the repository secret
+`NPM_READ_TOKEN`, and the private platform image and chart on ghcr.io with
+`PACKAGES_READ_TOKEN`; the gateway's own packages
 are published to npm (`https://registry.npmjs.org/`) with the repository
 secret `NPM_TOKEN`, a granular npm token for `@fundusstack`.
 

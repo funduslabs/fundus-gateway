@@ -145,7 +145,8 @@ email, teams) is held by the platform, not the gateway.
   knowing who it is. Pseudonyms are random; they are not derived from the
   user id and cannot be computed back.
 - **The mapping** from pseudonym to user id is stored encrypted, with a
-  key per organisation (`audit.pseudonymKeys`) that the operator holds.
+  key per organisation that the gateway generates and stores encrypted
+  with the organisation's data key (`keyManagement`).
   The gateway finds a person's pseudonym through a keyed lookup on each
   call and reads the user id from the mapping only for a reveal.
 - **Service accounts are not pseudonymised**: they are not people.
@@ -258,10 +259,10 @@ platform ([operator guide](./operator-guide.md)). In detail:
   counts records it, without the person or the pseudonym;
 - a deactivated person's connections are revoked; their grants and
   pseudonym stay, and they connect again once reactivated;
-- when the license ends, the gateway pauses its background checks of the
-  organisation; once the platform's data retention has passed it deletes
-  all the organisation's data (`tenant_data_purged`). The pseudonym key is
-  configuration: the operator removes it from `audit.pseudonymKeys`.
+- when the platform deletes the organisation, or the gateway's data in it
+  (`platform.tenant.purge_due`, `platform.product.purge_due`), the gateway
+  deletes all the organisation's data, its pseudonym keys included, and
+  confirms it to the platform (`mcp-gateway.tenant_data.purged`).
 
 Until the retention job ships, audit records are kept until the operator
 deletes them. Without `platform.webhookSecret`, deleting a person does not

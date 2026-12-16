@@ -28,7 +28,7 @@ const SLUG = "mcp-gateway";
 const API_PREFIX = `/api/${SLUG}/v1/`;
 
 /**
- * Paths the stack's shared contract tests (`@funduslabs/testing`) and the
+ * Paths the stack's shared contract tests (`@fundusstack/testing`) and the
  * platform still fix outside the prefix: health and version move with
  * FUN-250; the earlier manifest goes once no supported platform reads it
  * (FUN-130 part B).

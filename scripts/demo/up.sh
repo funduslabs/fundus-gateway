@@ -12,9 +12,8 @@
 #
 # Needs Docker Engine 28 and Compose 2.20 or later, curl, jq, openssl and Node.js 22.18 or later
 # (the seed), and `pnpm install` done: the seed and the stubs import the
-# repository's packages. Building the image needs a GitHub token with read:packages:
-# NODE_AUTH_TOKEN, or the npm.pkg.github.com token of ~/.npmrc; and a read-only npm token of the
-# organisation fundusstack: NPM_READ_TOKEN, or the registry.npmjs.org token of ~/.npmrc.
+# repository's packages. Building the image needs a read-only npm token of the organisation
+# fundusstack: NPM_READ_TOKEN, or the registry.npmjs.org token of ~/.npmrc.
 set -eu
 
 demo=$(cd "$(dirname "$0")" && pwd)
@@ -125,14 +124,6 @@ else
   commit=$(git rev-parse --short HEAD 2> /dev/null || echo local)
   export FUNDUS_MCP_GATEWAY_IMAGE="fundus-mcp-gateway:demo-$commit"
   if [ "${1:-}" = --build ] || ! docker image inspect "$FUNDUS_MCP_GATEWAY_IMAGE" > /dev/null 2>&1; then
-    if [ -z "${NODE_AUTH_TOKEN:-}" ] && [ -r "$HOME/.npmrc" ]; then
-      NODE_AUTH_TOKEN=$(sed -n 's|^//npm.pkg.github.com/:_authToken=||p' "$HOME/.npmrc" | head -1)
-      export NODE_AUTH_TOKEN
-    fi
-    [ -n "${NODE_AUTH_TOKEN:-}" ] || {
-      echo "Building the gateway image needs NODE_AUTH_TOKEN (a GitHub token with read:packages)." >&2
-      exit 1
-    }
     if [ -z "${NPM_READ_TOKEN:-}" ] && [ -r "$HOME/.npmrc" ]; then
       NPM_READ_TOKEN=$(sed -n 's|^//registry.npmjs.org/:_authToken=||p' "$HOME/.npmrc" | head -1)
       export NPM_READ_TOKEN

@@ -117,10 +117,10 @@ URL the metadata (checked 2026-12-03).
 
 Entra supports PKCE with S256, but its metadata leaves out
 `code_challenge_methods_supported`. The OAuth client of
-`@funduslabs/secrets` 0.3.1 requires that member to name `S256` and refuses
+`@fundusstack/secrets` 0.8.0 requires that member to name `S256` and refuses
 the target otherwise (`oauth_target_unsupported`, "The authorization server
 does not offer S256 PKCE."). So nobody can connect to this server through
-the gateway until `@funduslabs/secrets` accepts such an issuer, for example
+the gateway until `@fundusstack/secrets` accepts such an issuer, for example
 by an option of `discoverOAuthTarget` that the product sets for a configured
 issuer, and the gateway uses that version. The template and the
 registration are ready for it. Until then the template is opt-in, like

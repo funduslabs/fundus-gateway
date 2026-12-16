@@ -115,7 +115,7 @@ this description:
 > request.
 
 `503` is in the list because every authenticated operation answers it
-the same way, from the product authentication of `@funduslabs/server`;
+the same way, from the product authentication of `@fundusstack/server`;
 `flows/productAuthentication.feature` proves it once. `400` is not in that
 shared list: every operation that takes input
 documents its `400` and proves it.
@@ -154,8 +154,7 @@ schemas follow the platform's names per resource type: `<Type>Attributes`,
 `<Type>`, `<Type>Document`, `<Type>ListDocument`, `<Type>CreateDocument`,
 `<Type>UpdateDocument` (`Servers`, `VirtualServersDocument`, …). A schema
 used by more than one module is declared once there too. The server
-package is published as `@funduslabs/server` (`@fundusstack/server` after
-the move to public npm).
+package is `@fundusstack/server`.
 
 **Extensions** on every operation:
 
@@ -220,8 +219,8 @@ Rules that hold across the table:
    fundus-platform 0.2 receives it under its earlier type,
    `mcp_gateway.<resource>_<event>`, until the move to platform 0.7.
 3. **Access is not decided in the API layer.** Route middleware
-   authenticates; services check the permission through
-   `@funduslabs/authz`: the per-object permission where the
+   authenticates; services check the permission through the platform's
+   authorisation API (`@fundusstack/platform-sdk`): the per-object permission where the
    fragment has one, the tenant-wide permission where it has none (reads,
    virtual servers, which are no SpiceDB object). Lists are filtered the
    same way, never returned unfiltered.

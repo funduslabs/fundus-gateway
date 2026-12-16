@@ -350,7 +350,7 @@ GitOps tools), use `secrets.existingSecret`.
 helm dependency build deploy/charts/fundus-mcp-gateway
 helm lint --strict deploy/charts/fundus-mcp-gateway -f deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml
 kind create cluster --name fundus
-docker build --secret id=npm_token,env=NODE_AUTH_TOKEN --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
+docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
 docker pull ghcr.io/funduslabs/fundus-platform:<platform chart appVersion>
 kind load docker-image fundus-mcp-gateway:ci ghcr.io/funduslabs/fundus-platform:<platform chart appVersion> --name fundus
 scripts/smoke-test/split-horizon-dns.sh
