@@ -1,5 +1,5 @@
-import { defineOutbox, type OutboxTransaction } from "@funduslabs/events-server";
-import { createId, type FundusEvent } from "@funduslabs/core";
+import { defineOutbox, type OutboxTransaction } from "@fundusstack/events-server";
+import { createUuidV7, type EventEnvelope } from "@fundusstack/core";
 import {
   eventSchema,
   type McpGatewayActor,
@@ -8,26 +8,27 @@ import {
   type McpGatewayEventType,
 } from "@fundusstack/mcp-gateway-contracts";
 import { eventAudienceOf } from "./eventAudienceOf.ts";
-import type { RelationshipFilter, RelationshipUpdate } from "@funduslabs/platform-sdk";
+import type { RelationshipFilter, RelationshipUpdate } from "@fundusstack/platform-sdk";
 import { platformTargetName } from "./platformTargetName.ts";
+import { valueOf } from "../results/valueOf.ts";
 
-const outbox = defineOutbox<RelationshipUpdate, RelationshipFilter>({
-  table: "mcp_gateway.outbox_message",
-  // Required by @funduslabs/events-server 0.2, whose emitEvent the gateway does not use (FUN-279).
-  source: "fundus-mcp-gateway",
-  eventTargets: [platformTargetName],
-});
+const outbox = valueOf(
+  defineOutbox<RelationshipUpdate, RelationshipFilter>({
+    table: "mcp_gateway.outbox_message",
+    eventTargets: [platformTargetName],
+  }),
+);
 
 /**
  * The gateway's outbox (`mcp_gateway.outbox_message`) on
- * the outbox of `@funduslabs/events-server`: events in the plain envelope
+ * the outbox of `@fundusstack/events-server`: events in the plain envelope
  * with the audience of the contracts' event catalogue, delivered to the
  * platform, and relationship changes in the gateway's SpiceDB namespace,
  * applied through the platform's authorisation API.
  */
 export const gatewayOutbox = {
   ...outbox,
-  /** The outbox of `@funduslabs/events-server` underneath, for its dispatcher. */
+  /** The outbox of `@fundusstack/events-server` underneath, for its dispatcher. */
   definition: outbox,
   /**
    * Writes the event of a state change in the transaction of the change:
@@ -45,7 +46,7 @@ export const gatewayOutbox = {
     },
   ): Promise<McpGatewayEvent<TType>> => {
     const event = eventSchema.parse({
-      id: createId("evt"),
+      id: createUuidV7(),
       type: input.type,
       tenantId: transaction.tenantId,
       occurredAt: new Date().toISOString(),
@@ -53,8 +54,7 @@ export const gatewayOutbox = {
       data: input.data,
       audience: eventAudienceOf(input.type, transaction.tenantId),
     }) as McpGatewayEvent<TType>;
-    // The outbox of @funduslabs/events-server 0.2 types its events as FundusEvent and queues them as they are.
-    await outbox.enqueueEvent(transaction, event as unknown as FundusEvent);
+    valueOf(await outbox.enqueueEvent(transaction, event as EventEnvelope));
     return event;
   },
 };

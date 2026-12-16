@@ -3,14 +3,14 @@ import {
   type OutboxDispatcher,
   platformEventTarget,
   platformRelationshipTarget,
-} from "@funduslabs/events-server";
+} from "@fundusstack/events-server";
 import { withOutboxDispatcherTransaction } from "../database/withOutboxDispatcherTransaction.ts";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
-import { earlierPlatformEventOf } from "./earlierPlatformEventOf.ts";
 import { executeStatement } from "./executeStatement.ts";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
 import { platformTargetName } from "./platformTargetName.ts";
 import { storeZedToken } from "./storeZedToken.ts";
+import { valueOf } from "../results/valueOf.ts";
 
 /**
  * The dispatcher of the gateway's outbox: every statement in its own
@@ -27,14 +27,13 @@ export function createOutboxDispatcher(
   const { config, platformCredentials: credentials } = context;
   const platformUrl = config.platform.url ?? config.platform.baseUrl;
   const platformEvents = platformEventTarget({ platformUrl, credentials });
-  return createDispatcher({
+  const dispatcher = createDispatcher({
     outbox: gatewayOutbox.definition,
     execute: (statement) =>
       withOutboxDispatcherTransaction(context, (database) => executeStatement(database, statement)),
     targets: {
       events: {
-        [platformTargetName]: (delivery) =>
-          platformEvents({ ...delivery, event: earlierPlatformEventOf(delivery.event) }),
+        [platformTargetName]: platformEvents,
       },
       relationships: platformRelationshipTarget({
         platformUrl,
@@ -50,4 +49,5 @@ export function createOutboxDispatcher(
     pollMs: config.outbox.poll,
     retentionMs: config.outbox.retention,
   });
+  return valueOf(dispatcher);
 }

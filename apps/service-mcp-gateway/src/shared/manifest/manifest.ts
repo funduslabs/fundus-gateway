@@ -1,8 +1,6 @@
 import { schemaFragment } from "@fundusstack/mcp-gateway-authz";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
-import type { z } from "zod";
-import { earlierManifest } from "./earlierManifest.ts";
-import type { manifestSchema } from "./manifestSchema.ts";
+import type { FundusManifestInput } from "@fundusstack/manifest";
 
 /**
  * The gateway's manifest, served at `/.well-known/fundus-manifest`: slug,
@@ -10,22 +8,60 @@ import type { manifestSchema } from "./manifestSchema.ts";
  * besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that
  * are notifications (`mcp-gateway.<resource>.<event>`, the types the
  * gateway sends) and the OAuth protected resources below
- * `/api/mcp-gateway`. Texts are those of the earlier manifest
- * (`earlierManifest`), which `/fundus-manifest.json` serves until the
- * platform no longer reads it (FUN-130 part B). The console's pages,
+ * `/api/mcp-gateway`. The console's pages,
  * navigation and extension points are its module configuration
  * (`module-mcp-gateway`), which the platform loads from the module's files.
  */
-export const manifest: z.input<typeof manifestSchema> = {
+export const manifest: FundusManifestInput = {
   slug,
-  name: earlierManifest.name,
-  description: earlierManifest.description,
-  requiredPlatformVersion: earlierManifest.requiredPlatformVersion,
-  permissions: earlierManifest.permissions.map((permission) => ({
-    name: permission.name,
-    title: permission.label,
-    description: permission.description,
-  })),
+  name: { en: "MCP Gateway", de: "MCP-Gateway" },
+  description: {
+    en: "Approve, govern and audit every access of AI agents to internal systems via MCP.",
+    de: "Jeden Zugriff von KI-Agenten auf interne Systeme über MCP freigeben, steuern und nachweisen.",
+  },
+  requiredPlatformVersion: "^0.13",
+  permissions: [
+    {
+      name: "manage_servers",
+      title: { en: "Manage MCP servers", de: "MCP-Server verwalten" },
+      description: {
+        en: "Register, change and remove servers and virtual servers, and grant and revoke access to their tools, prompts and resources.",
+        de: "Server und virtuelle Server registrieren, ändern und entfernen sowie Zugriff auf ihre Tools, Prompts und Ressourcen gewähren und entziehen.",
+      },
+    },
+    {
+      name: "approve_servers",
+      title: { en: "Approve MCP servers", de: "MCP-Server freigeben" },
+      description: {
+        en: "Approve or reject servers and tool or prompt definitions, also after a change, and switch observe mode on or off.",
+        de: "Server sowie Tool- und Prompt-Definitionen freigeben oder ablehnen, auch nach einer Änderung, und den Beobachtungsmodus schalten.",
+      },
+    },
+    {
+      name: "read_audit",
+      title: { en: "Read the MCP audit log", de: "MCP-Audit-Log lesen" },
+      description: {
+        en: "Read and export the pseudonymised audit log of every call through the gateway.",
+        de: "Das pseudonymisierte Audit-Log aller Aufrufe über das Gateway lesen und exportieren.",
+      },
+    },
+    {
+      name: "reidentify_audit",
+      title: { en: "Re-identify audit records", de: "Audit-Einträge re-identifizieren" },
+      description: {
+        en: "Request or approve the re-identification of a pseudonym in the audit log, with a second person approving.",
+        de: "Die Re-Identifizierung eines Pseudonyms im Audit-Log beantragen oder als zweite Person genehmigen.",
+      },
+    },
+    {
+      name: "use_kill_switch",
+      title: { en: "Use the MCP kill switch", de: "MCP-Notabschaltung verwenden" },
+      description: {
+        en: "Stop a server, a tool, a prompt or a person immediately, and release them again.",
+        de: "Einen Server, ein Tool, einen Prompt oder eine Person sofort stoppen und wieder freigeben.",
+      },
+    },
+  ],
   schema: schemaFragment,
   notifications: [
     {

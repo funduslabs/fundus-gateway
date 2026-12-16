@@ -1,4 +1,4 @@
-import type { WrittenZedToken } from "@funduslabs/events-server";
+import type { WrittenZedToken } from "@fundusstack/events-server";
 import type { DatabaseContext } from "../database/interfaces/DatabaseContext.ts";
 import type { ZedTokenStores } from "./interfaces/ZedTokenStores.ts";
 
