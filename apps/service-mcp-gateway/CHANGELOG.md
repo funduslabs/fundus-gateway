@@ -1,5 +1,19 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.5.0
+
+### Minor Changes
+
+- 068be0e: The manifest at `/.well-known/fundus-manifest` no longer has `version`, `module`, `navigation` or `slots`: the platform loads the console's pages and navigation from its module configuration. The image serves the console's build below `/module/` instead of `/module/<version>/`, so the platform's module address of the gateway is `<gateway origin>/module`. The types of `getManifest` in the SDK follow.
+
+### Patch Changes
+
+- e91e5bd: The service holds its earlier manifest, the MCP error codes and the audience of its events itself, and the SpiceDB schema fragment with its object types and permissions comes from the new internal package `@fundusstack/mcp-gateway-authz`. `/fundus-manifest.json` now names the service's version instead of the contracts package's.
+- Updated dependencies [068be0e]
+- Updated dependencies [e91e5bd]
+  - @fundusstack/mcp-gateway-contracts@0.6.0
+  - @fundusstack/mcp-gateway-authz@0.0.0
+
 ## 0.4.0
 
 ### Minor Changes
