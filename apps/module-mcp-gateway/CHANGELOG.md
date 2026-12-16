@@ -1,5 +1,21 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.2.0
+
+### Minor Changes
+
+- c53774f: The console registers servers with the credential mode "A secret stored in the gateway" and stores their secret in the Credentials tab, in a password field that is never filled again; it shows only whether a secret is stored.
+
+### Patch Changes
+
+- 2734258: The console keeps refetching on the gateway's events from fundus-platform 0.2, which forwards them under their earlier types (`mcp_gateway.*`), now that the contracts no longer export `eventPrefix`.
+- Updated dependencies [2734258]
+- Updated dependencies [2734258]
+- Updated dependencies [c53774f]
+- Updated dependencies [765c689]
+  - @fundusstack/mcp-gateway-contracts@0.5.0
+  - @fundusstack/mcp-gateway-sdk@0.4.0
+
 ## 0.1.3
 
 ### Patch Changes

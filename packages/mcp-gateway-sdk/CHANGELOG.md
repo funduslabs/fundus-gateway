@@ -1,5 +1,15 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.4.0
+
+### Minor Changes
+
+- 765c689: `servers.updateCredentials` stores the secret of a `stored_secret` server (`{ secret, injection }`, `{ secret: null }` removes it), and `ServerCredentials` has `secretStored`. An answer of a gateway without stored secrets reads as `secretStored: false`.
+
+### Patch Changes
+
+- 2734258: The documentation and the generated types name the events `mcp-gateway.<resource>.<event>`, such as `mcp-gateway.audit_records.exported`.
+
 ## 0.3.2
 
 ### Patch Changes
