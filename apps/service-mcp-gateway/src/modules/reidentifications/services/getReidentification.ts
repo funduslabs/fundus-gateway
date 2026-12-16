@@ -1,4 +1,4 @@
-import { createResourceResult, type OperationResult } from "@funduslabs/server";
+import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";

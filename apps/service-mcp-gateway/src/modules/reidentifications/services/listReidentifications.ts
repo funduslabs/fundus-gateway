@@ -3,8 +3,7 @@ import {
   type OperationResult,
   parseFilters,
   readListPage,
-  rejectUndeclared,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
@@ -17,6 +16,13 @@ import type { ReidentificationView } from "../interfaces/ReidentificationView.ts
 import { listReidentificationRecords } from "../repositories/listReidentificationRecords.ts";
 import type { listReidentificationsQuerySchema } from "../schemas/listReidentificationsQuerySchema.ts";
 import { requireReidentificationAccess } from "./canReidentify.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
+import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+
+/**
+ * Fails with `400` `invalid_request` for the first value of a filter that the
+ * operation does not declare.
+ */
 
 /**
  * `listReidentifications`: a page of the tenant's re-identifications,
@@ -31,29 +37,31 @@ export async function listReidentifications(
 ): Promise<OperationResult> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  rejectUndeclared("filter[status]", statuses, reidentificationStatuses);
+  orHttpError(rejectUndeclared("filter[status]", statuses, reidentificationStatuses));
   await requireReidentificationAccess(context);
-  const page = await withTenantTransaction(context, (transaction) =>
-    readListPage({
-      query,
-      sortable: ["createdAt"],
-      defaultSort: [{ field: "createdAt", direction: "descending" }],
-      timestampFields: ["createdAt"],
-      readRows: async (request): Promise<ReidentificationView[]> => {
-        const records = await listReidentificationRecords(transaction, { ...request, statuses });
-        const approvals = await findApprovals(
-          transaction,
-          records.map((record) => record.reidentification.approvalId),
-        );
-        return records.map((record) => {
-          const approval = approvals.find((row) => row.id === record.reidentification.approvalId);
-          if (approval === undefined)
-            throw new Error(`The approval of ${record.reidentification.id} is missing.`);
-          return { ...record, approval };
-        });
-      },
-      valueOf: reidentificationSortValueOf,
-    }),
+  const page = await withTenantTransaction(context, async (transaction) =>
+    orHttpError(
+      await readListPage({
+        query,
+        sortable: ["createdAt"],
+        defaultSort: [{ field: "createdAt", direction: "descending" }],
+        timestampFields: ["createdAt"],
+        readRows: async (request): Promise<ReidentificationView[]> => {
+          const records = await listReidentificationRecords(transaction, { ...request, statuses });
+          const approvals = await findApprovals(
+            transaction,
+            records.map((record) => record.reidentification.approvalId),
+          );
+          return records.map((record) => {
+            const approval = approvals.find((row) => row.id === record.reidentification.approvalId);
+            if (approval === undefined)
+              throw new Error(`The approval of ${record.reidentification.id} is missing.`);
+            return { ...record, approval };
+          });
+        },
+        valueOf: reidentificationSortValueOf,
+      }),
+    ),
   );
   return {
     status: 200,

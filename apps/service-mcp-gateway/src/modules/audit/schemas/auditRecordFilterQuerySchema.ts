@@ -27,6 +27,6 @@ export const auditRecordFilterQuerySchema = z.object({
   "filter[server]": z.string().optional(),
   /** Comma-separated tool ids. */
   "filter[tool]": z.string().optional(),
-  /** Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`. */
+  /** Comma-separated principals: pseudonyms `psn_…` or service account ids. */
   "filter[principal]": z.string().optional(),
 });

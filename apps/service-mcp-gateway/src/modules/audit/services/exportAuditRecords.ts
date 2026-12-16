@@ -1,5 +1,5 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createValidationError, type OperationResult } from "@funduslabs/server";
+import { type OperationResult, toHttpError } from "@fundusstack/server";
 import type { z } from "zod";
 import type { TenantSnapshot } from "../../../shared/database/interfaces/TenantSnapshot.ts";
 import { openTenantSnapshot } from "../../../shared/database/openTenantSnapshot.ts";
@@ -10,6 +10,7 @@ import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.
 import { exportBatchSize } from "../auditConstants.ts";
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
+import { invalidQueryError } from "../invalidQueryError.ts";
 import { auditExportLineOf } from "../mappers/auditExportLineOf.ts";
 import { ocsfApiActivityOf } from "../mappers/ocsfApiActivityOf.ts";
 import { countAuditRecords } from "../repositories/countAuditRecords.ts";
@@ -101,12 +102,11 @@ export async function exportAuditRecords(
   const from = requested.from as Date;
   const to = requested.to === undefined || requested.to > exportedAt ? exportedAt : requested.to;
   if (to <= from) {
-    throw createValidationError({
-      issues: [
-        { path: ["filter[from]"], message: "Must be before the end of the range and not in the future." },
-      ],
-      location: "query",
-    });
+    throw toHttpError(
+      invalidQueryError([
+        { parameter: "filter[from]", detail: "Must be before the end of the range and not in the future." },
+      ]),
+    );
   }
   const headers = {
     "content-disposition": `attachment; filename="audit-records.${query.format === "ocsf" ? "ocsf." : ""}jsonl"`,

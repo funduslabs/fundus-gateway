@@ -3,7 +3,7 @@ import {
   readValidatedHeaders,
   readValidatedPath,
   readValidatedRequestBody,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -14,6 +14,7 @@ import {
   virtualServersDocumentSchema,
   virtualServersUpdateDocumentSchema,
 } from "../../../../../modules/virtual_servers/index.ts";
+import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -78,12 +79,14 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = await readValidatedPath(event, virtualServerPathSchema);
-    const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
-    const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
-      schema: virtualServersUpdateDocumentSchema,
-    });
+    const path = orHttpError(await readValidatedPath(event, virtualServerPathSchema));
+    const headers = orHttpError(readValidatedHeaders(event, ifMatchHeadersSchema));
+    const document = orHttpError(
+      await readValidatedRequestBody(event, {
+        contentType: jsonApiMediaType,
+        schema: virtualServersUpdateDocumentSchema,
+      }),
+    );
     return updateVirtualServer(readRequestContext(event), {
       virtualServerId: path.id,
       ifMatch: headers["if-match"],

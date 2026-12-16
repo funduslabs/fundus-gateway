@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `virtual_server_slug_taken`: another virtual server of the tenant has the slug. */
 export function virtualServerSlugTaken(): FundusError {

@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedPath, readValidatedQuery } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedPath, readValidatedQuery } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -8,6 +8,7 @@ import {
   serverPathSchema,
   toolsListDocumentSchema,
 } from "../../../../../../modules/servers/index.ts";
+import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -66,8 +67,8 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonApiMediaType, schema: toolsListDocumentSchema } }),
   ],
   handler: async (event) => {
-    const path = await readValidatedPath(event, serverPathSchema);
-    const query = await readValidatedQuery(event, { schema: listServerToolsQuerySchema });
+    const path = orHttpError(await readValidatedPath(event, serverPathSchema));
+    const query = orHttpError(await readValidatedQuery(event, { schema: listServerToolsQuerySchema }));
     return listServerTools(readRequestContext(event), { serverId: path.id, query });
   },
 });

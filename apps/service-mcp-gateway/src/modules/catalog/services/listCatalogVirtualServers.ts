@@ -1,5 +1,5 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createCollectionDocument, type OperationResult, readListPage } from "@funduslabs/server";
+import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
 import type { z } from "zod";
 import { likePatternOf } from "../../../shared/database/likePatternOf.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -13,6 +13,7 @@ import { listCatalogVirtualServerRows } from "../repositories/listCatalogVirtual
 import type { listCatalogVirtualServersQuerySchema } from "../schemas/listCatalogVirtualServersQuerySchema.ts";
 import { catalogResourcesOf } from "./catalogResourcesOf.ts";
 import { templateToolsMatching } from "./templateToolsMatching.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `listCatalogVirtualServers`: a page of the tenant's virtual servers that
@@ -35,14 +36,16 @@ export async function listCatalogVirtualServers(
       ? undefined
       : { pattern: likePatternOf(text), templateTools: templateToolsMatching(context.templates, text) };
   const { page, entries } = await withTenantTransaction(context, async (transaction) => {
-    const listed = await readListPage({
-      query,
-      sortable: ["name", "slug"],
-      defaultSort: [{ field: "name", direction: "ascending" }],
-      timestampFields: [],
-      readRows: (request) => listCatalogVirtualServerRows(transaction, { ...request, search }),
-      valueOf: catalogSortValueOf,
-    });
+    const listed = orHttpError(
+      await readListPage({
+        query,
+        sortable: ["name", "slug"],
+        defaultSort: [{ field: "name", direction: "ascending" }],
+        timestampFields: [],
+        readRows: (request) => listCatalogVirtualServerRows(transaction, { ...request, search }),
+        valueOf: catalogSortValueOf,
+      }),
+    );
     const tools = await findCatalogTools(transaction, {
       virtualServerIds: listed.rows.map((row) => row.id),
       search,

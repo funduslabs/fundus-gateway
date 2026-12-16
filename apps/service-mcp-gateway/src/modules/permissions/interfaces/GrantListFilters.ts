@@ -1,4 +1,4 @@
-import type { ListRowsRequest } from "@funduslabs/server";
+import type { ListRowsRequest } from "@fundusstack/server";
 
 /** A page request of `listGrantRows` with the filters of `listPermissions`; an empty list filters nothing. */
 export interface GrantListFilters extends ListRowsRequest {

@@ -1,4 +1,4 @@
-import { readValidatedQuery } from "@funduslabs/server";
+import { readValidatedQuery } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,6 +7,7 @@ import {
   exportAuditRecordsQuerySchema,
   jsonLinesMediaType,
 } from "../../../../../modules/audit/index.ts";
+import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -79,7 +80,7 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonLinesMediaType } }),
   ],
   handler: async (event) => {
-    const query = await readValidatedQuery(event, { schema: exportAuditRecordsQuerySchema });
+    const query = orHttpError(await readValidatedQuery(event, { schema: exportAuditRecordsQuerySchema }));
     return exportAuditRecords(readRequestContext(event), query);
   },
 });

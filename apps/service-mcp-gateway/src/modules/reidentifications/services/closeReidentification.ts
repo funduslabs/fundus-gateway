@@ -16,7 +16,7 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
  * still waiting for its decision closes its approval request too: expired
  * once past its expiry (also when the person was erased meanwhile),
  * withdrawn otherwise; an approved one stays
- * approved, and `@funduslabs/pseudonymization` refuses it after the window
+ * approved, and `@fundusstack/pseudonymization` refuses it after the window
  * anyway. Returns `undefined` when it was not open any more.
  */
 export async function closeReidentification(

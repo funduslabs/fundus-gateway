@@ -1,8 +1,7 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "@fundusstack/core";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import type { AcquiredSecret } from "../../../shared/secrets/interfaces/AcquiredSecret.ts";
 import { credentialUnavailable } from "../credentialUnavailable.ts";
-import { secretStorageUnavailable } from "../secretStorageUnavailable.ts";
 import { storedSecretBindingOf } from "../mappers/storedSecretBindingOf.ts";
 import { assertCredentialKind } from "./assertCredentialKind.ts";
 import type { CredentialHeaders } from "../interfaces/CredentialHeaders.ts";
@@ -25,8 +24,7 @@ const keep = async (): Promise<void> => {};
  * never logged, stored or answered.
  * The caller releases it when the operation is over, which revokes a
  * dynamic secret's lease. A reference that does not resolve, a stored secret
- * that does not decrypt (`secret_storage_unavailable` without
- * `keyManagement`), or a value no header can carry, is
+ * that does not decrypt, or a value no header can carry, is
  * `credential_unavailable` naming only the provider's code.
  */
 export async function credentialHeadersOf(
@@ -66,7 +64,6 @@ async function acquire(
 ): Promise<AcquiredSecret> {
   const { credential } = input;
   if (credential.ciphertext !== null) {
-    if (context.storedSecrets === undefined) throw secretStorageUnavailable();
     const value = await context.storedSecrets.decrypt({
       tenantId: input.tenantId,
       ciphertext: credential.ciphertext,

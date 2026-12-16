@@ -1,4 +1,4 @@
-import type { ApprovalPolicy } from "@funduslabs/approvals";
+import type { ApprovalPolicy } from "@fundusstack/approvals";
 
 /**
  * The rules of a re-identification's approval:

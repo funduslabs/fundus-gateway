@@ -6,7 +6,7 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
 /**
  * Finds an approval request of the transaction's tenant. With `lock`, the
  * row stays locked until the transaction ends, so two decisions never
- * decide the same version (`@funduslabs/approvals`, "Usage").
+ * decide the same version (`@fundusstack/approvals`, "Usage").
  */
 export async function findApproval(
   transaction: TenantTransaction,

@@ -1,4 +1,4 @@
-import { type FundusError, isFundusError } from "@funduslabs/core";
+import { type FundusError, isFundusError } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 
@@ -13,11 +13,20 @@ import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
  */
 export function jsonRpcErrorOf(thrown: unknown, status: number): JsonRpcErrorObject {
   const error = fundusErrorOf(thrown);
-  if (error === undefined || status >= 500) {
+  const refusal = error === undefined ? stackErrorOf(thrown) : undefined;
+  if ((error === undefined && refusal === undefined) || status >= 500) {
     return {
       code: mcpErrorCodes.internalError,
       message: "The MCP gateway could not answer; try again later.",
-      data: { reason: error?.code ?? "internal" },
+      data: { reason: error?.code ?? refusal?.code ?? "internal" },
+    };
+  }
+  if (error === undefined) {
+    // A refusal of a stack package (`toHttpError`), such as the `401` of the product authentication.
+    return {
+      code: mcpErrorCodes.invalidRequest,
+      message: refusal?.detail ?? "",
+      data: { reason: refusal?.code ?? "internal" },
     };
   }
   const jsonRpc = error.details?.["jsonRpc"] as
@@ -42,4 +51,15 @@ function fundusErrorOf(thrown: unknown): FundusError | undefined {
     candidate = (candidate as { readonly cause?: unknown }).cause;
   }
   return undefined;
+}
+
+/**
+ * The `IError` behind an h3 `HTTPError` that `toHttpError` of
+ * `@fundusstack/server` made from a stack package's result: its `data`.
+ */
+function stackErrorOf(thrown: unknown): { readonly code: string; readonly detail: string } | undefined {
+  const data = (thrown as { readonly data?: unknown } | null | undefined)?.data;
+  if (typeof data !== "object" || data === null) return undefined;
+  const { code, detail } = data as { readonly code?: unknown; readonly detail?: unknown };
+  return typeof code === "string" ? { code, detail: typeof detail === "string" ? detail : "" } : undefined;
 }

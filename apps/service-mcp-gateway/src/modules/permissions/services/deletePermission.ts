@@ -1,5 +1,5 @@
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
+import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -12,6 +12,7 @@ import { findGrant } from "../repositories/findGrant.ts";
 import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
 import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
 import { queueGrantDeletion } from "./queueGrantChange.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `deletePermission`: revokes a grant with `If-Match`. Needs
@@ -42,7 +43,9 @@ export async function deletePermission(
   const messageIds = await withTenantTransaction(context, async (transaction) => {
     const current = await findGrant(transaction, { permissionId, lock: true });
     if (current === undefined) return undefined;
-    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(permissionResourceOf(current)) });
+    orHttpError(
+      checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(permissionResourceOf(current)) }),
+    );
     const outbox = outboxTransactionOf(transaction);
     if (current.revokedAt !== null) return queueGrantDeletion(outbox, current);
     const revoked = await markGrantRevoked(transaction, permissionId);

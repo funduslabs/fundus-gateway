@@ -3,6 +3,7 @@ import { callerPlatformClientOf } from "../../../shared/clients/platform/callerP
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { maxChecksPerEvaluation } from "../mcpConstants.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * Evaluates `checks` for the caller together with `gateway#admitted`, in one `POST /authz/evaluations` with the caller's own token,
@@ -22,8 +23,8 @@ export async function evaluateForCaller(
 ): Promise<{ readonly admitted: boolean; readonly results: readonly boolean[] }> {
   const authz = callerPlatformClientOf(context).authz;
   const evaluate = (batch: readonly { readonly resource: string; readonly permission: string }[]) =>
-    measureAuthorization(context.telemetry, context.message.method, () =>
-      authz.evaluate({ checks: batch, consistency: { kind: "full" } }),
+    measureAuthorization(context.telemetry, context.message.method, async () =>
+      valueOf(await authz.evaluate({ checks: batch, consistency: { kind: "full" } })),
     );
   const admission = { resource: `${schemaTypes.gateway}:${context.caller.tenantId}`, permission: "admitted" };
   const perEvaluation = maxChecksPerEvaluation - 1;

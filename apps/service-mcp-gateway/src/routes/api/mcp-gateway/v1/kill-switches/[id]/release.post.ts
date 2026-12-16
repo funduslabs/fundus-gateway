@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedPath, readValidatedRequestBody } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedPath, readValidatedRequestBody } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -8,6 +8,7 @@ import {
   releaseKillSwitch,
   releaseKillSwitchDocumentSchema,
 } from "../../../../../../modules/kill_switches/index.ts";
+import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -63,11 +64,13 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = await readValidatedPath(event, killSwitchPathSchema);
-    const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
-      schema: releaseKillSwitchDocumentSchema,
-    });
+    const path = orHttpError(await readValidatedPath(event, killSwitchPathSchema));
+    const document = orHttpError(
+      await readValidatedRequestBody(event, {
+        contentType: jsonApiMediaType,
+        schema: releaseKillSwitchDocumentSchema,
+      }),
+    );
     return releaseKillSwitch(readRequestContext(event), {
       killSwitchId: path.id,
       reason: document.meta.reason,

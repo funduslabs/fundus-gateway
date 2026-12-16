@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `kill_switch_exists`: the target is stopped already, or its release is not confirmed yet. */
 export function killSwitchExists(): FundusError {

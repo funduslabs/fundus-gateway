@@ -1,4 +1,4 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "@fundusstack/core";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -59,7 +59,6 @@ export async function personalCredentialOf(
     readonly transact: Transact;
   },
 ): Promise<PersonalCredential & { readonly rejected?: () => Promise<void> }> {
-  if (context.oauthConnections === undefined) return { missing: "connections_unavailable" };
   const oauth = await context.oauthConnections.clientOf(input.tenantId);
   const { server, principalId, transact } = input;
   const read = await transact(async (transaction) => ({

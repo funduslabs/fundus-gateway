@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedPath, readValidatedQuery } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedPath, readValidatedQuery } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -8,6 +8,7 @@ import {
   toolPathSchema,
   toolPermissionChecksDocumentSchema,
 } from "../../../../../../modules/permissions/index.ts";
+import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -42,8 +43,8 @@ defineRouteMeta({
         name: "subjectId",
         in: "query",
         required: true,
-        schema: { type: "string", pattern: "^(usr|sac)_[0-9a-hjkmnp-tv-z]{26}$" },
-        description: "The user (`usr_…`) or service account (`sac_…`).",
+        schema: { type: "string", format: "uuid" },
+        description: "The user or service account.",
       },
     ],
     responses: {
@@ -75,8 +76,8 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = await readValidatedPath(event, toolPathSchema);
-    const query = await readValidatedQuery(event, { schema: getToolPermissionCheckQuerySchema });
+    const path = orHttpError(await readValidatedPath(event, toolPathSchema));
+    const query = orHttpError(await readValidatedQuery(event, { schema: getToolPermissionCheckQuerySchema }));
     return getToolPermissionCheck(readRequestContext(event), { toolId: path.id, query });
   },
 });

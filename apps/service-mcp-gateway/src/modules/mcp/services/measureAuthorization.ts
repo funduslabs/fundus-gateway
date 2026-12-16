@@ -1,5 +1,5 @@
-import { isFundusError } from "@funduslabs/core";
-import type { Telemetry } from "@funduslabs/server";
+import { isFundusError } from "@fundusstack/core";
+import type { Telemetry } from "@fundusstack/server";
 
 type Histogram = ReturnType<Telemetry["meter"]["createHistogram"]>;
 

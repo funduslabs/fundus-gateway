@@ -1,6 +1,6 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError, type IErrorCode } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, createValidationError, type OperationResult } from "@funduslabs/server";
+import { createResourceResult, type OperationResult, toHttpError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -21,8 +21,17 @@ import { recommendationsOfServer } from "./recommendationsOfServer.ts";
 /** The most grants one application writes: one atomic relationship write of the outbox. */
 const MAX_GRANTS = 500;
 
+/** The `400` of a member of the document that does not fit the server, at the member it names. */
+function invalid(path: readonly (string | number)[], message: string): Error {
+  return toHttpError({
+    code: "invalid_request",
+    detail: "The request does not match the API document.",
+    errors: [{ detail: message, source: { pointer: path.map((key) => `/${key}`).join("") } }],
+  });
+}
+
 /** A `409` whose code says why the server has nothing to apply. */
-function conflict(code: string, detail: string): FundusError {
+function conflict(code: IErrorCode, detail: string): FundusError {
   return new FundusError(code, detail, { status: 409 });
 }
 
@@ -100,15 +109,10 @@ export async function applyRecommendedPermissions(
     for (const [index, accepted] of input.document.data.attributes.grants.entries()) {
       const recommendation = byId.get(accepted.recommendation);
       if (recommendation === undefined) {
-        throw createValidationError({
-          location: "body",
-          issues: [
-            {
-              message: "Must be a recommended permission of the server's template.",
-              path: ["data", "attributes", "grants", index, "recommendation"],
-            },
-          ],
-        });
+        throw invalid(
+          ["data", "attributes", "grants", index, "recommendation"],
+          "Must be a recommended permission of the server's template.",
+        );
       }
       for (const tool of recommendation.attributes.tools) {
         for (const subject of accepted.grantees) {
@@ -118,15 +122,10 @@ export async function applyRecommendedPermissions(
       }
     }
     if (grants.size > MAX_GRANTS) {
-      throw createValidationError({
-        location: "body",
-        issues: [
-          {
-            message: `Would grant more than ${MAX_GRANTS} permissions at once.`,
-            path: ["data", "attributes", "grants"],
-          },
-        ],
-      });
+      throw invalid(
+        ["data", "attributes", "grants"],
+        `Would grant more than ${MAX_GRANTS} permissions at once.`,
+      );
     }
     const ids = await input.grantTools(transaction, {
       serverId,

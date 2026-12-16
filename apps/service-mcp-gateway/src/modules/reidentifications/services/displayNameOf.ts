@@ -1,5 +1,6 @@
 import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * The display name of a user as the platform shows it to the caller, read
@@ -12,7 +13,9 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
  */
 export async function displayNameOf(context: RequestContext, userId: string): Promise<string | null> {
   try {
-    const page = await callerPlatformClientOf(context).users.page({ filter: { id: [userId] }, pageSize: 1 });
+    const page = valueOf(
+      await callerPlatformClientOf(context).users.page({ filter: { id: [userId] }, pageSize: 1 }),
+    );
     const [user] = page.items;
     return user?.id === userId ? (user.displayName ?? null) : null;
   } catch {

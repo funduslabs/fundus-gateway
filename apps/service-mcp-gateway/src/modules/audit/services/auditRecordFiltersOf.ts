@@ -1,8 +1,11 @@
-import { createValidationError, parseFilters, rejectUndeclared } from "@funduslabs/server";
+import { parseFilters, toHttpError } from "@fundusstack/server";
 import type { z } from "zod";
 import { auditDecisions, auditOutcomes, auditReasons } from "../auditConstants.ts";
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import type { auditRecordFilterQuerySchema } from "../schemas/auditRecordFilterQuerySchema.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
+import { invalidQueryError } from "../invalidQueryError.ts";
+import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
 
 /** The filters that take a comma-separated list. */
 const LIST_FILTERS = [
@@ -14,6 +17,11 @@ const LIST_FILTERS = [
   "tool",
   "principal",
 ] as const;
+
+/**
+ * Fails with `400` `invalid_request` for the first value of a filter that the
+ * operation does not declare.
+ */
 
 /**
  * The filters of a validated list or export query: `400` for a list filter
@@ -29,24 +37,24 @@ export function auditRecordFiltersOf(
     (name) => query[`filter[${name}]`] !== undefined && (filters[name] ?? []).length === 0,
   );
   if (empty.length > 0) {
-    throw createValidationError({
-      issues: empty.map((name) => ({ path: [`filter[${name}]`], message: "Must name at least one value." })),
-      location: "query",
-    });
+    throw toHttpError(
+      invalidQueryError(
+        empty.map((name) => ({ parameter: `filter[${name}]`, detail: "Must name at least one value." })),
+      ),
+    );
   }
   const decisions = filters["decision"] ?? [];
-  rejectUndeclared("filter[decision]", decisions, auditDecisions);
+  orHttpError(rejectUndeclared("filter[decision]", decisions, auditDecisions));
   const reasons = filters["reason"] ?? [];
-  rejectUndeclared("filter[reason]", reasons, auditReasons);
+  orHttpError(rejectUndeclared("filter[reason]", reasons, auditReasons));
   const outcomes = filters["outcome"] ?? [];
-  rejectUndeclared("filter[outcome]", outcomes, auditOutcomes);
+  orHttpError(rejectUndeclared("filter[outcome]", outcomes, auditOutcomes));
   const from = query["filter[from]"] === undefined ? undefined : new Date(query["filter[from]"]);
   const to = query["filter[to]"] === undefined ? undefined : new Date(query["filter[to]"]);
   if (from !== undefined && to !== undefined && to <= from) {
-    throw createValidationError({
-      issues: [{ path: ["filter[to]"], message: "Must be after filter[from]." }],
-      location: "query",
-    });
+    throw toHttpError(
+      invalidQueryError([{ parameter: "filter[to]", detail: "Must be after filter[from]." }]),
+    );
   }
   return {
     ...(from === undefined ? {} : { from }),

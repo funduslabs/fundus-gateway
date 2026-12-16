@@ -2,6 +2,7 @@ import type { TenantTransaction } from "../../../shared/database/interfaces/Tena
 import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
 import type { AuditContext } from "../interfaces/AuditContext.ts";
 import type { CallPrincipal } from "../interfaces/CallPrincipal.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * Who a call's record names: a user by the pseudonym
@@ -18,10 +19,12 @@ export async function principalOf(
   if (caller.principal.type === "service_account") {
     return { type: "service_account", id: caller.principal.id, ...clientId };
   }
-  const pseudonym = await context.pseudonymizer.assign({
-    sql: pseudonymSqlOf(transaction),
-    tenantId: transaction.tenantId,
-    userId: caller.principal.id,
-  });
+  const pseudonym = valueOf(
+    await context.pseudonymizer.assign({
+      sql: pseudonymSqlOf(transaction),
+      tenantId: transaction.tenantId,
+      userId: caller.principal.id,
+    }),
+  );
   return { type: "user", id: pseudonym, ...clientId };
 }

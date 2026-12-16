@@ -1,6 +1,6 @@
-import { FundusError, isFundusError } from "@funduslabs/core";
+import { FundusError, isFundusError } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult } from "@funduslabs/server";
+import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import type { AuthorizationRequest } from "@fundusstack/secrets";
 import type { GatewayOAuthClient } from "../../../shared/secrets/interfaces/GatewayOAuthClient.ts";
 import type { z } from "zod";
@@ -10,7 +10,6 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { findServer, type ServerRow } from "../../servers/index.ts";
 import { connectionNeedsUser } from "../connectionNeedsUser.ts";
 import { connectionNotRequired } from "../connectionNotRequired.ts";
-import { connectionsUnavailable } from "../connectionsUnavailable.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { insertAuthorization } from "../repositories/insertAuthorization.ts";
 import type { connectionAuthorizationsCreateDocumentSchema } from "../schemas/connectionAuthorizationsCreateDocumentSchema.ts";
@@ -78,7 +77,6 @@ export async function createConnectionAuthorization(
   const server = await withTenantTransaction(context, (transaction) => findServer(transaction, { serverId }));
   if (server === undefined || !mayConnect(server, caller.principal.id)) throw notFoundError("The server");
   if (server.credentialMode !== "oauth_per_person") throw connectionNotRequired(server.credentialMode);
-  if (context.oauthConnections === undefined) throw connectionsUnavailable("no_key_management");
   const oauth = await context.oauthConnections.clientOf(caller.tenantId);
   const owner = { tenantId: caller.tenantId, principalId: caller.principal.id };
   const authorization = await authorizationOf(context, { oauth, server, owner }).catch((error: unknown) => {

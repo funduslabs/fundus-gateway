@@ -1,5 +1,5 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createCollectionDocument, type OperationResult, readListPage } from "@funduslabs/server";
+import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -12,6 +12,7 @@ import { listToolRows } from "../repositories/listToolRows.ts";
 import type { listServerToolsQuerySchema } from "../schemas/listServerToolsQuerySchema.ts";
 import { canReadServers } from "./canReadServers.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `listServerTools`: a page of the tools of one server as its last
@@ -31,14 +32,16 @@ export async function listServerTools(
     ]);
   const page = await withTenantTransaction(context, async (transaction) => {
     if ((await findServer(transaction, { serverId: input.serverId })) === undefined) return undefined;
-    return readListPage({
-      query: input.query,
-      sortable: ["name"],
-      defaultSort: [{ field: "name", direction: "ascending" }],
-      timestampFields: [],
-      readRows: (request) => listToolRows(transaction, { ...request, serverId: input.serverId }),
-      valueOf: toolSortValueOf,
-    });
+    return orHttpError(
+      await readListPage({
+        query: input.query,
+        sortable: ["name"],
+        defaultSort: [{ field: "name", direction: "ascending" }],
+        timestampFields: [],
+        readRows: (request) => listToolRows(transaction, { ...request, serverId: input.serverId }),
+        valueOf: toolSortValueOf,
+      }),
+    );
   });
   if (page === undefined) throw notFoundError("The server");
   return {

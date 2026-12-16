@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `gateway_exists`: the tenant's gateway is provisioned already. */
 export function gatewayExists(): FundusError {

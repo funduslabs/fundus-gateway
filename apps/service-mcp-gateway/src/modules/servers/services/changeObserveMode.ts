@@ -1,5 +1,5 @@
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { assertIfMatch, computeEtag, createResourceResult, type OperationResult } from "@funduslabs/server";
+import { checkIfMatch, computeEtag, createResourceResult, type OperationResult } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -12,6 +12,7 @@ import { updateServerRow } from "../repositories/updateServerRow.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { observeModeUpdatesOf } from "./observeModeUpdatesOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * Switches a server's observe mode on (`observed: true`) or off with
@@ -36,7 +37,9 @@ export async function changeObserveMode(
   const changed = await withTenantTransaction(context, async (transaction) => {
     const current = await findServer(transaction, { serverId, lock: true });
     if (current === undefined) return undefined;
-    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) });
+    orHttpError(
+      checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) }),
+    );
     const unchanged = current.observed === observed;
     const row = unchanged ? current : await updateServerRow(transaction, { serverId, changes: { observed } });
     const outbox = outboxTransactionOf(transaction);

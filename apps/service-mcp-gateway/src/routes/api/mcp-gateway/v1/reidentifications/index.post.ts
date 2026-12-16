@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedRequestBody } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedRequestBody } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import {
   authenticatedOperation,
@@ -12,6 +12,7 @@ import {
   createReidentification,
   requireReidentificationRequester,
 } from "../../../../../modules/reidentifications/index.ts";
+import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -92,10 +93,12 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
-      schema: reidentificationsCreateDocumentSchema,
-    });
+    const document = orHttpError(
+      await readValidatedRequestBody(event, {
+        contentType: jsonApiMediaType,
+        schema: reidentificationsCreateDocumentSchema,
+      }),
+    );
     return createReidentification(readRequestContext(event), document);
   },
 });

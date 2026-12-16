@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `gateway_not_provisioned`: the tenant's gateway, which servers point to, does not exist yet. */
 export function gatewayNotProvisioned(): FundusError {

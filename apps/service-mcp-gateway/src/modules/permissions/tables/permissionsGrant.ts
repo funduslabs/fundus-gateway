@@ -27,7 +27,7 @@ export const permissionsGrant = mcpGatewaySchema.table(
     access: text("access").notNull(),
     /** `user`, `service_account` or `team`. */
     subjectType: text("subject_type").notNull(),
-    /** The user (`usr_…`), service account (`sac_…`) or team (`tea_…`) of the platform. */
+    /** The user, service account or team of the platform. */
     subjectId: text("subject_id").notNull(),
     /** A team grant that reaches the members of its subteams too (`team#all_members`). */
     includeSubteams: boolean("include_subteams").notNull(),

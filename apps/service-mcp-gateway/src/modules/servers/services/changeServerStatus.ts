@@ -1,5 +1,5 @@
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { assertIfMatch, computeEtag, createResourceResult, type OperationResult } from "@funduslabs/server";
+import { checkIfMatch, computeEtag, createResourceResult, type OperationResult } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -14,6 +14,7 @@ import { serverStatusTransitionForbidden } from "../serverStatusTransitionForbid
 import { applyRelationships } from "./applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /** The status each settable status may be set from. */
 const ALLOWED_FROM: Readonly<Record<(typeof settableServerStatuses)[number], string>> = {
@@ -51,7 +52,9 @@ export async function changeServerStatus(
   const changed = await withTenantTransaction(context, async (transaction) => {
     const current = await findServer(transaction, { serverId, lock: true });
     if (current === undefined) return undefined;
-    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) });
+    orHttpError(
+      checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) }),
+    );
     if (current.status === status) return { row: current, messageIds: [] };
     if (current.status !== ALLOWED_FROM[status])
       throw serverStatusTransitionForbidden(current.status, status);

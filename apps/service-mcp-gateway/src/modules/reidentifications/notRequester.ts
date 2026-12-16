@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `403` `not_requester`: only the requester sees the identity. */
 export function notRequester(): FundusError {

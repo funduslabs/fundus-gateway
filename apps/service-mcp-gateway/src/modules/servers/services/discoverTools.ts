@@ -1,4 +1,4 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "@fundusstack/core";
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { discoveryFailed } from "../discoveryFailed.ts";

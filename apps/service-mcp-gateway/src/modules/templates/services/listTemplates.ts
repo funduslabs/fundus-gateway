@@ -1,5 +1,5 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createCollectionDocument, type OperationResult } from "@funduslabs/server";
+import { createCollectionDocument, type OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";

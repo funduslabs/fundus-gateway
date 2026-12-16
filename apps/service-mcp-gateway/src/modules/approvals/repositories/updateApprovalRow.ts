@@ -1,4 +1,4 @@
-import type { ApprovalRequest } from "@funduslabs/approvals";
+import type { ApprovalRequest } from "@fundusstack/approvals";
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";

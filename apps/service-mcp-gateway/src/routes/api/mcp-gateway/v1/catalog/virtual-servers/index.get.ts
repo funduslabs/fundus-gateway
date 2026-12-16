@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedQuery } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -7,6 +7,7 @@ import {
   listCatalogVirtualServers,
   listCatalogVirtualServersQuerySchema,
 } from "../../../../../../modules/catalog/index.ts";
+import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -92,7 +93,9 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const query = await readValidatedQuery(event, { schema: listCatalogVirtualServersQuerySchema });
+    const query = orHttpError(
+      await readValidatedQuery(event, { schema: listCatalogVirtualServersQuerySchema }),
+    );
     return listCatalogVirtualServers(readRequestContext(event), query);
   },
 });

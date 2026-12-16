@@ -1,8 +1,8 @@
-import type { ApprovalRequest } from "@funduslabs/approvals";
+import type { ApprovalRequest } from "@fundusstack/approvals";
 import type { ApprovalChanges } from "../interfaces/ApprovalChanges.ts";
 
 /**
- * What a change of `@funduslabs/approvals` writes to a stored request: its
+ * What a change of `@fundusstack/approvals` writes to a stored request: its
  * status, decisions and how it was closed. Actors are stored by type and
  * id only, so a display name never reaches the table.
  */

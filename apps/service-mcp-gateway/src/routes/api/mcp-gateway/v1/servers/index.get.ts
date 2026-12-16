@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedQuery } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,6 +7,7 @@ import {
   listServersQuerySchema,
   serversListDocumentSchema,
 } from "../../../../../modules/servers/index.ts";
+import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -82,7 +83,7 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonApiMediaType, schema: serversListDocumentSchema } }),
   ],
   handler: async (event) => {
-    const query = await readValidatedQuery(event, { schema: listServersQuerySchema });
+    const query = orHttpError(await readValidatedQuery(event, { schema: listServersQuerySchema }));
     return listServers(readRequestContext(event), query);
   },
 });

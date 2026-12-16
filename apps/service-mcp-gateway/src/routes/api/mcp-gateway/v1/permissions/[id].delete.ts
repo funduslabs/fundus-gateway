@@ -1,9 +1,10 @@
-import { readValidatedHeaders, readValidatedPath } from "@funduslabs/server";
+import { readValidatedHeaders, readValidatedPath } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
 import { permissionPathSchema, deletePermission } from "../../../../../modules/permissions/index.ts";
 import { ifMatchHeadersSchema } from "../../../../../modules/servers/index.ts";
+import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -37,8 +38,8 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("deletePermission"), operationResponses({ "204": {} })],
   handler: async (event) => {
-    const path = await readValidatedPath(event, permissionPathSchema);
-    const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
+    const path = orHttpError(await readValidatedPath(event, permissionPathSchema));
+    const headers = orHttpError(readValidatedHeaders(event, ifMatchHeadersSchema));
     return deletePermission(readRequestContext(event), {
       permissionId: path.id,
       ifMatch: headers["if-match"],

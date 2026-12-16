@@ -4,8 +4,7 @@ import {
   type OperationResult,
   parseFilters,
   readListPage,
-  rejectUndeclared,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
@@ -17,6 +16,13 @@ import { listApprovalRows } from "../repositories/listApprovalRows.ts";
 import type { listApprovalsQuerySchema } from "../schemas/listApprovalsQuerySchema.ts";
 import { canReadApprovals } from "./canReadApprovals.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
+import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+
+/**
+ * Fails with `400` `invalid_request` for the first value of a filter that the
+ * operation does not declare.
+ */
 
 /**
  * `listApprovals`: a page of the tenant's approval requests, filtered by
@@ -29,28 +35,30 @@ export async function listApprovals(
 ): Promise<OperationResult> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  rejectUndeclared("filter[status]", statuses, approvalStatuses);
+  orHttpError(rejectUndeclared("filter[status]", statuses, approvalStatuses));
   const subjectTypes = filters["subjectType"] ?? [];
-  rejectUndeclared("filter[subjectType]", subjectTypes, approvalSubjectTypes);
+  orHttpError(rejectUndeclared("filter[subjectType]", subjectTypes, approvalSubjectTypes));
   if (!(await canReadApprovals(context))) {
     throw permissionMissingError([permissions.manageServers, permissions.approveServers]);
   }
-  const page = await withTenantTransaction(context, (transaction) =>
-    readListPage({
-      query,
-      sortable: ["createdAt"],
-      defaultSort: [{ field: "createdAt", direction: "descending" }],
-      timestampFields: ["createdAt"],
-      readRows: async (request) =>
-        listApprovalRows(transaction, {
-          ...request,
-          statuses,
-          // Requests of re-identifications are never listed here.
-          subjectTypes: subjectTypes.length > 0 ? subjectTypes : approvalSubjectTypes,
-          subjectIds: filters["subject"] ?? [],
-        }),
-      valueOf: approvalSortValueOf,
-    }),
+  const page = await withTenantTransaction(context, async (transaction) =>
+    orHttpError(
+      await readListPage({
+        query,
+        sortable: ["createdAt"],
+        defaultSort: [{ field: "createdAt", direction: "descending" }],
+        timestampFields: ["createdAt"],
+        readRows: async (request) =>
+          listApprovalRows(transaction, {
+            ...request,
+            statuses,
+            // Requests of re-identifications are never listed here.
+            subjectTypes: subjectTypes.length > 0 ? subjectTypes : approvalSubjectTypes,
+            subjectIds: filters["subject"] ?? [],
+          }),
+        valueOf: approvalSortValueOf,
+      }),
+    ),
   );
   return {
     status: 200,

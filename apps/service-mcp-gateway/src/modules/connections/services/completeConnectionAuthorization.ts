@@ -1,4 +1,4 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -84,7 +84,6 @@ async function complete(
   const fail = (code: string) => pageOf(serverId, { error: code });
   // Until FUN-272: people-only permissions in the platform.
   if (caller.principal.type !== "user") return fail("connection_needs_user");
-  if (context.oauthConnections === undefined) return fail("connections_unavailable");
   const oauth = await context.oauthConnections.clientOf(caller.tenantId);
   const principalId = caller.principal.id;
   const found = await withTenantTransaction(context, async (transaction) => {

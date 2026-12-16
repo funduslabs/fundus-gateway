@@ -1,4 +1,4 @@
-import { readValidatedPath } from "@funduslabs/server";
+import { readValidatedPath } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -6,6 +6,7 @@ import {
   completeConnectionAuthorization,
   connectionCallbackPathSchema,
 } from "../../../../../../modules/connections/index.ts";
+import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -60,7 +61,7 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("completeConnectionAuthorization")],
   handler: async (event) => {
-    const path = await readValidatedPath(event, connectionCallbackPathSchema);
+    const path = orHttpError(await readValidatedPath(event, connectionCallbackPathSchema));
     const parameters: Record<string, string | string[]> = {};
     for (const name of new Set(event.url.searchParams.keys())) {
       const values = event.url.searchParams.getAll(name);

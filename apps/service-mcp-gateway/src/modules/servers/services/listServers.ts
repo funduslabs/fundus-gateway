@@ -4,8 +4,7 @@ import {
   type OperationResult,
   parseFilters,
   readListPage,
-  rejectUndeclared,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
@@ -17,6 +16,13 @@ import type { listServersQuerySchema } from "../schemas/listServersQuerySchema.t
 import { serverStatuses } from "../serverConstants.ts";
 import { canReadServers } from "./canReadServers.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
+import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+
+/**
+ * Fails with `400` `invalid_request` for the first value of a filter that the
+ * operation does not declare.
+ */
 
 /**
  * `listServers`: a page of the tenant's servers, filtered by status, owner
@@ -29,7 +35,7 @@ export async function listServers(
 ): Promise<OperationResult> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  rejectUndeclared("filter[status]", statuses, serverStatuses);
+  orHttpError(rejectUndeclared("filter[status]", statuses, serverStatuses));
   const search = query["filter[search]"]?.trim();
   if (!(await canReadServers(context))) {
     throw permissionMissingError([
@@ -38,21 +44,23 @@ export async function listServers(
       permissions.useKillSwitch,
     ]);
   }
-  const page = await withTenantTransaction(context, (transaction) =>
-    readListPage({
-      query,
-      sortable: ["createdAt", "name"],
-      defaultSort: [{ field: "createdAt", direction: "ascending" }],
-      timestampFields: ["createdAt"],
-      readRows: async (request) =>
-        listServerRows(transaction, {
-          ...request,
-          statuses,
-          ownerIds: filters["owner"] ?? [],
-          search: search === "" ? undefined : search,
-        }),
-      valueOf: serverSortValueOf,
-    }),
+  const page = await withTenantTransaction(context, async (transaction) =>
+    orHttpError(
+      await readListPage({
+        query,
+        sortable: ["createdAt", "name"],
+        defaultSort: [{ field: "createdAt", direction: "ascending" }],
+        timestampFields: ["createdAt"],
+        readRows: async (request) =>
+          listServerRows(transaction, {
+            ...request,
+            statuses,
+            ownerIds: filters["owner"] ?? [],
+            search: search === "" ? undefined : search,
+          }),
+        valueOf: serverSortValueOf,
+      }),
+    ),
   );
   return {
     status: 200,

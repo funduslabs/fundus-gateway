@@ -38,7 +38,7 @@ export const auditRecord = mcpGatewaySchema.table(
     finishedAt: timestamp("finished_at", { withTimezone: true, precision: 3 }),
     /** `user` or `service_account`. */
     principalType: text("principal_type").notNull(),
-    /** A user's pseudonym `psn_…`, never the user id; a service account's `sac_…`. */
+    /** A user's pseudonym `psn_…`, never the user id; a service account's id. */
     principal: text("principal").notNull(),
     /** The OAuth application of the JWT's `act`; `null` without one. Not shown by the audit API. */
     clientId: text("client_id"),

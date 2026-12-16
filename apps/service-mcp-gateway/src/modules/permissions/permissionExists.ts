@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `permission_exists`: the same access is granted to the same subject on the same object already. */
 export function permissionExists(): FundusError {

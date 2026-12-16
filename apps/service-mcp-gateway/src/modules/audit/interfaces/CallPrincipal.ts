@@ -5,7 +5,7 @@
 export interface CallPrincipal {
   /** `user` or `service_account`. */
   readonly type: "user" | "service_account";
-  /** `psn_…` for a user, `sac_…` for a service account. */
+  /** `psn_…` for a user, the id for a service account. */
   readonly id: string;
   /** The OAuth application of the JWT's `act`, when there is one. */
   readonly clientId?: string;

@@ -3,6 +3,7 @@ import { callerPlatformClientOf } from "../../../shared/clients/platform/callerP
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { concurrentEvaluations, maxChecksPerEvaluation } from "../catalogConstants.ts";
 import type { ToolAccess } from "../interfaces/ToolAccess.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * The access to one tool from its checks, refusals in the precedence of
@@ -67,17 +68,22 @@ export async function toolAccessOf(
     chunks.push(toolIds.slice(start, start + perEvaluation));
   }
   const authz = callerPlatformClientOf(context).authz;
-  const evaluate = (chunk: readonly string[]) =>
-    authz.evaluate({
-      checks: [
-        { resource: gateway, permission: "admitted" },
-        ...chunk.flatMap((toolId) => [
-          { resource: `${schemaTypes.tool}:${toolId}`, permission: "available" },
-          { resource: `${schemaTypes.tool}:${toolId}`, permission: observed.has(toolId) ? "admit" : "call" },
-        ]),
-      ],
-      consistency: { kind: "full" },
-    });
+  const evaluate = async (chunk: readonly string[]) =>
+    valueOf(
+      await authz.evaluate({
+        checks: [
+          { resource: gateway, permission: "admitted" },
+          ...chunk.flatMap((toolId) => [
+            { resource: `${schemaTypes.tool}:${toolId}`, permission: "available" },
+            {
+              resource: `${schemaTypes.tool}:${toolId}`,
+              permission: observed.has(toolId) ? "admit" : "call",
+            },
+          ]),
+        ],
+        consistency: { kind: "full" },
+      }),
+    );
   // A few evaluations at a time, so one large page does not flood the platform.
   const results: (readonly boolean[])[] = [];
   for (let start = 0; start < chunks.length; start += concurrentEvaluations) {

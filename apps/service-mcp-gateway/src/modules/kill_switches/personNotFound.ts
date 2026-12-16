@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `422` `subject_not_found`: the user or service account is no member of the caller's organisation. */
 export function personNotFound(): FundusError {

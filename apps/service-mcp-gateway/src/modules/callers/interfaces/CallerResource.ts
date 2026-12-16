@@ -5,7 +5,7 @@ import type { callersAttributesSchema } from "../schemas/callersAttributesSchema
 export interface CallerResource {
   /** Always `callers`. */
   readonly type: "callers";
-  /** The principal's id (`usr_…`, `sac_…`). */
+  /** The principal's id. */
   readonly id: string;
   /** Tenant, principal type and acting client. */
   readonly attributes: z.infer<typeof callersAttributesSchema>;

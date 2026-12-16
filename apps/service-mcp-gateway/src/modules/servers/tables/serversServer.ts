@@ -26,7 +26,7 @@ export const serversServer = mcpGatewaySchema.table(
     prefix: text("prefix").notNull(),
     /** Who is responsible for the server: `user` or `team`. */
     ownerType: text("owner_type").notNull(),
-    /** The owning user (`usr_…`) or team (`tea_…`) of the platform. */
+    /** The owning user or team of the platform. */
     ownerId: text("owner_id").notNull(),
     /** How the target system is reached; set at registration. */
     credentialMode: text("credential_mode").notNull(),

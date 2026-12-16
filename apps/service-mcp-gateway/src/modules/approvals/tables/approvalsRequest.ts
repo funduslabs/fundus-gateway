@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
 import { check, index, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import type { ApprovalDecision, ApprovalPolicy } from "@funduslabs/approvals";
+import type { ApprovalDecision, ApprovalPolicy } from "@fundusstack/approvals";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
 import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
 import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
- * An approval request of `@funduslabs/approvals`: a subject of
+ * An approval request of `@fundusstack/approvals`: a subject of
  * the gateway, who asked and why, the policy it follows and every decision.
  * It stays after its subject is removed, as the record of who decided what.
  * Requests about a pseudonym belong to a re-identification

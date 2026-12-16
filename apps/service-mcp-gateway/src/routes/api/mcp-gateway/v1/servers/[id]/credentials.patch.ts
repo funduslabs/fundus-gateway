@@ -3,7 +3,7 @@ import {
   readValidatedHeaders,
   readValidatedPath,
   readValidatedRequestBody,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -14,6 +14,7 @@ import {
   serverPathSchema,
   updateServerCredentials,
 } from "../../../../../../modules/servers/index.ts";
+import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -50,7 +51,7 @@ defineRouteMeta({
       "404": { $ref: "#/components/responses/NotFound" },
       "409": {
         description:
-          "The server's credential mode has no credential of this kind to configure (`code`: `credentials_not_configurable`), or the gateway has no `keyManagement` to store a secret with (`secret_storage_unavailable`).",
+          "The server's credential mode has no credential of this kind to configure (`code`: `credentials_not_configurable`).",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },
@@ -80,12 +81,14 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = await readValidatedPath(event, serverPathSchema);
-    const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
-    const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
-      schema: serverCredentialsUpdateDocumentSchema,
-    });
+    const path = orHttpError(await readValidatedPath(event, serverPathSchema));
+    const headers = orHttpError(readValidatedHeaders(event, ifMatchHeadersSchema));
+    const document = orHttpError(
+      await readValidatedRequestBody(event, {
+        contentType: jsonApiMediaType,
+        schema: serverCredentialsUpdateDocumentSchema,
+      }),
+    );
     return updateServerCredentials(readRequestContext(event), {
       serverId: path.id,
       ifMatch: headers["if-match"],

@@ -24,7 +24,7 @@ export const connectionsConnection = mcpGatewaySchema.table(
     tenantId: text("tenant_id").notNull(),
     /** UUIDv7. */
     id: text("id").notNull(),
-    /** The person (`usr_…`) who connected their account. */
+    /** The person who connected their account. */
     principalId: text("principal_id").notNull(),
     /** The `oauth_per_person` server whose target system the connection reaches. */
     serverId: text("server_id").notNull(),

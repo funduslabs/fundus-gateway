@@ -1,4 +1,4 @@
-import type { OutboxTransaction } from "@funduslabs/events-server";
+import type { OutboxTransaction } from "@fundusstack/events-server";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";

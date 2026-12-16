@@ -1,7 +1,7 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { parseSecretReference } from "@funduslabs/secrets";
-import { assertIfMatch, computeEtag, createResourceResult, type OperationResult } from "@funduslabs/server";
+import { parseSecretReference } from "@fundusstack/secrets";
+import { checkIfMatch, computeEtag, createResourceResult, type OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -20,7 +20,7 @@ import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck
 import { updateServerOAuthRow } from "../repositories/updateServerOAuthRow.ts";
 import type { serverOAuthUpdateSchema } from "../schemas/serverOAuthUpdateSchema.ts";
 import { secretProviderMissing } from "../secretProviderMissing.ts";
-import { secretStorageUnavailable } from "../secretStorageUnavailable.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * The configuration a document asks for, with its client secret as
@@ -52,14 +52,12 @@ function requestedOf(
 
 /**
  * A pre-registered client's secret encrypted with the data key of the
- * caller's tenant, bound to the tenant, issuer and client id;
- * `409` `secret_storage_unavailable` without `keyManagement`.
+ * caller's tenant, bound to the tenant, issuer and client id.
  */
 async function storedClientSecretOf(
   context: RequestContext,
   input: { readonly issuer: string; readonly clientId: string; readonly clientSecret: string },
 ): Promise<string> {
-  if (context.oauthConnections === undefined) throw secretStorageUnavailable();
   const tenantId = context.caller.tenantId;
   const oauth = await context.oauthConnections.clientOf(tenantId);
   return oauth.encryptClientSecret({ ...input, tenantId }).ciphertext;
@@ -77,8 +75,7 @@ function holds(row: ServerRow, requested: ServerOAuthConfiguration): boolean {
  * a client registered beforehand and the scopes. The client's secret is a
  * secret reference that must resolve now for the tenant (`422`
  * `secret_provider_missing` or `credential_unavailable`), or a value the
- * gateway stores encrypted with the tenant's data key and never answers
- * (`409` `secret_storage_unavailable` without `keyManagement`); a new
+ * gateway stores encrypted with the tenant's data key and never answers; a new
  * configuration without it removes the stored one.
  * Writes the configuration with `mcp-gateway.server.credentials_changed`
  * (`personal`); nothing when nothing changed. The target discovered with the
@@ -132,10 +129,12 @@ export async function updateServerOAuthConfiguration(
   const row = await withTenantTransaction(context, async (transaction) => {
     const locked = await findServer(transaction, { serverId, lock: true });
     if (locked === undefined) return undefined;
-    assertIfMatch({
-      ifMatch: input.ifMatch,
-      currentEtag: computeEtag(serverCredentialsResourceOf(locked, redirectUri)),
-    });
+    orHttpError(
+      checkIfMatch({
+        ifMatch: input.ifMatch,
+        currentEtag: computeEtag(serverCredentialsResourceOf(locked, redirectUri)),
+      }),
+    );
     if (holds(locked, requested)) return locked;
     const updated = await updateServerOAuthRow(transaction, { serverId, oauth: requested });
     // A check in flight listed with the old configuration's token: this takes its claim over and checks again now.

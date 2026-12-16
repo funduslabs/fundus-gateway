@@ -1,19 +1,24 @@
-import type { ApprovalRequest } from "@funduslabs/approvals";
-import type { Actor } from "@funduslabs/core";
+import type { ApprovalRequest } from "@fundusstack/approvals";
+import type { Actor, IdentifiedActor } from "@fundusstack/core";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
 
-/** The principal of a stored type and id. */
-function actorOf(type: string, id: string): Actor {
-  return { type: type as Actor["type"], id };
+/** The identified principal of a stored type and id. */
+function identifiedActorOf(type: string, id: string): IdentifiedActor {
+  return { type: type as IdentifiedActor["type"], id };
 }
 
-/** Turns a stored row into the `ApprovalRequest` the functions of `@funduslabs/approvals` decide on. */
+/** The actor of a stored type and id; a `system` actor has no id. */
+function actorOf(type: string, id: string): Actor {
+  return type === "system" ? { type: "system" } : identifiedActorOf(type, id);
+}
+
+/** Turns a stored row into the `ApprovalRequest` the functions of `@fundusstack/approvals` decide on. */
 export function approvalRequestOf(row: ApprovalRow): ApprovalRequest {
   return {
     id: row.id,
     tenantId: row.tenantId,
     subject: { type: row.subjectType, id: row.subjectId },
-    requester: actorOf(row.requesterType, row.requesterId),
+    requester: identifiedActorOf(row.requesterType, row.requesterId),
     reason: row.reason,
     policy: row.policy,
     status: row.status as ApprovalRequest["status"],

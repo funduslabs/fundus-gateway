@@ -4,7 +4,7 @@ import {
   type OperationResult,
   parseFilters,
   readListPage,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
@@ -14,6 +14,7 @@ import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
 import { connectionSortValueOf } from "../mappers/connectionSortValueOf.ts";
 import { listConnectionRows } from "../repositories/listConnectionRows.ts";
 import type { listConnectionsQuerySchema } from "../schemas/listConnectionsQuerySchema.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `listConnections`: a page of the caller's own connections to target
@@ -33,16 +34,18 @@ export async function listConnections(
   await requireTenantPermission(context, permissions.use);
   const filters = parseFilters(query);
   const principalId = context.caller.principal.id;
-  const page = await withTenantTransaction(context, (transaction) =>
-    readListPage({
-      query,
-      sortable: ["connectedAt"],
-      defaultSort: [{ field: "connectedAt", direction: "descending" }],
-      timestampFields: ["connectedAt"],
-      readRows: (request) =>
-        listConnectionRows(transaction, { ...request, principalId, serverIds: filters["server"] ?? [] }),
-      valueOf: connectionSortValueOf,
-    }),
+  const page = await withTenantTransaction(context, async (transaction) =>
+    orHttpError(
+      await readListPage({
+        query,
+        sortable: ["connectedAt"],
+        defaultSort: [{ field: "connectedAt", direction: "descending" }],
+        timestampFields: ["connectedAt"],
+        readRows: (request) =>
+          listConnectionRows(transaction, { ...request, principalId, serverIds: filters["server"] ?? [] }),
+        valueOf: connectionSortValueOf,
+      }),
+    ),
   );
   return {
     status: 200,

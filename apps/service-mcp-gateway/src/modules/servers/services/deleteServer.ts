@@ -1,5 +1,5 @@
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
+import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -13,6 +13,7 @@ import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `deleteServer`: removes a server and its tools with `If-Match`. Needs
@@ -35,7 +36,9 @@ export async function deleteServer(
   const messageIds = await withTenantTransaction(context, async (transaction) => {
     const current = await findServer(transaction, { serverId, lock: true });
     if (current === undefined) return undefined;
-    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) });
+    orHttpError(
+      checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) }),
+    );
     const tools = await findServerTools(transaction, serverId);
     await deleteServerRow(transaction, serverId);
     await withdrawOpenApproval(transaction, {

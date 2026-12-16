@@ -1,5 +1,5 @@
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
-import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
+import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 
 /**
  * The relationships of an approval: `approved` on the

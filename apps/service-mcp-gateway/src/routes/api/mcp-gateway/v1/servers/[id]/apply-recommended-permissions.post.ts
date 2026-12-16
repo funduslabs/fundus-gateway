@@ -3,7 +3,7 @@ import {
   readValidatedHeaders,
   readValidatedPath,
   readValidatedRequestBody,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import {
   authenticatedOperation,
@@ -20,6 +20,7 @@ import {
   serverPathSchema,
   serversDocumentSchema,
 } from "../../../../../../modules/servers/index.ts";
+import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -92,12 +93,14 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = await readValidatedPath(event, serverPathSchema);
-    const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
-    const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
-      schema: recommendedPermissionApplicationsDocumentSchema,
-    });
+    const path = orHttpError(await readValidatedPath(event, serverPathSchema));
+    const headers = orHttpError(readValidatedHeaders(event, ifMatchHeadersSchema));
+    const document = orHttpError(
+      await readValidatedRequestBody(event, {
+        contentType: jsonApiMediaType,
+        schema: recommendedPermissionApplicationsDocumentSchema,
+      }),
+    );
     return applyRecommendedPermissions(readRequestContext(event), {
       serverId: path.id,
       ifMatch: headers["if-match"],

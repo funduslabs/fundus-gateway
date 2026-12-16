@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `kill_switch_released`: the kill switch is released already; trigger a new one to stop its target again. */
 export function killSwitchReleased(): FundusError {
