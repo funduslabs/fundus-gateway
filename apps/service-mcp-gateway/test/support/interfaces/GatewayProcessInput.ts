@@ -6,4 +6,6 @@ export interface GatewayProcessInput {
   readonly runDirectory: string;
   /** Name of the gateway and its log file; `service` when absent. */
   readonly name?: string;
+  /** Whether it serves HTTPS (`http.tls`), so its liveness is probed over HTTPS. */
+  readonly isTls?: boolean;
 }

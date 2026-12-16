@@ -108,7 +108,8 @@ async function handleEvent(context: ApplicationContext, event: PlatformEvent): P
   const outcome = await handleDeletionEvent({
     // The parsed envelope; zod types an optional member as `T | undefined`.
     event: event as EventEnvelope,
-    platformUrl: context.config.platform.url ?? context.config.platform.baseUrl,
+    platformUrl: context.platform.platformUrl,
+    ...(context.platform.fetch === undefined ? {} : { fetch: context.platform.fetch }),
     serviceSlug: slug,
     credentials: context.serviceCredentials,
     deleteData: async (tenantId) => {

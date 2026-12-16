@@ -13,7 +13,7 @@ import { valueOf } from "../results/valueOf.ts";
  * hidden by a tenant-wide permission, so the answer is `403`, not `404`.
  */
 export async function requireTenantPermission(
-  context: Pick<RequestContext, "config" | "caller">,
+  context: Pick<RequestContext, "config" | "platform" | "caller">,
   permission: string,
 ): Promise<void> {
   const allowed = valueOf(

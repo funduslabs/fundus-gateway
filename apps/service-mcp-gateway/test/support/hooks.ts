@@ -72,6 +72,7 @@ After({ timeout: 30_000 }, async function (this: GatewayWorld) {
     ...this.replicas.map((replica) => replica.stop()),
     ...[...this.mcpServers.values()].map((server) => server.close()),
     ...[...this.authorizationServers.values()].map((server) => server.close()),
+    ...(this.internalPlatform === undefined ? [] : [this.internalPlatform.close()]),
   ]);
 });
 

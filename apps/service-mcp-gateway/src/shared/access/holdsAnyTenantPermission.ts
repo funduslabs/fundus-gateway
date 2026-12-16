@@ -11,7 +11,7 @@ import { callerPlatformClientOf } from "../clients/platform/callerPlatformClient
  * consistent, so a permission revoked a moment ago no longer reads.
  */
 export async function holdsAnyTenantPermission(
-  context: Pick<RequestContext, "config" | "caller">,
+  context: Pick<RequestContext, "config" | "platform" | "caller">,
   permissions: readonly string[],
 ): Promise<boolean> {
   const resource = `tenant:${context.caller.tenantId}`;

@@ -139,6 +139,7 @@ products:
       tenancy: multi # single (default) or multi, as the platform's tenancy.mode
       baseUrl: https://fundus.example.com # the issuer of product JWTs
       url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
+      internalUrl: https://fundus-platform:3000 # optional: the platform's internal address (https://<platform.internalAddress>); every call goes there over mutual TLS with http.tls as client certificate; needs http.tls
       clientSecret: "${env:MCP_GATEWAY_PLATFORM_SECRET}"
       webhookSecret: "${env:MCP_GATEWAY_WEBHOOK_SECRET}" # whsec_…, the platform's products[].webhooks[].secret; without it no platform event is handled
     database:
@@ -152,6 +153,11 @@ products:
     http:
       validateResponses: false
       trustedProxies: []
+      tls: # optional: mutual TLS inside the installation (see below); plain HTTP without it
+        certificateFile: /run/fundus/tls/tls.crt # the gateway's certificate of the internal authority, for server and client
+        privateKeyFile: /run/fundus/tls/tls.key
+        authorityFile: /run/fundus/tls/ca.crt # the internal authority
+        reloadInterval: 1m # renewed files are used without a restart
     durations:
       readinessTimeout: 2s
       idempotencyRetention: 24h
@@ -258,6 +264,27 @@ upstream request, renewed while it runs and revoked when it is over. A credentia
 run Vault in dev mode (KV, AppRole, the database engine on the test
 PostgreSQL) and a local stub of Entra ID and Key Vault
 (`test/support/azureKeyVault`).
+
+### Mutual TLS
+
+The platform and `service-gateway` reach every product origin over mutual TLS only. With `http.tls` the
+gateway serves only HTTPS with its certificate of the installation's internal authority
+(`@fundusstack/mtls`) and answers `403` `forbidden` to every request whose connection presented no client
+certificate of that authority, with two exceptions: `GET` and `HEAD` of `/health/live` and
+`/health/ready`, which the kubelet and the image's health check probe without one, and `POST
+/api/mcp-gateway/v1/webhooks/platform`, which the platform posts to its internal subscribers without a
+client certificate and which is authenticated by its Standard Webhooks signature before anything else is
+read. The platform verifies the gateway's certificate there with its trusted authorities, so it must trust
+the internal authority (e.g. `NODE_EXTRA_CA_CERTS` in its container). The files are read again after a
+change (`reloadInterval`), so a renewed certificate is used without a restart. A gateway that cannot read
+them does not start.
+
+With `platform.internalUrl` (which needs `http.tls`) every call of the gateway to the platform goes to
+the platform's internal address over mutual TLS, with the same certificate as client certificate: its API
+(`internalUrl` of `@fundusstack/platform-sdk`), its token endpoint, the JWKS the JWTs are verified with,
+the event intake and the authorisation API of the outbox, and the confirmation of deletions. The platform
+takes the tenant from the JWT there. Without it the gateway calls the platform at `platform.url` (else
+`baseUrl`) with plain `fetch`.
 
 ### Stored secrets
 

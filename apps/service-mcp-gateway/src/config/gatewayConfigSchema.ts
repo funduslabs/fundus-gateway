@@ -1,5 +1,6 @@
 import { isIP } from "node:net";
 import { durationSchema } from "@fundusstack/config";
+import { tlsFilesSchema } from "@fundusstack/mtls";
 import {
   keyManagementSchema,
   keyRingSchema,
@@ -49,6 +50,18 @@ const gatewayConfigFieldsSchema = z.object({
      * (e.g. split-horizon DNS inside the cluster).
      */
     url: z.url().optional(),
+    /**
+     * The platform's address inside the installation,
+     * `https://<platform.internalAddress>` (e.g. `https://platform:3000`).
+     * With it every call of the gateway to the platform (its API, token
+     * endpoint, JWKS, event intake and authorisation API) goes there over
+     * mutual TLS, with the certificate of `http.tls` as client certificate,
+     * and the platform takes the tenant from the JWT. Needs `http.tls`.
+     */
+    internalUrl: z
+      .url()
+      .refine((value) => new URL(value).protocol === "https:", "Must be an https:// URL.")
+      .optional(),
     /** Secret of the gateway's client credentials grant, a reference such as `${env:NAME}`. */
     clientSecret: z.string().min(1),
     /**
@@ -115,6 +128,14 @@ const gatewayConfigFieldsSchema = z.object({
       validateResponses: z.boolean().default(false),
       /** Addresses of reverse proxies whose `X-Forwarded-For` is trusted for the client address. */
       trustedProxies: z.array(z.string().min(1)).default([]),
+      /**
+       * Mutual TLS inside the installation: the gateway serves only HTTPS
+       * with this certificate and answers no request without a client
+       * certificate of `authorityFile` but its health checks. The same
+       * certificate is its client certificate towards `platform.internalUrl`.
+       * Without it the gateway serves plain HTTP.
+       */
+      tls: tlsFilesSchema.optional(),
     })
     .prefault({}),
   /** Durations, written like `5s`. */
@@ -413,6 +434,13 @@ export const gatewayConfigSchema = gatewayConfigFieldsSchema.superRefine((config
       });
     }
   });
+  if (config.platform.internalUrl !== undefined && config.http.tls === undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["platform", "internalUrl"],
+      message: "Needs http.tls: the platform answers its internal address over mutual TLS only.",
+    });
+  }
   if (config.platform.tenancy !== "multi") return;
   secrets.static.forEach((entry, index) => {
     if (entry.tenantIds === undefined) {

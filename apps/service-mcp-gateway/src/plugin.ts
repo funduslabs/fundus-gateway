@@ -56,6 +56,7 @@ export default definePlugin((nitroApp) => {
         application.exportDatabase.$client.end({ timeout: 5 }),
         application.erasureJournalDatabase.end({ timeout: 5 }),
         application.valkey.quit(),
+        application.platform.close(),
       ]);
     } finally {
       await application.telemetry.shutdown();

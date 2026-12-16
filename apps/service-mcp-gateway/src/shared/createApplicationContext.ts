@@ -1,6 +1,8 @@
 import { createLogger } from "@fundusstack/core";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { createProductCredentials, createServiceCredentials } from "@fundusstack/platform-sdk";
+import { createPlatformConnection } from "./clients/platform/createPlatformConnection.ts";
+import { platformAccessOf } from "./clients/platform/platformAccessOf.ts";
 import {
   createPlatformJwtVerifier,
   createTelemetry,
@@ -56,7 +58,8 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     level: config.logLevel,
     service: { name: build.name, version: build.version },
   });
-  const platformUrl = config.platform.url ?? config.platform.baseUrl;
+  const platform = createPlatformConnection(config, logger);
+  const { platformUrl, fetch } = platform;
   const database = createDatabase(config);
   const exportDatabase = createDatabase(config, {
     size: config.database.exportPoolSize,
@@ -79,18 +82,23 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
       validateResponses: config.http.validateResponses,
       trustedProxies: config.http.trustedProxies,
     },
+    platform,
     verifyPlatformJwt: createPlatformJwtVerifier({
       issuers: tenantIssuers,
       audience: slug,
-      platformUrl,
+      platformUrl: platform.jwksUrl,
+      ...(platform.fetchJson === undefined ? {} : { fetchJson: platform.fetchJson }),
     }),
+    // The deprecated product credentials take no internal address: their
+    // token requests go through `fetch`, which sends them there.
     platformCredentials: createProductCredentials({
       platformUrl,
       productSlug: slug,
       clientSecret: config.platform.clientSecret,
+      ...(fetch === undefined ? {} : { fetch }),
     }),
     serviceCredentials: createServiceCredentials({
-      platformUrl,
+      ...platformAccessOf(platform),
       serviceSlug: slug,
       authentication: { clientSecret: config.platform.clientSecret },
     }),

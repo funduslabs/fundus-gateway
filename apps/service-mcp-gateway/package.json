@@ -26,6 +26,7 @@
     "@fundusstack/mcp-gateway-authz": "workspace:*",
     "@fundusstack/mcp-gateway-contracts": "workspace:*",
     "@fundusstack/mcp-gateway-upstream": "workspace:*",
+    "@fundusstack/mtls": "catalog:",
     "@fundusstack/platform-sdk": "catalog:",
     "@fundusstack/pseudonymization": "catalog:",
     "@fundusstack/secrets": "catalog:",

@@ -14,7 +14,7 @@ import { callerPlatformClientOf } from "../clients/platform/callerPlatformClient
  * `tenant:<tenantId>#mcp_gateway_<verb>_<noun>`, fully consistent.
  */
 export async function holdsUseAndAnyTenantPermission(
-  context: Pick<RequestContext, "config" | "caller">,
+  context: Pick<RequestContext, "config" | "platform" | "caller">,
   permissions: readonly string[],
 ): Promise<boolean> {
   const resource = `tenant:${context.caller.tenantId}`;

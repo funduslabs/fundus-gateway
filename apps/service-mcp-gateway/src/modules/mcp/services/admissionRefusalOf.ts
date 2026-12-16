@@ -12,7 +12,7 @@ import { measureAuthorization } from "./measureAuthorization.ts";
  * timed for the MCP `method` (`measureAuthorization`).
  */
 export async function admissionRefusalOf(
-  context: Pick<RequestContext, "config" | "caller" | "telemetry">,
+  context: Pick<RequestContext, "config" | "platform" | "caller" | "telemetry">,
   method: string,
 ): Promise<JsonRpcErrorObject> {
   const holdsUse = await measureAuthorization(context.telemetry, method, () =>

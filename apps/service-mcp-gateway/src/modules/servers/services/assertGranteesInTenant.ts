@@ -16,7 +16,7 @@ const CHECKS_PER_REQUEST = 500;
  * foreign grantee look the same and nothing of other tenants is revealed.
  */
 export async function assertGranteesInTenant(
-  context: Pick<RequestContext, "config" | "caller" | "platformCredentials">,
+  context: Pick<RequestContext, "config" | "platform" | "caller" | "platformCredentials">,
   grantees: readonly { readonly grantee: Grantee; readonly pointer: string }[],
 ): Promise<void> {
   const { authz } = productPlatformClientOf(context);

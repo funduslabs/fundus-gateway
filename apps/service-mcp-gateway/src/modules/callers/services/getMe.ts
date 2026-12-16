@@ -11,7 +11,9 @@ import { callerResourceOf } from "../mappers/callerResourceOf.ts";
  * `mcp-gateway.use` (`403`). Never cached: the answer belongs to one
  * caller's credential.
  */
-export async function getMe(context: Pick<RequestContext, "config" | "caller">): Promise<OperationResult> {
+export async function getMe(
+  context: Pick<RequestContext, "config" | "platform" | "caller">,
+): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.use);
   return {
     ...createResourceResult({ status: 200, resource: callerResourceOf(context.caller) }),

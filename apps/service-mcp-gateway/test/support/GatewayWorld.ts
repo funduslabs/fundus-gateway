@@ -11,6 +11,9 @@ import type { AuthorizationServerStub } from "./interfaces/AuthorizationServerSt
 import type { McpServerStub } from "./interfaces/McpServerStub.ts";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import type { GatewayContainer } from "./interfaces/GatewayContainer.ts";
+import type { InternalPlatform } from "./interfaces/InternalPlatform.ts";
+import type { TlsClient } from "./interfaces/TlsClient.ts";
+import type { TlsSetup } from "./interfaces/TlsSetup.ts";
 import { testEnvironment } from "./testEnvironment.ts";
 
 /**
@@ -55,6 +58,12 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   proxiedToReplica = false;
   /** The gateway container the scenario's direct requests go to: the shared one unless a step started another. */
   target: GatewayContainer | undefined;
+  /** The internal authority of a scenario whose gateway serves mutual TLS. */
+  tls: TlsSetup | undefined;
+  /** How requests reach `target` when it serves mutual TLS; plain HTTP when absent. */
+  tlsClient: TlsClient | undefined;
+  /** The platform's internal address of the scenario, if it has one; closed after it. */
+  internalPlatform: InternalPlatform | undefined;
 
   /** The environment of the run. */
   get environment(): TestEnvironment {

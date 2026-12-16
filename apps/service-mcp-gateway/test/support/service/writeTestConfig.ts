@@ -42,6 +42,7 @@ const optInTemplateFiles = [
  * Vault providers. Stored secrets are encrypted with the master key file of `k1` (`testMasterKeys`),
  * written next to it, unless `keyManagement` names other key files, a transit server or none
  * (`null`, which the gateway refuses to start with).
+ * With `tls`, the gateway serves mutual TLS with those files and may reach the platform at an internal address.
  * Returns the file's path.
  */
 export function writeTestConfig(input: TestConfigInput): string {
@@ -61,10 +62,11 @@ export function writeTestConfig(input: TestConfigInput): string {
           ...(input.unreachable === "platform" ? { url: `http://${unreachableAddress}` } : {}),
           clientSecret: `\${env:${clientSecretVariable}}`,
           webhookSecret: testWebhookSecret,
+          ...(input.tls?.internalUrl === undefined ? {} : { internalUrl: input.tls.internalUrl }),
         },
         database: { url: databaseUrlOf(input), ownerUrl: ownerUrlOf(input) },
         valkey: { url: valkeyUrlOf(input) },
-        http: { validateResponses: true },
+        http: { validateResponses: true, ...(input.tls === undefined ? {} : { tls: input.tls.files }) },
         durations: { readinessTimeout: "1s" },
         outbox: { poll: "100ms", retry: "200ms" },
         definitionChecks: { interval: "1s", poll: "100ms", lease: "30s", ...input.definitionChecks },
