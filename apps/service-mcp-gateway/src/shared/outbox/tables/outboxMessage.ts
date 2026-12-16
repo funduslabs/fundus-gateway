@@ -9,13 +9,13 @@ import {
   primaryKey,
   text,
   timestamp,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../database/mcpGatewaySchema.ts";
-import { tenantIsolationPolicy } from "../../database/tenantIsolationPolicy.ts";
 
 /**
  * The gateway's outbox, the columns of `outboxTableSql`
- * of `@funduslabs/events-server`: a state change writes its event and its
+ * of `@fundusstack/events-server`: a state change writes its event and its
  * relationship changes here in its own tenant transaction; the dispatcher
  * delivers them. Requests see only their tenant's messages; the
  * dispatcher's transactions (`app.outbox_dispatcher`) see all.
@@ -24,10 +24,10 @@ export const outboxMessage = mcpGatewaySchema.table(
   "outbox_message",
   {
     /** Tenant of the message; from the state change's transaction. */
-    tenantId: text("tenant_id").notNull(),
-    /** Message id (`obx_…`). */
-    id: text("id").notNull(),
-    /** The event or relationship change, as `@funduslabs/events-server` writes it. */
+    tenantId: uuid("tenant_id").notNull(),
+    /** Message id, a UUIDv7 of `@fundusstack/events-server`. */
+    id: uuid("id").notNull(),
+    /** The event or relationship change, as `@fundusstack/events-server` writes it. */
     payload: jsonb("payload").notNull(),
     /** `pending`, `processed` or `dead`. */
     status: text("status").notNull().default("pending"),
@@ -57,7 +57,12 @@ export const outboxMessage = mcpGatewaySchema.table(
     index("outbox_message_processed")
       .on(table.processedAt)
       .where(sql`status = 'processed'`),
-    tenantIsolationPolicy(),
+    pgPolicy("tenant_isolation", {
+      as: "permissive",
+      for: "all",
+      using: sql`tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid`,
+      withCheck: sql`tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid`,
+    }),
     pgPolicy("outbox_dispatcher", {
       as: "permissive",
       for: "all",
