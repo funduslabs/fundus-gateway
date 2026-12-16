@@ -32,7 +32,7 @@ Needs Docker Engine 28 or later with Compose 2.20 or later, and `openssl`,
 its networks; older engines on Linux let other machines on your local
 network reach ports published on `127.0.0.1`, such as Mailpit's, which holds
 sign-in codes. Until the images and packages move to public registries, you also need a classic GitHub personal access token with
-`read:packages` for the `funduslabs` organisation.
+`read:packages` for the `funduslabs` organisation, and a read-only npm token of the `fundusstack` organisation.
 
 ```bash
 cd deploy
@@ -40,17 +40,18 @@ docker compose version                   # 2.20 or later
 ./generate-env.sh                        # writes .env with random secrets (or: cp .env.example .env and fill it in)
 docker login ghcr.io -u <github-user>    # password: the token; pulls fundus-platform
 export NODE_AUTH_TOKEN=<token>           # installs the @funduslabs packages while building the gateway image
+export NPM_READ_TOKEN=<npm-token>        # installs @fundusstack/secrets while building the gateway image
 docker compose up -d --build             # builds fundus-mcp-gateway:dev from this checkout
 ./check-health.sh                        # waits until every replica is healthy
 ```
 
 `docker compose up -d --build` rebuilds the gateway image after a change;
-the token reaches the build as a secret and never the image.
+the tokens reach the build as secrets and never the image.
 
 To run a published gateway image instead, set `FUNDUS_MCP_GATEWAY_IMAGE` in
 `.env`, e.g. `ghcr.io/funduslabs/fundus-mcp-gateway:0.1.0`, pull it and
 start without building, so that a failed pull is never replaced by a build
-of the checkout under the published name. No `NODE_AUTH_TOKEN` is needed then.
+of the checkout under the published name. No `NODE_AUTH_TOKEN` or `NPM_READ_TOKEN` is needed then.
 
 ```bash
 docker compose pull
@@ -98,6 +99,7 @@ Prometheus that scrapes them joins those networks.
 | `MCP_GATEWAY_JOURNAL_*_PASSWORD`        | the roles of the gateway's erasure journal (database `mcp_gateway_journal`) |
 | `MCP_GATEWAY_PSEUDONYM_KEY_V1`          | the tenant's pseudonym key; losing it makes every pseudonym unlinkable      |
 | `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY` | the gateway: encrypts people's tokens of their connections                  |
+| `MCP_GATEWAY_MASTER_KEY_FILE`           | the gateway: the file of its master key, `secrets/mcp-gateway-master-key`   |
 | `MCP_GATEWAY_WEBHOOK_SECRET`            | both: signs the platform events delivered to the gateway                    |
 
 **Audit log and backups.** The gateway records every tool call under a
@@ -108,6 +110,16 @@ as your longest backup of `fundus`. Back up
 can be re-identified. An `.env` and a PostgreSQL volume from before the
 journal existed lack both: add the variables and create the database and
 roles as `postgres/init/20-mcp-gateway.sh` does, or start over.
+
+**Stored secrets.** A server with the credential mode `stored_secret` keeps
+its API key in the gateway, encrypted with a data key of the tenant; the
+master key encrypts the data keys: `generate-env.sh` writes it to
+`secrets/mcp-gateway-master-key`, which Compose mounts as the secret
+`mcp_gateway_master_key` (`keyManagement` in `fundus.config.yaml`). Back it
+up like the database: without it no stored secret can be read. An
+installation from before stored secrets lacks the file: create it with
+`mkdir -m 700 secrets && (umask 022 && openssl rand -base64 32 > secrets/mcp-gateway-master-key)`. To rotate it, see
+"Stored secrets" in `apps/service-mcp-gateway/README.md`.
 
 **Deleted people and expired licenses.** The platform delivers
 `user.deleted`, `user.deactivated` and `license.*` to the gateway

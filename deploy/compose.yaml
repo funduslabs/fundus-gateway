@@ -163,7 +163,7 @@ services:
   # The gateway: its API, the MCP proxy and the console module in one image. Stateless: the replicas share PostgreSQL and Valkey,
   # and migrate once under an advisory lock when they start together.
   # `docker compose up --build` builds the image from this checkout (needs
-  # NODE_AUTH_TOKEN, README: Start). To run a published one, set
+  # NODE_AUTH_TOKEN and NPM_READ_TOKEN, README: Start). To run a published one, set
   # FUNDUS_MCP_GATEWAY_IMAGE, then `docker compose pull mcp-gateway` and
   # `docker compose up -d --no-build`.
   mcp-gateway:
@@ -171,7 +171,7 @@ services:
     build:
       context: ..
       dockerfile: apps/service-mcp-gateway/Dockerfile
-      secrets: [npm_token]
+      secrets: [npm_token, npm_read_token]
     deploy:
       replicas: ${MCP_GATEWAY_REPLICAS:-2}
     environment:
@@ -185,6 +185,9 @@ services:
       MCP_GATEWAY_JOURNAL_OWNER_URL: postgres://mcp_gateway_journal_owner:${MCP_GATEWAY_JOURNAL_OWNER_PASSWORD}@postgres:5432/mcp_gateway_journal
       MCP_GATEWAY_PSEUDONYM_KEY_V1: ${MCP_GATEWAY_PSEUDONYM_KEY_V1:?run ./generate-env.sh first}
       MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY: ${MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY:?add it to .env (openssl rand -base64 32)}
+    # The master key of the stored secrets, as a file at /run/secrets/mcp_gateway_master_key
+    # (keyManagement in fundus.config.yaml).
+    secrets: [mcp_gateway_master_key]
     volumes:
       - ./fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
     # Nothing in the container writes to disk.
@@ -227,11 +230,17 @@ networks:
   gateway:
   platform:
 
-# The token that installs the @funduslabs packages while building the
-# gateway image; never part of the image.
+# The tokens that install the @funduslabs packages and @fundusstack/secrets
+# while building the gateway image, never part of the image, and the master
+# key file of the gateway's stored secrets that generate-env.sh writes (a
+# read-only service takes file secrets only).
 secrets:
   npm_token:
     environment: NODE_AUTH_TOKEN
+  npm_read_token:
+    environment: NPM_READ_TOKEN
+  mcp_gateway_master_key:
+    file: ${MCP_GATEWAY_MASTER_KEY_FILE:-./secrets/mcp-gateway-master-key}
 
 volumes:
   postgres-data:

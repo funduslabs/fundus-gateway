@@ -60,9 +60,9 @@ defineRouteMeta({
               owner: { $ref: "#/components/schemas/ServerOwner" },
               credentialMode: {
                 type: "string",
-                enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
+                enum: ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"],
                 description:
-                  "How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and `dynamic_secret` is configured with `updateServerCredentials`.",
+                  "How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, a secret the gateway stores encrypted, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and `dynamic_secret` and the secret of `stored_secret` are configured with `updateServerCredentials`.",
               },
               status: {
                 type: "string",
@@ -162,7 +162,7 @@ defineRouteMeta({
               owner: { $ref: "#/components/schemas/ServerOwner" },
               credentialMode: {
                 type: "string",
-                enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
+                enum: ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"],
               },
             },
           },
@@ -273,26 +273,32 @@ defineRouteMeta({
           },
           ServerCredentialsAttributes: {
             type: "object",
-            required: ["mode", "reference", "injection", "headerName", "oauth", "updatedAt"],
+            required: ["mode", "reference", "secretStored", "injection", "headerName", "oauth", "updatedAt"],
             properties: {
               mode: {
                 type: "string",
-                enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
+                enum: ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"],
                 readOnly: true,
                 description:
-                  "The server's credential mode, set at registration. `secret_reference` and `dynamic_secret` have a secret reference to configure, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing.",
+                  "The server's credential mode, set at registration. `secret_reference` and `dynamic_secret` have a secret reference to configure, `stored_secret` a secret, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing.",
               },
               reference: {
                 type: ["string", "null"],
                 maxLength: 1024,
                 description:
-                  "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. A `dynamic_secret` is in Vault. Never a value; `null` while none is configured.",
+                  "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. A `dynamic_secret` is in Vault. Never a value; `null` while none is configured, and for `stored_secret`.",
+              },
+              secretStored: {
+                type: "boolean",
+                readOnly: true,
+                description:
+                  "Whether a `stored_secret` server has its secret. The gateway stores it encrypted with the data key of the tenant and never answers it; `false` for every other mode.",
               },
               injection: {
                 type: ["string", "null"],
                 enum: ["authorization_bearer", "header", null],
                 description:
-                  "How the resolved credential is sent upstream: `Authorization: Bearer <value>`, or the value as it is in the header `headerName`. `null` without a reference.",
+                  "How the resolved or stored credential is sent upstream: `Authorization: Bearer <value>`, or the value as it is in the header `headerName`. `null` without a reference or a secret.",
               },
               headerName: {
                 type: ["string", "null"],
@@ -385,7 +391,7 @@ defineRouteMeta({
                   id: { $ref: "#/components/schemas/Id", description: "The server's id." },
                   attributes: {
                     description:
-                      "The whole configuration. For `secret_reference` and `dynamic_secret`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration.",
+                      "The whole configuration. For `secret_reference` and `dynamic_secret`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `stored_secret`: the `secret` with its injection in the same way, or `secret: null` alone; the secret is written only and never answered. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration.",
                     oneOf: [
                       {
                         type: "object",
@@ -413,6 +419,40 @@ defineRouteMeta({
                               "Not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`.",
                           },
                         },
+                      },
+                      {
+                        type: "object",
+                        title: "ServerStoredSecretBearer",
+                        required: ["secret", "injection"],
+                        additionalProperties: false,
+                        properties: {
+                          secret: { $ref: "#/components/schemas/StoredSecret" },
+                          injection: { type: "string", const: "authorization_bearer" },
+                        },
+                      },
+                      {
+                        type: "object",
+                        title: "ServerStoredSecretHeader",
+                        required: ["secret", "injection", "headerName"],
+                        additionalProperties: false,
+                        properties: {
+                          secret: { $ref: "#/components/schemas/StoredSecret" },
+                          injection: { type: "string", const: "header" },
+                          headerName: {
+                            type: "string",
+                            maxLength: 64,
+                            pattern: "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$",
+                            description:
+                              "Not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`.",
+                          },
+                        },
+                      },
+                      {
+                        type: "object",
+                        title: "ServerStoredSecretRemoval",
+                        required: ["secret"],
+                        additionalProperties: false,
+                        properties: { secret: { type: ["string", "null"], enum: [null] } },
                       },
                       {
                         type: "object",
@@ -462,6 +502,14 @@ defineRouteMeta({
             pattern: "^(vault|azkv)://",
             description:
               "A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`.",
+          },
+          StoredSecret: {
+            type: "string",
+            maxLength: 8192,
+            pattern: "^[\\x21-\\x7e](?:[\\x20-\\x7e]*[\\x21-\\x7e])?$",
+            writeOnly: true,
+            description:
+              "The secret itself, such as an API key: printable ASCII without leading or trailing spaces, as a header carries it. Encrypted with the data key of the tenant and never answered, logged or sent in an event.",
           },
           ToolsAttributes: {
             type: "object",

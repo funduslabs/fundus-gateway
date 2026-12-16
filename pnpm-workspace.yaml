@@ -38,6 +38,9 @@ catalog:
   "@funduslabs/testing": ^0.5.2
   "@funduslabs/tsconfig": ^0.1.0
   "@funduslabs/ui": 1.1.0
+  # Envelope encryption (FUN-182) ahead of FUN-279, which moves every other stack package to @fundusstack.
+  "@fundusstack/core": ^0.3.0
+  "@fundusstack/secrets": ^0.5.0
   "@opentelemetry/api": ^1.10.0
   "@rsbuild/core": ^2.3.5
   "@storybook/addon-a11y": ^10.6.9

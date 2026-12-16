@@ -26,7 +26,7 @@ export interface CallableTool {
   readonly serverUrl: string;
   /** How the target system is reached (`credentialModes`). */
   readonly credentialMode: string;
-  /** The server's configured credential of a `secret_reference` or `dynamic_secret` server; `undefined` while none is. */
+  /** The configured credential of a `secret_reference`, `dynamic_secret` or `stored_secret` server; `undefined` while none is. */
   readonly credential: ServerCredential | undefined;
   /** When the server's credential or OAuth configuration last changed. */
   readonly credentialUpdatedAt: Date | null;

@@ -28,31 +28,38 @@ async function statusOf(url: string, timeoutMs: number, headers: Record<string, 
  * without a token is the expected answer; a `5xx` fails). No credential
  * is sent and no secret read, so the check costs the providers nothing
  * and never needs a login. Without a configured provider there is no
- * check.
+ * check. The transit server of `keyManagement` is checked like Vault.
  */
 export function createSecretProviderReadinessChecks(
   context: Pick<ApplicationContext, "config">,
 ): ReadinessCheck[] {
   const { vault, azureKeyVault } = context.config.secrets;
+  const { keyManagement } = context.config;
   const timeoutMs = context.config.durations.readinessTimeout;
   const checks: ReadinessCheck[] = [];
-  if (vault !== undefined) {
-    checks.push({
-      name: "vault:connection",
-      check: async () => {
-        const status = await statusOf(
-          `${vault.address.replace(/\/+$/u, "")}/v1/sys/health?standbyok=true&perfstandbyok=true`,
-          timeoutMs,
-          // `sys/health` belongs to the root namespace, so no namespace is sent; a Vault Agent or
-          // Proxy with `require_request_header` wants `X-Vault-Request`, as the provider sends it.
-          { "X-Vault-Request": "true" },
-          "Vault",
+  /** Vault, or OpenBao, answers its health endpoint as initialised and unsealed. */
+  const vaultHealthCheck = (name: string, address: string, service: string): ReadinessCheck => ({
+    name,
+    check: async () => {
+      const status = await statusOf(
+        `${address.replace(/\/+$/u, "")}/v1/sys/health?standbyok=true&perfstandbyok=true`,
+        timeoutMs,
+        // `sys/health` belongs to the root namespace, so no namespace is sent; a Vault Agent or
+        // Proxy with `require_request_header` wants `X-Vault-Request`, as the provider sends it.
+        { "X-Vault-Request": "true" },
+        service,
+      );
+      if (status !== 200) {
+        throw new FundusError(
+          "unavailable",
+          `${service} answered ${status}: sealed, uninitialised or failing.`,
         );
-        if (status !== 200) {
-          throw new FundusError("unavailable", `Vault answered ${status}: sealed, uninitialised or failing.`);
-        }
-      },
-    });
+      }
+    },
+  });
+  if (vault !== undefined) checks.push(vaultHealthCheck("vault:connection", vault.address, "Vault"));
+  if (keyManagement?.type === "transit") {
+    checks.push(vaultHealthCheck("key-management:connection", keyManagement.address, "The transit server"));
   }
   if (azureKeyVault !== undefined) {
     checks.push({

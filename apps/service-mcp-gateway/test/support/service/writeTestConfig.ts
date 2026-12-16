@@ -14,6 +14,7 @@ import { ownerUrlOf } from "./ownerUrlOf.ts";
 import { unreachableAddress } from "./unreachableAddress.ts";
 import { testConnectionKeys } from "../testConnectionKeys.ts";
 import { testSecrets } from "../testSecrets.ts";
+import { writeMasterKeyFiles } from "./writeMasterKeyFiles.ts";
 import { valkeyUrlOf } from "./valkeyUrlOf.ts";
 
 /** The vendor templates an installation adds through `templates.files` (FUN-87, FUN-86). */
@@ -39,7 +40,9 @@ const optInTemplateFiles = [
  * `.docs/templates/`, listed as an installation lists them) are written as files next to it. The test secret
  * provider answers `testSecrets`, or the entries of `secrets`. People's tokens are encrypted with
  * `testConnectionKeys`, unless `connections` is `null`. `secrets` may add the Vault and Azure Key
- * Vault providers. Returns the file's path.
+ * Vault providers. Stored secrets are encrypted with the master key file of `k1` (`testMasterKeys`),
+ * written next to it, unless `keyManagement` names other key files, a transit server or none.
+ * Returns the file's path.
  */
 export function writeTestConfig(input: TestConfigInput): string {
   const name = input.name ?? "fundus.config";
@@ -82,6 +85,7 @@ export function writeTestConfig(input: TestConfigInput): string {
             ? {}
             : { azureKeyVault: input.secrets.azureKeyVault }),
         },
+        ...keyManagementOf(input),
         ...(input.connections === null ? {} : { connections: { encryptionKeys: testConnectionKeys } }),
         ...(input.defaultTelemetry === true
           ? {}
@@ -110,4 +114,14 @@ export function writeTestConfig(input: TestConfigInput): string {
   // JSON is YAML.
   writeFileSync(file, JSON.stringify(config, null, 2));
   return file;
+}
+
+/** The `keyManagement` section of the configuration, with the key files it names written. */
+function keyManagementOf(input: TestConfigInput): { keyManagement?: unknown } {
+  const requested =
+    input.keyManagement === undefined ? { type: "file", active: "k1", keyIds: ["k1"] } : input.keyManagement;
+  if (requested === null) return {};
+  if (requested.type === "transit") return { keyManagement: requested };
+  const { active, keyIds } = requested as { readonly active: string; readonly keyIds: readonly string[] };
+  return { keyManagement: { type: "file", active, keys: writeMasterKeyFiles(input.directory, keyIds) } };
 }

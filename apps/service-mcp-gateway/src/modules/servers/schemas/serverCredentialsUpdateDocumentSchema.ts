@@ -5,13 +5,21 @@ import { credentialHeaderNameSchema } from "./credentialHeaderNameSchema.ts";
 import { serverIdSchema } from "./serverIdSchema.ts";
 import { serverOAuthUpdateSchema } from "./serverOAuthUpdateSchema.ts";
 
+/** Visible ASCII with inner spaces: a value a header can carry without being split. */
+const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
+
+/** The ways to configure a credential; a document gives exactly one. */
+const SOURCES = ["reference", "secret", "oauth"] as const;
+
 /**
  * zod twin of `ServerCredentialsUpdateDocument`: the request body of
  * `updateServerCredentials`. The whole configuration is given each time:
- * for a secret, a `reference` with its `injection` (and `headerName` for
- * `header`), or `reference: null`, which removes it; for OAuth per person,
- * `oauth`, or `oauth: null`, which discovers and registers
- * again. References, never values.
+ * for a secret reference, a `reference` with its `injection` (and
+ * `headerName` for `header`), or `reference: null`, which removes it; for a
+ * stored secret, the `secret` itself with its `injection`, or `secret: null`;
+ * for OAuth per person, `oauth`, or `oauth: null`, which discovers and
+ * registers again. A `secret` is written only: no answer, event or log
+ * holds it.
  */
 export const serverCredentialsUpdateDocumentSchema = z.strictObject({
   data: z.strictObject({
@@ -28,33 +36,48 @@ export const serverCredentialsUpdateDocumentSchema = z.strictObject({
           )
           .nullable()
           .optional(),
+        secret: z
+          .string()
+          .max(8192)
+          .regex(
+            HEADER_VALUE,
+            "Must be printable ASCII without leading or trailing spaces, as a header carries it.",
+          )
+          .nullable()
+          .optional(),
         injection: z.enum(credentialInjections).optional(),
         headerName: credentialHeaderNameSchema.optional(),
         oauth: serverOAuthUpdateSchema.nullable().optional(),
       })
       .superRefine((attributes, context) => {
-        if ((attributes.reference === undefined) === (attributes.oauth === undefined)) {
+        const given = SOURCES.filter((source) => attributes[source] !== undefined);
+        if (given.length !== 1) {
           context.addIssue({
             code: "custom",
-            path: attributes.reference === undefined ? ["reference"] : ["oauth"],
-            message: "Give either reference (a secret) or oauth (OAuth per person).",
+            path: [given[1] ?? "reference"],
+            message:
+              "Give exactly one of reference (a secret reference), secret (a stored secret) or oauth (OAuth per person).",
           });
           return;
         }
-        if (attributes.oauth !== undefined || attributes.reference === null) {
+        if (attributes.oauth !== undefined || attributes.reference === null || attributes.secret === null) {
           for (const field of ["injection", "headerName"] as const) {
             if (attributes[field] !== undefined) {
               context.addIssue({
                 code: "custom",
                 path: [field],
-                message: "Must be left out without a reference.",
+                message: "Must be left out without a reference or a secret.",
               });
             }
           }
           return;
         }
         if (attributes.injection === undefined) {
-          context.addIssue({ code: "custom", path: ["injection"], message: "Is required with a reference." });
+          context.addIssue({
+            code: "custom",
+            path: ["injection"],
+            message: "Is required with a reference or a secret.",
+          });
         }
         if ((attributes.injection === "header") !== (attributes.headerName !== undefined)) {
           context.addIssue({

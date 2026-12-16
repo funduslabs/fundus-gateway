@@ -1,0 +1,5 @@
+---
+"@fundusstack/service-mcp-gateway": minor
+---
+
+Stores the fixed credential of a server: the credential mode `stored_secret` takes the secret itself in `PATCH /v1/servers/{id}/credentials` (`secret`, write-only; `GET` answers only `secretStored`). The secret is envelope encrypted with `@fundusstack/secrets`: with a data key per tenant (`secrets_data_key`), bound to the server and its URL, and the data keys with the master key of the new `keyManagement` section (key files, also a mounted Kubernetes secret, or the transit engine of OpenBao or HashiCorp Vault). Every replica wraps the data keys with the active master key at start, so a master key rotation encrypts no secret again; the tenant purge deletes the tenant's data keys. The Compose bundle and the chart create a master key at installation (`deploy/secrets/mcp-gateway-master-key` from `generate-env.sh`, the Secret's `master-key-k1`). Building the image needs a read-only npm token of `fundusstack` as the BuildKit secret `npm_read_token`.

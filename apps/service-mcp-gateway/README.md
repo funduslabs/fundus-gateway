@@ -226,6 +226,16 @@ products:
         revealWindowHours: 24 # 1 to 168: how long after its approval the requester can reveal the identity, once
         sweepInterval: 1m # how often a replica closes requests and approvals past their deadline
         # restoredAt: 2026-12-02T10:00:00Z # after restoring a backup: closes every earlier re-identification; leave it set
+    keyManagement: # master key of the stored secrets (@fundusstack/secrets); without it no secret can be stored
+      type: file # key files, also a mounted Kubernetes secret
+      active: k1
+      keys:
+        k1: /run/secrets/mcp_gateway_master_key # base64 of 32 bytes (openssl rand -base64 32)
+      # or the transit engine of OpenBao or HashiCorp Vault:
+      # type: transit
+      # address: https://openbao.example.com:8200
+      # key: fundus-mcp-gateway # aes256-gcm96; mount: transit by default
+      # tokenFile: /var/run/openbao/token # or token: "${env:OPENBAO_TOKEN}"
     connections: # people's connections to target systems with OAuth
       encryptionKeys: # key ring of people's tokens; without it nobody can connect
         active: k1
@@ -236,7 +246,8 @@ products:
 ```
 
 A server's credential is configured with `PATCH /v1/servers/{id}/credentials`
-as a secret reference, never a value. The gateway resolves it
+as a secret reference, never a value, or, for a `stored_secret` server, as
+the secret itself (see "Stored secrets" below). The gateway resolves it
 for the server's tenant right before each upstream request (discovery,
 definition check, call) and sends it as `Authorization: Bearer` or in a
 named header; the value is never stored, logged, answered or put in an
@@ -248,6 +259,39 @@ upstream request, renewed while it runs and revoked when it is over. A credentia
 run Vault in dev mode (KV, AppRole, the database engine on the test
 PostgreSQL) and a local stub of Entra ID and Key Vault
 (`test/support/azureKeyVault`).
+
+### Stored secrets
+
+A `stored_secret` server keeps its fixed credential, such as an API key, in
+the gateway, for installations without a vault. `PATCH
+/v1/servers/{id}/credentials` with `secret` writes it; no answer, event,
+log or audit record holds it, and `GET` answers only `secretStored`. The
+secret is envelope encrypted with `@fundusstack/secrets`: AES-256-GCM with
+the data key of the server's tenant, bound to the tenant, the server and
+its URL, so a ciphertext copied to another row or tenant does not decrypt
+and a changed URL removes the secret. The data keys, one per tenant in
+`secrets_data_key`, are wrapped by the master key of `keyManagement` (a key
+file, also a mounted Kubernetes secret, or the transit engine of OpenBao or
+HashiCorp Vault) and kept unwrapped in memory for `durations.dataKeyCache`
+(1 minute). The tenant purge deletes the tenant's data keys, so no backup
+can decrypt its secrets any more. Without `keyManagement` a secret is
+refused with `409` `secret_storage_unavailable`. A transit server is
+checked by `/health/ready` (`key-management:connection`) and protected from
+upstream requests.
+
+**Rotating the master key** needs no secret to be encrypted again: every
+replica wraps every data key with the active master key when it starts
+(logged as "data keys wrapped with the active master key").
+
+1. Key file: add the new key to `keyManagement.keys` on every replica and
+   restart; then make it `active` and restart again. Transit: rotate the
+   key in the server (`POST <mount>/keys/<key>/rotate`) and restart.
+2. Once a replica has logged the rewrap, remove the old key file, or set
+   the transit key's `min_decryption_version`.
+
+The token of transit needs `update` on `<mount>/encrypt/<key>` and
+`<mount>/decrypt/<key>` and `read` on `<mount>/keys/<key>`. Back up the
+master key like the database: without it no stored secret can be read.
 
 Losing a pseudonym key makes every pseudonym of its tenants unlinkable:
 back it up like the database. The erasure journal must be kept at least as

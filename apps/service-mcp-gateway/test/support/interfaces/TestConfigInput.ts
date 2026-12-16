@@ -34,6 +34,15 @@ export interface TestConfigInput {
     readonly vault?: unknown;
     readonly azureKeyVault?: unknown;
   };
+  /**
+   * The master key of the stored secrets: key files of the test master keys
+   * (`keyIds`, `active` among them), a `transit` section as it is, or `null`
+   * for none, so no secret can be stored. The key file of `k1` when absent.
+   */
+  readonly keyManagement?:
+    | { readonly type: "file"; readonly active: string; readonly keyIds: readonly string[] }
+    | { readonly type: "transit"; readonly [setting: string]: unknown }
+    | null;
   /** `null` leaves out the key ring of people's connections, so nobody can connect. */
   readonly connections?: null;
   /** The catalog templates to write as files; the test templates when absent. */

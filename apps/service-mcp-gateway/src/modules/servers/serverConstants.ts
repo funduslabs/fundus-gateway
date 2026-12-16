@@ -1,5 +1,11 @@
 /** How the target system of a server is reached; configured by the credentials work (FUN-77, FUN-82). */
-export const credentialModes = ["none", "secret_reference", "dynamic_secret", "oauth_per_person"] as const;
+export const credentialModes = [
+  "none",
+  "secret_reference",
+  "dynamic_secret",
+  "stored_secret",
+  "oauth_per_person",
+] as const;
 
 /**
  * Where a server stands: `discovery_pending` while its tools
@@ -20,12 +26,16 @@ export const serverStatuses = [
 export const settableServerStatuses = ["approved", "blocked"] as const;
 
 /** The credential modes that reach the target system with one credential for every user. */
-export const sharedCredentialModes: readonly string[] = ["secret_reference", "dynamic_secret"];
+export const sharedCredentialModes: readonly string[] = [
+  "secret_reference",
+  "dynamic_secret",
+  "stored_secret",
+];
 
 /**
  * What lets a pending discovery run: the registering person connects their
  * account (`oauth_per_person`) or an administrator configures the server's
- * credential (`secret_reference`, `dynamic_secret`).
+ * credential (`secret_reference`, `dynamic_secret`, `stored_secret`).
  */
 export const discoveryNextSteps = ["connect_account", "configure_credentials"] as const;
 
@@ -42,8 +52,11 @@ export const toolStatuses = ["pending_approval", "approved", "changed", "rejecte
 /** The credential modes whose credential is a secret reference configured on the server. */
 export const referencedCredentialModes: readonly string[] = ["secret_reference", "dynamic_secret"];
 
+/** The credential mode whose credential is a secret the gateway stores itself, envelope encrypted. */
+export const storedCredentialMode = "stored_secret";
+
 /**
- * How a resolved credential is sent upstream:
+ * How a resolved or stored credential is sent upstream:
  * `Authorization: Bearer <value>`, or the value as it is in a named header.
  */
 export const credentialInjections = ["authorization_bearer", "header"] as const;

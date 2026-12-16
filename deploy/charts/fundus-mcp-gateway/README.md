@@ -210,6 +210,7 @@ Secret. A changed configuration rolls the replicas of both charts.
 | `definitionChecks`                                            | `interval: 5m`, `poll: 10s`, `lease: 2m`, `batchSize: 10`                  | The periodic check of pinned tool definitions                                                                                            |
 | `mcp`                                                         | `requestBodyLimit: 1048576`, `streamHeartbeat: 15s`                        | The MCP endpoint `/mcp/{virtualServer}`                                                                                                  |
 | `audit.pseudonymKeys`, `audit.erasureJournal`                 | from the Secret's `pseudonym-key-v1`, `journal-url`, `journal-owner-url`   | The audit log's pseudonym keys (one entry per tenant with `multi`) and erasure journal ([Secrets](#secrets))                             |
+| `keyManagement`                                               | file `master-key-k1` of the Secret                                         | The master key of the stored secrets: key files ([Secrets](#secrets)) or `type: transit` for OpenBao or HashiCorp Vault                  |
 | `connections.encryptionKeys`                                  | unset: nobody can connect an account                                       | The key ring of people's tokens: `active` and `keys`, each `${env:NAME}` of a Secret's key (`openssl rand -base64 32`) set in `extraEnv` |
 | `connections.allowedHosts`                                    | unset: any host that is not internal                                       | The only authorization servers people connect at, e.g. `auth.atlassian.com`                                                              |
 | `templates.files`                                             | `[]`                                                                       | JSON files with the installation's own catalog templates; mount them with `extraVolumes`                                                 |
@@ -250,6 +251,7 @@ Secret with these keys:
 | `pseudonym-key-v1`       | the pseudonym key of the audit log (`openssl rand -base64 32`); losing it makes every pseudonym unlinkable, so back it up      |
 | `journal-url`            | `postgres://mcp_gateway_journal_app:<password>@<host>:5432/mcp_gateway_journal`: the erasure journal, a database of its own    |
 | `journal-owner-url`      | `postgres://mcp_gateway_journal_owner:<password>@<host>:5432/mcp_gateway_journal`: creates its schema at start                 |
+| `master-key-k1`          | the master key of the stored secrets (`openssl rand -base64 32`), mounted as a file; without it no stored secret can be read   |
 
 The erasure journal must not be the gateway's database, and is kept out of
 its backups for at least as long as the longest of them; the
@@ -263,8 +265,21 @@ kubectl create secret generic fundus-mcp-gateway \
   --from-literal=valkey-url='redis://:…@valkey:6379' \
   --from-literal=pseudonym-key-v1="$(openssl rand -base64 32)" \
   --from-literal=journal-url='postgres://mcp_gateway_journal_app:…@postgres:5432/mcp_gateway_journal' \
-  --from-literal=journal-owner-url='postgres://mcp_gateway_journal_owner:…@postgres:5432/mcp_gateway_journal'
+  --from-literal=journal-owner-url='postgres://mcp_gateway_journal_owner:…@postgres:5432/mcp_gateway_journal' \
+  --from-literal=master-key-k1="$(openssl rand -base64 32)"
 ```
+
+**Master key.** `keyManagement` of the section names the master key files
+below `/var/run/secrets/fundus-mcp-gateway/master-keys/`; the chart mounts
+each from the Secret's key of the same name (`master-key-k1` by default) and
+generates `master-key-k1` with `secrets.generate`. Back it up like the
+database. To rotate it without downtime, add `master-key-k2` to the Secret
+and `k2: /var/run/secrets/fundus-mcp-gateway/master-keys/master-key-k2` to
+`keyManagement.keys`, roll out, then set `active: k2` and roll out again:
+the replicas wrap every data key with `k2` when they start, and `k1` can go
+once that is logged ("data keys wrapped with the active master key"). With
+OpenBao or HashiCorp Vault instead, set `keyManagement` to `type: transit`
+(apps/service-mcp-gateway/README.md, "Stored secrets").
 
 **Vault and Azure Key Vault.** Any secret of the section can instead be a
 file: `${file:/path}`, with a volume from the Secrets Store CSI driver

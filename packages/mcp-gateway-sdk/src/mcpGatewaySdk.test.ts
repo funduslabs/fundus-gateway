@@ -948,6 +948,7 @@ describe("servers", () => {
     attributes: {
       mode: "secret_reference",
       reference: "vault://secret/mcp/jira#token",
+      secretStored: false,
       injection: "header",
       headerName: "X-API-Key",
       oauth: null,
@@ -995,6 +996,54 @@ describe("servers", () => {
         },
       },
     });
+  });
+
+  it("stores the secret of a stored_secret server and reads back only that it is stored", async () => {
+    gateway.answer(`${SERVER}/credentials`, () => ({
+      status: 200,
+      body: {
+        data: {
+          ...CREDENTIALS_RESOURCE,
+          attributes: {
+            ...CREDENTIALS_RESOURCE.attributes,
+            mode: "stored_secret",
+            reference: null,
+            secretStored: true,
+            injection: "authorization_bearer",
+            headerName: null,
+          },
+        },
+      },
+      headers: { etag: '"c5"' },
+    }));
+
+    const credentials = await serversClient().servers.updateCredentials(
+      SERVER_ID,
+      { secret: "api-key-1", injection: "authorization_bearer" },
+      { ifMatch: '"c1"' },
+    );
+
+    expect(credentials).toMatchObject({ mode: "stored_secret", reference: null, secretStored: true });
+    expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
+      data: {
+        type: "server-credentials",
+        id: SERVER_ID,
+        attributes: { secret: "api-key-1", injection: "authorization_bearer" },
+      },
+    });
+  });
+
+  it("takes a credential configuration without secretStored, from a gateway before stored secrets, as none stored", async () => {
+    const { secretStored: _secretStored, ...attributes } = CREDENTIALS_RESOURCE.attributes;
+    gateway.answer(`${SERVER}/credentials`, () => ({
+      status: 200,
+      body: { data: { ...CREDENTIALS_RESOURCE, attributes } },
+      headers: { etag: '"c1"' },
+    }));
+
+    const credentials = await serversClient().servers.credentials(SERVER_ID);
+
+    expect(credentials.secretStored).toBe(false);
   });
 
   it("removes the credential configuration of a server with reference null", async () => {

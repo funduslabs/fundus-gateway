@@ -109,6 +109,7 @@ docker compose version                   # must be 2.20 or later
 ./generate-env.sh                        # writes .env with random secrets
 docker login ghcr.io -u <github-user>    # password: the token
 export NODE_AUTH_TOKEN=<token>           # for the image build only; never stored in the image
+export NPM_READ_TOKEN=<npm-token>        # likewise: a read-only npm token of the organisation fundusstack
 docker compose up -d --build             # builds fundus-mcp-gateway:dev, starts everything
 ./check-health.sh                        # waits until every replica is healthy and the gateway is registered
 ```
@@ -253,11 +254,12 @@ the same through the API and is what CI runs.
       [templates](../apps/service-mcp-gateway/README.md#configuration)) or
       with the MCP URL, a tool prefix, an owner and the credential mode:
       none, a shared secret reference (`vault://…`, `azkv://…`), a
-      dynamic Vault secret, or OAuth per person. The gateway discovers the
+      dynamic Vault secret, a secret the gateway stores itself (an API key,
+      for installations without a vault), or OAuth per person. The gateway discovers the
       tools and pins each definition by its hash. With `approve_servers`
       the server is approved on registration when the discovery succeeded;
       otherwise it waits in **Approvals**. A server that needs a credential
-      first (a secret reference not configured yet, or OAuth per person,
+      first (a secret reference or stored secret not configured yet, or OAuth per person,
       where the registering person connects their account) waits for it,
       and its page says which step is next.
    3. **Virtual servers → New:** pick tools from approved servers. The
@@ -389,6 +391,8 @@ the whole section as one YAML example.
 | `audit.reidentification.revealWindowHours`            | `24`                                  | 1 to 168: how long after approval the requester may reveal an identity, once                                                                                                                                                                                                                        |
 | `audit.reidentification.sweepInterval`                | `1m`                                  | _timer_. How often requests and approvals past their deadline are closed                                                                                                                                                                                                                            |
 | `audit.reidentification.restoredAt`                   | unset                                 | Set after restoring a backup, before the gateway serves again ([Backups](#9-backups-and-restore)); leave it set                                                                                                                                                                                     |
+| `keyManagement`                                       | unset (no secret can be stored)       | Master key of the stored secrets: `type: file` with `active` and the path of each key file (base64 of 32 bytes; also a mounted Kubernetes secret), or `type: transit` with `address`, `mount` (`transit`), `key`, `token` or `tokenFile`, `namespace` for OpenBao or HashiCorp Vault. Back it up    |
+| `durations.dataKeyCache`                              | `1m`                                  | How long a tenant's unwrapped data key stays in memory                                                                                                                                                                                                                                              |
 | `connections.encryptionKeys`                          | unset                                 | Key ring for people's OAuth tokens: `active` and `keys` (each base64 of 32 bytes by reference). Without it nobody can connect an account                                                                                                                                                            |
 | `connections.authorizationTtl`                        | `10m`                                 | _timer_. How long a person may take to sign in at the target system                                                                                                                                                                                                                                 |
 | `connections.allowedHosts`                            | unset (any host that is not internal) | The only OAuth authorization servers the gateway calls, e.g. `auth.atlassian.com`. Set it, or use an egress proxy                                                                                                                                                                                   |
@@ -412,6 +416,18 @@ or network policies where you need to. People's OAuth connections can be
 limited to named authorization servers with `connections.allowedHosts`.
 A secret reference is resolved for the server's tenant right before each
 upstream request; values are never stored, logged or returned.
+
+**Stored secrets.** A server with the credential mode `stored_secret`
+keeps its secret in the gateway: encrypted with a data key of its tenant
+(envelope encryption), which the master key of `keyManagement` encrypts.
+It is written once and never shown again; changing the server's URL
+removes it. The Compose bundle and the chart create a master key file at
+installation. To rotate the master key, add the new key, restart, make it
+`active` and restart again; the replicas wrap every data key with it when
+they start, and no secret is encrypted again
+([service README](../apps/service-mcp-gateway/README.md#stored-secrets)).
+Purging a tenant deletes its data keys, so its secrets cannot be read from
+any backup afterwards.
 
 ## 7. Several replicas
 

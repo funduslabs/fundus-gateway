@@ -18,6 +18,7 @@ import { createSecretProviderReadinessChecks } from "./startup/createSecretProvi
 import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck.ts";
 import { createGatewaySecrets } from "./secrets/createGatewaySecrets.ts";
 import { createOAuthConnections } from "./secrets/createOAuthConnections.ts";
+import { createStoredSecrets } from "./secrets/createStoredSecrets.ts";
 import { createUpstream } from "./upstream/createUpstream.ts";
 import { errorFieldsOf } from "./telemetry/errorFieldsOf.ts";
 
@@ -34,7 +35,9 @@ const SERVICE_NAME = "service-mcp-gateway";
  * stores, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey, and the client for upstream MCP servers with its address
  * guard, the secret providers of server credentials (Vault, Azure Key
- * Vault, `static`) with their readiness checks, the OAuth client of
+ * Vault, `static`) with their readiness checks, the stored secrets with the
+ * key management of `keyManagement` (failing when a key file is missing or
+ * bad), the OAuth client of
  * people's connections, the catalog templates (failing when one is
  * invalid), and the pseudonymisation with the pool of its erasure journal
  * (failing when a key is misconfigured). Nothing connects yet: the pool on its first query, Valkey in the
@@ -85,6 +88,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
     ...createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase }),
     ...gatewaySecrets,
+    storedSecrets: createStoredSecrets(config, { database, start }),
     oauthConnections: createOAuthConnections({
       config,
       database,

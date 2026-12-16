@@ -15,6 +15,7 @@ const CREDENTIAL_MODES: readonly unknown[] = [
   "none",
   "secret_reference",
   "dynamic_secret",
+  "stored_secret",
   "oauth_per_person",
 ];
 

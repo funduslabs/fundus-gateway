@@ -7,7 +7,8 @@ Feature: The gateway follows the license of a tenant
   license and, only if it still gives no access and names the same
   `dataRetainedUntil`, deletes every piece of the tenant's data: records,
   pseudonyms, tokens and its relationships in SpiceDB, with one
-  `mcp-gateway.tenant_data.purged`.
+  `mcp-gateway.tenant_data.purged`. The data keys of the tenant's stored
+  secrets go with its data, so no backup can decrypt them any more.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
@@ -65,10 +66,19 @@ Feature: The gateway follows the license of a tenant
     And "gina" calls POST "/v1/gateway" on "mcp-gateway"
     And the response status is 201
     And the outbox of "globex" delivered everything
+    And an MCP server "wiki" with the tools "read"
+    And "alice" registered the MCP server "wiki" with the credential mode "stored_secret" as "wikiServer"
+    And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "*" and:
+      """
+      { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": {
+        "secret": "api-key-of-wiki", "injection": "authorization_bearer" } } }
+      """
+    And "acme" has 1 data key
     And the license of "acme" is now expired
     When the platform delivers "license.data_purge_due" for the license of "acme"
     Then the response status is 204
     And the gateway holds no row of "acme" but its outbox and deliveries
+    And "acme" has 0 data keys
     And the gateway handled 1 delivery of "acme"
     And SpiceDB has the relationship "mcp_gateway/gateway:{globex}#tenant@tenant:{globex}"
     When "gina" calls POST "/v1/gateway" on "mcp-gateway"

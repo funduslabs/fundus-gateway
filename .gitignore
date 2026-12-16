@@ -6,6 +6,8 @@ coverage/
 .env
 .env.*
 !.env.example
+# The gateway's master key file of the bundle (deploy/generate-env.sh).
+deploy/secrets/
 .DS_Store
 *.log
 storybook-static/

@@ -26,7 +26,9 @@ import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck
 import { updateServerCredentialRow } from "../repositories/updateServerCredentialRow.ts";
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
 import { secretProviderMissing } from "../secretProviderMissing.ts";
-import { type credentialModes, referencedCredentialModes } from "../serverConstants.ts";
+import { type credentialModes, referencedCredentialModes, storedCredentialMode } from "../serverConstants.ts";
+import { secretStorageUnavailable } from "../secretStorageUnavailable.ts";
+import { storedSecretBindingOf } from "../mappers/storedSecretBindingOf.ts";
 import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { assertCredentialKind } from "./assertCredentialKind.ts";
@@ -40,10 +42,16 @@ import { updateServerOAuthConfiguration } from "./updateServerOAuthConfiguration
 /** Why a server waiting for its credential gets an approval request once it is configured. */
 const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
 
-/** Whether two configurations are the same, so nothing is written. */
+/**
+ * Whether two configurations are the same, so nothing is written. A stored
+ * secret given again is always written: its ciphertext differs each time,
+ * and the value is never compared.
+ */
 function sameCredential(left: ServerCredential | undefined, right: ServerCredential | null): boolean {
   if (left === undefined || right === null) return left === undefined && right === null;
   return (
+    right.ciphertext === null &&
+    left.ciphertext === null &&
     left.reference === right.reference &&
     left.injection === right.injection &&
     left.headerName === right.headerName
@@ -80,14 +88,18 @@ function assertResolvable(context: RequestContext, mode: string, reference: stri
 /**
  * `updateServerCredentials`: sets or removes the credential configuration
  * of a `secret_reference` or `dynamic_secret` server with `If-Match`: the secret reference, never a value, and how the resolved value
- * is sent; for an `oauth_per_person` server its OAuth configuration
+ * is sent; for a `stored_secret` server the secret itself, which is
+ * encrypted with the data key of the server's tenant, bound to the server and
+ * its URL, and never answered (`secretStored`); for an `oauth_per_person` server its OAuth configuration
  * (`updateServerOAuthConfiguration`). Needs
  * `mcp_gateway/server#manage`; missing, of another tenant or not
  * manageable it is `404`, a configuration of another mode `409`
- * `credentials_not_configurable`. A new reference must resolve now for the
+ * `credentials_not_configurable`, a secret without `keyManagement` `409`
+ * `secret_storage_unavailable`. A new reference must resolve now for the
  * server's tenant (`422`) after it is checked against the mode
  * (`assertResolvable`); the value is used for that check and dropped, a
- * dynamic secret's lease revoked.
+ * dynamic secret's lease revoked. A new secret is decrypted again before
+ * it is written, so a key management that cannot read it is noticed now.
  * A server waiting for its credential (`discovery_pending`,
  * `configure_credentials`) is discovered again with it before anything is
  * written (`422` as at registration, also when the server refuses the
@@ -134,27 +146,17 @@ export async function updateServerCredentials(
       oauth: attributes.oauth,
     });
   }
-  if (!referencedCredentialModes.includes(current.credentialMode)) {
-    throw credentialsNotConfigurable(current.credentialMode, "reference");
-  }
-  // The document schema requires the injection with a reference, and the header name exactly with `header`.
-  const requested: ServerCredential | null =
-    attributes.reference === null || attributes.reference === undefined
-      ? null
-      : {
-          reference: attributes.reference,
-          injection: attributes.injection ?? "authorization_bearer",
-          headerName: attributes.injection === "header" ? (attributes.headerName ?? null) : null,
-        };
+  const { caller } = context;
+  const requested = await requestedCredentialOf(context, { current, attributes });
   if (sameCredential(serverCredentialOf(current), requested)) {
     return createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current, redirectUri) });
   }
-  const { caller } = context;
   let discovery: Discovery | undefined;
   if (requested !== null) {
-    assertResolvable(context, current.credentialMode, requested.reference);
+    if (requested.reference !== null) assertResolvable(context, current.credentialMode, requested.reference);
     const credential = await credentialHeadersOf(context, {
       tenantId: caller.tenantId,
+      server: current,
       mode: current.credentialMode,
       credential: requested,
       signal: context.request.signal,
@@ -230,4 +232,42 @@ export async function updateServerCredentials(
     status: 200,
     resource: serverCredentialsResourceOf(updated.row, redirectUri),
   });
+}
+
+/**
+ * The configuration a request asks for, `null` to remove it: a reference
+ * as it is, a secret encrypted for the server (`storedSecretBindingOf`).
+ * `409` `credentials_not_configurable` when the server's mode has no such
+ * credential, `secret_storage_unavailable` for a secret without
+ * `keyManagement`.
+ */
+async function requestedCredentialOf(
+  context: RequestContext,
+  input: {
+    readonly current: ServerRow;
+    readonly attributes: z.output<typeof serverCredentialsUpdateDocumentSchema>["data"]["attributes"];
+  },
+): Promise<ServerCredential | null> {
+  const { current, attributes } = input;
+  // The document schema requires the injection with a reference or a secret, and the header name exactly with `header`.
+  const injection = attributes.injection ?? "authorization_bearer";
+  const headerName = attributes.injection === "header" ? (attributes.headerName ?? null) : null;
+  if (attributes.secret !== undefined) {
+    if (current.credentialMode !== storedCredentialMode) {
+      throw credentialsNotConfigurable(current.credentialMode, "secret");
+    }
+    if (attributes.secret === null) return null;
+    if (context.storedSecrets === undefined) throw secretStorageUnavailable();
+    const ciphertext = await context.storedSecrets.encrypt({
+      tenantId: context.caller.tenantId,
+      plaintext: attributes.secret,
+      associatedData: storedSecretBindingOf(current),
+    });
+    return { reference: null, ciphertext, injection, headerName };
+  }
+  if (!referencedCredentialModes.includes(current.credentialMode)) {
+    throw credentialsNotConfigurable(current.credentialMode, "reference");
+  }
+  if (attributes.reference === null || attributes.reference === undefined) return null;
+  return { reference: attributes.reference, ciphertext: null, injection, headerName };
 }

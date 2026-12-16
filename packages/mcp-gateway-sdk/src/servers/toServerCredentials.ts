@@ -2,7 +2,13 @@ import { jsonApi } from "../http/jsonApi.ts";
 import type { ServerCredentials } from "../interfaces/ServerCredentials.ts";
 
 /** Credential modes of a server the client knows. */
-const MODES: readonly unknown[] = ["none", "secret_reference", "dynamic_secret", "oauth_per_person"];
+const MODES: readonly unknown[] = [
+  "none",
+  "secret_reference",
+  "dynamic_secret",
+  "stored_secret",
+  "oauth_per_person",
+];
 
 /** Injections of a credential the client knows, and `null`. */
 const INJECTIONS: readonly unknown[] = ["authorization_bearer", "header", null];
@@ -29,6 +35,7 @@ function isOAuth(value: unknown): boolean {
 /**
  * The credential configuration of a `server-credentials` resource object.
  * Every attribute is checked; anything else is a malformed answer of `operation`.
+ * A gateway before stored secrets answers no `secretStored`: it stores none.
  */
 export function toServerCredentials(value: unknown, operation: string): ServerCredentials {
   const credentials = jsonApi.toResource<Record<string, unknown>>(value, {
@@ -38,6 +45,7 @@ export function toServerCredentials(value: unknown, operation: string): ServerCr
   if (
     !MODES.includes(credentials.mode) ||
     (credentials.reference !== null && typeof credentials.reference !== "string") ||
+    (credentials.secretStored !== undefined && typeof credentials.secretStored !== "boolean") ||
     !INJECTIONS.includes(credentials.injection) ||
     (credentials.headerName !== null && typeof credentials.headerName !== "string") ||
     !isOAuth(credentials.oauth) ||
@@ -46,5 +54,5 @@ export function toServerCredentials(value: unknown, operation: string): ServerCr
   ) {
     throw jsonApi.malformedAnswer(operation);
   }
-  return credentials as unknown as ServerCredentials;
+  return { ...credentials, secretStored: credentials.secretStored ?? false } as unknown as ServerCredentials;
 }

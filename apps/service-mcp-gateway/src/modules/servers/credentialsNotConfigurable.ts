@@ -2,15 +2,18 @@ import { FundusError } from "@funduslabs/core";
 
 /**
  * `409` `credentials_not_configurable`: the server's credential mode has
- * nothing of this kind to configure: no secret reference for `none` and
- * `oauth_per_person`, no OAuth configuration but for `oauth_per_person`.
+ * nothing of this kind to configure: a secret reference only for
+ * `secret_reference` and `dynamic_secret`, a stored secret only for
+ * `stored_secret`, an OAuth configuration only for `oauth_per_person`.
  */
-export function credentialsNotConfigurable(mode: string, what: "reference" | "oauth"): FundusError {
-  return new FundusError(
-    "credentials_not_configurable",
-    what === "reference"
-      ? `A server with the credential mode ${mode} has no secret reference to configure.`
-      : `A server with the credential mode ${mode} has no OAuth configuration; only oauth_per_person has.`,
-    { status: 409 },
-  );
+export function credentialsNotConfigurable(
+  mode: string,
+  what: "reference" | "secret" | "oauth",
+): FundusError {
+  const messages = {
+    reference: `A server with the credential mode ${mode} has no secret reference to configure.`,
+    secret: `A server with the credential mode ${mode} has no stored secret; only stored_secret has.`,
+    oauth: `A server with the credential mode ${mode} has no OAuth configuration; only oauth_per_person has.`,
+  };
+  return new FundusError("credentials_not_configurable", messages[what], { status: 409 });
 }
