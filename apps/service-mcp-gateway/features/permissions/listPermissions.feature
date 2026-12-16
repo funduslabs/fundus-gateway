@@ -1,14 +1,14 @@
 Feature: List the permissions
-  Holders of `mcp_gateway.manage_servers` read the tenant's grants: of a
+  Holders of `mcp-gateway.manage_servers` read the tenant's grants: of a
   server with its tools, of a tool, or of a user, service account or team.
-  Grants show who may use what, so `mcp_gateway.use` and the other console
+  Grants show who may use what, so `mcp-gateway.use` and the other console
   permissions see an empty list (.docs/api.md rule 4).
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "bob" is a user of "acme"
     And the team "platform" of "acme"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
@@ -70,9 +70,9 @@ Feature: List the permissions
       | filter[access]=resources,sampling           | {platformJira}            |
       | filter[server]={wikiServer}&filter[subject]={bob} | {bobWiki}           |
 
-  Scenario Outline: Without mcp_gateway.manage_servers the list is refused
+  Scenario Outline: Without mcp-gateway.manage_servers the list is refused
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp-gateway.use"
     And "carol" holds the permission "<permission>"
     When "carol" calls GET "/v1/permissions" on "mcp-gateway"
     Then the response status is 403
@@ -82,9 +82,9 @@ Feature: List the permissions
     @operation:listPermissions:403
     Examples:
       | permission                  |
-      | mcp_gateway.use             |
-      | mcp_gateway.approve_servers |
-      | mcp_gateway.use_kill_switch |
+      | mcp-gateway.use             |
+      | mcp-gateway.approve_servers |
+      | mcp-gateway.use_kill_switch |
 
   Scenario Outline: A malformed query is refused
     When "alice" calls GET "/v1/permissions?<query>" on "mcp-gateway"

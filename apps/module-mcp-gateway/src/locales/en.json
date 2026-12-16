@@ -1218,22 +1218,22 @@
         "observe_mode": {
           "title": "Allowed only by observe mode",
           "summary": "The caller lacks the permission for this item. The server is in observe mode, so the gateway let the call through and recorded it as a would-be denial.",
-          "nextStep": "Grant the permission to whoever needs it before observe mode ends; afterwards such calls are denied. Granting needs mcp_gateway.manage_servers."
+          "nextStep": "Grant the permission to whoever needs it before observe mode ends; afterwards such calls are denied. Granting needs mcp-gateway.manage_servers."
         },
         "permission_missing": {
           "title": "Blocked: permission missing",
           "summary": "The caller does not hold the permission for this item, so the gateway refused the call.",
-          "nextStep": "If the caller should use it, grant the permission in Access (mcp_gateway.manage_servers). The caller sees what they may use in the catalog."
+          "nextStep": "If the caller should use it, grant the permission in Access (mcp-gateway.manage_servers). The caller sees what they may use in the catalog."
         },
         "awaiting_approval": {
           "title": "Blocked: waiting for approval",
           "summary": "The item or its server waits for its first approval or for re-approval of a changed definition.",
-          "nextStep": "An approver reviews it in Approvals (mcp_gateway.approve_servers)."
+          "nextStep": "An approver reviews it in Approvals (mcp-gateway.approve_servers)."
         },
         "stopped": {
           "title": "Blocked: stopped by an administrator",
           "summary": "A kill switch stopped the item, the server or the caller, or the server is blocked. The record does not say which.",
-          "nextStep": "Check the active kill switches (mcp_gateway.use_kill_switch releases one) and the server's status (mcp_gateway.approve_servers unblocks it)."
+          "nextStep": "Check the active kill switches (mcp-gateway.use_kill_switch releases one) and the server's status (mcp-gateway.approve_servers unblocks it)."
         },
         "server_unchecked": {
           "title": "Blocked: server not reachable",

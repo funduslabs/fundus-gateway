@@ -28,7 +28,7 @@ const HISTORY_SIZE = 20;
 /**
  * `/mcp-gateway/kill-switches`: the global stop. Stops a server, a tool or
  * a person at once with a reason, shows what is stopped now and lets
- * people holding `mcp_gateway.use_kill_switch` lift it, and keeps the
+ * people holding `mcp-gateway.use_kill_switch` lift it, and keeps the
  * latest released ones with who lifted them and why.
  */
 export default function KillSwitchesPage() {

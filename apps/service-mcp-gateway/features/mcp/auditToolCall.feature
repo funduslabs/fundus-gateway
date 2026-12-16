@@ -9,11 +9,11 @@ Feature: Every tool call leaves one audit record and no event
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -55,7 +55,7 @@ Feature: Every tool call leaves one audit record and no event
   @operation:callMcp:200
   Scenario: A call refused for a missing permission is recorded without an event
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp-gateway.use"
     When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31001"
     And the audit record of "acme" names "carol" by a pseudonym I remember as "carolPseudonym"
@@ -103,8 +103,8 @@ Feature: Every tool call leaves one audit record and no event
   @operation:callMcp:200
   Scenario: A call to a tool stopped by its kill switch is recorded as stopped, without the kill switch's reason
     Given "kim" is a user of "acme"
-    And "kim" holds the permission "mcp_gateway.use"
-    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" holds the permission "mcp-gateway.use"
+    And "kim" holds the permission "mcp-gateway.use_kill_switch"
     And "kim" triggered the kill switch "searchSwitch" with:
       """
       { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Leaks confidential tickets." },
@@ -126,8 +126,8 @@ Feature: Every tool call leaves one audit record and no event
   @operation:callMcp:200
   Scenario: A call of a person stopped through the kill-switch API is recorded as refused at admission
     Given "kim" is a user of "acme"
-    And "kim" holds the permission "mcp_gateway.use"
-    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" holds the permission "mcp-gateway.use"
+    And "kim" holds the permission "mcp-gateway.use_kill_switch"
     And "kim" triggered the kill switch "bobSwitch" with:
       """
       { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Runaway agent on his token.",
@@ -226,7 +226,7 @@ Feature: Every tool call leaves one audit record and no event
   @operation:callMcp:200
   Scenario: A service account is named by its id, with the application acting for it
     Given "agent" is a service account of "acme"
-    And "agent" holds the permission "mcp_gateway.use"
+    And "agent" holds the permission "mcp-gateway.use"
     And "alice" granted the permission "agentSearch" with:
       """
       { "data": { "type": "permissions",

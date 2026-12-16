@@ -47,8 +47,8 @@ export const reidentificationTone = {
 
 /**
  * `/mcp-gateway/audit/reidentifications`: the four-eyes requests to learn
- * who is behind a pseudonym, for people with `mcp_gateway.read_audit` and
- * `mcp_gateway.reidentify_audit`. The second person decides here what
+ * who is behind a pseudonym, for people with `mcp-gateway.read_audit` and
+ * `mcp-gateway.reidentify_audit`. The second person decides here what
  * others asked; requesters reveal what was approved.
  */
 export default function ReidentificationsPage() {

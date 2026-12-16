@@ -1,28 +1,28 @@
 Feature: Get a re-identification
-  A person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`
+  A person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`
   reads one re-identification with its reason, cited records and decision,
-  never the identity. Holders of `mcp_gateway.read_audit` alone cannot
+  never the identity. Holders of `mcp-gateway.read_audit` alone cannot
   tell whether a pseudonym was re-identified.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.reidentify_audit"
-    And "carol" holds the permission "mcp_gateway.read_audit"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.reidentify_audit"
+    And "carol" holds the permission "mcp-gateway.read_audit"
     And "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.reidentify_audit"
-    And "dave" holds the permission "mcp_gateway.read_audit"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.reidentify_audit"
+    And "dave" holds the permission "mcp-gateway.read_audit"
     And "erin" is a user of "acme"
-    And "erin" holds the permission "mcp_gateway.use"
-    And "erin" holds the permission "mcp_gateway.read_audit"
+    And "erin" holds the permission "mcp-gateway.use"
+    And "erin" holds the permission "mcp-gateway.read_audit"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"

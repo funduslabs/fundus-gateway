@@ -8,9 +8,9 @@ Feature: Create a virtual server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "create_issue, search"
     And an MCP server "servicenow" with the tools "create_issue"
@@ -94,8 +94,8 @@ Feature: Create a virtual server
   Scenario Outline: Only tools of approved servers can be selected
     Given an MCP server "wiki" with the tools "read"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.manage_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.manage_servers"
     And "bob" registered the MCP server "wiki" as "wikiServer"
     And "alice" calls GET "/v1/servers/{wikiServer}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "wikiRead"
@@ -122,10 +122,10 @@ Feature: Create a virtual server
       | 0193a000-0000-7003-8000-000000000000 |
 
   @operation:createVirtualServer:403
-  Scenario: Without mcp_gateway.manage_servers nothing is created
+  Scenario: Without mcp-gateway.manage_servers nothing is created
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.approve_servers"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.approve_servers"
     When "dave" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
       """
       { "data": { "type": "virtual-servers", "attributes": { "name": "Support", "slug": "support" } } }

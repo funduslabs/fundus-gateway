@@ -158,8 +158,8 @@ Re-identification answers "who is behind this pseudonym?" for a concrete
 occasion, such as a security incident. It is done through the API today
 (`/api/mcp-gateway/v1/reidentifications`, the console follows).
 
-1. **Request.** A person with both `mcp_gateway.read_audit` and
-   `mcp_gateway.reidentify_audit` cites 1 to 100 audit records of one
+1. **Request.** A person with both `mcp-gateway.read_audit` and
+   `mcp-gateway.reidentify_audit` cites 1 to 100 audit records of one
    pseudonym and states a reason (20 to 2,000 characters).
 2. **Approve or reject.** A **different** person with both permissions
    approves or rejects it, with a comment. They see the reason and the
@@ -200,7 +200,7 @@ Pseudonymisation does not make re-identification impossible for everyone
 in every situation. These links remain and are accepted by design:
 
 - **Kill switches and grants.** Whoever stops a person
-  (`mcp_gateway.use_kill_switch`) knows whom they stopped, and that
+  (`mcp-gateway.use_kill_switch`) knows whom they stopped, and that
   pseudonym's `stopped` refusals from then on point to the person. A grant
   to a single person, followed by the first calls of one pseudonym, does
   the same for whoever reads the grants.
@@ -221,12 +221,12 @@ audit log.
 
 | Role (permission)                                   | Sees                                                                                                                                                                                                                                                            |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every user (`mcp_gateway.use`)                      | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                                             |
-| `mcp_gateway.read_audit`                            | the audit log and its export, with pseudonyms, and the would-be-denial counts of observe mode; no client, no identity                                                                                                                                           |
-| `mcp_gateway.read_audit` + `reidentify_audit`       | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                                                          |
-| `mcp_gateway.manage_servers`                        | configuration and grants, with the grantee                                                                                                                                                                                                                      |
-| `mcp_gateway.approve_servers`                       | approvals and observe mode                                                                                                                                                                                                                                      |
-| `mcp_gateway.use_kill_switch`                       | kill switches, with the person stopped                                                                                                                                                                                                                          |
+| Every user (`mcp-gateway.use`)                      | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                                             |
+| `mcp-gateway.read_audit`                            | the audit log and its export, with pseudonyms, and the would-be-denial counts of observe mode; no client, no identity                                                                                                                                           |
+| `mcp-gateway.read_audit` + `reidentify_audit`       | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                                                          |
+| `mcp-gateway.manage_servers`                        | configuration and grants, with the grantee                                                                                                                                                                                                                      |
+| `mcp-gateway.approve_servers`                       | approvals and observe mode                                                                                                                                                                                                                                      |
+| `mcp-gateway.use_kill_switch`                       | kill switches, with the person stopped                                                                                                                                                                                                                          |
 | Webhook administrators (`platform.manage_webhooks`) | can forward every event type to a system of their choice: pseudonymised connection events, and administrative events with the user ids of administrators and grantees. Calls are no events. Webhooks filter by event type only, not by the audience of an event |
 | Operators of the installation                       | the database, backups, `.env` with the pseudonym key, and the logs of every service                                                                                                                                                                             |
 

@@ -3,21 +3,21 @@ Feature: Count the calls per server and virtual server
   time range per server and per virtual server, the endpoint an MCP client
   is set up with, with the denied ones and those observe mode let through.
   Never per MCP client, which can name its only user. It
-  needs `mcp_gateway.read_audit`; callers are counted, never named.
+  needs `mcp-gateway.read_audit`; callers are counted, never named.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "ada" is a user of "acme"
-    And "ada" holds the permission "mcp_gateway.use"
-    And "ada" holds the permission "mcp_gateway.read_audit"
+    And "ada" holds the permission "mcp-gateway.use"
+    And "ada" holds the permission "mcp-gateway.read_audit"
     And "rita" is a user of "acme"
-    And "rita" holds the permission "mcp_gateway.use"
-    And "rita" holds the permission "mcp_gateway.read_audit"
-    And "rita" holds the permission "mcp_gateway.manage_servers"
+    And "rita" holds the permission "mcp-gateway.use"
+    And "rita" holds the permission "mcp-gateway.read_audit"
+    And "rita" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -70,7 +70,7 @@ Feature: Count the calls per server and virtual server
   @operation:getUsageOverview:200
   Scenario: A call through the call path is counted
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" granted the permission "bobSearch" with:
       """
       { "data": { "type": "permissions",
@@ -115,9 +115,9 @@ Feature: Count the calls per server and virtual server
   Scenario: Another organization's calls are not counted
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gil" is a user of "globex"
-    And "gil" holds the permission "mcp_gateway.use"
-    And "gil" holds the permission "mcp_gateway.read_audit"
-    And "gil" holds the permission "mcp_gateway.manage_servers"
+    And "gil" holds the permission "mcp-gateway.use"
+    And "gil" holds the permission "mcp-gateway.read_audit"
+    And "gil" holds the permission "mcp-gateway.manage_servers"
     When "gil" calls GET "/v1/overview/usage" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/calls" is "0"
@@ -139,7 +139,7 @@ Feature: Count the calls per server and virtual server
       | groupBy=client                                                         |
 
   @operation:getUsageOverview:403
-  Scenario: Without mcp_gateway.read_audit the usage is forbidden
+  Scenario: Without mcp-gateway.read_audit the usage is forbidden
     When "alice" calls GET "/v1/overview/usage" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

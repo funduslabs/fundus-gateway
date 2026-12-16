@@ -2,7 +2,7 @@
 
 The console of the MCP Gateway: the Module Federation remote
 `fundus_mcp_gateway` that the platform host `module-platform` loads below
-`/mcp-gateway` for users with `mcp_gateway.use`.
+`/mcp-gateway` for users with `mcp-gateway.use`.
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
 `usePlatform()` of `@funduslabs/module-sdk`.
@@ -42,12 +42,12 @@ provides them, and the module talks to the platform only through
 | Overview        | `/mcp-gateway`                 | per card, see [Overview](#overview) |
 | Catalog         | `/mcp-gateway/catalog`         |                                     |
 | My connections  | `/mcp-gateway/connections`     |                                     |
-| Servers         | `/mcp-gateway/servers`         | `mcp_gateway.manage_servers`        |
-| Approvals       | `/mcp-gateway/approvals`       | `mcp_gateway.approve_servers`       |
-| Virtual servers | `/mcp-gateway/virtual-servers` | `mcp_gateway.manage_servers`        |
-| Access          | `/mcp-gateway/access`          | `mcp_gateway.manage_servers`        |
-| Kill switches   | `/mcp-gateway/kill-switches`   | `mcp_gateway.use_kill_switch`       |
-| Audit           | `/mcp-gateway/audit`           | `mcp_gateway.read_audit`            |
+| Servers         | `/mcp-gateway/servers`         | `mcp-gateway.manage_servers`        |
+| Approvals       | `/mcp-gateway/approvals`       | `mcp-gateway.approve_servers`       |
+| Virtual servers | `/mcp-gateway/virtual-servers` | `mcp-gateway.manage_servers`        |
+| Access          | `/mcp-gateway/access`          | `mcp-gateway.manage_servers`        |
+| Kill switches   | `/mcp-gateway/kill-switches`   | `mcp-gateway.use_kill_switch`       |
+| Audit           | `/mcp-gateway/audit`           | `mcp-gateway.read_audit`            |
 
 The sidebar entries are the manifest's `navigation` in
 `@fundusstack/mcp-gateway-contracts` (the host draws them before it loads the
@@ -89,7 +89,7 @@ shows the way to the catalog.
 ## Catalog and My connections
 
 `src/pages/catalog/` is where business users start,
-with `mcp_gateway.use` only. `/catalog` lists the virtual servers by name
+with `mcp-gateway.use` only. `/catalog` lists the virtual servers by name
 with a search over their names, descriptions and tools, showing only the
 tools the person can use now (`filter[usable]=true`); a switch shows the
 others too, each with why not (no access, stopped, awaiting approval,
@@ -198,7 +198,7 @@ kind and id.
 ## Audit
 
 `src/pages/audit/` is the audit explorer on `/v1/audit-records`
-for holders of `mcp_gateway.read_audit`: the calls of a time range (the
+for holders of `mcp-gateway.read_audit`: the calls of a time range (the
 last hour, day, 7 or 30 days, or a custom range), newest first, filtered by
 decision, virtual server, server, tool and caller. A preset range ends when
 it was chosen, so the list and an export hold what its label names; "Show

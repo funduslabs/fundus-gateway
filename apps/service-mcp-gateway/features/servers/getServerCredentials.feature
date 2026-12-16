@@ -8,8 +8,8 @@ Feature: Read the credential configuration of a server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "vault" that wants a token and has the tools "read"
     And "alice" registered the MCP server "vault" with the credential mode "secret_reference" as "server"
@@ -40,8 +40,8 @@ Feature: Read the credential configuration of a server
   @operation:getServer:200 @operation:getServerCredentials:404
   Scenario: An approver who may not change the server does not see its credential configuration
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response status is 200
     When "bob" calls GET "/v1/servers/{server}/credentials" on "mcp-gateway"

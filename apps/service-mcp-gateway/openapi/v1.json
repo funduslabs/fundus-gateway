@@ -16,6 +16,132 @@
     }
   ],
   "paths": {
+    "/.well-known/fundus-manifest": {
+      "get": {
+        "tags": ["system"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The manifest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "`@fundusstack/manifest` holds the full schema; the members of the earlier format are listed without their items.",
+                  "required": [
+                    "slug",
+                    "name",
+                    "description",
+                    "requiredPlatformVersion",
+                    "permissions",
+                    "schema",
+                    "notifications",
+                    "oauthResources"
+                  ],
+                  "properties": {
+                    "slug": {
+                      "type": "string",
+                      "const": "mcp-gateway"
+                    },
+                    "name": {
+                      "examples": [
+                        {
+                          "en": "MCP Gateway",
+                          "de": "MCP-Gateway"
+                        }
+                      ]
+                    },
+                    "requiredPlatformVersion": {
+                      "type": "string",
+                      "examples": ["^0.2"]
+                    },
+                    "permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["name", "title", "description"],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "examples": ["approve_servers"]
+                          }
+                        }
+                      }
+                    },
+                    "schema": {
+                      "type": "string",
+                      "description": "The SpiceDB schema fragment of the namespace `mcp_gateway/`."
+                    },
+                    "notifications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["event", "title", "body"],
+                        "properties": {
+                          "event": {
+                            "type": "string",
+                            "examples": ["mcp_gateway.server_registered"]
+                          }
+                        }
+                      }
+                    },
+                    "oauthResources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "examples": [["/v1/mcp/{virtualServer}"]]
+                    },
+                    "version": {
+                      "type": "string",
+                      "deprecated": true,
+                      "examples": ["0.3.0"]
+                    },
+                    "module": {
+                      "type": "object",
+                      "deprecated": true
+                    },
+                    "navigation": {
+                      "type": "array",
+                      "deprecated": true
+                    },
+                    "slots": {
+                      "type": "object",
+                      "deprecated": true
+                    },
+                    "events": {
+                      "type": "array",
+                      "deprecated": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getManifest",
+        "summary": "The gateway's manifest",
+        "description": "The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. Until the host loads the module configuration and the gateway sends events in the plain envelope, it also has `version`, `module`, `navigation`, `slots` and `events`. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
+        "servers": [
+          {
+            "url": "http://{serviceHost}",
+            "description": "The internal service address, where the platform reads it.",
+            "variables": {
+              "serviceHost": {
+                "default": "mcp-gateway:3000"
+              }
+            }
+          }
+        ],
+        "security": [],
+        "x-fundus-permission": "public",
+        "x-fundus-protocol": "fundus-manifest",
+        "x-fundus-events": []
+      }
+    },
     "/.well-known/fundus-openapi/v1": {
       "get": {
         "tags": ["system"],
@@ -4863,9 +4989,10 @@
             }
           }
         },
-        "operationId": "getManifest",
-        "summary": "The gateway's manifest",
-        "description": "The manifest of the gateway, the object `manifest` of `@fundusstack/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
+        "operationId": "getEarlierManifest",
+        "summary": "The gateway's manifest in the earlier format",
+        "deprecated": true,
+        "description": "The manifest of the gateway in the earlier format, the object `manifest` of `@fundusstack/mcp-gateway-contracts`. A platform that knows `/.well-known/fundus-manifest` (`getManifest`) asks here only when that answers `404`; an earlier platform reads only this path. It stays until no supported platform reads it (FUN-130 part B). Public, as it holds no tenant data.",
         "servers": [
           {
             "url": "http://{serviceHost}",

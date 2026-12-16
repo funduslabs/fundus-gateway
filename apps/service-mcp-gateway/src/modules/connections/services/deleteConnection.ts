@@ -29,7 +29,7 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * `If-Match` must be the strong `ETag` of the connection as
  * `getConnection` shows it (`428` without one, after the permission check),
  * checked under the lock (`412` otherwise).
- * Needs `mcp_gateway.use` (`403`).
+ * Needs `mcp-gateway.use` (`403`).
  */
 export async function deleteConnection(
   context: RequestContext,

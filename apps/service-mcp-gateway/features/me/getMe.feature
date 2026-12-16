@@ -5,7 +5,7 @@ Feature: Get the caller
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp-gateway.use"
 
   @operation:getMe:200
   Scenario: A user reaches the gateway through the platform proxy
@@ -31,7 +31,7 @@ Feature: Get the caller
   @operation:getMe:200
   Scenario: A service account reaches the gateway
     Given "robot" is a service account of "acme"
-    And "robot" holds the permission "mcp_gateway.use"
+    And "robot" holds the permission "mcp-gateway.use"
     When "robot" calls GET "/v1/me" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/principalType" is "service_account"
@@ -48,7 +48,7 @@ Feature: Get the caller
   Scenario: Callers of two organizations each get their own tenant
     Given the organization "globex" holds a license of "mcp-gateway"
     And "erin" is a user of "globex"
-    And "erin" holds the permission "mcp_gateway.use"
+    And "erin" holds the permission "mcp-gateway.use"
     When "erin" calls GET "/v1/me" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/id" is "{erin}"

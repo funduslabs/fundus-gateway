@@ -10,8 +10,8 @@ Feature: Register a remote MCP server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
 
@@ -67,7 +67,7 @@ Feature: Register a remote MCP server
   @operation:createServer:201 @operation:listApprovals:200 @operation:listServerTools:200
   @event:mcp_gateway.server_approved
   Scenario: A principal who may also approve gets the server approved on registration
-    Given "alice" holds the permission "mcp_gateway.approve_servers"
+    Given "alice" holds the permission "mcp-gateway.approve_servers"
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
       { "data": { "type": "servers", "attributes": {
@@ -222,8 +222,8 @@ Feature: Register a remote MCP server
   Scenario: A server is registered only after the tenant's gateway is provisioned
     Given the organization "globex" holds a license of "mcp-gateway"
     And "erin" is a user of "globex"
-    And "erin" holds the permission "mcp_gateway.use"
-    And "erin" holds the permission "mcp_gateway.manage_servers"
+    And "erin" holds the permission "mcp-gateway.use"
+    And "erin" holds the permission "mcp-gateway.manage_servers"
     When "erin" calls POST "/v1/servers" on "mcp-gateway" with:
       """
       { "data": { "type": "servers", "attributes": {
@@ -275,8 +275,8 @@ Feature: Register a remote MCP server
   @operation:createServer:403
   Scenario: Without manage_servers no server is registered
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls POST "/v1/servers" on "mcp-gateway" with:
       """
       { "data": { "type": "servers", "attributes": {

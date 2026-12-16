@@ -31,18 +31,18 @@ describe("./routes", () => {
     ["", "Overview", []],
     ["/catalog", "Catalog", []],
     ["/connections", "My connections", []],
-    ["/servers", "Servers", ["mcp_gateway.manage_servers"]],
-    ["/servers/new", "Register a server", ["mcp_gateway.manage_servers"]],
-    ["/approvals", "Approvals", ["mcp_gateway.approve_servers"]],
-    ["/virtual-servers", "Virtual servers", ["mcp_gateway.manage_servers"]],
-    ["/virtual-servers/new", "New virtual server", ["mcp_gateway.manage_servers"]],
-    ["/access", "Access", ["mcp_gateway.manage_servers"]],
-    ["/kill-switches", "Kill switches", ["mcp_gateway.use_kill_switch"]],
-    ["/audit", "Audit", ["mcp_gateway.read_audit"]],
+    ["/servers", "Servers", ["mcp-gateway.manage_servers"]],
+    ["/servers/new", "Register a server", ["mcp-gateway.manage_servers"]],
+    ["/approvals", "Approvals", ["mcp-gateway.approve_servers"]],
+    ["/virtual-servers", "Virtual servers", ["mcp-gateway.manage_servers"]],
+    ["/virtual-servers/new", "New virtual server", ["mcp-gateway.manage_servers"]],
+    ["/access", "Access", ["mcp-gateway.manage_servers"]],
+    ["/kill-switches", "Kill switches", ["mcp-gateway.use_kill_switch"]],
+    ["/audit", "Audit", ["mcp-gateway.read_audit"]],
     [
       "/audit/reidentifications",
       "Re-identifications",
-      ["mcp_gateway.read_audit", "mcp_gateway.reidentify_audit"],
+      ["mcp-gateway.read_audit", "mcp-gateway.reidentify_audit"],
     ],
   ])("opens /mcp-gateway%s with the page %s", async (path, title, permissions) => {
     openConsole(path, { permissions });
@@ -68,6 +68,13 @@ describe("./routes", () => {
     expect(test.requests).toEqual([]);
   });
 
+  it("opens an area for its permission as a platform from before <slug>.<name> names it", async () => {
+    openConsole("/servers", { permissions: ["mcp_gateway.manage_servers"] });
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Servers" })).toBeDefined();
+    expect(screen.queryByText("You cannot open this area")).toBeNull();
+  });
+
   it("shows German texts in German", async () => {
     openConsole("/connections", { language: "de" });
 
@@ -76,7 +83,7 @@ describe("./routes", () => {
 
   it("reads the gateway through the platform's fetch and refetches once per burst of gateway events", async () => {
     // An approver's overview reads what waits for them and what is stopped; this gateway answers neither.
-    const { test, queryClient } = openConsole("", { permissions: ["mcp_gateway.approve_servers"] });
+    const { test, queryClient } = openConsole("", { permissions: ["mcp-gateway.approve_servers"] });
     const urls = () => test.requests.map((request) => new URL(request.url).pathname).toSorted();
     const answers = ["/api/mcp-gateway/v1/overview/pending", "/api/mcp-gateway/v1/overview/stopped"];
 
@@ -97,7 +104,7 @@ describe("./routes", () => {
   });
 
   it("says when the gateway cannot be reached", async () => {
-    openConsole("", { fetch: gatewayFetch(503), permissions: ["mcp_gateway.approve_servers"] });
+    openConsole("", { fetch: gatewayFetch(503), permissions: ["mcp-gateway.approve_servers"] });
 
     expect((await screen.findByRole("alert")).textContent).toContain("This answer could not be loaded");
   });

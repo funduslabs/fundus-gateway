@@ -10,7 +10,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 
 /**
  * `getAuditRecord`: one record of the tenant with the explanation of its
- * decision ("why was this blocked?"). Without `mcp_gateway.read_audit` it
+ * decision ("why was this blocked?"). Without `mcp-gateway.read_audit` it
  * is `403`, before the record is looked up; missing or of another tenant
  * it is `404`.
  */

@@ -2,16 +2,16 @@ Feature: Get a virtual server
   One virtual server with its tools and its strong `ETag`. A tool whose
   server is blocked, rejected or removed stays selected but is shown as
   unavailable: it is neither listed nor callable through the virtual
-  server. A caller without `mcp_gateway.manage_servers` is refused with
+  server. A caller without `mcp-gateway.manage_servers` is refused with
   `403` before the virtual server is looked up; one that is missing or of
   another tenant is `404`.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And an MCP server "wiki" with the tools "read"
@@ -66,8 +66,8 @@ Feature: Get a virtual server
 
   Scenario Outline: A virtual server that does not exist is not found
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.approve_servers"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls GET "/v1/virtual-servers/<id>" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
@@ -81,8 +81,8 @@ Feature: Get a virtual server
 
   Scenario Outline: A caller without manage_servers is refused before the virtual server is looked up
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.approve_servers"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls GET "/v1/virtual-servers/<id>" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

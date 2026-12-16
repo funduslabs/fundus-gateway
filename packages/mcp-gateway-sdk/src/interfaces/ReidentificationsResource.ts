@@ -9,7 +9,7 @@ import type { RevealedReidentification } from "./RevealedReidentification.ts";
 /**
  * The tenant's four-eyes re-identifications of pseudonyms in the audit log,
  * `/v1/reidentifications`: every step needs a person with
- * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`. `list` and
+ * `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`. `list` and
  * `page` take `{ filter?, sort?, pageSize? }`; sort field `createdAt`,
  * newest first by default.
  */

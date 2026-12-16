@@ -1,16 +1,16 @@
 Feature: List the approvals
   The tenant's approval requests, newest first, filtered by status, subject
-  type and subject. Readable with `mcp_gateway.manage_servers` or
-  `mcp_gateway.approve_servers`; without one the list is empty.
+  type and subject. Readable with `mcp-gateway.manage_servers` or
+  `mcp-gateway.approve_servers`; without one the list is empty.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And an MCP server "wiki" with the tools "read"
@@ -40,8 +40,8 @@ Feature: List the approvals
   @operation:listApprovals:403
   Scenario: A principal without a console permission for approvals is refused
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.use_kill_switch"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.use_kill_switch"
     When "carol" calls GET "/v1/approvals" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

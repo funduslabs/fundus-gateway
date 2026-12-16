@@ -1,23 +1,19 @@
 import { eventPrefix } from "../eventPrefix.ts";
 import type { EventDefinition } from "../interfaces/EventDefinition.ts";
 import { permissions } from "../permissions.ts";
+import { spiceDbPermissionNameOf } from "../spiceDbPermissionNameOf.ts";
 import { eventDataSchemas } from "./eventDataSchemas.ts";
-
-/** SpiceDB name of a tenant-wide permission: `mcp_gateway.read_audit` is `mcp_gateway_read_audit`. */
-function spiceDbNameOf(permission: string): string {
-  return permission.replaceAll(".", "_");
-}
 
 /** Whoever may read servers, tools and prompts: any console permission (api.md rule 4). */
 const SERVER_READERS = [permissions.manageServers, permissions.approveServers, permissions.useKillSwitch].map(
-  spiceDbNameOf,
+  spiceDbPermissionNameOf,
 );
 /** Whoever may read approvals: `manage_servers` or `approve_servers` (api.md rule 4). */
-const APPROVAL_READERS = [permissions.manageServers, permissions.approveServers].map(spiceDbNameOf);
-const MANAGERS = [spiceDbNameOf(permissions.manageServers)];
-const KILL_SWITCH_USERS = [spiceDbNameOf(permissions.useKillSwitch)];
-const AUDIT_READERS = [spiceDbNameOf(permissions.readAudit)];
-const REIDENTIFIERS = [spiceDbNameOf(permissions.reidentifyAudit)];
+const APPROVAL_READERS = [permissions.manageServers, permissions.approveServers].map(spiceDbPermissionNameOf);
+const MANAGERS = [spiceDbPermissionNameOf(permissions.manageServers)];
+const KILL_SWITCH_USERS = [spiceDbPermissionNameOf(permissions.useKillSwitch)];
+const AUDIT_READERS = [spiceDbPermissionNameOf(permissions.readAudit)];
+const REIDENTIFIERS = [spiceDbPermissionNameOf(permissions.reidentifyAudit)];
 
 /** An administrative action of a person or an agent. */
 const ADMINISTRATOR = ["user", "service_account"] as const;

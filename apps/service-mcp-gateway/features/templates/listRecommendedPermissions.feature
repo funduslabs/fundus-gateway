@@ -7,8 +7,8 @@ Feature: List the recommended permissions of a server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "tracker" with the tools "search, get_issue, create_issue"
 
@@ -74,8 +74,8 @@ Feature: List the recommended permissions of a server
   Scenario Outline: A server that does not exist or may not be managed is not found
     Given "alice" registered the MCP server "tracker" from the template "stub-tracker" as "server"
     And "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.approve_servers"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls GET "/v1/servers/<id>/recommended-permissions" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"

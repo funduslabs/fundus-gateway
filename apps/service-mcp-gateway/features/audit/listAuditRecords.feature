@@ -3,16 +3,16 @@ Feature: List the audit records
   time range, decision, reason, outcome, virtual server, server, tool and
   principal. A person is named by their pseudonym only; the client and the
   trace id are not shown, and there is no filter by client.
-  Readable with `mcp_gateway.read_audit` only.
+  Readable with `mcp-gateway.read_audit` only.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "ada" is a user of "acme"
-    And "ada" holds the permission "mcp_gateway.use"
-    And "ada" holds the permission "mcp_gateway.read_audit"
+    And "ada" holds the permission "mcp-gateway.use"
+    And "ada" holds the permission "mcp-gateway.read_audit"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.manage_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.manage_servers"
     And I remember "psn_01kbx2b7a0q9m4ngr5y8h3c6zt" as "pseudonym"
     And I remember "0193a000-0000-7002-8000-000000abc001" as "support"
     And I remember "0193a000-0000-7001-8000-000000abc001" as "jira"
@@ -93,7 +93,7 @@ Feature: List the audit records
     And the response lists the resources "{agent}, {observed}, {denied}" in this order
 
   @operation:listAuditRecords:403
-  Scenario: Without mcp_gateway.read_audit the list is refused
+  Scenario: Without mcp-gateway.read_audit the list is refused
     When "bob" calls GET "/v1/audit-records" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

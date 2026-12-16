@@ -1,23 +1,23 @@
 Feature: Count what was blocked
   For the console's "What was blocked?": the denied calls of a time range,
   in total and per reason, server and tool, from the pseudonymised audit
-  records. It needs `mcp_gateway.read_audit`; callers are counted, never
+  records. It needs `mcp-gateway.read_audit`; callers are counted, never
   named, and names of servers and tools are shown only to callers who may
   read servers.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "ada" is a user of "acme"
-    And "ada" holds the permission "mcp_gateway.use"
-    And "ada" holds the permission "mcp_gateway.read_audit"
+    And "ada" holds the permission "mcp-gateway.use"
+    And "ada" holds the permission "mcp-gateway.read_audit"
     And "rita" is a user of "acme"
-    And "rita" holds the permission "mcp_gateway.use"
-    And "rita" holds the permission "mcp_gateway.read_audit"
-    And "rita" holds the permission "mcp_gateway.approve_servers"
+    And "rita" holds the permission "mcp-gateway.use"
+    And "rita" holds the permission "mcp-gateway.read_audit"
+    And "rita" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -85,7 +85,7 @@ Feature: Count what was blocked
   @operation:getDenialsOverview:200
   Scenario: A denial through the call path is counted
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" created the virtual server "support" with every tool of "{jiraServer}"
     And the outbox of "acme" delivered everything
     And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
@@ -138,9 +138,9 @@ Feature: Count what was blocked
   Scenario: Another organization's denials are not counted
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gil" is a user of "globex"
-    And "gil" holds the permission "mcp_gateway.use"
-    And "gil" holds the permission "mcp_gateway.read_audit"
-    And "gil" holds the permission "mcp_gateway.manage_servers"
+    And "gil" holds the permission "mcp-gateway.use"
+    And "gil" holds the permission "mcp-gateway.read_audit"
+    And "gil" holds the permission "mcp-gateway.manage_servers"
     When "gil" calls GET "/v1/overview/denials" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/calls" is "0"
@@ -164,7 +164,7 @@ Feature: Count what was blocked
       | filter[client]=claude                                                  |
 
   @operation:getDenialsOverview:403
-  Scenario: Without mcp_gateway.read_audit the denials are forbidden
+  Scenario: Without mcp-gateway.read_audit the denials are forbidden
     When "alice" calls GET "/v1/overview/denials" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

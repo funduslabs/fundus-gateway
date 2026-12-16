@@ -29,7 +29,7 @@ call is blocked.
 - Every call goes through the gateway, which checks that you may use the
   tool and records the call under a pseudonym.
 
-To use the gateway at all you need the permission `mcp_gateway.use`; ask
+To use the gateway at all you need the permission `mcp-gateway.use`; ask
 your administrator if **MCP Gateway** is missing from the navigation.
 
 ## 2. Find your tools: the catalog
@@ -207,7 +207,7 @@ Your assistant usually shows it; the code helps your administrator.
 | `-31007`          | The tool asked for input the gateway does not pass on                       | Tell the tool's owner; the tool needs to change                                                    |
 | `-32602`          | The request did not fit the tool's input                                    | Rephrase the request; if it keeps failing, report the tool                                         |
 | sign-in           | The client is asked to sign in again (`401`)                                | Sign in again in the browser window; your access may have been revoked or expired                  |
-| `mcp_gateway.use` | Using the MCP gateway needs a permission                                    | Ask an administrator of your organisation for access to the MCP Gateway                            |
+| `mcp-gateway.use` | Using the MCP gateway needs a permission                                    | Ask an administrator of your organisation for access to the MCP Gateway                            |
 
 Administrators can look the call up in the audit log, where it shows the
 same reason and the next step.

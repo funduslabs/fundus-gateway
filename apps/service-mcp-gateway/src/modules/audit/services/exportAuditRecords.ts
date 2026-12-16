@@ -90,7 +90,7 @@ function streamRecords(
  * and the records are read from one snapshot. Before the first record
  * leaves the gateway, `mcp_gateway.audit_records_exported` is committed with the real actor, the format, the range and the number of
  * records, without the other filters, which can name a pseudonym. Pseudonyms stay pseudonyms. Without
- * `mcp_gateway.read_audit` it is `403` and emits no event, like the list.
+ * `mcp-gateway.read_audit` it is `403` and emits no event, like the list.
  */
 export async function exportAuditRecords(
   context: RequestContext,

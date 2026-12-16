@@ -27,7 +27,7 @@ hooks (see [React hooks](#react-hooks)).
 
 Every request goes to the tenant origin, `<tenantUrl>/api/mcp-gateway/v1/…`.
 The platform proxy authenticates the caller's credential, checks
-`mcp_gateway.use` and forwards the request with a product JWT
+`mcp-gateway.use` and forwards the request with a product JWT
 (`.docs/api.md` §1); the gateway never sees the caller's own credential. The
 transport is chosen when the client is created.
 
@@ -111,11 +111,11 @@ the same pull request (`.docs/api.md` §4).
 | `virtualServers.get(id)`                                                         | `GET /v1/virtual-servers/{id}`: one virtual server with its `etag`; each tool with its exposed name and `available`                                                                                                                                                                                                                                        |
 | `virtualServers.update(id, changes, { ifMatch })`                                | `PATCH /v1/virtual-servers/{id}`: name, description or `tools`, which replaces the selection; `409` `exposed_name_taken`; `422` `tool_not_selectable`                                                                                                                                                                                                      |
 | `virtualServers.delete(id, { ifMatch })`                                         | `DELETE /v1/virtual-servers/{id}`: deletes the virtual server; its servers and tools stay                                                                                                                                                                                                                                                                  |
-| `catalog.list(input?)`, `catalog.page(input?)`                                   | `GET /v1/catalog/virtual-servers` (`mcp_gateway.use`): the virtual servers with the tools of approved servers, their descriptions in English and German, and per tool `usable`, `reason` and `connection`; `filter` `{ search?, usable? }`, `sort` `name`, `slug`                                                                                          |
+| `catalog.list(input?)`, `catalog.page(input?)`                                   | `GET /v1/catalog/virtual-servers` (`mcp-gateway.use`): the virtual servers with the tools of approved servers, their descriptions in English and German, and per tool `usable`, `reason` and `connection`; `filter` `{ search?, usable? }`, `sort` `name`, `slug`                                                                                          |
 | `catalog.get(id)`                                                                | `GET /v1/catalog/virtual-servers/{id}`: one virtual server of the catalog with `mcpUrl` (its `mcpPath` at the tenant URL); `404` when it offers no tool                                                                                                                                                                                                    |
 | `catalog.clientSetup(id)`                                                        | `GET /v1/catalog/virtual-servers/{id}/client-setup`: the MCP URL at the tenant origin and the configuration, command and install link of Claude, Cursor, VS Code and other clients; no secret                                                                                                                                                              |
-| `connections.create(serverId, { idempotencyKey? })`                              | `POST /v1/connection-authorizations` (`mcp_gateway.use`): starts connecting the caller's account to the target system of an `oauth_per_person` server; open `authorizationUrl` in the browser, the gateway's callback returns to "My connections"; `409` `connection_not_required`                                                                         |
-| `connections.list(input?)`, `connections.page(input?)`                           | `GET /v1/connections` (`mcp_gateway.use`): the caller's own connections, `status` `active` or `broken` (connect again), `connectedAt`, `lastUsedAt`, `scopes`, never a token; `filter` `{ server? }`, `sort` `connectedAt`, newest first by default                                                                                                        |
+| `connections.create(serverId, { idempotencyKey? })`                              | `POST /v1/connection-authorizations` (`mcp-gateway.use`): starts connecting the caller's account to the target system of an `oauth_per_person` server; open `authorizationUrl` in the browser, the gateway's callback returns to "My connections"; `409` `connection_not_required`                                                                         |
+| `connections.list(input?)`, `connections.page(input?)`                           | `GET /v1/connections` (`mcp-gateway.use`): the caller's own connections, `status` `active` or `broken` (connect again), `connectedAt`, `lastUsedAt`, `scopes`, never a token; `filter` `{ server? }`, `sort` `connectedAt`, newest first by default                                                                                                        |
 | `connections.get(id)`, `connections.delete(id, { ifMatch })`                     | `GET` and `DELETE /v1/connections/{id}`: one of the caller's connections with its `etag`; revokes it at the target (where it offers revocation) and deletes its tokens, `412` when it changed since it was read; `404` for another person's                                                                                                                |
 
 Reads take `{ signal }` to abort the request. Every attribute a caller
@@ -154,8 +154,8 @@ documented body is `internal` (`502`).
 from the snapshot, and `pnpm openapi:check` (in CI) fails when it differs
 from the committed file. `scripts/exportOpenApiTypes.ts` runs
 `openapi-typescript` with `@typescript/typescript6`, since it needs the
-compiler API that TypeScript 7 no longer offers. The operations of `/health/*`, `/version` and
-`/fundus-manifest.json` are on the internal service address, not on the
+compiler API that TypeScript 7 no longer offers. The operations of `/health/*`, `/version`,
+`/.well-known/fundus-manifest` and `/fundus-manifest.json` are on the internal service address, not on the
 tenant origin, so the client has no resource for them.
 
 ## React hooks

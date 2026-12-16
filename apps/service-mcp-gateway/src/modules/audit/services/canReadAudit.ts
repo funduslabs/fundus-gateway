@@ -4,7 +4,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 
 /**
  * Whether the caller may read and export the audit log:
- * `mcp_gateway.read_audit` only, also for their own records.
+ * `mcp-gateway.read_audit` only, also for their own records.
  */
 export function canReadAudit(context: RequestContext): Promise<boolean> {
   return holdsAnyTenantPermission(context, [permissions.readAudit]);

@@ -1,7 +1,7 @@
 import type { RequestOptions } from "@funduslabs/api-client";
 import type { Template } from "./Template.ts";
 
-/** The catalog templates of the installation, `/v1/templates`: read with `mcp_gateway.manage_servers`. */
+/** The catalog templates of the installation, `/v1/templates`: read with `mcp-gateway.manage_servers`. */
 export interface TemplatesResource {
   /** `GET /v1/templates`: the whole catalog, ordered by vendor and name, read page by page. */
   readonly list: (options?: RequestOptions) => Promise<Template[]>;

@@ -6,7 +6,7 @@ import type { ClientSetup } from "./ClientSetup.ts";
 /**
  * The catalog of the caller's tenant, `/v1/catalog`: the virtual servers
  * with the tools of approved servers and, per tool, whether the caller can
- * use it now. Read with `mcp_gateway.use`. `list` and `page` take
+ * use it now. Read with `mcp-gateway.use`. `list` and `page` take
  * `{ filter?, sort?, pageSize? }`; sort fields `name`, `slug`.
  */
 export interface CatalogResource extends ListOperations<

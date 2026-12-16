@@ -95,10 +95,14 @@ step("The owner creates the roles, the team Customer Support and the people");
 const permissionIds = new Set(
   (await listAll(owner, `${PLATFORM}/organization/permissions?page[size]=100`)).map(({ id }) => id),
 );
+// fundus-platform 0.2 names the gateway's permissions `mcp_gateway.<name>`, later ones `mcp-gateway.<name>`.
 const permissions = (names: readonly string[]) => ({
   data: names.map((name) => {
-    if (!permissionIds.has(name)) throw new Error(`The platform has no permission ${name}.`);
-    return { type: "permissions", id: name };
+    const id = [name, name.replace(/^mcp-gateway\./u, "mcp_gateway.")].find((candidate) =>
+      permissionIds.has(candidate),
+    );
+    if (id === undefined) throw new Error(`The platform has no permission ${name}.`);
+    return { type: "permissions", id };
   }),
 });
 const adminRole = await expectApi(
@@ -117,11 +121,11 @@ const adminRole = await expectApi(
       },
       relationships: {
         permissions: permissions([
-          "mcp_gateway.use",
-          "mcp_gateway.manage_servers",
-          "mcp_gateway.use_kill_switch",
-          "mcp_gateway.read_audit",
-          "mcp_gateway.reidentify_audit",
+          "mcp-gateway.use",
+          "mcp-gateway.manage_servers",
+          "mcp-gateway.use_kill_switch",
+          "mcp-gateway.read_audit",
+          "mcp-gateway.reidentify_audit",
         ]),
       },
     },
@@ -134,7 +138,7 @@ const userRole = await expectApi(owner, "POST", `${PLATFORM}/organization/roles`
       name: "Gateway user",
       description: "Uses the tools granted to them through an MCP client.",
     },
-    relationships: { permissions: permissions(["mcp_gateway.use"]) },
+    relationships: { permissions: permissions(["mcp-gateway.use"]) },
   },
 });
 const team = await expectApi(owner, "POST", `${PLATFORM}/organization/teams`, 201, "The team", {

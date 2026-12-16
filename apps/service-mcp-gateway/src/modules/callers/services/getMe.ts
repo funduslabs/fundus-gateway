@@ -8,7 +8,7 @@ import { callerResourceOf } from "../mappers/callerResourceOf.ts";
  * `getMe`: the caller of the request as the gateway sees it, taken only
  * from the verified platform JWT. It reveals nothing beyond what the
  * caller's own token says, so it needs no permission besides
- * `mcp_gateway.use` (`403`). Never cached: the answer belongs to one
+ * `mcp-gateway.use` (`403`). Never cached: the answer belongs to one
  * caller's credential.
  */
 export async function getMe(context: Pick<RequestContext, "config" | "caller">): Promise<OperationResult> {

@@ -9,8 +9,8 @@ Feature: Configure the credential of a server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "vault" that wants a token and has the tools "read, write"
     And "alice" registered the MCP server "vault" with the credential mode "secret_reference" as "server"
@@ -59,7 +59,7 @@ Feature: Configure the credential of a server
 
   @operation:updateServerCredentials:200
   Scenario: The credential is sent in a named header
-    Given "alice" holds the permission "mcp_gateway.approve_servers"
+    Given "alice" holds the permission "mcp-gateway.approve_servers"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" with the credential mode "secret_reference" as "jiraServer"
     And "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
@@ -126,7 +126,7 @@ Feature: Configure the credential of a server
 
   @operation:updateServerCredentials:200
   Scenario: The definition checks of an approved server send its credential
-    Given "alice" holds the permission "mcp_gateway.approve_servers"
+    Given "alice" holds the permission "mcp-gateway.approve_servers"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" with the credential mode "secret_reference" as "jiraServer"
     And "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
@@ -340,8 +340,8 @@ Feature: Configure the credential of a server
   @operation:updateServerCredentials:404
   Scenario: Someone who may only approve servers cannot configure their credential
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{server}", "attributes": { "reference": null } } }

@@ -9,8 +9,8 @@ Feature: List the catalog templates
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
 
   @operation:listTemplates:200
   Scenario: An administrator lists the templates, ordered by vendor and name
@@ -58,8 +58,8 @@ Feature: List the catalog templates
   @operation:listTemplates:403
   Scenario: Reading templates needs the permission to manage servers
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.approve_servers"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.approve_servers"
     When "dave" calls GET "/v1/templates" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

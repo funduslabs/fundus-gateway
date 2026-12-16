@@ -67,7 +67,7 @@ function registrationOf(
 
 /**
  * `createServer`: registers a remote MCP server and takes a first
- * snapshot of its tools. Needs `mcp_gateway.manage_servers` and the
+ * snapshot of its tools. Needs `mcp-gateway.manage_servers` and the
  * tenant's provisioned gateway (`409` `gateway_not_provisioned`); the prefix
  * is unique per tenant (`409` `server_prefix_taken`). The tool discovery
  * runs before anything is written, outside the transaction: a server whose
@@ -78,7 +78,7 @@ function registrationOf(
  * SpiceDB objects are written. A discovered server gets an
  * approval request and is `pending_approval`, so nothing of
  * it is available until it is approved; when the registering principal
- * holds `mcp_gateway.approve_servers`, the request is approved on
+ * holds `mcp-gateway.approve_servers`, the request is approved on
  * registration, the server is `approved` and `mcp_gateway.server_approved`
  * says it was approved by its requester, with its tools'
  * definitions pinned. The server's definition checks are

@@ -1,19 +1,19 @@
 Feature: List the kill switches
   The tenant's kill switches, active and past, with who triggered and
   released them, when and why; newest first. Readable with
-  `mcp_gateway.use_kill_switch` only (.docs/api.md rule 4).
+  `mcp-gateway.use_kill_switch` only (.docs/api.md rule 4).
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "kim" is a user of "acme"
-    And "kim" holds the permission "mcp_gateway.use"
-    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" holds the permission "mcp-gateway.use"
+    And "kim" holds the permission "mcp-gateway.use_kill_switch"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
@@ -66,7 +66,7 @@ Feature: List the kill switches
       | sort=-triggeredAt&page[size]=1         | {personSwitch}               |
 
   @operation:listKillSwitches:403
-  Scenario: Without mcp_gateway.use_kill_switch the list is refused
+  Scenario: Without mcp-gateway.use_kill_switch the list is refused
     When "alice" calls GET "/v1/kill-switches" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

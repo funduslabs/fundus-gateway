@@ -1,13 +1,13 @@
 Feature: List the servers
   Holders of a console permission read the tenant's servers: approving and
-  stopping need the target (.docs/api.md rule 4). `mcp_gateway.use` alone
+  stopping need the target (.docs/api.md rule 4). `mcp-gateway.use` alone
   reveals no administrative configuration, so the list is empty.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And an MCP server "wiki" with the tools "read"
@@ -70,8 +70,8 @@ Feature: List the servers
   @operation:listServers:200
   Scenario: An approver reads the servers too
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls GET "/v1/servers" on "mcp-gateway"
     Then the response status is 200
     And the response lists 3 resources
@@ -79,7 +79,7 @@ Feature: List the servers
   @operation:listServers:403
   Scenario: Without a console permission the list is refused
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp-gateway.use"
     When "dave" calls GET "/v1/servers" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

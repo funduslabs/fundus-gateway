@@ -8,10 +8,10 @@
 #  2. The owner accepts the invitation, acquires the MCP Gateway (plan
 #     `self-hosted`) and, if WEBHOOK_URL is set, subscribes the tenant's
 #     webhook to `mcp_gateway.*`. The owner role holds every permission:
-#     `mcp_gateway.use` and the console permissions.
+#     `mcp-gateway.use` and the console permissions.
 #  3. The owner provisions the gateway, registers the MCP server at
 #     MCP_SERVER_URL (approved on registration: the owner holds
-#     `mcp_gateway.approve_servers`), bundles its tool in a virtual server
+#     `mcp-gateway.approve_servers`), bundles its tool in a virtual server
 #     and grants that tool to themself.
 #  4. An MCP client signs the owner in with OAuth and PKCE (a new browser,
 #     code from Mailpit, consent), lists the tools and calls the tool

@@ -8,9 +8,9 @@ Feature: Update a virtual server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And an MCP server "wiki" with the tools "read"
@@ -165,8 +165,8 @@ Feature: Update a virtual server
 
   Scenario Outline: A virtual server that does not exist or may not be changed is not found
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls PATCH "/v1/virtual-servers/<id>" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}" and:
       """
       { "data": { "type": "virtual-servers", "id": "<id>", "attributes": { "name": "Taken over" } } }

@@ -9,13 +9,13 @@ Feature: OAuth per person: each person calls a target system with their own acco
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an OAuth authorization server "atlas" whose access tokens live 3600 seconds
     And an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"

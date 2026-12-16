@@ -13,7 +13,7 @@ import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 /**
  * `deleteVirtualServer`: deletes a virtual server and its selection of
  * tools with `If-Match`; the servers and tools themselves stay. Needs
- * `mcp_gateway.manage_servers`; a virtual server that is missing or of
+ * `mcp-gateway.manage_servers`; a virtual server that is missing or of
  * another tenant is `404`, and so is every one without the permission.
  * Emits `mcp_gateway.virtual_server_deleted` in the same transaction.
  */

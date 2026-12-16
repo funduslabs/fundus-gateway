@@ -2,16 +2,16 @@ Feature: Get an audit record and why it was decided so
   One record with the explanation of its decision: the rule that applied,
   the permission evaluated, a summary and the next step ("why was this
   blocked?"). A call stopped by a kill switch or a blocked server is
-  "stopped by an administrator", without the kill switch or its reason. Readable with `mcp_gateway.read_audit` only.
+  "stopped by an administrator", without the kill switch or its reason. Readable with `mcp-gateway.read_audit` only.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "ada" is a user of "acme"
-    And "ada" holds the permission "mcp_gateway.use"
-    And "ada" holds the permission "mcp_gateway.read_audit"
+    And "ada" holds the permission "mcp-gateway.use"
+    And "ada" holds the permission "mcp-gateway.read_audit"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.use_kill_switch"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.use_kill_switch"
 
   Scenario Outline: The explanation names the rule, the permission and the next step
     Given the audit log of "acme" holds the record "record" with:
@@ -31,11 +31,11 @@ Feature: Get an audit record and why it was decided so
     @operation:getAuditRecord:200
     Examples:
       | decision | reason             | outcome   | permission                   | rule               | summary                                     | nextStep                       |
-      | denied   | permission_missing | denied    | mcp_gateway/tool#call        | permission_missing | lacks mcp_gateway/tool#call                 | mcp_gateway.manage_servers     |
-      | observed | permission_missing | succeeded | mcp_gateway/tool#call        | observe_mode       | observe mode.*would have been denied        | mcp_gateway.approve_servers    |
+      | denied   | permission_missing | denied    | mcp_gateway/tool#call        | permission_missing | lacks mcp_gateway/tool#call                 | mcp-gateway.manage_servers     |
+      | observed | permission_missing | succeeded | mcp_gateway/tool#call        | observe_mode       | observe mode.*would have been denied        | mcp-gateway.approve_servers    |
       | denied   | stopped            | denied    | mcp_gateway/tool#call        | stopped            | stopped by an administrator                 | use_kill_switch.*approve_servers |
       | denied   | stopped            | denied    | mcp_gateway/gateway#admitted | stopped            | stopped by an administrator                 | use_kill_switch.*approve_servers |
-      | denied   | awaiting_approval  | denied    | mcp_gateway/tool#call        | awaiting_approval  | awaits approval                             | mcp_gateway.approve_servers    |
+      | denied   | awaiting_approval  | denied    | mcp_gateway/tool#call        | awaiting_approval  | awaits approval                             | mcp-gateway.approve_servers    |
       | denied   | connection_missing | denied    | mcp_gateway/tool#call        | connection_missing | not connected it                            | My connections                 |
       | denied   | server_unchecked   | denied    | mcp_gateway/tool#call        | server_unchecked   | has not reached the item's server           | reachable                      |
       | denied   | invalid_request    | denied    | mcp_gateway/tool#call        | invalid_request    | the request was invalid                     | Correct the request            |
@@ -55,9 +55,9 @@ Feature: Get an audit record and why it was decided so
   @operation:getAuditRecord:200 @operation:listAuditRecords:200
   Scenario: A call stopped by a kill switch is explained without the kill switch's reason
     Given "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -93,7 +93,7 @@ Feature: Get an audit record and why it was decided so
     And the response never holds "{bob}"
 
   @operation:getAuditRecord:403
-  Scenario: Without mcp_gateway.read_audit a record is refused, as one that does not exist is
+  Scenario: Without mcp-gateway.read_audit a record is refused, as one that does not exist is
     Given the audit log of "acme" holds the record "record" with:
       """
       { "decision": "denied", "reason": "permission_missing", "outcome": "denied" }

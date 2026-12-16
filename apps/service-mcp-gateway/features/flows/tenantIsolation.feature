@@ -8,12 +8,12 @@ Feature: Tenants stay apart in the gateway's data
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And the organization "globex" holds a license of "mcp-gateway"
     And "erin" is a user of "globex"
-    And "erin" holds the permission "mcp_gateway.use"
-    And "erin" holds the permission "mcp_gateway.manage_servers"
+    And "erin" holds the permission "mcp-gateway.use"
+    And "erin" holds the permission "mcp-gateway.manage_servers"
 
   @operation:createGateway:201 @event:mcp_gateway.gateway_provisioned
   Scenario: Two tenants each provision their own gateway
@@ -87,7 +87,7 @@ Feature: Tenants stay apart in the gateway's data
   @operation:rejectApproval:404 @operation:updateServer:404
   Scenario: One tenant's approvals are not found or decided by another
     Given an MCP server "jira" with the tools "search"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "erin" calls POST "/v1/gateway" on "mcp-gateway"
     And "erin" registered the MCP server "jira" as "globexServer"
     And "erin" calls GET "/v1/approvals" on "mcp-gateway"
@@ -185,8 +185,8 @@ Feature: Tenants stay apart in the gateway's data
   @operation:listKillSwitches:200 @operation:releaseKillSwitch:404
   Scenario: One tenant's kill switches are not found, released or triggered by another
     Given an MCP server "jira" with the tools "search"
-    And "erin" holds the permission "mcp_gateway.use_kill_switch"
-    And "alice" holds the permission "mcp_gateway.use_kill_switch"
+    And "erin" holds the permission "mcp-gateway.use_kill_switch"
+    And "alice" holds the permission "mcp-gateway.use_kill_switch"
     And "erin" calls POST "/v1/gateway" on "mcp-gateway"
     And "erin" registered the MCP server "jira" as "globexServer"
     And "erin" calls GET "/v1/servers/{globexServer}/tools" on "mcp-gateway"
@@ -226,8 +226,8 @@ Feature: Tenants stay apart in the gateway's data
   @operation:exportAuditRecords:200 @operation:getAuditRecord:200 @operation:getAuditRecord:404
   @operation:listAuditRecords:200 @event:mcp_gateway.audit_records_exported
   Scenario: One tenant's audit records are neither found, listed nor exported by another
-    Given "erin" holds the permission "mcp_gateway.read_audit"
-    And "alice" holds the permission "mcp_gateway.read_audit"
+    Given "erin" holds the permission "mcp-gateway.read_audit"
+    And "alice" holds the permission "mcp-gateway.read_audit"
     And the audit log of "globex" holds the record "globexRecord" with:
       """
       { "startedAt": "2026-11-30T08:00:00.000Z", "decision": "denied", "reason": "stopped", "outcome": "denied" }
@@ -254,7 +254,7 @@ Feature: Tenants stay apart in the gateway's data
   @operation:updateVirtualServer:422
   Scenario: One tenant's virtual servers and tools are neither found nor selected by another
     Given an MCP server "jira" with the tools "search"
-    And "erin" holds the permission "mcp_gateway.approve_servers"
+    And "erin" holds the permission "mcp-gateway.approve_servers"
     And "erin" calls POST "/v1/gateway" on "mcp-gateway"
     And "erin" registered the MCP server "jira" as "globexServer"
     And "erin" calls GET "/v1/servers/{globexServer}/tools" on "mcp-gateway"
@@ -305,7 +305,7 @@ Feature: Tenants stay apart in the gateway's data
   @operation:listCatalogVirtualServers:200
   Scenario: One tenant's catalog shows nothing of another
     Given an MCP server "jira" with the tools "search"
-    And "erin" holds the permission "mcp_gateway.approve_servers"
+    And "erin" holds the permission "mcp-gateway.approve_servers"
     And "erin" calls POST "/v1/gateway" on "mcp-gateway"
     And "erin" registered the MCP server "jira" as "globexServer"
     And "erin" calls GET "/v1/servers/{globexServer}/tools" on "mcp-gateway"
@@ -389,17 +389,17 @@ Feature: Tenants stay apart in the gateway's data
   @operation:getReidentification:404 @operation:listReidentifications:200
   @operation:rejectReidentification:404 @operation:revealReidentification:404
   Scenario: One tenant's re-identifications are neither found, decided nor revealed by another
-    Given "alice" holds the permission "mcp_gateway.approve_servers"
+    Given "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.reidentify_audit"
-    And "carol" holds the permission "mcp_gateway.read_audit"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.reidentify_audit"
+    And "carol" holds the permission "mcp-gateway.read_audit"
     And "frank" is a user of "globex"
-    And "frank" holds the permission "mcp_gateway.use"
-    And "frank" holds the permission "mcp_gateway.reidentify_audit"
-    And "frank" holds the permission "mcp_gateway.read_audit"
+    And "frank" holds the permission "mcp-gateway.use"
+    And "frank" holds the permission "mcp-gateway.reidentify_audit"
+    And "frank" holds the permission "mcp-gateway.read_audit"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And "erin" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"

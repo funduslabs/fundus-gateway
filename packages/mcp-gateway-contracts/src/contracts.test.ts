@@ -15,6 +15,7 @@ import {
   type ServerDetailTabsProps,
   slots,
   slug,
+  spiceDbPermissionNameOf,
 } from "./index.ts";
 
 describe("manifest", () => {
@@ -62,7 +63,7 @@ describe("manifest", () => {
   });
 
   it("declares the tenant-wide permissions of the access model in English and German", () => {
-    expect(manifest.permissions.map((permission) => `${eventPrefix}.${permission.name}`)).toEqual(
+    expect(manifest.permissions.map((permission) => `${slug}.${permission.name}`)).toEqual(
       Object.values(permissions).filter((permission) => permission !== permissions.use),
     );
     for (const permission of manifest.permissions) {
@@ -71,9 +72,10 @@ describe("manifest", () => {
     }
   });
 
-  it("names every permission mcp_gateway.<verb>_<noun>", () => {
+  it("names every permission mcp-gateway.<verb>_<noun>, in SpiceDB mcp_gateway_<verb>_<noun>", () => {
     for (const permission of Object.values(permissions)) {
-      expect(permission).toMatch(/^mcp_gateway\.[a-z]+(?:_[a-z]+)*$/u);
+      expect(permission).toMatch(/^mcp-gateway\.[a-z]+(?:_[a-z]+)*$/u);
+      expect(spiceDbPermissionNameOf(permission)).toBe(permission.replace("mcp-gateway.", "mcp_gateway_"));
     }
   });
 

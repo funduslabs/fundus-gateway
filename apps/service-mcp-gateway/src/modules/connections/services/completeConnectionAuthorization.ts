@@ -32,7 +32,7 @@ function pageOf(
 /**
  * `completeConnectionAuthorization`: the callback of an authorization at a
  * server's target system, reached through the platform with the person's
- * session. A caller without `mcp_gateway.use` is `403`
+ * session. A caller without `mcp-gateway.use` is `403`
  * `permission_missing`; a service account is sent back with
  * `error=connection_needs_user`. The `state` must have been issued to the caller for
  * this server and is used once, at this tenant's callback URL of the server; the code is exchanged with PKCE and the

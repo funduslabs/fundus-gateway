@@ -11,7 +11,7 @@ Feature: Logs and metrics of the gateway
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp-gateway.use"
 
   @operation:getMe:200
   Scenario: A handled request writes no log entry and no request ID
@@ -33,10 +33,10 @@ Feature: Logs and metrics of the gateway
 
   @operation:callMcp:200
   Scenario: What the gateway logs while it handles a request names the caller
-    Given "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    Given "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -62,8 +62,8 @@ Feature: Logs and metrics of the gateway
 
   @operation:callMcp:200
   Scenario: A gateway without telemetry settings serves its metrics on port 9464
-    Given "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    Given "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"

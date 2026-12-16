@@ -95,7 +95,7 @@ function ReasonField({
 }
 
 /**
- * Triggers a kill switch with a reason (`mcp_gateway.use_kill_switch`):
+ * Triggers a kill switch with a reason (`mcp-gateway.use_kill_switch`):
  * answers once the next request is refused on every instance. The request
  * names an `Idempotency-Key`, so a retry stops once.
  */
@@ -132,7 +132,7 @@ export interface StopButtonProps {
 /**
  * The kill switch of one server, tool or person: "Stop" with a required
  * reason, or "Lift the stop" while one is in effect. Only people holding
- * `mcp_gateway.use_kill_switch` see it; the service enforces it.
+ * `mcp-gateway.use_kill_switch` see it; the service enforces it.
  */
 export function StopButton({ target, inEffect }: StopButtonProps) {
   const { i18n, permissions: granted } = usePlatform();

@@ -18,10 +18,10 @@ function pendingOf(count: PendingApprovalCount) {
 /**
  * `getPendingOverview`: "What is waiting for me?". The open
  * approval requests of servers and tools, for a caller who may decide them
- * (`mcp_gateway.approve_servers`, which `server#approve` requires), and
+ * (`mcp-gateway.approve_servers`, which `server#approve` requires), and
  * the re-identifications another person requested, for a person who may
  * decide them (`reidentify_audit` and `read_audit`). It needs
- * `mcp_gateway.use`, the operation's permission (`403`); then a
+ * `mcp-gateway.use`, the operation's permission (`403`); then a
  * part the caller may not decide is `null`; a caller who may decide
  * neither is refused with `403`. Who requested is never shown.
  */

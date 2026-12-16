@@ -35,7 +35,7 @@ const RECOMMENDED = "pages.access.recommended";
 /**
  * The permissions the server's catalog template recommends, resolved
  * against its tools, each applied to a team or user chosen here
- * (`mcp_gateway.manage_servers`). Nothing shows for a server without a
+ * (`mcp-gateway.manage_servers`). Nothing shows for a server without a
  * template or without recommendations.
  */
 export function RecommendedPermissionsSection({ server }: { readonly server: Server }) {

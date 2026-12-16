@@ -10,7 +10,7 @@ import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListR
 /**
  * `getConnection`: one of the caller's own connections with its strong
  * `ETag`, which `deleteConnection` needs. A connection that is missing, of
- * another person or of another tenant is `404`. Needs `mcp_gateway.use`
+ * another person or of another tenant is `404`. Needs `mcp-gateway.use`
  * (`403`).
  */
 export async function getConnection(context: RequestContext, connectionId: string): Promise<OperationResult> {

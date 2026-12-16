@@ -11,11 +11,11 @@ Feature: List the tools of a virtual server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue, delete_project"
     And an MCP server "wiki" with the tools "read"
@@ -78,7 +78,7 @@ Feature: List the tools of a virtual server
   @operation:callMcp:200
   Scenario: Only the tools the caller is admitted to are listed
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp-gateway.use"
     And "alice" granted the permission "carolSearch" with:
       """
       { "data": { "type": "permissions",
@@ -93,7 +93,7 @@ Feature: List the tools of a virtual server
   @operation:callMcp:200
   Scenario: A person without any grant gets an empty list
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp-gateway.use"
     When "dave" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
     And the response value "/result/tools" is "[]"
@@ -184,7 +184,7 @@ Feature: List the tools of a virtual server
     And the MCP result lists the tools "docs__t4, docs__t5"
     And the response has no value "/result/nextCursor"
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp-gateway.use"
     And the relationship "mcp_gateway/tool:{t1}#grantee@user:{carol}" exists
     And the relationship "mcp_gateway/tool:{t2}#grantee@user:{carol}" exists
     And the relationship "mcp_gateway/tool:{t4}#grantee@user:{carol}" exists
@@ -216,9 +216,9 @@ Feature: List the tools of a virtual server
   Scenario: Each tenant's virtual server lists only that tenant's tools
     Given the organization "globex" holds a license of "mcp-gateway"
     And "carol" is a user of "globex"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.manage_servers"
-    And "carol" holds the permission "mcp_gateway.approve_servers"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.manage_servers"
+    And "carol" holds the permission "mcp-gateway.approve_servers"
     And "carol" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "crm" with the tools "lookup"
     And "carol" registered the MCP server "crm" as "crmServer"

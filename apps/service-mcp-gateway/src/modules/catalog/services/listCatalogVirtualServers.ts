@@ -18,7 +18,7 @@ import { templateToolsMatching } from "./templateToolsMatching.ts";
  * `listCatalogVirtualServers`: a page of the tenant's virtual servers that
  * offer at least one tool, each with the tools of approved servers, their
  * descriptions and whether the caller can use them now. Every
- * holder of `mcp_gateway.use` reads it; access is asked of SpiceDB for
+ * holder of `mcp-gateway.use` reads it; access is asked of SpiceDB for
  * the caller and never cached. A search matches the names and descriptions
  * of a virtual server, in which case all its tools are shown, or of its
  * tools, in which case only those are; `filter[usable]` keeps the tools

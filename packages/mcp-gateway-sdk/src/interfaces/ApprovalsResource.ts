@@ -6,8 +6,8 @@ import type { ApprovalRejectionOptions } from "./ApprovalRejectionOptions.ts";
 
 /**
  * The tenant's approval requests, `/v1/approvals`: read with
- * `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`, decided
- * with `mcp_gateway.approve_servers`. `list` and `page` take
+ * `mcp-gateway.manage_servers` or `mcp-gateway.approve_servers`, decided
+ * with `mcp-gateway.approve_servers`. `list` and `page` take
  * `{ filter?, sort?, pageSize? }`; sort field `createdAt`, newest first by default.
  */
 export interface ApprovalsResource extends ListOperations<SortedListInput<ApprovalFilter>, Approval> {

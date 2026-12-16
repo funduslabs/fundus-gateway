@@ -11,11 +11,11 @@ Feature: The MCP endpoint of a virtual server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -297,9 +297,9 @@ Feature: The MCP endpoint of a virtual server
     And the response value "/error/code" is "-31003"
 
   @operation:callMcp:200
-  Scenario: A person without mcp_gateway.use is told which permission is missing
+  Scenario: A person without mcp-gateway.use is told which permission is missing
     Given "carol" is a user of "acme"
     When "carol" sends the MCP request "server/discover" to "/v1/mcp/support" on the gateway directly
     Then the response status is 200
     And the response value "/error/code" is "-31001"
-    And the response value "/error/data/permission" is "mcp_gateway.use"
+    And the response value "/error/data/permission" is "mcp-gateway.use"

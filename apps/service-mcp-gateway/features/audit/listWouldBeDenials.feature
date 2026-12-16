@@ -3,23 +3,23 @@ Feature: Count what enforcement would have blocked
   observe mode let through without `mcp_gateway/tool#call`, counted per
   tool or per server over a time range, with the distinct callers. Read
   from the pseudonymised audit records, so it needs
-  `mcp_gateway.read_audit`, and callers are counted, never named.
+  `mcp-gateway.read_audit`, and callers are counted, never named.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "ada" is a user of "acme"
-    And "ada" holds the permission "mcp_gateway.use"
-    And "ada" holds the permission "mcp_gateway.read_audit"
+    And "ada" holds the permission "mcp-gateway.use"
+    And "ada" holds the permission "mcp-gateway.read_audit"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp-gateway.use"
     And "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -94,7 +94,7 @@ Feature: Count what enforcement would have blocked
   @operation:listWouldBeDenials:200
   Scenario: A call recorded through the call path in observe mode is counted
     Given "erin" is a user of "acme"
-    And "erin" holds the permission "mcp_gateway.use"
+    And "erin" holds the permission "mcp-gateway.use"
     And "alice" switched observe mode of "{jiraServer}" "on"
     And "erin" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the event stream's last message has the value "complete" at "/result/resultType"
@@ -141,8 +141,8 @@ Feature: Count what enforcement would have blocked
   Scenario: Another organization's would-be denials are not counted
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gil" is a user of "globex"
-    And "gil" holds the permission "mcp_gateway.use"
-    And "gil" holds the permission "mcp_gateway.read_audit"
+    And "gil" holds the permission "mcp-gateway.use"
+    And "gil" holds the permission "mcp-gateway.read_audit"
     When "gil" calls GET "/v1/would-be-denials" on "mcp-gateway"
     Then the response status is 200
     And the response lists 0 resources
@@ -167,7 +167,7 @@ Feature: Count what enforcement would have blocked
       | groupBy=team                                            |
 
   @operation:listWouldBeDenials:403
-  Scenario: Without mcp_gateway.read_audit the would-be denials are forbidden
+  Scenario: Without mcp-gateway.read_audit the would-be denials are forbidden
     When "alice" calls GET "/v1/would-be-denials" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

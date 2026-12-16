@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+  "/.well-known/fundus-manifest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The gateway's manifest
+     * @description The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. Until the host loads the module configuration and the gateway sends events in the plain envelope, it also has `version`, `module`, `navigation`, `slots` and `events`. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
+     */
+    get: operations["getManifest"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/.well-known/fundus-openapi/v1": {
     parameters: {
       query?: never;
@@ -960,10 +980,11 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * The gateway's manifest
-     * @description The manifest of the gateway, the object `manifest` of `@fundusstack/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.
+     * The gateway's manifest in the earlier format
+     * @deprecated
+     * @description The manifest of the gateway in the earlier format, the object `manifest` of `@fundusstack/mcp-gateway-contracts`. A platform that knows `/.well-known/fundus-manifest` (`getManifest`) asks here only when that answers `404`; an earlier platform reads only this path. It stays until no supported platform reads it (FUN-130 part B). Public, as it holds no tenant data.
      */
-    get: operations["getManifest"];
+    get: operations["getEarlierManifest"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2744,6 +2765,67 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  getManifest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The manifest. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @constant */
+            slug: "mcp-gateway";
+            /**
+             * @example {
+             *       "en": "MCP Gateway",
+             *       "de": "MCP-Gateway"
+             *     }
+             */
+            name: unknown;
+            /** @example ^0.2 */
+            requiredPlatformVersion: string;
+            permissions: {
+              /** @example approve_servers */
+              name: string;
+            }[];
+            /** @description The SpiceDB schema fragment of the namespace `mcp_gateway/`. */
+            schema: string;
+            notifications: {
+              /** @example mcp_gateway.server_registered */
+              event: string;
+            }[];
+            /**
+             * @example [
+             *       "/v1/mcp/{virtualServer}"
+             *     ]
+             */
+            oauthResources: string[];
+            /**
+             * @deprecated
+             * @example 0.3.0
+             */
+            version?: string;
+            /** @deprecated */
+            module?: Record<string, unknown>;
+            /** @deprecated */
+            navigation?: unknown[];
+            /** @deprecated */
+            slots?: Record<string, unknown>;
+            /** @deprecated */
+            events?: string[];
+          };
+        };
+      };
+    };
+  };
   getOpenApiDocument: {
     parameters: {
       query?: never;
@@ -4928,7 +5010,7 @@ export interface operations {
       403: components["responses"]["Forbidden"];
     };
   };
-  getManifest: {
+  getEarlierManifest: {
     parameters: {
       query?: never;
       header?: never;

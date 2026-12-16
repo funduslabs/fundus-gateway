@@ -21,9 +21,9 @@ type StoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["a
 /**
  * `getStoppedOverview`: "Is anything stopped?". The kill
  * switches in effect, counted per scope with the ten newest of servers and
- * tools, for a caller with `mcp_gateway.use_kill_switch`, and the blocked
+ * tools, for a caller with `mcp-gateway.use_kill_switch`, and the blocked
  * servers with the ten most recently changed, for a caller who may read
- * servers (.docs/api.md rule 4). It needs `mcp_gateway.use`, the
+ * servers (.docs/api.md rule 4). It needs `mcp-gateway.use`, the
  * operation's permission (`403`); then a part the caller may not read is `null`;
  * a caller who may read neither is refused with `403`.
  * Kill switches of a person are only counted, and no reason is shown,

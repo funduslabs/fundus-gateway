@@ -37,7 +37,7 @@ export default defineHandler({
   middleware: [...authenticatedOperation("deleteConnection"), operationResponses({ "204": {} })],
   handler: async (event) => {
     const path = await readValidatedPath(event, connectionPathSchema);
-    // The service requires `If-Match` after its permission check, so a caller without `mcp_gateway.use` gets `403`.
+    // The service requires `If-Match` after its permission check, so a caller without `mcp-gateway.use` gets `403`.
     const ifMatch = event.req.headers.get("if-match") ?? undefined;
     return deleteConnection(readRequestContext(event), { connectionId: path.id, ifMatch });
   },

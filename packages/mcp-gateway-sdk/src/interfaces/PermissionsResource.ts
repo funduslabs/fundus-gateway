@@ -10,7 +10,7 @@ import type { VersionedPermission } from "./VersionedPermission.ts";
 
 /**
  * The tenant's grants, `/v1/permissions`: relationships in SpiceDB shown as
- * resources, read and changed with `mcp_gateway.manage_servers`. `list` and
+ * resources, read and changed with `mcp-gateway.manage_servers`. `list` and
  * `page` take `{ filter?, sort?, pageSize? }`; sort field `createdAt`.
  */
 export interface PermissionsResource extends ListOperations<SortedListInput<PermissionFilter>, Permission> {

@@ -6,13 +6,13 @@ import type { DenialsOverview, PendingOverview, StoppedOverview, UsageOverview }
 export interface OverviewResource {
   /**
    * `GET /v1/overview/denials`: the denied calls of a time range per
-   * reason, server and tool; `403` without `mcp_gateway.read_audit`, `400`
+   * reason, server and tool; `403` without `mcp-gateway.read_audit`, `400`
    * for a range longer than 92 days.
    */
   readonly denials: (range?: OverviewRange, options?: RequestOptions) => Promise<DenialsOverview>;
   /**
    * `GET /v1/overview/usage`: the calls of a time range per server and
-   * virtual server; `403` without `mcp_gateway.read_audit`, `400` for a
+   * virtual server; `403` without `mcp-gateway.read_audit`, `400` for a
    * range longer than 31 days.
    */
   readonly usage: (range?: OverviewRange, options?: RequestOptions) => Promise<UsageOverview>;

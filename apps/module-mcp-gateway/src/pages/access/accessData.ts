@@ -11,14 +11,14 @@ import { type QueryClient, type UseQueryResult, useQuery } from "@tanstack/react
 import { collect, PAGE_SIZE } from "../../console/readAll.ts";
 
 /**
- * `mcp_gateway.use_kill_switch`, which alone reads, triggers and releases
+ * `mcp-gateway.use_kill_switch`, which alone reads, triggers and releases
  * kill switches. A name of its own, since the React lint takes
  * `permissions.useKillSwitch` for a hook.
  */
 // oxlint-disable-next-line react/rules-of-hooks -- a permission's name, not a hook
 export const stopPermission: string = permissions.useKillSwitch;
 
-/** Every grant matching `filter`, newest first (`mcp_gateway.manage_servers`). */
+/** Every grant matching `filter`, newest first (`mcp-gateway.manage_servers`). */
 export function useAllPermissions(filter: PermissionFilter): UseQueryResult<readonly Permission[]> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
@@ -30,7 +30,7 @@ export function useAllPermissions(filter: PermissionFilter): UseQueryResult<read
 /**
  * The kill switches matching `filter` that still stop their target
  * (`active` or `releasing`), newest first, for a session with
- * `mcp_gateway.use_kill_switch`; for anyone else the query never runs and
+ * `mcp-gateway.use_kill_switch`; for anyone else the query never runs and
  * its data stays `undefined`, since the service refuses them the list.
  */
 export function useKillSwitchesInEffect(

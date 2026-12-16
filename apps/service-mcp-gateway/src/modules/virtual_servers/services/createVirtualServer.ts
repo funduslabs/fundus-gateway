@@ -19,7 +19,7 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /**
  * `createVirtualServer`: bundles tools of approved servers under one MCP
- * URL. Needs `mcp_gateway.manage_servers` (`403` without it: the operation
+ * URL. Needs `mcp-gateway.manage_servers` (`403` without it: the operation
  * hides nothing); the slug is unique per tenant (`409`
  * `virtual_server_slug_taken`), and every tool must be a tool of the
  * tenant whose server is approved (`422` `tool_not_selectable`). The

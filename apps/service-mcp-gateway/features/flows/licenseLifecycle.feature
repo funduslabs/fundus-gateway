@@ -12,11 +12,11 @@ Feature: The gateway follows the license of a tenant
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -60,8 +60,8 @@ Feature: The gateway follows the license of a tenant
   Scenario: The data of a tenant is purged once the platform says it is due, and only its data
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gina" is a user of "globex"
-    And "gina" holds the permission "mcp_gateway.use"
-    And "gina" holds the permission "mcp_gateway.manage_servers"
+    And "gina" holds the permission "mcp-gateway.use"
+    And "gina" holds the permission "mcp-gateway.manage_servers"
     And "gina" calls POST "/v1/gateway" on "mcp-gateway"
     And the response status is 201
     And the outbox of "globex" delivered everything

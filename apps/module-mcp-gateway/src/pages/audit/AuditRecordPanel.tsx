@@ -369,7 +369,7 @@ function SimilarCalls({
 
 /**
  * The caller's other calls, and for a person, the request to learn who is
- * behind the pseudonym (`mcp_gateway.reidentify_audit`, four eyes).
+ * behind the pseudonym (`mcp-gateway.reidentify_audit`, four eyes).
  */
 function CallerActions({
   record,

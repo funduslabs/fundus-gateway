@@ -10,11 +10,11 @@ Feature: Start connecting your account to a target system
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an OAuth authorization server "atlas"
     And an MCP server "jira" with the tools "search"
@@ -90,7 +90,7 @@ Feature: Start connecting your account to a target system
   @operation:createConnectionAuthorization:403
   Scenario: A service account cannot authorize in a browser
     Given "robot" is a service account of "acme"
-    And "robot" holds the permission "mcp_gateway.use"
+    And "robot" holds the permission "mcp-gateway.use"
     When "robot" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
       """
       { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{jiraServer}" } } }

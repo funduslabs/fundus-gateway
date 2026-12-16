@@ -26,7 +26,7 @@ const DAYS = 7;
 
 /**
  * What enforcement would have blocked in the last seven days, for people
- * who may read the audit log (`mcp_gateway.read_audit`): one sentence with
+ * who may read the audit log (`mcp-gateway.read_audit`): one sentence with
  * the totals, and per tool the calls and distinct callers with a link to
  * their audit records. Callers are counted by pseudonym and never named.
  */

@@ -3,17 +3,17 @@ Feature: Get the client setup of a virtual server
   at the tenant origin and, per client, the configuration, a command and
   an install link where the client has one. Nothing in it is
   secret: the client finds the authorization server through the `401` of
-  the MCP URL. Any holder of `mcp_gateway.use` reads it for every virtual
+  the MCP URL. Any holder of `mcp-gateway.use` reads it for every virtual
   server the catalog shows; any other virtual server is `404`.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -72,10 +72,10 @@ Feature: Get the client setup of a virtual server
 
   @operation:getClientSetup:200
   Scenario: A user without a grant for any of its tools gets the setup too
-    The catalog shows the virtual server to every holder of `mcp_gateway.use`
+    The catalog shows the virtual server to every holder of `mcp-gateway.use`
     (.docs/api.md rule 6), so the person can connect and then ask for access.
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp-gateway.use"
     When "carol" calls GET "/v1/catalog/virtual-servers/{support}/client-setup" on "mcp-gateway"
     Then the response status is 200
 

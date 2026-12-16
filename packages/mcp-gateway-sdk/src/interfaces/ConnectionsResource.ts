@@ -7,7 +7,7 @@ import type { ConnectionAuthorization } from "./ConnectionAuthorization.ts";
 import type { ConnectionFilter } from "./ConnectionFilter.ts";
 
 /**
- * The caller's own connections to target systems (`mcp_gateway.use`), "My connections". `list` and `page` take `{ filter?, sort?,
+ * The caller's own connections to target systems (`mcp-gateway.use`), "My connections". `list` and `page` take `{ filter?, sort?,
  * pageSize? }`; sort field `connectedAt`, newest first by default.
  */
 export interface ConnectionsResource extends ListOperations<SortedListInput<ConnectionFilter>, Connection> {

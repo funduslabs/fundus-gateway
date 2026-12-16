@@ -1,6 +1,6 @@
 Feature: List the virtual servers of the catalog
   Business users find the tools they can connect to: every holder of
-  `mcp_gateway.use` sees the tenant's virtual servers with the tools of
+  `mcp-gateway.use` sees the tenant's virtual servers with the tools of
   approved servers, and per tool whether they can use it now and, if not,
   why (.docs/api.md rule 6). Access is asked of SpiceDB for the
   caller on every request. `filter[usable]=true` shows exactly the tools
@@ -9,11 +9,11 @@ Feature: List the virtual servers of the catalog
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
     And an MCP server "wiki" with the tools "read"
@@ -145,8 +145,8 @@ Feature: List the virtual servers of the catalog
   @operation:listCatalogVirtualServers:200 @event:mcp_gateway.tool_definition_changed
   Scenario: A tool stopped by a kill switch stays hidden, also when its definition changed and for a stopped person
     Given "kim" is a user of "acme"
-    And "kim" holds the permission "mcp_gateway.use"
-    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" holds the permission "mcp-gateway.use"
+    And "kim" holds the permission "mcp-gateway.use_kill_switch"
     And "kim" triggered the kill switch "createSwitch" with:
       """
       { "data": { "type": "kill-switches", "attributes": { "scope": "tool", "reason": "Creates duplicates." },

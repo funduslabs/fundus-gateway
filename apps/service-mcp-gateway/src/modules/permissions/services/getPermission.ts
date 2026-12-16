@@ -10,7 +10,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 
 /**
  * `getPermission`: one grant of the tenant with its strong `ETag`. Without
- * `mcp_gateway.manage_servers` it is `403`, before the grant is looked up;
+ * `mcp-gateway.manage_servers` it is `403`, before the grant is looked up;
  * missing or of another tenant it is `404`.
  */
 export async function getPermission(context: RequestContext, permissionId: string): Promise<OperationResult> {

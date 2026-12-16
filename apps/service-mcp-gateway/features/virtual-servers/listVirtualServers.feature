@@ -1,12 +1,12 @@
 Feature: List the virtual servers
-  Holders of `mcp_gateway.manage_servers` read the tenant's virtual servers
+  Holders of `mcp-gateway.manage_servers` read the tenant's virtual servers
   with their tools (.docs/api.md rule 4). Without it the list is empty.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
       """
       { "data": { "type": "virtual-servers", "attributes": { "name": "Support", "slug": "support", "description": "Tickets of the service desk" } } }
@@ -54,10 +54,10 @@ Feature: List the virtual servers
       | fin          | {finance}       |
 
   @operation:listVirtualServers:403
-  Scenario: Without mcp_gateway.manage_servers the list is refused
+  Scenario: Without mcp-gateway.manage_servers the list is refused
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls GET "/v1/virtual-servers" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
