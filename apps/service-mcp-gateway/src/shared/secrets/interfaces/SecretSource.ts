@@ -1,4 +1,4 @@
-import type { SecretResolveContext } from "@funduslabs/secrets";
+import type { SecretResolveContext } from "@fundusstack/secrets";
 import type { AcquiredSecret } from "./AcquiredSecret.ts";
 
 /**

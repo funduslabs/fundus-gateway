@@ -1,10 +1,14 @@
 import { isIP } from "node:net";
-import { durationSchema } from "@funduslabs/config";
-import { parseSecretReference, type SecretScheme } from "@funduslabs/secrets";
-import { keyManagementSchema, keyRingSchema } from "@fundusstack/secrets";
-import { azureKeyVaultConfigSchema } from "@funduslabs/secrets-azure-key-vault";
-import { vaultConfigSchema } from "@funduslabs/secrets-vault";
-import { telemetryConfigSchema } from "@funduslabs/server";
+import { durationSchema } from "@fundusstack/config";
+import {
+  keyManagementSchema,
+  keyRingSchema,
+  parseSecretReference,
+  type SecretScheme,
+} from "@fundusstack/secrets";
+import { azureKeyVaultConfigSchema } from "@fundusstack/secrets-azure-key-vault";
+import { vaultConfigSchema } from "@fundusstack/secrets-vault";
+import { telemetryConfigSchema } from "@fundusstack/server";
 import { z } from "zod";
 import { normalizedReferenceOf } from "../shared/secrets/normalizedReferenceOf.ts";
 
@@ -51,7 +55,8 @@ const gatewayConfigFieldsSchema = z.object({
      * Signing secret of the platform's deliveries to `/api/mcp-gateway/v1/webhooks/platform`
      * (`whsec_<base64>`, the platform's `products[].webhooks[].secret`), a
      * reference such as `${env:NAME}`. Without it every delivery is refused
-     * and `user.deleted` and the `license.*` events are not handled.
+     * and no platform event (`platform.user.*`, `platform.tenant.purge_due`,
+     * `platform.product.purge_due`) is handled.
      */
     webhookSecret: z
       .string()
@@ -238,14 +243,14 @@ const gatewayConfigFieldsSchema = z.object({
   secrets: z
     .object({
       /**
-       * HashiCorp Vault (`@funduslabs/secrets-vault`): address, login
+       * HashiCorp Vault (`@fundusstack/secrets-vault`): address, login
        * (`token`, `approle`, `kubernetes`, credentials by reference), the
        * tenants it serves and the mounts it may read, `kv` for secret
        * references and `dynamic` for dynamic secrets.
        */
       vault: vaultConfigSchema.optional(),
       /**
-       * Azure Key Vault (`@funduslabs/secrets-azure-key-vault`): the cloud,
+       * Azure Key Vault (`@fundusstack/secrets-azure-key-vault`): the cloud,
        * the Entra login (credentials by reference) and the vaults it may
        * read with their tenants.
        */
@@ -281,34 +286,12 @@ const gatewayConfigFieldsSchema = z.object({
     })
     .prefault({}),
   /**
-   * The audit log of calls: the keys of the
-   * pseudonymisation and the erasure journal, both required, since no call
-   * is forwarded without its record.
+   * The audit log of calls: the erasure journal of the pseudonymisation,
+   * required, since no call is forwarded without its record. The tenant keys
+   * of the pseudonymisation are generated and stored encrypted with the
+   * tenant's data key (`keyManagement`).
    */
   audit: z.object({
-    /**
-     * The tenant keys of the pseudonymisation, one
-     * entry per key version: base64 of 32 random bytes (`openssl rand
-     * -base64 32`), as a reference such as `${env:NAME}`, never repeated in
-     * another entry. `tenantIds` limits an entry to those tenants; with
-     * `platform.tenancy: multi` it names exactly one, so every tenant has
-     * keys of its own. A tenant's first
-     * pseudonym uses version 1.
-     */
-    pseudonymKeys: z
-      .array(
-        z.strictObject({
-          version: z.int().positive(),
-          key: z
-            .string()
-            .refine(
-              (key) => /^[A-Za-z0-9+/]{43}=$/u.test(key) && Buffer.from(key, "base64").length === 32,
-              "Must be base64 of 32 bytes.",
-            ),
-          tenantIds: z.array(z.string().min(1)).min(1).optional(),
-        }),
-      )
-      .min(1),
     /**
      * The erasure journal of the pseudonymisation: a PostgreSQL database of its own, outside the backups of
      * `database`, with its own two roles like `database`. The gateway
@@ -360,9 +343,9 @@ const gatewayConfigFieldsSchema = z.object({
    * key file (`type: file`, `active` and the path of each key, also a
    * mounted Kubernetes secret) or the transit engine of OpenBao or HashiCorp
    * Vault (`type: transit`). It encrypts the data key of every tenant, which
-   * encrypts the tenant's stored secrets. Without it no secret can be stored.
+   * encrypts the tenant's stored secrets and its pseudonym keys.
    */
-  keyManagement: keyManagementSchema.optional(),
+  keyManagement: keyManagementSchema,
   /** People's connections to target systems with OAuth. */
   connections: z
     .object({

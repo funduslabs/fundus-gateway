@@ -3,7 +3,7 @@ import type { TenantTransaction } from "../database/interfaces/TenantTransaction
 import { mcpGatewaySchema } from "../database/mcpGatewaySchema.ts";
 import { pseudonymTablePrefix } from "./pseudonymTablePrefix.ts";
 
-/** The mapping table of `@funduslabs/pseudonymization` in `mcp_gateway`. */
+/** The mapping table of `@fundusstack/pseudonymization` in `mcp_gateway`. */
 const MAPPING_TABLE = sql.raw(`"${mcpGatewaySchema.schemaName}"."${pseudonymTablePrefix}_mapping"`);
 
 /**

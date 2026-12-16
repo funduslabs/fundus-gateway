@@ -1,4 +1,4 @@
-import { loadFundusConfig } from "@funduslabs/config";
+import { loadFundusConfig } from "@fundusstack/config";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { z } from "zod";
 import { gatewayConfigSchema } from "./gatewayConfigSchema.ts";
@@ -17,5 +17,7 @@ const productsSectionSchema = z.looseObject({ [slug]: gatewayConfigSchema });
  * when it is invalid.
  */
 export function loadGatewayConfig(): GatewayConfig {
-  return loadFundusConfig({ schema: productsSectionSchema, section: "products" })[slug];
+  const config = loadFundusConfig({ schema: productsSectionSchema, section: "products" });
+  if (!config.isOk) throw new Error(config.error.detail, { cause: config.error.cause });
+  return config.value[slug];
 }

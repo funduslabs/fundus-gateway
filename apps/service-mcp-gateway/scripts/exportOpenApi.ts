@@ -67,6 +67,9 @@ async function findFreePort(): Promise<number> {
 /** Writes the configuration the service starts with and returns its path. */
 function writeConfig(directory: string): string {
   const file = join(directory, "fundus.config.yaml");
+  // A placeholder master key: nothing is encrypted while the document is exported.
+  const masterKey = join(directory, "master-key");
+  writeFileSync(masterKey, Buffer.alloc(32).toString("base64"));
   const config = {
     products: {
       "mcp-gateway": {
@@ -74,9 +77,8 @@ function writeConfig(directory: string): string {
         platform: { baseUrl: `http://${UNREACHABLE}`, clientSecret: "${env:EXPORT_CLIENT_SECRET}" },
         database: { url: "${env:EXPORT_DATABASE_URL}", ownerUrl: "${env:EXPORT_DATABASE_URL}" },
         valkey: { url: `redis://${UNREACHABLE}` },
+        keyManagement: { type: "file", active: "k1", keys: { k1: masterKey } },
         audit: {
-          // A placeholder key: nothing is pseudonymised while the document is exported.
-          pseudonymKeys: [{ version: 1, key: Buffer.alloc(32).toString("base64") }],
           erasureJournal: { url: "${env:EXPORT_DATABASE_URL}", ownerUrl: "${env:EXPORT_DATABASE_URL}" },
         },
       },

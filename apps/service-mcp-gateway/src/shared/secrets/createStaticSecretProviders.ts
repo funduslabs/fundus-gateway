@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import {
   type AnySecretProvider,
   formatSecretReference,
@@ -7,7 +7,7 @@ import {
   type SecretReference,
   type SecretResolveContext,
   type SecretScheme,
-} from "@funduslabs/secrets";
+} from "@fundusstack/secrets";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 
 /** A static secret: its value and the tenants that may read it (every tenant when absent). */

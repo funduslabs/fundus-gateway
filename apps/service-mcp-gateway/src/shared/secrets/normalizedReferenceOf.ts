@@ -1,4 +1,4 @@
-import { formatSecretReference, parseSecretReference } from "@funduslabs/secrets";
+import { formatSecretReference, parseSecretReference } from "@fundusstack/secrets";
 
 /**
  * A secret reference in its one written form, so two spellings of the

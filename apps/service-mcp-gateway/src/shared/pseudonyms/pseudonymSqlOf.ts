@@ -1,4 +1,4 @@
-import type { PseudonymSql } from "@funduslabs/pseudonymization";
+import type { PseudonymSql } from "@fundusstack/pseudonymization";
 import type { TenantTransaction } from "../database/interfaces/TenantTransaction.ts";
 import { executeStatement } from "../outbox/executeStatement.ts";
 
