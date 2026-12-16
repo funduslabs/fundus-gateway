@@ -30,6 +30,7 @@
     "check": "pnpm check:push && pnpm test:features",
     "check:push": "pnpm openapi:check && pnpm openapi:breaking && pnpm format:check && pnpm lint && pnpm secrets && pnpm shellcheck && pnpm actionlint && pnpm yamllint && pnpm sherif && pnpm knip && pnpm typecheck && pnpm test && pnpm test:spicedb && pnpm tests:missing && pnpm build && pnpm publint",
     "check:commits": "node scripts/checkCommits.ts",
+    "scan:dependencies": "node scripts/scanDependencies.ts",
     "changeset": "changeset",
     "changeset:version": "changeset version && node scripts/syncChartVersion.ts && pnpm format",
     "release": "scripts/release.sh",

@@ -2,9 +2,6 @@ name: CI
 
 on:
   pull_request:
-  # Release branches run every check too, the first run among them (FUN-107).
-  push:
-    branches: ["release/**"]
   # The release workflow dispatches CI on the version PR it opens.
   workflow_dispatch:
   # The release workflow runs these checks on every push to main before it
@@ -13,20 +10,23 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
-# The jobs run on the self-hosted runner on FundusCloud while this repository
-# is private. Before it becomes public, they move back
-# to GitHub-hosted runners: a fork's pull request must never run there.
+# Every job runs on the self-hosted runner of fundus-iac (04 Continuous
+# integration § 4.6), in public and private repositories alike.
 jobs:
   check:
     runs-on: [self-hosted, fundus-hetzner]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      # The tools of mise.toml: gitleaks, oasdiff, shellcheck, Trivy, …
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -37,41 +37,35 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-      - name: Lint commit messages
-        if: github.event_name == 'pull_request'
-        run: pnpm commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
-      - name: Lint pull request title
-        if: github.event_name == 'pull_request'
+      # § 4.9: after the install, before the checks.
+      - name: Scan the dependencies with Trivy
+        run: pnpm scan:dependencies
+      # A pull request, a push to main (through release.yml) or the dispatch
+      # of the version PR, which starts from main.
+      - name: Commit checks
         env:
-          TITLE: ${{ github.event.pull_request.title }}
-        run: echo "$TITLE" | pnpm commitlint --verbose
-      - name: Check the OpenAPI snapshot is up to date
-        run: pnpm openapi:check
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm sherif
-      - run: pnpm knip
-      - run: pnpm typecheck
-      - run: pnpm test
-      # A scenario for every documented status and every event (06 Testing § 6.3 (5)); reads the contracts' build.
-      - run: pnpm tests:missing
-      # The SpiceDB schema fragment against a real SpiceDB (Testcontainers, Docker).
-      - run: pnpm test:spicedb
-      # Version PRs only change versions, changelogs and changesets, and main
-      # runs the features before anything is published.
-      # They build the image from the Dockerfile and run against it (06 Testing § 6.3 (1)).
-      - name: Cucumber features
-        if: ${{ !startsWith(github.head_ref || github.ref_name, 'changeset-release/') }}
-        run: pnpm test:features
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: pnpm check:commits "$BASE" "$HEAD"
+      # The version PR only changes what a release commit may change, and the
+      # push to main after its merge runs every check (§ 4.3 (3)).
+      - name: Push checks
+        if: github.head_ref == 'changeset-release/main' || github.ref_name == 'changeset-release/main'
+        run: pnpm check:push
+      # The Cucumber features build the image from the Dockerfile and run
+      # against it (06 Testing § 6.3 (1)).
+      - name: Full checks
+        if: github.head_ref != 'changeset-release/main' && github.ref_name != 'changeset-release/main'
+        run: pnpm check
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-          # Two workers, each with its gateway and data store containers, fit the runner's 4.6 GB.
+          # Two workers, each with its gateway and data store containers, fit the runner's memory.
           FEATURES_PARALLEL: "2"
-      - run: pnpm build
-      - run: pnpm publint
 
-  # The image fundus-mcp-gateway and the bundle in deploy/ from empty volumes: the image is built from this checkout and scanned, then the
-  # platform and two gateway replicas must become healthy.
+  # The image fundus-mcp-gateway and every Compose file of deploy/ from
+  # empty volumes (§ 4.5): the image is built from this checkout and scanned,
+  # then the platform and two gateway replicas must become healthy, the
+  # scripted first run must pass, and the local demo must start and seed.
   bundle:
     runs-on: [self-hosted, fundus-hetzner]
     defaults:
@@ -81,6 +75,22 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install_args: jq trivy
+      # The demo's stubs and seed import the repository's packages.
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@funduslabs"
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
       # The image fundus-platform is private on ghcr.io.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -92,12 +102,9 @@ jobs:
         run: docker compose build mcp-gateway
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-      # Fails on HIGH and CRITICAL findings that have a fix.
-      - name: Scan the image
-        run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
-            image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-mcp-gateway:dev
+      # § 4.5 (3): every HIGH or CRITICAL finding that has a fix.
+      - name: Scan the image with Trivy
+        run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-mcp-gateway:dev
       - run: docker compose up -d --no-build
       - run: ./check-health.sh
       - name: Logs
@@ -123,8 +130,32 @@ jobs:
         env:
           COMPOSE_FILE: compose.yaml:../scripts/smoke-test/compose.yaml
           COMPOSE_PROJECT_NAME: fundus-mcp-gateway-smoke-test
+      # The seed reaches the installation at fundus.localhost, which the
+      # runner's resolver does not know.
+      - name: Resolve fundus.localhost
+        run: getent hosts fundus.localhost || echo "127.0.0.1 fundus.localhost" | sudo tee -a /etc/hosts
+      # The local demo (deploy/demo/compose.yaml, .docs/demo.md) on the same
+      # image, from empty volumes: started, healthy and seeded through the APIs.
+      - name: Demo
+        run: ../scripts/demo/up.sh
+        env:
+          DEMO_GATEWAY_IMAGE: fundus-mcp-gateway:dev
+      - name: Demo logs
+        if: failure()
+        run: docker compose logs --no-color
+        env:
+          COMPOSE_FILE: compose.yaml:demo/compose.yaml
+          COMPOSE_PROJECT_NAME: fundus-mcp-gateway-demo
+      # reset.sh without the restart: the volumes and the generated files go.
+      - if: always()
+        run: |
+          docker compose down -v --remove-orphans
+          rm -rf demo/.generated
+        env:
+          COMPOSE_FILE: compose.yaml:demo/compose.yaml
+          COMPOSE_PROJECT_NAME: fundus-mcp-gateway-demo
 
-  # The Helm chart fundus-mcp-gateway: its version follows the
+  # The Helm chart fundus-mcp-gateway (§ 4.5 (2)): its version follows the
   # service, it lints and renders a valid gateway section with every values
   # file in ci/, its production-like manifests pass the API server, and an
   # evaluation install with fundus-platform on kind, with the image built
@@ -139,8 +170,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install_args: helm kind kubectl trivy yq
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -151,9 +186,6 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
       - name: Chart version follows service-mcp-gateway
         run: node scripts/syncChartVersion.ts --check
-      - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
-        with:
-          version: v4.3.1
       # The chart fundus-platform is private on ghcr.io: the
       # read-only token pulls it.
       - name: Fetch fundus-platform
@@ -180,20 +212,18 @@ jobs:
         run: docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+      # The stub MCP server and the webhook receiver of the first run.
+      - run: docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .
+      # § 4.5 (3): every HIGH or CRITICAL finding that has a fix. The image
+      # fundus-mcp-gateway is scanned in the job bundle.
+      - name: Scan the image with Trivy
+        run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-first-run-fixtures:ci
       # kind's own node image does not start in the runner's Sysbox container.
       - run: docker build -t kindest-node:sysbox -f ci/kind-node.Dockerfile ci
-      - uses: helm/kind-action@1544676c07bb3570fcb70166beaa07c4528fd4aa # v1.15.1
-        with:
-          version: v0.33.0
-          cluster_name: fundus
-          node_image: kindest-node:sysbox
-      - run: kind load docker-image fundus-mcp-gateway:ci --name fundus
-      # The stub MCP server and the webhook receiver of the first run.
+      - run: kind create cluster --name fundus --image kindest-node:sysbox --wait 2m
+      - run: kind load docker-image fundus-mcp-gateway:ci fundus-first-run-fixtures:ci --name fundus
       - name: First run fixtures
-        run: |
-          docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .
-          kind load docker-image fundus-first-run-fixtures:ci --name fundus
-          kubectl apply -f scripts/smoke-test/fixtures.yaml
+        run: kubectl apply -f scripts/smoke-test/fixtures.yaml
       # The cluster pulls the platform image itself, with the read-only
       # token: `kind load` cannot import a multi-platform image pulled into
       # Docker's containerd store.
@@ -243,3 +273,5 @@ jobs:
         run: |
           kubectl get all,pvc,networkpolicy,events
           kubectl logs --all-containers --prefix --tail=200 -l app.kubernetes.io/instance=fundus
+      - if: always()
+        run: kind delete cluster --name fundus
