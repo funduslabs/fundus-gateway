@@ -1,0 +1,110 @@
+import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
+import { Badge, Code, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
+import { Link as RouterLink } from "@tanstack/react-router";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
+import { useConsolePath } from "../../../hooks/useConsolePath.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { searchParamsOf } from "../../../services/searchParamsOf.ts";
+import { decisionTone } from "../constants/decisionTone.ts";
+import type { AuditNames } from "../interfaces/AuditNames.ts";
+import type { IAuditTableProps } from "../interfaces/IAuditTableProps.ts";
+import { Caller } from "./Caller.tsx";
+
+/** Texts of `pages.audit`. */
+const AUDIT = "pages.audit";
+
+/**
+ * The table of the audit log: when (opens the explanation), who, what, where, the decision and the outcome.
+ * @param props The records of a page of the audit log.
+ * @returns The table.
+ */
+export function AuditTable({ rows, isLoading, search, names }: IAuditTableProps) {
+  const i18n = useI18n();
+  return (
+    <DataTable
+      columns={columns(i18n, search, names)}
+      rows={rows}
+      getRowId={(row) => row.id}
+      caption={i18n.t(`${AUDIT}.caption`)}
+      isLoading={isLoading}
+      emptyState={<Text tone="muted">{i18n.t(`${AUDIT}.noResults`)}</Text>}
+    />
+  );
+}
+
+/**
+ * The columns: when (opens the explanation), who, what, where, the decision and the outcome.
+ * Identifiers break anywhere, so long tool names and pseudonyms do not push
+ * the decision out of view.
+ */
+function columns(i18n: ConsoleI18n, search: AuditSearch, names: AuditNames): IDataTableColumn<AuditRecord>[] {
+  return [
+    {
+      id: "startedAt",
+      header: i18n.t(`${AUDIT}.columnTime`),
+      cell: (row) => <TimeLink record={row} search={search} />,
+    },
+    { id: "caller", header: i18n.t(`${AUDIT}.columnCaller`), cell: (row) => <Caller record={row} /> },
+    {
+      id: "item",
+      header: i18n.t(`${AUDIT}.columnItem`),
+      cell: (row) => (
+        <>
+          <Code className="break-all">{row.exposedName ?? row.upstreamName ?? row.method}</Code>{" "}
+          {row.serverId === null
+            ? null
+            : (names.server(row.serverId) ?? <Code className="break-all">{row.serverId}</Code>)}
+        </>
+      ),
+    },
+    {
+      id: "virtualServer",
+      header: i18n.t(`${AUDIT}.columnVirtualServer`),
+      cell: (row) =>
+        names.virtualServer(row.virtualServerId) ?? <Code className="break-all">{row.virtualServerId}</Code>,
+    },
+    { id: "decision", header: i18n.t(`${AUDIT}.columnDecision`), cell: (row) => <Decision record={row} /> },
+    {
+      id: "outcome",
+      header: i18n.t(`${AUDIT}.columnOutcome`),
+      cell: (row) =>
+        row.outcome === null ? (
+          <Text tone="muted">{i18n.t(`${AUDIT}.running`)}</Text>
+        ) : (
+          i18n.t(`${AUDIT}.outcome.${row.outcome}`)
+        ),
+    },
+  ];
+}
+
+/** When the call started, as the link that opens its explanation. */
+function TimeLink({ record, search }: { readonly record: AuditRecord; readonly search: AuditSearch }) {
+  const i18n = useI18n();
+  const path = useConsolePath();
+  const time = i18n.formatDate(record.startedAt, { dateStyle: "medium", timeStyle: "medium" });
+  return (
+    <Link asChild>
+      <RouterLink
+        to={path(consoleAreas.audit)}
+        search={searchParamsOf({ ...search, record: record.id })}
+        data-record={record.id}
+        aria-label={i18n.t(`${AUDIT}.explain.${record.decision}`, { time })}
+      >
+        <time dateTime={record.startedAt}>{time}</time>
+      </RouterLink>
+    </Link>
+  );
+}
+
+/** The decision of a call and the rule that made it. */
+function Decision({ record }: { readonly record: AuditRecord }) {
+  const i18n = useI18n();
+  return (
+    <>
+      <Badge tone={decisionTone[record.decision]}>{i18n.t(`${AUDIT}.decision.${record.decision}`)}</Badge>{" "}
+      {i18n.t(`${AUDIT}.rule.${record.explanation.rule}.title`)}
+    </>
+  );
+}

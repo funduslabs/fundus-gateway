@@ -1,31 +1,14 @@
-import { isFundusError } from "../../../services/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import type { RecommendedPermission, Server } from "@fundusstack/mcp-gateway-sdk";
+import type { Server } from "@fundusstack/mcp-gateway-sdk";
 import { useRecommendedPermissions } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import {
-  Alert,
-  Button,
-  Code,
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  Field,
-  PageSection,
-  Switch,
-  Text,
-} from "@fundusstack/ui";
-import { type FormEvent, useState } from "react";
-import type { Subject } from "../../../interfaces/Subject.ts";
-import { SubjectPicker } from "../../../components/SubjectPicker.tsx";
-import { useRefetchAccess } from "../../../hooks/useRefetchAccess.ts";
-import { useApplyRecommendedPermissions } from "../hooks/useApplyRecommendedPermissions.ts";
+import { Alert, PageSection } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { useRecommendationDialog } from "../hooks/useRecommendationDialog.ts";
+import type { IRecommendationProps } from "../interfaces/IRecommendationProps.ts";
+import type { IRecommendedPermissionsSectionProps } from "../interfaces/IRecommendedPermissionsSectionProps.ts";
+import { RecommendationDialog } from "./RecommendationDialog.tsx";
+import { RecommendedTools } from "./RecommendedTools.tsx";
 
 /** Texts of `pages.access.recommended`. */
 const RECOMMENDED = "pages.access.recommended";
@@ -35,13 +18,16 @@ const RECOMMENDED = "pages.access.recommended";
  * against its tools, each applied to a team or user chosen here
  * (`mcp-gateway.manage_servers`). Nothing shows for a server without a
  * template or without recommendations.
+ * @param props The server.
+ * @returns The section, or nothing.
  */
-export function RecommendedPermissionsSection({ server }: { readonly server: Server }) {
+export function RecommendedPermissionsSection({ server }: IRecommendedPermissionsSectionProps) {
   const { permissions: granted } = usePlatform();
   if (server.template === null || !granted.has(permissions.manageServers)) return null;
   return <Recommendations server={server} />;
 }
 
+/** The server's recommendations, once read and when there are any. */
 function Recommendations({ server }: { readonly server: Server }) {
   const i18n = useI18n();
   const recommended = useRecommendedPermissions(server.id);
@@ -56,158 +42,12 @@ function Recommendations({ server }: { readonly server: Server }) {
   );
 }
 
-/** The message of a refused application, naming the next step. */
-function refusalKeyOf(error: unknown): string {
-  if (isFundusError(error) && error.status === 412) return `${RECOMMENDED}.errorChanged`;
-  if (isFundusError(error) && error.code === "grantee_unknown") return `${RECOMMENDED}.errorGrantee`;
-  if (isFundusError(error) && error.code === "server_without_template")
-    return `${RECOMMENDED}.errorNoTemplate`;
-  if (isFundusError(error) && error.code === "server_tools_not_discovered")
-    return `${RECOMMENDED}.errorNotDiscovered`;
-  return `${RECOMMENDED}.errorUnknown`;
-}
-
-function Recommendation({
-  server,
-  recommendation,
-  etag,
-}: {
-  readonly server: Server;
-  readonly recommendation: RecommendedPermission;
-  readonly etag: string;
-}) {
-  const i18n = useI18n();
-  const refetchAccess = useRefetchAccess();
-  const [subject, setSubject] = useState<Subject | undefined>(undefined);
-  const [includeSubteams, setIncludeSubteams] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  // What the dialog was opened for: a refetch while it is open must not change the tools that are granted.
-  const [confirming, setConfirming] = useState<
-    { readonly recommendation: RecommendedPermission; readonly etag: string } | undefined
-  >(undefined);
-  const shown = confirming?.recommendation ?? recommendation;
-  const description =
-    (shown.description as Readonly<Record<string, string>>)[i18n.language] ?? shown.description.en;
-  const apply = useApplyRecommendedPermissions({
-    serverId: server.id,
-    onApplied: () => setConfirming(undefined),
-  });
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    setSubmitted(true);
-    if (subject === undefined || subject.type === "service_account" || confirming === undefined) return;
-    apply.mutate({
-      grant: {
-        recommendation: confirming.recommendation.recommendation,
-        grantees: [
-          subject.type === "team"
-            ? { type: "team", id: subject.id, includeSubteams }
-            : { type: "user", id: subject.id },
-        ],
-      },
-      etag: confirming.etag,
-    });
-  };
+/** One recommendation with its tools and the dialog that applies it. */
+function Recommendation(props: IRecommendationProps) {
+  const dialog = useRecommendationDialog(props);
   return (
-    <Alert
-      tone="info"
-      title={description}
-      actions={
-        <Dialog
-          open={confirming !== undefined}
-          onOpenChange={(next) => {
-            if (apply.isPending) return;
-            if (!next && apply.isError) void refetchAccess();
-            apply.reset();
-            setSubject(undefined);
-            setIncludeSubteams(false);
-            setSubmitted(false);
-            setConfirming(next ? { recommendation, etag } : undefined);
-          }}
-        >
-          <DialogTrigger asChild>
-            <Button variant="secondary">{i18n.t(`${RECOMMENDED}.apply`)}</Button>
-          </DialogTrigger>
-          <DialogContent closeLabel={i18n.t("pages.access.grant.close")}>
-            <form onSubmit={submit} noValidate>
-              <DialogHeader>
-                <DialogTitle>{i18n.t(`${RECOMMENDED}.applyTitle`)}</DialogTitle>
-                <DialogDescription>{description}</DialogDescription>
-              </DialogHeader>
-              <DialogBody>
-                <ToolList recommendation={shown} />
-                <SubjectPicker
-                  legend={i18n.t(`${RECOMMENDED}.grantee`)}
-                  types={["team", "user"]}
-                  value={subject}
-                  onChange={setSubject}
-                  error={
-                    submitted && subject === undefined
-                      ? i18n.t("pages.access.grant.subjectRequired")
-                      : undefined
-                  }
-                />
-                {subject?.type === "team" ? (
-                  <Field
-                    label={i18n.t("pages.access.grant.includeSubteams")}
-                    description={i18n.t("pages.access.grant.includeSubteamsDescription")}
-                    orientation="horizontal"
-                    controlPlacement="start"
-                  >
-                    <Switch checked={includeSubteams} onCheckedChange={setIncludeSubteams} />
-                  </Field>
-                ) : null}
-                {apply.isError ? (
-                  <Alert tone="danger" role="alert" title={i18n.t(`${RECOMMENDED}.failedTitle`)}>
-                    {i18n.t(refusalKeyOf(apply.error))}
-                  </Alert>
-                ) : null}
-              </DialogBody>
-              <DialogFooter>
-                <Button
-                  variant="secondary"
-                  disabled={apply.isPending}
-                  onClick={() => {
-                    if (apply.isError) void refetchAccess();
-                    apply.reset();
-                    setConfirming(undefined);
-                  }}
-                >
-                  {i18n.t("pages.access.grant.cancel")}
-                </Button>
-                <Button type="submit" variant="primary" isLoading={apply.isPending}>
-                  {i18n.t(`${RECOMMENDED}.applyConfirm`)}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      }
-    >
-      <ToolList recommendation={recommendation} />
+    <Alert tone="info" title={dialog.description} actions={<RecommendationDialog dialog={dialog} />}>
+      <RecommendedTools recommendation={props.recommendation} />
     </Alert>
-  );
-}
-
-/** The tools a recommendation grants and the ones the server does not list. */
-function ToolList({ recommendation }: { readonly recommendation: RecommendedPermission }) {
-  const i18n = useI18n();
-  return (
-    <>
-      <Text>
-        {i18n.t(`${RECOMMENDED}.audience_${recommendation.audience}`)}{" "}
-        {recommendation.tools.map((tool, index) => (
-          <span key={tool.id}>
-            {index === 0 ? "" : ", "}
-            <Code>{tool.exposedName}</Code>
-          </span>
-        ))}
-      </Text>
-      {recommendation.missingTools.length === 0 ? null : (
-        <Text tone="muted">
-          {i18n.t(`${RECOMMENDED}.missing`, { tools: recommendation.missingTools.join(", ") })}
-        </Text>
-      )}
-    </>
   );
 }

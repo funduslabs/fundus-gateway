@@ -1,0 +1,36 @@
+import { Field, Input, NavigationIcon, Switch } from "@fundusstack/ui";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ICatalogFiltersProps } from "../interfaces/ICatalogFiltersProps.ts";
+
+/** Texts of `pages.catalog`. */
+const LIST = "pages.catalog";
+
+/**
+ * The search of the catalog and the switch that shows the tools the person cannot use yet.
+ * @param props The pages of the catalog whose filters are shown.
+ * @returns The search field and the switch.
+ */
+export function CatalogFilters({ pages }: ICatalogFiltersProps) {
+  const i18n = useI18n();
+  return (
+    <>
+      <Field label={i18n.t(`${LIST}.search`)} description={i18n.t(`${LIST}.searchDescription`)}>
+        <Input
+          type="search"
+          value={pages.search}
+          maxLength={100}
+          onChange={(event) => pages.changeSearch(event.target.value)}
+          leading={<NavigationIcon name="search" />}
+        />
+      </Field>
+      <Field
+        label={i18n.t(`${LIST}.showEverything`)}
+        description={i18n.t(`${LIST}.showEverythingDescription`)}
+        orientation="horizontal"
+        controlPlacement="start"
+      >
+        <Switch checked={pages.everything} onCheckedChange={pages.showEverything} />
+      </Field>
+    </>
+  );
+}

@@ -6,7 +6,10 @@ import { VirtualServerForm } from "./VirtualServerForm.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 
-/** `/mcp-gateway/virtual-servers/new`: creates a virtual server from tools of approved servers. */
+/**
+ * `/mcp-gateway/virtual-servers/new`: creates a virtual server from tools of approved servers.
+ * @returns The page.
+ */
 export function NewVirtualServerPage() {
   const i18n = useI18n();
   return (

@@ -12,7 +12,7 @@ export function serverAccessRoute(parentRoute: AnyRoute): AnyRoute {
     getParentRoute: () => parentRoute,
     path: `${consoleAreas.access.path}/servers/$serverId`,
     component: lazyRouteComponent(
-      () => import("../modules/access/components/ServerAccessPage.tsx"),
+      () => import("../modules/access/components/ServerAccessRouteComponent.tsx"),
       "ServerAccessRouteComponent",
     ),
     pendingComponent: RoutePending,

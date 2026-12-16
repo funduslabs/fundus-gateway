@@ -1,0 +1,90 @@
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { Server, Tool } from "@fundusstack/mcp-gateway-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { Alert, PageSection } from "@fundusstack/ui";
+import { GrantsTable } from "../../../components/GrantsTable.tsx";
+import { ObserveModeSwitch } from "../../../components/ObserveModeSwitch.tsx";
+import { ServerStatus } from "../../../components/ServerStatus.tsx";
+import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
+import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
+import type { IServerAccessDetailProps } from "../interfaces/IServerAccessDetailProps.ts";
+import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
+import { GrantDialog } from "./GrantDialog.tsx";
+import { RecommendedPermissionsSection } from "./RecommendedPermissionsSection.tsx";
+import { ServerToolsSection } from "./ServerToolsSection.tsx";
+import { WouldBeDenialsSection } from "./WouldBeDenialsSection.tsx";
+
+/** Texts of `pages.access.server`. */
+const SERVER = "pages.access.server";
+
+/**
+ * Who has access to a server that was read, and what stops it: its status
+ * and kill switch, observe mode, the grants, the recommendations, what
+ * enforcement would have blocked and the tools.
+ * @param props The server.
+ * @returns The sections of the page.
+ */
+export function ServerAccessDetail({ server }: IServerAccessDetailProps) {
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
+  const tools = useAllServerTools(server.id);
+  const inEffect = useKillSwitchesInEffect({ server: [server.id] });
+  const serverStop = inEffect.data?.find((killSwitch) => killSwitch.scope === "server");
+  return (
+    <>
+      <p>
+        <ServerStatus status={server.status} />
+      </p>
+      {serverStop === undefined ? null : (
+        <Alert tone="danger" title={i18n.t(`${SERVER}.stoppedTitle`)}>
+          {i18n.t("pages.access.decision.stoppedServer", { reason: serverStop.reason })}
+        </Alert>
+      )}
+      {server.observed ? (
+        <Alert tone="warning" title={i18n.t(`${SERVER}.observedTitle`)}>
+          {i18n.t(`${SERVER}.observedDescription`)}
+        </Alert>
+      ) : null}
+      {granted.has(permissions.manageServers) ? <Grants server={server} tools={tools.data ?? []} /> : null}
+      <RecommendedPermissionsSection server={server} />
+      <PageSection
+        title={i18n.t(`${SERVER}.observeTitle`)}
+        description={i18n.t(`${SERVER}.observeDescription`)}
+      >
+        <ObserveModeSwitch server={server} />
+      </PageSection>
+      <WouldBeDenialsSection serverId={server.id} />
+      <ServerToolsSection tools={tools} killSwitches={inEffect.data} />
+    </>
+  );
+}
+
+/** Who has access to the server, with grant and revoke. */
+function Grants({ server, tools }: { readonly server: Server; readonly tools: readonly Tool[] }) {
+  const i18n = useI18n();
+  const grants = useAllPermissions({ server: [server.id] });
+  return (
+    <PageSection
+      title={i18n.t(`${SERVER}.grantsTitle`)}
+      description={i18n.t(`${SERVER}.grantsDescription`)}
+      actions={server.status === "approved" ? <GrantDialog server={server} tools={tools} /> : undefined}
+    >
+      {grants.isError ? (
+        <AccessLoadFailed
+          title={i18n.t(`${SERVER}.grantsFailedTitle`)}
+          onRetry={() => void grants.refetch()}
+        />
+      ) : (
+        <GrantsTable
+          grants={grants.data ?? []}
+          caption={i18n.t(`${SERVER}.grantsTitle`)}
+          tools={tools}
+          isLoading={grants.isPending}
+          empty={i18n.t(`${SERVER}.noGrants`)}
+        />
+      )}
+    </PageSection>
+  );
+}

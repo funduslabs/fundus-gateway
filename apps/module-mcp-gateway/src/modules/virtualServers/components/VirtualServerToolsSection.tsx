@@ -1,0 +1,60 @@
+import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import { Alert, Button, DataTable, PageSection, Text } from "@fundusstack/ui";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import { useVirtualServerToolRows } from "../hooks/useVirtualServerToolRows.ts";
+import { virtualServerToolColumns } from "../services/virtualServerToolColumns.tsx";
+
+/** Texts of `pages.virtualServers.detail`. */
+const DETAIL = "pages.virtualServers.detail";
+
+/**
+ * The tools of the virtual server with whether clients see them, and a
+ * warning when some are unavailable or their status cannot be checked.
+ * @param props The virtual server.
+ * @returns The section with the tools table.
+ */
+export function VirtualServerToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
+  const i18n = useI18n();
+  const tools = useVirtualServerToolRows(virtualServer);
+  const columns = virtualServerToolColumns(i18n);
+  return (
+    <PageSection
+      title={i18n.t(`${DETAIL}.toolsTitle`)}
+      description={i18n.t("pages.virtualServers.toolCount", { count: virtualServer.tools.length })}
+    >
+      {tools.failed ? <VirtualServerToolsSectionUnknown retry={tools.retry} /> : null}
+      {tools.unavailableCount === 0 ? null : (
+        <Alert tone="warning" title={i18n.t(`${DETAIL}.unavailableTitle`, { count: tools.unavailableCount })}>
+          {i18n.t(`${DETAIL}.unavailableDescription`)}
+        </Alert>
+      )}
+      <DataTable
+        columns={columns}
+        rows={tools.rows}
+        getRowId={(row) => row.tool.toolId}
+        caption={i18n.t(`${DETAIL}.toolsCaption`)}
+        isLoading={tools.loading}
+        emptyState={<Text tone="muted">{i18n.t(`${DETAIL}.noTools`)}</Text>}
+      />
+    </PageSection>
+  );
+}
+
+/** That the status of the tools cannot be checked, with a retry. */
+function VirtualServerToolsSectionUnknown({ retry }: { readonly retry: () => void }) {
+  const i18n = useI18n();
+  return (
+    <Alert
+      tone="warning"
+      role="alert"
+      title={i18n.t(`${DETAIL}.statusUnknownTitle`)}
+      actions={
+        <Button variant="secondary" onClick={retry}>
+          {i18n.t("pages.virtualServers.retry")}
+        </Button>
+      }
+    >
+      {i18n.t(`${DETAIL}.statusUnknownDescription`)}
+    </Alert>
+  );
+}

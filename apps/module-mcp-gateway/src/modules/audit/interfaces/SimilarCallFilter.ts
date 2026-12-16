@@ -1,0 +1,11 @@
+import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+
+/** A filter to calls like a record: by its virtual server, its server or its tool. */
+export interface SimilarCallFilter {
+  /** What the filter narrows by. */
+  readonly key: "virtualServer" | "server" | "tool";
+  /** The record's id of it. */
+  readonly value: string;
+  /** The explorer's state with the filter. */
+  readonly next: AuditSearch;
+}

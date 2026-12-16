@@ -4,13 +4,19 @@ import { usePlatform } from "@fundusstack/module-sdk";
 import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { AuditLink, NameOrId, OpenButton } from "./AuditLink.tsx";
-import { usageColumns } from "../services/countColumns.ts";
-import { overviewNamesOf } from "../services/overviewCards.ts";
-import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "../services/overviewPeriod.ts";
-import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { OVERVIEW } from "../constants/OVERVIEW.ts";
+import type { IUsageCardProps } from "../interfaces/IUsageCardProps.ts";
+import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
+import type { OverviewRange } from "../interfaces/OverviewRange.ts";
+import { auditLinkOf } from "../services/auditLinkOf.ts";
+import { overviewNamesOf } from "../services/overviewNamesOf.ts";
+import { usageColumns } from "../services/usageColumns.ts";
+import { AuditLink } from "./AuditLink.tsx";
+import { NameOrId } from "./NameOrId.tsx";
+import { OpenButton } from "./OpenButton.tsx";
+import { QuestionCard } from "./QuestionCard.tsx";
 
 /** Texts of `pages.overview.usage`. */
 const USAGE = `${OVERVIEW}.usage`;
@@ -20,14 +26,10 @@ const USAGE = `${OVERVIEW}.usage`;
  * virtual server, the endpoint MCP clients are set up with, and per server
  * behind it (`GET /v1/overview/usage`). Not per client: a client with a
  * single user would name that person.
+ * @param props The period the card counts, and its range.
+ * @returns The card.
  */
-export function UsageCard({
-  period,
-  range,
-}: {
-  readonly period: OverviewPeriod;
-  readonly range: OverviewRange;
-}) {
+export function UsageCard({ period, range }: IUsageCardProps) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
@@ -49,39 +51,58 @@ export function UsageCard({
       {data === undefined ? null : data.calls === 0 ? (
         <Text>{i18n.t(`${USAGE}.none`, { period: i18n.t(`${OVERVIEW}.periodText.${period}`) })}</Text>
       ) : (
-        <>
-          <Text weight="medium">
-            {i18n.t(`${USAGE}.summary`, {
-              calls: i18n.t(`${OVERVIEW}.calls`, { count: data.calls }),
-              people: i18n.t(`${OVERVIEW}.people`, { count: data.people }),
-              servers: i18n.t(`${OVERVIEW}.servers`, { count: data.servers }),
-              virtualServers: i18n.t(`${OVERVIEW}.virtualServers`, { count: data.virtualServers }),
-              period: i18n.t(`${OVERVIEW}.periodText.${period}`),
-            })}
-          </Text>
-          {data.byVirtualServer.length === 0 ? null : (
-            <DataTable
-              columns={virtualServerColumns(i18n, data, names.virtualServers)}
-              rows={[...data.byVirtualServer]}
-              getRowId={(row) => row.virtualServerId}
-              caption={i18n.t(`${USAGE}.byVirtualServerCaption`)}
-            />
-          )}
-          {data.byServer.length === 0 ? null : (
-            <DataTable
-              columns={serverColumns(i18n, data, names.servers)}
-              rows={[...data.byServer]}
-              getRowId={(row) => row.serverId}
-              caption={i18n.t(`${USAGE}.byServerCaption`)}
-            />
-          )}
-          {data.truncated.servers || data.truncated.virtualServers ? (
-            <Text tone="muted">{i18n.t(`${USAGE}.truncated`)}</Text>
-          ) : null}
-        </>
+        <UsageCardAnswer data={data} period={period} names={names} />
       )}
     </QuestionCard>
   );
+}
+
+/** The calls of the period, counted and per virtual server and server. */
+function UsageCardAnswer({
+  data,
+  period,
+  names,
+}: {
+  readonly data: UsageOverview;
+  readonly period: OverviewPeriod;
+  readonly names: ReturnType<typeof overviewNamesOf>;
+}) {
+  const i18n = useI18n();
+  return (
+    <>
+      <Text weight="medium">{summaryOf(i18n, data, period)}</Text>
+      {data.byVirtualServer.length === 0 ? null : (
+        <DataTable
+          columns={virtualServerColumns(i18n, data, names.virtualServers)}
+          rows={[...data.byVirtualServer]}
+          getRowId={(row) => row.virtualServerId}
+          caption={i18n.t(`${USAGE}.byVirtualServerCaption`)}
+        />
+      )}
+      {data.byServer.length === 0 ? null : (
+        <DataTable
+          columns={serverColumns(i18n, data, names.servers)}
+          rows={[...data.byServer]}
+          getRowId={(row) => row.serverId}
+          caption={i18n.t(`${USAGE}.byServerCaption`)}
+        />
+      )}
+      {data.truncated.servers || data.truncated.virtualServers ? (
+        <Text tone="muted">{i18n.t(`${USAGE}.truncated`)}</Text>
+      ) : null}
+    </>
+  );
+}
+
+/** The calls of the period counted in a sentence. */
+function summaryOf(i18n: ConsoleI18n, data: UsageOverview, period: OverviewPeriod): string {
+  return i18n.t(`${USAGE}.summary`, {
+    calls: i18n.t(`${OVERVIEW}.calls`, { count: data.calls }),
+    people: i18n.t(`${OVERVIEW}.people`, { count: data.people }),
+    servers: i18n.t(`${OVERVIEW}.servers`, { count: data.servers }),
+    virtualServers: i18n.t(`${OVERVIEW}.virtualServers`, { count: data.virtualServers }),
+    period: i18n.t(`${OVERVIEW}.periodText.${period}`),
+  });
 }
 
 function virtualServerColumns(

@@ -1,18 +1,10 @@
-import type { VersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { VirtualServerFormValues } from "../components/VirtualServerForm.tsx";
-
-/** The virtual server to change, at the version the form started from, and where to go after. */
-interface IUseUpdateVirtualServerArgs {
-  /** The virtual server as the form started from it. */
-  readonly virtualServer: VersionedVirtualServer;
-  /** The path opened once the change is saved. */
-  readonly detailPath: string;
-}
+import type { IUseUpdateVirtualServerArgs } from "../interfaces/IUseUpdateVirtualServerArgs.ts";
+import type { VirtualServerFormValues } from "../interfaces/VirtualServerFormValues.ts";
 
 /**
  * Saves a change of a virtual server at the version the form started from,

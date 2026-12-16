@@ -4,21 +4,27 @@ import { useStoppedOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
-import { consoleAreas } from "../../../constants/consoleAreas.ts";
-import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { stopPermission } from "../../../constants/stopPermission.ts";
 import { StopAnythingButton } from "../../../components/StopAnythingButton.tsx";
-import { NameOrId, OpenButton } from "./AuditLink.tsx";
-import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
+import { stopPermission } from "../../../constants/stopPermission.ts";
+import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { OVERVIEW } from "../constants/OVERVIEW.ts";
+import { NameOrId } from "./NameOrId.tsx";
+import { OpenButton } from "./OpenButton.tsx";
+import { QuestionCard } from "./QuestionCard.tsx";
 
 /** Texts of `pages.overview.stopped`. */
 const STOPPED = `${OVERVIEW}.stopped`;
 
-type LatestKillSwitch = NonNullable<StoppedOverview["killSwitches"]>["latest"][number];
+type KillSwitches = StoppedOverview["killSwitches"];
 
-type BlockedServer = NonNullable<StoppedOverview["blockedServers"]>["latest"][number];
+type BlockedServers = StoppedOverview["blockedServers"];
+
+type LatestKillSwitch = NonNullable<KillSwitches>["latest"][number];
+
+type BlockedServer = NonNullable<BlockedServers>["latest"][number];
 
 /**
  * "Is anything stopped?": the kill switches in effect and the blocked
@@ -26,11 +32,10 @@ type BlockedServer = NonNullable<StoppedOverview["blockedServers"]>["latest"][nu
  * answers it for the viewer, and the stop itself for whoever may use the
  * kill switch. Reasons and stopped persons stay in the lists: free text
  * and a person's kill switch may name people.
+ * @returns The card.
  */
 export function StoppedCard() {
-  const i18n = useI18n();
   const { permissions: granted } = usePlatform();
-  const path = useConsolePath();
   const stopped = useStoppedOverview();
   const mayStop = granted.has(stopPermission);
   // A server's page opens to who manages or approves servers.
@@ -44,65 +49,98 @@ export function StoppedCard() {
     <QuestionCard
       textKey="stopped"
       answer={stopped}
-      actions={
-        <>
-          {killSwitches !== null ? (
-            <>
-              <OpenButton to={path(consoleAreas.killSwitches)}>
-                {i18n.t(`${STOPPED}.openKillSwitches`)}
-              </OpenButton>{" "}
-            </>
-          ) : null}
-          {blocked !== null && blocked.count > 0 && granted.has(permissions.manageServers) ? (
-            <>
-              <OpenButton to={path(consoleAreas.servers)} search={{ status: "blocked" }}>
-                {i18n.t(`${STOPPED}.openBlocked`)}
-              </OpenButton>{" "}
-            </>
-          ) : null}
-          <StopAnythingButton />
-        </>
-      }
+      actions={<StoppedCardActions killSwitches={killSwitches} blocked={blocked} />}
     >
-      {killSwitches === null ? null : killSwitches.servers + killSwitches.tools + killSwitches.persons ===
-        0 ? (
-        <Text>{i18n.t(`${STOPPED}.killSwitchesNone`)}</Text>
-      ) : (
-        <>
-          <Text weight="medium">
-            {i18n.t(`${STOPPED}.killSwitches`, {
-              servers: i18n.t(`${OVERVIEW}.servers`, { count: killSwitches.servers }),
-              tools: i18n.t(`${OVERVIEW}.tools`, { count: killSwitches.tools }),
-              persons: i18n.t(`${OVERVIEW}.people`, { count: killSwitches.persons }),
-            })}
-          </Text>
-          {killSwitches.latest.length === 0 ? null : (
-            <DataTable
-              columns={killSwitchColumns(i18n)}
-              rows={[...killSwitches.latest]}
-              getRowId={(row) => row.killSwitchId}
-              caption={i18n.t(`${STOPPED}.caption`)}
-            />
-          )}
-        </>
-      )}
-      {blocked === null ? null : blocked.count === 0 ? (
-        <Text>{i18n.t(`${STOPPED}.blockedNone`)}</Text>
-      ) : (
-        <>
-          <Text weight="medium">{i18n.t(`${STOPPED}.blocked`, { count: blocked.count })}</Text>
-          <DataTable
-            columns={blockedColumns(
-              i18n,
-              linkServers ? (serverId) => path(consoleAreas.servers, serverId) : undefined,
-            )}
-            rows={[...blocked.latest]}
-            getRowId={(row) => row.serverId}
-            caption={i18n.t(`${STOPPED}.blockedList`)}
-          />
-        </>
-      )}
+      <StoppedCardKillSwitches killSwitches={killSwitches} />
+      <StoppedCardBlocked blocked={blocked} linkServers={linkServers} />
     </QuestionCard>
+  );
+}
+
+/** The ways to the kill switches and the blocked servers, and the stop. */
+function StoppedCardActions({
+  killSwitches,
+  blocked,
+}: {
+  readonly killSwitches: KillSwitches;
+  readonly blocked: BlockedServers;
+}) {
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
+  const path = useConsolePath();
+  return (
+    <>
+      {killSwitches !== null ? (
+        <>
+          <OpenButton to={path(consoleAreas.killSwitches)}>
+            {i18n.t(`${STOPPED}.openKillSwitches`)}
+          </OpenButton>{" "}
+        </>
+      ) : null}
+      {blocked !== null && blocked.count > 0 && granted.has(permissions.manageServers) ? (
+        <>
+          <OpenButton to={path(consoleAreas.servers)} search={{ status: "blocked" }}>
+            {i18n.t(`${STOPPED}.openBlocked`)}
+          </OpenButton>{" "}
+        </>
+      ) : null}
+      <StopAnythingButton />
+    </>
+  );
+}
+
+/** The kill switches in effect, or nothing where the viewer may not read them. */
+function StoppedCardKillSwitches({ killSwitches }: { readonly killSwitches: KillSwitches }) {
+  const i18n = useI18n();
+  if (killSwitches === null) return null;
+  if (killSwitches.servers + killSwitches.tools + killSwitches.persons === 0)
+    return <Text>{i18n.t(`${STOPPED}.killSwitchesNone`)}</Text>;
+  return (
+    <>
+      <Text weight="medium">
+        {i18n.t(`${STOPPED}.killSwitches`, {
+          servers: i18n.t(`${OVERVIEW}.servers`, { count: killSwitches.servers }),
+          tools: i18n.t(`${OVERVIEW}.tools`, { count: killSwitches.tools }),
+          persons: i18n.t(`${OVERVIEW}.people`, { count: killSwitches.persons }),
+        })}
+      </Text>
+      {killSwitches.latest.length === 0 ? null : (
+        <DataTable
+          columns={killSwitchColumns(i18n)}
+          rows={[...killSwitches.latest]}
+          getRowId={(row) => row.killSwitchId}
+          caption={i18n.t(`${STOPPED}.caption`)}
+        />
+      )}
+    </>
+  );
+}
+
+/** The blocked servers, or nothing where the viewer may not read them. */
+function StoppedCardBlocked({
+  blocked,
+  linkServers,
+}: {
+  readonly blocked: BlockedServers;
+  readonly linkServers: boolean;
+}) {
+  const i18n = useI18n();
+  const path = useConsolePath();
+  if (blocked === null) return null;
+  if (blocked.count === 0) return <Text>{i18n.t(`${STOPPED}.blockedNone`)}</Text>;
+  return (
+    <>
+      <Text weight="medium">{i18n.t(`${STOPPED}.blocked`, { count: blocked.count })}</Text>
+      <DataTable
+        columns={blockedColumns(
+          i18n,
+          linkServers ? (serverId) => path(consoleAreas.servers, serverId) : undefined,
+        )}
+        rows={[...blocked.latest]}
+        getRowId={(row) => row.serverId}
+        caption={i18n.t(`${STOPPED}.blockedList`)}
+      />
+    </>
   );
 }
 
@@ -117,7 +155,7 @@ function killSwitchColumns(i18n: ConsoleI18n): IDataTableColumn<LatestKillSwitch
         ) : (
           <>
             <NameOrId name={row.toolName} id={row.toolId} />
-            {" · "}
+            {i18n.t(`${STOPPED}.targetSeparator`)}
             <NameOrId name={row.serverName} id={row.serverId} />
           </>
         ),

@@ -32,6 +32,7 @@ const HISTORY_SIZE = 20;
  * a person at once with a reason, shows what is stopped now and lets
  * people holding `mcp-gateway.use_kill_switch` lift it, and keeps the
  * latest released ones with who lifted them and why.
+ * @returns The page.
  */
 export function KillSwitchesPage() {
   return (
@@ -42,25 +43,30 @@ export function KillSwitchesPage() {
   );
 }
 
+/** Says that the kill switches could not be read, with a button that reads them again. */
+function LoadFailed({ onRetry }: { readonly onRetry: () => void }) {
+  const i18n = useI18n();
+  return (
+    <Alert
+      tone="danger"
+      role="alert"
+      title={i18n.t(`${KILL}.loadFailedTitle`)}
+      actions={
+        <Button variant="secondary" onClick={onRetry}>
+          {i18n.t(`${KILL}.retry`)}
+        </Button>
+      }
+    >
+      {i18n.t(`${KILL}.loadFailedDescription`)}
+    </Alert>
+  );
+}
+
+/** What is stopped now, or that nothing is. */
 function InEffect() {
   const i18n = useI18n();
   const inEffect = useKillSwitchesInEffect();
-  if (inEffect.isError) {
-    return (
-      <Alert
-        tone="danger"
-        role="alert"
-        title={i18n.t(`${KILL}.loadFailedTitle`)}
-        actions={
-          <Button variant="secondary" onClick={() => void inEffect.refetch()}>
-            {i18n.t(`${KILL}.retry`)}
-          </Button>
-        }
-      >
-        {i18n.t(`${KILL}.loadFailedDescription`)}
-      </Alert>
-    );
-  }
+  if (inEffect.isError) return <LoadFailed onRetry={() => void inEffect.refetch()} />;
   if (inEffect.data?.length === 0) {
     return (
       <EmptyState
@@ -86,6 +92,7 @@ function InEffect() {
   );
 }
 
+/** The latest lifted kill switches, with who lifted them and why. */
 function History() {
   const i18n = useI18n();
   const released = useKillSwitches({ filter: { status: ["released"] }, pageSize: HISTORY_SIZE });
@@ -120,6 +127,7 @@ function ByAt({ by, at }: { readonly by: KillSwitch["triggeredBy"] | null; reado
   );
 }
 
+/** The columns of what is stopped now: target, reason, stopped, status, actions. */
 function inEffectColumns(i18n: ConsoleI18n): IDataTableColumn<KillSwitch>[] {
   return [
     {
@@ -150,6 +158,7 @@ function inEffectColumns(i18n: ConsoleI18n): IDataTableColumn<KillSwitch>[] {
   ];
 }
 
+/** The columns of the history: target, reason, stopped, why lifted, lifted. */
 function historyColumns(i18n: ConsoleI18n): IDataTableColumn<KillSwitch>[] {
   return [
     {

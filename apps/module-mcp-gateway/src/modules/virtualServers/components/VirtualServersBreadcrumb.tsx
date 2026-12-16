@@ -12,7 +12,11 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 
-/** "Virtual servers › <current>" above the title of a page below the list. */
+/**
+ * "Virtual servers › <current>" above the title of a page below the list.
+ * @param props The current page's name.
+ * @returns The breadcrumb.
+ */
 export function VirtualServersBreadcrumb({ current }: { readonly current: ReactNode }) {
   const i18n = useI18n();
   const path = useConsolePath();

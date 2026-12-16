@@ -1,0 +1,36 @@
+import { Badge, Code, type IDataTableColumn } from "@fundusstack/ui";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { NamedSelection } from "../interfaces/NamedSelection.ts";
+
+/** Texts of `pages.virtualServers.form`. */
+const FORM = "pages.virtualServers.form";
+
+/**
+ * The columns of the names preview: the name clients see, its server, and whether it collides.
+ * @param i18n The console's texts.
+ * @param colliding The names that more than one selected tool uses.
+ * @returns The columns.
+ */
+export function virtualServerNameColumns(
+  i18n: ConsoleI18n,
+  colliding: ReadonlySet<string>,
+): IDataTableColumn<NamedSelection>[] {
+  return [
+    {
+      id: "exposedName",
+      header: i18n.t(`${FORM}.columnExposedName`),
+      cell: (row) => <Code>{row.exposedName}</Code>,
+    },
+    { id: "server", header: i18n.t(`${FORM}.columnServer`), cell: (row) => row.serverName },
+    {
+      id: "collision",
+      header: i18n.t(`${FORM}.columnCheck`),
+      cell: (row) =>
+        colliding.has(row.exposedName) ? (
+          <Badge tone="danger">{i18n.t(`${FORM}.collision`)}</Badge>
+        ) : (
+          <Badge tone="success">{i18n.t(`${FORM}.unique`)}</Badge>
+        ),
+    },
+  ];
+}

@@ -1,27 +1,14 @@
 import { Alert, Button, PageSection, Spinner } from "@fundusstack/ui";
-import type { ReactNode } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { OVERVIEW } from "../constants/OVERVIEW.ts";
+import type { IQuestionCardProps } from "../interfaces/IQuestionCardProps.ts";
 
-/** Texts of `pages.overview`. */
-export const OVERVIEW = "pages.overview";
-
-export interface QuestionCardProps {
-  /** Key of the card's texts: `pages.overview.<key>.title` (the question) and `.description`. */
-  readonly textKey: string;
-  /** The query of the card's answer. */
-  readonly answer: {
-    readonly isPending: boolean;
-    readonly isError: boolean;
-    readonly refetch: () => unknown;
-  };
-  /** Links to the detail views and actions, right of the question. */
-  readonly actions?: ReactNode;
-  /** The answer, rendered once it is loaded. */
-  readonly children?: ReactNode;
-}
-
-/** One question of the overview with its answer, or why the answer is missing. */
-export function QuestionCard({ textKey, answer, actions, children }: QuestionCardProps) {
+/**
+ * One question of the overview with its answer, or why the answer is missing.
+ * @param props The question's texts, the query of its answer, its actions and the answer.
+ * @returns The card.
+ */
+export function QuestionCard({ textKey, answer, actions, children }: IQuestionCardProps) {
   const i18n = useI18n();
   return (
     <PageSection

@@ -44,11 +44,11 @@ it receives are in [.docs/extension-points.md](../../.docs/extension-points.md).
 | `src/module.ts`                       | `./module`: the module configuration                                                               |
 | `src/routes/`                         | One file per route (`<name>Route.tsx`); `consoleRoute.tsx` is the layout with the console's texts  |
 | `src/routes/consoleRoute.stories.tsx` | A story per route: the module configuration mounted as the host mounts it, at the route's path     |
-| `src/modules/<area>/`                 | One folder per area: its pages and other components, hooks, services and constants, its tests      |
+| `src/modules/<area>/`                 | One folder per area: its pages and other components, hooks, services, constants, interfaces, tests |
 | `src/components/`                     | What several areas show: the page frame (`ConsolePage`), names, server status, kill switch dialogs |
 | `src/hooks/`, `src/services/`         | Hooks and functions that several areas use, the fake gateway and `openConsole` of the tests        |
-| `src/constants/`                      | The areas (`consoleAreas`), the fixtures of the fake gateway and its MSW handlers                  |
-| `src/providers/`                      | The console's texts (`i18n.tsx`) and the page provider of stories                                  |
+| `src/constants/`, `src/interfaces/`   | The areas (`consoleAreas`), the fake gateway's fixtures; the shared interfaces and props types     |
+| `src/providers/`                      | The console's texts (`ConsoleI18nProvider`) and the page provider of stories                       |
 | `src/locales/<language>/`             | `translation.json`: the console's texts in English (`en`) and German (`de`)                        |
 | `scripts/checkModuleEntry.ts`         | The check of the build output                                                                      |
 | `.storybook/`                         | Storybook (`@fundusstack/storybook`): the API of every story mocked with MSW                       |
@@ -268,9 +268,11 @@ revealed.
    navigation plugin in `src/module.ts`.
 3. Every text in `src/locales/en/translation.json` and its German twin in
    `de/` (a test compares the keys), read with `useI18n()` of
-   `src/providers/i18n.tsx`: the console
+   `src/hooks/useI18n.ts`: the console
    brings its own texts and follows the language of `useLanguage()`.
-4. Data only through the hooks of `@fundusstack/mcp-gateway-sdk/react`;
+4. Data only through hooks: those of `@fundusstack/mcp-gateway-sdk/react`,
+   or a TanStack Query hook of the console's own in `hooks/` (no component
+   calls `useQuery`, `useMutation` or the client itself);
    `ConsolePage` gives them a client on `usePlatform().fetch`, so the
    module never sees a token. Loaders use `context.platform` and
    `context.queryClient`. Server events of the gateway refetch the
@@ -290,6 +292,12 @@ revealed.
    (`parameters.route`: path, permissions, language); a test fails for a
    route without one.
 6. A changeset for `@fundusstack/module-mcp-gateway`.
+
+Every file of `src/` follows 07 Code style: one export per file, named like
+the file (props interfaces as `I<Component>Props` in `interfaces/`), at most
+200 lines per file and 40 per function, and every text from `t`. oxlint
+checks the size limits, default exports and literal texts for the module
+(`.oxlintrc.json`).
 
 ## Shared singletons
 

@@ -12,7 +12,7 @@ export function connectionsRoute(parentRoute: AnyRoute): AnyRoute {
     getParentRoute: () => parentRoute,
     path: consoleAreas.connections.path,
     component: lazyRouteComponent(
-      () => import("../modules/connections/components/ConnectionsPage.tsx"),
+      () => import("../modules/connections/components/ConnectionsRouteComponent.tsx"),
       "ConnectionsRouteComponent",
     ),
     pendingComponent: RoutePending,

@@ -1,0 +1,63 @@
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { Alert, Button } from "@fundusstack/ui";
+import { Link as RouterLink } from "@tanstack/react-router";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
+import { useConsolePath } from "../../../hooks/useConsolePath.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import { useApprovalDecision } from "../hooks/useApprovalDecision.ts";
+import type { IApprovalDecisionProps } from "../interfaces/IApprovalDecisionProps.ts";
+import { ApprovalDecisionForm } from "./ApprovalDecisionForm.tsx";
+
+/** Texts of `pages.approvals.detail`. */
+const DETAIL = "pages.approvals.detail";
+
+/**
+ * Approve or reject, for approvers, while the request is pending. Where
+ * the request's policy keeps the requester from deciding, or the request
+ * is closed, it says who decides or what happened instead.
+ * @param props The request to decide.
+ * @returns The decision, or the notice that replaces it.
+ */
+export function ApprovalDecision({ approval }: IApprovalDecisionProps) {
+  const i18n = useI18n();
+  const { permissions: granted, principal } = usePlatform();
+  const decision = useApprovalDecision(approval);
+  if (approval.status !== "pending") return <ClosedNotice approval={approval} />;
+  if (!granted.has(permissions.approveServers)) {
+    return (
+      <Alert tone="info" title={i18n.t(`${DETAIL}.waitingTitle`)}>
+        {i18n.t(`${DETAIL}.waitingDescription`)}
+      </Alert>
+    );
+  }
+  if (approval.policy.separation === "four_eyes" && approval.requester.id === principal.id) {
+    return (
+      <Alert tone="info" title={i18n.t(`${DETAIL}.fourEyesTitle`)}>
+        {i18n.t(`${DETAIL}.fourEyesDescription`)}
+      </Alert>
+    );
+  }
+  return <ApprovalDecisionForm approval={approval} decision={decision} />;
+}
+
+/** How a closed request ended, with the way to its server. */
+function ClosedNotice({ approval }: { readonly approval: Approval }) {
+  const i18n = useI18n();
+  const path = useConsolePath();
+  const serverId = "tool" in approval.snapshot ? approval.snapshot.serverId : approval.subject.id;
+  return (
+    <Alert
+      tone={approval.status === "approved" ? "success" : approval.status === "rejected" ? "danger" : "info"}
+      title={i18n.t(`${DETAIL}.closedTitle.${approval.status}`)}
+      actions={
+        <Button asChild variant="secondary">
+          <RouterLink to={path(consoleAreas.servers, serverId)}>{i18n.t(`${DETAIL}.openServer`)}</RouterLink>
+        </Button>
+      }
+    >
+      {i18n.t(`${DETAIL}.closedDescription.${approval.status}`)}
+    </Alert>
+  );
+}

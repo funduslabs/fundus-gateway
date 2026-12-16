@@ -26,6 +26,7 @@ import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.
 import { WouldBeDenialsSection } from "./WouldBeDenialsSection.tsx";
 import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
 
 /** Texts of `pages.access`. */
 const ACCESS = "pages.access";
@@ -43,6 +44,7 @@ const accessPermissions = [
  * servers with observe mode and kill switches, each leading to who has
  * access to it; "what may this person or team do?"; and what enforcement
  * would have blocked in the last seven days.
+ * @returns The page.
  */
 export function AccessPage() {
   return (
@@ -114,7 +116,6 @@ function SubjectLookup() {
 /** The servers that are or were available, with observe mode and kill switches, each leading to who has access. */
 function ServersSection() {
   const i18n = useI18n();
-  const path = useConsolePath();
   const servers = useAllServers();
   const inEffect = useKillSwitchesInEffect({ scope: ["server"] });
   const rows = (servers.data ?? []).filter(
@@ -126,21 +127,13 @@ function ServersSection() {
       description={i18n.t(`${ACCESS}.serversDescription`)}
     >
       {servers.isError ? (
-        <Alert
-          tone="danger"
-          role="alert"
+        <AccessLoadFailed
           title={i18n.t(`${ACCESS}.serversFailedTitle`)}
-          actions={
-            <Button variant="secondary" onClick={() => void servers.refetch()}>
-              {i18n.t(`${ACCESS}.retry`)}
-            </Button>
-          }
-        >
-          {i18n.t(`${ACCESS}.loadFailedDescription`)}
-        </Alert>
+          onRetry={() => void servers.refetch()}
+        />
       ) : (
         <DataTable
-          columns={serverColumns(i18n, path, inEffect.data)}
+          columns={serverColumns(i18n, inEffect.data)}
           rows={rows}
           getRowId={(row) => row.id}
           caption={i18n.t(`${ACCESS}.serversTitle`)}
@@ -152,24 +145,26 @@ function ServersSection() {
   );
 }
 
+/** A server's name linking to who has access to it, and its prefix. */
+function ServerName({ server }: { readonly server: Server }) {
+  const path = useConsolePath();
+  return (
+    <>
+      <Link asChild>
+        <RouterLink to={path(consoleAreas.access, "servers", server.id)}>{server.name}</RouterLink>
+      </Link>{" "}
+      <Code>{server.prefix}</Code>
+    </>
+  );
+}
+
+/** The columns of the servers: name, status with the server's kill switch, mode. */
 function serverColumns(
   i18n: ConsoleI18n,
-  path: ReturnType<typeof useConsolePath>,
   killSwitches: readonly KillSwitch[] | undefined,
 ): IDataTableColumn<Server>[] {
   return [
-    {
-      id: "name",
-      header: i18n.t(`${ACCESS}.columnServer`),
-      cell: (row) => (
-        <>
-          <Link asChild>
-            <RouterLink to={path(consoleAreas.access, "servers", row.id)}>{row.name}</RouterLink>
-          </Link>{" "}
-          <Code>{row.prefix}</Code>
-        </>
-      ),
-    },
+    { id: "name", header: i18n.t(`${ACCESS}.columnServer`), cell: (row) => <ServerName server={row} /> },
     {
       id: "status",
       header: i18n.t(`${ACCESS}.columnStatus`),

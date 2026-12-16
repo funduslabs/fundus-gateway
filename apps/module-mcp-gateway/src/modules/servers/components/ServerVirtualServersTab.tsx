@@ -1,4 +1,4 @@
-import type { Server, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import {
   Alert,
   Button,
@@ -15,18 +15,25 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useAllVirtualServers } from "../hooks/useAllVirtualServers.ts";
+import type { IServerVirtualServersTabProps } from "../interfaces/IServerVirtualServersTabProps.ts";
 
 /** Texts of `pages.servers.virtualServers`. */
 const USED = "pages.servers.virtualServers";
 
 /** A virtual server that uses tools of the server, with how many. */
 interface UsingRow {
+  /** The virtual server. */
   readonly virtualServer: VirtualServer;
+  /** How many of its tools are the server's. */
   readonly toolCount: number;
 }
 
-/** The virtual servers that bundle tools of this server: what blocking it affects. */
-export function ServerVirtualServersTab({ server }: { readonly server: Server }) {
+/**
+ * The virtual servers that bundle tools of this server: what blocking it affects.
+ * @param props The server the tab shows.
+ * @returns The tab.
+ */
+export function ServerVirtualServersTab({ server }: IServerVirtualServersTabProps) {
   const i18n = useI18n();
   const path = useConsolePath();
   const all = useAllVirtualServers();

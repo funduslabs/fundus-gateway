@@ -20,6 +20,84 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The test platform of an open console, with the requests it saw. */
+type ConsoleTest = Awaited<ReturnType<typeof openConsole>>["test"];
+
+/** The router of an open console. */
+type ConsoleRouter = Awaited<ReturnType<typeof openConsole>>["router"];
+
+/** Finds a tool by searching the catalog and opens the setup of its virtual server, Support desk. */
+async function findSearchIssuesAndSetUp(): Promise<void> {
+  // Only what the person can use: Engineering offers them nothing usable.
+  const table = await screen.findByRole("table", { name: "Catalog" });
+  await within(table).findByText("Support desk");
+  expect(within(table).queryByText("Engineering")).toBeNull();
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search the catalog" }), {
+    target: { value: "JQL" },
+  });
+  await waitFor(() => expect(within(table).getByText("search_issues")).toBeDefined());
+  expect(within(table).queryByText(/get_issue/u)).toBeNull();
+  expect(within(table).getByText("Connect your account: Jira")).toBeDefined();
+  fireEvent.click(within(table).getByRole("link", { name: "Set up Support desk" }));
+}
+
+/** On Support desk's page: the tools say what to do, and the person starts connecting their Jira account. */
+async function startConnectingJira(test: ConsoleTest): Promise<void> {
+  await screen.findByRole("heading", { level: 1, name: "Support desk" });
+  const tools = await screen.findByRole("table", { name: "Tools" });
+  const search = within(tools).getByText("search_issues").closest("tr")!;
+  expect(within(search).getByText("Connect your account")).toBeDefined();
+  const pages = within(tools).getByText("search_pages").closest("tr")!;
+  expect(within(pages).getByText("Ask your administrator for access to this tool.")).toBeDefined();
+
+  fireEvent.click(screen.getByRole("button", { name: "Connect your Jira account" }));
+  await waitFor(() =>
+    expect(
+      test.requests.some(
+        (request) =>
+          request.method === "POST" && new URL(request.url).pathname.endsWith("/connection-authorizations"),
+      ),
+    ).toBe(true),
+  );
+}
+
+/** The gateway returns the browser to My connections; back on Support desk, its tools are ready. */
+async function returnConnected(router: ConsoleRouter): Promise<void> {
+  // The gateway returns the browser to My connections once the person signed in.
+  await router.navigate({
+    to: "/mcp-gateway/connections",
+    search: { connected: fixtureId("srv", 1) },
+  });
+  await screen.findByText("Account connected");
+  const connections = await screen.findByRole("table", { name: "My connections" });
+  expect(
+    within((await within(connections).findByText("Jira")).closest("tr")!).getByText("Active"),
+  ).toBeDefined();
+
+  await router.navigate({ to: `/mcp-gateway/catalog/${fixtureId("vsr", 1)}` });
+  const ready = await screen.findByRole("table", { name: "Tools" });
+  await waitFor(() =>
+    expect(within(within(ready).getByText("search_issues").closest("tr")!).getByText("Ready")).toBeDefined(),
+  );
+  expect(screen.queryByRole("button", { name: "Connect your Jira account" })).toBeNull();
+}
+
+/** Copies Claude Code's command and finds Cursor's install link. */
+async function copyClientSetup(): Promise<void> {
+  // Claude Code: copy the command.
+  fireEvent.click(await screen.findByRole("button", { name: "Copy command" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+  expect(writeText.mock.calls[0]![0]).toMatch(
+    /^claude mcp add --transport http support-desk 'https?:\/\/[^']+\/api\/mcp-gateway\/v1\/mcp\/support-desk'$/u,
+  );
+
+  // Cursor: the install link.
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Cursor" }));
+  const install = await screen.findByRole("link", { name: "Add to Cursor" });
+  expect(install.getAttribute("href")).toMatch(/^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?/u);
+}
+
 describe("the catalog in the console", () => {
   it("lets a person without administrative rights find a tool, connect their account and copy the client setup", async () => {
     const { test, router } = await openConsole("/catalog", {
@@ -27,69 +105,14 @@ describe("the catalog in the console", () => {
     });
     expect(test.platform.permissions.has("mcp-gateway.manage_servers")).toBe(false);
 
-    // Only what the person can use: Engineering offers them nothing usable.
-    const table = await screen.findByRole("table", { name: "Catalog" });
-    await within(table).findByText("Support desk");
-    expect(within(table).queryByText("Engineering")).toBeNull();
-
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search the catalog" }), {
-      target: { value: "JQL" },
-    });
-    await waitFor(() => expect(within(table).getByText("search_issues")).toBeDefined());
-    expect(within(table).queryByText(/get_issue/u)).toBeNull();
-    expect(within(table).getByText("Connect your account: Jira")).toBeDefined();
-    fireEvent.click(within(table).getByRole("link", { name: "Set up Support desk" }));
-
-    await screen.findByRole("heading", { level: 1, name: "Support desk" });
-    const tools = await screen.findByRole("table", { name: "Tools" });
-    const search = within(tools).getByText("search_issues").closest("tr")!;
-    expect(within(search).getByText("Connect your account")).toBeDefined();
-    const pages = within(tools).getByText("search_pages").closest("tr")!;
-    expect(within(pages).getByText("Ask your administrator for access to this tool.")).toBeDefined();
-
-    fireEvent.click(screen.getByRole("button", { name: "Connect your Jira account" }));
-    await waitFor(() =>
-      expect(
-        test.requests.some(
-          (request) =>
-            request.method === "POST" && new URL(request.url).pathname.endsWith("/connection-authorizations"),
-        ),
-      ).toBe(true),
-    );
-
-    // The gateway returns the browser to My connections once the person signed in.
-    await router.navigate({
-      to: "/mcp-gateway/connections",
-      search: { connected: fixtureId("srv", 1) },
-    });
-    await screen.findByText("Account connected");
-    const connections = await screen.findByRole("table", { name: "My connections" });
-    expect(
-      within((await within(connections).findByText("Jira")).closest("tr")!).getByText("Active"),
-    ).toBeDefined();
-
-    await router.navigate({ to: `/mcp-gateway/catalog/${fixtureId("vsr", 1)}` });
-    const ready = await screen.findByRole("table", { name: "Tools" });
-    await waitFor(() =>
-      expect(
-        within(within(ready).getByText("search_issues").closest("tr")!).getByText("Ready"),
-      ).toBeDefined(),
-    );
-    expect(screen.queryByRole("button", { name: "Connect your Jira account" })).toBeNull();
-
-    // Claude Code: copy the command.
-    fireEvent.click(await screen.findByRole("button", { name: "Copy command" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
-    expect(writeText.mock.calls[0]![0]).toMatch(
-      /^claude mcp add --transport http support-desk 'https?:\/\/[^']+\/api\/mcp-gateway\/v1\/mcp\/support-desk'$/u,
-    );
-
-    // Cursor: the install link.
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Cursor" }));
-    const install = await screen.findByRole("link", { name: "Add to Cursor" });
-    expect(install.getAttribute("href")).toMatch(/^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?/u);
+    await findSearchIssuesAndSetUp();
+    await startConnectingJira(test);
+    await returnConnected(router);
+    await copyClientSetup();
   });
+});
 
+describe("the catalog's filters in the console", () => {
   it("shows the tools a person cannot use yet when asked, with why", async () => {
     await openConsole("/catalog", { fetch: fakeGateway() });
 
@@ -128,7 +151,9 @@ describe("the catalog in the console", () => {
     // The empty page was replaced, not stacked: there is no page to go back to.
     expect(screen.queryByRole("button", { name: "Previous page" })).toBeNull();
   });
+});
 
+describe("the catalog's virtual servers in the console", () => {
   it("says what to do when an account cannot be connected", async () => {
     const gateway = fakeGateway({ ...gatewayFixtures, connections: [] });
     await openConsole(`/catalog/${fixtureId("vsr", 1)}`, {

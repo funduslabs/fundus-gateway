@@ -12,7 +12,7 @@ export function virtualServerRoute(parentRoute: AnyRoute): AnyRoute {
     getParentRoute: () => parentRoute,
     path: `${consoleAreas.virtualServers.path}/$virtualServerId`,
     component: lazyRouteComponent(
-      () => import("../modules/virtualServers/components/VirtualServerPage.tsx"),
+      () => import("../modules/virtualServers/components/VirtualServerRouteComponent.tsx"),
       "VirtualServerRouteComponent",
     ),
     pendingComponent: RoutePending,

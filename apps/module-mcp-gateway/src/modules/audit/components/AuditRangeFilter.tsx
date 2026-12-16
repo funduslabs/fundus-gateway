@@ -1,0 +1,88 @@
+import { Field, Input, SegmentedControl, SegmentedControlItem } from "@fundusstack/ui";
+import { auditRanges } from "../../../constants/auditRanges.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { AuditRange } from "../../../interfaces/AuditRange.ts";
+import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+import { localInputOf } from "../../../services/localInputOf.ts";
+import { rangeProblemOf } from "../../../services/rangeProblemOf.ts";
+import { timeOfLocalInput } from "../../../services/timeOfLocalInput.ts";
+import type { IAuditRangeFilterProps } from "../interfaces/IAuditRangeFilterProps.ts";
+import { auditSearchWith } from "../services/auditSearchWith.ts";
+import { auditSearchWithout } from "../services/auditSearchWithout.ts";
+
+/** Texts of `pages.audit.filters`. */
+const FILTERS = "pages.audit.filters";
+
+/**
+ * The time range of the explorer: a preset ending now, or a custom range with its start and end.
+ * @param props The explorer's state whose time range is filtered.
+ * @returns The range control and, for a custom range, its fields.
+ */
+export function AuditRangeFilter({ search, setSearch }: IAuditRangeFilterProps) {
+  const i18n = useI18n();
+  return (
+    <>
+      <SegmentedControl
+        aria-label={i18n.t(`${FILTERS}.range`)}
+        value={search.range}
+        onValueChange={(value) => {
+          const range = value as AuditRange;
+          setSearch(
+            range === "custom"
+              ? { ...search, range }
+              : { ...auditSearchWithout(search, "from", "to"), range },
+          );
+        }}
+      >
+        {[...Object.keys(auditRanges), "custom"].map((range) => (
+          <SegmentedControlItem key={range} value={range}>
+            {i18n.t(`${FILTERS}.ranges.${range}`)}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+      {search.range === "custom" ? <CustomRange search={search} setSearch={setSearch} /> : null}
+    </>
+  );
+}
+
+/** The start and end of a custom range, with what is wrong with them. */
+function CustomRange(props: {
+  readonly search: AuditSearch;
+  readonly setSearch: (search: AuditSearch) => void;
+}) {
+  const { search, setSearch } = props;
+  const i18n = useI18n();
+  const problem = rangeProblemOf(search);
+  const set = (key: "from" | "to", value: string) =>
+    setSearch(auditSearchWith(search, key, timeOfLocalInput(value) ?? null));
+  return (
+    <>
+      <Field
+        label={i18n.t(`${FILTERS}.from`)}
+        required
+        error={problem === "fromMissing" ? i18n.t("pages.audit.range.fromMissing") : undefined}
+      >
+        <Input
+          type="datetime-local"
+          value={localInputOf(search.from)}
+          onChange={(event) => set("from", event.target.value)}
+        />
+      </Field>
+      <Field
+        label={i18n.t(`${FILTERS}.to`)}
+        description={i18n.t(`${FILTERS}.toDescription`)}
+        error={
+          problem === "toBeforeFrom" || problem === "toInvalid"
+            ? i18n.t(`pages.audit.range.${problem}`)
+            : undefined
+        }
+      >
+        <Input
+          type="datetime-local"
+          value={problem === "toInvalid" ? "" : localInputOf(search.to)}
+          onChange={(event) => set("to", event.target.value)}
+        />
+      </Field>
+    </>
+  );
+}

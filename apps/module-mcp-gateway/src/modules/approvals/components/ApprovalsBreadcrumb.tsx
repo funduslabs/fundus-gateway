@@ -7,13 +7,17 @@ import {
   BreadcrumbSeparator,
 } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IApprovalsBreadcrumbProps } from "../interfaces/IApprovalsBreadcrumbProps.ts";
 
-/** "Approvals › <current>" above the title of a page below the inbox. */
-export function ApprovalsBreadcrumb({ current }: { readonly current: ReactNode }) {
+/**
+ * "Approvals › <current>" above the title of a page below the inbox.
+ * @param props The page below the inbox.
+ * @returns The breadcrumb.
+ */
+export function ApprovalsBreadcrumb({ current }: IApprovalsBreadcrumbProps) {
   const i18n = useI18n();
   const path = useConsolePath();
   return (
