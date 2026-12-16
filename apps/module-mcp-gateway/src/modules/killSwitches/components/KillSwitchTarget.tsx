@@ -4,8 +4,9 @@ import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useAllServers, useAllServerTools } from "../../../hooks/useServerDirectory.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useAllServers } from "../../../hooks/useAllServers.ts";
+import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /**
  * What a kill switch stops, named and linked to who has access to it: the

@@ -23,14 +23,13 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useAllServerTools } from "../../../hooks/useServerDirectory.ts";
+import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { ServerStatus } from "../../../components/ServerStatus.tsx";
-import {
-  serverStatusFilterOf,
-  serverStatusFilters,
-  type ServerStatusFilter,
-} from "../../../services/serverStatus.ts";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import { serverStatusFilterOf } from "../../../services/serverStatusFilterOf.ts";
+import { serverStatusFilters } from "../../../constants/serverStatusFilters.ts";
+import type { ServerStatusFilter } from "../../../interfaces/ServerStatusFilter.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.servers`. */
 const LIST = "pages.servers";

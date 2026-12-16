@@ -6,11 +6,12 @@ import { DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { stopPermission } from "../../../hooks/accessData.ts";
-import { StopAnythingButton } from "../../../components/KillSwitchDialogs.tsx";
+import { stopPermission } from "../../../constants/stopPermission.ts";
+import { StopAnythingButton } from "../../../components/StopAnythingButton.tsx";
 import { NameOrId, OpenButton } from "./AuditLink.tsx";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.overview.stopped`. */
 const STOPPED = `${OVERVIEW}.stopped`;

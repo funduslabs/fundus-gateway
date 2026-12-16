@@ -1,0 +1,10 @@
+import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
+import type { StopTarget } from "./StopTarget.ts";
+
+/** What the button stops, and the kill switch that stops it now. */
+export interface IStopButtonProps {
+  /** The server, tool or person the button stops. */
+  readonly target: StopTarget;
+  /** The kill switch that stops the target now; then the button lifts it instead. */
+  readonly inEffect?: KillSwitch | undefined;
+}

@@ -1,0 +1,54 @@
+import type { Language } from "@fundusstack/module-sdk";
+import { createInstance } from "i18next";
+import type { ConsoleI18n } from "../interfaces/ConsoleI18n.ts";
+import type { DateInput } from "../interfaces/DateInput.ts";
+import type { Texts } from "../interfaces/Texts.ts";
+import type { TranslationValues } from "../interfaces/TranslationValues.ts";
+import { formatRelativeTime } from "./formatRelativeTime.ts";
+
+function toDate(value: DateInput): Date {
+  return value instanceof Date ? value : new Date(value);
+}
+
+/**
+ * An i18next instance of the console's own, initialised synchronously, with
+ * English as the fallback for missing keys.
+ * @param language The language of the texts.
+ * @param texts The resources of `language`.
+ * @param english The English resources, the fallback.
+ * @returns The texts and formatters of `language`.
+ */
+export function createConsoleI18n(language: Language, texts: Texts, english: Texts): ConsoleI18n {
+  const instance = createInstance();
+  void instance.init({
+    lng: language,
+    fallbackLng: "en",
+    supportedLngs: ["en", "de"],
+    resources: { en: { translation: english }, [language]: { translation: texts } },
+    initAsync: false,
+    // React escapes when it renders; escaping here would show `&amp;`.
+    interpolation: { escapeValue: false },
+    returnNull: false,
+  });
+  const translate = instance.getFixedT(language);
+  return Object.freeze({
+    // Values go under `replace`, so a placeholder named like an option (`lng`, `ns`)
+    // cannot switch the language; `count` also selects the plural.
+    t: (key: string, values?: TranslationValues) =>
+      String(
+        values === undefined
+          ? translate(key)
+          : translate(key, {
+              replace: values,
+              ...(typeof values["count"] === "number" ? { count: values["count"] } : {}),
+            }),
+      ),
+    language,
+    formatDate: (value: DateInput, options?: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat(language, options).format(toDate(value)),
+    formatNumber: (value: number, options?: Intl.NumberFormatOptions) =>
+      new Intl.NumberFormat(language, options).format(value),
+    formatRelativeTime: (value: DateInput, now?: DateInput) =>
+      formatRelativeTime(language, toDate(value), now === undefined ? new Date() : toDate(now)),
+  });
+}

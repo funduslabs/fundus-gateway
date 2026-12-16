@@ -1,7 +1,7 @@
 import type { Server } from "@fundusstack/mcp-gateway-sdk";
 import { Code, CopyButton, DescriptionList, PageSection } from "@fundusstack/ui";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.servers.detail`. */
 const DETAIL = "pages.servers.detail";

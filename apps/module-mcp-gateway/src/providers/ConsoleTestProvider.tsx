@@ -1,24 +1,13 @@
 import { slug } from "@fundusstack/mcp-gateway-contracts";
-import {
-  type ICreateTestPlatformArgs,
-  type ITestPlatform,
-  TestPlatformProvider,
-} from "@fundusstack/module-sdk/testing";
+import { TestPlatformProvider } from "@fundusstack/module-sdk/testing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import { ConsoleI18nProvider, createConsoleTranslations } from "./i18n.tsx";
+import { ConsoleI18nProvider } from "./ConsoleI18nProvider.tsx";
+import { createConsoleTranslations } from "../services/createConsoleTranslations.ts";
 import { RoutePending } from "../components/RoutePending.tsx";
+import type { IConsoleTestProviderProps } from "../interfaces/IConsoleTestProviderProps.ts";
 import en from "../locales/en/translation.json";
-
-/** The props of `ConsoleTestProvider`: the test platform or its arguments, the path and the page. */
-export type ConsoleTestProviderProps = Omit<ICreateTestPlatformArgs, "module"> & {
-  /** A test platform of `createTestPlatform`; otherwise one is created from the options. */
-  readonly platform?: ITestPlatform;
-  /** Where the router starts, with its search parameters; `/` by default. */
-  readonly initialPath?: string;
-  readonly children?: ReactNode;
-};
 
 /** The children of the provider, which the router's only route renders. */
 const PageContext = createContext<ReactNode>(null);
@@ -36,13 +25,15 @@ function RenderPage() {
  * followed link changes nothing but the router's memory history. Without
  * `fetch`, the platform's requests go to the browser's `fetch`, which
  * MSW answers.
+ * @param props The test platform or its arguments, the path and the page.
+ * @returns The page with what the host gives it.
  */
 export function ConsoleTestProvider({
   children,
   initialPath = "/",
   fetch = (request) => globalThis.fetch(request),
   ...options
-}: ConsoleTestProviderProps) {
+}: IConsoleTestProviderProps) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   const [translations] = useState(() =>
     createConsoleTranslations(en, () =>

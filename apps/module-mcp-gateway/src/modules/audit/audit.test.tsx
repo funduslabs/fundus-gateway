@@ -1,9 +1,12 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { viewDirectory } from "../../components/PrincipalName.tsx";
+import { viewDirectory } from "../../constants/viewDirectory.ts";
 import { fakeGateway } from "../../services/fakeGateway.ts";
-import { fixtureId, gatewayFixtures, pseudonyms, testPrincipalId } from "../../constants/gatewayFixtures.ts";
+import { fixtureId } from "../../services/fixtureId.ts";
+import { gatewayFixtures } from "../../constants/gatewayFixtures.ts";
+import { pseudonyms } from "../../constants/pseudonyms.ts";
+import { testPrincipalId } from "../../constants/testPrincipalId.ts";
 import { openConsole } from "../../services/openConsole.tsx";
 
 /** A security analyst: reads the log, may re-identify, manages servers, and reads the directory. */

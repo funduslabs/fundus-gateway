@@ -20,7 +20,8 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { catalogToolsInOrder, serversToConnectOf } from "../services/catalogTools.ts";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.catalog`. */
 const LIST = "pages.catalog";

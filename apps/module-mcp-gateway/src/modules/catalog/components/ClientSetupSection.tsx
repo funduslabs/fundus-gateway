@@ -15,7 +15,7 @@ import {
   TabsTrigger,
   Text,
 } from "@fundusstack/ui";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.catalog.setup`. */
 const SETUP = "pages.catalog.setup";

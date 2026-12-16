@@ -1,6 +1,6 @@
 import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { refetchAccess } from "./accessData.ts";
+import { refetchAccess } from "../services/refetchAccess.ts";
 
 /**
  * `refetchAccess` for the session's gateway queries.

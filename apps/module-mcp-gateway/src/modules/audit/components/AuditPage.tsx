@@ -22,20 +22,19 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useRefreshOnFocus } from "../../../hooks/useRefreshOnFocus.ts";
 import { AuditFilters } from "./AuditFilters.tsx";
 import { AuditRecordPanel } from "./AuditRecordPanel.tsx";
-import {
-  auditFilterOf,
-  type AuditSearch,
-  auditSearchOf,
-  isFiltered,
-  rangeProblemOf,
-  searchParamsOf,
-} from "../../../services/auditSearch.ts";
+import { auditFilterOf } from "../../../services/auditFilterOf.ts";
+import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+import { auditSearchOf } from "../../../services/auditSearchOf.ts";
+import { isFiltered } from "../../../services/isFiltered.ts";
+import { rangeProblemOf } from "../../../services/rangeProblemOf.ts";
+import { searchParamsOf } from "../../../services/searchParamsOf.ts";
 import { Caller } from "./Caller.tsx";
 import { decisionTone } from "../constants/decisionTone.ts";
 import { ExportButtons } from "./ExportButtons.tsx";
 import { RequestReidentificationDialog } from "./RequestReidentificationDialog.tsx";
 import { type AuditNames, useAuditNames } from "../hooks/useAuditNames.ts";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.audit`. */
 const AUDIT = "pages.audit";

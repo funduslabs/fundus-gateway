@@ -14,10 +14,12 @@ import {
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
-import { useKillSwitchesInEffect } from "../../../hooks/accessData.ts";
-import { ReleaseButton, StopAnythingButton } from "../../../components/KillSwitchDialogs.tsx";
+import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
+import { ReleaseButton } from "../../../components/ReleaseButton.tsx";
+import { StopAnythingButton } from "../../../components/StopAnythingButton.tsx";
 import { KillSwitchTarget } from "./KillSwitchTarget.tsx";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.killSwitches`. */
 const KILL = "pages.killSwitches";

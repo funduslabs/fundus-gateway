@@ -18,9 +18,11 @@ import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { type UnavailableSelection, ToolPicker } from "./ToolPicker.tsx";
 import { unavailabilityOf } from "../services/toolAvailability.ts";
-import { useAllServers, useSelectableTools } from "../../../hooks/useServerDirectory.ts";
+import { useAllServers } from "../../../hooks/useAllServers.ts";
+import { useSelectableTools } from "../../../hooks/useSelectableTools.ts";
 import { collidingNames, slugFromName, virtualServerRules } from "../services/virtualServerRules.ts";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** What the form saves. */
 export interface VirtualServerFormValues {

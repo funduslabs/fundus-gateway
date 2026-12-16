@@ -19,8 +19,9 @@ import { useDeferredValue, useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useAllServers } from "../../../hooks/useServerDirectory.ts";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import { useAllServers } from "../../../hooks/useAllServers.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.virtualServers`. */
 const LIST = "pages.virtualServers";

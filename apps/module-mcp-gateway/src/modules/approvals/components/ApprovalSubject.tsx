@@ -1,7 +1,7 @@
 import type { Approval } from "@fundusstack/mcp-gateway-sdk";
 import { Code } from "@fundusstack/ui";
-import { useAllServers } from "../../../hooks/useServerDirectory.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useAllServers } from "../../../hooks/useAllServers.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** What a request asks to approve: a server by name, or a tool by the name clients see. */
 export function ApprovalSubject({ approval }: { readonly approval: Approval }) {

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { emptyGatewayFixtures, fixtureId } from "../../../constants/gatewayFixtures.ts";
-import { gatewayHandlers } from "../../../constants/gatewayHandlers.ts";
+import { emptyGatewayFixtures } from "../../../constants/emptyGatewayFixtures.ts";
+import { fixtureId } from "../../../services/fixtureId.ts";
+import { gatewayHandlers } from "../../../services/gatewayHandlers.ts";
 import { ConnectionsPage } from "./ConnectionsPage.tsx";
 
 const meta = {

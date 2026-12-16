@@ -2,7 +2,7 @@ import { isFundusError } from "../../../services/isFundusError.ts";
 import { Alert, Button, Code, Field, Text, Textarea } from "@fundusstack/ui";
 import { type FormEvent, useState } from "react";
 import { useRequestReidentification } from "../hooks/useRequestReidentification.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.audit.request`. */
 const REQUEST = "pages.audit.request";

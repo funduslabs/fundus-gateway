@@ -1,6 +1,7 @@
 import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { useQuery } from "@tanstack/react-query";
-import { collect, PAGE_SIZE } from "../../../services/readAll.ts";
+import { collect } from "../../../services/collect.ts";
+import { PAGE_SIZE } from "../../../constants/PAGE_SIZE.ts";
 
 /**
  * Every virtual server of the tenant by name, read page by page.

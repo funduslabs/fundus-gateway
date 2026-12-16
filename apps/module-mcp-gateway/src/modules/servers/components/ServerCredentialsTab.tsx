@@ -22,7 +22,7 @@ import {
 } from "@fundusstack/ui";
 import { useSaveServerCredentials } from "../hooks/useSaveServerCredentials.ts";
 import { type FormEvent, useState } from "react";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.servers.credentials`. */
 const CREDENTIALS = "pages.servers.credentials";

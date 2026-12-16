@@ -1,8 +1,9 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { viewDirectory } from "../../../components/PrincipalName.tsx";
-import { emptyGatewayFixtures, fixtureId } from "../../../constants/gatewayFixtures.ts";
-import { gatewayHandlers } from "../../../constants/gatewayHandlers.ts";
+import { viewDirectory } from "../../../constants/viewDirectory.ts";
+import { emptyGatewayFixtures } from "../../../constants/emptyGatewayFixtures.ts";
+import { fixtureId } from "../../../services/fixtureId.ts";
+import { gatewayHandlers } from "../../../services/gatewayHandlers.ts";
 import { AuditPage } from "./AuditPage.tsx";
 
 /** A security analyst: reads the log and may ask for a re-identification, with the names of servers. */

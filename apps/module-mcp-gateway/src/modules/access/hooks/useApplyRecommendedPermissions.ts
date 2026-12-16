@@ -3,8 +3,8 @@ import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gatewa
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { refetchAccess } from "../../../hooks/accessData.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { refetchAccess } from "../../../services/refetchAccess.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.access.recommended`. */
 const RECOMMENDED = "pages.access.recommended";

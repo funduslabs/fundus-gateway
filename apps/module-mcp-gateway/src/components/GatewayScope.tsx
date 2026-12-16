@@ -13,6 +13,8 @@ import { GatewayEvents } from "./GatewayEvents.tsx";
  * to the tenant origin, so the module never sees a token,
  * and both query caches are scoped to the session's tenant and principal.
  * Events of the gateway refresh what the page shows.
+ * @param props The page's content.
+ * @returns The content inside both clients' providers.
  */
 export function GatewayScope({ children }: { readonly children?: ReactNode }) {
   const { fetch, tenant, principal } = usePlatform();

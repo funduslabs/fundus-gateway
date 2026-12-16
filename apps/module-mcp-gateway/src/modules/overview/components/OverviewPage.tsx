@@ -28,7 +28,7 @@ import { OVERVIEW } from "./QuestionCard.tsx";
 import { StoppedCard } from "./StoppedCard.tsx";
 import { UsageCard } from "./UsageCard.tsx";
 import { WouldBeDeniedCard } from "./WouldBeDeniedCard.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /**
  * `/mcp-gateway`: the start page answers the questions about the agents'

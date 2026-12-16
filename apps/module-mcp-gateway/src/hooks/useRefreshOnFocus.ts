@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
  * through the gateway is no event, only a change of state is, so the pages
  * that count calls move their range to now when the viewer returns to them
  * instead of waiting for an event.
+ * @param refresh Called when the window gets the focus back.
  */
 export function useRefreshOnFocus(refresh: () => void): void {
   const latest = useRef(refresh);

@@ -18,7 +18,7 @@ import {
 } from "@fundusstack/ui";
 import { useChangeServerStatus } from "../hooks/useChangeServerStatus.ts";
 import { type FormEvent, useState } from "react";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.servers.statusChange`. */
 const CHANGE = "pages.servers.statusChange";

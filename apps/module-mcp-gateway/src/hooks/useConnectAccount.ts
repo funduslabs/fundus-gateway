@@ -11,6 +11,8 @@ const CONNECT_ACCOUNT = ["mcp-gateway", "connect-account"] as const;
  * navigates only while the component that started it is mounted, so a
  * late answer does not pull the person off the page they moved to, and
  * `busy` is true while any attempt runs, so attempts do not compete.
+ * @param serverId The server whose target system the account connects to.
+ * @returns The mutation, `busy`, and `connect`, which starts an attempt.
  */
 export function useConnectAccount(serverId: string) {
   const { client } = useMcpGatewayClient();

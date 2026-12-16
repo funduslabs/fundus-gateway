@@ -19,15 +19,21 @@ import { Link as RouterLink, useParams } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
-import { isSubjectId, type Subject, type SubjectType } from "../../../components/SubjectPicker.tsx";
+import { isSubjectId } from "../../../services/isSubjectId.ts";
+import type { Subject } from "../../../interfaces/Subject.ts";
+import type { SubjectType } from "../../../interfaces/SubjectType.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { StopButton } from "../../../components/KillSwitchDialogs.tsx";
-import { useAllServers, useSelectableTools } from "../../../hooks/useServerDirectory.ts";
+import { StopButton } from "../../../components/StopButton.tsx";
+import { useAllServers } from "../../../hooks/useAllServers.ts";
+import { useSelectableTools } from "../../../hooks/useSelectableTools.ts";
 import { accessDecisionOf } from "../services/accessDecision.ts";
-import { stopPermission, useAllPermissions, useKillSwitchesInEffect } from "../../../hooks/accessData.ts";
+import { stopPermission } from "../../../constants/stopPermission.ts";
+import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
+import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
 import { AccessBreadcrumb } from "./AccessBreadcrumb.tsx";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
-import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.access.subject`. */
 const SUBJECT = "pages.access.subject";

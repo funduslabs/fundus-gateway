@@ -21,10 +21,11 @@ import {
   Text,
 } from "@fundusstack/ui";
 import { type FormEvent, useState } from "react";
-import { type Subject, SubjectPicker } from "../../../components/SubjectPicker.tsx";
+import type { Subject } from "../../../interfaces/Subject.ts";
+import { SubjectPicker } from "../../../components/SubjectPicker.tsx";
 import { useRefetchAccess } from "../../../hooks/useRefetchAccess.ts";
 import { useApplyRecommendedPermissions } from "../hooks/useApplyRecommendedPermissions.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.access.recommended`. */
 const RECOMMENDED = "pages.access.recommended";

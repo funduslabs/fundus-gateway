@@ -2,7 +2,7 @@ import type { AuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 import { Button } from "@fundusstack/ui";
 import { useExportAuditRecords } from "../hooks/useExportAuditRecords.ts";
 import type { IExportFormat } from "../interfaces/IExportFormat.ts";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.audit.export`. */
 const EXPORT = "pages.audit.export";

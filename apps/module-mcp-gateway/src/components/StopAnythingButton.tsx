@@ -1,0 +1,104 @@
+import { usePlatform } from "@fundusstack/module-sdk";
+import { Button, Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/ui";
+import { stopPermission } from "../constants/stopPermission.ts";
+import { useI18n } from "../hooks/useI18n.ts";
+import { useReasonDialog } from "../hooks/useReasonDialog.ts";
+import { useStopChoice } from "../hooks/useStopChoice.ts";
+import { useTriggerKillSwitch } from "../hooks/useTriggerKillSwitch.ts";
+import type { IStopChoice } from "../interfaces/IStopChoice.ts";
+import type { StopTarget } from "../interfaces/StopTarget.ts";
+import { stopTriggerOf } from "../services/stopTriggerOf.ts";
+import { triggerRefusalKeyOf } from "../services/triggerRefusalKeyOf.ts";
+import { KillSwitchDialog } from "./KillSwitchDialog.tsx";
+import { SubjectPicker } from "./SubjectPicker.tsx";
+import { TargetChoice } from "./TargetChoice.tsx";
+
+/** Texts of `pages.killSwitches.stop`. */
+const STOP = "pages.killSwitches.stop";
+
+/**
+ * The global "stop" entry: picks a server, a tool or a person and stops it
+ * with a reason. Servers and tools are offered while they are approved;
+ * persons are users and service accounts of the organisation.
+ * @returns The button and its dialog, or nothing without the permission.
+ */
+export function StopAnythingButton() {
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
+  const dialog = useReasonDialog();
+  const choice = useStopChoice();
+  const trigger = useTriggerKillSwitch(() => dialog.setOpen(false));
+  if (!granted.has(stopPermission)) return null;
+  const target = stopTriggerOf(choice.scope, choice.chosen, choice.person, dialog.reason);
+  return (
+    <KillSwitchDialog
+      dialog={dialog}
+      request={trigger}
+      texts={STOP}
+      refusalKeyOf={triggerRefusalKeyOf}
+      trigger={<Button variant="danger">{i18n.t(`${STOP}.openAny`)}</Button>}
+      title={i18n.t(`${STOP}.anyTitle`)}
+      description={i18n.t(`${STOP}.anyDescription`)}
+      confirmVariant="danger"
+      ready={target !== undefined}
+      onConfirm={() => {
+        if (target !== undefined) trigger.mutate(target);
+      }}
+      onReset={() => choice.changeScope("person")}
+    >
+      <StopAnythingButtonScope scope={choice.scope} onChange={choice.changeScope} />
+      <StopAnythingButtonTarget
+        choice={choice}
+        error={dialog.submitted && target === undefined ? i18n.t(`${STOP}.targetRequired`) : undefined}
+      />
+      <Text tone="muted">{i18n.t(`${STOP}.effect_${choice.scope}`)}</Text>
+    </KillSwitchDialog>
+  );
+}
+
+/** The kind of target to stop: a person, a server or a tool. */
+function StopAnythingButtonScope({
+  scope,
+  onChange,
+}: {
+  readonly scope: StopTarget["scope"];
+  readonly onChange: (scope: StopTarget["scope"]) => void;
+}) {
+  const i18n = useI18n();
+  return (
+    <Fieldset legend={i18n.t(`${STOP}.scope`)} aria-label={i18n.t(`${STOP}.scope`)}>
+      <RadioGroup
+        aria-label={i18n.t(`${STOP}.scope`)}
+        orientation="horizontal"
+        value={scope}
+        onValueChange={(value) => onChange(value as StopTarget["scope"])}
+      >
+        {(["person", "server", "tool"] as const).map((value) => (
+          <RadioGroupItem key={value} value={value} label={i18n.t(`${STOP}.scope_${value}`)} />
+        ))}
+      </RadioGroup>
+    </Fieldset>
+  );
+}
+
+/** The person, server or tool to stop, by the kind chosen. */
+function StopAnythingButtonTarget({
+  choice,
+  error,
+}: {
+  readonly choice: IStopChoice;
+  readonly error: string | undefined;
+}) {
+  const i18n = useI18n();
+  return choice.scope === "person" ? (
+    <SubjectPicker
+      legend={i18n.t(`${STOP}.person`)}
+      types={["user", "service_account"]}
+      value={choice.person}
+      onChange={choice.setPerson}
+      error={error}
+    />
+  ) : (
+    <TargetChoice scope={choice.scope} value={choice.chosen} onChange={choice.setChosen} error={error} />
+  );
+}

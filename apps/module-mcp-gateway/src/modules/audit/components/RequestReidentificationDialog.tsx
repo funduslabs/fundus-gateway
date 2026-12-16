@@ -11,7 +11,7 @@ import {
 } from "@fundusstack/ui";
 import { useState } from "react";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
-import { useI18n } from "../../../providers/i18n.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** The most records a request cites. */
 const MAX_CITED = 100;

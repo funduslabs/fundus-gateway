@@ -3,9 +3,7 @@ import { mcpGatewayQueryKey, type McpGatewayQueryScope } from "@fundusstack/mcp-
 import { type IServerEvent, serverEvent, useEvent } from "@fundusstack/module-sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
-
-/** How long events are collected before the gateway's answers are refetched once. */
-export const eventRefetchDelayMs = 500;
+import { eventRefetchDelayMs } from "../constants/eventRefetchDelayMs.ts";
 
 /**
  * Refetches the gateway's answers of this session (and no other tenant's or
