@@ -323,6 +323,7 @@
         "none": "No credential",
         "secret_reference": "Shared secret from a vault",
         "dynamic_secret": "Dynamic secret from Vault",
+        "stored_secret": "A secret stored in the gateway",
         "oauth_per_person": "Each person's own account (OAuth)"
       },
       "detail": {
@@ -424,6 +425,7 @@
       "credentials": {
         "title": "Credentials",
         "description": "How the gateway signs in to the target system. It stores only where the credential lies, never its value, and resolves it on every call.",
+        "storedDescription": "How the gateway signs in to the target system. A stored secret is kept encrypted and never shown again; it is decrypted for every call.",
         "loading": "Loading the credential configuration",
         "loadFailedTitle": "The credential configuration cannot be loaded",
         "loadFailedDescription": "Try again in a moment. Only people who manage this server can see it.",
@@ -435,6 +437,14 @@
         "injectionBearer": "Authorization: Bearer",
         "injectionHeader": "Header",
         "headerName": "Header name",
+        "secret": "Secret",
+        "secretDescription": "For example an API key. The gateway stores it encrypted and never shows it again; enter it again to change how it is sent.",
+        "secretStored": "Stored, encrypted",
+        "noSecret": "Not stored yet",
+        "secretFormLabel": "Stored secret",
+        "secretInvalid": "Enter the secret: printable characters without leading or trailing spaces.",
+        "saveSecret": "Store the secret",
+        "removeSecret": "Remove the secret",
         "modeFixedTitle": "Nothing to configure here",
         "modeFixed": {
           "none": "The server needs no credential. To use one, register the server again with another credential mode.",
@@ -452,6 +462,7 @@
         "errorRejected": "The server refused the credential. Check that the secret holds a valid credential for this server.",
         "errorDiscoveryFailed": "With this credential the server did not list its tools. Check the credential and that the server runs.",
         "errorNotConfigurable": "This server's credential mode has no reference to configure.",
+        "errorStorageUnavailable": "The gateway has no master key to store secrets with. Ask your operator to configure keyManagement.",
         "errorChanged": "Someone else changed the configuration in the meantime. Reload the page to see their change.",
         "errorInvalid": "The gateway refused a value. Check the reference and the header name.",
         "errorUnknown": "Try again in a moment. If this persists, ask your administrator to check the gateway service."
@@ -522,6 +533,7 @@
           "none": "No credential needed.",
           "secret_reference": "Needs a secret reference to a vault.",
           "dynamic_secret": "Needs a dynamic secret from Vault.",
+          "stored_secret": "Needs a secret, such as an API key, stored in the gateway.",
           "oauth_per_person": "Each person connects their own account."
         },
         "manualLabel": "Enter the details yourself",
@@ -542,6 +554,7 @@
           "none": "The server needs no credential.",
           "secret_reference": "One credential for everyone, kept in your vault; you enter where it lies next.",
           "dynamic_secret": "A short-lived credential that Vault issues; you enter where it lies next.",
+          "stored_secret": "One credential for everyone, such as an API key, which the gateway stores encrypted; you enter it next.",
           "oauth_per_person": "Each person connects their own account, so they see only what they may see there."
         },
         "owner": "Owner",

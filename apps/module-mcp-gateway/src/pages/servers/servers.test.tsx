@@ -2,7 +2,7 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { fakeGateway } from "../../testing/fakeGateway.ts";
-import { fixtureId } from "../../testing/gatewayFixtures.ts";
+import { fixtureId, gatewayFixtures } from "../../testing/gatewayFixtures.ts";
 import { openConsole } from "../../testing/openConsole.tsx";
 
 afterEach(cleanup);
@@ -235,6 +235,31 @@ describe("servers in the console", () => {
 
     expect(await screen.findByText("The discovery found 1 tool; it waits for approval")).toBeDefined();
     expect(screen.getByText("vault://secret/wiki#token")).toBeDefined();
+  });
+
+  it("stores the secret of a waiting stored_secret server, which is never shown again", async () => {
+    const servers = gatewayFixtures.servers.map((server) =>
+      server.id === fixtureId("srv", 5) ? { ...server, credentialMode: "stored_secret" as const } : server,
+    );
+    openServers(`/servers/${fixtureId("srv", 5)}`, approver, fakeGateway({ ...gatewayFixtures, servers }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Configure the credential" }));
+    expect(await screen.findByText("Not stored yet")).toBeDefined();
+    const secret = screen.getByLabelText(/^Secret/u);
+    expect(secret.getAttribute("type")).toBe("password");
+    fireEvent.change(secret, { target: { value: " api-key " } });
+    fireEvent.click(screen.getByRole("button", { name: "Store the secret" }));
+    expect(
+      await screen.findByText("Enter the secret: printable characters without leading or trailing spaces."),
+    ).toBeDefined();
+
+    fireEvent.change(secret, { target: { value: "api-key-of-wiki" } });
+    fireEvent.click(screen.getByRole("button", { name: "Store the secret" }));
+
+    expect(await screen.findByText("The discovery found 1 tool; it waits for approval")).toBeDefined();
+    expect(screen.getByText("Stored, encrypted")).toBeDefined();
+    expect(screen.queryByDisplayValue("api-key-of-wiki")).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove the secret" })).toBeDefined();
   });
 
   it("shows the tools with their pins, the virtual servers using the server and its activity", async () => {
