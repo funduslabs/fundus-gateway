@@ -21,6 +21,8 @@ export interface TestConfigInput {
   readonly databaseUrl?: string;
   /** Settings of `upstream`, e.g. an invalid limit. */
   readonly upstream?: Readonly<Record<string, unknown>>;
+  /** Settings of `definitionChecks`, next to the test's interval, poll and lease, e.g. a longer poll. */
+  readonly definitionChecks?: Readonly<Record<string, unknown>>;
   /**
    * Settings of `secrets` and `platform.tenancy`, replacing the test
    * secrets: `static` entries (e.g. an invalid one) and the `vault` and

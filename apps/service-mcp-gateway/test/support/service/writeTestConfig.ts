@@ -32,7 +32,7 @@ const optInTemplateFiles = [
  * forwarded MCP streams every 200 ms, a test pseudonym key and the erasure
  * journal's database and the secret of the platform's deliveries. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
- * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` adds settings. The Prometheus
+ * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` and `definitionChecks` add settings. The Prometheus
  * endpoint listens on every address of the container at `gatewayPorts.prometheus`, unless
  * `defaultTelemetry` leaves the `telemetry` section out. The catalog
  * templates (`templates`, else the test templates and the opt-in vendor templates of
@@ -64,7 +64,7 @@ export function writeTestConfig(input: TestConfigInput): string {
         http: { validateResponses: true },
         durations: { readinessTimeout: "1s" },
         outbox: { poll: "100ms", retry: "200ms" },
-        definitionChecks: { interval: "1s", poll: "100ms", lease: "30s" },
+        definitionChecks: { interval: "1s", poll: "100ms", lease: "30s", ...input.definitionChecks },
         upstream: {
           allowHttp: true,
           allowLoopback: true,
