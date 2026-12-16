@@ -1,6 +1,6 @@
 import type { UpstreamClient } from "@fundusstack/mcp-gateway-upstream";
 import type { ProductCredentials } from "@funduslabs/platform-sdk";
-import type { OAuthConnectionClient, SecretResolver, SecretScheme } from "@funduslabs/secrets";
+import type { SecretResolver, SecretScheme } from "@funduslabs/secrets";
 import type { Pseudonymizer } from "@funduslabs/pseudonymization";
 import type {
   HttpApplication,
@@ -17,6 +17,7 @@ import type { TemplateCatalog } from "../../modules/templates/index.ts";
 import type { GatewayDatabase } from "../database/interfaces/GatewayDatabase.ts";
 import type { SecretSource } from "../secrets/interfaces/SecretSource.ts";
 import type { StoredSecrets } from "../secrets/interfaces/StoredSecrets.ts";
+import type { OAuthConnections } from "../secrets/interfaces/OAuthConnections.ts";
 import type { ZedTokenStores } from "../outbox/interfaces/ZedTokenStores.ts";
 import type { StartState } from "../startup/interfaces/StartState.ts";
 
@@ -65,8 +66,8 @@ export interface ApplicationContext
   readonly secretSchemes: readonly SecretScheme[];
   /** The secrets the gateway stores itself, envelope encrypted; `undefined` without `keyManagement`. */
   readonly storedSecrets: StoredSecrets | undefined;
-  /** The OAuth client of people's connections to target systems; `undefined` without a key ring. */
-  readonly oauthConnections: OAuthConnectionClient | undefined;
+  /** The OAuth clients of people's connections to target systems, one per tenant; `undefined` without `keyManagement`. */
+  readonly oauthConnections: OAuthConnections | undefined;
   /** The catalog templates, shipped and configured, validated at start. */
   readonly templates: TemplateCatalog;
   /** The pseudonymisation of people in audit records and connection events. */

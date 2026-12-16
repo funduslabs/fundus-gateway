@@ -20,8 +20,7 @@ export async function revokeAtTarget(
   input: { readonly transaction: TenantTransaction; readonly row: ConnectionRow },
 ): Promise<boolean> {
   const { transaction, row } = input;
-  const oauth = context.oauthConnections;
-  if (oauth === undefined) return false;
+  if (context.oauthConnections === undefined) return false;
   const server = await findServer(transaction, { serverId: row.serverId });
   if (server === undefined || server.url !== row.serverUrl) return false;
   const found = await findTarget(transaction, {
@@ -35,6 +34,7 @@ export async function revokeAtTarget(
   // Not the request's signal: the tokens are deleted even if the caller left.
   const signal = AbortSignal.timeout(refreshTimeoutMs);
   try {
+    const oauth = await context.oauthConnections.clientOf(transaction.tenantId);
     const result = await oauth.revokeGrant({
       target: found.target,
       client: found.client,

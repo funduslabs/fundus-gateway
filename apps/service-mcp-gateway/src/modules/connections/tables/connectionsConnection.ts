@@ -1,17 +1,21 @@
 import { foreignKey, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { connectionKeyMovePolicy } from "../connectionKeyMovePolicy.ts";
 import { serversServer } from "../../servers/index.ts";
 import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**
  * A person's connection to the target system of an `oauth_per_person`
  * server: a usable grant, one per tenant, person and server.
- * The tokens are encrypted with the key ring `connections.encryptionKeys`
+ * The tokens are encrypted with the data key of the tenant
  * and bound to the tenant, the person, the issuer, the client and this row;
  * they never leave the gateway. The connection is used only while the
  * server's URL, issuer and client are the ones it was made for. The person
  * lists and revokes it ("My connections", FUN-109). Removed with its server.
+ * The start reads the tenants of every row (`app.connection_key_move`,
+ * never writing) to move tokens of `connections.encryptionKeys` to the
+ * data keys, each tenant's rows in a transaction of that tenant.
  */
 export const connectionsConnection = mcpGatewaySchema.table(
   "connections_connection",
@@ -55,5 +59,6 @@ export const connectionsConnection = mcpGatewaySchema.table(
       foreignColumns: [serversServer.tenantId, serversServer.id],
     }).onDelete("cascade"),
     tenantIsolationPolicy(),
+    connectionKeyMovePolicy(),
   ],
 );

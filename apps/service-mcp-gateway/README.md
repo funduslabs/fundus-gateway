@@ -239,11 +239,11 @@ products:
       # address: https://openbao.example.com:8200
       # key: fundus-mcp-gateway # aes256-gcm96; mount: transit by default
       # tokenFile: /var/run/openbao/token # or token: "${env:OPENBAO_TOKEN}"
-    connections: # people's connections to target systems with OAuth
-      encryptionKeys: # key ring of people's tokens; without it nobody can connect
+    connections: # people's connections to target systems with OAuth; their tokens need keyManagement
+      encryptionKeys: # deprecated: only decrypts tokens from before data keys; remove once moved
         active: k1
         keys:
-          k1: "${env:MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY}" # openssl rand -base64 32
+          k1: "${env:MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY}"
       authorizationTtl: 10m # how long a person may take to authorize at the target
       allowedHosts: [auth.atlassian.com] # optional: the only authorization servers the gateway calls
 ```
@@ -307,13 +307,17 @@ discovered from the server's Protected Resource Metadata (or the issuer of
 its OAuth configuration) and a client registered there (or the configured
 one), once per server. The target redirects to
 `/v1/connection-authorizations/callback/{serverId}` through the platform;
-the tokens are stored encrypted with `connections.encryptionKeys`, renewed
-before they expire, and a connection the target no longer renews is
-removed. A call without a connection answers `-31004` with the link to
+the tokens are stored encrypted with the data key of the tenant
+(`keyManagement`, as every stored secret), renewed before they expire, and a
+connection the target no longer renews is removed. A call without a connection answers `-31004` with the link to
 "My connections", where `GET /v1/connections` lists the person's own
 connections and `DELETE /v1/connections/{id}` revokes one at the target
-and deletes its tokens. Keys are rotated like every key ring of
-`@funduslabs/secrets`: add the new key, make it `active`, then re-encrypt.
+and deletes its tokens. The secret of a client the gateway registered is
+encrypted the same way. A gateway that encrypted tokens with the key ring
+`connections.encryptionKeys` before keeps reading them with it, and every
+start moves them and the registered clients' secrets to the data keys
+(`connections moved to data keys` in the log); once a start moves none,
+remove `connections.encryptionKeys`.
 
 The platform delivers `user.deleted`, `user.deactivated` and `license.*` to
 `POST /api/mcp-gateway/v1/webhooks/platform` at the service address (the platform's

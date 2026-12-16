@@ -1,4 +1,4 @@
-import type { OAuthClientCredentials, OAuthTarget } from "@funduslabs/secrets";
+import type { OAuthClientCredentials, OAuthTarget } from "@fundusstack/secrets";
 import type { ConnectionTarget } from "../interfaces/ConnectionTarget.ts";
 import type { connectionsTarget } from "../tables/connectionsTarget.ts";
 

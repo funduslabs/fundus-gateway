@@ -51,7 +51,7 @@ const keep = async (): Promise<void> => {};
  * connection to the target system: the
  * message and `data.url` lead to the console's "My connections" page for
  * the tool's server, absolute on the tenant origin when it is known. The
- * gateway itself cannot connect accounts without a key ring: then an
+ * gateway itself cannot connect accounts without key management: then an
  * administrator has to act.
  */
 export function connectionMissing(
@@ -62,7 +62,7 @@ export function connectionMissing(
   if (cause === "connections_unavailable") {
     return {
       code: mcpErrorCodes.connectionMissing,
-      message: `The tool ${call.exposedName} needs your connection to its target system, which the MCP gateway cannot store yet; ask an administrator to configure connections.`,
+      message: `The tool ${call.exposedName} needs your connection to its target system, which the MCP gateway cannot store yet; ask an administrator to configure keyManagement.`,
       data: { reason: "connection_missing", cause },
     };
   }

@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
 import { durationSchema } from "@funduslabs/config";
-import { keyRingSchema, parseSecretReference, type SecretScheme } from "@funduslabs/secrets";
-import { keyManagementSchema } from "@fundusstack/secrets";
+import { parseSecretReference, type SecretScheme } from "@funduslabs/secrets";
+import { keyManagementSchema, keyRingSchema } from "@fundusstack/secrets";
 import { azureKeyVaultConfigSchema } from "@funduslabs/secrets-azure-key-vault";
 import { vaultConfigSchema } from "@funduslabs/secrets-vault";
 import { telemetryConfigSchema } from "@funduslabs/server";
@@ -367,10 +367,11 @@ const gatewayConfigFieldsSchema = z.object({
   connections: z
     .object({
       /**
-       * The key ring that encrypts people's tokens and the secrets of clients
-       * the gateway registers (`active` and `keys`, each key base64 of 32
-       * bytes as a reference such as `${env:NAME}`). Without it nobody can
-       * connect an account.
+       * Deprecated: the key ring that encrypted people's tokens and the
+       * secrets of registered clients before they were encrypted with the
+       * data key of their tenant (`keyManagement`). It only decrypts now:
+       * every start moves what it encrypted to the data keys. Remove it once
+       * a start logged no more "connections moved to data keys".
        */
       encryptionKeys: keyRingSchema.optional(),
       /** How long a person may take to authorize at the target system. */

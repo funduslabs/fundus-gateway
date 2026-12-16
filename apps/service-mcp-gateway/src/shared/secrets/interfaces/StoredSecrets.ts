@@ -1,3 +1,4 @@
+import type { KeyRing } from "@fundusstack/secrets";
 import type { StoredSecretInput } from "./StoredSecretInput.ts";
 
 /**
@@ -15,6 +16,8 @@ export interface StoredSecrets {
    * `encryption_key_unknown` once the tenant's data key is gone.
    */
   decrypt(input: StoredSecretInput & { readonly ciphertext: string }): Promise<string>;
+  /** The data keys of a tenant as a key ring, for the OAuth client of its connections; get it before a transaction. */
+  keyRingOf(tenantId: string): Promise<KeyRing>;
   /** After a master key rotation: wraps the data key of every tenant again; returns how many. */
   rewrap(): Promise<number>;
 }

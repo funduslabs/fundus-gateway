@@ -63,6 +63,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
   });
   const start = { databaseReady: false };
   const gatewaySecrets = createGatewaySecrets(config, logger);
+  const storedSecrets = createStoredSecrets(config, { database, start });
   const context = {
     config,
     logger,
@@ -88,12 +89,13 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     idempotencyStore: createValkeyIdempotencyStore({ valkey, service: slug }),
     ...createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase }),
     ...gatewaySecrets,
-    storedSecrets: createStoredSecrets(config, { database, start }),
+    storedSecrets,
     oauthConnections: createOAuthConnections({
       config,
       database,
       valkey,
       erasureJournalDatabase,
+      storedSecrets,
       ...gatewaySecrets,
     }),
     templates: loadTemplateCatalog(config.templates.files),

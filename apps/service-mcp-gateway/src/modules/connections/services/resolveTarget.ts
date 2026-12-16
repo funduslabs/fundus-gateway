@@ -1,5 +1,6 @@
 import { FundusError } from "@funduslabs/core";
-import type { OAuthClientCredentials, OAuthConnectionClient } from "@funduslabs/secrets";
+import type { OAuthClientCredentials } from "@fundusstack/secrets";
+import type { GatewayOAuthClient } from "../../../shared/secrets/interfaces/GatewayOAuthClient.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -17,12 +18,12 @@ import { storeTarget } from "../repositories/storeTarget.ts";
  * the server's Protected Resource Metadata, and the configured client (only
  * at its configured issuer) or one registered there for the server's
  * callback URL. A target found for another callback URL is found again. Fails with the codes of
- * `@funduslabs/secrets` (`oauth_discovery_failed`, `oauth_target_unsupported`,
+ * `@fundusstack/secrets` (`oauth_discovery_failed`, `oauth_target_unsupported`,
  * …) when the target cannot be used.
  */
 export async function resolveTarget(
   context: RequestContext,
-  input: { readonly oauth: OAuthConnectionClient; readonly server: ServerRow },
+  input: { readonly oauth: GatewayOAuthClient; readonly server: ServerRow },
 ): Promise<ConnectionTarget> {
   const { oauth, server: row } = input;
   const server = { id: row.id, url: row.url, configuredAt: row.credentialUpdatedAt };

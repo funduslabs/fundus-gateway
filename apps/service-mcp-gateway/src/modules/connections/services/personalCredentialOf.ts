@@ -36,7 +36,7 @@ function expired(row: ConnectionRow): boolean {
 /**
  * The credential a person's connection gives one upstream request to a
  * server's target system: `Authorization: Bearer` with
- * their access token, decrypted for this request only. Without a key ring,
+ * their access token, decrypted for this request only. Without key management,
  * a connection, or with one made for another URL, issuer or client than the
  * server's target now, the person has to connect (`missing`). An access
  * token that expires within 30 seconds is renewed first, under a row lock
@@ -46,7 +46,7 @@ function expired(row: ConnectionRow): boolean {
  * renewal the target refuses (`oauth_grant_invalid`) removes the connection
  * with `mcp-gateway.connection.revoked` by the gateway (`missing`), any
  * other failure of the target is `unavailable` with the code of
- * `@funduslabs/secrets`. A connection whose token is sent records its last
+ * `@fundusstack/secrets`. A connection whose token is sent records its last
  * use, to the minute. `rejected` marks the token expired after the target
  * refused it, so the next request renews it.
  */
@@ -59,8 +59,8 @@ export async function personalCredentialOf(
     readonly transact: Transact;
   },
 ): Promise<PersonalCredential & { readonly rejected?: () => Promise<void> }> {
-  const oauth = context.oauthConnections;
-  if (oauth === undefined) return { missing: "connections_unavailable" };
+  if (context.oauthConnections === undefined) return { missing: "connections_unavailable" };
+  const oauth = await context.oauthConnections.clientOf(input.tenantId);
   const { server, principalId, transact } = input;
   const read = await transact(async (transaction) => ({
     target: await findTarget(transaction, server),

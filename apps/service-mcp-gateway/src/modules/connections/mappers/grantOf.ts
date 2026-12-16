@@ -1,4 +1,4 @@
-import type { OAuthGrant } from "@funduslabs/secrets";
+import type { OAuthGrant } from "@fundusstack/secrets";
 import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
 
 /** The encrypted grant of a connection row, as the OAuth client takes it. */

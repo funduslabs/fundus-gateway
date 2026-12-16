@@ -1,7 +1,8 @@
 import { FundusError, isFundusError } from "@funduslabs/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
-import type { AuthorizationRequest, OAuthConnectionClient } from "@funduslabs/secrets";
+import type { AuthorizationRequest } from "@fundusstack/secrets";
+import type { GatewayOAuthClient } from "../../../shared/secrets/interfaces/GatewayOAuthClient.ts";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -31,7 +32,7 @@ function mayConnect(row: ServerRow, principalId: string): boolean {
 async function authorizationOf(
   context: RequestContext,
   input: {
-    readonly oauth: OAuthConnectionClient;
+    readonly oauth: GatewayOAuthClient;
     readonly server: ServerRow;
     readonly owner: { readonly tenantId: string; readonly principalId: string };
   },
@@ -55,13 +56,13 @@ async function authorizationOf(
  * connect accounts (`403` `connection_needs_user`), with `mcp-gateway.use`
  * (`403` `permission_missing`); a server the person may
  * not connect to, missing or of another tenant is `404`, one of another mode
- * `409` `connection_not_required`, and without a key ring for tokens or a
+ * `409` `connection_not_required`, and without key management for tokens or a
  * known tenant origin `409` `connections_unavailable`. The target is found
  * (and a client registered there) once per server and configuration; the
  * authorization URL carries PKCE, the resource indicator and a `state` bound
  * to the tenant, the person and the server, usable once until it expires.
  * A target that cannot be used is `502` with the code of
- * `@funduslabs/secrets` (`oauth_discovery_failed`, …), one that does not
+ * `@fundusstack/secrets` (`oauth_discovery_failed`, …), one that does not
  * answer `503` `oauth_target_unavailable`. Writes no event: the connection,
  * once authorized, is the state change (`mcp-gateway.connection.created`).
  */
@@ -77,8 +78,8 @@ export async function createConnectionAuthorization(
   const server = await withTenantTransaction(context, (transaction) => findServer(transaction, { serverId }));
   if (server === undefined || !mayConnect(server, caller.principal.id)) throw notFoundError("The server");
   if (server.credentialMode !== "oauth_per_person") throw connectionNotRequired(server.credentialMode);
-  const oauth = context.oauthConnections;
-  if (oauth === undefined) throw connectionsUnavailable("no_key_ring");
+  if (context.oauthConnections === undefined) throw connectionsUnavailable("no_key_management");
+  const oauth = await context.oauthConnections.clientOf(caller.tenantId);
   const owner = { tenantId: caller.tenantId, principalId: caller.principal.id };
   const authorization = await authorizationOf(context, { oauth, server, owner }).catch((error: unknown) => {
     // A target URL the gateway may not call is the target's fault, like its other failures.

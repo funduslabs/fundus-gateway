@@ -2,7 +2,7 @@ import { definePlugin, type H3Event } from "nitro";
 import { APPLICATION_CONTEXT_KEY } from "./applicationContextKey.ts";
 import { restoreApiPrefix } from "./http/restoreApiPrefix.ts";
 import { createApplicationContext } from "./shared/createApplicationContext.ts";
-import { personalCredentialHeadersOf } from "./modules/connections/index.ts";
+import { moveConnectionsToDataKeys, personalCredentialHeadersOf } from "./modules/connections/index.ts";
 import { stopArgumentValidators } from "./modules/mcp/index.ts";
 import { startAuditSweeper } from "./modules/audit/index.ts";
 import { startReidentificationSweeper } from "./modules/reidentifications/index.ts";
@@ -13,7 +13,7 @@ import { zedTokenStores } from "./zedTokenStores.ts";
 /**
  * The one Nitro plugin of the service: creates the application context at
  * start with the modules' ZedToken stores, migrates the database and then
- * starts the outbox dispatcher, the definition checker, the audit sweeper and the re-identification sweeper in the background, attaches the context to
+ * moves people's tokens to the data keys of their tenants and starts the outbox dispatcher, the definition checker, the audit sweeper and the re-identification sweeper in the background, attaches the context to
  * every request event, gives a request the platform proxy forwarded
  * without `/api/mcp-gateway` its prefix back and, on shutdown, stops the dispatcher, the upstream
  * client and its address guard, the argument validator's workers, closes the database pools and the Valkey
@@ -21,11 +21,23 @@ import { zedTokenStores } from "./zedTokenStores.ts";
  */
 export default definePlugin((nitroApp) => {
   const application = createApplicationContext(zedTokenStores);
-  const running = startApplication(application, [
-    (context) => startDefinitionChecks(context, personalCredentialHeadersOf),
-    startAuditSweeper,
-    startReidentificationSweeper,
-  ]);
+  const running = startApplication(
+    application,
+    [
+      (context) => startDefinitionChecks(context, personalCredentialHeadersOf),
+      startAuditSweeper,
+      startReidentificationSweeper,
+    ],
+    [
+      {
+        name: "move connections to data keys",
+        run: async (context) => {
+          const moved = await moveConnectionsToDataKeys(context);
+          if (moved > 0) context.logger.info("connections moved to data keys", { moved });
+        },
+      },
+    ],
+  );
   application.logger.info("service started", { version: application.build.version });
   nitroApp.hooks.hook("request", (event) => {
     // Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.
