@@ -7,7 +7,7 @@ Feature: Approve an approval
   whether requester and approver are the same principal.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -33,9 +33,9 @@ Feature: Approve an approval
     And the response value "/data/attributes/decisions/0/outcome" is "approved"
     And the response value "/data/attributes/decisions/0/byRequester" is "false"
     And the response value "/data/attributes/closedBy/id" is "{bob}"
-    And the platform received the event "mcp_gateway.server_approved" with:
+    And the platform received the event "mcp-gateway.server.approved" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" },
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" },
         "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": false } }
       """
     And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
@@ -62,7 +62,7 @@ Feature: Approve an approval
     When "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/decisions/0/byRequester" is "true"
-    And the platform received the event "mcp_gateway.server_approved" with:
+    And the platform received the event "mcp-gateway.server.approved" with:
       """
       { "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": true } }
       """

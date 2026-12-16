@@ -9,7 +9,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
   nothing of its scope or reason.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -238,7 +238,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
       """
       { "name": "search", "description": "Changed while it is stopped.", "inputSchema": { "type": "object" } }
       """
-    And the platform received the event "mcp_gateway.tool_definition_changed"
+    And the platform received the event "mcp-gateway.tool.definition_changed"
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on the second gateway with the arguments '{}'
     Then the response value "/error/code" is "-31003"
     And the response value "/error/data/reason" is "stopped"

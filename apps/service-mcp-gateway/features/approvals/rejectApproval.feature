@@ -5,7 +5,7 @@ Feature: Reject an approval
   URL asks for approval again.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -30,7 +30,7 @@ Feature: Reject an approval
     And the response value "/data/attributes/status" is "rejected"
     And the response value "/data/attributes/decisions/0/outcome" is "rejected"
     And the response value "/data/attributes/decisions/0/reason" is "Sends data outside the EU."
-    And the platform received the event "mcp_gateway.server_rejected" with:
+    And the platform received the event "mcp-gateway.server.rejected" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "approvalId": "{approval}" } }
       """

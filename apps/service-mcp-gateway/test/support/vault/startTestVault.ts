@@ -1,5 +1,5 @@
-import type { PostgresEndpoint, StartedContainer } from "@funduslabs/testing";
-import { startVault } from "@funduslabs/testing";
+import type { PostgresEndpoint, StartedContainer } from "@fundusstack/testing";
+import { startVault } from "@fundusstack/testing";
 import { callVaultAsRoot } from "./callVaultAsRoot.ts";
 import type { TestVault } from "./TestVault.ts";
 import { testVaultSecrets } from "./testVaultSecrets.ts";

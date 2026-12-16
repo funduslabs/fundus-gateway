@@ -1,6 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { Given, Then } from "@cucumber/cucumber";
-import { interpolate, useDatabase, waitUntil } from "@funduslabs/testing";
+import { interpolate, useDatabase, waitUntil } from "@fundusstack/testing";
 import { eventSchema } from "@fundusstack/mcp-gateway-contracts";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";

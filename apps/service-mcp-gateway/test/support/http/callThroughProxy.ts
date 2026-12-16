@@ -1,5 +1,5 @@
-import { createId } from "@funduslabs/core";
-import { type HttpExchange, interpolate, sendHttpRequest } from "@funduslabs/testing";
+import { createUuidV7 } from "@fundusstack/core";
+import { type HttpExchange, interpolate, sendHttpRequest } from "@fundusstack/testing";
 import { recordApiCall } from "./recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { ProxyCallInput } from "../interfaces/ProxyCallInput.ts";
@@ -7,7 +7,7 @@ import { requirePrincipal } from "../requirePrincipal.ts";
 
 /**
  * Sends a request of a principal through the fake platform's proxy, like
- * `"alice" calls … on "mcp-gateway"` of `@funduslabs/testing`, with headers
+ * `"alice" calls … on "mcp-gateway"` of `@fundusstack/testing`, with headers
  * of its own (the proxy forwards them), records it
  * (`recordApiCall`) unless the fake platform answered itself, and returns the exchange.
  * `{tenantOrigin}` is the origin the request reaches the fake platform at.
@@ -18,7 +18,7 @@ export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInpu
   const principal = requirePrincipal(world, input.name);
   let token = principal.token;
   if (input.application !== undefined) {
-    const applicationId = world.values.get(input.application) ?? createId("app");
+    const applicationId = world.values.get(input.application) ?? createUuidV7();
     world.values.set(input.application, applicationId);
     token = fakePlatform.issueAccessToken({ principalId: principal.id, applicationId });
   }

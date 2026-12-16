@@ -1,4 +1,4 @@
-import type { VaultEndpoint } from "@funduslabs/testing";
+import type { VaultEndpoint } from "@fundusstack/testing";
 
 /** The Vault of the test run, set up for the gateway's provider (`startTestVault`). */
 export interface TestVault extends VaultEndpoint {

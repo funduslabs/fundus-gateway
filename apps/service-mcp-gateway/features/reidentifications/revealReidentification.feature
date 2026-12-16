@@ -6,7 +6,7 @@ Feature: Reveal a re-identification
   written into no event.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -58,7 +58,7 @@ Feature: Reveal a re-identification
     And the response value "/data/attributes/status" is "revealed"
     And the response has the value "/data/attributes/revealedAt"
     And I remember the response value "/data/id" as "revealed"
-    And the platform received the event "mcp_gateway.pseudonym_reidentified" with:
+    And the platform received the event "mcp-gateway.pseudonym.reidentified" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{carol}" } }
       """
@@ -115,7 +115,7 @@ Feature: Reveal a re-identification
     Then the response status is 409
     And the response value "/errors/0/code" is "subject_erased"
     And the response does not contain "{bob}"
-    And the platform received the event "mcp_gateway.reidentification_closed" with:
+    And the platform received the event "mcp-gateway.reidentification.closed" with:
       """
       { "data": { "reidentificationId": "{request}", "reason": "subject_erased" } }
       """

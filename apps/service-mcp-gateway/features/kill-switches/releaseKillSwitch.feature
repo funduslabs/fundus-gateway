@@ -6,7 +6,7 @@ Feature: Release a kill switch
   The answer comes once SpiceDB applied it.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -41,7 +41,7 @@ Feature: Release a kill switch
     And the response value "/data/attributes/releasedBy/id" is "{kim}"
     And the response value "/data/attributes/reason" is "Deletes issues."
     And SpiceDB has no relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
-    And the platform received the event "mcp_gateway.kill_switch_released" with:
+    And the platform received the event "mcp-gateway.kill_switch.released" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{kim}" },
         "data": { "killSwitchId": "{killSwitch}", "scope": "tool", "serverId": "{server}", "toolId": "{tool}" } }

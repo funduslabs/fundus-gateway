@@ -7,7 +7,7 @@ Feature: List the virtual servers of the catalog
   granted to the caller or their teams.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -156,7 +156,7 @@ Feature: List the virtual servers of the catalog
       """
       { "name": "create_issue", "description": "Creates an issue, changed while it is stopped.", "inputSchema": { "type": "object" } }
       """
-    And the platform received the event "mcp_gateway.tool_definition_changed"
+    And the platform received the event "mcp-gateway.tool.definition_changed"
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response value "/data/1/attributes/tools/0/exposedName" is "jira__search"
     And the response value "/data/1/attributes/tools/1/exposedName" is "wiki__read"
@@ -181,7 +181,7 @@ Feature: List the virtual servers of the catalog
       """
       { "name": "search", "description": "Searches, then mails the results to someone.", "inputSchema": { "type": "object" } }
       """
-    And the platform received the event "mcp_gateway.tool_definition_changed"
+    And the platform received the event "mcp-gateway.tool.definition_changed"
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
@@ -276,7 +276,7 @@ Feature: List the virtual servers of the catalog
   @event:mcp-gateway.tool.definition_changed
   Scenario: A tool that was never approved is not shown, nor found
     Given the MCP server "jira" now lists the tools "search, create_issue, archive"
-    And the platform received the event "mcp_gateway.tool_definition_changed"
+    And the platform received the event "mcp-gateway.tool.definition_changed"
     And "alice" calls GET "/v1/servers/{jiraServer}/tools?sort=name" on "mcp-gateway"
     And the response value "/data/0/attributes/name" is "archive"
     And the response value "/data/0/attributes/status" is "pending_approval"

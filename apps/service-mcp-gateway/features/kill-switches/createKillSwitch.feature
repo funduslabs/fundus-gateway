@@ -6,7 +6,7 @@ Feature: Trigger a kill switch
   is refused on every instance.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -44,7 +44,7 @@ Feature: Trigger a kill switch
     And the response value "/data/relationships/tool/data/id" is "{tool}"
     And I remember the response value "/data/id" as "killSwitch"
     And SpiceDB has the relationship "mcp_gateway/tool:{tool}#blocked@mcp_gateway/gateway:{acme}"
-    And the platform received the event "mcp_gateway.kill_switch_triggered" with:
+    And the platform received the event "mcp-gateway.kill_switch.triggered" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{kim}" },
         "data": { "killSwitchId": "{killSwitch}", "scope": "tool", "serverId": "{server}", "toolId": "{tool}" } }
@@ -63,7 +63,7 @@ Feature: Trigger a kill switch
     And the response value "/data/relationships/tool/data" is "null"
     And I remember the response value "/data/id" as "killSwitch"
     And SpiceDB has the relationship "mcp_gateway/server:{server}#blocked@mcp_gateway/gateway:{acme}"
-    And the platform received the event "mcp_gateway.kill_switch_triggered" with:
+    And the platform received the event "mcp-gateway.kill_switch.triggered" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{kim}" },
         "data": { "killSwitchId": "{killSwitch}", "scope": "server", "serverId": "{server}" } }
@@ -82,7 +82,7 @@ Feature: Trigger a kill switch
     And the response value "/data/relationships/server/data" is "null"
     And I remember the response value "/data/id" as "killSwitch"
     And SpiceDB has the relationship "mcp_gateway/gateway:{acme}#blocked@<type>:{<person>}"
-    And the platform received the event "mcp_gateway.kill_switch_triggered" with:
+    And the platform received the event "mcp-gateway.kill_switch.triggered" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{kim}" },
         "data": { "killSwitchId": "{killSwitch}", "scope": "person" } }
@@ -167,7 +167,7 @@ Feature: Trigger a kill switch
 
   @operation:createKillSwitch:404 @operation:createKillSwitch:409
   Scenario: A person cannot be stopped before the tenant's gateway is provisioned
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "erin" is a user of "globex"
     And "erin" holds the permission "mcp-gateway.use"
     And "erin" holds the permission "mcp-gateway.use_kill_switch"
@@ -187,7 +187,7 @@ Feature: Trigger a kill switch
     And the response matches the documented schema
 
   Scenario Outline: A person outside the organization is refused
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "erin" is a user of "globex"
     When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """
@@ -200,10 +200,10 @@ Feature: Trigger a kill switch
 
     @operation:createKillSwitch:422
     Examples:
-      | type            | id                             |
-      | user            | {erin}                         |
-      | user            | usr_00000000000000000000000000 |
-      | service_account | sac_00000000000000000000000000 |
+      | type            | id                                   |
+      | user            | {erin}                               |
+      | user            | 0193a000-0000-7000-8000-000000000001 |
+      | service_account | 0193a000-0000-7000-8000-000000000002 |
 
   @operation:createKillSwitch:503 @operation:listKillSwitches:200
   Scenario: A kill switch SpiceDB refuses is stored, answered with 503 and applied later

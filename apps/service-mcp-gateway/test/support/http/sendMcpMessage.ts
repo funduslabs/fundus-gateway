@@ -1,6 +1,7 @@
-import { createId } from "@funduslabs/core";
+import { createUuidV7 } from "@fundusstack/core";
 import { encodeHeaderValue, protocolVersion } from "@fundusstack/mcp-gateway-upstream";
-import { interpolate, sendHttpRequest } from "@funduslabs/testing";
+import { interpolate, sendHttpRequest } from "@fundusstack/testing";
+import { forwardedHeadersOf } from "./forwardedHeadersOf.ts";
 import { recordApiCall } from "./recordApiCall.ts";
 import { sendTimedHttpRequest } from "./sendTimedHttpRequest.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
@@ -33,7 +34,7 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
   const principal = requirePrincipal(world, input.name);
   let token = principal.token;
   if (input.application !== undefined) {
-    const applicationId = world.values.get(input.application) ?? createId("app");
+    const applicationId = world.values.get(input.application) ?? createUuidV7();
     world.values.set(input.application, applicationId);
     token = fakePlatform.issueAccessToken({ principalId: principal.id, applicationId });
   }
@@ -53,6 +54,7 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
   if (input.direct === true) {
     const service = input.service ?? world.target ?? world.environment.service;
     headers["authorization"] = `Bearer ${await fakePlatform.mintProductJwt({ principalId: principal.id })}`;
+    for (const [name, value] of Object.entries(forwardedHeadersOf(fakePlatform))) headers[name] ??= value;
     const request = { method: "POST", host: "127.0.0.1", path, headers, body };
     const response = await sendHttpRequest({ port: service.port, ...request });
     const operation = recordApiCall({ method: "POST", path, status: response.status });

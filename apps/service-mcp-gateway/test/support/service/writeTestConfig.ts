@@ -1,9 +1,8 @@
-import { postgresUrl } from "@funduslabs/testing";
+import { postgresUrl } from "@fundusstack/testing";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { appDirectory } from "../appDirectory.ts";
 import type { TestConfigInput } from "../interfaces/TestConfigInput.ts";
-import { testPseudonymKey } from "../testPseudonymKey.ts";
 import { testTemplates } from "../testTemplates.ts";
 import { testWebhookSecret } from "../testWebhookSecret.ts";
 import { clientSecretVariable } from "./clientSecretVariable.ts";
@@ -30,7 +29,7 @@ const optInTemplateFiles = [
  * readiness timeout, an outbox dispatcher that polls every 100 ms, a
  * definition check of every approved server each second, upstream MCP servers on loopback over `http`
  * (the stub MCP server) with a call timeout of 3 s, and a heartbeat on
- * forwarded MCP streams every 200 ms, a test pseudonym key and the erasure
+ * forwarded MCP streams every 200 ms, the erasure
  * journal's database and the secret of the platform's deliveries. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
  * on; `databaseUrl` and `valkeyUrl` replace those URLs, `upstream` and `definitionChecks` add settings. The Prometheus
@@ -41,7 +40,8 @@ const optInTemplateFiles = [
  * provider answers `testSecrets`, or the entries of `secrets`. People's tokens are encrypted with
  * `testConnectionKeys`, unless `connections` is `null`. `secrets` may add the Vault and Azure Key
  * Vault providers. Stored secrets are encrypted with the master key file of `k1` (`testMasterKeys`),
- * written next to it, unless `keyManagement` names other key files, a transit server or none.
+ * written next to it, unless `keyManagement` names other key files, a transit server or none
+ * (`null`, which the gateway refuses to start with).
  * Returns the file's path.
  */
 export function writeTestConfig(input: TestConfigInput): string {
@@ -91,7 +91,6 @@ export function writeTestConfig(input: TestConfigInput): string {
           ? {}
           : { telemetry: { prometheus: { host: "0.0.0.0", port: gatewayPorts.prometheus } } }),
         audit: {
-          pseudonymKeys: [{ version: 1, key: testPseudonymKey }],
           sweeper: { poll: "200ms", grace: "1s" },
           reidentification: { sweepInterval: "200ms", ...input.reidentification },
           erasureJournal: {

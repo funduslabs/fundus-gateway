@@ -1,8 +1,9 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 import { Given, Then, When } from "@cucumber/cucumber";
-import { createId } from "@funduslabs/core";
-import { interpolate, useDatabase, waitUntil } from "@funduslabs/testing";
+import { createUuidV7 } from "@fundusstack/core";
+import { createPseudonym } from "@fundusstack/pseudonymization";
+import { interpolate, useDatabase, waitUntil } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { randomResourceId } from "../../support/randomResourceId.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
@@ -186,7 +187,7 @@ When(
           virtual_server_id, server_id, method, item_type, item_id, exposed_name, decision, reason, permission,
           request_bytes, trace_id)
         values (${tenantId}, ${id}, 'in_flight', now() - interval '1 hour', 'service_account',
-          ${createId("sac")}, ${this.values.get("support") ?? ""}, ${this.values.get("jiraServer") ?? ""},
+          ${createUuidV7()}, ${this.values.get("support") ?? ""}, ${this.values.get("jiraServer") ?? ""},
           'tools/call', 'tool', ${this.values.get("jiraSearch") ?? ""}, 'jira__search', 'allowed', 'granted',
           'mcp_gateway/tool#call', 2, ${"0".repeat(32)})`,
     );
@@ -218,7 +219,7 @@ async function seedCalls(
   const startedAt =
     input.startedAt === undefined ? new Date() : new Date(interpolate(input.startedAt, world.values));
   const pseudonymKey = `${input.principalName}Pseudonym`;
-  const pseudonym = world.values.get(pseudonymKey) ?? createId("psn");
+  const pseudonym = world.values.get(pseudonymKey) ?? createPseudonym();
   world.values.set(pseudonymKey, pseudonym);
   const observed = input.decision === "observed";
   const denied = input.decision === "denied";

@@ -6,7 +6,7 @@ Feature: Request a re-identification
   carries ids only, never the pseudonym, the records or the reason.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -62,7 +62,7 @@ Feature: Request a re-identification
     And the response value "/data/attributes/decision" is "null"
     And the response value "/data/relationships/auditRecords/data/0/id" is "{bobCall}"
     And the response does not contain "{bob}"
-    And the platform received the event "mcp_gateway.reidentification_requested" with:
+    And the platform received the event "mcp-gateway.reidentification.requested" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{carol}" },
         "data": { "reidentificationId": "{request}" } }

@@ -4,7 +4,7 @@ Feature: List the servers
   reveals no administrative configuration, so the list is empty.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -18,7 +18,7 @@ Feature: List the servers
       """
       { "data": { "type": "servers", "attributes": {
         "name": "A vault", "description": "Secrets of the payment team", "url": "{vault}", "prefix": "vault",
-        "owner": { "type": "team", "id": "tea_0000000000000000000000001x" }, "credentialMode": "oauth_per_person" } } }
+        "owner": { "type": "team", "id": "0193a000-0000-7000-8000-000000000011" }, "credentialMode": "oauth_per_person" } } }
       """
     And I remember the response value "/data/id" as "vaultServer"
 
@@ -51,7 +51,7 @@ Feature: List the servers
       | filter                                              | servers                     |
       | filter[status]=discovery_pending                    | {vaultServer}               |
       | filter[status]=pending_approval,discovery_pending   | {jiraServer}, {wikiServer}, {vaultServer} |
-      | filter[owner]=tea_0000000000000000000000001x        | {vaultServer}               |
+      | filter[owner]=0193a000-0000-7000-8000-000000000011        | {vaultServer}               |
       | filter[owner]={alice}                               | {jiraServer}, {wikiServer}  |
       | filter[search]=PAYMENT                              | {vaultServer}               |
       | filter[search]=wik                                  | {wikiServer}                |

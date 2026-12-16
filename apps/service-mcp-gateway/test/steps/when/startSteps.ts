@@ -57,10 +57,17 @@ When(
   },
 );
 
+When("a gateway starts without key management", { timeout: 60_000 }, async function (this: GatewayWorld) {
+  await startWithConfig(this, { keyManagement: null });
+});
+
 /** Starts a gateway with a changed configuration; a failed start is kept for the `Then` steps. */
 async function startWithConfig(
   world: GatewayWorld,
-  changes: Pick<TestConfigInput, "valkeyUrl" | "databaseUrl" | "upstream" | "templates" | "secrets">,
+  changes: Pick<
+    TestConfigInput,
+    "valkeyUrl" | "databaseUrl" | "upstream" | "templates" | "secrets" | "keyManagement"
+  >,
 ): Promise<void> {
   const { environment } = world;
   const name = `invalid-config-${world.replicas.length + 1}`;

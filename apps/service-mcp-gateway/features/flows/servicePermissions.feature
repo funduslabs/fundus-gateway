@@ -8,7 +8,7 @@ Feature: The gateway checks the permissions of its operations itself
   instead.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "dave" is a user of "acme"
 
   Scenario Outline: A person without mcp-gateway.use is refused by the gateway itself

@@ -10,7 +10,7 @@ Feature: Store the secret of a server
   stored record in clear text.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -37,9 +37,9 @@ Feature: Store the secret of a server
     And the response value "/data/attributes/reference" is "null"
     And the response value "/data/attributes/injection" is "authorization_bearer"
     And the last request of the MCP server "vault" carried the header "Authorization" with "Bearer token-of-vault"
-    And the platform received the event "mcp_gateway.server_credentials_changed" with:
+    And the platform received the event "mcp-gateway.server.credentials_changed" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" },
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" },
         "data": { "serverId": "{server}", "credentialKind": "shared" } }
       """
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
@@ -183,20 +183,6 @@ Feature: Store the secret of a server
     And the gateway's log does not contain "api-key-of-jira"
     And the server "jiraServer" stores no secret
 
-  @operation:updateServerCredentials:409
-  Scenario: A gateway without key management stores no secret
-    Given a gateway without key management
-    And an MCP server "jira" with the tools "search"
-    And "alice" registered the MCP server "jira" with the credential mode "stored_secret" as "jiraServer"
-    When "alice" calls PATCH "/v1/servers/{jiraServer}/credentials" on "mcp-gateway" with the header "If-Match" "*" and:
-      """
-      { "data": { "type": "server-credentials", "id": "{jiraServer}", "attributes": {
-        "secret": "api-key-of-jira", "injection": "authorization_bearer" } } }
-      """
-    Then the response status is 409
-    And the response value "/errors/0/code" is "secret_storage_unavailable"
-    And the server "jiraServer" stores no secret
-
   Rule: Every tenant has a data key of its own, wrapped with the master key, which rotates without encrypting a secret again
 
     Background:
@@ -221,7 +207,7 @@ Feature: Store the secret of a server
 
     @operation:callMcp:200 @operation:updateServerCredentials:200
     Scenario: The secrets of two tenants use different data keys, and both stay readable after a master key rotation
-      Given the organization "globex" holds a license of "mcp-gateway"
+      Given the product "mcp-gateway" is enabled for the organization "globex"
       And "carol" is a user of "globex"
       And "carol" holds the permission "mcp-gateway.use"
       And "carol" holds the permission "mcp-gateway.manage_servers"

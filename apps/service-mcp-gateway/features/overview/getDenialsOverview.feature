@@ -6,7 +6,7 @@ Feature: Count what was blocked
   read servers.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -136,7 +136,7 @@ Feature: Count what was blocked
 
   @operation:getDenialsOverview:200
   Scenario: Another organization's denials are not counted
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "gil" is a user of "globex"
     And "gil" holds the permission "mcp-gateway.use"
     And "gil" holds the permission "mcp-gateway.read_audit"

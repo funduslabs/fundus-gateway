@@ -7,7 +7,7 @@ import {
   type OAuthGrant,
 } from "@fundusstack/secrets";
 import type { IError, IResult } from "@fundusstack/core";
-import { useDatabase } from "@funduslabs/testing";
+import { useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 import { writeMasterKeyFiles } from "./service/writeMasterKeyFiles.ts";
 import { testConnectionKeys } from "./testConnectionKeys.ts";

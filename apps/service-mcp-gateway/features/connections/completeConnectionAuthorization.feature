@@ -7,7 +7,7 @@ Feature: Complete connecting your account to a target system
   their connection sees it discovered with the new token.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -35,12 +35,12 @@ Feature: Complete connecting your account to a target system
     And the OAuth authorization server "atlas" received 1 token request with the grant "authorization_code"
     And the last tools/list request of the MCP server "wiki" carried an access token of "alice" from "atlas"
     And the actor of the last event "mcp-gateway.connection.created" of "acme" in the outbox is a pseudonym
-    And the platform received the event "mcp_gateway.connection_created" with:
+    And the platform received the event "mcp-gateway.connection.created" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}",
-        "actor": { "type": "user", "pseudonymous": true }, "data": { "serverId": "{wikiServer}" } }
+      { "tenantId": "{acme}",
+        "actor": { "type": "user" }, "data": { "serverId": "{wikiServer}" } }
       """
-    And the platform received the event "mcp_gateway.server_updated" with:
+    And the platform received the event "mcp-gateway.server.updated" with:
       """
       { "actor": { "type": "user", "id": "{alice}" },
         "data": { "serverId": "{wikiServer}", "changedFields": ["status", "discoveredAt"] } }

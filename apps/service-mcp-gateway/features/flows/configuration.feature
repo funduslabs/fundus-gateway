@@ -131,3 +131,8 @@ Feature: The gateway refuses an invalid configuration
       | {"tenancy": "multi", "vault": {"tenants": ["ten_a"]}}                                       | azureKeyVault.vaults.fundus-test.secretPrefix | Must contain {tenantId}         |
       | {"tenancy": "multi", "vault": {"tenants": ["ten_a", "ten_b"]}}                              | vault.mounts.secret.pathPrefix      | Must contain {tenantId}                   |
       | {"vault": {"address": "http://vault.example.com:8200"}}                                     | vault.address                       | vault.address                             |
+
+  Scenario: A configuration without key management stops the start
+    When a gateway starts without key management
+    Then that gateway does not start
+    And its log names the problem "keyManagement"

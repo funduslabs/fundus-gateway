@@ -1,4 +1,4 @@
-import type { FakePlatform, PostgresEndpoint, ServiceDatabase, ValkeyEndpoint } from "@funduslabs/testing";
+import type { FakePlatform, PostgresEndpoint, ServiceDatabase, ValkeyEndpoint } from "@fundusstack/testing";
 import type { UnreachableDependency } from "./UnreachableDependency.ts";
 
 /** What `writeTestConfig` needs to write a `fundus.config.yaml` for a gateway container. */
@@ -37,7 +37,7 @@ export interface TestConfigInput {
   /**
    * The master key of the stored secrets: key files of the test master keys
    * (`keyIds`, `active` among them), a `transit` section as it is, or `null`
-   * for none, so no secret can be stored. The key file of `k1` when absent.
+   * for none, which the gateway refuses to start with. The key file of `k1` when absent.
    */
   readonly keyManagement?:
     | { readonly type: "file"; readonly active: string; readonly keyIds: readonly string[] }

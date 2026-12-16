@@ -7,7 +7,7 @@ Feature: Encrypt people's connections with the data key of their tenant
   same binding, so nobody has to connect again.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -57,15 +57,3 @@ Feature: Encrypt people's connections with the data key of their tenant
     Then the event stream's last message has the value "complete" at "/result/resultType"
     And the last tools/call request of the MCP server "wiki" carried an access token of "bob" from "atlas"
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
-
-  @operation:createConnectionAuthorization:409
-  Scenario: A gateway without key management connects no account
-    Given a gateway without key management
-    When "bob" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
-      """
-      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{wikiServer}" } } }
-      """
-    Then the response status is 409
-    And the response matches the documented schema
-    And the response value "/errors/0/code" is "connections_unavailable"
-    And the response value "/errors/0/detail" matches "configure keyManagement"

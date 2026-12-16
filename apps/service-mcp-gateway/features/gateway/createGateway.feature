@@ -7,7 +7,7 @@ Feature: Provision the tenant's gateway
   does.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
 
@@ -22,16 +22,16 @@ Feature: Provision the tenant's gateway
     And the response value "/data/id" is "{acme}"
     And the response matches the documented schema
     And SpiceDB has the relationship "mcp_gateway/gateway:{acme}#tenant@tenant:{acme}"
-    And the platform received the event "mcp_gateway.gateway_provisioned" with:
+    And the platform received the event "mcp-gateway.gateway.provisioned" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {} }
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {} }
       """
 
   @operation:createGateway:409 @event:mcp-gateway.gateway.provisioned
   Scenario: Provisioning again rolls back its transaction, and nothing of it reaches the platform
     Given "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
-    And the platform received the event "mcp_gateway.gateway_provisioned"
+    And the platform received the event "mcp-gateway.gateway.provisioned"
     When "alice" calls POST "/v1/gateway" on "mcp-gateway"
     Then the response status is 409
     And the response value "/errors/0/code" is "gateway_exists"
@@ -39,7 +39,7 @@ Feature: Provision the tenant's gateway
     And the outbox holds 1 event "mcp-gateway.gateway.provisioned" of "acme"
     And the outbox holds 1 relationship write of "acme"
     And the outbox of "acme" delivered everything
-    And the platform received the event "mcp_gateway.gateway_provisioned" once
+    And the platform received the event "mcp-gateway.gateway.provisioned" once
 
   @operation:createGateway:201 @event:mcp-gateway.gateway.provisioned
   Scenario: A service account with the permission provisions the gateway
@@ -48,7 +48,7 @@ Feature: Provision the tenant's gateway
     And "robot" holds the permission "mcp-gateway.manage_servers"
     When "robot" calls POST "/v1/gateway" on "mcp-gateway"
     Then the response status is 201
-    And the platform received the event "mcp_gateway.gateway_provisioned" with:
+    And the platform received the event "mcp-gateway.gateway.provisioned" with:
       """
       { "actor": { "type": "service_account", "id": "{robot}" } }
       """

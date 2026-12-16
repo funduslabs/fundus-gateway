@@ -6,11 +6,11 @@ Feature: Tenants stay apart in the gateway's data
   tenants, and nobody grants on another tenant's objects.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
-    And the organization "globex" holds a license of "mcp-gateway"
+    And the product "mcp-gateway" is enabled for the organization "globex"
     And "erin" is a user of "globex"
     And "erin" holds the permission "mcp-gateway.use"
     And "erin" holds the permission "mcp-gateway.manage_servers"
@@ -243,7 +243,7 @@ Feature: Tenants stay apart in the gateway's data
     When "alice" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
     And the export holds 0 lines
-    And the platform received the event "mcp_gateway.audit_records_exported" with:
+    And the platform received the event "mcp-gateway.audit_records.exported" with:
       """
       { "tenantId": "{acme}", "data": { "recordCount": 0 } }
       """

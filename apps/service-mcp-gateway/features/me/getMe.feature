@@ -3,7 +3,7 @@ Feature: Get the caller
   platform proxy forwards, and shows them back.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
 
@@ -46,7 +46,7 @@ Feature: Get the caller
 
   @operation:getMe:200
   Scenario: Callers of two organizations each get their own tenant
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "erin" is a user of "globex"
     And "erin" holds the permission "mcp-gateway.use"
     When "erin" calls GET "/v1/me" on "mcp-gateway"

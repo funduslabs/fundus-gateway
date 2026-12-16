@@ -1,5 +1,5 @@
 import { When } from "@cucumber/cucumber";
-import { interpolate, readJsonPointer, requireLastExchange, waitUntil } from "@funduslabs/testing";
+import { interpolate, readJsonPointer, requireLastExchange, waitUntil } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy, sendThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireProductSlug } from "../../support/requireProductSlug.ts";

@@ -6,7 +6,7 @@ Feature: Count the calls per server and virtual server
   needs `mcp-gateway.read_audit`; callers are counted, never named.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -113,7 +113,7 @@ Feature: Count the calls per server and virtual server
 
   @operation:getUsageOverview:200
   Scenario: Another organization's calls are not counted
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "gil" is a user of "globex"
     And "gil" holds the permission "mcp-gateway.use"
     And "gil" holds the permission "mcp-gateway.read_audit"

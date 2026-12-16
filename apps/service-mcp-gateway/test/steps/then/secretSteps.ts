@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Then } from "@cucumber/cucumber";
-import { useDatabase } from "@funduslabs/testing";
+import { useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 
 Then("the gateway's log does not contain {string}", function (this: GatewayWorld, text: string) {

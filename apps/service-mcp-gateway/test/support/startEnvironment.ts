@@ -6,12 +6,12 @@ import {
   startFakePlatform,
   startPostgres,
   startValkey,
-} from "@funduslabs/testing";
+} from "@fundusstack/testing";
 import { mkdtempSync } from "node:fs";
 import type { StartedTestContainer } from "testcontainers";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { earlierManifest } from "../../src/shared/manifest/earlierManifest.ts";
+import { manifest } from "../../src/shared/manifest/manifest.ts";
 import { startAzureKeyVaultStub } from "./azureKeyVault/startAzureKeyVaultStub.ts";
 import { coverageDirectory } from "./coverageDirectory.ts";
 import { exposeContainerPort, exposeHostPort, type PortTarget } from "./service/hostPorts.ts";
@@ -41,9 +41,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
   const [postgres, valkey, fakePlatform, azureKeyVault, stubs] = await Promise.all([
     startPostgres({ database: "mcp_gateway" }),
     startValkey(),
-    startFakePlatform({ manifest: earlierManifest, clientSecret: testClientSecret }).then(
-      withSpiceDbPermissionNames,
-    ),
+    startFakePlatform({ manifest, clientSecret: testClientSecret }).then(withSpiceDbPermissionNames),
     startAzureKeyVaultStub(testVaultSecrets.azureVault),
     startStubContainer(),
   ]);
@@ -88,7 +86,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
 
 /**
  * The fake platform, granting `mcp-gateway.<name>` as `assigned_mcp_gateway_<name>`:
- * the one of `@funduslabs/testing` 0.5 turns only the dot into `_` (FUN-279 moves to a version that
+ * the one of `@fundusstack/testing` 0.5 turns only the dot into `_` (FUN-279 moves to a version that
  * translates the slug's `-` as well).
  */
 function withSpiceDbPermissionNames(fakePlatform: FakePlatform): FakePlatform {

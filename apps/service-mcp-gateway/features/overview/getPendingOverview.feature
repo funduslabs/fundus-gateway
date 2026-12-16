@@ -6,7 +6,7 @@ Feature: Count what waits for the caller's decision
   shown.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -110,7 +110,7 @@ Feature: Count what waits for the caller's decision
 
   @operation:getPendingOverview:200
   Scenario: Another organization's requests do not wait
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "gil" is a user of "globex"
     And "gil" holds the permission "mcp-gateway.use"
     And "gil" holds the permission "mcp-gateway.approve_servers"

@@ -5,13 +5,13 @@ Feature: Apply the recommended permissions of a server
   the server and the tool are approved.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
     And "bob" is a user of "acme"
-    And the relationship "team:tea_0000000000000000000000001x#tenant@tenant:{acme}" exists
-    And the relationship "team:tea_0000000000000000000000002x#tenant@tenant:{acme}" exists
+    And the relationship "team:0193a000-0000-7000-8000-000000000011#tenant@tenant:{acme}" exists
+    And the relationship "team:0193a000-0000-7000-8000-000000000012#tenant@tenant:{acme}" exists
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "tracker" with the tools "search, get_issue, create_issue"
     And "alice" registered the MCP server "tracker" from the template "stub-tracker" as "server"
@@ -26,20 +26,20 @@ Feature: Apply the recommended permissions of a server
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
       { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [
-        { "recommendation": "read", "grantees": [ { "type": "team", "id": "tea_0000000000000000000000001x", "includeSubteams": true } ] },
-        { "recommendation": "write", "grantees": [ { "type": "user", "id": "{bob}" }, { "type": "team", "id": "tea_0000000000000000000000002x" } ] }
+        { "recommendation": "read", "grantees": [ { "type": "team", "id": "0193a000-0000-7000-8000-000000000011", "includeSubteams": true } ] },
+        { "recommendation": "write", "grantees": [ { "type": "user", "id": "{bob}" }, { "type": "team", "id": "0193a000-0000-7000-8000-000000000012" } ] }
       ] } } }
       """
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/data/id" is "{server}"
-    And SpiceDB has the relationship "mcp_gateway/tool:{search}#grantee@team:tea_0000000000000000000000001x#all_members"
-    And SpiceDB has the relationship "mcp_gateway/tool:{getIssue}#grantee@team:tea_0000000000000000000000001x#all_members"
+    And SpiceDB has the relationship "mcp_gateway/tool:{search}#grantee@team:0193a000-0000-7000-8000-000000000011#all_members"
+    And SpiceDB has the relationship "mcp_gateway/tool:{getIssue}#grantee@team:0193a000-0000-7000-8000-000000000011#all_members"
     And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#grantee@user:{bob}"
-    And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#grantee@team:tea_0000000000000000000000002x#member"
+    And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#grantee@team:0193a000-0000-7000-8000-000000000012#member"
     And SpiceDB has no relationship "mcp_gateway/tool:{search}#grantee@user:{bob}"
     And the outbox holds 4 events "mcp-gateway.permission.granted" of "acme"
-    And the platform received the event "mcp_gateway.permission_granted" with:
+    And the platform received the event "mcp-gateway.permission.granted" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {
         "serverId": "{server}", "objectType": "tool", "objectId": "{createIssue}", "access": "tools",
@@ -140,7 +140,7 @@ Feature: Apply the recommended permissions of a server
     Then the response status is 428
 
   Scenario Outline: A grantee that is not a user or team of the organisation is refused before anything is written
-    Given the organization "globex" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "globex"
     And "erin" is a user of "globex"
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
@@ -158,7 +158,7 @@ Feature: Apply the recommended permissions of a server
     Examples:
       | grantee                                                  |
       | { "type": "user", "id": "{erin}" }                       |
-      | { "type": "team", "id": "tea_0000000000000000000000009x" } |
+      | { "type": "team", "id": "0193a000-0000-7000-8000-000000000019" } |
 
   @operation:applyRecommendedPermissions:428
   Scenario: Applying without If-Match is refused

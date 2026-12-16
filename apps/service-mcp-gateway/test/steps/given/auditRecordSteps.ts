@@ -1,6 +1,7 @@
+import { createPseudonym } from "@fundusstack/pseudonymization";
 import { Given } from "@cucumber/cucumber";
-import { createId } from "@funduslabs/core";
-import { interpolate, useDatabase } from "@funduslabs/testing";
+
+import { interpolate, useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { randomResourceId } from "../../support/randomResourceId.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
@@ -46,7 +47,7 @@ Given(
       started_at: startedAt.toISOString(),
       finished_at: new Date(startedAt.getTime() + 20).toISOString(),
       principal_type: "user",
-      principal: createId("psn"),
+      principal: createPseudonym(),
       virtual_server_id: randomResourceId(),
       server_id: randomResourceId(),
       method: "tools/call",

@@ -8,7 +8,7 @@ Feature: The connections of a deleted or deactivated person are revoked
   once reactivated.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -30,7 +30,7 @@ Feature: The connections of a deleted or deactivated person are revoked
     When the platform delivers "<event>" for "bob"
     Then the response status is 204
     And the OAuth authorization server "atlas" revoked a grant of "bob"
-    And the platform received the event "mcp_gateway.connection_revoked" with:
+    And the platform received the event "mcp-gateway.connection.revoked" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "system" }, "data": { "serverId": "{wikiServer}" } }
       """
@@ -41,8 +41,8 @@ Feature: The connections of a deleted or deactivated person are revoked
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
     @operation:listConnections:200 @operation:receivePlatformEvent:204 @event:mcp-gateway.connection.revoked
-    @event:mcp-gateway.person.erased @event:user.deactivated @event:user.deleted
+    @event:mcp-gateway.person.erased @event:platform.user.deactivated @event:platform.user.deleted
     Examples:
-      | event            | erasures |
-      | user.deleted     | 1        |
-      | user.deactivated | 0        |
+      | event                     | erasures |
+      | platform.user.deleted     | 1        |
+      | platform.user.deactivated | 0        |

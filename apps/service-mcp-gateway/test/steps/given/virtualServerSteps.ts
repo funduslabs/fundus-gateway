@@ -1,6 +1,6 @@
 import { strictEqual } from "node:assert/strict";
 import { Given } from "@cucumber/cucumber";
-import { interpolate, requireLastExchange } from "@funduslabs/testing";
+import { interpolate, requireLastExchange } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
 

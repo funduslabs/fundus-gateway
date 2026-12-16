@@ -1,4 +1,4 @@
-import { findFreePort } from "@funduslabs/testing";
+import { findFreePort } from "@fundusstack/testing";
 import type { GatewayContainer } from "../interfaces/GatewayContainer.ts";
 import type { TestEnvironment } from "../interfaces/TestEnvironment.ts";
 import { startGateway } from "../service/startGateway.ts";

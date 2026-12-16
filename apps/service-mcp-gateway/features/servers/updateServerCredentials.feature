@@ -7,7 +7,7 @@ Feature: Configure the credential of a server
   that waited for its credential is discovered with it.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -36,9 +36,9 @@ Feature: Configure the credential of a server
     And the response value "/data/attributes/headerName" is "null"
     And the response value "/data/attributes/updatedAt" matches "^\d{4}-"
     And the last request of the MCP server "vault" carried the header "Authorization" with "Bearer token-of-vault"
-    And the platform received the event "mcp_gateway.server_credentials_changed" with:
+    And the platform received the event "mcp-gateway.server.credentials_changed" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" },
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" },
         "data": { "serverId": "{server}", "credentialKind": "shared" } }
       """
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
@@ -97,7 +97,7 @@ Feature: Configure the credential of a server
     Then the response status is 200
     And the MCP server "jiranext" received 1 request
     And no request of the MCP server "jiranext" carried the header "Authorization"
-    And the platform received the event "mcp_gateway.server_credentials_changed" with:
+    And the platform received the event "mcp-gateway.server.credentials_changed" with:
       """
       { "data": { "serverId": "{jiraServer}", "credentialKind": "none" } }
       """
@@ -176,7 +176,7 @@ Feature: Configure the credential of a server
     And the response value "/data/attributes/reference" is "null"
     And the response value "/data/attributes/injection" is "null"
     And the outbox holds 2 events "mcp-gateway.server.credentials_changed" of "acme"
-    And the platform received the event "mcp_gateway.server_credentials_changed" with:
+    And the platform received the event "mcp-gateway.server.credentials_changed" with:
       """
       { "data": { "serverId": "{server}", "credentialKind": "none" } }
       """
@@ -382,7 +382,7 @@ Feature: Configure the credential of a server
       And the response value "/data/attributes/oauth/tokenEndpointAuthMethod" is "client_secret_post"
       And the response value "/data/attributes/oauth/scopes/1" is "write"
       And the response value "/data/attributes/oauth/redirectUri" matches "/api/mcp-gateway/v1/connection-authorizations/callback/{wikiServer}$"
-      And the platform received the event "mcp_gateway.server_credentials_changed" with:
+      And the platform received the event "mcp-gateway.server.credentials_changed" with:
         """
         { "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{wikiServer}", "credentialKind": "personal" } }
         """
@@ -415,18 +415,6 @@ Feature: Configure the credential of a server
       And no response of the scenario contains "secret-of-atlas"
       And the gateway's log does not contain "secret-of-atlas"
       And no event or message of the outbox contains "secret-of-atlas"
-
-    @operation:updateServerCredentials:409
-    Scenario: A gateway without key management stores no client secret
-      Given a gateway without key management
-      When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
-        """
-        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
-          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecret": "secret-of-atlas" } } } }
-        """
-      Then the response status is 409
-      And the response value "/errors/0/code" is "secret_storage_unavailable"
-      And no response of the scenario contains "secret-of-atlas"
 
     @operation:completeConnectionAuthorization:303
     Scenario: An authorization started before the configuration changed does not complete

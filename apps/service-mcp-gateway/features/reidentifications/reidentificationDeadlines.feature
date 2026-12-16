@@ -6,7 +6,7 @@ Feature: Re-identifications close when their time has passed
   background, reading only the deadlines of every tenant.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -49,7 +49,7 @@ Feature: Re-identifications close when their time has passed
   Scenario: A request nobody decided expires
     When the re-identification "request" of "acme" is past its deadline
     Then the re-identification "request" of "acme" is closed as "expired"
-    And the platform received the event "mcp_gateway.reidentification_closed" with:
+    And the platform received the event "mcp-gateway.reidentification.closed" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "system" },
         "data": { "reidentificationId": "{request}", "reason": "expired" } }
@@ -66,7 +66,7 @@ Feature: Re-identifications close when their time has passed
     Given "dave" approved the re-identification "request"
     When the re-identification "request" of "acme" is past its deadline
     Then the re-identification "request" of "acme" is closed as "not_revealed"
-    And the platform received the event "mcp_gateway.reidentification_closed" with:
+    And the platform received the event "mcp-gateway.reidentification.closed" with:
       """
       { "data": { "reidentificationId": "{request}", "reason": "not_revealed" } }
       """
@@ -80,7 +80,7 @@ Feature: Re-identifications close when their time has passed
     Given "dave" approved the re-identification "request"
     When a second gateway recording a database restore now
     Then the re-identification "request" of "acme" is closed as "restored"
-    And the platform received the event "mcp_gateway.reidentification_closed" with:
+    And the platform received the event "mcp-gateway.reidentification.closed" with:
       """
       { "data": { "reidentificationId": "{request}", "reason": "restored" } }
       """

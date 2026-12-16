@@ -8,7 +8,7 @@ Feature: Export the audit records as JSON lines and as OCSF
   filters. Needs `mcp-gateway.read_audit`.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "ada" is a user of "acme"
     And "ada" holds the permission "mcp-gateway.use"
     And "ada" holds the permission "mcp-gateway.read_audit"
@@ -55,9 +55,9 @@ Feature: Export the audit records as JSON lines and as OCSF
     And the response never holds "Jane's agent"
     And the response never holds "4bf92f3577b34da6a3ce929d0e0e4736"
     And the outbox holds 1 event "mcp-gateway.audit_records.exported" of "acme"
-    And the platform received the event "mcp_gateway.audit_records_exported" with:
+    And the platform received the event "mcp-gateway.audit_records.exported" with:
       """
-      { "tenantId": "{acme}", "source": "fundus-mcp-gateway", "actor": { "type": "user", "id": "{ada}" },
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{ada}" },
         "data": { "format": "json", "from": "2026-11-30T00:00:00.000Z", "to": "2026-12-01T00:00:00.000Z", "recordCount": 3 } }
       """
 
@@ -85,7 +85,7 @@ Feature: Export the audit records as JSON lines and as OCSF
     And line 3 of the export has the value "\"service_account\"" at "/unmapped/principalType"
     And the response never holds "app_secret_client"
     And the response never holds "4bf92f3577b34da6a3ce929d0e0e4736"
-    And the platform received the event "mcp_gateway.audit_records_exported" with:
+    And the platform received the event "mcp-gateway.audit_records.exported" with:
       """
       { "data": { "format": "ocsf", "recordCount": 3 } }
       """
@@ -95,7 +95,7 @@ Feature: Export the audit records as JSON lines and as OCSF
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[principal]={pseudonym}&filter[decision]=denied" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
     And the export holds the records "{second}" in this order at "/id"
-    And the platform received the event "mcp_gateway.audit_records_exported" with:
+    And the platform received the event "mcp-gateway.audit_records.exported" with:
       """
       { "data": { "format": "json", "from": "2026-11-30T00:00:00.000Z", "recordCount": 1 } }
       """
@@ -106,7 +106,7 @@ Feature: Export the audit records as JSON lines and as OCSF
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[to]=2999-01-01T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200
     And the export holds the records "{first}, {second}, {third}, {later}" in this order at "/id"
-    And the platform received the event "mcp_gateway.audit_records_exported" with:
+    And the platform received the event "mcp-gateway.audit_records.exported" with:
       """
       { "data": { "recordCount": 4 } }
       """
@@ -121,7 +121,7 @@ Feature: Export the audit records as JSON lines and as OCSF
     And line 500 of the export has the value "\"0193a000-0000-7008-8000-000000000500\"" at "/id"
     And line 501 of the export has the value "\"0193a000-0000-7008-8000-000000000501\"" at "/id"
     And line 1200 of the export has the value "\"0193a000-0000-7008-8000-000000001200\"" at "/id"
-    And the platform received the event "mcp_gateway.audit_records_exported" with:
+    And the platform received the event "mcp-gateway.audit_records.exported" with:
       """
       { "data": { "recordCount": 1200 } }
       """
@@ -134,7 +134,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       """
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[to]=2026-12-01T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the export holds the records "{first}, {second}, {third}" in this order at "/id"
-    And the platform received the event "mcp_gateway.audit_records_exported" with:
+    And the platform received the event "mcp-gateway.audit_records.exported" with:
       """
       { "data": { "recordCount": 3 } }
       """

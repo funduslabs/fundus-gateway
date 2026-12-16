@@ -4,7 +4,7 @@ Feature: Delete a virtual server
   transaction. The servers and their tools stay.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -28,7 +28,7 @@ Feature: Delete a virtual server
     When "alice" calls DELETE "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{virtualServerEtag}"
     Then the response status is 204
     And the response has no body
-    And the platform received the event "mcp_gateway.virtual_server_deleted" with:
+    And the platform received the event "mcp-gateway.virtual_server.deleted" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "virtualServerId": "{virtualServer}" } }
       """

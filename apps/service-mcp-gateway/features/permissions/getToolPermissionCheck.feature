@@ -4,7 +4,7 @@ Feature: Check whether a person may call a tool
   tenant, fully consistent, with what each part of the decision says.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -107,7 +107,6 @@ Feature: Check whether a person may call a tool
     Examples:
       | query                                                   |
       | subjectType=team&subjectId={bob}                        |
-      | subjectType=service_account&subjectId={bob}             |
       | subjectType=user                                        |
 
   Scenario Outline: A tool that does not exist is not found

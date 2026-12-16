@@ -9,7 +9,7 @@ Feature: Logs and metrics of the gateway
   and no metric attribute holds an ID.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
 

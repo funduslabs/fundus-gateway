@@ -7,7 +7,7 @@ Feature: Approve a re-identification
   carries ids only.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -60,7 +60,7 @@ Feature: Approve a re-identification
     And the response value "/data/attributes/decision/comment" is "The occasion is documented in the incident ticket."
     And the response does not contain "{bob}"
     And the response has the value "/data/attributes/expiresAt"
-    And the platform received the event "mcp_gateway.reidentification_approved" with:
+    And the platform received the event "mcp-gateway.reidentification.approved" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{dave}" },
         "data": { "reidentificationId": "{request}" } }
@@ -136,7 +136,7 @@ Feature: Approve a re-identification
       """
     Then the response status is 409
     And the response value "/errors/0/code" is "subject_erased"
-    And the platform received the event "mcp_gateway.reidentification_closed" with:
+    And the platform received the event "mcp-gateway.reidentification.closed" with:
       """
       { "actor": { "type": "system" },
         "data": { "reidentificationId": "{request}", "reason": "subject_erased" } }

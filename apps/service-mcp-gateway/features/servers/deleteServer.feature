@@ -4,7 +4,7 @@ Feature: Remove a server
   included, with `mcp-gateway.server.removed` in one tenant transaction.
 
   Background:
-    Given the organization "acme" holds a license of "mcp-gateway"
+    Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
@@ -20,7 +20,7 @@ Feature: Remove a server
     When "alice" calls DELETE "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}"
     Then the response status is 204
     And the response has no body
-    And the platform received the event "mcp_gateway.server_removed" with:
+    And the platform received the event "mcp-gateway.server.removed" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}" } }
       """

@@ -12,7 +12,7 @@ Feature: Server credentials from HashiCorp Vault and Azure Key Vault
 
   Background:
     Given a gateway with the Vault and Azure Key Vault providers
-    And the organization "acme" holds a license of "mcp-gateway"
+    And the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.manage_servers"
