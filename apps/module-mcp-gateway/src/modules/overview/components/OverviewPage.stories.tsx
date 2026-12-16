@@ -8,7 +8,7 @@ import {
   gatewayHandlers,
   unavailableGatewayHandlers,
 } from "../../../constants/gatewayHandlers.ts";
-import OverviewPage from "./OverviewPage.tsx";
+import { OverviewPage } from "./OverviewPage.tsx";
 
 /** Security: reads and re-identifies in the audit log, approves, stops and manages servers. */
 const security = [

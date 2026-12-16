@@ -2,10 +2,10 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Language } from "@fundusstack/module-sdk";
 import { ModuleRouteStory } from "@fundusstack/module-sdk/testing";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { viewDirectory } from "./components/PrincipalName.tsx";
-import module from "./module.ts";
-import { fixtureId } from "./constants/gatewayFixtures.ts";
-import { gatewayHandlers } from "./constants/gatewayHandlers.ts";
+import { viewDirectory } from "../components/PrincipalName.tsx";
+import module from "../module.ts";
+import { fixtureId } from "../constants/gatewayFixtures.ts";
+import { gatewayHandlers } from "../constants/gatewayHandlers.ts";
 
 /** `parameters.route`: where a story opens the console, and as whom. */
 export interface RouteParameter {
@@ -42,7 +42,7 @@ const analyst = [
  * with the host's checks and mounted below `/mcp-gateway` as the host
  * mounts it (loaders, lazy pages, search parameters), with a fake
  * gateway of its own through MSW. An end-to-end test opens one with
- * `iframe.html?id=routes--<story>`; `routes.test.tsx` keeps one story
+ * `iframe.html?id=routes--<story>`; `module.test.tsx` keeps one story
  * per route.
  */
 const meta = {

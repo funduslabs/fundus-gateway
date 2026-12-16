@@ -41,7 +41,7 @@ const accessPermissions = [
  * access to it; "what may this person or team do?"; and what enforcement
  * would have blocked in the last seven days.
  */
-export default function AccessPage() {
+export function AccessPage() {
   return (
     <ConsolePage area={consoleAreas.access} anyPermission={accessPermissions} textKey="access">
       <KillSwitchesInEffect />

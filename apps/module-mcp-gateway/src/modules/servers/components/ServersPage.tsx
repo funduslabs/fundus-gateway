@@ -36,7 +36,7 @@ import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
 const LIST = "pages.servers";
 
 /** `/mcp-gateway/servers`: the tenant's registered servers, and where new ones are registered. */
-export default function ServersPage() {
+export function ServersPage() {
   return (
     <ConsolePage area={consoleAreas.servers} textKey="servers" actions={<RegisterButton />}>
       <ServerList />

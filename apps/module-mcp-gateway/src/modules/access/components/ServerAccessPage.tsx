@@ -43,7 +43,7 @@ const serverAccessPermissions = [
 ] as const;
 
 /** `/mcp-gateway/access/servers/$serverId`. */
-export default function ServerAccessRoute() {
+export function ServerAccessRouteComponent() {
   const { serverId = "" } = useParams({ strict: false });
   return <ServerAccessPage serverId={serverId} />;
 }

@@ -52,7 +52,7 @@ export const reidentificationTone = {
  * `mcp-gateway.reidentify_audit`. The second person decides here what
  * others asked; requesters reveal what was approved.
  */
-export default function ReidentificationsPage() {
+export function ReidentificationsPage() {
   const i18n = useI18n();
   return (
     <ConsolePage

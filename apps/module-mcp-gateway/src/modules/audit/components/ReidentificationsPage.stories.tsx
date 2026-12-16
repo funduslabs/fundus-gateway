@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../components/PrincipalName.tsx";
 import { emptyGatewayFixtures } from "../../../constants/gatewayFixtures.ts";
 import { gatewayHandlers } from "../../../constants/gatewayHandlers.ts";
-import ReidentificationsPage from "./ReidentificationsPage.tsx";
+import { ReidentificationsPage } from "./ReidentificationsPage.tsx";
 
 /** Someone who may re-identify, with the directory's names. */
 const reidentifier = [permissions.readAudit, permissions.reidentifyAudit, viewDirectory];

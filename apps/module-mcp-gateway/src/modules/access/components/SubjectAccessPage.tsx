@@ -43,7 +43,7 @@ function subjectOf(type: string, id: string): Subject | undefined {
 }
 
 /** `/mcp-gateway/access/subjects/$subjectType/$subjectId`. */
-export default function SubjectAccessRoute() {
+export function SubjectAccessRouteComponent() {
   const { subjectType = "", subjectId = "" } = useParams({ strict: false });
   return <SubjectAccessPage subjectType={subjectType} subjectId={subjectId} />;
 }

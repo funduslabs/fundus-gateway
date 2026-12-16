@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../components/PrincipalName.tsx";
 import { emptyGatewayFixtures } from "../../../constants/gatewayFixtures.ts";
 import { gatewayHandlers } from "../../../constants/gatewayHandlers.ts";
-import AccessPage from "./AccessPage.tsx";
+import { AccessPage } from "./AccessPage.tsx";
 
 /** A security lead: grants, approves, reads the audit log, stops, and searches the directory. */
 const securityLead = [

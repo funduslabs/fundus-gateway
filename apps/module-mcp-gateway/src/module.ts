@@ -29,7 +29,9 @@ export default defineModule({
   isEnabled: holding(permissions.use),
   extensionPoints: [serverTabs],
   plugins: [
-    definePlugin(platformRoutes, { load: () => import("./routes.tsx").then((file) => file.routes) }),
+    definePlugin(platformRoutes, {
+      load: () => import("./routes/consoleRoute.tsx").then((file) => file.consoleRoute),
+    }),
     definePlugin(platformNavigationItems, {
       meta: { label: { en: "Overview", de: "Übersicht" }, icon: "layout-dashboard", path: "/" },
     }),

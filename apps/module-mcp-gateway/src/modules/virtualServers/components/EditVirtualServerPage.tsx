@@ -18,7 +18,7 @@ import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
 import { useI18n } from "../../../providers/i18n.tsx";
 
 /** `/mcp-gateway/virtual-servers/$virtualServerId/edit`. */
-export default function EditVirtualServerRoute() {
+export function EditVirtualServerRouteComponent() {
   const { virtualServerId = "" } = useParams({ strict: false });
   return <EditVirtualServerPage virtualServerId={virtualServerId} />;
 }

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { emptyGatewayFixtures, gatewayFixtures } from "../../../constants/gatewayFixtures.ts";
 import { gatewayHandlers, unavailableGatewayHandlers } from "../../../constants/gatewayHandlers.ts";
-import CatalogPage from "./CatalogPage.tsx";
+import { CatalogPage } from "./CatalogPage.tsx";
 
 const meta = {
   title: "Pages/Catalog",

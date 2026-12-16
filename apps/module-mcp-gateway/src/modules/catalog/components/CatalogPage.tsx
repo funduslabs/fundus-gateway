@@ -26,7 +26,7 @@ import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
 const LIST = "pages.catalog";
 
 /** `/mcp-gateway/catalog`: the virtual servers and tools a person may use, and how to connect a client. */
-export default function CatalogPage() {
+export function CatalogPage() {
   return (
     <ConsolePage area={consoleAreas.catalog} textKey="catalog">
       <CatalogList />

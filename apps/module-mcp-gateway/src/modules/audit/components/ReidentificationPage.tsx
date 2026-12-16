@@ -56,7 +56,7 @@ const DETAIL = "pages.reidentifications.detail";
 const COMMENT_MAX = 1000;
 
 /** `/mcp-gateway/audit/reidentifications/$reidentificationId`. */
-export default function ReidentificationRoute() {
+export function ReidentificationRouteComponent() {
   const { reidentificationId = "" } = useParams({ strict: false });
   return <ReidentificationPage reidentificationId={reidentificationId} />;
 }

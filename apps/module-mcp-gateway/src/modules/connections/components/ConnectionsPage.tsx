@@ -59,7 +59,7 @@ function textOf(value: unknown): string | undefined {
 }
 
 /** `/mcp-gateway/connections`: the query the gateway links and returns to. */
-export default function ConnectionsRoute() {
+export function ConnectionsRouteComponent() {
   const search: Record<string, unknown> = useSearch({ strict: false });
   const serverId = textOf(search["server"]);
   const connectedServerId = textOf(search["connected"]);
