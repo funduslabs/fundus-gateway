@@ -27,6 +27,7 @@ function isOAuth(value: unknown): boolean {
     ["issuer", "clientId", "clientSecretReference", "tokenEndpointAuthMethod", "redirectUri"].every((field) =>
       isTextOrNull(oauth[field]),
     ) &&
+    (oauth["clientSecretStored"] === undefined || typeof oauth["clientSecretStored"] === "boolean") &&
     (oauth["scopes"] === null ||
       (Array.isArray(oauth["scopes"]) && oauth["scopes"].every((scope) => typeof scope === "string")))
   );
@@ -35,7 +36,8 @@ function isOAuth(value: unknown): boolean {
 /**
  * The credential configuration of a `server-credentials` resource object.
  * Every attribute is checked; anything else is a malformed answer of `operation`.
- * A gateway before stored secrets answers no `secretStored`: it stores none.
+ * A gateway before stored secrets answers no `secretStored` or
+ * `oauth.clientSecretStored`: it stores none.
  */
 export function toServerCredentials(value: unknown, operation: string): ServerCredentials {
   const credentials = jsonApi.toResource<Record<string, unknown>>(value, {
@@ -54,5 +56,10 @@ export function toServerCredentials(value: unknown, operation: string): ServerCr
   ) {
     throw jsonApi.malformedAnswer(operation);
   }
-  return { ...credentials, secretStored: credentials.secretStored ?? false } as unknown as ServerCredentials;
+  const oauth = credentials.oauth as Record<string, unknown> | null;
+  return {
+    ...credentials,
+    secretStored: credentials.secretStored ?? false,
+    oauth: oauth === null ? null : { ...oauth, clientSecretStored: oauth["clientSecretStored"] ?? false },
+  } as unknown as ServerCredentials;
 }

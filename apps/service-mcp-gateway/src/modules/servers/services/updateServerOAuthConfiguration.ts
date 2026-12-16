@@ -20,9 +20,17 @@ import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck
 import { updateServerOAuthRow } from "../repositories/updateServerOAuthRow.ts";
 import type { serverOAuthUpdateSchema } from "../schemas/serverOAuthUpdateSchema.ts";
 import { secretProviderMissing } from "../secretProviderMissing.ts";
+import { secretStorageUnavailable } from "../secretStorageUnavailable.ts";
 
-/** The configuration a document asks for; `null` members are discovered, registered or the target's. */
-function requestedOf(oauth: z.output<typeof serverOAuthUpdateSchema> | null): ServerOAuthConfiguration {
+/**
+ * The configuration a document asks for, with its client secret as
+ * `clientSecret` encrypted; `null` members are discovered, registered or the
+ * target's.
+ */
+function requestedOf(
+  oauth: z.output<typeof serverOAuthUpdateSchema> | null,
+  clientSecret: string | null,
+): ServerOAuthConfiguration {
   return {
     issuer: oauth?.issuer ?? null,
     client:
@@ -31,12 +39,30 @@ function requestedOf(oauth: z.output<typeof serverOAuthUpdateSchema> | null): Se
         : {
             clientId: oauth.clientId,
             clientSecretReference: oauth.clientSecretReference ?? null,
+            clientSecret,
             tokenEndpointAuthMethod:
               oauth.tokenEndpointAuthMethod ??
-              (oauth.clientSecretReference === undefined ? "none" : "client_secret_basic"),
+              (oauth.clientSecretReference === undefined && clientSecret === null
+                ? "none"
+                : "client_secret_basic"),
           },
     scopes: oauth?.scopes ?? null,
   };
+}
+
+/**
+ * A pre-registered client's secret encrypted with the data key of the
+ * caller's tenant, bound to the tenant, issuer and client id;
+ * `409` `secret_storage_unavailable` without `keyManagement`.
+ */
+async function storedClientSecretOf(
+  context: RequestContext,
+  input: { readonly issuer: string; readonly clientId: string; readonly clientSecret: string },
+): Promise<string> {
+  if (context.oauthConnections === undefined) throw secretStorageUnavailable();
+  const tenantId = context.caller.tenantId;
+  const oauth = await context.oauthConnections.clientOf(tenantId);
+  return oauth.encryptClientSecret({ ...input, tenantId }).ciphertext;
 }
 
 /** Whether a row holds this configuration already, so nothing is written. */
@@ -50,7 +76,10 @@ function holds(row: ServerRow, requested: ServerOAuthConfiguration): boolean {
  * its mode was checked: the issuer of a target without resource metadata,
  * a client registered beforehand and the scopes. The client's secret is a
  * secret reference that must resolve now for the tenant (`422`
- * `secret_provider_missing` or `credential_unavailable`), never a value.
+ * `secret_provider_missing` or `credential_unavailable`), or a value the
+ * gateway stores encrypted with the tenant's data key and never answers
+ * (`409` `secret_storage_unavailable` without `keyManagement`); a new
+ * configuration without it removes the stored one.
  * Writes the configuration with `mcp-gateway.server.credentials_changed`
  * (`personal`); nothing when nothing changed. The target discovered with the
  * old configuration is not used again; people's connections
@@ -67,7 +96,13 @@ export async function updateServerOAuthConfiguration(
   const { current } = input;
   const serverId = current.id;
   const redirectUri = oauthRedirectUriOf(context, serverId);
-  const requested = requestedOf(input.oauth);
+  const { clientId, clientSecret, issuer } = input.oauth ?? {};
+  // The schema requires the issuer and the client id with a secret.
+  const stored =
+    clientSecret === undefined || clientId === undefined || issuer === undefined
+      ? null
+      : await storedClientSecretOf(context, { issuer, clientId, clientSecret });
+  const requested = requestedOf(input.oauth, stored);
   if (holds(current, requested)) {
     return createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current, redirectUri) });
   }

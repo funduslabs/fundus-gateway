@@ -324,6 +324,7 @@ defineRouteMeta({
               "issuer",
               "clientId",
               "clientSecretReference",
+              "clientSecretStored",
               "tokenEndpointAuthMethod",
               "scopes",
               "redirectUri",
@@ -344,7 +345,12 @@ defineRouteMeta({
               clientSecretReference: {
                 anyOf: [{ $ref: "#/components/schemas/SecretReference" }, { type: "null" }],
                 description:
-                  "Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client.",
+                  "Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client or a stored secret.",
+              },
+              clientSecretStored: {
+                type: "boolean",
+                description:
+                  "Whether the gateway stores the pre-registered client's secret, encrypted with the tenant's data key; the secret itself is never answered.",
               },
               tokenEndpointAuthMethod: {
                 type: ["string", "null"],
@@ -471,11 +477,17 @@ defineRouteMeta({
                             type: ["object", "null"],
                             additionalProperties: false,
                             description:
-                              "What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference` and `tokenEndpointAuthMethod` need `clientId`, and `clientSecretReference` needs `issuer`, so the secret goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret.",
+                              "What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference`, `clientSecret` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. `clientSecret` is the secret itself, for an installation without a vault: written once, stored encrypted with the tenant's data key (`409` `secret_storage_unavailable` without key management) and never answered; a configuration without it removes it.",
                             properties: {
                               issuer: { type: "string", format: "uri", maxLength: 2048 },
                               clientId: { type: "string", minLength: 1, maxLength: 256 },
                               clientSecretReference: { $ref: "#/components/schemas/SecretReference" },
+                              clientSecret: {
+                                type: "string",
+                                minLength: 1,
+                                maxLength: 4096,
+                                writeOnly: true,
+                              },
                               tokenEndpointAuthMethod: {
                                 type: "string",
                                 enum: ["client_secret_basic", "client_secret_post", "none"],

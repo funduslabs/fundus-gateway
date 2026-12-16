@@ -54,6 +54,12 @@ export const serversServer = mcpGatewaySchema.table(
     oauthClientId: text("oauth_client_id"),
     /** The secret reference of the pre-registered client's secret, never a value; `null` for a public client. */
     oauthClientSecretReference: text("oauth_client_secret_reference"),
+    /**
+     * The pre-registered client's secret, stored instead of a reference:
+     * encrypted with the data key of the tenant and bound to the tenant,
+     * the issuer and the client id. Written once, never answered.
+     */
+    oauthClientSecret: text("oauth_client_secret"),
     /** How the pre-registered client authenticates at the token endpoint. */
     oauthClientAuthMethod: text("oauth_client_auth_method"),
     /** The scopes to ask for; `null` asks for the target's. */
@@ -116,7 +122,7 @@ export const serversServer = mcpGatewaySchema.table(
     ),
     check(
       "servers_server_oauth_client",
-      sql`(oauth_client_id is null) = (oauth_client_auth_method is null) and (oauth_client_auth_method is null or oauth_client_auth_method in ('client_secret_basic', 'client_secret_post', 'none')) and (coalesce(oauth_client_auth_method, 'none') = 'none') = (oauth_client_secret_reference is null)`,
+      sql`(oauth_client_id is null) = (oauth_client_auth_method is null) and (oauth_client_auth_method is null or oauth_client_auth_method in ('client_secret_basic', 'client_secret_post', 'none')) and (coalesce(oauth_client_auth_method, 'none') = 'none') = (oauth_client_secret_reference is null and oauth_client_secret is null) and (oauth_client_secret_reference is null or oauth_client_secret is null)`,
     ),
     check(
       "servers_server_status",

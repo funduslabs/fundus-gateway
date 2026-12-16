@@ -12,8 +12,10 @@ export interface ServerOAuthConfiguration {
   readonly client: {
     /** Its client id. */
     readonly clientId: string;
-    /** The secret reference of its secret; `null` for a public client. */
+    /** The secret reference of its secret; `null` for a public client or a stored secret. */
     readonly clientSecretReference: string | null;
+    /** Its stored secret, encrypted; `null` for a public client or a reference. */
+    readonly clientSecret: string | null;
     /** How it authenticates at the token endpoint. */
     readonly tokenEndpointAuthMethod: (typeof oauthClientAuthMethods)[number];
   } | null;

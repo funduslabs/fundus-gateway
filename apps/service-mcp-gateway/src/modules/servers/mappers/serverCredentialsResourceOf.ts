@@ -30,6 +30,7 @@ export function serverCredentialsResourceOf(
               issuer: oauth.issuer,
               clientId: oauth.client?.clientId ?? null,
               clientSecretReference: oauth.client?.clientSecretReference ?? null,
+              clientSecretStored: (oauth.client?.clientSecret ?? null) !== null,
               tokenEndpointAuthMethod: oauth.client?.tokenEndpointAuthMethod ?? null,
               scopes: oauth.scopes === null ? null : [...oauth.scopes],
               redirectUri: redirectUri ?? null,
