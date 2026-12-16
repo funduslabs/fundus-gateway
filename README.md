@@ -168,7 +168,15 @@ pnpm install
 pnpm check:push   # every check that needs no service tests (pre-push hook)
 pnpm check        # check:push, then the Cucumber features of the service
 pnpm check:commits <base> <head>   # checks every commit after the base
+pnpm scan:dependencies   # Trivy: fixable HIGH/CRITICAL findings and licences of the dependencies (CI runs it)
 ```
+
+CI (`.github/workflows/ci.yml`) runs on every pull request and, through
+`release.yml`, on every push to `main`, always on the self-hosted runner: it
+scans the dependencies, runs `pnpm check:commits` over the pull request's or
+push's commits and `pnpm check` (`check:push` on the version pull request),
+builds and scans every image with Trivy, starts every Compose file of
+`deploy/` from empty volumes, and installs the chart on kind.
 
 For a change across repositories, `pnpm link ../fundusstack/packages/<name>`
 uses a local build of a stack package; commit only published versions.

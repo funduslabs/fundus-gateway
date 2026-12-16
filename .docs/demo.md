@@ -213,6 +213,8 @@ and claude.ai connect from Anthropic's side and cannot reach
   configuration from `deploy/fundus.config.yaml` with plain HTTP and loopback
   upstreams, the demo templates, definition checks every 10 seconds and
   higher request limits, for the demo only.
+- CI starts and seeds the demo from empty volumes on every pull request, with
+  the gateway image it builds (`DEMO_GATEWAY_IMAGE`).
 - [`scripts/demo/serveDemoStubs.ts`](../scripts/demo/serveDemoStubs.ts) serves five stub
   MCP servers ([`demoServers.ts`](../scripts/demo/demoServers.ts) has their
   tools). Port 4101 changes a server's tools, as a vendor would.
