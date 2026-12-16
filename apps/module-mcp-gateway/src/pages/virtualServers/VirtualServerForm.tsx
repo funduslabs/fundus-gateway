@@ -1,26 +1,26 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Badge,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   Field,
   Input,
   PageSection,
   Spinner,
   Text,
   Textarea,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { type UnavailableSelection, ToolPicker } from "./ToolPicker.tsx";
 import { unavailabilityOf } from "./toolAvailability.ts";
 import { useAllServers, useSelectableTools } from "./useServerDirectory.ts";
 import { collidingNames, slugFromName, virtualServerRules } from "./virtualServerRules.ts";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** What the form saves. */
 export interface VirtualServerFormValues {
@@ -76,7 +76,7 @@ function saveErrorOf(error: unknown): { readonly key: string; readonly slug: boo
  * names that collide, as the service would.
  */
 export function VirtualServerForm({ initial, pending, error, onSubmit, cancelPath }: VirtualServerFormProps) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const servers = useAllServers();
   const selectable = useSelectableTools(servers.data ?? []);
   const [name, setName] = useState(initial?.name ?? "");
@@ -309,7 +309,7 @@ export function VirtualServerForm({ initial, pending, error, onSubmit, cancelPat
         />
       </PageSection>
       <div>
-        <Button type="submit" variant="primary" loading={pending}>
+        <Button type="submit" variant="primary" isLoading={pending}>
           {i18n.t(initial === undefined ? `${FORM}.create` : `${FORM}.save`)}
         </Button>{" "}
         <Button asChild variant="secondary">
@@ -321,7 +321,7 @@ export function VirtualServerForm({ initial, pending, error, onSubmit, cancelPat
 }
 
 /** The columns of the names preview: the name clients see, its server, and whether it collides. */
-function nameColumns(i18n: PlatformI18n, colliding: ReadonlySet<string>): DataTableColumn<NamedSelection>[] {
+function nameColumns(i18n: ConsoleI18n, colliding: ReadonlySet<string>): IDataTableColumn<NamedSelection>[] {
   return [
     {
       id: "exposedName",

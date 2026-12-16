@@ -1,21 +1,21 @@
 import type { Server, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   Link,
   PageSection,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { collect, PAGE_SIZE } from "../../console/readAll.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.servers.virtualServers`. */
 const USED = "pages.servers.virtualServers";
@@ -28,7 +28,7 @@ interface UsingRow {
 
 /** The virtual servers that bundle tools of this server: what blocking it affects. */
 export function ServerVirtualServersTab({ server }: { readonly server: Server }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const { client, ...scope } = useMcpGatewayClient();
   const all = useQuery({
@@ -60,7 +60,7 @@ export function ServerVirtualServersTab({ server }: { readonly server: Server })
           rows={rows}
           getRowId={(row) => row.virtualServer.id}
           caption={i18n.t(`${USED}.caption`)}
-          loading={all.isPending}
+          isLoading={all.isPending}
           emptyState={<Text tone="muted">{i18n.t(`${USED}.none`)}</Text>}
         />
       )}
@@ -70,9 +70,9 @@ export function ServerVirtualServersTab({ server }: { readonly server: Server })
 
 /** The columns of the table: the virtual server and how many of its tools are this server's. */
 function usingColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
-): DataTableColumn<UsingRow>[] {
+): IDataTableColumn<UsingRow>[] {
   return [
     {
       id: "name",

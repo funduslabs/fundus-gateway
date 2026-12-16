@@ -4,8 +4,8 @@ import {
   useMcpGatewayClient,
   useVirtualServer,
 } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Spinner } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { Spinner } from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
@@ -15,6 +15,7 @@ import { useConsolePath } from "../../console/useConsolePath.ts";
 import { VirtualServerMissing } from "./VirtualServerMissing.tsx";
 import { VirtualServerForm, type VirtualServerFormValues } from "./VirtualServerForm.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** `/mcp-gateway/virtual-servers/$virtualServerId/edit`. */
 export default function EditVirtualServerRoute() {
@@ -24,7 +25,7 @@ export default function EditVirtualServerRoute() {
 
 /** Changes the name, description and tools of a virtual server; its URL name stays. */
 export function EditVirtualServerPage({ virtualServerId }: { readonly virtualServerId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage
       area={consoleAreas.virtualServers}
@@ -39,7 +40,7 @@ export function EditVirtualServerPage({ virtualServerId }: { readonly virtualSer
 }
 
 function EditVirtualServer({ virtualServerId }: { readonly virtualServerId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const virtualServer = useVirtualServer(virtualServerId);
   // A failed refetch keeps the form and what was typed; only a first read that fails replaces it.
   if (virtualServer.data === undefined) {
@@ -56,7 +57,8 @@ function EditVirtualServer({ virtualServerId }: { readonly virtualServerId: stri
  */
 function ChangeVirtualServer(props: { readonly virtualServer: VersionedVirtualServer }) {
   const [virtualServer] = useState(props.virtualServer);
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();

@@ -1,7 +1,7 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import type { KillSwitch, KillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
@@ -21,13 +21,14 @@ import {
   Spinner,
   Text,
   Textarea,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
 import { type Subject, SubjectPicker } from "../../console/SubjectPicker.tsx";
 import { refetchAccess, stopPermission } from "../access/accessData.ts";
 import { useAllServers, useSelectableTools } from "../virtualServers/useServerDirectory.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.killSwitches.stop` and `pages.killSwitches.release`. */
 const STOP = "pages.killSwitches.stop";
@@ -81,7 +82,7 @@ function ReasonField({
   readonly onChange: (value: string) => void;
   readonly submitted: boolean;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <Field
       label={label}
@@ -100,7 +101,8 @@ function ReasonField({
  * names an `Idempotency-Key`, so a retry stops once.
  */
 function useTrigger(onDone: () => void) {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const keys = useRef(new Map<string, string>());
@@ -135,7 +137,8 @@ export interface StopButtonProps {
  * `mcp-gateway.use_kill_switch` see it; the service enforces it.
  */
 export function StopButton({ target, inEffect }: StopButtonProps) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -197,7 +200,7 @@ export function StopButton({ target, inEffect }: StopButtonProps) {
             <Button variant="secondary" disabled={trigger.isPending} onClick={() => setOpen(false)}>
               {i18n.t(`${STOP}.cancel`)}
             </Button>
-            <Button type="submit" variant="danger" loading={trigger.isPending}>
+            <Button type="submit" variant="danger" isLoading={trigger.isPending}>
               {i18n.t(`${STOP}.confirm`)}
             </Button>
           </DialogFooter>
@@ -213,7 +216,8 @@ export function StopButton({ target, inEffect }: StopButtonProps) {
  * persons are users and service accounts of the organisation.
  */
 export function StopAnythingButton() {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<StopTarget["scope"]>("person");
   const [chosen, setChosen] = useState<string>("");
@@ -313,7 +317,7 @@ export function StopAnythingButton() {
             <Button variant="secondary" disabled={trigger.isPending} onClick={() => setOpen(false)}>
               {i18n.t(`${STOP}.cancel`)}
             </Button>
-            <Button type="submit" variant="danger" loading={trigger.isPending}>
+            <Button type="submit" variant="danger" isLoading={trigger.isPending}>
               {i18n.t(`${STOP}.confirm`)}
             </Button>
           </DialogFooter>
@@ -335,7 +339,7 @@ function TargetChoice({
   readonly onChange: (id: string) => void;
   readonly error: string | undefined;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const servers = useAllServers();
   const selectable = useSelectableTools(servers.data ?? []);
   const legend = i18n.t(`${STOP}.choose_${scope}`);
@@ -400,7 +404,8 @@ export function ReleaseButton({
   readonly killSwitch: KillSwitch;
   readonly name: ReactNode;
 }) {
-  const { i18n, notifications, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { notifications, permissions: granted } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -465,7 +470,7 @@ export function ReleaseButton({
             <Button variant="secondary" disabled={release.isPending} onClick={() => setOpen(false)}>
               {i18n.t(`${STOP}.cancel`)}
             </Button>
-            <Button type="submit" variant="primary" loading={release.isPending}>
+            <Button type="submit" variant="primary" isLoading={release.isPending}>
               {i18n.t(`${RELEASE}.confirm`)}
             </Button>
           </DialogFooter>

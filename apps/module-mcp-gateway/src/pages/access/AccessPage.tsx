@@ -1,17 +1,17 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { KillSwitch, Server } from "@fundusstack/mcp-gateway-sdk";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   Link,
   PageSection,
   StatusIndicator,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
@@ -22,6 +22,7 @@ import { ServerStatus } from "../servers/ServerStatus.tsx";
 import { useAllServers } from "../virtualServers/useServerDirectory.ts";
 import { stopPermission, useKillSwitchesInEffect } from "./accessData.ts";
 import { WouldBeDenialsSection } from "./WouldBeDenialsSection.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.access`. */
 const ACCESS = "pages.access";
@@ -53,7 +54,8 @@ export default function AccessPage() {
 
 /** How many kill switches stop something now, linking to the global stop. */
 function KillSwitchesInEffect() {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const inEffect = useKillSwitchesInEffect();
   if (!granted.has(stopPermission) || inEffect.data === undefined) return null;
@@ -75,7 +77,8 @@ function KillSwitchesInEffect() {
 
 /** Picks a person or team and opens what they may do. */
 function SubjectLookup() {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const navigate = useNavigate();
   const [subject, setSubject] = useState<Subject | undefined>(undefined);
@@ -107,7 +110,7 @@ function SubjectLookup() {
 
 /** The servers that are or were available, with observe mode and kill switches, each leading to who has access. */
 function ServersSection() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const servers = useAllServers();
   const inEffect = useKillSwitchesInEffect({ scope: ["server"] });
@@ -138,7 +141,7 @@ function ServersSection() {
           rows={rows}
           getRowId={(row) => row.id}
           caption={i18n.t(`${ACCESS}.serversTitle`)}
-          loading={servers.isPending}
+          isLoading={servers.isPending}
           emptyState={<Text tone="muted">{i18n.t(`${ACCESS}.noServers`)}</Text>}
         />
       )}
@@ -147,10 +150,10 @@ function ServersSection() {
 }
 
 function serverColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
   killSwitches: readonly KillSwitch[] | undefined,
-): DataTableColumn<Server>[] {
+): IDataTableColumn<Server>[] {
   return [
     {
       id: "name",

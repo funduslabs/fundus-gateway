@@ -18,7 +18,7 @@ defineRouteMeta({
     tags: ["system"],
     summary: "The gateway's manifest",
     description:
-      "The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. Until the host loads the module configuration, it also has `version`, `module`, `navigation` and `slots`. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
+      "The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. The console's pages and navigation are not part of it: the platform loads them from the module configuration of the console module. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
     servers: [
       {
         url: "http://{serviceHost}",
@@ -83,10 +83,6 @@ defineRouteMeta({
                   items: { type: "string" },
                   examples: [["/v1/mcp/{virtualServer}"]],
                 },
-                version: { type: "string", deprecated: true, examples: ["0.3.0"] },
-                module: { type: "object", deprecated: true },
-                navigation: { type: "array", deprecated: true },
-                slots: { type: "object", deprecated: true },
               },
             },
           },

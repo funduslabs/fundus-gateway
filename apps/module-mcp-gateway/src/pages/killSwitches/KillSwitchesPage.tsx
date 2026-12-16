@@ -1,23 +1,23 @@
 import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { useKillSwitches } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Button,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   NavigationIcon,
   PageSection,
   StatusIndicator,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
 import { useKillSwitchesInEffect } from "../access/accessData.ts";
 import { ReleaseButton, StopAnythingButton } from "./KillSwitchDialogs.tsx";
 import { KillSwitchTarget } from "./KillSwitchTarget.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.killSwitches`. */
 const KILL = "pages.killSwitches";
@@ -41,7 +41,7 @@ export default function KillSwitchesPage() {
 }
 
 function InEffect() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const inEffect = useKillSwitchesInEffect();
   if (inEffect.isError) {
     return (
@@ -78,14 +78,14 @@ function InEffect() {
         rows={[...(inEffect.data ?? [])]}
         getRowId={(row) => row.id}
         caption={i18n.t(`${KILL}.inEffectTitle`)}
-        loading={inEffect.isPending}
+        isLoading={inEffect.isPending}
       />
     </PageSection>
   );
 }
 
 function History() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const released = useKillSwitches({ filter: { status: ["released"] }, pageSize: HISTORY_SIZE });
   if (released.isError || released.data?.items.length === 0) return null;
   return (
@@ -95,7 +95,7 @@ function History() {
         rows={[...(released.data?.items ?? [])]}
         getRowId={(row) => row.id}
         caption={i18n.t(`${KILL}.historyTitle`)}
-        loading={released.isPending}
+        isLoading={released.isPending}
         emptyState={<Text tone="muted">{i18n.t(`${KILL}.noHistory`)}</Text>}
       />
     </PageSection>
@@ -104,7 +104,7 @@ function History() {
 
 /** Who stopped or released, and when. */
 function ByAt({ by, at }: { readonly by: KillSwitch["triggeredBy"] | null; readonly at: string | null }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <>
       {by === null ? null : <PrincipalName principal={by} />}
@@ -118,7 +118,7 @@ function ByAt({ by, at }: { readonly by: KillSwitch["triggeredBy"] | null; reado
   );
 }
 
-function inEffectColumns(i18n: PlatformI18n): DataTableColumn<KillSwitch>[] {
+function inEffectColumns(i18n: ConsoleI18n): IDataTableColumn<KillSwitch>[] {
   return [
     {
       id: "target",
@@ -148,7 +148,7 @@ function inEffectColumns(i18n: PlatformI18n): DataTableColumn<KillSwitch>[] {
   ];
 }
 
-function historyColumns(i18n: PlatformI18n): DataTableColumn<KillSwitch>[] {
+function historyColumns(i18n: ConsoleI18n): IDataTableColumn<KillSwitch>[] {
   return [
     {
       id: "target",

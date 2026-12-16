@@ -1,11 +1,9 @@
-import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
-import type { Language } from "@funduslabs/module-sdk";
-import { ModuleRoutesStory } from "@funduslabs/storybook";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { Language } from "@fundusstack/module-sdk";
+import { ModuleRouteStory } from "@fundusstack/module-sdk/testing";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "./console/PrincipalName.tsx";
-import de from "./locales/de.json";
-import en from "./locales/en.json";
-import routes from "./routes.tsx";
+import module from "./module.ts";
 import { fixtureId } from "./testing/gatewayFixtures.ts";
 import { gatewayHandlers } from "./testing/gatewayHandlers.ts";
 
@@ -13,7 +11,9 @@ import { gatewayHandlers } from "./testing/gatewayHandlers.ts";
 export interface RouteParameter {
   /** Below `/mcp-gateway`, with search parameters. */
   readonly path: string;
+  /** The permissions besides `mcp-gateway.use`, which every story's user holds. */
   readonly permissions: readonly string[];
+  /** The user's language; English by default. */
   readonly language?: Language;
 }
 
@@ -38,8 +38,9 @@ const analyst = [
 ];
 
 /**
- * Every route of `./routes`, mounted below `/mcp-gateway` as the host
- * mounts them (loaders, lazy pages, search parameters), with a fake
+ * Every page of the module configuration, registered in a test platform
+ * with the host's checks and mounted below `/mcp-gateway` as the host
+ * mounts it (loaders, lazy pages, search parameters), with a fake
  * gateway of its own through MSW. An end-to-end test opens one with
  * `iframe.html?id=routes--<story>`; `routes.test.tsx` keeps one story
  * per route.
@@ -50,12 +51,11 @@ const meta = {
   render: (_, { parameters }) => {
     const { path, permissions: granted, language } = parameters["route"] as RouteParameter;
     return (
-      <ModuleRoutesStory
-        routes={routes}
-        product={{ slug }}
-        translations={{ en, de }}
+      <ModuleRouteStory
+        module={module}
+        name="MCP Gateway"
         path={path}
-        permissions={granted}
+        permissions={[permissions.use, ...granted]}
         {...(language === undefined ? {} : { language })}
       />
     );

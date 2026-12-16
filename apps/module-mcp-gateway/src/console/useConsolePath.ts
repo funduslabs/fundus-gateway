@@ -1,4 +1,4 @@
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import type { ConsoleArea } from "./consoleAreas.ts";
 
 /**
@@ -7,7 +7,7 @@ import type { ConsoleArea } from "./consoleAreas.ts";
  * is `/mcp-gateway/virtual-servers/<id>`. Each segment is encoded.
  */
 export function useConsolePath(): (area: ConsoleArea, ...segments: readonly string[]) => string {
-  const { product } = usePlatform();
+  const { module } = usePlatform();
   return (area, ...segments) =>
-    [`/${product.slug}${area.path === "/" ? "" : area.path}`, ...segments.map(encodeURIComponent)].join("/");
+    [`/${module.slug}${area.path === "/" ? "" : area.path}`, ...segments.map(encodeURIComponent)].join("/");
 }

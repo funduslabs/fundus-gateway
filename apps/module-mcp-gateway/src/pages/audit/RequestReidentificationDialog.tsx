@@ -1,4 +1,3 @@
-import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Button,
@@ -9,9 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useState } from "react";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** The most records a request cites. */
 const MAX_CITED = 100;
@@ -30,7 +30,7 @@ export function RequestReidentificationDialog({
   pseudonym,
   auditRecordIds,
 }: RequestReidentificationDialogProps) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const [open, setOpen] = useState(false);
   const cited = auditRecordIds.slice(0, MAX_CITED);
   return (

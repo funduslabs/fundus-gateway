@@ -1,8 +1,8 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Permission, Server, Tool } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   AlertDialog,
@@ -16,11 +16,11 @@ import {
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   Link,
   StatusIndicator,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useState } from "react";
@@ -28,6 +28,7 @@ import { consoleAreas } from "../../console/consoleAreas.ts";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { refetchAccess } from "./accessData.ts";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.access.grants`. */
 const GRANTS = "pages.access.grants";
@@ -40,14 +41,15 @@ export interface GrantsTableProps {
   readonly tools: readonly Pick<Tool, "id" | "exposedName">[];
   /** With servers, a column names each grant's server and links to who has access to it. */
   readonly servers?: readonly Pick<Server, "id" | "name">[] | undefined;
-  readonly loading?: boolean;
+  readonly isLoading?: boolean;
   /** Shown when there is no grant. */
   readonly empty: string;
 }
 
 /** Grants with who holds them, what and on what, since when, and revoke for people who manage servers. */
-export function GrantsTable({ grants, caption, tools, servers, loading = false, empty }: GrantsTableProps) {
-  const { i18n, permissions: granted } = usePlatform();
+export function GrantsTable({ grants, caption, tools, servers, isLoading = false, empty }: GrantsTableProps) {
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const mayManage = granted.has(permissions.manageServers);
   return (
@@ -56,7 +58,7 @@ export function GrantsTable({ grants, caption, tools, servers, loading = false, 
       rows={[...grants]}
       getRowId={(row) => row.id}
       caption={caption}
-      loading={loading}
+      isLoading={isLoading}
       emptyState={<Text tone="muted">{empty}</Text>}
     />
   );
@@ -69,12 +71,12 @@ function grantColumns({
   servers,
   mayManage,
 }: {
-  readonly i18n: PlatformI18n;
+  readonly i18n: ConsoleI18n;
   readonly path: ReturnType<typeof useConsolePath>;
   readonly tools: GrantsTableProps["tools"];
   readonly servers: GrantsTableProps["servers"];
   readonly mayManage: boolean;
-}): DataTableColumn<Permission>[] {
+}): IDataTableColumn<Permission>[] {
   const toolName = (id: string) => tools.find((tool) => tool.id === id)?.exposedName ?? id;
   return [
     {
@@ -152,7 +154,8 @@ function refusalKeyOf(error: unknown): string {
  * again with it.
  */
 function RevokeGrant({ grant, toolName }: { readonly grant: Permission; readonly toolName: string | null }) {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -201,7 +204,7 @@ function RevokeGrant({ grant, toolName }: { readonly grant: Permission; readonly
         ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={revoke.isPending}>{i18n.t(`${GRANTS}.cancel`)}</AlertDialogCancel>
-          <Button variant="danger" loading={revoke.isPending} onClick={() => revoke.mutate()}>
+          <Button variant="danger" isLoading={revoke.isPending} onClick={() => revoke.mutate()}>
             {i18n.t(`${GRANTS}.revokeConfirm`)}
           </Button>
         </AlertDialogFooter>

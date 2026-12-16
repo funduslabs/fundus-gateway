@@ -1,4 +1,4 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "./isFundusError.ts";
 
 /** The JSON pointer of the first error of a refused request (`source.pointer`), or `""`. */
 export function errorPointerOf(error: unknown): string {

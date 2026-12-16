@@ -1,12 +1,11 @@
 import type { CatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useCatalogVirtualServers } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Badge,
   Button,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   Field,
   Input,
@@ -14,13 +13,14 @@ import {
   NavigationIcon,
   Switch,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useDeferredValue, useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { catalogToolsInOrder, serversToConnectOf } from "./catalogTools.ts";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.catalog`. */
 const LIST = "pages.catalog";
@@ -41,7 +41,7 @@ export default function CatalogPage() {
  * those come with why not and what to do.
  */
 function CatalogList() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const [search, setSearch] = useState("");
   const [everything, setEverything] = useState(false);
@@ -127,7 +127,7 @@ function CatalogList() {
           rows={page?.items ?? []}
           getRowId={(row) => row.id}
           caption={i18n.t(`${LIST}.title`)}
-          loading={catalog.isPending || skipTo !== undefined}
+          isLoading={catalog.isPending || skipTo !== undefined}
           emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
         />
       )}
@@ -155,9 +155,9 @@ function CatalogList() {
 
 /** The columns of the list: virtual server, tools, your account, connect a client. */
 function listColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
-): DataTableColumn<CatalogVirtualServer>[] {
+): IDataTableColumn<CatalogVirtualServer>[] {
   return [
     {
       id: "name",

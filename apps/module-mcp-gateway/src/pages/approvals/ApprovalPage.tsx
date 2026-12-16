@@ -1,8 +1,8 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Approval } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useApproval, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Accordion,
   AccordionContent,
@@ -29,7 +29,7 @@ import {
   Text,
   Textarea,
   Timeline,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useParams } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
@@ -41,6 +41,7 @@ import { ApprovalsBreadcrumb } from "./ApprovalsBreadcrumb.tsx";
 import { approvalKindOf, ApprovalSubject } from "./ApprovalSubject.tsx";
 import { DefinitionDiff } from "./DefinitionDiff.tsx";
 import { definitionChanges } from "./definitionDiff.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.approvals.detail`. */
 const DETAIL = "pages.approvals.detail";
@@ -61,7 +62,7 @@ export default function ApprovalRoute() {
  * and the decisions. Approvers approve or reject it here, with a reason.
  */
 export function ApprovalPage({ approvalId }: { readonly approvalId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage
       area={consoleAreas.approvals}
@@ -77,7 +78,7 @@ export function ApprovalPage({ approvalId }: { readonly approvalId: string }) {
 
 /** "Approve the server Jira", once the request is read. */
 function ApprovalTitle({ approvalId }: { readonly approvalId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const approval = useApproval(approvalId);
   if (approval.data === undefined) return <>{i18n.t(`${DETAIL}.title`)}</>;
   return (
@@ -89,7 +90,7 @@ function ApprovalTitle({ approvalId }: { readonly approvalId: string }) {
 }
 
 function ApprovalDetail({ approvalId }: { readonly approvalId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const approval = useApproval(approvalId);
   if (approval.data === undefined) {
@@ -131,7 +132,7 @@ function ApprovalDetail({ approvalId }: { readonly approvalId: string }) {
 
 /** Who asked, why, when, and what the approver should look at twice. */
 function RequestSection({ approval }: { readonly approval: Approval }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const serverId = "tool" in approval.snapshot ? approval.snapshot.serverId : approval.subject.id;
   return (
@@ -178,7 +179,7 @@ function RequestSection({ approval }: { readonly approval: Approval }) {
 
 /** A server's request: its URL, credential mode and each tool's definition, as approving pins them. */
 function ServerSnapshotSection({ snapshot }: { readonly snapshot: ServerSnapshot }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <PageSection
       title={i18n.t(`${DETAIL}.snapshotTitle`)}
@@ -226,7 +227,7 @@ function ServerSnapshotSection({ snapshot }: { readonly snapshot: ServerSnapshot
 
 /** A tool's request: the readable diff of its definition against the pinned one. */
 function ToolChangeSection({ snapshot }: { readonly snapshot: ToolSnapshot }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const changes = definitionChanges(
     snapshot.previous?.definition ?? null,
     snapshot.current.definition,
@@ -268,7 +269,7 @@ function ToolChangeSection({ snapshot }: { readonly snapshot: ToolSnapshot }) {
 
 /** The decisions and how the request closed. */
 function HistorySection({ approval }: { readonly approval: Approval }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   if (approval.decisions.length === 0 && approval.closedAt === null) return null;
   return (
     <PageSection title={i18n.t(`${DETAIL}.historyTitle`)}>
@@ -342,7 +343,8 @@ function refusalKeyOf(error: unknown): string {
  * is closed, it says who decides or what happened instead.
  */
 function Decision({ approval }: { readonly approval: Approval }) {
-  const { i18n, notifications, permissions: granted, principal } = usePlatform();
+  const i18n = useI18n();
+  const { notifications, permissions: granted, principal } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const path = useConsolePath();
@@ -490,7 +492,7 @@ function Decision({ approval }: { readonly approval: Approval }) {
               <Button
                 type="submit"
                 variant={outcome === "reject" ? "danger" : "primary"}
-                loading={decide.isPending}
+                isLoading={decide.isPending}
               >
                 {i18n.t(`${DETAIL}.${outcome ?? "approve"}Confirm`)}
               </Button>

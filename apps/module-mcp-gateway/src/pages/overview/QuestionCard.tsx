@@ -1,6 +1,6 @@
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Alert, Button, PageSection, Spinner } from "@funduslabs/ui";
+import { Alert, Button, PageSection, Spinner } from "@fundusstack/ui";
 import type { ReactNode } from "react";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.overview`. */
 export const OVERVIEW = "pages.overview";
@@ -22,7 +22,7 @@ export interface QuestionCardProps {
 
 /** One question of the overview with its answer, or why the answer is missing. */
 export function QuestionCard({ textKey, answer, actions, children }: QuestionCardProps) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <PageSection
       title={i18n.t(`${OVERVIEW}.${textKey}.title`)}

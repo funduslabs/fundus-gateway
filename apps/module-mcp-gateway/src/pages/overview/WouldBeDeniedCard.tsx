@@ -1,7 +1,7 @@
 import type { WouldBeDenials } from "@fundusstack/mcp-gateway-sdk";
 import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
-import { DataTable, type DataTableColumn, Text } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { useAllServers, useAllServerTools } from "../virtualServers/useServerDirectory.ts";
@@ -10,6 +10,7 @@ import { countColumns } from "./countColumns.ts";
 import { overviewNamesOf } from "./overviewCards.ts";
 import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "./overviewPeriod.ts";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.overview.wouldBeDenied`. */
 const WOULD = `${OVERVIEW}.wouldBeDenied`;
@@ -32,7 +33,8 @@ export function WouldBeDeniedCard({
   readonly period: OverviewPeriod;
   readonly range: OverviewRange;
 }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const summary = useWouldBeDenials(range);
   const named = overviewNamesOf(granted).servers;
@@ -89,10 +91,10 @@ function ServerName({ id }: { readonly id: string }) {
 }
 
 function toolColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): DataTableColumn<WouldBeDenials>[] {
+): IDataTableColumn<WouldBeDenials>[] {
   return [
     {
       id: "tool",

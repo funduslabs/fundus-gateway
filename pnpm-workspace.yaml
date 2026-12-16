@@ -5,15 +5,14 @@ packages:
 
 # One version per dependency across this repository, aligned with fundusstack.
 # Packages reference these with "catalog:". Add an entry together with its first user.
-# @funduslabs/* are the published fundusstack packages.
+# @funduslabs/* are the earlier fundusstack packages from GitHub Packages, which the
+# service and the published packages use until FUN-279; the console uses their
+# @fundusstack/* successors from npmjs.com.
 # The singletons the platform host shares with the console (react, react-dom,
-# TanStack Router and Query, @funduslabs/ui, @funduslabs/module-sdk) are the
-# exact versions (05 Dependencies § 5.1 (5)) of the oldest platform the
-# manifest's requiredPlatformVersion admits: the remote requires ^ the version
-# it is built with. src/sharedSingletons.test.ts of the console checks them.
-# Exception: fundus-platform 0.2.2 shares @funduslabs/module-sdk 0.3.0 and
-# 0.2.1 shares 0.2.1, so the console is built against 0.3.0 and needs 0.2.2,
-# which the bundle and the chart run; requiredPlatformVersion names a minor only.
+# TanStack Router and Query, @fundusstack/ui, @fundusstack/module-sdk) are exact
+# versions (05 Dependencies § 5.1 (5)): the build preset of the module SDK makes
+# the console require ^ the version it is built with, and the module SDK is
+# released in one version with the platform.
 catalog:
   "@changesets/cli": ^3.0.3
   "@commitlint/cli": ^21.2.4
@@ -22,25 +21,26 @@ catalog:
   "@funduslabs/api-client": ^0.1.0
   "@funduslabs/approvals": ^0.1.0
   "@funduslabs/authz": ^0.1.0
-  "@funduslabs/build": ^0.1.1
   "@funduslabs/config": ^0.1.1
   "@funduslabs/core": ^0.1.1
   "@funduslabs/events-server": ^0.2.1
   "@funduslabs/manifest": ^0.2.0
-  "@funduslabs/module-sdk": 0.3.0
   "@funduslabs/platform-sdk": ^0.2.0
   "@funduslabs/pseudonymization": ^0.1.1
   "@funduslabs/secrets": ^0.3.1
   "@funduslabs/secrets-azure-key-vault": ^0.1.0
   "@funduslabs/secrets-vault": ^0.1.1
   "@funduslabs/server": ^0.4.0
-  "@funduslabs/storybook": ^0.1.0
   "@funduslabs/testing": ^0.5.2
   "@funduslabs/tsconfig": ^0.1.0
-  "@funduslabs/ui": 1.1.0
   # Envelope encryption (FUN-182) ahead of FUN-279, which moves every other stack package to @fundusstack.
   "@fundusstack/core": ^0.3.0
   "@fundusstack/secrets": ^0.5.0
+  "@fundusstack/module-sdk": 0.9.0
+  "@fundusstack/platform-sdk": ^0.8.0
+  "@fundusstack/storybook": ^0.3.1
+  "@fundusstack/tsconfig": ^0.2.0
+  "@fundusstack/ui": 2.0.0
   "@opentelemetry/api": ^1.10.0
   "@rsbuild/core": ^2.3.5
   "@storybook/addon-a11y": ^10.6.9
@@ -58,6 +58,7 @@ catalog:
   drizzle-kit: ^0.31.11
   drizzle-orm: ^0.45.4
   husky: ^9.1.7
+  i18next: ^27.2.10
   iovalkey: ^0.4.0
   jsdom: ^31.0.1
   knip: ^6.48.0

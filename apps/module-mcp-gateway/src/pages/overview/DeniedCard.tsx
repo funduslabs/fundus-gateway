@@ -1,7 +1,7 @@
 import type { DenialsOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useDenialsOverview } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
-import { DataTable, type DataTableColumn, Text } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { AuditLink, NameOrId, OpenButton } from "./AuditLink.tsx";
@@ -9,6 +9,7 @@ import { countColumns } from "./countColumns.ts";
 import { overviewNamesOf } from "./overviewCards.ts";
 import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "./overviewPeriod.ts";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.overview.denied`. */
 const DENIED = `${OVERVIEW}.denied`;
@@ -25,7 +26,8 @@ export function DeniedCard({
   readonly period: OverviewPeriod;
   readonly range: OverviewRange;
 }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const named = overviewNamesOf(granted).servers;
   const denials = useDenialsOverview(range);
@@ -88,7 +90,7 @@ export function DeniedCard({
   );
 }
 
-function reasonColumns(i18n: PlatformI18n): DataTableColumn<DenialsOverview["byReason"][number]>[] {
+function reasonColumns(i18n: ConsoleI18n): IDataTableColumn<DenialsOverview["byReason"][number]>[] {
   return [
     {
       id: "reason",
@@ -100,10 +102,10 @@ function reasonColumns(i18n: PlatformI18n): DataTableColumn<DenialsOverview["byR
 }
 
 function serverColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): DataTableColumn<DenialsOverview["byServer"][number]>[] {
+): IDataTableColumn<DenialsOverview["byServer"][number]>[] {
   return [
     {
       id: "server",
@@ -119,10 +121,10 @@ function serverColumns(
 }
 
 function toolColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): DataTableColumn<DenialsOverview["byTool"][number]>[] {
+): IDataTableColumn<DenialsOverview["byTool"][number]>[] {
   return [
     {
       id: "tool",

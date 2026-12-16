@@ -1,7 +1,7 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import type { Connection } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useConnections, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   AlertDialog,
@@ -14,19 +14,20 @@ import {
   AlertDialogTrigger,
   Button,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   NavigationIcon,
   PageSection,
   StatusIndicator,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConnectAccount } from "../../console/useConnectAccount.ts";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.connections`. */
 const TEXTS = "pages.connections";
@@ -79,7 +80,7 @@ export default function ConnectionsRoute() {
  * revocable and a broken one connectable again.
  */
 export function ConnectionsPage({ serverId, connectedServerId, error }: ConnectionsPageProps) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage area={consoleAreas.connections} textKey="connections">
       {connectedServerId !== undefined ? (
@@ -102,7 +103,7 @@ export function ConnectionsPage({ serverId, connectedServerId, error }: Connecti
 
 /** Connecting the person's account for the server a refused call or a failed callback named. */
 function ConnectAccount({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const authorize = useConnectAccount(serverId);
   return (
     <PageSection title={i18n.t(`${TEXTS}.connectTitle`)}>
@@ -115,7 +116,7 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
         </Alert>
       ) : null}
       <Button
-        loading={authorize.isPending}
+        isLoading={authorize.isPending}
         disabled={authorize.busy && !authorize.isPending}
         onClick={authorize.connect}
       >
@@ -127,7 +128,7 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
 
 /** The person's connections, newest first, a page at a time. */
 function ConnectionList() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   // The cursors of the pages before the current one, and the current one's.
   const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
   const after = cursors.at(-1);
@@ -165,7 +166,7 @@ function ConnectionList() {
         rows={page?.items ?? []}
         getRowId={(row) => row.id}
         caption={i18n.t(`${TEXTS}.title`)}
-        loading={connections.isPending}
+        isLoading={connections.isPending}
       />
       {cursors.length === 1 && page?.after === undefined ? null : (
         <nav aria-label={i18n.t(`${TEXTS}.pages`)}>
@@ -190,7 +191,7 @@ function ConnectionList() {
 }
 
 /** The columns of the list: server, status, connected, last used, actions. */
-function listColumns(i18n: PlatformI18n): DataTableColumn<Connection>[] {
+function listColumns(i18n: ConsoleI18n): IDataTableColumn<Connection>[] {
   return [
     { id: "server", header: i18n.t(`${TEXTS}.columnServer`), cell: (row) => row.serverName },
     {
@@ -232,12 +233,12 @@ function listColumns(i18n: PlatformI18n): DataTableColumn<Connection>[] {
 
 /** Connects a broken connection's account again. */
 function ConnectAgain({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const authorize = useConnectAccount(serverId);
   return (
     <Button
       variant="secondary"
-      loading={authorize.isPending}
+      isLoading={authorize.isPending}
       disabled={authorize.busy && !authorize.isPending}
       onClick={authorize.connect}
     >
@@ -251,7 +252,8 @@ function ConnectAgain({ serverId }: { readonly serverId: string }) {
  * dialog stays open while the request runs and says when it failed.
  */
 function RevokeConnection({ connection }: { readonly connection: Connection }) {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -297,7 +299,7 @@ function RevokeConnection({ connection }: { readonly connection: Connection }) {
         ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={revoke.isPending}>{i18n.t(`${TEXTS}.revokeCancel`)}</AlertDialogCancel>
-          <Button variant="danger" loading={revoke.isPending} onClick={() => revoke.mutate()}>
+          <Button variant="danger" isLoading={revoke.isPending} onClick={() => revoke.mutate()}>
             {i18n.t(`${TEXTS}.revokeConfirm`)}
           </Button>
         </AlertDialogFooter>

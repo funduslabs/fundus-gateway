@@ -1,20 +1,20 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { KillSwitch, Server, Tool } from "@fundusstack/mcp-gateway-sdk";
 import { useToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   NavigationIcon,
   PageSection,
   Spinner,
   StatusIndicator,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink, useParams } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
@@ -27,6 +27,7 @@ import { accessDecisionOf } from "./accessDecision.ts";
 import { stopPermission, useAllPermissions, useKillSwitchesInEffect } from "./accessData.ts";
 import { AccessBreadcrumb } from "./AccessBreadcrumb.tsx";
 import { GrantsTable } from "./GrantsTable.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.access.subject`. */
 const SUBJECT = "pages.access.subject";
@@ -38,7 +39,7 @@ const subjectAccessPermissions = [permissions.manageServers, stopPermission] as 
 function subjectOf(type: string, id: string): Subject | undefined {
   const kinds: readonly SubjectType[] = ["user", "team", "service_account"];
   const kind = kinds.find((candidate) => candidate === type);
-  return kind !== undefined && isSubjectId(kind, id) ? { type: kind, id } : undefined;
+  return kind !== undefined && isSubjectId(id) ? { type: kind, id } : undefined;
 }
 
 /** `/mcp-gateway/access/subjects/$subjectType/$subjectId`. */
@@ -60,7 +61,7 @@ export function SubjectAccessPage({
   readonly subjectType: string;
   readonly subjectId: string;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const subject = subjectOf(subjectType, subjectId);
   const title = subject === undefined ? i18n.t(`${SUBJECT}.title`) : <PrincipalName principal={subject} />;
   return (
@@ -91,7 +92,8 @@ function PersonStop({ subject }: { readonly subject: Subject }) {
 }
 
 function SubjectAccess({ subject }: { readonly subject: Subject }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const inEffect = useKillSwitchesInEffect();
   const personStop = inEffect.data?.find(
     (killSwitch) => killSwitch.scope === "person" && killSwitch.person?.id === subject.id,
@@ -126,7 +128,7 @@ function ToolDecisions({
   readonly subject: Subject;
   readonly killSwitches: readonly KillSwitch[] | undefined;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const servers = useAllServers();
   const selectable = useSelectableTools(servers.data ?? []);
   const rows: ToolRow[] = selectable.servers.flatMap(({ server, tools }) =>
@@ -159,7 +161,7 @@ function ToolDecisions({
           rows={rows}
           getRowId={(row) => row.tool.id}
           caption={i18n.t(`${SUBJECT}.toolsTitle`)}
-          loading={servers.isPending || selectable.isPending}
+          isLoading={servers.isPending || selectable.isPending}
           emptyState={<Text tone="muted">{i18n.t(`${SUBJECT}.noTools`)}</Text>}
         />
       )}
@@ -168,10 +170,10 @@ function ToolDecisions({
 }
 
 function decisionColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   subject: Subject,
   killSwitches: readonly KillSwitch[] | undefined,
-): DataTableColumn<ToolRow>[] {
+): IDataTableColumn<ToolRow>[] {
   return [
     {
       id: "tool",
@@ -197,7 +199,7 @@ function ToolDecision({
   readonly subject: Subject;
   readonly killSwitches: readonly KillSwitch[] | undefined;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const check = useToolPermissionCheck(row.tool.id, {
     type: subject.type === "service_account" ? "service_account" : "user",
     id: subject.id,
@@ -223,7 +225,7 @@ function ToolDecision({
 
 /** The grants the subject holds directly; grants through teams count in the decisions but are not listed. */
 function DirectGrants({ subject }: { readonly subject: Subject }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const grants = useAllPermissions({ subject: [subject.id] });
   const servers = useAllServers();
   const selectable = useSelectableTools(servers.data ?? []);
@@ -251,7 +253,7 @@ function DirectGrants({ subject }: { readonly subject: Subject }) {
           caption={i18n.t(`${SUBJECT}.grantsTitle`)}
           tools={selectable.servers.flatMap(({ tools }) => tools)}
           servers={servers.data ?? []}
-          loading={grants.isPending}
+          isLoading={grants.isPending}
           empty={i18n.t(`${SUBJECT}.noGrants`)}
         />
       )}
@@ -260,7 +262,7 @@ function DirectGrants({ subject }: { readonly subject: Subject }) {
 }
 
 function SubjectMissing() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   return (
     <EmptyState

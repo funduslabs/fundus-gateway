@@ -1,11 +1,12 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { usePendingOverview } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Text } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { OpenButton } from "./AuditLink.tsx";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.overview.pending`. */
 const PENDING = `${OVERVIEW}.pending`;
@@ -19,7 +20,8 @@ const PENDING = `${OVERVIEW}.pending`;
  * is left out; who asked is shown only in the inboxes.
  */
 export function PendingCard() {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const pending = usePendingOverview();
   const approvals = granted.has(permissions.approveServers) ? (pending.data?.approvals ?? null) : null;

@@ -1,21 +1,21 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
 import { useReidentifications } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Badge,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   Link,
   NavigationIcon,
   SegmentedControl,
   SegmentedControlItem,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
@@ -23,6 +23,7 @@ import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { AuditBreadcrumb } from "./AuditBreadcrumb.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.reidentifications`. */
 const INBOX = "pages.reidentifications";
@@ -52,7 +53,7 @@ export const reidentificationTone = {
  * others asked; requesters reveal what was approved.
  */
 export default function ReidentificationsPage() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage
       area={consoleAreas.audit}
@@ -67,7 +68,8 @@ export default function ReidentificationsPage() {
 
 /** The requests, newest first, open ones by default. */
 function ReidentificationList() {
-  const { i18n, principal } = usePlatform();
+  const i18n = useI18n();
+  const { principal } = usePlatform();
   const path = useConsolePath();
   const [status, setStatus] = useState<StatusFilter>("open");
   const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
@@ -119,7 +121,7 @@ function ReidentificationList() {
           rows={page?.items ?? []}
           getRowId={(row) => row.id}
           caption={i18n.t(`${INBOX}.caption`)}
-          loading={requests.isPending}
+          isLoading={requests.isPending}
           emptyState={<Text tone="muted">{i18n.t(`${INBOX}.noResults`)}</Text>}
         />
       )}
@@ -155,10 +157,10 @@ function nextActionOf(request: Reidentification, sessionId: string): "decide" | 
 
 /** The columns: the pseudonym, who asked and why, when, the status and what the session is to do. */
 function columns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
   sessionId: string,
-): DataTableColumn<Reidentification>[] {
+): IDataTableColumn<Reidentification>[] {
   return [
     {
       id: "pseudonym",

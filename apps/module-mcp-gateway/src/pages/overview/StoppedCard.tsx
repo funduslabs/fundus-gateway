@@ -1,8 +1,8 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { StoppedOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useStoppedOverview } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
-import { DataTable, type DataTableColumn, Link, StatusIndicator, Text } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
@@ -10,6 +10,7 @@ import { stopPermission } from "../access/accessData.ts";
 import { StopAnythingButton } from "../killSwitches/KillSwitchDialogs.tsx";
 import { NameOrId, OpenButton } from "./AuditLink.tsx";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.overview.stopped`. */
 const STOPPED = `${OVERVIEW}.stopped`;
@@ -26,7 +27,8 @@ type BlockedServer = NonNullable<StoppedOverview["blockedServers"]>["latest"][nu
  * and a person's kill switch may name people.
  */
 export function StoppedCard() {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const stopped = useStoppedOverview();
   const mayStop = granted.has(stopPermission);
@@ -103,7 +105,7 @@ export function StoppedCard() {
   );
 }
 
-function killSwitchColumns(i18n: PlatformI18n): DataTableColumn<LatestKillSwitch>[] {
+function killSwitchColumns(i18n: ConsoleI18n): IDataTableColumn<LatestKillSwitch>[] {
   return [
     {
       id: "target",
@@ -138,9 +140,9 @@ function killSwitchColumns(i18n: PlatformI18n): DataTableColumn<LatestKillSwitch
 
 /** The blocked servers, each linking to its page when `pathOf` is given. */
 function blockedColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   pathOf: ((serverId: string) => string) | undefined,
-): DataTableColumn<BlockedServer>[] {
+): IDataTableColumn<BlockedServer>[] {
   return [
     {
       id: "server",

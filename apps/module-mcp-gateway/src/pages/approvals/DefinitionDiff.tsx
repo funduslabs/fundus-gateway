@@ -1,4 +1,3 @@
-import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Badge,
   Code,
@@ -10,8 +9,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { type MemberChange, visibleText } from "./definitionDiff.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.approvals.diff`. */
 const DIFF = "pages.approvals.diff";
@@ -23,7 +23,7 @@ const DIFF = "pages.approvals.diff";
  * width and invisible characters are shown (`visibleText`).
  */
 export function DefinitionDiff({ changes }: { readonly changes: readonly MemberChange[] }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const memberName = (member: string) =>
     ["description", "title", "inputSchema", "outputSchema", "annotations", "name"].includes(member)
       ? i18n.t(`${DIFF}.member.${member}`)

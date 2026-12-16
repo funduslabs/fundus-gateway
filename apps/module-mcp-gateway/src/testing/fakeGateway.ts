@@ -15,7 +15,7 @@ import type {
   UsageOverview,
   VirtualServer,
 } from "@fundusstack/mcp-gateway-sdk";
-import type { CreateTestPlatformOptions } from "@funduslabs/module-sdk/testing";
+import type { ICreateTestPlatformArgs } from "@fundusstack/module-sdk/testing";
 import {
   definitionOf,
   type FixtureTool,
@@ -230,7 +230,7 @@ async function attributesOf(request: Request): Promise<Record<string, unknown>> 
 }
 
 /** A fake gateway: the `fetch` handler of the test platform and what a test changes behind the console's back. */
-export type FakeGateway = NonNullable<CreateTestPlatformOptions["fetch"]> & {
+export type FakeGateway = NonNullable<ICreateTestPlatformArgs["fetch"]> & {
   /**
    * The server with `prefix` lists the tool `name` with a new description,
    * as the gateway's definition check would find it: the tool

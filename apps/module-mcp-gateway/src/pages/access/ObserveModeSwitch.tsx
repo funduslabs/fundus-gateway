@@ -1,8 +1,8 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   AlertDialog,
@@ -16,10 +16,11 @@ import {
   Field,
   StatusIndicator,
   Switch,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { refetchAccess } from "./accessData.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.access.observe`. */
 const OBSERVE = "pages.access.observe";
@@ -39,7 +40,8 @@ function refusalKeyOf(error: unknown): string {
  * else sees whether it is on.
  */
 export function ObserveModeSwitch({ server: current }: { readonly server: VersionedServer }) {
-  const { i18n, notifications, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { notifications, permissions: granted } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   // The version the confirmation was opened for: a change meanwhile is refused (`412`).
@@ -111,7 +113,7 @@ export function ObserveModeSwitch({ server: current }: { readonly server: Versio
             <AlertDialogCancel disabled={change.isPending}>{i18n.t(`${OBSERVE}.cancel`)}</AlertDialogCancel>
             <Button
               variant={target.observed ? "primary" : "danger"}
-              loading={change.isPending}
+              isLoading={change.isPending}
               onClick={() => change.mutate(target)}
             >
               {i18n.t(`${OBSERVE}.${key}Confirm`)}

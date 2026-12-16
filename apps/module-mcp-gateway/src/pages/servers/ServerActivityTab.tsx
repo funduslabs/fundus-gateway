@@ -1,6 +1,5 @@
 import type { Approval, Server } from "@fundusstack/mcp-gateway-sdk";
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
 import {
   Alert,
   Button,
@@ -10,14 +9,15 @@ import {
   Spinner,
   Text,
   Timeline,
-  type TimelineItem,
-} from "@funduslabs/ui";
+  type ITimelineItem,
+} from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
 import { PAGE_SIZE } from "../../console/readAll.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { useAllServerTools } from "../virtualServers/useServerDirectory.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.servers.activity`. */
 const ACTIVITY = "pages.servers.activity";
@@ -29,7 +29,7 @@ const ACTIVITY = "pages.servers.activity";
  * The audit log of calls is in Audit.
  */
 export function ServerActivityTab({ server }: { readonly server: Server }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const tools = useAllServerTools(server.id);
   const subjects = [server.id, ...(tools.data ?? []).map((tool) => tool.id)];
@@ -69,10 +69,10 @@ export function ServerActivityTab({ server }: { readonly server: Server }) {
   );
 
   /** The entries of one request: opened, each decision, and a withdrawal or expiry. */
-  function entriesOf(approval: Approval): TimelineItem[] {
+  function entriesOf(approval: Approval): ITimelineItem[] {
     const subject =
       "tool" in approval.snapshot ? <Code>{approval.snapshot.tool.exposedName}</Code> : server.name;
-    const opened: TimelineItem = {
+    const opened: ITimelineItem = {
       id: `${approval.id}-opened`,
       title: (
         <>
@@ -88,7 +88,7 @@ export function ServerActivityTab({ server }: { readonly server: Server }) {
       time: i18n.formatRelativeTime(approval.createdAt),
       tone: "neutral",
     };
-    const decisions = approval.decisions.map((decision, index): TimelineItem => ({
+    const decisions = approval.decisions.map((decision, index): ITimelineItem => ({
       id: `${approval.id}-decision-${index}`,
       title: (
         <>
@@ -105,7 +105,7 @@ export function ServerActivityTab({ server }: { readonly server: Server }) {
       time: i18n.formatRelativeTime(decision.decidedAt),
       tone: decision.outcome === "approved" ? "success" : "danger",
     }));
-    const closed: TimelineItem[] =
+    const closed: ITimelineItem[] =
       (approval.status === "withdrawn" || approval.status === "expired") && approval.closedAt !== null
         ? [
             {

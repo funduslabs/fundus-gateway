@@ -15,8 +15,12 @@ import type {
   WouldBeDenialsSummary,
 } from "@fundusstack/mcp-gateway-sdk";
 
-/** The kinds of the gateway's own resources, whose ids are UUIDv7, each with a hex digit of its own. */
-const GATEWAY_KINDS: Readonly<Record<string, string>> = {
+/**
+ * The kinds whose ids are UUIDs, each with a hex digit of its own: the
+ * gateway's own resources, and the users, teams and service accounts of the
+ * platform, which the platform's SDK accepts only as UUIDs.
+ */
+const UUID_KINDS: Readonly<Record<string, string>> = {
   srv: "1",
   vsr: "2",
   tol: "3",
@@ -27,16 +31,19 @@ const GATEWAY_KINDS: Readonly<Record<string, string>> = {
   aud: "8",
   apv: "9",
   rid: "a",
+  usr: "b",
+  tea: "c",
+  sac: "d",
 };
 
 /**
- * An id from a kind and a number. A resource of the gateway gets a UUIDv7,
- * unique per kind (`fixtureId("srv", 1)` → `0193a000-0000-7001-8000-000000000001`);
- * a resource of the platform (`usr`, `tea`, `sac`, `psn`) the prefixed id
- * it issues (`usr_00…01`).
+ * An id from a kind and a number. A resource of the gateway or of the
+ * platform's directory gets a UUIDv7, unique per kind
+ * (`fixtureId("srv", 1)` → `0193a000-0000-7001-8000-000000000001`); a
+ * pseudonym (`psn`) the prefixed id the gateway issues (`psn_00…01`).
  */
 export function fixtureId(prefix: string, number: number): string {
-  const kind = GATEWAY_KINDS[prefix];
+  const kind = UUID_KINDS[prefix];
   if (kind === undefined) return `${prefix}_${String(number).padStart(26, "0")}`;
   return `0193a000-0000-700${kind}-8000-${number.toString(16).padStart(12, "0")}`;
 }

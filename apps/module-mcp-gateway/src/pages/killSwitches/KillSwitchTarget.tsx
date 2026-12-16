@@ -1,18 +1,18 @@
 import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Code, Link } from "@funduslabs/ui";
+import { Code, Link } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { useAllServers, useAllServerTools } from "../virtualServers/useServerDirectory.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /**
  * What a kill switch stops, named and linked to who has access to it: the
  * server, the tool with its server, or the person.
  */
 export function KillSwitchTarget({ killSwitch }: { readonly killSwitch: KillSwitch }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const servers = useAllServers();
   const scope = i18n.t(`pages.killSwitches.scope.${killSwitch.scope}`);

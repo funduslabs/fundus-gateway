@@ -1,0 +1,5 @@
+---
+"@fundusstack/module-mcp-gateway": minor
+---
+
+The console is a module of the new platform: its build exposes only `./module`, the module configuration of `@fundusstack/module-sdk` 0.9, instead of `./routes`. The configuration is enabled for holders of `mcp-gateway.use` and adds the pages below `/mcp-gateway` and one navigation item per area, each shown only with its permission; importing it loads one small file, and the build fails when it would load page code. Other modules add tabs to the page of a server through the extension point `mcp-gateway.server.tabs`. The console brings its own English and German texts and follows the user's language, uses `@fundusstack/ui` 2, and takes platform ids as UUIDs. It needs a platform that loads module configurations; on `fundus-platform` 0.2 its pages show as unavailable, so it no longer accepts the permission names `mcp_gateway.<name>` of that platform. It receives the gateway's server events by type with `useEvent`, one listener per type of `eventTypes`, since modules get no wildcards.

@@ -1,4 +1,4 @@
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Button,
   EmptyState,
@@ -6,7 +6,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
@@ -28,6 +28,7 @@ import { OVERVIEW } from "./QuestionCard.tsx";
 import { StoppedCard } from "./StoppedCard.tsx";
 import { UsageCard } from "./UsageCard.tsx";
 import { WouldBeDeniedCard } from "./WouldBeDeniedCard.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /**
  * `/mcp-gateway`: the start page answers the questions about the agents'
@@ -46,7 +47,8 @@ export default function OverviewPage() {
 }
 
 function Questions() {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const navigate = useNavigate();
   const path = useConsolePath();
   const period = overviewPeriodOf(useSearch({ strict: false }));

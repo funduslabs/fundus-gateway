@@ -1,12 +1,13 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Alert, Button, Code, Field, Text, Textarea } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { Alert, Button, Code, Field, Text, Textarea } from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.audit.request`. */
 const REQUEST = "pages.audit.request";
@@ -48,7 +49,8 @@ export function RequestReidentificationForm({
   auditRecordIds,
   onCancel,
 }: RequestReidentificationFormProps) {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -111,7 +113,7 @@ export function RequestReidentificationForm({
         <Button variant="secondary" disabled={request.isPending} onClick={onCancel}>
           {i18n.t(`${REQUEST}.cancel`)}
         </Button>{" "}
-        <Button type="submit" variant="primary" loading={request.isPending}>
+        <Button type="submit" variant="primary" isLoading={request.isPending}>
           {i18n.t(`${REQUEST}.submit`)}
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import type { Server, Tool, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import type { PlatformI18n } from "@funduslabs/module-sdk";
+import { type ConsoleI18n } from "../../console/i18n.tsx";
 
 /**
  * Why clients do not see a selected tool, translated: its server is gone,
@@ -9,7 +9,7 @@ import type { PlatformI18n } from "@funduslabs/module-sdk";
 export function unavailabilityOf(
   tool: VirtualServer["tools"][number],
   servers: readonly Server[],
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   toolStatus?: Tool["status"],
 ): string | undefined {
   if (tool.available) {

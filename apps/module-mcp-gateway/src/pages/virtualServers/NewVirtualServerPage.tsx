@@ -1,5 +1,5 @@
 import { useMcpGatewayClient, mcpGatewayQueryKey } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
@@ -8,10 +8,11 @@ import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { VirtualServerForm, type VirtualServerFormValues } from "./VirtualServerForm.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** `/mcp-gateway/virtual-servers/new`: creates a virtual server from tools of approved servers. */
 export default function NewVirtualServerPage() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage
       area={consoleAreas.virtualServers}
@@ -31,7 +32,8 @@ export default function NewVirtualServerPage() {
  * then the new virtual server's page.
  */
 function CreateVirtualServer() {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();

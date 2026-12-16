@@ -1,7 +1,7 @@
 import type { UsageOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useUsageOverview } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
-import { DataTable, type DataTableColumn, Text } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { AuditLink, NameOrId, OpenButton } from "./AuditLink.tsx";
@@ -9,6 +9,7 @@ import { usageColumns } from "./countColumns.ts";
 import { overviewNamesOf } from "./overviewCards.ts";
 import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "./overviewPeriod.ts";
 import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.overview.usage`. */
 const USAGE = `${OVERVIEW}.usage`;
@@ -26,7 +27,8 @@ export function UsageCard({
   readonly period: OverviewPeriod;
   readonly range: OverviewRange;
 }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const names = overviewNamesOf(granted);
   const usage = useUsageOverview(range);
@@ -82,10 +84,10 @@ export function UsageCard({
 }
 
 function virtualServerColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): DataTableColumn<UsageOverview["byVirtualServer"][number]>[] {
+): IDataTableColumn<UsageOverview["byVirtualServer"][number]>[] {
   return [
     {
       id: "virtualServer",
@@ -101,10 +103,10 @@ function virtualServerColumns(
 }
 
 function serverColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): DataTableColumn<UsageOverview["byServer"][number]>[] {
+): IDataTableColumn<UsageOverview["byServer"][number]>[] {
   return [
     {
       id: "server",

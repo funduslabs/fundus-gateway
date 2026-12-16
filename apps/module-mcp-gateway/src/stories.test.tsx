@@ -1,5 +1,5 @@
 import { composeStories } from "@storybook/react-vite";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import type { ComponentType } from "react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -23,7 +23,10 @@ for (const [path, module] of Object.entries(modules)) {
     )) {
       it(`${name} renders accessibly`, async () => {
         await Story.load();
-        render(<Story />);
+        // Route stories suspend until the module is registered, German texts until they are loaded.
+        await act(async () => {
+          render(<Story />);
+        });
         await screen.findByRole("heading", { level: 1 });
         const { violations } = await axe.run(document.body, {
           runOnly: {

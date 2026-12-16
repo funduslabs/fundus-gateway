@@ -1,8 +1,9 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";
 import type { Server } from "@fundusstack/mcp-gateway-sdk";
 import { useApprovals, useServer } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { useLanguage, usePlatform, usePlugin } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
@@ -13,7 +14,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
@@ -31,13 +32,17 @@ import { ServerStatus } from "./ServerStatus.tsx";
 import { ServerStatusAction } from "./ServerStatusAction.tsx";
 import { ServerToolsTab } from "./ServerToolsTab.tsx";
 import { ServerVirtualServersTab } from "./ServerVirtualServersTab.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.servers.detail`. */
 const DETAIL = "pages.servers.detail";
 
-/** The tabs of a server, in order. */
+/** The gateway's own tabs of a server, in order; the tabs of other modules follow (`serverTabs`). */
 const tabs = ["overview", "tools", "credentials", "virtualServers", "activity"] as const;
 type ServerTab = (typeof tabs)[number];
+
+/** The value of the tab of a plugin of `serverTabs`, apart from the gateway's own. */
+const pluginTab = (key: string) => `plugin:${key}`;
 
 /** The tabs only people who manage servers see; the service refuses the others their reads. */
 const managerTabs: readonly ServerTab[] = ["credentials", "virtualServers"];
@@ -57,7 +62,7 @@ export default function ServerRoute() {
  * managers may read.
  */
 export function ServerPage({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage
       area={consoleAreas.servers}
@@ -75,7 +80,7 @@ export function ServerPage({ serverId }: { readonly serverId: string }) {
 
 /** The name, once it is read. */
 function ServerTitle({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const server = useServer(serverId);
   return <>{server.data?.name ?? i18n.t(`${DETAIL}.title`)}</>;
 }
@@ -85,7 +90,7 @@ function ServerTitle({ serverId }: { readonly serverId: string }) {
  * is approved or blocked; and its kill switch, for people who may stop it.
  */
 function ServerActions({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const server = useServer(serverId);
   const inEffect = useKillSwitchesInEffect({ server: [serverId], scope: ["server"] });
@@ -105,12 +110,21 @@ function ServerActions({ serverId }: { readonly serverId: string }) {
 }
 
 function ServerDetail({ serverId }: { readonly serverId: string }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const visible = granted.has(permissions.manageServers)
     ? tabs
     : tabs.filter((name) => !managerTabs.includes(name));
   const server = useServer(serverId);
-  const [tab, setTab] = useState<ServerTab>("overview");
+  const language = useLanguage();
+  const plugins = usePlugin(serverTabs);
+  const [chosen, setTab] = useState<string>("overview");
+  // A tab that went away with a permission or its plugin falls back to the overview.
+  const tab =
+    (visible as readonly string[]).includes(chosen) ||
+    plugins.some((plugin) => pluginTab(plugin.key) === chosen)
+      ? chosen
+      : "overview";
   // A failed refetch keeps showing what was read; only a first read that fails replaces it.
   if (server.data === undefined) {
     if (server.isError) return <ServerMissing error={server.error} />;
@@ -124,11 +138,16 @@ function ServerDetail({ serverId }: { readonly serverId: string }) {
       <ServerStopped serverId={server.data.id} />
       <NextStep server={server.data} onOpenTab={setTab} />
       <ObserveModeSwitch server={server.data} />
-      <Tabs value={tab} onValueChange={(value) => setTab(value as ServerTab)}>
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label={i18n.t(`${DETAIL}.tabs`)}>
           {visible.map((name) => (
             <TabsTrigger key={name} value={name}>
               {i18n.t(`${DETAIL}.tab.${name}`)}
+            </TabsTrigger>
+          ))}
+          {plugins.map((plugin) => (
+            <TabsTrigger key={plugin.key} value={pluginTab(plugin.key)}>
+              {plugin.meta.label[language]}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -151,6 +170,11 @@ function ServerDetail({ serverId }: { readonly serverId: string }) {
         <TabsContent value="activity">
           <ServerActivityTab server={server.data} />
         </TabsContent>
+        {plugins.map(({ key, Component }) => (
+          <TabsContent key={key} value={pluginTab(key)}>
+            <Component serverId={server.data.id} />
+          </TabsContent>
+        ))}
       </Tabs>
     </>
   );
@@ -158,7 +182,7 @@ function ServerDetail({ serverId }: { readonly serverId: string }) {
 
 /** Says that a kill switch stops the server, and why, to people who may read kill switches. */
 function ServerStopped({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const inEffect = useKillSwitchesInEffect({ server: [serverId], scope: ["server"] });
   const stop = inEffect.data?.[0];
   if (stop === undefined) return null;
@@ -181,7 +205,8 @@ function NextStep({
   readonly server: Server;
   readonly onOpenTab: (tab: ServerTab) => void;
 }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const mayApprove = granted.has(permissions.approveServers);
   const mayManage = granted.has(permissions.manageServers);
@@ -322,7 +347,7 @@ function NextStep({
  * gateway answers the same way, `404`) or the gateway failed.
  */
 function ServerMissing({ error }: { readonly error: unknown }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const back = (
     <Button asChild variant="secondary">

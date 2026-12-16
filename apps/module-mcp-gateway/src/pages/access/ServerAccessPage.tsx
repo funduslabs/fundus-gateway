@@ -1,21 +1,21 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { KillSwitch, Server, Tool, VersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { useServer } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   NavigationIcon,
   PageSection,
   Spinner,
   StatusIndicator,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink, useParams } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { ConsolePage } from "../../console/ConsolePage.tsx";
@@ -30,6 +30,7 @@ import { GrantsTable } from "./GrantsTable.tsx";
 import { ObserveModeSwitch } from "./ObserveModeSwitch.tsx";
 import { RecommendedPermissionsSection } from "./RecommendedPermissionsSection.tsx";
 import { WouldBeDenialsSection } from "./WouldBeDenialsSection.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.access.server`. */
 const SERVER = "pages.access.server";
@@ -54,7 +55,7 @@ export default function ServerAccessRoute() {
  * switch of the server and of each tool.
  */
 export function ServerAccessPage({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage
       area={consoleAreas.access}
@@ -71,14 +72,15 @@ export function ServerAccessPage({ serverId }: { readonly serverId: string }) {
 }
 
 function ServerTitle({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const server = useServer(serverId);
   return <>{server.data?.name ?? i18n.t(`${SERVER}.title`)}</>;
 }
 
 /** The kill switch of the server and the way to its page. */
 function ServerActions({ serverId }: { readonly serverId: string }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const server = useServer(serverId);
   const inEffect = useKillSwitchesInEffect({ server: [serverId] });
@@ -99,7 +101,7 @@ function ServerActions({ serverId }: { readonly serverId: string }) {
 }
 
 function ServerAccess({ serverId }: { readonly serverId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const server = useServer(serverId);
   if (server.data === undefined) {
     if (server.isError) return <ServerMissing error={server.error} />;
@@ -109,7 +111,8 @@ function ServerAccess({ serverId }: { readonly serverId: string }) {
 }
 
 function ServerAccessDetail({ server }: { readonly server: VersionedServer }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const tools = useAllServerTools(server.id);
   const inEffect = useKillSwitchesInEffect({ server: [server.id] });
   const serverStop = inEffect.data?.find((killSwitch) => killSwitch.scope === "server");
@@ -143,7 +146,7 @@ function ServerAccessDetail({ server }: { readonly server: VersionedServer }) {
 }
 
 function Grants({ server, tools }: { readonly server: Server; readonly tools: readonly Tool[] }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const grants = useAllPermissions({ server: [server.id] });
   return (
     <PageSection
@@ -169,7 +172,7 @@ function Grants({ server, tools }: { readonly server: Server; readonly tools: re
           grants={grants.data ?? []}
           caption={i18n.t(`${SERVER}.grantsTitle`)}
           tools={tools}
-          loading={grants.isPending}
+          isLoading={grants.isPending}
           empty={i18n.t(`${SERVER}.noGrants`)}
         />
       )}
@@ -190,7 +193,7 @@ function ToolsSection({
   readonly tools: ReturnType<typeof useAllServerTools>;
   readonly killSwitches: readonly KillSwitch[] | undefined;
 }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const rows = (tools.data ?? []).map((tool) => ({
     tool,
     stop: killSwitches?.find((killSwitch) => killSwitch.toolId === tool.id),
@@ -216,7 +219,7 @@ function ToolsSection({
           rows={rows}
           getRowId={(row) => row.tool.id}
           caption={i18n.t(`${SERVER}.toolsTitle`)}
-          loading={tools.isPending}
+          isLoading={tools.isPending}
           emptyState={<Text tone="muted">{i18n.t(`${SERVER}.noTools`)}</Text>}
         />
       )}
@@ -224,7 +227,7 @@ function ToolsSection({
   );
 }
 
-function toolColumns(i18n: PlatformI18n): DataTableColumn<ToolRow>[] {
+function toolColumns(i18n: ConsoleI18n): IDataTableColumn<ToolRow>[] {
   return [
     {
       id: "name",
@@ -260,7 +263,7 @@ function toolColumns(i18n: PlatformI18n): DataTableColumn<ToolRow>[] {
 }
 
 function ServerMissing({ error }: { readonly error: unknown }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const back = (
     <Button asChild variant="secondary">

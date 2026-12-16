@@ -1,8 +1,9 @@
-import { usePlatform } from "@funduslabs/module-sdk";
-import { EmptyState, NavigationIcon, Page, PageHeader } from "@funduslabs/ui";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { EmptyState, NavigationIcon, Page, PageHeader } from "@fundusstack/ui";
 import type { ReactNode } from "react";
 import type { ConsoleArea } from "./consoleAreas.ts";
 import { GatewayScope } from "./GatewayScope.tsx";
+import { useI18n } from "./i18n.tsx";
 
 export interface ConsolePageProps {
   /** The area the page belongs to; its permission decides what is shown. */
@@ -45,7 +46,8 @@ export function ConsolePage({
   anyPermission,
   allPermissions = [],
 }: ConsolePageProps) {
-  const { i18n, permissions } = usePlatform();
+  const i18n = useI18n();
+  const { permissions } = usePlatform();
   const required = anyPermission ?? (area.permission === undefined ? [] : [area.permission]);
   const allowed =
     (required.length === 0 || required.some((permission) => permissions.has(permission))) &&

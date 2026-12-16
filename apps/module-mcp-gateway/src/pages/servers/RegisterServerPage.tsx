@@ -1,7 +1,7 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import type { Server, ServerRegistration, Template } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, useTemplates } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
@@ -14,7 +14,7 @@ import {
   RadioGroupItem,
   Spinner,
   Textarea,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
@@ -23,6 +23,7 @@ import { ConsolePage } from "../../console/ConsolePage.tsx";
 import { errorPointerOf } from "../../console/errorPointerOf.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { ServersBreadcrumb } from "./ServersBreadcrumb.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.servers.registration`. */
 const REGISTER = "pages.servers.registration";
@@ -42,8 +43,8 @@ const credentialModes = [
 /** A prefix the gateway accepts. */
 const PREFIX = /^[a-z][a-z0-9-]{0,19}$/u;
 
-/** A team id of the platform. */
-const TEAM_ID = /^tea_[0-9a-hjkmnp-tv-z]{26}$/u;
+/** A team id of the platform, a UUID. */
+const TEAM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 /** A prefix proposed from a name: lower-case letters, digits and dashes, at most 20. */
 function prefixFromName(name: string): string {
@@ -58,7 +59,7 @@ function prefixFromName(name: string): string {
 
 /** `/mcp-gateway/servers/new`: registers a server from a catalog template or given directly. */
 export default function RegisterServerPage() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage
       area={consoleAreas.servers}
@@ -105,7 +106,8 @@ function refusalOf(error: unknown): { readonly key: string; readonly field?: str
  * which shows what the discovery found and the next step.
  */
 function RegisterServer() {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -211,7 +213,8 @@ interface RegistrationFormProps {
  * owner, the session's user or a team.
  */
 function RegistrationForm({ template, pending, error, onSubmit, cancelPath }: RegistrationFormProps) {
-  const { i18n, principal } = usePlatform();
+  const i18n = useI18n();
+  const { principal } = usePlatform();
   const [name, setName] = useState(template?.name ?? "");
   const [url, setUrl] = useState("");
   const [prefix, setPrefix] = useState(template?.suggestedPrefix ?? "");
@@ -407,9 +410,8 @@ function RegistrationForm({ template, pending, error, onSubmit, cancelPath }: Re
             >
               <Input
                 value={teamId}
-                maxLength={30}
+                maxLength={36}
                 spellCheck={false}
-                placeholder="tea_…"
                 onChange={(event) => setTeamId(event.target.value)}
               />
             </Field>
@@ -421,7 +423,7 @@ function RegistrationForm({ template, pending, error, onSubmit, cancelPath }: Re
           </Alert>
         )}
         <div>
-          <Button type="submit" variant="primary" loading={pending}>
+          <Button type="submit" variant="primary" isLoading={pending}>
             {i18n.t(`${REGISTER}.submit`)}
           </Button>{" "}
           <Button asChild variant="secondary">

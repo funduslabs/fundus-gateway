@@ -1,22 +1,13 @@
-import { defineRemoteConfig } from "@funduslabs/build";
-import { manifest } from "@fundusstack/mcp-gateway-contracts";
-import { defineConfig } from "@rsbuild/core";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { defineModuleConfig } from "@fundusstack/module-sdk/build";
 
 /**
- * The remote `fundus_mcp_gateway`: the preset fixes the
- * name, the shared singletons, the public path
- * `/_modules/mcp-gateway/<version>/` and the entry `mf-manifest.json`, and
- * exposes `./routes` (`src/routes.tsx`). The version is the manifest's, so
- * the service serves this build below `/module/<version>/` and the platform
- * loads it for exactly that manifest. `pnpm dev` serves it on port 3001 for
- * the host's `FUNDUS_DEV_REMOTES=mcp-gateway=http://localhost:3001`.
+ * The module `fundus_mcp_gateway`: the preset of the module SDK exposes only
+ * `./module` (`src/module.ts`), shares the singletons of the host, writes
+ * `mf-manifest.json` with addresses relative to it and a content hash in
+ * every other file name, and fails the build when any of that changed. The
+ * service serves `dist/` below `/module/`, which the platform's module proxy
+ * passes on at `/_modules/mcp-gateway/`. `pnpm dev` serves the module on
+ * port 3001 and the development host of the SDK on port 3000.
  */
-export default defineConfig(
-  defineRemoteConfig(
-    { slug: manifest.id, version: manifest.version, routes: "./src/routes.tsx" },
-    {
-      root: import.meta.dirname,
-      output: { distPath: { root: "dist" }, cleanDistPath: true },
-    },
-  ),
-);
+export default defineModuleConfig({ slug, module: "./src/module.ts" }, { root: import.meta.dirname });

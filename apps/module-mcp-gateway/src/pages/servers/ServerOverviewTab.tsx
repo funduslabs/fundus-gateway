@@ -1,14 +1,14 @@
 import type { Server } from "@fundusstack/mcp-gateway-sdk";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Code, CopyButton, DescriptionList, PageSection } from "@funduslabs/ui";
+import { Code, CopyButton, DescriptionList, PageSection } from "@fundusstack/ui";
 import { PrincipalName } from "../../console/PrincipalName.tsx";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.servers.detail`. */
 const DETAIL = "pages.servers.detail";
 
 /** What the server is: its endpoint, prefix, owner, credential mode, template and times. */
 export function ServerOverviewTab({ server }: { readonly server: Server }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
   return (
     <PageSection title={i18n.t(`${DETAIL}.overviewTitle`)}>

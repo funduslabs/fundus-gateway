@@ -9,7 +9,7 @@ contracts and the running gateway never differ.
 | `manifest`                | Deprecated: the gateway's manifest in the earlier format (manifest version 1), served at `/fundus-manifest.json`; the service builds the current one |
 | `manifestPath`            | Deprecated: `/fundus-manifest.json`, where the service serves `manifest`                                                                             |
 | `mcpErrorCodes`           | The JSON-RPC error codes of the MCP endpoint: the protocol's and the gateway's `-31001`…`-31007`                                                     |
-| `slug`                    | `mcp-gateway`: manifest `id`, URLs and slot names                                                                                                    |
+| `slug`                    | `mcp-gateway`: manifest `id`, URLs and the ids of extension points                                                                                   |
 | `permissions`             | The tenant-wide permissions, `mcp-gateway.<verb>_<noun>`                                                                                             |
 | `spiceDbPermissionNameOf` | The SpiceDB name of such a permission: `mcp-gateway.read_audit` is `mcp_gateway_read_audit`                                                          |
 | `schemaFragment`          | The SpiceDB schema fragment, the manifest's `schema`                                                                                                 |
@@ -25,22 +25,34 @@ contracts and the running gateway never differ.
 | `McpGatewayEvent`         | Type of a gateway event in the plain envelope                                                                                                        |
 | `McpGatewayEventAudience` | Type of an entry of an event's `audience`                                                                                                            |
 | `EventDefinition`         | Type of an entry of `eventCatalogue`                                                                                                                 |
-| `slots`                   | Plugin slots the console offers, `mcp-gateway.<view>.<place>`                                                                                        |
-| `ServerDetailTabsProps`   | Props of a fill of `mcp-gateway.server_detail.tabs`: `{ serverId }`, a server of the current tenant                                                  |
+
+`@fundusstack/mcp-gateway-contracts/extension-points` holds the extension
+points the console offers other modules. It needs `@fundusstack/module-sdk`
+0.9 or a later 0.x as a peer dependency, which every module has; the root
+entry does not, so the service imports it without the module SDK.
+
+| Export            | Contract                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `serverTabs`      | The extension point `mcp-gateway.server.tabs`: tabs on the page of an MCP server, any number of `component` plugins |
+| `ServerTabMeta`   | Its `meta`: `{ label: { en, de } }`, the label of the tab                                                           |
+| `ServerTabsProps` | The props of a tab: `{ serverId }`, a server of the current tenant                                                  |
+
+What a plugin of it gets and how the console orders the tabs:
+[.docs/extension-points.md](../../.docs/extension-points.md).
 
 ## Manifest
 
-`manifest.version` is the version of this package: a fill of a gateway slot
-sets `targetVersion` to a range of it. The manifest holds
+`manifest.version` is the version of this package. The manifest holds
 the gateway's `id`, localized `name` and `description`, `version`, the
 platform versions it works with (`requiredPlatformVersion`, `^0.0` while the
 platform is `0.0`), the `eventPrefix` `mcp_gateway`, the module entry
 (`/mf-manifest.json`), the permissions, the SpiceDB schema fragment, every
 event type in the earlier format (`mcp_gateway.server_registered` for
-`mcp-gateway.server.registered`, the type fundus-platform 0.2 accepts), `/mcp/{virtualServer}` as OAuth protected resource, one per
-virtual server, and the slots it offers. It validates with
-`validateManifest` of `@funduslabs/manifest`. Navigation and API routes
-follow with the module and the service.
+`mcp-gateway.server.registered`, the type fundus-platform 0.2 accepts) and
+`/mcp/{virtualServer}` as OAuth protected resource, one per virtual server.
+It validates with `validateManifest` of `@funduslabs/manifest`. The
+console's navigation and extension points are part of its module
+configuration, not of the manifest.
 
 ## Permissions
 

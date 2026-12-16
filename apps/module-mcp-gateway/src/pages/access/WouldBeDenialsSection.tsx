@@ -1,22 +1,23 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { WouldBeDenials } from "@fundusstack/mcp-gateway-sdk";
 import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   Link,
   PageSection,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
 import { useAllServers } from "../virtualServers/useServerDirectory.ts";
 import { stopPermission } from "./accessData.ts";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.access.wouldBeDenials`. */
 const DENIALS = "pages.access.wouldBeDenials";
@@ -37,7 +38,8 @@ export function WouldBeDenialsSection({ serverId }: { readonly serverId?: string
 }
 
 function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undefined }) {
-  const { i18n, permissions: granted } = usePlatform();
+  const i18n = useI18n();
+  const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   // Only who may open a server's access gets a link to it.
   const linkServers = [permissions.manageServers, permissions.approveServers, stopPermission].some(
@@ -90,12 +92,12 @@ function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undef
 }
 
 function denialColumns(
-  i18n: PlatformI18n,
+  i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
   serverName: (id: string) => string,
   range: { readonly from: string; readonly to: string },
   linkServers: boolean,
-): DataTableColumn<WouldBeDenials>[] {
+): IDataTableColumn<WouldBeDenials>[] {
   return [
     {
       id: "tool",

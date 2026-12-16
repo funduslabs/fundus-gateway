@@ -1,12 +1,12 @@
 import type { Server } from "@fundusstack/mcp-gateway-sdk";
 import { useServers } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
   Code,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   EmptyState,
   Field,
   Input,
@@ -16,7 +16,7 @@ import {
   SegmentedControlItem,
   Switch,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { Link as RouterLink, useNavigate, useSearch } from "@tanstack/react-router";
 import { useDeferredValue, useState } from "react";
 import { consoleAreas } from "../../console/consoleAreas.ts";
@@ -26,6 +26,7 @@ import { useConsolePath } from "../../console/useConsolePath.ts";
 import { useAllServerTools } from "../virtualServers/useServerDirectory.ts";
 import { ServerStatus } from "./ServerStatus.tsx";
 import { serverStatusFilterOf, serverStatusFilters, type ServerStatusFilter } from "./serverStatus.ts";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.servers`. */
 const LIST = "pages.servers";
@@ -40,7 +41,7 @@ export default function ServersPage() {
 }
 
 function RegisterButton() {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   return (
     <Button asChild variant="primary">
@@ -55,7 +56,8 @@ function RegisterButton() {
  * session's user) and by a search over name, description and prefix.
  */
 function ServerList() {
-  const { i18n, principal } = usePlatform();
+  const i18n = useI18n();
+  const { principal } = usePlatform();
   const path = useConsolePath();
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
@@ -151,7 +153,7 @@ function ServerList() {
           rows={page?.items ?? []}
           getRowId={(row) => row.id}
           caption={i18n.t(`${LIST}.title`)}
-          loading={servers.isPending}
+          isLoading={servers.isPending}
           emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
         />
       )}
@@ -179,7 +181,7 @@ function ServerList() {
 
 /** The number of tools the server's last discovery found. */
 function ToolCount({ server }: { readonly server: Server }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const tools = useAllServerTools(server.id);
   if (server.discoveredAt === null) return <Text tone="muted">{i18n.t(`${LIST}.notDiscovered`)}</Text>;
   if (tools.data === undefined) return null;
@@ -187,7 +189,7 @@ function ToolCount({ server }: { readonly server: Server }) {
 }
 
 /** The columns of the list: name and prefix, status, owner, tools, last discovery. */
-function listColumns(i18n: PlatformI18n, path: ReturnType<typeof useConsolePath>): DataTableColumn<Server>[] {
+function listColumns(i18n: ConsoleI18n, path: ReturnType<typeof useConsolePath>): IDataTableColumn<Server>[] {
   return [
     {
       id: "name",

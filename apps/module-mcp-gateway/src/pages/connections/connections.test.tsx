@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 describe("my connections in the console", () => {
   it("lists the person's connections and revokes one after a confirmation", async () => {
-    const { test } = openConsole("/connections", { fetch: fakeGateway() });
+    const { test } = await openConsole("/connections", { fetch: fakeGateway() });
 
     const table = await screen.findByRole("table", { name: "My connections" });
     const jira = (await within(table).findByText("Jira")).closest("tr")!;

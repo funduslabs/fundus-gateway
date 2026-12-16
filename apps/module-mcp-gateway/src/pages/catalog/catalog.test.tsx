@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe("the catalog in the console", () => {
   it("lets a person without administrative rights find a tool, connect their account and copy the client setup", async () => {
-    const { test, router } = openConsole("/catalog", {
+    const { test, router } = await openConsole("/catalog", {
       fetch: fakeGateway({ ...gatewayFixtures, connections: [] }),
     });
     expect(test.platform.permissions.has("mcp-gateway.manage_servers")).toBe(false);
@@ -90,7 +90,7 @@ describe("the catalog in the console", () => {
   });
 
   it("shows the tools a person cannot use yet when asked, with why", async () => {
-    openConsole("/catalog", { fetch: fakeGateway() });
+    await openConsole("/catalog", { fetch: fakeGateway() });
 
     const table = await screen.findByRole("table", { name: "Catalog" });
     await within(table).findByText("Support desk");
@@ -104,7 +104,7 @@ describe("the catalog in the console", () => {
   });
 
   it("says when nothing is usable and how to see what exists", async () => {
-    openConsole("/catalog", {
+    await openConsole("/catalog", {
       fetch: fakeGateway({
         ...gatewayFixtures,
         catalog: gatewayFixtures.catalog.filter((entry) => entry.slug === "engineering"),
@@ -118,7 +118,7 @@ describe("the catalog in the console", () => {
   });
 
   it("reads on when a page holds nothing usable but more follow", async () => {
-    openConsole("/catalog", { fetch: fakeGateway(gatewayFixtures, { catalogPageSize: 1 }) });
+    await openConsole("/catalog", { fetch: fakeGateway(gatewayFixtures, { catalogPageSize: 1 }) });
 
     // "Engineering", first by name, offers nothing usable, so the first page is empty.
     const table = await screen.findByRole("table", { name: "Catalog" });
@@ -130,7 +130,7 @@ describe("the catalog in the console", () => {
 
   it("says what to do when an account cannot be connected", async () => {
     const gateway = fakeGateway({ ...gatewayFixtures, connections: [] });
-    openConsole(`/catalog/${fixtureId("vsr", 1)}`, {
+    await openConsole(`/catalog/${fixtureId("vsr", 1)}`, {
       fetch: (request) =>
         new URL(request.url).pathname.endsWith("/connection-authorizations")
           ? Response.json(
@@ -153,7 +153,7 @@ describe("the catalog in the console", () => {
   });
 
   it("names the next step for a virtual server that is not in the catalog", async () => {
-    openConsole(`/catalog/${fixtureId("vsr", 9)}`, { fetch: fakeGateway() });
+    await openConsole(`/catalog/${fixtureId("vsr", 9)}`, { fetch: fakeGateway() });
 
     await screen.findByText("This virtual server is not in the catalog");
     expect(screen.getByRole("link", { name: "Back to the catalog" })).toBeDefined();

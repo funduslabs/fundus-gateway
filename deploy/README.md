@@ -10,6 +10,13 @@ The MCP Gateway self-hosted with Docker Compose: the platform image
 `http://fundus.localhost:3000`, and Mailpit, which catches every mail. It is
 built on the platform's compose setup (`deploy/compose` of `fundusstack`).
 
+> [!WARNING]
+> The console is built for a platform that loads module configurations
+> (`@fundusstack/module-sdk` 0.9). `fundus-platform` 0.2.2, which the
+> compose bundle and the Helm chart still run, does not load it: the
+> console's pages show as unavailable there, while the API and the MCP
+> endpoint work as before.
+
 PostgreSQL, SpiceDB and Valkey run as single instances without high
 availability; production installations bring their own managed services
 and run on Kubernetes with the [Helm chart](./charts/fundus-mcp-gateway/README.md).

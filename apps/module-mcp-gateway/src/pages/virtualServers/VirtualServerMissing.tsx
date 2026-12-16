@@ -1,16 +1,16 @@
-import { isFundusError } from "@funduslabs/core";
-import { usePlatform } from "@funduslabs/module-sdk";
-import { Alert, Button, EmptyState, NavigationIcon } from "@funduslabs/ui";
+import { isFundusError } from "../../console/isFundusError.ts";
+import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
 import { consoleAreas } from "../../console/consoleAreas.ts";
 import { useConsolePath } from "../../console/useConsolePath.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /**
  * Shown when a virtual server cannot be read: missing (or not readable,
  * which the gateway answers the same way, `404`) or the gateway failed.
  */
 export function VirtualServerMissing({ error }: { readonly error: unknown }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const back = (
     <Button asChild variant="secondary">

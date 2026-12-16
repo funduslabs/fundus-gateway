@@ -18,8 +18,8 @@ const securityLead = [
 ];
 
 /** Opens the console with a fake gateway, as a person with `granted`. */
-function openAccess(path: string, granted: readonly string[] = securityLead, gateway = fakeGateway()) {
-  return { gateway, ...openConsole(path, { permissions: [...granted], fetch: gateway }) };
+async function openAccess(path: string, granted: readonly string[] = securityLead, gateway = fakeGateway()) {
+  return { gateway, ...(await openConsole(path, { permissions: [...granted], fetch: gateway })) };
 }
 
 /** Searches the directory in a subject picker and chooses the match `name`. */
@@ -39,7 +39,7 @@ async function decisionOf(tool: string): Promise<string> {
 
 describe("access in the console", () => {
   it("grants a team, sees the call allowed, stops the person and sees the next call denied", async () => {
-    const { test, router } = openAccess(`/access/servers/${fixtureId("srv", 1)}`);
+    const { test, router } = await openAccess(`/access/servers/${fixtureId("srv", 1)}`);
 
     // Grant the support team the Jira search.
     fireEvent.click(await screen.findByRole("button", { name: "Grant access" }));
@@ -103,7 +103,7 @@ describe("access in the console", () => {
   });
 
   it("explains every decision in one sentence", async () => {
-    openAccess(`/access/subjects/user/${fixtureId("usr", 2)}`);
+    await openAccess(`/access/subjects/user/${fixtureId("usr", 2)}`);
 
     // A grant on the tool itself.
     expect(await decisionOf("confluence__get_page")).toBe(
@@ -125,12 +125,12 @@ describe("access in the console", () => {
   });
 
   it("takes an id where the session may not read the directory", async () => {
-    openAccess("/access", [permissions.manageServers]);
+    await openAccess("/access", [permissions.manageServers]);
 
     const lookup = (await screen.findByRole("group", { name: "Person or team" })) as HTMLElement;
     expect(within(lookup).queryByRole("searchbox")).toBeNull();
     fireEvent.change(within(lookup).getByLabelText(/^User id/u), { target: { value: "ben" } });
-    expect(await within(lookup).findByText(/^Enter an id starting with usr_/u)).toBeDefined();
+    expect(await within(lookup).findByText(/^Enter an id of the platform's directory/u)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Show their access" }));
     expect(await screen.findByText("Choose a person or team.")).toBeDefined();
 
@@ -142,7 +142,7 @@ describe("access in the console", () => {
   });
 
   it("revokes a grant after a confirmation", async () => {
-    const { test } = openAccess(`/access/servers/${fixtureId("srv", 1)}`);
+    const { test } = await openAccess(`/access/servers/${fixtureId("srv", 1)}`);
 
     const grants = await screen.findByRole("table", { name: "Who has access" });
     const row = (await within(grants).findByText("Platform team")).closest("tr")!;
@@ -159,7 +159,7 @@ describe("access in the console", () => {
   });
 
   it("applies a template's recommended permission to a team", async () => {
-    const { test } = openAccess(`/access/servers/${fixtureId("srv", 1)}`);
+    const { test } = await openAccess(`/access/servers/${fixtureId("srv", 1)}`);
 
     expect(
       await screen.findByText("Search and read issues: for the teams that work with Jira."),
@@ -180,7 +180,7 @@ describe("access in the console", () => {
   });
 
   it("switches observe mode off after a confirmation and shows what enforcement would have blocked", async () => {
-    const { test } = openAccess(`/access/servers/${fixtureId("srv", 2)}`);
+    const { test } = await openAccess(`/access/servers/${fixtureId("srv", 2)}`);
 
     expect(await screen.findByText("Observe mode is on")).toBeDefined();
     expect(
@@ -213,7 +213,7 @@ describe("access in the console", () => {
   });
 
   it("summarises the would-be denials of the tenant for auditors only", async () => {
-    openAccess("/access", [permissions.readAudit]);
+    await openAccess("/access", [permissions.readAudit]);
 
     expect(
       await screen.findByText(
@@ -225,13 +225,13 @@ describe("access in the console", () => {
     expect(screen.queryByRole("group", { name: "Person or team" })).toBeNull();
     cleanup();
 
-    openAccess("/access", [permissions.manageServers]);
+    await openAccess("/access", [permissions.manageServers]);
     expect(await screen.findByRole("table", { name: "Who has access to which server" })).toBeDefined();
     expect(screen.queryByText("What enforcement would have blocked")).toBeNull();
   });
 
   it("offers observe mode only to approvers and the kill switch only to people who may stop", async () => {
-    openAccess(`/access/servers/${fixtureId("srv", 2)}`, [permissions.manageServers]);
+    await openAccess(`/access/servers/${fixtureId("srv", 2)}`, [permissions.manageServers]);
 
     expect(await screen.findByRole("table", { name: "Who has access" })).toBeDefined();
     expect(screen.getByText("Observed")).toBeDefined();
@@ -243,7 +243,7 @@ describe("access in the console", () => {
 
 describe("access forms", () => {
   it("drops the chosen grantee when the search changes", async () => {
-    const { test } = openAccess(`/access/servers/${fixtureId("srv", 1)}`);
+    const { test } = await openAccess(`/access/servers/${fixtureId("srv", 1)}`);
 
     fireEvent.click(await screen.findByRole("button", { name: "Grant access" }));
     const dialog = await screen.findByRole("dialog", { name: "Grant access to Jira" });
@@ -256,7 +256,7 @@ describe("access forms", () => {
   });
 
   it("gives the focus back to the observe-mode switch when the confirmation closes", async () => {
-    openAccess(`/access/servers/${fixtureId("srv", 2)}`);
+    await openAccess(`/access/servers/${fixtureId("srv", 2)}`);
 
     fireEvent.click(await screen.findByRole("switch", { name: "Observe mode" }));
     const dialog = await screen.findByRole("alertdialog");
@@ -279,7 +279,7 @@ async function stopPerson(reason: string) {
 
 describe("kill switches in the console", () => {
   it("stops a person again after the stop was lifted, as a new request", async () => {
-    const { test } = openAccess(`/access/subjects/user/${fixtureId("usr", 2)}`);
+    const { test } = await openAccess(`/access/subjects/user/${fixtureId("usr", 2)}`);
 
     await stopPerson("Leaked token.");
     fireEvent.click(screen.getByRole("button", { name: "Lift the stop" }));
@@ -297,7 +297,7 @@ describe("kill switches in the console", () => {
   });
 
   it("lifts a kill switch only with a reason and keeps it in the history", async () => {
-    const { test } = openAccess("/kill-switches");
+    const { test } = await openAccess("/kill-switches");
 
     const inEffect = await screen.findByRole("table", { name: "Stopped now" });
     const row = (await within(inEffect).findByText(/^Creates duplicate issues/u)).closest("tr")!;
@@ -317,7 +317,7 @@ describe("kill switches in the console", () => {
   });
 
   it("forgets the chosen person when the global stop switches scope", async () => {
-    const { test } = openAccess("/kill-switches");
+    const { test } = await openAccess("/kill-switches");
 
     fireEvent.click(await screen.findByRole("button", { name: "Stop…" }));
     const dialog = await screen.findByRole("dialog", { name: "Stop something now" });
@@ -333,7 +333,7 @@ describe("kill switches in the console", () => {
   });
 
   it("stops a server from the global stop", async () => {
-    openAccess("/kill-switches");
+    await openAccess("/kill-switches");
 
     fireEvent.click(await screen.findByRole("button", { name: "Stop…" }));
     const dialog = await screen.findByRole("dialog", { name: "Stop something now" });
@@ -350,7 +350,7 @@ describe("kill switches in the console", () => {
   });
 
   it("stops a tool from its server's access and shows it stopped", async () => {
-    openAccess(`/access/servers/${fixtureId("srv", 2)}`);
+    await openAccess(`/access/servers/${fixtureId("srv", 2)}`);
 
     const tools = await screen.findByRole("table", { name: "Tools" });
     const row = (await within(tools).findByText("confluence__get_page")).closest("tr")!;
@@ -364,7 +364,7 @@ describe("kill switches in the console", () => {
   });
 
   it("says when the target is stopped already", async () => {
-    openAccess(`/access/servers/${fixtureId("srv", 1)}`, securityLead);
+    await openAccess(`/access/servers/${fixtureId("srv", 1)}`, securityLead);
 
     const tools = await screen.findByRole("table", { name: "Tools" });
     const row = (await within(tools).findByText("jira__create_issue")).closest("tr")!;

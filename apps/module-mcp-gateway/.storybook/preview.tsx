@@ -1,6 +1,6 @@
 // oxlint-disable-next-line import/no-unassigned-import -- the host's design system styles, for stories only
-import "@funduslabs/ui/styles.css";
-import { mockApiLoader } from "@funduslabs/storybook";
+import "@fundusstack/ui/styles.css";
+import { mockApiLoader } from "@fundusstack/storybook";
 import type { Preview } from "@storybook/react-vite";
 import { ConsoleTestProvider, type ConsoleTestProviderProps } from "../src/testing/ConsoleTestProvider.tsx";
 
@@ -9,9 +9,9 @@ import { ConsoleTestProvider, type ConsoleTestProviderProps } from "../src/testi
  * `parameters.mockApi.handlers` (`mockApiLoader`). A page's story renders
  * inside what the host gives a page: a query client and a test platform,
  * configured per story with `parameters.platform` (permissions, language,
- * initial path). A route's story (`parameters.route`) mounts `./routes`
- * itself. The remote itself ships no CSS; the stylesheet stands in for the
- * host's.
+ * initial path). A route's story (`parameters.route`) mounts the module
+ * configuration itself. The module ships no CSS; the stylesheet stands in
+ * for the host's.
  */
 const preview: Preview = {
   loaders: [mockApiLoader],

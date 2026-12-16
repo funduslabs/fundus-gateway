@@ -78,9 +78,8 @@ retry 150 registered || { echo "The platform did not register the gateway as ava
 run() { k exec "$pod" -c gateway -- "$@"; }
 for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=fundus-mcp-gateway,app.kubernetes.io/component=gateway" -o name); do
   run wget -q -O /dev/null http://127.0.0.1:3000/health/ready || { echo "$pod is not ready." >&2; exit 1; }
-  version=$(run wget -q -O - http://127.0.0.1:3000/.well-known/fundus-manifest | jq -er .version)
-  run wget -q -O /dev/null "http://127.0.0.1:3000/module/$version/mf-manifest.json" || {
-    echo "$pod does not serve the console module $version." >&2
+  run wget -q -O /dev/null http://127.0.0.1:3000/module/mf-manifest.json || {
+    echo "$pod does not serve the console module." >&2
     exit 1
   }
   jwks() { run wget -q -T 5 -O /dev/null "$base/api/platform/v1/auth/oauth/jwks"; }

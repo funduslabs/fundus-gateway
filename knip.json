@@ -3,7 +3,13 @@
   "ignoreBinaries": ["actionlint", "gitleaks", "oasdiff", "trivy"],
   "workspaces": {
     "apps/module-mcp-gateway": {
-      "entry": ["src/routes.tsx", "src/**/*.test.{ts,tsx}", "src/**/*.stories.tsx", ".storybook/*.{ts,tsx}"]
+      "entry": [
+        "src/module.ts",
+        "scripts/*.ts",
+        "src/**/*.test.{ts,tsx}",
+        "src/**/*.stories.tsx",
+        ".storybook/*.{ts,tsx}"
+      ]
     },
     "apps/service-mcp-gateway": {
       "entry": [

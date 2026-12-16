@@ -1,4 +1,4 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { RecommendedPermission, RecommendedPermissionGrant, Server } from "@fundusstack/mcp-gateway-sdk";
 import {
@@ -6,7 +6,7 @@ import {
   useMcpGatewayClient,
   useRecommendedPermissions,
 } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
@@ -23,11 +23,12 @@ import {
   PageSection,
   Switch,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { type Subject, SubjectPicker } from "../../console/SubjectPicker.tsx";
 import { refetchAccess } from "./accessData.ts";
+import { useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.access.recommended`. */
 const RECOMMENDED = "pages.access.recommended";
@@ -45,7 +46,7 @@ export function RecommendedPermissionsSection({ server }: { readonly server: Ser
 }
 
 function Recommendations({ server }: { readonly server: Server }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const recommended = useRecommendedPermissions(server.id);
   if (recommended.data === undefined || recommended.data.items.length === 0) return null;
   const etag = recommended.data.etag;
@@ -78,7 +79,8 @@ function Recommendation({
   readonly recommendation: RecommendedPermission;
   readonly etag: string;
 }) {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const [subject, setSubject] = useState<Subject | undefined>(undefined);
@@ -202,7 +204,7 @@ function Recommendation({
                 >
                   {i18n.t("pages.access.grant.cancel")}
                 </Button>
-                <Button type="submit" variant="primary" loading={apply.isPending}>
+                <Button type="submit" variant="primary" isLoading={apply.isPending}>
                   {i18n.t(`${RECOMMENDED}.applyConfirm`)}
                 </Button>
               </DialogFooter>
@@ -218,7 +220,7 @@ function Recommendation({
 
 /** The tools a recommendation grants and the ones the server does not list. */
 function ToolList({ recommendation }: { readonly recommendation: RecommendedPermission }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <>
       <Text>

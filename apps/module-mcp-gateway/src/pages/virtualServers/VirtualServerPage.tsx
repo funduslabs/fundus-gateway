@@ -1,11 +1,11 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "../../console/isFundusError.ts";
 import type { VersionedVirtualServer, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import {
   mcpGatewayQueryKey,
   useMcpGatewayClient,
   useVirtualServer,
 } from "@fundusstack/mcp-gateway-sdk/react";
-import { type PlatformI18n, usePlatform } from "@funduslabs/module-sdk";
+import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   AlertDialog,
@@ -20,7 +20,7 @@ import {
   Code,
   CopyButton,
   DataTable,
-  type DataTableColumn,
+  type IDataTableColumn,
   DescriptionList,
   Field,
   Input,
@@ -28,7 +28,7 @@ import {
   Spinner,
   StatusIndicator,
   Text,
-} from "@funduslabs/ui";
+} from "@fundusstack/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
@@ -42,6 +42,7 @@ import { useAllServers, useSelectableTools } from "./useServerDirectory.ts";
 import { VirtualServerMissing } from "./VirtualServerMissing.tsx";
 import { mcpUrlOf } from "./virtualServerRules.ts";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
+import { type ConsoleI18n, useI18n } from "../../console/i18n.tsx";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -58,7 +59,7 @@ export default function VirtualServerRoute() {
  * its permissions are managed, and edit and delete.
  */
 export function VirtualServerPage({ virtualServerId }: { readonly virtualServerId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <ConsolePage
       area={consoleAreas.virtualServers}
@@ -77,13 +78,13 @@ export function VirtualServerPage({ virtualServerId }: { readonly virtualServerI
 
 /** The name, once it is read. */
 function VirtualServerTitle({ virtualServerId }: { readonly virtualServerId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const virtualServer = useVirtualServer(virtualServerId);
   return <>{virtualServer.data?.name ?? i18n.t(`${DETAIL}.title`)}</>;
 }
 
 function VirtualServerActions({ virtualServerId }: { readonly virtualServerId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const path = useConsolePath();
   const virtualServer = useVirtualServer(virtualServerId);
   if (virtualServer.data === undefined) return null;
@@ -100,7 +101,7 @@ function VirtualServerActions({ virtualServerId }: { readonly virtualServerId: s
 }
 
 function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: string }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const virtualServer = useVirtualServer(virtualServerId);
   // A failed refetch keeps showing what was read; only a first read that fails replaces it.
   if (virtualServer.data === undefined) {
@@ -118,7 +119,7 @@ function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: st
 }
 
 function ConnectSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const url = mcpUrlOf(window.location.origin, virtualServer.slug);
   return (
     <PageSection
@@ -156,7 +157,7 @@ interface ToolRow {
 }
 
 function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const servers = useAllServers();
   // The definitions' approval: a tool whose definition is not approved is not served either.
   const selectable = useSelectableTools(servers.data ?? []);
@@ -208,7 +209,7 @@ function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer
         rows={rows}
         getRowId={(row) => row.tool.toolId}
         caption={i18n.t(`${DETAIL}.toolsCaption`)}
-        loading={servers.isPending || selectable.isPending}
+        isLoading={servers.isPending || selectable.isPending}
         emptyState={<Text tone="muted">{i18n.t(`${DETAIL}.noTools`)}</Text>}
       />
     </PageSection>
@@ -221,7 +222,7 @@ function ToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer
  * are granted and revoked.
  */
 function PermissionsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   return (
     <PageSection
       title={i18n.t(`${DETAIL}.permissionsTitle`)}
@@ -234,7 +235,7 @@ function PermissionsSection({ virtualServer }: { readonly virtualServer: Virtual
 
 /** The grants on the virtual server's tools and on their servers' tools. */
 function ToolGrants({ virtualServer }: { readonly virtualServer: VirtualServer }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const serverIds = [...new Set(virtualServer.tools.map((tool) => tool.serverId))];
   const toolIds = new Set(virtualServer.tools.map((tool) => tool.toolId));
   const servers = useAllServers();
@@ -261,14 +262,14 @@ function ToolGrants({ virtualServer }: { readonly virtualServer: VirtualServer }
       caption={i18n.t(`${DETAIL}.permissionsCaption`)}
       tools={virtualServer.tools.map((tool) => ({ id: tool.toolId, exposedName: tool.exposedName }))}
       servers={servers.data ?? []}
-      loading={grants.isPending}
+      isLoading={grants.isPending}
       empty={i18n.t(`${DETAIL}.noPermissions`)}
     />
   );
 }
 
 function PropertiesSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
-  const { i18n } = usePlatform();
+  const i18n = useI18n();
   const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
   return (
     <PageSection title={i18n.t(`${DETAIL}.propertiesTitle`)}>
@@ -305,7 +306,8 @@ function PropertiesSection({ virtualServer }: { readonly virtualServer: VirtualS
  * request runs and says when it failed.
  */
 function DeleteVirtualServer({ virtualServer: current }: { readonly virtualServer: VersionedVirtualServer }) {
-  const { i18n, notifications } = usePlatform();
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -364,7 +366,7 @@ function DeleteVirtualServer({ virtualServer: current }: { readonly virtualServe
           <AlertDialogCancel disabled={remove.isPending}>
             {i18n.t(`${DETAIL}.deleteCancel`)}
           </AlertDialogCancel>
-          <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate(virtualServer)}>
+          <Button variant="danger" isLoading={remove.isPending} onClick={() => remove.mutate(virtualServer)}>
             {i18n.t(`${DETAIL}.deleteConfirm`)}
           </Button>
         </AlertDialogFooter>
@@ -374,7 +376,7 @@ function DeleteVirtualServer({ virtualServer: current }: { readonly virtualServe
 }
 
 /** The columns of the tools table: names, server and whether clients see the tool. */
-function toolColumns(i18n: PlatformI18n): DataTableColumn<ToolRow>[] {
+function toolColumns(i18n: ConsoleI18n): IDataTableColumn<ToolRow>[] {
   return [
     {
       id: "exposedName",

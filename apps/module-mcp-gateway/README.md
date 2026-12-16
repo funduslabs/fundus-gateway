@@ -1,39 +1,55 @@
 # @fundusstack/module-mcp-gateway
 
-The console of the MCP Gateway: the Module Federation remote
-`fundus_mcp_gateway` that the platform host `module-platform` loads below
-`/mcp-gateway` for users with `mcp-gateway.use`.
+The console of the MCP Gateway: the module `mcp-gateway` of the Fundus
+platform, which the platform host `app-platform` loads below `/mcp-gateway`
+for users with `mcp-gateway.use`.
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
-`usePlatform()` of `@funduslabs/module-sdk`.
+`@fundusstack/module-sdk`. It needs a platform that loads module
+configurations, with `@fundusstack/module-sdk` 0.9 (the `platform` range the
+build writes into the configuration); `fundus-platform` 0.2 does not load
+it.
 
 ## How it is loaded
 
-1. `pnpm build` builds the remote with the preset of `@funduslabs/build`
-   (`rsbuild.config.ts`): name `fundus_mcp_gateway`, `./routes` exposed,
-   `react`, `react-dom`, TanStack Router and Query, `@funduslabs/ui` and
-   `@funduslabs/module-sdk` shared as strict singletons the host provides,
-   public path `/_modules/mcp-gateway/<version>/`. `<version>` is the
-   manifest's (`@fundusstack/mcp-gateway-contracts`).
-2. `service-mcp-gateway` bundles `dist/` and serves it below
-   `/module/<version>/` (one image); its build fails when the
-   module is missing or was built for another version.
-3. The platform reads the manifest, serves the files to browsers below
-   `/_modules/mcp-gateway/<version>/` and gives the host the module entry
-   and the navigation, filtered by the user's permissions. The host loads
-   `./routes` only for users who may use the gateway.
+1. `src/module.ts` is the module configuration, the result of
+   `defineModule`: slug, version, `isEnabled` (`mcp-gateway.use`), the
+   extension point it offers (`serverTabs`) and its plugins, one of
+   `platformRoutes` with the pages and one of `platformNavigationItems` per
+   area. It imports only the module SDK and the contracts package; the pages
+   load behind the routes plugin's `load`.
+2. `pnpm build` builds it with the preset of `@fundusstack/module-sdk/build`
+   (`rsbuild.config.ts`): remote `fundus_mcp_gateway`, only `./module`
+   exposed, `react`, `react-dom`, TanStack Router and Query,
+   `@fundusstack/ui` and `@fundusstack/module-sdk` shared as strict
+   singletons the host provides, addresses relative to `mf-manifest.json`
+   and a content hash in every other file name.
+   `scripts/checkModuleEntry.ts` then fails the build when importing the
+   module configuration would load more than one small file or any page
+   code.
+3. `service-mcp-gateway` bundles `dist/` and serves it below `/module/`
+   (one image); its build fails when the module is missing.
+4. The platform's module proxy serves those files to browsers below
+   `/_modules/mcp-gateway/`. The host loads `./module`, checks it, runs
+   `isEnabled` of the module and of every plugin, mounts the pages below
+   `/mcp-gateway` and shows the navigation items the user may see.
+
+What the console offers other modules, the plugins it adds and the events
+it receives are in [.docs/extension-points.md](../../.docs/extension-points.md).
 
 ## Layout
 
-| Path                     | Contents                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------- |
-| `src/routes.tsx`         | `./routes`: `defineRoutes`, one lazy page per area, the English and German texts            |
-| `src/routes.stories.tsx` | A story per route: `./routes` mounted as the host mounts it, at the route's path            |
-| `src/console/`           | Areas, the page frame, the gateway and platform client scope, realtime refresh              |
-| `src/pages/<area>/`      | One page per area, with its stories                                                         |
-| `src/locales/`           | `en.json`, `de.json`: the i18n namespace `mcp-gateway`                                      |
-| `src/testing/`           | The test platform, `openConsole`, a fake gateway and its MSW handlers for tests and stories |
-| `.storybook/`            | Storybook (`@funduslabs/storybook`): the API of every story mocked with MSW                 |
+| Path                          | Contents                                                                                           |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/module.ts`               | `./module`: the module configuration                                                               |
+| `src/routes.tsx`              | The value of the routes plugin: a layout with the console's texts, one lazy page per area          |
+| `src/routes.stories.tsx`      | A story per route: the module configuration mounted as the host mounts it, at the route's path     |
+| `src/console/`                | Areas, the page frame, texts (`i18n.tsx`), the gateway and platform client scope, realtime refresh |
+| `src/pages/<area>/`           | One page per area, with its stories                                                                |
+| `src/locales/`                | `en.json`, `de.json`: the console's texts                                                          |
+| `src/testing/`                | `openConsole`, the page provider of stories, a fake gateway and its MSW handlers                   |
+| `scripts/checkModuleEntry.ts` | The check of the build output                                                                      |
+| `.storybook/`                 | Storybook (`@fundusstack/storybook`): the API of every story mocked with MSW                       |
 
 ## The areas
 
@@ -49,12 +65,11 @@ provides them, and the module talks to the platform only through
 | Kill switches   | `/mcp-gateway/kill-switches`   | `mcp-gateway.use_kill_switch`       |
 | Audit           | `/mcp-gateway/audit`           | `mcp-gateway.read_audit`            |
 
-The sidebar entries are the manifest's `navigation` in
-`@fundusstack/mcp-gateway-contracts` (the host draws them before it loads the
-remote); `src/console/consoleAreas.ts` lists the same ids, paths and
-permissions, and a test keeps both equal. Without an area's permission its
-page says so instead of showing content. Permissions only hide: the service
-enforces every one.
+The sidebar entries are the navigation plugins of `src/module.ts`, each
+enabled only with its area's permission; `src/console/consoleAreas.ts` lists
+the same paths and permissions, and a test keeps both equal. Without an
+area's permission its page says so instead of showing content. Permissions
+only hide: the service enforces every one.
 
 ## Overview
 
@@ -140,9 +155,9 @@ Buttons follow the session's permissions (`approve_servers` for
 decisions and block, `manage_servers` for registration and credentials)
 and what the answer allows (only an approved server can be blocked, only
 a pending request decided); the service decides every request, and each
-refusal names the next step. The server page does not render fills of
-its slot `mcp-gateway.server_detail.tabs` yet: `@funduslabs/module-sdk`
-0.2 offers no slot rendering to remotes.
+refusal names the next step. Other modules add tabs to the server page
+through the extension point `mcp-gateway.server.tabs` (`serverTabs`), after
+the gateway's own; without such a plugin the page shows only its own tabs.
 
 ## Virtual servers
 
@@ -190,10 +205,10 @@ latest lifted ones. The server page offers the same kill switch, observe
 mode for approvers and a link to who has access.
 
 People, teams and service accounts are picked from the platform's
-directory through `@funduslabs/platform-sdk/react` when the session holds
+directory through `@fundusstack/platform-sdk/react` when the session holds
 `platform.view_directory`, and shown by name; without it the console asks
-for the id, which the gateway checks against the organisation, and shows
-kind and id.
+for the id (a UUID, as the platform issues them), which the gateway checks
+against the organisation, and shows kind and id.
 
 ## Audit
 
@@ -242,57 +257,55 @@ revealed.
 ## Adding a page
 
 1. A component in `src/pages/<area>/`, inside `ConsolePage` (heading,
-   permission, gateway client) and built from `@funduslabs/ui` components
-   only: a remote ships no CSS of its own and changes nothing outside its
+   permission, gateway client) and built from `@fundusstack/ui` components
+   only: a module ships no CSS of its own and changes nothing outside its
    outlet.
 2. A route in `src/routes.tsx` with `lazyRouteComponent(() => import(…))`;
-   a new area also goes into `consoleAreas` and the manifest's navigation.
+   a new area also goes into `consoleAreas` and gets a navigation plugin in
+   `src/module.ts`.
 3. Every text in `src/locales/en.json` and `de.json` (a test compares the
-   keys).
+   keys), read with `useI18n()` of `src/console/i18n.tsx`: the console
+   brings its own texts and follows the language of `useLanguage()`.
 4. Data only through the hooks of `@fundusstack/mcp-gateway-sdk/react`;
    `ConsolePage` gives them a client on `usePlatform().fetch`, so the
    module never sees a token. Loaders use `context.platform` and
-   `context.queryClient`. Every `mcp_gateway.*` event refetches the
-   gateway's queries (`useGatewayEvents`); events are never read as data.
+   `context.queryClient`. Server events of the gateway refetch the
+   gateway's queries (`GatewayEvents`); events are never read as data.
 5. Stories next to the page; parameters `platform` set permissions,
-   language and the initial path, `mockApi.handlers` the API through MSW,
-   as named lists a story replaces by name (`{ gateway: gatewayHandlers() }`).
-   `gatewayHandlers(fixtures)` answers like `fakeGateway(fixtures)`:
-   servers, tools, credentials, templates, approvals, virtual servers,
-   grants and permission checks, kill switches, would-be denials, the
-   audit log and the platform's directory, with the service's rules;
-   `unavailableGatewayHandlers()` answers `503`. Tests pass
-   `fakeGateway()` as `fetch` where they need `changeDefinition` or
-   `actAs`. Stories render inside a router, so links work. A new route
-   also gets a story in `src/routes.stories.tsx` (`parameters.route`:
-   path, permissions, language); a test fails for a route without one.
-6. A changeset for `@fundusstack/mcp-gateway-contracts` (at least a
-   patch): the module is served under the manifest's version, and files
-   below one version never change.
+   language and the initial path of the fake platform of
+   `@fundusstack/module-sdk/testing`, `mockApi.handlers` the API through
+   MSW, as named lists a story replaces by name
+   (`{ gateway: gatewayHandlers() }`). `gatewayHandlers(fixtures)` answers
+   like `fakeGateway(fixtures)`: servers, tools, credentials, templates,
+   approvals, virtual servers, grants and permission checks, kill
+   switches, would-be denials, the audit log and the platform's directory,
+   with the service's rules; `unavailableGatewayHandlers()` answers `503`.
+   Tests pass `fakeGateway()` as `fetch` where they need
+   `changeDefinition` or `actAs`. Stories render inside a router, so links
+   work. A new route also gets a story in `src/routes.stories.tsx`
+   (`parameters.route`: path, permissions, language); a test fails for a
+   route without one.
+6. A changeset for `@fundusstack/module-mcp-gateway`.
 
 ## Shared singletons
 
-The remote requires `^` the version of each shared singleton it is built
-with, so it is built with the versions the oldest platform in
-`requiredPlatformVersion` provides (`src/sharedSingletons.test.ts` lists
-them; Renovate does not automerge them). Raising one goes together with
-raising `requiredPlatformVersion` to the platform minor that provides it.
-
-One exception: `fundus-platform` 0.2.2 shares `@funduslabs/module-sdk`
-0.3.0, while 0.2.0 and 0.2.1 share 0.2.x, and no `^` range admits both.
-The console is built with 0.3.0, so its pages need platform 0.2.2 or a later
-0.2.x; on 0.2.0 and 0.2.1 the platform reports the console as unavailable,
-while the API and the MCP endpoint keep working. The manifest names a minor
-only, so `requiredPlatformVersion` stays `^0.2`.
+The build preset makes the module require `^` the installed version of
+each shared singleton, and writes `^<major>.<minor>` of the installed
+`@fundusstack/module-sdk` into the configuration's `platform`: the module
+SDK is released in one version with the platform. So the catalog of
+`pnpm-workspace.yaml` names exact versions of the singletons, those of the
+platform release the console is built for, and raising one raises the
+platform the console needs. The build fails when a singleton was bundled
+or shared in another version.
 
 ## Development
 
 ```bash
-pnpm build             # dist/ with mf-manifest.json
-pnpm test              # Vitest: routes in a router as the host mounts them, every story with axe
+pnpm build             # dist/ with mf-manifest.json, then the check of ./module
+pnpm test              # Vitest: the module configuration on the fake platform, its pages as the host mounts them, every story with axe
 pnpm storybook         # http://localhost:6007, every page and route with its API mocked by MSW
 pnpm build-storybook   # storybook-static/ with MSW's worker, for end-to-end tests
-pnpm dev               # the remote on http://localhost:3001
+pnpm dev               # the module on http://localhost:3001 and the development host on http://localhost:3000
 ```
 
 Storybook needs neither the host, the service nor a sign-in: each story's
@@ -303,8 +316,10 @@ end-to-end test opens a route's story in a built Storybook,
 `iframe.html?id=routes--servers&viewMode=story`, and drives the page with
 the fake gateway's data.
 
-With `pnpm dev`, start the host of `fundusstack` with
-`FUNDUS_DEV_REMOTES=mcp-gateway=http://localhost:3001` (see
-`apps/module-platform` there); the dev server has no hot reload, so reload
-the page after a change. Axe checks every story for WCAG 2.2 AA in jsdom,
-except colour contrast, which the Storybook a11y panel checks in a browser.
+`pnpm dev` starts the development host of the module SDK next to the
+module: it loads `./module` through Module Federation as the platform does,
+checks it, and shows its pages, navigation and the plugins of other
+modules, with the permissions, language and theme of the test user set on
+the page. There is no hot reload: reload the page after a change. Axe checks
+every story for WCAG 2.2 AA in jsdom, except colour contrast, which the
+Storybook a11y panel checks in a browser.
