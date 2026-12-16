@@ -227,7 +227,7 @@ defineRouteMeta({
             required: ["type", "id"],
             properties: {
               type: { type: "string", enum: ["user", "team"] },
-              id: { type: "string", pattern: "^(usr|tea)_[0-9a-hjkmnp-tv-z]{26}$" },
+              id: { type: "string", format: "uuid" },
               includeSubteams: {
                 type: "boolean",
                 description:

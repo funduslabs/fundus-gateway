@@ -85,7 +85,7 @@ defineRouteMeta({
             schema: {
               type: "string",
             },
-            description: "Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`.",
+            description: "Comma-separated principals: pseudonyms `psn_…` or service account ids.",
           },
         },
         schemas: {
@@ -194,7 +194,7 @@ defineRouteMeta({
               principal: {
                 type: "string",
                 description:
-                  "A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes.",
+                  "A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes.",
               },
               method: {
                 type: "string",
@@ -579,7 +579,7 @@ defineRouteMeta({
               principal: {
                 type: "string",
                 description:
-                  "A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes.",
+                  "A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes.",
               },
               method: {
                 type: "string",

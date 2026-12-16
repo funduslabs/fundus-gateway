@@ -4215,9 +4215,9 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^(usr|sac)_[0-9a-hjkmnp-tv-z]{26}$"
+              "format": "uuid"
             },
-            "description": "The user (`usr_…`) or service account (`sac_…`)."
+            "description": "The user or service account."
           }
         ],
         "responses": {
@@ -4737,7 +4737,7 @@
         },
         "operationId": "receivePlatformEvent",
         "summary": "Receive a platform event",
-        "description": "The platform delivers the events the gateway subscribes to (`products[].webhooks` of the platform's configuration) as Standard Webhooks: the `FundusEvent` as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `user.deleted` erases the person (grants, kill switches, connections, pseudonym), `user.deactivated` revokes their connections, `license.expired` and the other `license.*` events pause or resume the tenant's background work, and `license.data_purge_due` purges the tenant's data once the platform confirms it is due. Only tenants that hold a license of the gateway are acted on; a delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.",
+        "description": "The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.purge_due` and `platform.product.*`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.",
         "servers": [
           {
             "url": "http://{serviceHost}",
@@ -4873,114 +4873,6 @@
           }
         ],
         "x-fundus-permission": "mcp-gateway.read_audit",
-        "x-fundus-events": []
-      }
-    },
-    "/fundus-manifest.json": {
-      "get": {
-        "tags": ["system"],
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "The manifest, validated by the platform with `@funduslabs/manifest`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Manifest version 1; `@funduslabs/manifest` holds its full schema. Only the members every manifest has are listed here; optional ones (`permissions`, `schema`, `events`, `navigation`, `apiRoutes`, `oauthResources`, `slots`) follow the same schema.",
-                  "required": [
-                    "manifestVersion",
-                    "id",
-                    "name",
-                    "version",
-                    "requiredPlatformVersion",
-                    "eventPrefix",
-                    "module"
-                  ],
-                  "properties": {
-                    "manifestVersion": {
-                      "type": "integer",
-                      "const": 1
-                    },
-                    "id": {
-                      "type": "string",
-                      "const": "mcp-gateway"
-                    },
-                    "name": {
-                      "type": "object",
-                      "description": "Localized text.",
-                      "required": ["en", "de"],
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "examples": [
-                        {
-                          "en": "MCP Gateway",
-                          "de": "MCP-Gateway"
-                        }
-                      ]
-                    },
-                    "description": {
-                      "type": "object",
-                      "description": "Localized text.",
-                      "required": ["en", "de"],
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    },
-                    "version": {
-                      "type": "string",
-                      "examples": ["0.1.0"]
-                    },
-                    "requiredPlatformVersion": {
-                      "type": "string",
-                      "examples": ["^0.1"]
-                    },
-                    "eventPrefix": {
-                      "type": "string",
-                      "const": "mcp_gateway"
-                    },
-                    "module": {
-                      "type": "object",
-                      "required": ["entry"],
-                      "properties": {
-                        "entry": {
-                          "type": "string",
-                          "examples": ["/mf-manifest.json"]
-                        }
-                      }
-                    },
-                    "oauthResources": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      },
-                      "examples": [["/v1/mcp/{id}"]]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "operationId": "getEarlierManifest",
-        "summary": "The gateway's manifest in the earlier format",
-        "deprecated": true,
-        "description": "The manifest of the gateway in the earlier format. A platform that knows `/.well-known/fundus-manifest` (`getManifest`) asks here only when that answers `404`; an earlier platform reads only this path. It stays until no supported platform reads it (FUN-130 part B). Public, as it holds no tenant data.",
-        "servers": [
-          {
-            "url": "http://{serviceHost}",
-            "description": "The internal service address, where the platform reads it.",
-            "variables": {
-              "serviceHost": {
-                "default": "mcp-gateway:3000"
-              }
-            }
-          }
-        ],
-        "security": [],
-        "x-fundus-permission": "public",
-        "x-fundus-protocol": "fundus-manifest",
         "x-fundus-events": []
       }
     },
@@ -5247,7 +5139,7 @@
         "schema": {
           "type": "string"
         },
-        "description": "Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`."
+        "description": "Comma-separated principals: pseudonyms `psn_…` or service account ids."
       },
       "AuditFilterReason": {
         "name": "filter[reason]",
@@ -5457,7 +5349,7 @@
           },
           "id": {
             "type": "string",
-            "description": "A user id (`usr_…`), a service account id (`sac_…`) or `fundus-mcp-gateway` for the gateway."
+            "description": "A user id, a service account id or `fundus-mcp-gateway` for the gateway."
           }
         }
       },
@@ -5884,7 +5776,7 @@
           },
           "principal": {
             "type": "string",
-            "description": "A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes."
+            "description": "A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes."
           },
           "method": {
             "type": "string",
@@ -6267,7 +6159,7 @@
           },
           "principal": {
             "type": "string",
-            "description": "A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes."
+            "description": "A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes."
           },
           "method": {
             "type": "string",
@@ -7040,7 +6932,7 @@
           },
           "code": {
             "type": "string",
-            "description": "FundusError code from @funduslabs/core.",
+            "description": "FundusError code from @fundusstack/core.",
             "examples": ["not_found"]
           },
           "title": {
@@ -7096,7 +6988,7 @@
           },
           "id": {
             "type": "string",
-            "pattern": "^(usr|tea)_[0-9a-hjkmnp-tv-z]{26}$"
+            "format": "uuid"
           },
           "includeSubteams": {
             "type": "boolean",
@@ -7160,8 +7052,8 @@
           },
           "id": {
             "type": "string",
-            "description": "A user id (`usr_…`) or service account id (`sac_…`).",
-            "pattern": "^(usr|sac)_[0-9a-hjkmnp-tv-z]{26}$"
+            "description": "A user id or service account id.",
+            "format": "uuid"
           }
         }
       },
@@ -7653,8 +7545,8 @@
           },
           "id": {
             "type": "string",
-            "description": "A user id (`usr_…`), service account id (`sac_…`) or team id (`tea_…`).",
-            "pattern": "^(usr|sac|tea)_[0-9a-hjkmnp-tv-z]{26}$"
+            "description": "A user id, service account id or team id.",
+            "format": "uuid"
           },
           "includeSubteams": {
             "type": "boolean",
@@ -7859,33 +7751,35 @@
       },
       "PlatformEvent": {
         "type": "object",
-        "description": "A `FundusEvent` of the platform (`source`: `fundus-platform`), as it delivers it to a product's webhook subscriber. The gateway reads `data.userId` of `user.deleted` and `user.deactivated`, and `data.licenseId`, `data.productId` and `data.dataRetainedUntil` of `license.*`.",
-        "required": ["id", "type", "source", "tenantId", "actor", "occurredAt", "data"],
+        "description": "An event of the platform in the plain envelope of its webhooks, as it delivers it to a product's subscriber. The gateway reads `data.userId` of `platform.user.deleted` and `platform.user.deactivated`, and `data.productId` of `platform.product.purge_due`.",
+        "required": ["id", "type", "tenantId", "occurredAt", "actor", "data"],
         "properties": {
           "id": {
             "type": "string",
-            "examples": ["evt_01jbz3m7r2k8w5v9x4q6n0t1hc"]
+            "format": "uuid"
           },
           "type": {
             "type": "string",
-            "examples": ["user.deleted"]
-          },
-          "source": {
-            "type": "string",
-            "const": "fundus-platform"
+            "examples": ["platform.user.deleted"]
           },
           "tenantId": {
             "type": "string",
-            "examples": ["ten_01jbz3m7r2k8w5v9x4q6n0t1hc"]
-          },
-          "actor": {
-            "type": "object"
+            "format": "uuid"
           },
           "occurredAt": {
             "$ref": "#/components/schemas/Timestamp"
           },
+          "actor": {
+            "type": "object"
+          },
           "data": {
             "type": "object"
+          },
+          "audience": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           }
         }
       },
@@ -8038,7 +7932,7 @@
           },
           "id": {
             "type": "string",
-            "description": "A user id (`usr_…`)."
+            "description": "A user id."
           }
         }
       },
@@ -8701,8 +8595,8 @@
           },
           "id": {
             "type": "string",
-            "description": "A user id (`usr_…`) for `user`, a team id (`tea_…`) for `team`.",
-            "pattern": "^(usr|tea)_[0-9a-hjkmnp-tv-z]{26}$"
+            "description": "A user id for `user`, a team id for `team`.",
+            "format": "uuid"
           }
         }
       },

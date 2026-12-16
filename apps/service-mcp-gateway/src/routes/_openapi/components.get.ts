@@ -59,16 +59,16 @@ defineRouteMeta({
           PlatformEvent: {
             type: "object",
             description:
-              "A `FundusEvent` of the platform (`source`: `fundus-platform`), as it delivers it to a product's webhook subscriber. The gateway reads `data.userId` of `user.deleted` and `user.deactivated`, and `data.licenseId`, `data.productId` and `data.dataRetainedUntil` of `license.*`.",
-            required: ["id", "type", "source", "tenantId", "actor", "occurredAt", "data"],
+              "An event of the platform in the plain envelope of its webhooks, as it delivers it to a product's subscriber. The gateway reads `data.userId` of `platform.user.deleted` and `platform.user.deactivated`, and `data.productId` of `platform.product.purge_due`.",
+            required: ["id", "type", "tenantId", "occurredAt", "actor", "data"],
             properties: {
-              id: { type: "string", examples: ["evt_01jbz3m7r2k8w5v9x4q6n0t1hc"] },
-              type: { type: "string", examples: ["user.deleted"] },
-              source: { type: "string", const: "fundus-platform" },
-              tenantId: { type: "string", examples: ["ten_01jbz3m7r2k8w5v9x4q6n0t1hc"] },
-              actor: { type: "object" },
+              id: { type: "string", format: "uuid" },
+              type: { type: "string", examples: ["platform.user.deleted"] },
+              tenantId: { type: "string", format: "uuid" },
               occurredAt: { $ref: "#/components/schemas/Timestamp" },
+              actor: { type: "object" },
               data: { type: "object" },
+              audience: { type: "array", items: { type: "object" } },
             },
           },
           ResourceIdentifier: {
@@ -92,7 +92,7 @@ defineRouteMeta({
               status: { type: "string", examples: ["404"] },
               code: {
                 type: "string",
-                description: "FundusError code from @funduslabs/core.",
+                description: "FundusError code from @fundusstack/core.",
                 examples: ["not_found"],
               },
               title: { type: "string" },

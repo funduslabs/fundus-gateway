@@ -20,8 +20,8 @@ defineRouteMeta({
               type: { type: "string", enum: ["user", "service_account"] },
               id: {
                 type: "string",
-                description: "A user id (`usr_…`) or service account id (`sac_…`).",
-                pattern: "^(usr|sac)_[0-9a-hjkmnp-tv-z]{26}$",
+                description: "A user id or service account id.",
+                format: "uuid",
               },
             },
           },

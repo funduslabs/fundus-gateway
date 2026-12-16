@@ -10,8 +10,7 @@ export const getToolPermissionCheckQuerySchema = z
     "fields[tool-permission-checks]": z.string().optional(),
   })
   .superRefine((query, context) => {
-    const prefix = query.subjectType === "user" ? "usr" : "sac";
-    if (!new RegExp(`^${prefix}_[0-9a-hjkmnp-tv-z]{26}$`, "u").test(query.subjectId)) {
+    if (!z.uuidv7().safeParse(query.subjectId).success) {
       context.addIssue({
         code: "custom",
         path: ["subjectId"],

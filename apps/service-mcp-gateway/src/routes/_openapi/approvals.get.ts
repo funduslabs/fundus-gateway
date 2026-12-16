@@ -19,8 +19,7 @@ defineRouteMeta({
               type: { type: "string", enum: ["user", "service_account", "system"] },
               id: {
                 type: "string",
-                description:
-                  "A user id (`usr_…`), a service account id (`sac_…`) or `fundus-mcp-gateway` for the gateway.",
+                description: "A user id, a service account id or `fundus-mcp-gateway` for the gateway.",
               },
             },
           },
