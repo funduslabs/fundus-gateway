@@ -1,5 +1,5 @@
-import { withdrawApprovalRequest } from "@funduslabs/approvals";
-import type { Actor } from "@funduslabs/core";
+import { withdrawApprovalRequest } from "@fundusstack/approvals";
+import type { IdentifiedActor } from "@fundusstack/core";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
 import { approvalRequestOf } from "../mappers/approvalRequestOf.ts";
@@ -16,7 +16,7 @@ export async function withdrawOpenApproval(
   input: {
     readonly subjectType: string;
     readonly subjectId: string;
-    readonly actor: Actor;
+    readonly actor: IdentifiedActor;
     readonly reason: string;
   },
 ): Promise<ApprovalRow | undefined> {
@@ -28,6 +28,7 @@ export async function withdrawOpenApproval(
     tenantId: transaction.tenantId,
     reason: input.reason,
   });
-  if (!withdrawn.ok) throw new Error(`The approval ${open.id} was not withdrawn: ${withdrawn.error.message}`);
+  if (!withdrawn.isOk)
+    throw new Error(`The approval ${open.id} was not withdrawn: ${withdrawn.error.message}`);
   return updateApprovalRow(transaction, withdrawn.value.request);
 }

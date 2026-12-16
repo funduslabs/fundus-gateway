@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** Why a re-identification cannot be revealed now. */
 const MESSAGES = {

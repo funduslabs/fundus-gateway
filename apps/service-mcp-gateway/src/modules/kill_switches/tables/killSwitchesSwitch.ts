@@ -29,7 +29,7 @@ export const killSwitchesSwitch = mcpGatewaySchema.table(
     toolId: text("tool_id"),
     /** `user` or `service_account` of a stopped person; `null` otherwise. */
     personType: text("person_type"),
-    /** The stopped user (`usr_…`) or service account (`sac_…`); `null` otherwise. */
+    /** The stopped user or service account; `null` otherwise. */
     personId: text("person_id"),
     /** Why it was triggered. */
     reason: text("reason").notNull(),

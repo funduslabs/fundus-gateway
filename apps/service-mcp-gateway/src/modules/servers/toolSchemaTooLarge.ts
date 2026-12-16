@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /**
  * `422` `tool_schema_too_large`: a definition to approve has an input or

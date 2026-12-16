@@ -1,9 +1,9 @@
-import type { ApprovalFailure } from "@funduslabs/approvals";
-import { FundusError } from "@funduslabs/core";
+import type { ApprovalFailure } from "@fundusstack/approvals";
+import { FundusError, type IErrorCode } from "@fundusstack/core";
 import { notFoundError } from "../../shared/access/notFoundError.ts";
 
 /** The `409` codes of the refusals that depend on where the request stands. */
-const CONFLICTS: Readonly<Partial<Record<ApprovalFailure["code"], string>>> = {
+const CONFLICTS: Readonly<Partial<Record<ApprovalFailure["code"], IErrorCode>>> = {
   request_closed: "approval_closed",
   request_expired: "approval_expired",
   already_decided: "approval_already_decided",
@@ -11,7 +11,7 @@ const CONFLICTS: Readonly<Partial<Record<ApprovalFailure["code"], string>>> = {
 };
 
 /**
- * The HTTP error of a refusal of `@funduslabs/approvals`: a request of
+ * The HTTP error of a refusal of `@fundusstack/approvals`: a request of
  * another tenant is `404` like a missing one, a missing reason `400`, and a
  * request that can no longer be decided by this principal `409`.
  */

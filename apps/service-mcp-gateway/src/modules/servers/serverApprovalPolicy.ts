@@ -1,4 +1,4 @@
-import type { ApprovalPolicy } from "@funduslabs/approvals";
+import type { ApprovalPolicy } from "@fundusstack/approvals";
 
 /**
  * The rules a server's approval follows: one approver, who

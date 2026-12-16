@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /**
  * `409` `exposed_name_taken`: another tool of the virtual server is exposed

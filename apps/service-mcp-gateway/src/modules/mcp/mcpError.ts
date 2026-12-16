@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError, type IErrorCode } from "@fundusstack/core";
 
 /**
  * A refusal of the MCP endpoint before a method runs, which the error
@@ -9,7 +9,7 @@ import { FundusError } from "@funduslabs/core";
 export function mcpError(input: {
   readonly status: number;
   readonly code: number;
-  readonly reason: string;
+  readonly reason: IErrorCode;
   readonly message: string;
   readonly data?: Readonly<Record<string, unknown>>;
 }): FundusError {

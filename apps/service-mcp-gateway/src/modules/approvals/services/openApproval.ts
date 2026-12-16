@@ -1,4 +1,4 @@
-import { createApprovalRequest } from "@funduslabs/approvals";
+import { createApprovalRequest } from "@fundusstack/approvals";
 
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
@@ -8,7 +8,7 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /**
  * Opens a pending approval request for a subject in the caller's
- * transaction, with `@funduslabs/approvals` and the policy of the subject's
+ * transaction, with `@fundusstack/approvals` and the policy of the subject's
  * type. The subject's own state change emits the event; a subject with an
  * open request must withdraw it first (`withdrawOpenApproval`).
  */
@@ -25,7 +25,7 @@ export async function openApproval(
     policy: input.policy,
     ...(input.expiresAt === undefined ? {} : { expiresAt: input.expiresAt }),
   });
-  if (!created.ok) throw new Error(`The approval was not created: ${created.error.message}`);
+  if (!created.isOk) throw new Error(`The approval was not created: ${created.error.message}`);
   return insertApproval(transaction, {
     request: created.value.request,
     snapshot: input.snapshot,

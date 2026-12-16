@@ -1,5 +1,5 @@
-import type { ApprovalPolicy } from "@funduslabs/approvals";
-import type { Actor } from "@funduslabs/core";
+import type { ApprovalPolicy } from "@fundusstack/approvals";
+import type { IdentifiedActor } from "@fundusstack/core";
 import type { approvalStoredSubjectTypes, approvalWarnings } from "../approvalConstants.ts";
 import type { ApprovalSnapshot } from "./ApprovalSnapshot.ts";
 
@@ -10,7 +10,7 @@ export interface OpenApprovalInput {
   /** The id of the resource to approve. */
   readonly subjectId: string;
   /** Who asks, from the verified product JWT. */
-  readonly requester: Actor;
+  readonly requester: IdentifiedActor;
   /** Why; must not be blank. */
   readonly reason: string;
   /** The rules of the subject's type. */

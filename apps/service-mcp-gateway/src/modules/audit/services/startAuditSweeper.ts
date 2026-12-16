@@ -1,4 +1,4 @@
-import type { PollingWorker } from "@funduslabs/events-server";
+import type { PollingWorker } from "@fundusstack/events-server";
 import { sql } from "drizzle-orm";
 import { withAuditSweeperTransaction } from "../../../shared/database/withAuditSweeperTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
@@ -58,5 +58,6 @@ export function startAuditSweeper(context: ApplicationContext): PollingWorker {
     },
     intervalMs: poll,
     failureMessage: "audit sweep failed",
+    name: "audit-sweeper",
   });
 }

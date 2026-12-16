@@ -1,4 +1,4 @@
-import { jsonApiMediaType } from "@funduslabs/server";
+import { jsonApiMediaType } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../http/readRequestContext.ts";

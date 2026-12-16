@@ -4,8 +4,7 @@ import {
   type OperationResult,
   parseFilters,
   readListPage,
-  rejectUndeclared,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
@@ -17,6 +16,13 @@ import { listKillSwitchRows } from "../repositories/listKillSwitchRows.ts";
 import type { listKillSwitchesQuerySchema } from "../schemas/listKillSwitchesQuerySchema.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
+import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+
+/**
+ * Fails with `400` `invalid_request` for the first value of a filter that the
+ * operation does not declare.
+ */
 
 /**
  * `listKillSwitches`: a page of the tenant's kill switches, active and
@@ -31,27 +37,29 @@ export async function listKillSwitches(
 ): Promise<OperationResult> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  rejectUndeclared("filter[status]", statuses, killSwitchStatuses);
+  orHttpError(rejectUndeclared("filter[status]", statuses, killSwitchStatuses));
   const scopes = filters["scope"] ?? [];
-  rejectUndeclared("filter[scope]", scopes, killSwitchScopes);
+  orHttpError(rejectUndeclared("filter[scope]", scopes, killSwitchScopes));
   if (!(await canReadKillSwitches(context))) throw permissionMissingError([permissions.useKillSwitch]);
-  const page = await withTenantTransaction(context, (transaction) =>
-    readListPage({
-      query,
-      sortable: ["triggeredAt"],
-      defaultSort: [{ field: "triggeredAt", direction: "descending" }],
-      timestampFields: ["triggeredAt"],
-      readRows: async (request) =>
-        listKillSwitchRows(transaction, {
-          ...request,
-          statuses,
-          scopes,
-          serverIds: filters["server"] ?? [],
-          toolIds: filters["tool"] ?? [],
-          personIds: filters["person"] ?? [],
-        }),
-      valueOf: killSwitchSortValueOf,
-    }),
+  const page = await withTenantTransaction(context, async (transaction) =>
+    orHttpError(
+      await readListPage({
+        query,
+        sortable: ["triggeredAt"],
+        defaultSort: [{ field: "triggeredAt", direction: "descending" }],
+        timestampFields: ["triggeredAt"],
+        readRows: async (request) =>
+          listKillSwitchRows(transaction, {
+            ...request,
+            statuses,
+            scopes,
+            serverIds: filters["server"] ?? [],
+            toolIds: filters["tool"] ?? [],
+            personIds: filters["person"] ?? [],
+          }),
+        valueOf: killSwitchSortValueOf,
+      }),
+    ),
   );
   return {
     status: 200,

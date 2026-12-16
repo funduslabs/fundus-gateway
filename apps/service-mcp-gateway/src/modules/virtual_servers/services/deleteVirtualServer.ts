@@ -1,4 +1,4 @@
-import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
+import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -8,6 +8,7 @@ import { deleteVirtualServerRow } from "../repositories/deleteVirtualServerRow.t
 import { findVirtualServer } from "../repositories/findVirtualServer.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `deleteVirtualServer`: deletes a virtual server and its selection of
@@ -28,7 +29,7 @@ export async function deleteVirtualServer(
     if (row === undefined) return false;
     const [current] = await virtualServerResourcesOf(transaction, [row], { lock: true });
     if (current === undefined) return false;
-    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) });
+    orHttpError(checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) }));
     await deleteVirtualServerRow(transaction, virtualServerId);
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.virtual_server.deleted",

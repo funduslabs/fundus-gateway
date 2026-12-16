@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /**
  * `422` `secret_kind_mismatch`: a `dynamic_secret` server's reference names

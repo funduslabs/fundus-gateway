@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedQuery } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedQuery } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../http/readRequestContext.ts";
@@ -7,6 +7,7 @@ import {
   listWouldBeDenialsQuerySchema,
   wouldBeDenialsListDocumentSchema,
 } from "../../../../modules/audit/index.ts";
+import { orHttpError } from "../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -85,6 +86,6 @@ export default defineHandler({
   handler: async (event) =>
     listWouldBeDenials(
       readRequestContext(event),
-      await readValidatedQuery(event, { schema: listWouldBeDenialsQuerySchema }),
+      orHttpError(await readValidatedQuery(event, { schema: listWouldBeDenialsQuerySchema })),
     ),
 });

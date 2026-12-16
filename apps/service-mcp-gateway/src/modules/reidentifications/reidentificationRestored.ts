@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `reidentification_restored`: requested before a database restore, so it was closed. */
 export function reidentificationRestored(): FundusError {

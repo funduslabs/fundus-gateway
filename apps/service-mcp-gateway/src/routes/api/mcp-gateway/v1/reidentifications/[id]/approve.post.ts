@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedPath, readValidatedRequestBody } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedPath, readValidatedRequestBody } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -8,6 +8,7 @@ import {
   reidentificationPathSchema,
   reidentificationsDocumentSchema,
 } from "../../../../../../modules/reidentifications/index.ts";
+import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -60,11 +61,13 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = await readValidatedPath(event, reidentificationPathSchema);
-    const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
-      schema: reidentificationDecisionDocumentSchema,
-    });
+    const path = orHttpError(await readValidatedPath(event, reidentificationPathSchema));
+    const document = orHttpError(
+      await readValidatedRequestBody(event, {
+        contentType: jsonApiMediaType,
+        schema: reidentificationDecisionDocumentSchema,
+      }),
+    );
     return decideReidentification(readRequestContext(event), {
       reidentificationId: path.id,
       outcome: "approved",

@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import { headerMismatch } from "../headerMismatch.ts";
 
 /** An HTTP token (RFC 9110 §5.1), the characters a header name may have. */

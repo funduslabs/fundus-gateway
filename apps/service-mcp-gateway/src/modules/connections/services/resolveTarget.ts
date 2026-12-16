@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import type { OAuthClientCredentials } from "@fundusstack/secrets";
 import type { GatewayOAuthClient } from "../../../shared/secrets/interfaces/GatewayOAuthClient.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";

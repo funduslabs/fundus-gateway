@@ -1,5 +1,5 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createCollectionDocument, type OperationResult, readListPage } from "@funduslabs/server";
+import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
@@ -11,6 +11,7 @@ import type { listAuditRecordsQuerySchema } from "../schemas/listAuditRecordsQue
 import { auditRecordFiltersOf } from "./auditRecordFiltersOf.ts";
 import { canReadAudit } from "./canReadAudit.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `listAuditRecords`: a page of the tenant's audit records, each with the
@@ -25,15 +26,17 @@ export async function listAuditRecords(
 ): Promise<OperationResult> {
   const filters = auditRecordFiltersOf(query);
   if (!(await canReadAudit(context))) throw permissionMissingError([permissions.readAudit]);
-  const page = await withTenantTransaction(context, (transaction) =>
-    readListPage({
-      query,
-      sortable: ["startedAt"],
-      defaultSort: [{ field: "startedAt", direction: "descending" }],
-      timestampFields: ["startedAt"],
-      readRows: async (request) => listAuditRecordRows(transaction, { ...request, ...filters }),
-      valueOf: auditRecordSortValueOf,
-    }),
+  const page = await withTenantTransaction(context, async (transaction) =>
+    orHttpError(
+      await readListPage({
+        query,
+        sortable: ["startedAt"],
+        defaultSort: [{ field: "startedAt", direction: "descending" }],
+        timestampFields: ["startedAt"],
+        readRows: async (request) => listAuditRecordRows(transaction, { ...request, ...filters }),
+        valueOf: auditRecordSortValueOf,
+      }),
+    ),
   );
   return {
     status: 200,

@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `subject_erased`: the person behind the pseudonym was deleted, so nobody can re-identify them. */
 export function subjectErased(): FundusError {

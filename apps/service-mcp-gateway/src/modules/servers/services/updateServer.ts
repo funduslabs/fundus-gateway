@@ -1,13 +1,13 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import {
-  assertDocumentId,
-  assertIfMatch,
+  checkDocumentId,
+  checkIfMatch,
   computeEtag,
   createResourceResult,
   type OperationResult,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -42,6 +42,7 @@ import { discoverTools } from "./discoverTools.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { requestedChangesOf } from "./requestedChangesOf.ts";
 import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /** The status, next step and discovery time a new discovery gives a server. */
 function discoveredStateOf(discovery: Discovery): ServerChanges {
@@ -81,7 +82,7 @@ export async function updateServer(
 ): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.use);
   const { serverId } = input;
-  assertDocumentId({ documentId: input.document.data.id, resourceId: serverId });
+  orHttpError(checkDocumentId({ documentId: input.document.data.id, resourceId: serverId }));
   const { status, reason, observed } = input.document.data.attributes;
   if (status !== undefined)
     return changeServerStatus(context, { serverId, ifMatch: input.ifMatch, status, reason });
@@ -95,7 +96,7 @@ export async function updateServer(
     findServer(transaction, { serverId }),
   );
   if (current === undefined) throw notFoundError("The server");
-  assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) });
+  orHttpError(checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) }));
   const requested = requestedChangesOf(current, input.document.data.attributes);
   if (requested.changedFields.length === 0) {
     return createResourceResult({ status: 200, resource: serverResourceOf(current) });
@@ -121,7 +122,7 @@ export async function updateServer(
     const locked = await findServer(transaction, { serverId, lock: true });
     if (locked === undefined) return undefined;
     // Another change committed while the tools were discovered: this one is based on an old version.
-    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(locked)) });
+    orHttpError(checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(locked)) }));
     // `If-Match: *` matches any version, so the changes are taken again from the locked row.
     const locking = requestedChangesOf(locked, input.document.data.attributes);
     if (

@@ -1,10 +1,10 @@
 import {
-  assertDocumentId,
-  assertIfMatch,
+  checkDocumentId,
+  checkIfMatch,
   computeEtag,
   createResourceResult,
   type OperationResult,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
@@ -23,6 +23,7 @@ import type { virtualServersUpdateDocumentSchema } from "../schemas/virtualServe
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { toolSelectionOf } from "./toolSelectionOf.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `updateVirtualServer`: changes the name, description or selected tools
@@ -43,7 +44,7 @@ export async function updateVirtualServer(
   },
 ): Promise<OperationResult> {
   const { virtualServerId } = input;
-  assertDocumentId({ documentId: input.document.data.id, resourceId: virtualServerId });
+  orHttpError(checkDocumentId({ documentId: input.document.data.id, resourceId: virtualServerId }));
   if (!(await canManageVirtualServers(context))) throw notFoundError("The virtual server");
   const { attributes } = input.document.data;
   const { caller } = context;
@@ -52,7 +53,7 @@ export async function updateVirtualServer(
     if (row === undefined) return undefined;
     const [current] = await virtualServerResourcesOf(transaction, [row], { lock: true });
     if (current === undefined) return undefined;
-    assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) });
+    orHttpError(checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) }));
     const changes: VirtualServerChanges = {
       ...(attributes.name === undefined || attributes.name === row.name ? {} : { name: attributes.name }),
       ...(attributes.description === undefined || attributes.description === row.description

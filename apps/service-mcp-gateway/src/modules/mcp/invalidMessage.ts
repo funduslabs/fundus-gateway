@@ -1,5 +1,5 @@
 import { mcpErrorCodes } from "./mcpErrorCodes.ts";
-import type { FundusError } from "@funduslabs/core";
+import type { FundusError } from "@fundusstack/core";
 import { mcpError } from "./mcpError.ts";
 
 /** `400` `-32600`: the body is JSON, but not one JSON-RPC request or notification. */

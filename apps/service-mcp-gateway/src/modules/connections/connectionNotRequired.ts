@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `connection_not_required`: the server reaches its target system without a person's connection. */
 export function connectionNotRequired(mode: string): FundusError {

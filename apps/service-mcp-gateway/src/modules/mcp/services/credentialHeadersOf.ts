@@ -1,4 +1,4 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
@@ -27,8 +27,6 @@ function nextStepOf(cause: string): string {
       return "the MCP gateway could not log in to the vault holding it; ask an administrator to check the gateway's secret providers.";
     case "key_management_unavailable":
       return "the key management of the MCP gateway is unreachable; try again later, and ask an administrator to check keyManagement if it persists.";
-    case "secret_storage_unavailable":
-      return "the MCP gateway has no master key to read it with; ask an administrator to configure keyManagement.";
     default:
       return "ask an administrator to check the server's credential configuration.";
   }
@@ -66,7 +64,7 @@ export function connectionMissing(
       data: { reason: "connection_missing", cause },
     };
   }
-  const url = `${tenantOriginOf(context.config, context.request.headers) ?? ""}${connectionsPagePath}?${new URLSearchParams({ server: call.tool.serverId }).toString()}`;
+  const url = `${tenantOriginOf(context.request.headers) ?? ""}${connectionsPagePath}?${new URLSearchParams({ server: call.tool.serverId }).toString()}`;
   return {
     code: mcpErrorCodes.connectionMissing,
     message:

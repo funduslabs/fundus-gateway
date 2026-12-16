@@ -1,4 +1,4 @@
-import type { ListRowsRequest } from "@funduslabs/server";
+import type { ListRowsRequest } from "@fundusstack/server";
 
 /** A page request of `listApprovalRows` with the filters of `listApprovals`. */
 export interface ApprovalListFilters extends ListRowsRequest {

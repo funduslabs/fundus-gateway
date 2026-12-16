@@ -1,4 +1,4 @@
-import { readValidatedHeaders, readValidatedPath } from "@funduslabs/server";
+import { readValidatedHeaders, readValidatedPath } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,6 +7,7 @@ import {
   deleteServer,
   serverPathSchema,
 } from "../../../../../modules/servers/index.ts";
+import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -39,8 +40,8 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("deleteServer"), operationResponses({ "204": {} })],
   handler: async (event) => {
-    const path = await readValidatedPath(event, serverPathSchema);
-    const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
+    const path = orHttpError(await readValidatedPath(event, serverPathSchema));
+    const headers = orHttpError(readValidatedHeaders(event, ifMatchHeadersSchema));
     return deleteServer(readRequestContext(event), { serverId: path.id, ifMatch: headers["if-match"] });
   },
 });

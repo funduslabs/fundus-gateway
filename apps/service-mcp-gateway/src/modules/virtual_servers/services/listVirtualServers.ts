@@ -1,5 +1,5 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createCollectionDocument, type OperationResult, readListPage } from "@funduslabs/server";
+import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
@@ -10,6 +10,7 @@ import type { listVirtualServersQuerySchema } from "../schemas/listVirtualServer
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `listVirtualServers`: a page of the tenant's virtual servers with their
@@ -24,15 +25,17 @@ export async function listVirtualServers(
   const search = query["filter[search]"]?.trim();
   if (!(await canManageVirtualServers(context))) throw permissionMissingError([permissions.manageServers]);
   const { page, resources } = await withTenantTransaction(context, async (transaction) => {
-    const listed = await readListPage({
-      query,
-      sortable: ["createdAt", "name"],
-      defaultSort: [{ field: "createdAt", direction: "ascending" }],
-      timestampFields: ["createdAt"],
-      readRows: async (request) =>
-        listVirtualServerRows(transaction, { ...request, search: search === "" ? undefined : search }),
-      valueOf: virtualServerSortValueOf,
-    });
+    const listed = orHttpError(
+      await readListPage({
+        query,
+        sortable: ["createdAt", "name"],
+        defaultSort: [{ field: "createdAt", direction: "ascending" }],
+        timestampFields: ["createdAt"],
+        readRows: async (request) =>
+          listVirtualServerRows(transaction, { ...request, search: search === "" ? undefined : search }),
+        valueOf: virtualServerSortValueOf,
+      }),
+    );
     return { page: listed, resources: await virtualServerResourcesOf(transaction, listed.rows) };
   });
   return {

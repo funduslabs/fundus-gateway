@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `403` `connection_needs_user`: only a person authorizes at a target system in a browser. */
 export function connectionNeedsUser(): FundusError {

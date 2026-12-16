@@ -1,8 +1,8 @@
-import type { PlatformCaller } from "@funduslabs/server";
+import type { Caller } from "../../../shared/interfaces/Caller.ts";
 import type { CallerResource } from "../interfaces/CallerResource.ts";
 
 /** Turns the verified caller of a request into its `callers` resource; the JWT itself never leaves. */
-export function callerResourceOf(caller: PlatformCaller): CallerResource {
+export function callerResourceOf(caller: Caller): CallerResource {
   return {
     type: "callers",
     id: caller.principal.id,

@@ -1,5 +1,5 @@
-import { FundusError } from "@funduslabs/core";
-import { createResourceResult, type OperationResult } from "@funduslabs/server";
+import { FundusError } from "@fundusstack/core";
+import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -21,6 +21,7 @@ import { closeReidentification } from "./closeReidentification.ts";
 import { displayNameOf } from "./displayNameOf.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
 import { revealRefusalOf } from "./revealRefusalOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /** What the reveal's transaction found: the identity, or that the person was deleted. */
 type Revealed =
@@ -41,7 +42,7 @@ type Revealed =
  * approved re-identification sees, once and within the reveal window, the
  * user id behind the pseudonym, the display name the platform shows them,
  * and the client of each cited record. In one transaction:
- * `@funduslabs/pseudonymization` resolves the pseudonym under its subject
+ * `@fundusstack/pseudonymization` resolves the pseudonym under its subject
  * lock and fences the approval against a second use, the
  * re-identification becomes `revealed` only if it is still `approved`, and
  * `mcp-gateway.pseudonym.reidentified` (the approval id only) is queued.
@@ -86,13 +87,15 @@ export async function revealReidentification(
       let userId: string;
       try {
         // Takes the subject lock and checks the erasure journal before the mapping.
-        ({ userId } = await context.pseudonymizer.reidentify({
-          sql: pseudonymSqlOf(transaction),
-          tenantId: transaction.tenantId,
-          pseudonym: view.reidentification.pseudonym,
-          approval: approvalRequestOf(view.approval),
-          requester,
-        }));
+        ({ userId } = valueOf(
+          await context.pseudonymizer.reidentify({
+            sql: pseudonymSqlOf(transaction),
+            tenantId: transaction.tenantId,
+            pseudonym: view.reidentification.pseudonym,
+            approval: approvalRequestOf(view.approval),
+            requester,
+          }),
+        ));
       } catch (error) {
         if (!(error instanceof FundusError)) throw error;
         if (error.code === "pseudonym_not_found") {

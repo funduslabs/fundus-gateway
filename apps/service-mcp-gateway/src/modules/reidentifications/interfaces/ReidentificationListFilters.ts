@@ -1,4 +1,4 @@
-import type { ListRowsRequest } from "@funduslabs/server";
+import type { ListRowsRequest } from "@fundusstack/server";
 
 /** A page request of `listReidentificationViews` with the filters of `listReidentifications`. */
 export interface ReidentificationListFilters extends ListRowsRequest {

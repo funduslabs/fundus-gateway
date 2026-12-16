@@ -1,4 +1,4 @@
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "@fundusstack/core";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { findServer } from "../../servers/index.ts";
@@ -20,7 +20,6 @@ export async function revokeAtTarget(
   input: { readonly transaction: TenantTransaction; readonly row: ConnectionRow },
 ): Promise<boolean> {
   const { transaction, row } = input;
-  if (context.oauthConnections === undefined) return false;
   const server = await findServer(transaction, { serverId: row.serverId });
   if (server === undefined || server.url !== row.serverUrl) return false;
   const found = await findTarget(transaction, {

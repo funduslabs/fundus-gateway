@@ -1,4 +1,4 @@
-import type { ApprovalOutcome } from "@funduslabs/approvals";
+import type { ApprovalOutcome } from "@fundusstack/approvals";
 
 /** What `decideApproval` needs: the request, the decision and why. */
 export interface ApprovalDecisionInput {

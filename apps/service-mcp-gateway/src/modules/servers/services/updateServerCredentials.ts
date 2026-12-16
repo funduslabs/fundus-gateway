@@ -1,13 +1,13 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { parseSecretReference } from "@funduslabs/secrets";
+import { parseSecretReference } from "@fundusstack/secrets";
 import {
-  assertDocumentId,
-  assertIfMatch,
+  checkDocumentId,
+  checkIfMatch,
   computeEtag,
   createResourceResult,
   type OperationResult,
-} from "@funduslabs/server";
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -27,7 +27,6 @@ import { updateServerCredentialRow } from "../repositories/updateServerCredentia
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
 import { secretProviderMissing } from "../secretProviderMissing.ts";
 import { type credentialModes, referencedCredentialModes, storedCredentialMode } from "../serverConstants.ts";
-import { secretStorageUnavailable } from "../secretStorageUnavailable.ts";
 import { storedSecretBindingOf } from "../mappers/storedSecretBindingOf.ts";
 import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import { applyRelationships } from "./applyRelationships.ts";
@@ -38,6 +37,7 @@ import { discoverTools } from "./discoverTools.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { storeDiscoveredTools } from "./storeDiscoveredTools.ts";
 import { updateServerOAuthConfiguration } from "./updateServerOAuthConfiguration.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /** Why a server waiting for its credential gets an approval request once it is configured. */
 const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
@@ -94,8 +94,7 @@ function assertResolvable(context: RequestContext, mode: string, reference: stri
  * (`updateServerOAuthConfiguration`). Needs
  * `mcp_gateway/server#manage`; missing, of another tenant or not
  * manageable it is `404`, a configuration of another mode `409`
- * `credentials_not_configurable`, a secret without `keyManagement` `409`
- * `secret_storage_unavailable`. A new reference must resolve now for the
+ * `credentials_not_configurable`. A new reference must resolve now for the
  * server's tenant (`422`) after it is checked against the mode
  * (`assertResolvable`); the value is used for that check and dropped, a
  * dynamic secret's lease revoked. A new secret is decrypted again before
@@ -122,7 +121,7 @@ export async function updateServerCredentials(
   },
 ): Promise<OperationResult> {
   const { serverId } = input;
-  assertDocumentId({ documentId: input.document.data.id, resourceId: serverId });
+  orHttpError(checkDocumentId({ documentId: input.document.data.id, resourceId: serverId }));
   if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
     throw notFoundError("The server");
   }
@@ -131,10 +130,12 @@ export async function updateServerCredentials(
   );
   if (current === undefined) throw notFoundError("The server");
   const redirectUri = oauthRedirectUriOf(context, serverId);
-  assertIfMatch({
-    ifMatch: input.ifMatch,
-    currentEtag: computeEtag(serverCredentialsResourceOf(current, redirectUri)),
-  });
+  orHttpError(
+    checkIfMatch({
+      ifMatch: input.ifMatch,
+      currentEtag: computeEtag(serverCredentialsResourceOf(current, redirectUri)),
+    }),
+  );
   const { attributes } = input.document.data;
   if (attributes.oauth !== undefined) {
     if (current.credentialMode !== "oauth_per_person") {
@@ -183,10 +184,12 @@ export async function updateServerCredentials(
     const locked = await findServer(transaction, { serverId, lock: true });
     if (locked === undefined) return undefined;
     // Another change committed meanwhile: this one is based on an old version.
-    assertIfMatch({
-      ifMatch: input.ifMatch,
-      currentEtag: computeEtag(serverCredentialsResourceOf(locked, redirectUri)),
-    });
+    orHttpError(
+      checkIfMatch({
+        ifMatch: input.ifMatch,
+        currentEtag: computeEtag(serverCredentialsResourceOf(locked, redirectUri)),
+      }),
+    );
     // `If-Match: *` matches any version, so what was decided outside the lock is decided again.
     if (sameCredential(serverCredentialOf(locked), requested)) return { row: locked, messageIds: [] };
     if (locked.url !== current.url || waitsForCredential(locked) !== waitsForCredential(current)) {
@@ -238,8 +241,7 @@ export async function updateServerCredentials(
  * The configuration a request asks for, `null` to remove it: a reference
  * as it is, a secret encrypted for the server (`storedSecretBindingOf`).
  * `409` `credentials_not_configurable` when the server's mode has no such
- * credential, `secret_storage_unavailable` for a secret without
- * `keyManagement`.
+ * credential.
  */
 async function requestedCredentialOf(
   context: RequestContext,
@@ -257,7 +259,6 @@ async function requestedCredentialOf(
       throw credentialsNotConfigurable(current.credentialMode, "secret");
     }
     if (attributes.secret === null) return null;
-    if (context.storedSecrets === undefined) throw secretStorageUnavailable();
     const ciphertext = await context.storedSecrets.encrypt({
       tenantId: context.caller.tenantId,
       plaintext: attributes.secret,

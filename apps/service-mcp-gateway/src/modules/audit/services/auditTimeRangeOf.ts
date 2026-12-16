@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import type { AuditTimeRange } from "../interfaces/AuditTimeRange.ts";
 
 /** `400` `invalid_request` for a time range the operation does not count over. */

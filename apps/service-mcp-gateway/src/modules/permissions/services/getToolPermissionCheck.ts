@@ -1,6 +1,6 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
-import type { OperationResult } from "@funduslabs/server";
+import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { productPlatformClientOf } from "../../../shared/clients/platform/productPlatformClientOf.ts";
@@ -11,6 +11,7 @@ import { serverGrantRelations, toolGrantRelation } from "../permissionConstants.
 import type { getToolPermissionCheckQuerySchema } from "../schemas/getToolPermissionCheckQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `getToolPermissionCheck`: whether a person or agent may call a tool now, and
@@ -39,19 +40,23 @@ export async function getToolPermissionCheck(
   const { subjectType, subjectId } = input.query;
   const subject = `${subjectType}:${subjectId}`;
   const toolObject = `${schemaTypes.tool}:${tool.id}`;
-  const [admitted, available, toolGrant, serverGrant, call, admit] = await productPlatformClientOf(
-    context,
-  ).authz.evaluate({
-    checks: [
-      { resource: `${schemaTypes.gateway}:${context.caller.tenantId}`, permission: "admitted", subject },
-      { resource: toolObject, permission: "available", subject },
-      { resource: toolObject, permission: toolGrantRelation, subject },
-      { resource: `${schemaTypes.server}:${tool.serverId}`, permission: serverGrantRelations.tools, subject },
-      { resource: toolObject, permission: "call", subject },
-      { resource: toolObject, permission: "admit", subject },
-    ],
-    consistency: { kind: "full" },
-  });
+  const [admitted, available, toolGrant, serverGrant, call, admit] = valueOf(
+    await productPlatformClientOf(context).authz.evaluate({
+      checks: [
+        { resource: `${schemaTypes.gateway}:${context.caller.tenantId}`, permission: "admitted", subject },
+        { resource: toolObject, permission: "available", subject },
+        { resource: toolObject, permission: toolGrantRelation, subject },
+        {
+          resource: `${schemaTypes.server}:${tool.serverId}`,
+          permission: serverGrantRelations.tools,
+          subject,
+        },
+        { resource: toolObject, permission: "call", subject },
+        { resource: toolObject, permission: "admit", subject },
+      ],
+      consistency: { kind: "full" },
+    }),
+  );
   // PostgreSQL first, as on the call path: a tool whose pinned definition is not the listed one is withheld.
   const pinned = tool.status === "approved";
   // Observe mode admits without `tool#call` only while PostgreSQL says so too, as on the call path.

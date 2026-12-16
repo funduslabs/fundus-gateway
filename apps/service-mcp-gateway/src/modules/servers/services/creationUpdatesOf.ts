@@ -1,5 +1,5 @@
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
-import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
+import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 
 /** A relationship written with `create`, which fails when it exists already. */
 function create(resource: string, relation: string, subject: string): RelationshipUpdate {

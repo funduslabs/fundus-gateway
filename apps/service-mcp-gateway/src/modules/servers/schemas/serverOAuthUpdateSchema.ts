@@ -1,4 +1,4 @@
-import { parseSecretReference } from "@funduslabs/secrets";
+import { parseSecretReference } from "@fundusstack/secrets";
 import { z } from "zod";
 import { oauthClientAuthMethods } from "../serverConstants.ts";
 

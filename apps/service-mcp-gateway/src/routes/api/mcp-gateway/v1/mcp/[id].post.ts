@@ -1,4 +1,4 @@
-import { readValidatedPath } from "@funduslabs/server";
+import { readValidatedPath } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { z } from "zod";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
@@ -14,6 +14,7 @@ import {
   parseMcpMessage,
   readMcpHeaders,
 } from "../../../../../modules/mcp/index.ts";
+import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -149,7 +150,7 @@ export default defineHandler({
     const message = parseMcpMessage(body);
     rememberJsonRpcId(event, message.id);
     const mcpHeaders = readMcpHeaders(headers, message);
-    const { id } = await readValidatedPath(event, pathSchema);
+    const { id } = orHttpError(await readValidatedPath(event, pathSchema));
     const reply = await answerMcpMessage(context, {
       slug: id,
       headers: mcpHeaders,

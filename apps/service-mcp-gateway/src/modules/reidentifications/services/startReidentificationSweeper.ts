@@ -1,4 +1,4 @@
-import type { PollingWorker } from "@funduslabs/events-server";
+import type { PollingWorker } from "@fundusstack/events-server";
 import { withReidentificationSweeperTransaction } from "../../../shared/database/withReidentificationSweeperTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
@@ -49,5 +49,6 @@ export function startReidentificationSweeper(context: ApplicationContext): Polli
     },
     intervalMs: sweepInterval,
     failureMessage: "re-identification sweep failed",
+    name: "reidentification-sweeper",
   });
 }

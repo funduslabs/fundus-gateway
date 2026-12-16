@@ -1,7 +1,7 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { reidentificationSubjectType } from "@funduslabs/pseudonymization";
-import { createResourceResult, type OperationResult } from "@funduslabs/server";
+import { reidentificationSubjectType } from "@fundusstack/pseudonymization";
+import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsAllTenantPermissions } from "../../../shared/access/holdsAllTenantPermissions.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";

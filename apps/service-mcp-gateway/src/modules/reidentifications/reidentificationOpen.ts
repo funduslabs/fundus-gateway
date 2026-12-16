@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /** `409` `reidentification_open`: a request for the pseudonym waits for its decision already. */
 export function reidentificationOpen(): FundusError {

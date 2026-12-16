@@ -1,4 +1,4 @@
-import type { FundusError } from "@funduslabs/core";
+import type { FundusError } from "@fundusstack/core";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
 import { notRequester } from "../notRequester.ts";
 import { revealRefused } from "../revealRefused.ts";

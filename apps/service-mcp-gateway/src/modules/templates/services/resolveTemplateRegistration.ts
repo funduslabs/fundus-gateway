@@ -1,4 +1,4 @@
-import { createValidationError } from "@funduslabs/server";
+import { toHttpError } from "@fundusstack/server";
 import type { Template } from "../interfaces/Template.ts";
 import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
 import type { TemplateRegistration } from "../interfaces/TemplateRegistration.ts";
@@ -8,9 +8,13 @@ import { isFixedIssuer } from "./isFixedIssuer.ts";
 
 /** The `400` of a template reference that does not fit the template, at the member it names. */
 function invalid(path: readonly string[], message: string): Error {
-  return createValidationError({
-    location: "body",
-    issues: [{ message, path: ["data", "attributes", "template", ...path] }],
+  const pointer = ["data", "attributes", "template", ...path]
+    .map((key) => `/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`)
+    .join("");
+  return toHttpError({
+    code: "invalid_request",
+    detail: "The request does not match the API document.",
+    errors: [{ detail: message, source: { pointer } }],
   });
 }
 

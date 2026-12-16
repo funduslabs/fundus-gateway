@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedPath } from "@funduslabs/server";
+import { jsonApiMediaType, readValidatedPath } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,6 +7,7 @@ import {
   killSwitchesDocumentSchema,
   killSwitchPathSchema,
 } from "../../../../../modules/kill_switches/index.ts";
+import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -58,7 +59,7 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = await readValidatedPath(event, killSwitchPathSchema);
+    const path = orHttpError(await readValidatedPath(event, killSwitchPathSchema));
     return getKillSwitch(readRequestContext(event), path.id);
   },
 });

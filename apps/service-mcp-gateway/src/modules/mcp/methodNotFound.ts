@@ -1,5 +1,5 @@
 import { mcpErrorCodes } from "./mcpErrorCodes.ts";
-import type { FundusError } from "@funduslabs/core";
+import type { FundusError } from "@fundusstack/core";
 import { mcpError } from "./mcpError.ts";
 
 /** `404` `-32601`: a method the endpoint does not serve. */

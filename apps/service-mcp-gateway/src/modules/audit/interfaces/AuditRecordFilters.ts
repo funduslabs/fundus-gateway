@@ -18,6 +18,6 @@ export interface AuditRecordFilters {
   readonly serverIds: readonly string[];
   /** Tool ids. */
   readonly toolIds: readonly string[];
-  /** Pseudonyms `psn_…` or service account ids `sac_…`. */
+  /** Pseudonyms `psn_…` or service account ids. */
   readonly principals: readonly string[];
 }

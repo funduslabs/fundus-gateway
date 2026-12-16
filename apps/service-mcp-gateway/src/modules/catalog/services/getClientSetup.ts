@@ -1,5 +1,5 @@
 import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult } from "@funduslabs/server";
+import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
@@ -24,7 +24,7 @@ export async function getClientSetup(
     findCatalogVirtualServer(transaction, virtualServerId),
   );
   if (row === undefined) throw notFoundError("The virtual server");
-  const origin = tenantOriginOf(context.config, headers);
+  const origin = tenantOriginOf(headers);
   // The platform proxy always forwards the tenant origin; without it the gateway was reached around it.
   if (origin === undefined)
     throw new Error("The request has no tenant origin (X-Forwarded-Proto, X-Forwarded-Host).");

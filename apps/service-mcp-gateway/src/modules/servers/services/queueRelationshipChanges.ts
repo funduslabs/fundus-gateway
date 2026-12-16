@@ -1,6 +1,6 @@
-import type { OutboxTransaction } from "@funduslabs/events-server";
+import type { OutboxTransaction } from "@fundusstack/events-server";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
-import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
+import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 
 /** Updates per relationship write, below the platform's 1000 per batch. */

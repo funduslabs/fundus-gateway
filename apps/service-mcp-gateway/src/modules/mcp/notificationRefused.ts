@@ -1,4 +1,4 @@
-import type { FundusError } from "@funduslabs/core";
+import { type FundusError, isErrorCode } from "@fundusstack/core";
 import type { JsonRpcErrorObject } from "./interfaces/JsonRpcErrorObject.ts";
 import { mcpError } from "./mcpError.ts";
 
@@ -8,7 +8,7 @@ export function notificationRefused(refusal: JsonRpcErrorObject): FundusError {
   return mcpError({
     status: 403,
     code: refusal.code,
-    reason: typeof reason === "string" ? reason : "forbidden",
+    reason: isErrorCode(reason) ? reason : "forbidden",
     message: refusal.message,
     data,
   });

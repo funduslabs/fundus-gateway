@@ -1,4 +1,4 @@
-import { computeEtag } from "@funduslabs/server";
+import { computeEtag } from "@fundusstack/server";
 import type { RecommendedPermissionResource } from "../interfaces/RecommendedPermissionResource.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";

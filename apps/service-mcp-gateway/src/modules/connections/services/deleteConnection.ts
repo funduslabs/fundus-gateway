@@ -1,6 +1,6 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
+import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
@@ -13,6 +13,7 @@ import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListR
 import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { revokeAtTarget } from "./revokeAtTarget.ts";
+import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `deleteConnection`: the caller revokes one of their own connections
@@ -49,7 +50,7 @@ export async function deleteConnection(
     if (row === undefined) return false;
     const current = await findOwnConnectionListRow(transaction, { connectionId, principalId });
     if (current === undefined) return false;
-    assertIfMatch({ ifMatch, currentEtag: computeEtag(connectionResourceOf(current)) });
+    orHttpError(checkIfMatch({ ifMatch, currentEtag: computeEtag(connectionResourceOf(current)) }));
     const atTarget = await revokeAtTarget(context, { transaction, row });
     context.logger.debug("connection revoked", { serverId: row.serverId, atTarget });
     await deleteConnectionRow(transaction, row.id);

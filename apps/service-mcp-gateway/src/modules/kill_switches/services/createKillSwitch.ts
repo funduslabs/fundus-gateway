@@ -1,4 +1,4 @@
-import { createResourceResult, type OperationResult } from "@funduslabs/server";
+import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
