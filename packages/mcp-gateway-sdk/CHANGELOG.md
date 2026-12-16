@@ -1,5 +1,26 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.3.0
+
+### Minor Changes
+
+- 05c0fc8: Bring the operation IDs and the contract values of the HTTP API in line with § 8.3 and § 8.5. **Breaking:** the operations that create or delete are named `create…` and `delete…` (`createServer`, `deleteServer`, `createPermission`, `deletePermission`, `createKillSwitch`, `createGateway`, `createReidentification`, `deleteConnection`, `createConnectionAuthorization`), and `checkToolPermission` is `getToolPermissionCheck`; the SDK methods follow: `servers.create` and `servers.delete`, `permissions.create` and `permissions.delete`, `killSwitches.create`, `gateway.create`, `reidentifications.create`, `connections.create` and `connections.delete`, with the option types `CreateServerOptions`, `CreatePermissionOptions`, `DeletePermissionOptions`, `CreateKillSwitchOptions`, `CreateGatewayOptions` and `CreateConnectionAuthorizationOptions`. Every operation declares exactly one `x-fundus-permission` (`mcp-gateway.<name>` or `mcp_gateway/server#manage`), and the MCP endpoint, the manifest, the receiver of platform events, the audit export and the browser callback of a connection declare their `x-fundus-protocol`. Reading servers and approvals, changing a server and the pending and stopped overviews now check `mcp-gateway.use` as well, and `openapi:check` fails on an operation out of shape.
+- 3fb5000: Every operation lies below `/api/mcp-gateway/v1/` or `/.well-known/` (§ 8.2), in the service as at the tenant origin. A request the proxy of `fundus-platform` 0.2 forwards without the prefix (`/v1/…`) gets it back before routing, so both that platform and `service-gateway` reach the same routes. **Breaking:** the MCP endpoint is `/api/mcp-gateway/v1/mcp/{id}` (the virtual server's slug; the manifest's `oauthResources` is `/v1/mcp/{id}`), and the platform delivers its events to `/api/mcp-gateway/v1/webhooks/platform`. The service publishes its OpenAPI document at `/.well-known/fundus-openapi/v1`. The SDK calls the full paths against the tenant origin. `openapi:check` also fails on a path outside the prefix and on a path parameter other than `{id}` or `{<type>Id}`; health, version and the manifest stay at their paths until FUN-250 and FUN-181 move the stack's contract.
+- eee6740: Apply the reading and writing rules of § 8.9 and § 8.10 to every operation. Every `GET` accepts `fields[<type>]` for the type it returns. `listTemplates`, `listRecommendedPermissions` and `listWouldBeDenials` are paged with `page[size]` (50, at most 200), `page[after]` and `page[before]`; the SDK reads every page. `GET /v1/connections/{id}` (`getConnection`) returns a connection with its `ETag`, and `POST /v1/reidentifications` takes an `Idempotency-Key` (the SDK's `reidentifications.create(request, { idempotencyKey })`), checking the caller's permissions before a replay. **Breaking:** `DELETE /v1/connections/{id}` requires `If-Match` (`428` without, `412` for a connection that changed), so `connections.delete(id, { ifMatch })` takes the `etag` of the new `connections.get(id)`; `POST /v1/servers/{id}/apply-recommended-permissions` answers `200` with the server instead of `204`, and `servers.applyRecommendedPermissions` returns it. `openapi:check` also fails on a `GET` without `fields[…]`, a list without paging, a `PATCH` or `DELETE` without `If-Match` and a creating `POST` without `Idempotency-Key`.
+- f5f6c87: **Breaking:** the packages move from `@funduslabs` on GitHub Packages to
+  `@fundusstack` on npm (`https://registry.npmjs.org/`). The code is the same;
+  only the name and the registry change. Releases of the old names stop, and
+  the old names are deprecated.
+
+  Migrate a consumer once: replace `@funduslabs/mcp-gateway-` with
+  `@fundusstack/mcp-gateway-` in every `package.json` and import, map
+  `@fundusstack` to `https://registry.npmjs.org/` in `.npmrc` with a token of
+  the npm organisation `fundusstack` (the packages are restricted), and run
+  `pnpm install`. The `fundusstack` packages these depend on still come from
+  `@funduslabs` on GitHub Packages.
+
+- 201736d: Every resource of the gateway has a UUIDv7 as its id (§ 8.7 (1)), declared with `format: uuid` (component `Id`); references to the platform's tenants, users, teams and service accounts keep its ids (`PlatformId`). **Breaking:** `idPrefixes` and `IdPrefix` are removed from the contracts, and the event `data` of the catalogue accepts only UUIDv7s for the gateway's ids. The SDK refuses an id that is no UUIDv7 before it sends a request. Migration `0019_uuid_resource_ids` checks the id of every table of the gateway's resources and does not convert the prefixed ids of earlier versions: it fails on a database that holds them, so create the database anew.
+
 ## 0.2.0
 
 ### Minor Changes
