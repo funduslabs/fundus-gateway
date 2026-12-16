@@ -33,7 +33,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "openapi:export": "openapi-typescript ../../apps/service-mcp-gateway/openapi/v1.json --empty-objects-unknown --output src/openapi/v1.ts && oxfmt src/openapi/v1.ts",
+    "openapi:export": "node scripts/exportOpenApiTypes.ts && oxfmt src/openapi/v1.ts",
     "openapi:check": "pnpm openapi:export && git diff --exit-code -- src/openapi/v1.ts && test -z \"$(git ls-files --others --exclude-standard -- src/openapi/v1.ts)\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -50,6 +50,7 @@
     "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "@typescript/typescript6": "catalog:",
     "jsdom": "catalog:",
     "openapi-typescript": "catalog:",
     "oxfmt": "catalog:",
