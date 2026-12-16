@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import { sql } from "drizzle-orm";
 import type { BackgroundTenantTransactionInput } from "./interfaces/BackgroundTenantTransactionInput.ts";
 import type { DatabaseContext } from "./interfaces/DatabaseContext.ts";
@@ -55,11 +55,9 @@ export function runTenantTransaction<TResult>(
     });
 }
 
-/** `503` `tenant_purging`: the tenant's license expired and its data is being deleted. */
+/** `503` `tenant_purging`: the tenant's data is being deleted. */
 function tenantPurging(): FundusError {
-  return new FundusError(
-    "tenant_purging",
-    "The data of this organization is being deleted after its license expired.",
-    { status: 503 },
-  );
+  return new FundusError("tenant_purging", "The data of this organization is being deleted.", {
+    status: 503,
+  });
 }

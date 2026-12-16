@@ -14,6 +14,7 @@ import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
 import { applyQueuedRelationships } from "./applyQueuedRelationships.ts";
 import { pseudonymOfErasedUser } from "./pseudonymOfErasedUser.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `user.deleted`: erases a person the
@@ -58,11 +59,13 @@ export async function erasePerson(
       const killSwitches = await endKillSwitchesOfPerson(transaction, { userId });
       const grants = await revokeGrantsOfPerson(transaction, { userId });
       // Last: the journal entry is written outside this transaction and fences the person for good.
-      await context.pseudonymizer.forget({
-        sql: pseudonymSqlOf(transaction),
-        tenantId: transaction.tenantId,
-        userId,
-      });
+      valueOf(
+        await context.pseudonymizer.forget({
+          sql: pseudonymSqlOf(transaction),
+          tenantId: transaction.tenantId,
+          userId,
+        }),
+      );
       await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
         type: "mcp-gateway.person.erased",
         actor: gatewayActor,

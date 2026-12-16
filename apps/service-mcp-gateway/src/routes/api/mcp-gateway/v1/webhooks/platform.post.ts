@@ -1,8 +1,9 @@
-import { describeOperation, readRequestFields } from "@funduslabs/server";
+import { describeOperation, readRequestFields } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { readLimitedBody } from "../../../../../http/readLimitedBody.ts";
 import { receivePlatformEvent } from "../../../../../modules/lifecycle/index.ts";
 import { readApplicationContext } from "../../../../../readApplicationContext.ts";
+import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 /** The largest platform event the gateway reads: events carry ids and a short summary. */
 const BODY_LIMIT = 65_536;
@@ -13,7 +14,7 @@ defineRouteMeta({
     tags: ["system"],
     summary: "Receive a platform event",
     description:
-      "The platform delivers the events the gateway subscribes to (`products[].webhooks` of the platform's configuration) as Standard Webhooks: the `FundusEvent` as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `user.deleted` erases the person (grants, kill switches, connections, pseudonym), `user.deactivated` revokes their connections, `license.expired` and the other `license.*` events pause or resume the tenant's background work, and `license.data_purge_due` purges the tenant's data once the platform confirms it is due. Only tenants that hold a license of the gateway are acted on; a delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.",
+      "The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.purge_due` and `platform.product.*`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.",
     servers: [
       {
         url: "http://{serviceHost}",
@@ -87,8 +88,6 @@ defineRouteMeta({
       "mcp-gateway.kill_switch.released",
       "mcp-gateway.connection.revoked",
       "mcp-gateway.reidentification.closed",
-      "mcp-gateway.background_work.paused",
-      "mcp-gateway.background_work.resumed",
       "mcp-gateway.tenant_data.purged",
     ],
   },
@@ -104,7 +103,7 @@ export default defineHandler({
     await receivePlatformEvent(readApplicationContext(event), {
       headers,
       body: new TextDecoder().decode(body),
-      trace: readRequestFields(event).trace,
+      trace: orHttpError(readRequestFields(event)).trace,
     });
     return new Response(null, { status: 204 });
   },

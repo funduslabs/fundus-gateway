@@ -1,4 +1,4 @@
-import type { PlatformCaller } from "@funduslabs/server";
+import type { PlatformCaller } from "@fundusstack/server";
 import type { DatabaseContext } from "./DatabaseContext.ts";
 
 /**
