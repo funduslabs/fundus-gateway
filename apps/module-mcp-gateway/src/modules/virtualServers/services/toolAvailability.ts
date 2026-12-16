@@ -1,0 +1,24 @@
+import type { Server, Tool, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import { type ConsoleI18n } from "../../../providers/i18n.tsx";
+
+/**
+ * Why clients do not see a selected tool, translated: its server is gone,
+ * not approved, or no longer lists it, or its definition is not approved
+ * (`toolStatus`). `undefined` when the tool is served.
+ */
+export function unavailabilityOf(
+  tool: VirtualServer["tools"][number],
+  servers: readonly Server[],
+  i18n: ConsoleI18n,
+  toolStatus?: Tool["status"],
+): string | undefined {
+  if (tool.available) {
+    return toolStatus === undefined || toolStatus === "approved"
+      ? undefined
+      : i18n.t(`pages.virtualServers.status.tool_${toolStatus}`);
+  }
+  const server = servers.find((candidate) => candidate.id === tool.serverId);
+  if (server === undefined) return i18n.t("pages.virtualServers.status.serverRemoved");
+  if (server.status === "approved") return i18n.t("pages.virtualServers.status.toolRemoved");
+  return i18n.t(`pages.virtualServers.status.server_${server.status}`);
+}

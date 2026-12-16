@@ -1,9 +1,9 @@
 import type { ICreateModuleRoutes } from "@fundusstack/module-sdk";
 import { createRoute, lazyRouteComponent, Outlet } from "@tanstack/react-router";
-import { consoleAreas } from "./console/consoleAreas.ts";
-import { ConsoleI18nProvider, createConsoleTranslations } from "./console/i18n.tsx";
-import { RoutePending } from "./console/RoutePending.tsx";
-import en from "./locales/en.json";
+import { consoleAreas } from "./constants/consoleAreas.ts";
+import { ConsoleI18nProvider, createConsoleTranslations } from "./providers/i18n.tsx";
+import { RoutePending } from "./components/RoutePending.tsx";
+import en from "./locales/en/translation.json";
 
 /**
  * The pages of the console, the value of its `platformRoutes` plugin
@@ -18,7 +18,7 @@ import en from "./locales/en.json";
  */
 export const routes: ICreateModuleRoutes = (parentRoute) => {
   const translations = createConsoleTranslations(en, () =>
-    import("./locales/de.json").then((file) => file.default),
+    import("./locales/de/translation.json").then((file) => file.default),
   );
   const layout = createRoute({
     getParentRoute: () => parentRoute,
@@ -35,83 +35,83 @@ export const routes: ICreateModuleRoutes = (parentRoute) => {
     layout.addChildren([
       page(
         consoleAreas.overview.path,
-        lazyRouteComponent(() => import("./pages/overview/OverviewPage.tsx")),
+        lazyRouteComponent(() => import("./modules/overview/components/OverviewPage.tsx")),
       ),
       page(
         consoleAreas.catalog.path,
-        lazyRouteComponent(() => import("./pages/catalog/CatalogPage.tsx")),
+        lazyRouteComponent(() => import("./modules/catalog/components/CatalogPage.tsx")),
       ),
       page(
         `${consoleAreas.catalog.path}/$virtualServerId`,
-        lazyRouteComponent(() => import("./pages/catalog/CatalogVirtualServerPage.tsx")),
+        lazyRouteComponent(() => import("./modules/catalog/components/CatalogVirtualServerPage.tsx")),
       ),
       page(
         consoleAreas.connections.path,
-        lazyRouteComponent(() => import("./pages/connections/ConnectionsPage.tsx")),
+        lazyRouteComponent(() => import("./modules/connections/components/ConnectionsPage.tsx")),
       ),
       page(
         consoleAreas.servers.path,
-        lazyRouteComponent(() => import("./pages/servers/ServersPage.tsx")),
+        lazyRouteComponent(() => import("./modules/servers/components/ServersPage.tsx")),
       ),
       page(
         `${consoleAreas.servers.path}/new`,
-        lazyRouteComponent(() => import("./pages/servers/RegisterServerPage.tsx")),
+        lazyRouteComponent(() => import("./modules/servers/components/RegisterServerPage.tsx")),
       ),
       page(
         `${consoleAreas.servers.path}/$serverId`,
-        lazyRouteComponent(() => import("./pages/servers/ServerPage.tsx")),
+        lazyRouteComponent(() => import("./modules/servers/components/ServerPage.tsx")),
       ),
       page(
         consoleAreas.approvals.path,
-        lazyRouteComponent(() => import("./pages/approvals/ApprovalsPage.tsx")),
+        lazyRouteComponent(() => import("./modules/approvals/components/ApprovalsPage.tsx")),
       ),
       page(
         `${consoleAreas.approvals.path}/$approvalId`,
-        lazyRouteComponent(() => import("./pages/approvals/ApprovalPage.tsx")),
+        lazyRouteComponent(() => import("./modules/approvals/components/ApprovalPage.tsx")),
       ),
       page(
         consoleAreas.virtualServers.path,
-        lazyRouteComponent(() => import("./pages/virtualServers/VirtualServersPage.tsx")),
+        lazyRouteComponent(() => import("./modules/virtualServers/components/VirtualServersPage.tsx")),
       ),
       page(
         `${consoleAreas.virtualServers.path}/new`,
-        lazyRouteComponent(() => import("./pages/virtualServers/NewVirtualServerPage.tsx")),
+        lazyRouteComponent(() => import("./modules/virtualServers/components/NewVirtualServerPage.tsx")),
       ),
       page(
         `${consoleAreas.virtualServers.path}/$virtualServerId`,
-        lazyRouteComponent(() => import("./pages/virtualServers/VirtualServerPage.tsx")),
+        lazyRouteComponent(() => import("./modules/virtualServers/components/VirtualServerPage.tsx")),
       ),
       page(
         `${consoleAreas.virtualServers.path}/$virtualServerId/edit`,
-        lazyRouteComponent(() => import("./pages/virtualServers/EditVirtualServerPage.tsx")),
+        lazyRouteComponent(() => import("./modules/virtualServers/components/EditVirtualServerPage.tsx")),
       ),
       page(
         consoleAreas.access.path,
-        lazyRouteComponent(() => import("./pages/access/AccessPage.tsx")),
+        lazyRouteComponent(() => import("./modules/access/components/AccessPage.tsx")),
       ),
       page(
         `${consoleAreas.access.path}/servers/$serverId`,
-        lazyRouteComponent(() => import("./pages/access/ServerAccessPage.tsx")),
+        lazyRouteComponent(() => import("./modules/access/components/ServerAccessPage.tsx")),
       ),
       page(
         `${consoleAreas.access.path}/subjects/$subjectType/$subjectId`,
-        lazyRouteComponent(() => import("./pages/access/SubjectAccessPage.tsx")),
+        lazyRouteComponent(() => import("./modules/access/components/SubjectAccessPage.tsx")),
       ),
       page(
         consoleAreas.killSwitches.path,
-        lazyRouteComponent(() => import("./pages/killSwitches/KillSwitchesPage.tsx")),
+        lazyRouteComponent(() => import("./modules/killSwitches/components/KillSwitchesPage.tsx")),
       ),
       page(
         consoleAreas.audit.path,
-        lazyRouteComponent(() => import("./pages/audit/AuditPage.tsx")),
+        lazyRouteComponent(() => import("./modules/audit/components/AuditPage.tsx")),
       ),
       page(
         `${consoleAreas.audit.path}/reidentifications`,
-        lazyRouteComponent(() => import("./pages/audit/ReidentificationsPage.tsx")),
+        lazyRouteComponent(() => import("./modules/audit/components/ReidentificationsPage.tsx")),
       ),
       page(
         `${consoleAreas.audit.path}/reidentifications/$reidentificationId`,
-        lazyRouteComponent(() => import("./pages/audit/ReidentificationPage.tsx")),
+        lazyRouteComponent(() => import("./modules/audit/components/ReidentificationPage.tsx")),
       ),
     ]),
   ];
