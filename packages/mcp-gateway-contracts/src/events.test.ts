@@ -18,20 +18,20 @@ let lastId = 0;
 /** Lowercase Crockford base32. */
 const CROCKFORD = "0123456789abcdefghjkmnpqrstvwxyz";
 
-/** A distinct id with `prefix`, the form of the platform's ids and pseudonyms. */
+/** A distinct id with `prefix`, the form of pseudonyms. */
 function createId(prefix: string): string {
   lastId += 1;
   const digits = Array.from(lastId.toString(32).padStart(26, "0"), (digit) => CROCKFORD[parseInt(digit, 32)]);
   return `${prefix}_${digits.join("")}`;
 }
 
-/** A distinct UUIDv7, the form of the gateway's ids. */
+/** A distinct UUIDv7, the form of the gateway's and the platform's ids. */
 function resourceId(): string {
   lastId += 1;
   return `0193a000-0000-7000-8000-${lastId.toString(16).padStart(12, "0")}`;
 }
 
-const tenantId = createId("ten");
+const tenantId = resourceId();
 const serverId = resourceId();
 const toolId = resourceId();
 const promptId = resourceId();
@@ -41,10 +41,10 @@ const reidentificationId = resourceId();
 const hash = "a".repeat(64);
 const time = "2026-12-02T08:00:00.000Z";
 
-const admin = { type: "user", id: createId("usr") } as const;
+const admin = { type: "user", id: resourceId() } as const;
 const system = { type: "system" } as const;
 const pseudonym = { type: "user", id: createId("psn") } as const;
-const agent = { type: "service_account", id: createId("sac") } as const;
+const agent = { type: "service_account", id: resourceId() } as const;
 
 /** At least one valid `data` per event type; the type makes sure none is missing. */
 const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } = {
@@ -88,7 +88,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
       objectId: serverId,
       access: "sampling",
       subjectType: "team",
-      subjectId: createId("tea"),
+      subjectId: resourceId(),
       includeSubteams: true,
     },
     {
@@ -98,7 +98,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
       objectId: toolId,
       access: "tools",
       subjectType: "service_account",
-      subjectId: createId("sac"),
+      subjectId: resourceId(),
       includeSubteams: false,
     },
   ],
@@ -110,7 +110,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
       objectId: promptId,
       access: "prompts",
       subjectType: "user",
-      subjectId: createId("usr"),
+      subjectId: resourceId(),
       includeSubteams: false,
     },
   ],
@@ -132,8 +132,6 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
   "mcp-gateway.person.erased": [
     { grantCount: 2, killSwitchCount: 1, connectionCount: 1, reidentificationCount: 0 },
   ],
-  "mcp-gateway.background_work.paused": [{}],
-  "mcp-gateway.background_work.resumed": [{}],
   "mcp-gateway.reidentification.requested": [{ reidentificationId, approvalId }],
   "mcp-gateway.reidentification.approved": [{ reidentificationId, approvalId }],
   "mcp-gateway.reidentification.rejected": [{ reidentificationId, approvalId }],
@@ -354,8 +352,6 @@ describe("eventSchema", () => {
       "mcp-gateway.audit_records.expired",
       "mcp-gateway.tenant_data.purged",
       "mcp-gateway.person.erased",
-      "mcp-gateway.background_work.paused",
-      "mcp-gateway.background_work.resumed",
     ] as const) {
       expect(accepts(eventWith(type, sampleOf(type), system))).toBe(true);
       expect(accepts(eventWith(type, sampleOf(type), admin))).toBe(false);
@@ -386,7 +382,7 @@ describe("eventSchema", () => {
 
     expect(accepts({ ...event, audience: [{ kind: "user", id: admin.id }] })).toBe(false);
     expect(accepts({ ...event, audience: [{ kind: "tenant" }] })).toBe(false);
-    expect(accepts({ ...event, audience: eventAudienceOf(type, createId("ten")) })).toBe(false);
+    expect(accepts({ ...event, audience: eventAudienceOf(type, resourceId()) })).toBe(false);
   });
 
   it("carries old and new values of server limits only as numbers and booleans", () => {
@@ -458,7 +454,7 @@ describe("eventSchema", () => {
     const valid = (data: Record<string, unknown>) => accepts(eventWith(type, { killSwitchId, ...data }));
 
     expect(valid({ scope: "person", serverId })).toBe(false);
-    expect(valid({ scope: "person", userId: createId("usr") })).toBe(false);
+    expect(valid({ scope: "person", userId: resourceId() })).toBe(false);
     expect(valid({ scope: "server" })).toBe(false);
     expect(valid({ scope: "server", serverId, toolId })).toBe(false);
     expect(valid({ scope: "tool", toolId })).toBe(false);
@@ -471,6 +467,7 @@ describe("eventSchema", () => {
     expect(acceptsData("mcp-gateway.permission.granted", { ...tool, access: "sampling" })).toBe(false);
     expect(acceptsData("mcp-gateway.permission.granted", { ...tool, objectId: createId("tol") })).toBe(false);
     expect(acceptsData("mcp-gateway.permission.granted", { ...server, objectId: resourceId() })).toBe(false);
+    // The platform's ids are UUIDv7; an earlier prefixed id is none.
     expect(acceptsData("mcp-gateway.permission.granted", { ...server, subjectId: createId("usr") })).toBe(
       false,
     );

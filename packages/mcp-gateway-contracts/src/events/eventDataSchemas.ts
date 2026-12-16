@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { idSchema } from "./idSchema.ts";
 
 /*
  * The zod schemas of `data`, one per event type. `data` carries ids, never names, email
@@ -133,8 +132,6 @@ const virtualServerData = z.strictObject({ virtualServerId });
 const virtualServerUpdatedData = z.strictObject({ virtualServerId, changedFields });
 
 /** Subject types of a grant and the prefix of their ids. */
-const SUBJECT_PREFIXES = { user: "usr", service_account: "sac", team: "tea" } as const;
-
 /** What a grant on each object type may give. */
 const GRANTABLE_ACCESS = {
   server: ["tools", "prompts", "resources", "sampling"],
@@ -155,7 +152,8 @@ const permissionData = z
     objectId: resourceId(),
     access: z.enum(["tools", "prompts", "resources", "sampling"]),
     subjectType: z.enum(["user", "service_account", "team"]),
-    subjectId: z.string(),
+    /** The platform's id of the user, service account or team, a UUIDv7. */
+    subjectId: resourceId(),
     /** A team grant reaches the members of its subteams too (`team#all_members`). */
     includeSubteams: z.boolean(),
   })
@@ -172,13 +170,6 @@ const permissionData = z
         code: "custom",
         path: ["access"],
         message: `cannot be granted on a ${data.objectType}.`,
-      });
-    }
-    if (!idSchema(SUBJECT_PREFIXES[data.subjectType]).safeParse(data.subjectId).success) {
-      context.addIssue({
-        code: "custom",
-        path: ["subjectId"],
-        message: `must be the id of a ${data.subjectType}.`,
       });
     }
     if (data.includeSubteams && data.subjectType !== "team") {
@@ -239,11 +230,14 @@ const auditRecordsExpiredData = z.strictObject({
   pseudonymCount: count,
 });
 
-/** The purge after `license.data_purge_due`: one event, none per record. */
+/**
+ * The purge after `platform.tenant.purge_due` or `platform.product.purge_due`:
+ * one event, none per record; `dataRetainedUntil` is when the purge started.
+ */
 const tenantDataPurgedData = z.strictObject({ dataRetainedUntil: time });
 
 /**
- * A person deleted in the platform was erased (`user.deleted`):
+ * A person deleted in the platform was erased (`platform.user.deleted`):
  * counts only, never the user id or the pseudonym, which would pair the
  * pseudonym with the deletion the platform names.
  */
@@ -253,9 +247,6 @@ const personErasedData = z.strictObject({
   connectionCount: count,
   reidentificationCount: count,
 });
-
-/** The tenant's background work stopped or started again with its license; the tenant is the event's. */
-const backgroundWorkData = z.strictObject({});
 
 /** A re-identification and its approval; never the pseudonym, record ids, reason or comment. */
 const reidentificationData = z.strictObject({ reidentificationId, approvalId });
@@ -300,8 +291,6 @@ export const eventDataSchemas = {
   "mcp-gateway.audit_records.expired": auditRecordsExpiredData,
   "mcp-gateway.tenant_data.purged": tenantDataPurgedData,
   "mcp-gateway.person.erased": personErasedData,
-  "mcp-gateway.background_work.paused": backgroundWorkData,
-  "mcp-gateway.background_work.resumed": backgroundWorkData,
   "mcp-gateway.reidentification.requested": reidentificationData,
   "mcp-gateway.reidentification.approved": reidentificationData,
   "mcp-gateway.reidentification.rejected": reidentificationData,
