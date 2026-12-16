@@ -1,5 +1,15 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.1.3
+
+### Patch Changes
+
+- e6c3ada: The console checks the permissions by their current names, `mcp-gateway.<name>`, and still accepts `mcp_gateway.<name>` from `fundus-platform` 0.2.
+- Updated dependencies [e6c3ada]
+- Updated dependencies [e6c3ada]
+  - @fundusstack/mcp-gateway-contracts@0.4.0
+  - @fundusstack/mcp-gateway-sdk@0.3.2
+
 ## 0.1.2
 
 ### Patch Changes
