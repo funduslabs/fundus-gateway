@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@funduslabs/api-client";
+import type { RequestOptions } from "@fundusstack/api-client";
 import type { OverviewRange } from "./OverviewRange.ts";
 import type { DenialsOverview, PendingOverview, StoppedOverview, UsageOverview } from "./Overviews.ts";
 

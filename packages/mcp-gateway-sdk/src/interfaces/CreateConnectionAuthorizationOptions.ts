@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@funduslabs/api-client";
+import type { RequestOptions } from "@fundusstack/api-client";
 
 /** Options of `connections.create`. */
 export interface CreateConnectionAuthorizationOptions extends RequestOptions {

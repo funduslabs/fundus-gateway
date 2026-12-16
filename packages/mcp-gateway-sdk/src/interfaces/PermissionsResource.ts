@@ -1,4 +1,4 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { CreatePermissionOptions } from "./CreatePermissionOptions.ts";
 import type { Permission } from "./Permission.ts";
 import type { PermissionFilter } from "./PermissionFilter.ts";

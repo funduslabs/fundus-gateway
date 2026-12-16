@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@funduslabs/api-client";
+import type { RequestOptions } from "@fundusstack/api-client";
 import type { Caller } from "./Caller.ts";
 
 /** The caller, `/v1/me` (`mcp-gateway.use`). */

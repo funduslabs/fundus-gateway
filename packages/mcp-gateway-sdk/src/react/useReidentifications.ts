@@ -1,4 +1,4 @@
-import type { PageCursor, ResourcePage, SortedListInput } from "@funduslabs/api-client";
+import type { PageCursor, ResourcePage, SortedListInput } from "@fundusstack/api-client";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { Reidentification } from "../interfaces/Reidentification.ts";
 import type { ReidentificationFilter } from "../interfaces/ReidentificationFilter.ts";

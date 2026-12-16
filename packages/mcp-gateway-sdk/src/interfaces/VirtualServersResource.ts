@@ -1,4 +1,4 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { CreateVirtualServerOptions } from "./CreateVirtualServerOptions.ts";
 import type { VersionedVirtualServer } from "./VersionedVirtualServer.ts";
 import type { VirtualServer } from "./VirtualServer.ts";

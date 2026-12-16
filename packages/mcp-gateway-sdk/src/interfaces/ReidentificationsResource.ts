@@ -1,4 +1,4 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { CreateReidentificationOptions } from "./CreateReidentificationOptions.ts";
 import type { Reidentification } from "./Reidentification.ts";
 import type { ReidentificationDecisionOptions } from "./ReidentificationDecisionOptions.ts";

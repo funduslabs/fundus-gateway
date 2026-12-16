@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@funduslabs/api-client";
+import type { RequestOptions } from "@fundusstack/api-client";
 import type { AuditRecordFilter } from "./AuditRecordFilter.ts";
 
 /** What `auditRecords.exportRecords` exports: a time range with a start, filtered like the list. */

@@ -1,4 +1,4 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { ApplyRecommendedPermissionsOptions } from "./ApplyRecommendedPermissionsOptions.ts";
 import type { RecommendedPermissions } from "./RecommendedPermissions.ts";
 import type { RecommendedPermissionGrant } from "./RecommendedPermissionGrant.ts";

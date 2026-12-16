@@ -1,4 +1,4 @@
-import type { PageCursor, ResourcePage, SortedListInput } from "@funduslabs/api-client";
+import type { PageCursor, ResourcePage, SortedListInput } from "@fundusstack/api-client";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { VirtualServer } from "../interfaces/VirtualServer.ts";
 import type { VirtualServerFilter } from "../interfaces/VirtualServerFilter.ts";

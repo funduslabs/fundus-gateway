@@ -1,4 +1,4 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@funduslabs/api-client";
+import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { DeleteConnectionOptions } from "./DeleteConnectionOptions.ts";
 import type { VersionedConnection } from "./VersionedConnection.ts";
 import type { CreateConnectionAuthorizationOptions } from "./CreateConnectionAuthorizationOptions.ts";

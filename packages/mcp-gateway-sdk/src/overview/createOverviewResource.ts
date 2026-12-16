@@ -1,4 +1,4 @@
-import { jsonApiAccept, signalOption } from "@funduslabs/api-client";
+import { jsonApiAccept, signalOption } from "@fundusstack/api-client";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { OverviewRange } from "../interfaces/OverviewRange.ts";

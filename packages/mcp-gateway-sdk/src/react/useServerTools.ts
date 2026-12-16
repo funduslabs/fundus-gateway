@@ -1,4 +1,4 @@
-import type { PageCursor, ResourcePage } from "@funduslabs/api-client";
+import type { PageCursor, ResourcePage } from "@fundusstack/api-client";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { Tool } from "../interfaces/Tool.ts";
 import type { ToolListInput } from "../interfaces/ToolListInput.ts";

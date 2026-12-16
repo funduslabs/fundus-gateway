@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@funduslabs/api-client";
+import type { RequestOptions } from "@fundusstack/api-client";
 
 /** Options of `virtualServers.update` and `virtualServers.delete`. */
 export interface VirtualServerWriteOptions extends RequestOptions {

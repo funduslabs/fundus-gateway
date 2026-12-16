@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@funduslabs/api-client";
+import type { RequestOptions } from "@fundusstack/api-client";
 
 /** Options of `reidentifications.create`. */
 export interface CreateReidentificationOptions extends RequestOptions {

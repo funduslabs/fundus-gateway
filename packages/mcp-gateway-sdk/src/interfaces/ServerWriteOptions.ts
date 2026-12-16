@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@funduslabs/api-client";
+import type { RequestOptions } from "@fundusstack/api-client";
 
 /** Options of `servers.update`, `servers.delete` and `servers.updateCredentials`. */
 export interface ServerWriteOptions extends RequestOptions {

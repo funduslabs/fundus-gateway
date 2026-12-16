@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import { useContext } from "react";
 import type { McpGatewayClientScope } from "./interfaces/McpGatewayClientScope.ts";
 import { mcpGatewayClientContext } from "./mcpGatewayClientContext.ts";

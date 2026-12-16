@@ -6,19 +6,19 @@ hand-written and domain-shaped, on types generated with `openapi-typescript`
 from the service's OpenAPI snapshot
 ([`apps/service-mcp-gateway/openapi/v1.json`](../../apps/service-mcp-gateway/openapi/v1.json)),
 requests made with `openapi-fetch`, answers read by the JSON:API client
-core of [`@funduslabs/api-client`](https://github.com/funduslabs/fundusstack/tree/main/packages/api-client), as in `@funduslabs/platform-sdk`. Errors are
+core of [`@fundusstack/api-client`](https://github.com/funduslabs/fundusstack/tree/main/packages/api-client), as in `@fundusstack/platform-sdk`. Errors are
 `FundusError`s. This package holds only what is the gateway's: its origin,
 transports, resources and hooks.
 
 | Export                              | Purpose                                                                                                                                                                                                             |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates, permissions, killSwitches, virtualServers, catalog, audit, reidentifications, auditRecords, overview }` |
-| `moduleFetch`                       | Transport of the console in the browser (from `@funduslabs/api-client`)                                                                                                                                             |
+| `moduleFetch`                       | Transport of the console in the browser (from `@fundusstack/api-client`)                                                                                                                                            |
 | `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform                                                                                                                           |
 | `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`                                                                                                                                        |
 | `paths`, `components`, `operations` | The generated OpenAPI types                                                                                                                                                                                         |
 | `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                                                                                                                                    |
-| `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@funduslabs/api-client`                                                                                                                                                          |
+| `FetchFunction`, `RequestOptions`   | `fetch` and request options, from `@fundusstack/api-client`                                                                                                                                                         |
 
 The sub-path `@fundusstack/mcp-gateway-sdk/react` holds the TanStack Query
 hooks (see [React hooks](#react-hooks)).
@@ -48,7 +48,7 @@ const gateway = createMcpGatewayClient({
 ```
 
 - **Module in the browser:** `moduleFetch(usePlatform().fetch)` (the one of
-  `@funduslabs/api-client`, which the platform SDK uses too) sends the requests through the
+  `@fundusstack/api-client`, which the platform SDK uses too) sends the requests through the
   platform's `fetch`, which carries the session; the module never sees a
   token. `tenantUrl` must be the origin the page runs on;
   another origin is refused when the client is created.
@@ -123,7 +123,7 @@ decides on is checked (the caller's principal and tenant, a server's owner,
 status and times, a grant's access, subject and server, every answer of a
 check); an answer without them is a malformed answer.
 
-Lists use `listOperations` of `@funduslabs/api-client`, as in the platform
+Lists use `listOperations` of `@fundusstack/api-client`, as in the platform
 SDK: `list(input?)` iterates over every page, `page(input?)` reads one page
 and returns `{ items, after }`; `input` is `{ filter?, sort?, pageSize? }`
 (and `after` for `page`).
@@ -138,12 +138,12 @@ malformed server id is refused (`bad_request`) before anything is sent.
 A JSON:API error document, of the gateway or of the platform proxy in front
 of it, becomes `FundusError` with the `code` and `detail` of its first
 error and the HTTP status; `details.errors` holds every error in the shape
-`@funduslabs/server` writes, `details.retryAfter` the seconds of
+`@fundusstack/server` writes, `details.retryAfter` the seconds of
 `Retry-After`. An error answer without a document gets its code from the
 status (`401` `unauthenticated`, `404` `not_found`, …). In the browser the
 platform's `fetch` throws error answers as `FundusError` itself; they pass
 through unchanged, with `details.retryAfter` when the host supplies it
-(`usePlatform().fetch` does from `@funduslabs/module-sdk` 0.2.1). A gateway that cannot be reached or answers with a
+(`usePlatform().fetch` does from `@fundusstack/module-sdk` 0.2.1). A gateway that cannot be reached or answers with a
 redirect is `unavailable` (`503`); a success answer that is not the
 documented body is `internal` (`502`).
 

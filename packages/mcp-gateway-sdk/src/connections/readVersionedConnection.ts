@@ -1,4 +1,4 @@
-import type { JsonApiAnswer } from "@funduslabs/api-client";
+import type { JsonApiAnswer } from "@fundusstack/api-client";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { VersionedConnection } from "../interfaces/VersionedConnection.ts";
 import { toConnection } from "./toConnection.ts";

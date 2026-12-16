@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
 import {
