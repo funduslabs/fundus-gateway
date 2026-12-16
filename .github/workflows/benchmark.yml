@@ -85,12 +85,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: "@funduslabs"
       - if: steps.changed.outputs.run == 'true'
         run: pnpm install --frozen-lockfile --filter @fundusstack/service-mcp-gateway --filter @fundusstack/mcp-gateway-installation
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # The image fundus-platform is private on ghcr.io.
       - if: steps.changed.outputs.run == 'true'
@@ -106,7 +103,6 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         run: FUNDUS_MCP_GATEWAY_IMAGE=fundus-mcp-gateway:benchmark docker compose build mcp-gateway
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       - name: Benchmark
         if: steps.changed.outputs.run == 'true'

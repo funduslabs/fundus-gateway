@@ -5,7 +5,7 @@ import { randomFillSync } from "node:crypto";
  * (§ 8.7 (1)): 48 bits of the creation time in milliseconds, then the
  * version, 74 random bits and the variant, lowercase with hyphens. Ids of
  * different milliseconds sort by creation time. The same as `createUuidV7`
- * of `@funduslabs/core` 0.2, which replaces it when the gateway moves to
+ * of `@fundusstack/core` 0.2, which replaces it when the gateway moves to
  * that version.
  */
 export function createUuidV7(now: number = Date.now()): string {

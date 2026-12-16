@@ -5,10 +5,8 @@ packages:
 
 # One version per dependency across this repository, aligned with fundusstack.
 # Packages reference these with "catalog:". Add an entry together with its first user.
-# @funduslabs/* are the earlier fundusstack packages from GitHub Packages, which only
-# the service and mcp-gateway-upstream use until FUN-279 moves them; everything else
-# uses their @fundusstack/* successors from npmjs.com. @fundusstack/api-client stays
-# on 0.2 until the SDK returns results instead of throwing (FUN-261).
+# The stack packages are the @fundusstack/* ones from npmjs.com. @fundusstack/api-client
+# stays on 0.2 until the SDK returns results instead of throwing (FUN-261).
 # The singletons the platform host shares with the console (react, react-dom,
 # TanStack Router and Query, @fundusstack/ui, @fundusstack/module-sdk) are exact
 # versions (05 Dependencies § 5.1 (5)): the build preset of the module SDK makes
@@ -19,27 +17,22 @@ catalog:
   "@commitlint/cli": ^21.2.4
   "@commitlint/config-conventional": ^21.2.4
   "@cucumber/cucumber": ^13.3.0
-  "@funduslabs/approvals": ^0.1.0
-  "@funduslabs/config": ^0.1.1
-  "@funduslabs/core": ^0.1.1
-  "@funduslabs/events-server": ^0.2.1
-  "@funduslabs/manifest": ^0.2.0
-  "@funduslabs/platform-sdk": ^0.2.0
-  "@funduslabs/pseudonymization": ^0.1.1
-  "@funduslabs/secrets": ^0.3.1
-  "@funduslabs/secrets-azure-key-vault": ^0.1.0
-  "@funduslabs/secrets-vault": ^0.1.1
-  "@funduslabs/server": ^0.4.0
-  "@funduslabs/testing": ^0.5.2
-  "@funduslabs/tsconfig": ^0.1.0
   "@fundusstack/api-client": ^0.2.2
   "@fundusstack/authz": ^0.5.0
+  "@fundusstack/approvals": ^0.4.1
+  "@fundusstack/config": ^0.3.1
+  "@fundusstack/events-server": ^0.6.1
+  "@fundusstack/manifest": ^0.7.0
+  "@fundusstack/pseudonymization": ^0.5.1
+  "@fundusstack/secrets-azure-key-vault": ^0.2.5
+  "@fundusstack/secrets-vault": ^0.2.5
+  "@fundusstack/server": ^0.11.0
   "@fundusstack/core": ^0.5.0
-  "@fundusstack/secrets": ^0.7.0
+  "@fundusstack/secrets": ^0.8.0
   "@fundusstack/module-sdk": 0.13.0
-  "@fundusstack/platform-sdk": ^0.11.0
+  "@fundusstack/platform-sdk": ^0.12.0
   "@fundusstack/storybook": ^0.5.0
-  "@fundusstack/testing": ^0.11.1
+  "@fundusstack/testing": ^0.12.0
   "@fundusstack/tsconfig": ^0.2.0
   "@fundusstack/ui": 2.0.2
   "@opentelemetry/api": ^1.10.0

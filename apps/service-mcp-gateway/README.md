@@ -40,7 +40,7 @@ first).
 
 The service accepts exactly one credential: the JWT the platform signs for
 the audience `mcp-gateway`, verified against
-the platform's JWKS by `@funduslabs/server`. Tenant and principal come only
+the platform's JWKS by `@fundusstack/server`. Tenant and principal come only
 from it (`readRequestContext(event).caller`). Public operations (health,
 version, manifest) authenticate nothing. Permissions are checked in the
 services through the platform's authorisation API, never in middleware.
@@ -86,7 +86,7 @@ the audit module), the forward through `application.upstream`, and the
 final record (`finishCallRecord`). A call that ends
 before the forward is recorded by `recordToolCall` in one transaction.
 A call is no event: it goes only to the audit log. A user is named by a pseudonym
-of `@funduslabs/pseudonymization`, never by their id. A handler that forwards returns
+of `@fundusstack/pseudonymization`, never by their id. A handler that forwards returns
 `{ forward }`; `writeMcpReply` then answers with an event stream that opens
 at once, carries `: keep-alive` every `mcp.streamHeartbeat` and relayed
 progress, ends with the response, and aborts the forward when the client
@@ -167,7 +167,7 @@ products:
       poll: 10s # pause of a replica's checker when nothing was due
       lease: 2m # a claimed check stays with its replica; above upstream.discoveryTimeout
       batchSize: 10 # checks one replica runs side by side
-    telemetry: {} # otlp (off) and prometheus (127.0.0.1:9464), see @funduslabs/server
+    telemetry: {} # otlp (off) and prometheus (127.0.0.1:9464), see @fundusstack/server
     upstream: # requests to upstream MCP servers
       allowHttp: false # http upstream URLs; https only otherwise
       allowLoopback: false # development and tests only
@@ -185,7 +185,7 @@ products:
     templates: # catalog templates
       files: [] # JSON files with one template each, next to the shipped ones: the installation's own MCP servers
     secrets: # providers of the secret references of server credentials
-      vault: # HashiCorp Vault for vault:// (@funduslabs/secrets-vault)
+      vault: # HashiCorp Vault for vault:// (@fundusstack/secrets-vault)
         address: https://vault.example.com:8200
         auth:
           {
@@ -200,7 +200,7 @@ products:
           # With platform.tenancy multi and several tenants on this Vault, every mount needs a {tenantId} pathPrefix,
           # which a database engine's creds/<role> paths cannot carry: dynamic secrets then need tenants: [<one tenant>].
         cacheTtl: 30s
-      azureKeyVault: # Azure Key Vault for azkv:// (@funduslabs/secrets-azure-key-vault)
+      azureKeyVault: # Azure Key Vault for azkv:// (@fundusstack/secrets-azure-key-vault)
         auth:
           {
             method: workloadIdentity,
@@ -214,10 +214,6 @@ products:
       #   value: "${env:JIRA_MCP_TOKEN}"
       #   tenantIds: [ten_…] # required with platform.tenancy multi
     audit: # required: the audit log of calls
-      pseudonymKeys: # one entry per key version: base64 of 32 random bytes (openssl rand -base64 32)
-        - version: 1
-          key: "${env:MCP_GATEWAY_PSEUDONYM_KEY_V1}"
-          tenantIds: [ten_…] # which tenants use it; exactly one with tenancy multi; keys are never repeated
       erasureJournal: # a database of its own, kept out of the backups of `database`
         url: "${env:MCP_GATEWAY_JOURNAL_URL}" # application role
         ownerUrl: "${env:MCP_GATEWAY_JOURNAL_OWNER_URL}" # creates the schema mcp_gateway_journal at start
@@ -229,7 +225,7 @@ products:
         revealWindowHours: 24 # 1 to 168: how long after its approval the requester can reveal the identity, once
         sweepInterval: 1m # how often a replica closes requests and approvals past their deadline
         # restoredAt: 2026-12-02T10:00:00Z # after restoring a backup: closes every earlier re-identification; leave it set
-    keyManagement: # master key of the stored secrets (@fundusstack/secrets); without it no secret can be stored
+    keyManagement: # required: master key of the stored secrets and pseudonym keys (@fundusstack/secrets)
       type: file # key files, also a mounted Kubernetes secret
       active: k1
       keys:
@@ -277,8 +273,7 @@ and a changed URL removes the secret. The data keys, one per tenant in
 file, also a mounted Kubernetes secret, or the transit engine of OpenBao or
 HashiCorp Vault) and kept unwrapped in memory for `durations.dataKeyCache`
 (1 minute). The tenant purge deletes the tenant's data keys, so no backup
-can decrypt its secrets any more. Without `keyManagement` a secret is
-refused with `409` `secret_storage_unavailable`. A transit server is
+can decrypt its secrets any more. A transit server is
 checked by `/health/ready` (`key-management:connection`) and protected from
 upstream requests.
 
@@ -296,8 +291,10 @@ The token of transit needs `update` on `<mount>/encrypt/<key>` and
 `<mount>/decrypt/<key>` and `read` on `<mount>/keys/<key>`. Back up the
 master key like the database: without it no stored secret can be read.
 
-Losing a pseudonym key makes every pseudonym of its tenants unlinkable:
-back it up like the database. The erasure journal must be kept at least as
+The pseudonym key of each tenant is generated by the gateway and stored
+encrypted with the tenant's data key (`audit_pseudonym_tenant_key`), so it
+is backed up with the database; losing the master key makes every
+pseudonym unlinkable. The erasure journal must be kept at least as
 long as the longest backup of the gateway's database.
 
 An `oauth_per_person` server is called with the token of the person who
@@ -319,20 +316,22 @@ start moves them and the registered clients' secrets to the data keys
 (`connections moved to data keys` in the log); once a start moves none,
 remove `connections.encryptionKeys`.
 
-The platform delivers `user.deleted`, `user.deactivated` and `license.*` to
-`POST /api/mcp-gateway/v1/webhooks/platform` at the service address (the platform's
-`products[].webhooks`, signed with `platform.webhookSecret`; module
-`lifecycle`).
-Only tenants that hold the gateway's license, as the platform reports it to
-the gateway's product credential, are acted on, and each delivery once by its
-`webhook-id`. A deleted person's grants are revoked, their kill switches
-ended, their connections revoked at the target, the open re-identifications
-of their pseudonym closed and the pseudonym's mapping forgotten; a
-deactivated person's connections are revoked. A license without access
-pauses the tenant's definition checks; `license.data_purge_due` deletes the
-tenant's data once the platform confirms it is due, and the tenant's
-requests answer `503` `tenant_purging` meanwhile. Remove the tenant's
-pseudonym keys from `audit.pseudonymKeys` after its purge.
+The platform delivers `platform.user.deleted`, `platform.user.deactivated`,
+`platform.tenant.purge_due` and `platform.product.purge_due` to
+`POST /api/mcp-gateway/v1/webhooks/platform` at the service address
+(subscribe to `platform.user.*`, `platform.tenant.purge_due` and
+`platform.product.*`; signed with `platform.webhookSecret`; module
+`lifecycle`). Each delivery is handled once, by its `webhook-id`. A deleted
+person's grants are revoked, their kill switches ended, their connections
+revoked at the target, the open re-identifications of their pseudonym
+closed and the pseudonym's mapping forgotten; a deactivated person's
+connections are revoked. `platform.tenant.purge_due` and
+`platform.product.purge_due` of the gateway delete all the tenant's data,
+its pseudonym keys included, and confirm the deletion to the platform
+(`handleDeletionEvent` of `@fundusstack/platform-sdk`); the tenant's
+requests answer `503` `tenant_purging` meanwhile. Whether a tenant has the
+gateway is the platform's data: the platform enables the product per
+tenant.
 
 Catalog templates ship in `src/modules/templates/data/`; the files of
 `templates.files` add the installation's own. Every template is validated
@@ -355,7 +354,7 @@ Opt-in templates are not shipped: an installation lists their file in
 Upstream requests never reach link-local addresses with the cloud metadata
 endpoints, loopback or the unspecified addresses, nor the gateway's own
 database and erasure journal, Valkey, platform and `protectedHosts`; every address is checked
-on the connection that dials it (`@funduslabs/server`'s address guard).
+on the connection that dials it (`@fundusstack/server`'s address guard).
 Private networks are reachable: restricting them is the job of the
 installation's firewalls.
 
@@ -365,7 +364,7 @@ through split-horizon DNS inside the cluster); an address such as
 `http://platform:3000` gets `404` from the platform, and every
 authenticated request answers `503`.
 
-`@funduslabs/config` reads only top-level sections, so the service reads
+`@fundusstack/config` reads only top-level sections, so the service reads
 `products` and validates its own key; the secret references of other
 products under `products` must therefore resolve in the gateway's
 environment as well.
@@ -397,15 +396,14 @@ The data layer:
   service also applies a change's relationships right after its commit.
 - The audit module keeps one `audit_record` per call, the deadline of each
   `in_flight` one in `audit_in_flight` (read by the sweeper), and the mapping tables
-  of `@funduslabs/pseudonymization` (`audit_pseudonym_*`, a custom
+  of `@fundusstack/pseudonymization` (`audit_pseudonym_*`, a custom
   migration); the erasure journal is in its own database, schema
   `mcp_gateway_journal`, created at start. It also
   serves the audit API: the list with its filters, one record with the
   explanation of its decision, and the export as JSON lines or OCSF 1.10.0
   events from one snapshot on a pool of its own.
 - The lifecycle module keeps the platform events it handled
-  (`lifecycle_delivery`, 30 days) and whether the tenant's license gave
-  access (`lifecycle_license`); `tenant_purge` marks a tenant whose data is
+  (`lifecycle_delivery`, 30 days); `tenant_purge` marks a tenant whose data is
   being purged, read by every request transaction together with its tenant
   setting.
 - The reidentifications module keeps `reidentifications_request` and the
@@ -421,14 +419,14 @@ pnpm build             # Nitro build into .output/
 pnpm start             # node .output/server/index.mjs; PORT (default 3000), FUNDUS_CONFIG
 pnpm openapi:export    # after pnpm build: writes openapi/v1.json
 pnpm openapi:check     # export, then fail on a diff
-pnpm test:features     # build the image, then Cucumber against it (needs Docker and NODE_AUTH_TOKEN)
+pnpm test:features     # build the image, then Cucumber against it (needs Docker and NPM_READ_TOKEN)
 pnpm db:generate       # the next migration from the tables/ folders
 ```
 
 The features are black-box: PostgreSQL and Valkey run in
 containers, and the service runs as the image built from its `Dockerfile`
 (`test/buildImage.sh`, tag `fundus-mcp-gateway:features`, needs the read-only
-token for GitHub Packages in `NODE_AUTH_TOKEN`), started with Testcontainers
+npm token of the organisation fundusstack in `NPM_READ_TOKEN`), started with Testcontainers
 with a test configuration and reached only through its ports. Each gateway
 container shares the network namespace of a small Node container, which
 publishes its ports and forwards every port the run exposes
@@ -438,7 +436,7 @@ of the test process through Testcontainers' tunnel. So
 the gateway reaches PostgreSQL, Valkey, the platform and the stub servers
 at `127.0.0.1:<port>`, the same addresses the test configuration and the
 scenarios name. The platform is the fake platform of
-`@funduslabs/testing` with its own SpiceDB. Scenarios call the service
+`@fundusstack/testing` with its own SpiceDB. Scenarios call the service
 through the fake platform's proxy (`"alice" calls GET "/v1/me" on
 "mcp-gateway"`) or directly with a product JWT it mints. Steps never import
 `src/`. Scenarios that reach an upstream MCP server start a stub MCP
@@ -469,14 +467,17 @@ one of them has a tagged scenario or is no longer declared. The gateway receives
 webhook of a third party and exposes no MCP tool of its own, so it has no
 `@webhook:` or `@mcp:` tags.
 
-The contract suite of `@funduslabs/testing` runs with
-them: `authentication`, `dataIsolation`, `events`, `manifest`,
-`moduleBoundaries` and `system` from `node_modules/@funduslabs/testing/contract/`
-(`cucumber.json`), configured in `test/steps/contractSteps.ts`. With the
+The contract suite of `@fundusstack/testing` runs with
+them: `authentication`, `dataIsolation`, `deletion`, `events`, `manifest`,
+`moduleBoundaries`, `system` and `webhooks` from
+`node_modules/@fundusstack/testing/src/contract/features/` (`cucumber.json`),
+configured in `test/steps/contractSteps.ts`. With the
 `outbox` option, a step that calls an operation which declares events records
 whether one of them reached the outbox. After the run,
 `scripts/checkContractCoverage.ts` fails unless every operation that
 addresses a tenant's resource by path was probed from another tenant and
 every operation that declares events wrote one to the outbox. `webhooks` runs
-against `POST /api/mcp-gateway/v1/webhooks/platform`; `localization` joins once the service has message
-catalogs.
+against `POST /api/mcp-gateway/v1/webhooks/platform`; `deletion` delivers
+`platform.tenant.purge_due` and `platform.product.purge_due` there after
+`createData` put a row of the tenant into every tenant table;
+`localization` joins once the service has message catalogs.

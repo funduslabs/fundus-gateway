@@ -163,7 +163,7 @@ services:
   # The gateway: its API, the MCP proxy and the console module in one image. Stateless: the replicas share PostgreSQL and Valkey,
   # and migrate once under an advisory lock when they start together.
   # `docker compose up --build` builds the image from this checkout (needs
-  # NODE_AUTH_TOKEN and NPM_READ_TOKEN, README: Start). To run a published one, set
+  # NPM_READ_TOKEN, README: Start). To run a published one, set
   # FUNDUS_MCP_GATEWAY_IMAGE, then `docker compose pull mcp-gateway` and
   # `docker compose up -d --no-build`.
   mcp-gateway:
@@ -171,7 +171,7 @@ services:
     build:
       context: ..
       dockerfile: apps/service-mcp-gateway/Dockerfile
-      secrets: [npm_token, npm_read_token]
+      secrets: [npm_read_token]
     deploy:
       replicas: ${MCP_GATEWAY_REPLICAS:-2}
     environment:
@@ -230,13 +230,11 @@ networks:
   gateway:
   platform:
 
-# The tokens that install the @funduslabs packages and @fundusstack/secrets
-# while building the gateway image, never part of the image, and the master
+# The token that installs the @fundusstack packages while building the
+# gateway image, never part of the image, and the master
 # key file of the gateway's stored secrets that generate-env.sh writes (a
 # read-only service takes file secrets only).
 secrets:
-  npm_token:
-    environment: NODE_AUTH_TOKEN
   npm_read_token:
     environment: NPM_READ_TOKEN
   mcp_gateway_master_key:

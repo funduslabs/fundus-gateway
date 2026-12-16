@@ -46,19 +46,18 @@ cd deploy
 docker compose version                   # 2.20 or later
 ./generate-env.sh                        # writes .env with random secrets (or: cp .env.example .env and fill it in)
 docker login ghcr.io -u <github-user>    # password: the token; pulls fundus-platform
-export NODE_AUTH_TOKEN=<token>           # installs the @funduslabs packages while building the gateway image
-export NPM_READ_TOKEN=<npm-token>        # installs @fundusstack/secrets while building the gateway image
+export NPM_READ_TOKEN=<npm-token>        # installs the @fundusstack packages while building the gateway image
 docker compose up -d --build             # builds fundus-mcp-gateway:dev from this checkout
 ./check-health.sh                        # waits until every replica is healthy
 ```
 
 `docker compose up -d --build` rebuilds the gateway image after a change;
-the tokens reach the build as secrets and never the image.
+the token reaches the build as a secret and never the image.
 
 To run a published gateway image instead, set `FUNDUS_MCP_GATEWAY_IMAGE` in
 `.env`, e.g. `ghcr.io/funduslabs/fundus-mcp-gateway:0.1.0`, pull it and
 start without building, so that a failed pull is never replaced by a build
-of the checkout under the published name. No `NODE_AUTH_TOKEN` or `NPM_READ_TOKEN` is needed then.
+of the checkout under the published name. No `NPM_READ_TOKEN` is needed then.
 
 ```bash
 docker compose pull

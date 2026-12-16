@@ -29,14 +29,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: "@funduslabs"
-      # @funduslabs/* of fundusstack live in GitHub Packages; a
-      # read-only token reads them, so no per-package Actions access is needed.
-      # @fundusstack/secrets is restricted on npm: .npmrc reads NPM_READ_TOKEN.
+      # The @fundusstack packages are restricted on npm: .npmrc reads NPM_READ_TOKEN.
       - run: pnpm install --frozen-lockfile
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # § 4.9: after the install, before the checks.
       - name: Scan the dependencies with Trivy
@@ -59,7 +54,6 @@ jobs:
         if: github.head_ref != 'changeset-release/main' && github.ref_name != 'changeset-release/main'
         run: pnpm check
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
           # Two workers, each with its gateway and data store containers, fit the runner's memory.
           FEATURES_PARALLEL: "2"
@@ -87,12 +81,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: "@funduslabs"
       - run: pnpm install --frozen-lockfile
         working-directory: .
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # The image fundus-platform is private on ghcr.io.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -104,7 +95,6 @@ jobs:
       - name: Build the image
         run: docker compose build mcp-gateway
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # § 4.5 (3): every HIGH or CRITICAL finding that has a fix.
       - name: Scan the image with Trivy
@@ -183,11 +173,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: "@funduslabs"
       - run: pnpm install --frozen-lockfile
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       - name: Chart version follows service-mcp-gateway
         run: node scripts/syncChartVersion.ts --check
@@ -214,9 +201,8 @@ jobs:
             pnpm --filter @fundusstack/service-mcp-gateway config:check "$config" "$env"
           done
       - name: Build the image
-        run: docker build --secret id=npm_token,env=NODE_AUTH_TOKEN --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
+        run: docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # The stub MCP server and the webhook receiver of the first run.
       - run: docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .

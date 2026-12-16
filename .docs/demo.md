@@ -22,9 +22,10 @@ You need:
 - `curl`, `jq`, `openssl` and Node.js 22.18 or later (the seed is
   TypeScript run by Node), plus `pnpm install` done in this repository:
   the seed and the stub servers import its packages.
-- A GitHub token with `read:packages` for the `@funduslabs` packages, to
-  build the gateway image: `NODE_AUTH_TOKEN`, or else the
-  `npm.pkg.github.com` token of `~/.npmrc`.
+- A read-only npm token of the organisation `fundusstack` in
+  `NPM_READ_TOKEN`, or else the `registry.npmjs.org` token of `~/.npmrc`,
+  to build the gateway image: the `@fundusstack` packages are restricted
+  on npm.
 
 Docker Desktop ships a current Compose and Buildx. With colima or another
 engine on macOS, install both with Homebrew (`brew install docker-compose
