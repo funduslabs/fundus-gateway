@@ -434,20 +434,20 @@ const explanations: Record<
   observe_mode: {
     summary: "Allowed only because the server is in observe mode; enforcement would have denied it.",
     nextStep:
-      "Grant the permission (mcp_gateway.manage_servers), or the call is denied once observe mode ends.",
+      "Grant the permission (mcp-gateway.manage_servers), or the call is denied once observe mode ends.",
   },
   permission_missing: {
     summary: "The caller does not hold the permission.",
-    nextStep: "Grant it (mcp_gateway.manage_servers); the catalog shows the caller what they may use.",
+    nextStep: "Grant it (mcp-gateway.manage_servers); the catalog shows the caller what they may use.",
   },
   awaiting_approval: {
     summary: "The item awaits re-approval.",
-    nextStep: "Approve it (mcp_gateway.approve_servers).",
+    nextStep: "Approve it (mcp-gateway.approve_servers).",
   },
   stopped: {
     summary: "Stopped by an administrator: a kill switch or a blocked server.",
     nextStep:
-      "Release the kill switch (mcp_gateway.use_kill_switch) or unblock the server (mcp_gateway.approve_servers).",
+      "Release the kill switch (mcp-gateway.use_kill_switch) or unblock the server (mcp-gateway.approve_servers).",
   },
   server_unchecked: { summary: "The server was not reached.", nextStep: "Make the server reachable." },
   connection_missing: {

@@ -10,14 +10,14 @@ Feature: The console's journeys of the security and platform teams
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
-    And "alice" holds the permission "mcp_gateway.use_kill_switch"
-    And "alice" holds the permission "mcp_gateway.read_audit"
-    And "alice" holds the permission "mcp_gateway.reidentify_audit"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use_kill_switch"
+    And "alice" holds the permission "mcp-gateway.read_audit"
+    And "alice" holds the permission "mcp-gateway.reidentify_audit"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -65,9 +65,9 @@ Feature: The console's journeys of the security and platform teams
   @operation:revealReidentification:409
   Scenario: A denied call is found by its denial, exported as OCSF and re-identified by two people
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.read_audit"
-    And "dave" holds the permission "mcp_gateway.reidentify_audit"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.read_audit"
+    And "dave" holds the permission "mcp-gateway.reidentify_audit"
     And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the audit record of "acme" names "bob" by a pseudonym I remember as "bobPseudonym"
     When "alice" calls GET "/v1/audit-records?filter[decision]=denied" on "mcp-gateway"
@@ -137,8 +137,8 @@ Feature: The console's journeys of the security and platform teams
   @operation:listKillSwitches:200
   Scenario: What waits and what is stopped are what the approvals and kill switches list
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.manage_servers"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.manage_servers"
     And an MCP server "wiki" with the tools "read_page"
     And "carol" registered the MCP server "wiki" as "wikiServer"
     And "alice" triggered the kill switch "searchSwitch" with:

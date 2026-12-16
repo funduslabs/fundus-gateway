@@ -8,7 +8,7 @@ export type OverviewCard = (typeof overviewCards)[number];
 /**
  * The cards a viewer may see, by the permissions the gateway checks for
  * their data: the audit log's answers need
- * `mcp_gateway.read_audit`; what waits needs a permission to decide
+ * `mcp-gateway.read_audit`; what waits needs a permission to decide
  * approvals or re-identifications; what is stopped one that reads kill
  * switches or blocked servers. This only hides: the service enforces.
  */

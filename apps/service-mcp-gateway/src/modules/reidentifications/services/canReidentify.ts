@@ -6,7 +6,7 @@ import { personRequired } from "../personRequired.ts";
 
 /**
  * Whether the caller takes part in re-identifications: a person, also through a client acting for them, holding both
- * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`. Anyone else
+ * `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`. Anyone else
  * sees no request and cannot tell whether a pseudonym was re-identified.
  */
 export async function canReidentify(context: RequestContext): Promise<boolean> {

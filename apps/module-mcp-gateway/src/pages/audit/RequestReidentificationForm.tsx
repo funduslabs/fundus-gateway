@@ -39,7 +39,7 @@ function refusalKeyOf(error: unknown): string {
 
 /**
  * Asks who is behind a pseudonym, citing calls of it and saying why. A
- * second person with `mcp_gateway.reidentify_audit` decides; the request,
+ * second person with `mcp-gateway.reidentify_audit` decides; the request,
  * its decision and the reveal are recorded, and the identity is shown
  * once, to the requester only.
  */

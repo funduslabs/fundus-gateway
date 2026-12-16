@@ -3,9 +3,9 @@ import { holdsUseAndAnyTenantPermission } from "../../../shared/access/holdsUseA
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 
 /**
- * Whether the caller may read servers and their tools: `mcp_gateway.use`,
+ * Whether the caller may read servers and their tools: `mcp-gateway.use`,
  * the operations' permission, and any console permission, since approving
- * and stopping need the target (.docs/api.md rule 4). `mcp_gateway.use`
+ * and stopping need the target (.docs/api.md rule 4). `mcp-gateway.use`
  * alone reveals no administrative configuration.
  */
 export function canReadServers(context: RequestContext): Promise<boolean> {

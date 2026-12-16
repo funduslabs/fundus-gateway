@@ -5,15 +5,15 @@ Feature: Export the audit records as JSON lines and as OCSF
   stay pseudonyms; the client and the trace id are not exported. Each
   export emits `mcp_gateway.audit_records_exported` with the real actor,
   the format, the range and the number of records, never the other
-  filters. Needs `mcp_gateway.read_audit`.
+  filters. Needs `mcp-gateway.read_audit`.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "ada" is a user of "acme"
-    And "ada" holds the permission "mcp_gateway.use"
-    And "ada" holds the permission "mcp_gateway.read_audit"
+    And "ada" holds the permission "mcp-gateway.use"
+    And "ada" holds the permission "mcp-gateway.read_audit"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And I remember "psn_01kbx2b7a0q9m4ngr5y8h3c6zt" as "pseudonym"
     And I remember "0193a000-0000-7003-8000-000000abc001" as "search"
     And the audit log of "acme" holds the record "first" with:
@@ -140,7 +140,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       """
 
   @operation:exportAuditRecords:403
-  Scenario: Without mcp_gateway.read_audit the export is refused and no event
+  Scenario: Without mcp-gateway.read_audit the export is refused and no event
     When "bob" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

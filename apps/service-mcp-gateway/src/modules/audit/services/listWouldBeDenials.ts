@@ -19,7 +19,7 @@ import { auditTimeRangeOf } from "./auditTimeRangeOf.ts";
 /**
  * `listWouldBeDenials`: what enforcement would have blocked in a time range, the tool calls observe mode admitted without `tool#call`,
  * counted by tool or by server with the distinct callers, and the totals.
- * Read from the audit records, so it needs `mcp_gateway.read_audit`
+ * Read from the audit records, so it needs `mcp-gateway.read_audit`
  * (`403` without). Callers are counted by pseudonym, never
  * named, and never grouped by team, which would tie pseudonyms to people.
  * The at most 1000 groups with the most calls are paged in that order;

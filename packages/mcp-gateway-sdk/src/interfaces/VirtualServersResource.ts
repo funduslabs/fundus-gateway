@@ -10,7 +10,7 @@ import type { VirtualServerWriteOptions } from "./VirtualServerWriteOptions.ts";
 /**
  * The tenant's virtual servers, `/v1/virtual-servers`: bundles of tools of
  * several servers under one MCP URL, read and changed with
- * `mcp_gateway.manage_servers`. `list` and `page` take
+ * `mcp-gateway.manage_servers`. `list` and `page` take
  * `{ filter?, sort?, pageSize? }`; sort fields `createdAt`, `name`.
  */
 export interface VirtualServersResource extends ListOperations<

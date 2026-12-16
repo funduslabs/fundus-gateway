@@ -8,7 +8,14 @@ import {
 } from "@funduslabs/authz";
 import { startSpiceDb } from "@funduslabs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { eventPrefix, manifest, permissions, schemaFragment } from "./index.ts";
+import {
+  eventPrefix,
+  manifest,
+  permissions,
+  schemaFragment,
+  slug,
+  spiceDbPermissionNameOf,
+} from "./index.ts";
 
 /*
  * The schema fragment in a real SpiceDB, composed with the
@@ -51,7 +58,7 @@ function forGateway(object: string, relation: string, tenant = "ten_a"): string[
   return [`${object}#${relation}@mcp_gateway/gateway:${tenant}`];
 }
 
-/** A tenant whose members hold `mcp_gateway.use` through the built-in role `member`, with a license. */
+/** A tenant whose members hold `mcp-gateway.use` through the built-in role `member`, with a license. */
 function tenantOf(tenant: string, members: string[]): string[] {
   return [
     `tenant:${tenant}#licensed_${eventPrefix}@product:${tenant}_mcp_gateway`,
@@ -123,16 +130,14 @@ beforeAll(async () => {
   const spiceDb = await startSpiceDb();
   stop = () => spiceDb.container.stop();
   context = { spiceDb: spiceDb.endpoint };
-  const productPermissions = [
-    permissions.use,
-    ...manifest.permissions.map((p) => `${eventPrefix}.${p.name}`),
-  ];
+  const productPermissions = [permissions.use, ...manifest.permissions.map((p) => `${slug}.${p.name}`)];
   await writeSchema(
     context,
     composeSchema({
       permissions: [
         ...PLATFORM_PERMISSIONS.map((id) => ({ id, namespace: "platform" })),
-        ...productPermissions.map((id) => ({ id, namespace: eventPrefix })),
+        // @funduslabs/authz 0.1 turns only the dot into `_`; the SpiceDB name has no `-` either.
+        ...productPermissions.map((id) => ({ id: spiceDbPermissionNameOf(id), namespace: eventPrefix })),
       ],
       products: [{ namespace: eventPrefix, fragment: schemaFragment }],
     }),

@@ -28,8 +28,8 @@ const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
 
 /**
  * Fails unless the caller may request a re-identification: a person
- * (`403` `person_required`) with `mcp_gateway.reidentify_audit` and
- * `mcp_gateway.read_audit` (`403` `permission_missing`). The route checks
+ * (`403` `person_required`) with `mcp-gateway.reidentify_audit` and
+ * `mcp-gateway.read_audit` (`403` `permission_missing`). The route checks
  * it before `Idempotency-Key` too, so a replay never answers a caller who
  * lost the permissions.
  */
@@ -47,7 +47,7 @@ export async function requireReidentificationRequester(context: RequestContext):
 
 /**
  * `createReidentification`: a person with
- * `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit` asks who is
+ * `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit` asks who is
  * behind the pseudonym of the audit records they cite, with a reason
  * (`403` for anyone else; the operation hides nothing). A cited id that is
  * no record of the tenant is `404`; records of a service account or of

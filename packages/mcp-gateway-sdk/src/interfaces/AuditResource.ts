@@ -2,13 +2,13 @@ import type { RequestOptions } from "@funduslabs/api-client";
 import type { WouldBeDenialsFilter } from "./WouldBeDenialsFilter.ts";
 import type { WouldBeDenialsSummary } from "./WouldBeDenialsSummary.ts";
 
-/** The pseudonymised audit log of the caller's tenant (`mcp_gateway.read_audit`). */
+/** The pseudonymised audit log of the caller's tenant (`mcp-gateway.read_audit`). */
 export interface AuditResource {
   /**
    * `GET /v1/would-be-denials`: the tool calls observe mode let through
    * without `mcp_gateway/tool#call` in a time range, per tool or per
    * server, with the distinct callers and the totals; `403` without
-   * `mcp_gateway.read_audit`, `400` for a range longer than 92 days.
+   * `mcp-gateway.read_audit`, `400` for a range longer than 92 days.
    */
   readonly wouldBeDenials: (
     filter?: WouldBeDenialsFilter,

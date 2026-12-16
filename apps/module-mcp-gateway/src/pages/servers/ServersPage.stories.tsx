@@ -34,7 +34,7 @@ export const Unavailable: Story = {
   },
 };
 
-/** Without `mcp_gateway.manage_servers` the page says why it is empty; the service refuses the requests anyway. */
+/** Without `mcp-gateway.manage_servers` the page says why it is empty; the service refuses the requests anyway. */
 export const WithoutPermission: Story = { parameters: { platform: { permissions: [] } } };
 
 export const German: Story = {

@@ -1,18 +1,18 @@
 Feature: Get a kill switch
   One kill switch with its strong `ETag`: what it stops, who triggered it,
-  when and why. Readable with `mcp_gateway.use_kill_switch` only.
+  when and why. Readable with `mcp-gateway.use_kill_switch` only.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "kim" is a user of "acme"
-    And "kim" holds the permission "mcp_gateway.use"
-    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" holds the permission "mcp-gateway.use"
+    And "kim" holds the permission "mcp-gateway.use_kill_switch"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"

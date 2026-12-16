@@ -1,12 +1,12 @@
 Feature: Get a permission
   One grant with its strong `ETag`, readable with
-  `mcp_gateway.manage_servers`. A grant goes with its server or tool.
+  `mcp-gateway.manage_servers`. A grant goes with its server or tool.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "bob" is a user of "acme"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
@@ -58,8 +58,8 @@ Feature: Get a permission
 
   Scenario Outline: A grant that does not exist is not found
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.approve_servers"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls GET "/v1/permissions/<id>" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
@@ -73,8 +73,8 @@ Feature: Get a permission
 
   Scenario Outline: A caller without manage_servers is refused before the grant is looked up
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.approve_servers"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls GET "/v1/permissions/<id>" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

@@ -8,7 +8,7 @@ import type { VersionedKillSwitch } from "./VersionedKillSwitch.ts";
 /**
  * The tenant's kill switches, `/v1/kill-switches`: stopping a server, a
  * tool or a person at once, read and changed with
- * `mcp_gateway.use_kill_switch`. `list` and `page` take `{ filter?, sort?,
+ * `mcp-gateway.use_kill_switch`. `list` and `page` take `{ filter?, sort?,
  * pageSize? }`; sort field `triggeredAt`, newest first by default.
  */
 export interface KillSwitchesResource extends ListOperations<SortedListInput<KillSwitchFilter>, KillSwitch> {

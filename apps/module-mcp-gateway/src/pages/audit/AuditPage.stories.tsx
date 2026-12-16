@@ -75,7 +75,7 @@ export const Empty: Story = {
   },
 };
 
-/** Without `mcp_gateway.read_audit` the page says why it is empty; the service refuses the requests anyway. */
+/** Without `mcp-gateway.read_audit` the page says why it is empty; the service refuses the requests anyway. */
 export const WithoutPermission: Story = { parameters: { platform: { permissions: [] } } };
 
 export const German: Story = {

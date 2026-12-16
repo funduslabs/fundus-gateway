@@ -22,7 +22,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
  * `listKillSwitches`: a page of the tenant's kill switches, active and
  * past, with who triggered and released them, when and why; filtered by
  * status, scope, server (with its tools), tool and person; by default
- * newest first. Without `mcp_gateway.use_kill_switch` it is `403`
+ * newest first. Without `mcp-gateway.use_kill_switch` it is `403`
  * (.docs/api.md rule 4).
  */
 export async function listKillSwitches(

@@ -17,7 +17,7 @@ export interface RouteParameter {
   readonly language?: Language;
 }
 
-/** A person with `mcp_gateway.use` only: the catalog and their connections. */
+/** A person with `mcp-gateway.use` only: the catalog and their connections. */
 const businessUser: readonly string[] = [];
 
 /** A security lead: every console permission and the directory's names. */

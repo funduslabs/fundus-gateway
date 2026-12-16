@@ -23,7 +23,7 @@ export interface AccessDecisionContext {
   readonly server?: Pick<Server, "status"> | undefined;
   /**
    * The kill switches not yet released that stop the person, the tool or its
-   * server; `undefined` without `mcp_gateway.use_kill_switch`, which alone
+   * server; `undefined` without `mcp-gateway.use_kill_switch`, which alone
    * may read them (and their reasons).
    */
   readonly killSwitches?: readonly KillSwitch[] | undefined;

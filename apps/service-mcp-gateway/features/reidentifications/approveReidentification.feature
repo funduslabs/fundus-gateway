@@ -1,6 +1,6 @@
 Feature: Approve a re-identification
-  A second person with `mcp_gateway.reidentify_audit` and
-  `mcp_gateway.read_audit` approves a re-identification with a comment
+  A second person with `mcp-gateway.reidentify_audit` and
+  `mcp-gateway.read_audit` approves a re-identification with a comment
   (four eyes). The requester cannot approve their own
   request. The approver never sees the identity; the requester can reveal
   it once within the window. `mcp_gateway.reidentification_approved`
@@ -9,22 +9,22 @@ Feature: Approve a re-identification
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.reidentify_audit"
-    And "carol" holds the permission "mcp_gateway.read_audit"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.reidentify_audit"
+    And "carol" holds the permission "mcp-gateway.read_audit"
     And "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.reidentify_audit"
-    And "dave" holds the permission "mcp_gateway.read_audit"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.reidentify_audit"
+    And "dave" holds the permission "mcp-gateway.read_audit"
     And "erin" is a user of "acme"
-    And "erin" holds the permission "mcp_gateway.use"
-    And "erin" holds the permission "mcp_gateway.read_audit"
+    And "erin" holds the permission "mcp-gateway.use"
+    And "erin" holds the permission "mcp-gateway.read_audit"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -84,9 +84,9 @@ Feature: Approve a re-identification
   @operation:rejectReidentification:200
   Scenario: An approval and a rejection at once decide once
     Given "frank" is a user of "acme"
-    And "frank" holds the permission "mcp_gateway.use"
-    And "frank" holds the permission "mcp_gateway.reidentify_audit"
-    And "frank" holds the permission "mcp_gateway.read_audit"
+    And "frank" holds the permission "mcp-gateway.use"
+    And "frank" holds the permission "mcp-gateway.reidentify_audit"
+    And "frank" holds the permission "mcp-gateway.read_audit"
     When "dave" approves and "frank" rejects the re-identification "request" at once
     Then the concurrent answers are "200,409"
     When "carol" calls GET "/v1/reidentifications/{request}" on "mcp-gateway"
@@ -190,9 +190,9 @@ Feature: Approve a re-identification
 
   Scenario Outline: A service account is refused as no person before the request is looked up
     Given "auditor" is a service account of "acme"
-    And "auditor" holds the permission "mcp_gateway.use"
-    And "auditor" holds the permission "mcp_gateway.reidentify_audit"
-    And "auditor" holds the permission "mcp_gateway.read_audit"
+    And "auditor" holds the permission "mcp-gateway.use"
+    And "auditor" holds the permission "mcp-gateway.reidentify_audit"
+    And "auditor" holds the permission "mcp-gateway.read_audit"
     When "auditor" calls POST "/v1/reidentifications/<id>/approve" on "mcp-gateway" with:
       """
       { "meta": { "reason": "Approved." } }

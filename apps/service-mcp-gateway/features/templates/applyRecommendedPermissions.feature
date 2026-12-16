@@ -7,8 +7,8 @@ Feature: Apply the recommended permissions of a server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "bob" is a user of "acme"
     And the relationship "team:tea_0000000000000000000000001x#tenant@tenant:{acme}" exists
     And the relationship "team:tea_0000000000000000000000002x#tenant@tenant:{acme}" exists
@@ -216,8 +216,8 @@ Feature: Apply the recommended permissions of a server
 
   Scenario Outline: A server that does not exist or may not be managed is not found
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.approve_servers"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls POST "/v1/servers/<id>/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
       { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [

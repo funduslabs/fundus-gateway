@@ -5,7 +5,7 @@ import { requireTenantPermission } from "../../../shared/access/requireTenantPer
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { templateResourceOf } from "../mappers/templateResourceOf.ts";
 
-/** `getTemplate`: one template of the catalog. Needs `mcp_gateway.manage_servers`; an unknown id is `404`. */
+/** `getTemplate`: one template of the catalog. Needs `mcp-gateway.manage_servers`; an unknown id is `404`. */
 export async function getTemplate(context: RequestContext, templateId: string): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.manageServers);
   const template = context.templates.get(templateId);

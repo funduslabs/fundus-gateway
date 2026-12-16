@@ -1,5 +1,6 @@
-import { manifest } from "@fundusstack/mcp-gateway-contracts";
+import { manifest, spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
 import {
+  type FakePlatform,
   createServiceDatabase,
   saveOpenApiDocument,
   startFakePlatform,
@@ -39,7 +40,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
   const [postgres, valkey, fakePlatform, azureKeyVault, stubs] = await Promise.all([
     startPostgres({ database: "mcp_gateway" }),
     startValkey(),
-    startFakePlatform({ manifest, clientSecret: testClientSecret }),
+    startFakePlatform({ manifest, clientSecret: testClientSecret }).then(withSpiceDbPermissionNames),
     startAzureKeyVaultStub(testVaultSecrets.azureVault),
     startStubContainer(),
   ]);
@@ -79,6 +80,20 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     service,
     prometheusUrl: `http://127.0.0.1:${service.prometheusPort}/metrics`,
     runDirectory,
+  };
+}
+
+/**
+ * The fake platform, granting `mcp-gateway.<name>` as `assigned_mcp_gateway_<name>`:
+ * the one of `@funduslabs/testing` 0.5 turns only the dot into `_` (FUN-279 moves to a version that
+ * translates the slug's `-` as well).
+ */
+function withSpiceDbPermissionNames(fakePlatform: FakePlatform): FakePlatform {
+  const { grantPermission } = fakePlatform;
+  return {
+    ...fakePlatform,
+    grantPermission: (grant) =>
+      grantPermission({ ...grant, permission: spiceDbPermissionNameOf(grant.permission) }),
   };
 }
 

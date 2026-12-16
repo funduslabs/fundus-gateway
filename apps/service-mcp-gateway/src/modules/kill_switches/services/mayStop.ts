@@ -5,7 +5,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 /**
  * Whether the caller may trigger and release a kill switch on a target: `mcp_gateway/server#stop` on the server, or the server of
  * the tool, and `mcp_gateway/gateway#stop` on the tenant's gateway for a
- * person; both are `mcp_gateway.use_kill_switch` in the first release.
+ * person; both are `mcp-gateway.use_kill_switch` in the first release.
  */
 export function mayStop(
   context: RequestContext,

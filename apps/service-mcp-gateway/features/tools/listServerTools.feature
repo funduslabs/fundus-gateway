@@ -7,8 +7,8 @@ Feature: List the tools of a server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
 
   @operation:listServerTools:200
@@ -76,7 +76,7 @@ Feature: List the tools of a server
     Given an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
     And "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp-gateway.use"
     When "<caller>" calls GET "/v1/servers/<id>/tools" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
@@ -91,7 +91,7 @@ Feature: List the tools of a server
     Given an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
     And "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp-gateway.use"
     When "<caller>" calls GET "/v1/servers/<id>/tools" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

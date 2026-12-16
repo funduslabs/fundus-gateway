@@ -24,7 +24,7 @@ describe("the catalog in the console", () => {
     const { test, router } = openConsole("/catalog", {
       fetch: fakeGateway({ ...gatewayFixtures, connections: [] }),
     });
-    expect(test.platform.permissions.has("mcp_gateway.manage_servers")).toBe(false);
+    expect(test.platform.permissions.has("mcp-gateway.manage_servers")).toBe(false);
 
     // Only what the person can use: Engineering offers them nothing usable.
     const table = await screen.findByRole("table", { name: "Catalog" });

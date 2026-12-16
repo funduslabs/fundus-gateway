@@ -7,9 +7,11 @@ import { slots } from "./slots.ts";
 import { slug } from "./slug.ts";
 
 /**
- * The gateway's `fundus-manifest.json`, manifest version 1.
- * The service serves this object at `/fundus-manifest.json`, so the
- * published contracts and the served manifest are the same. `version` is
+ * @deprecated The gateway's manifest in the earlier format, manifest version 1.
+ * The service serves this object at `/fundus-manifest.json` for platforms
+ * from before `/.well-known/fundus-manifest`, where it serves the manifest
+ * it builds from this one, until no supported platform reads the earlier
+ * path (FUN-130 part B). `version` is
  * this package's version, the one slot fills of other products target. It
  * declares the console's navigation, the tenant-wide permissions,
  * the SpiceDB schema fragment and every event type of

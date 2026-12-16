@@ -10,7 +10,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 
 /**
  * `getVirtualServer`: one virtual server of the tenant with its tools and
- * strong `ETag`. Without `mcp_gateway.manage_servers` it is `403`, before
+ * strong `ETag`. Without `mcp-gateway.manage_servers` it is `403`, before
  * the virtual server is looked up; missing or of another tenant it is
  * `404`.
  */

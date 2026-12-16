@@ -228,16 +228,18 @@ the same through the API and is what CI runs.
    tenant.
 3. **Give permissions (owner).** The built-in `owner` role holds every
    permission. For everyone else create roles on the platform's **Roles**
-   page with the gateway's permissions and assign them to people or teams:
+   page with the gateway's permissions and assign them to people or teams
+   (`fundus-platform` 0.2 lists them as `mcp_gateway.<name>`, later
+   platforms as below; in SpiceDB they are `mcp_gateway_<name>` either way):
 
    | Permission                     | Allows                                                                                                   |
    | ------------------------------ | -------------------------------------------------------------------------------------------------------- |
-   | `mcp_gateway.use`              | connecting an MCP client and opening the gateway in the console (catalog, My connections)                |
-   | `mcp_gateway.manage_servers`   | registering and changing servers and virtual servers; reading, granting and revoking tool permissions    |
-   | `mcp_gateway.approve_servers`  | approving or rejecting servers and changed tool definitions; blocking servers; switching observe mode    |
-   | `mcp_gateway.use_kill_switch`  | reading the kill switches; stopping and releasing a server, a tool or a person                           |
-   | `mcp_gateway.read_audit`       | reading and exporting the pseudonymised audit log; the would-be-denial counts of observe mode            |
-   | `mcp_gateway.reidentify_audit` | with `read_audit`: requesting or approving a re-identification; two different people are needed per case |
+   | `mcp-gateway.use`              | connecting an MCP client and opening the gateway in the console (catalog, My connections)                |
+   | `mcp-gateway.manage_servers`   | registering and changing servers and virtual servers; reading, granting and revoking tool permissions    |
+   | `mcp-gateway.approve_servers`  | approving or rejecting servers and changed tool definitions; blocking servers; switching observe mode    |
+   | `mcp-gateway.use_kill_switch`  | reading the kill switches; stopping and releasing a server, a tool or a person                           |
+   | `mcp-gateway.read_audit`       | reading and exporting the pseudonymised audit log; the would-be-denial counts of observe mode            |
+   | `mcp-gateway.reidentify_audit` | with `read_audit`: requesting or approving a re-identification; two different people are needed per case |
 
    Give `read_audit`, `reidentify_audit`, `use_kill_switch` and tenant
    administration to different people where you can; the
@@ -267,7 +269,7 @@ the same through the API and is what CI runs.
       [Known limitations](#12-known-limitations) for the grant in this
       release.
 5. **Connect the first client.** Give the MCP URL to a person with
-   `mcp_gateway.use`; the [user guide](./user-guide.md) shows Claude,
+   `mcp-gateway.use`; the [user guide](./user-guide.md) shows Claude,
    Cursor and VS Code. The client signs the person in through the
    browser; no token is copied by hand.
 6. **Check the audit log.** Every tool call the gateway accepted for
@@ -275,7 +277,7 @@ the same through the API and is what CI runs.
    to a SIEM ([SIEM export](./siem-export.md)). A call is no event.
    The console's **Audit** page is still being built; read the records
    through the API, e.g. with an API token of a service account that holds
-   `mcp_gateway.read_audit`:
+   `mcp-gateway.read_audit`:
 
    ```bash
    curl --fail -H "authorization: Bearer $TOKEN" \
@@ -561,13 +563,13 @@ expires. State your backup retention in your records of processing
 
 ## 10. Health, logs and metrics
 
-| Endpoint                    | On                      | Answers                                                                                                                                                                                        |
-| --------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health/live`          | each replica, port 3000 | `{"status":"pass"}` while the process runs                                                                                                                                                     |
-| `GET /health/ready`         | each replica, port 3000 | `pass` once migrated and connected: `postgres:connection`, `postgres:migrations`, `valkey:connection`, and `vault:connection` or `azure-key-vault:connection` when configured; `503` otherwise |
-| `GET /version`              | each replica            | name, version and API versions                                                                                                                                                                 |
-| `GET /fundus-manifest.json` | each replica            | the manifest the platform reads                                                                                                                                                                |
-| `GET /metrics`              | each replica, port 9464 | Prometheus metrics, no authentication; keep the port inside the network (`telemetry.prometheus`)                                                                                               |
+| Endpoint                           | On                      | Answers                                                                                                                                                                                        |
+| ---------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health/live`                 | each replica, port 3000 | `{"status":"pass"}` while the process runs                                                                                                                                                     |
+| `GET /health/ready`                | each replica, port 3000 | `pass` once migrated and connected: `postgres:connection`, `postgres:migrations`, `valkey:connection`, and `vault:connection` or `azure-key-vault:connection` when configured; `503` otherwise |
+| `GET /version`                     | each replica            | name, version and API versions                                                                                                                                                                 |
+| `GET /.well-known/fundus-manifest` | each replica            | the manifest the platform reads; `GET /fundus-manifest.json` serves it in the earlier format for platforms from before that path                                                               |
+| `GET /metrics`                     | each replica, port 9464 | Prometheus metrics, no authentication; keep the port inside the network (`telemetry.prometheus`)                                                                                               |
 
 These endpoints are reached at the replica directly (the images' health
 check and Kubernetes probes use them), not through the platform. The

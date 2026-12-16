@@ -2,13 +2,13 @@ Feature: Get an approval
   One approval request with what it approves: the server's URL and
   credential mode and the tools its discovery listed, and a warning when
   one credential serves every user. Readable with
-  `mcp_gateway.manage_servers` or `mcp_gateway.approve_servers`.
+  `mcp-gateway.manage_servers` or `mcp-gateway.approve_servers`.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "server"
@@ -54,15 +54,15 @@ Feature: Get an approval
   @operation:getApproval:200
   Scenario: An approver reads it as well
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls GET "/v1/approvals/{approval}" on "mcp-gateway"
     Then the response status is 200
 
   Scenario Outline: An approval that does not exist is not found
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.use_kill_switch"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.use_kill_switch"
     When "<caller>" calls GET "/v1/approvals/<id>" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
@@ -76,8 +76,8 @@ Feature: Get an approval
 
   Scenario Outline: A caller without manage_servers or approve_servers is refused before the approval is looked up
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.use_kill_switch"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.use_kill_switch"
     When "<caller>" calls GET "/v1/approvals/<id>" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

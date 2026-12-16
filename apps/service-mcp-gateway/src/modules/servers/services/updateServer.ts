@@ -55,7 +55,7 @@ const URL_CHANGED = "The server's URL changed.";
 /**
  * `updateServer`: changes the name, description, owner or URL of a server
  * with `If-Match`, or its status alone (`changeServerStatus`). Needs
- * `mcp_gateway.use`, the operation's permission (`403`), and then
+ * `mcp-gateway.use`, the operation's permission (`403`), and then
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
  * or not manageable by the caller is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at
  * registration, without a credential), its credential configuration is

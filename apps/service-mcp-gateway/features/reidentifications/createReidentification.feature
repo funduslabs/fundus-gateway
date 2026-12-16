@@ -1,5 +1,5 @@
 Feature: Request a re-identification
-  A person with `mcp_gateway.reidentify_audit` and `mcp_gateway.read_audit`
+  A person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`
   asks who is behind the pseudonym of audit records they cite, with a
   reason. The request waits for a second person; nothing is
   revealed yet. It emits `mcp_gateway.reidentification_requested`, which
@@ -8,22 +8,22 @@ Feature: Request a re-identification
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.reidentify_audit"
-    And "carol" holds the permission "mcp_gateway.read_audit"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.reidentify_audit"
+    And "carol" holds the permission "mcp-gateway.read_audit"
     And "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
-    And "dave" holds the permission "mcp_gateway.reidentify_audit"
-    And "dave" holds the permission "mcp_gateway.read_audit"
+    And "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.reidentify_audit"
+    And "dave" holds the permission "mcp-gateway.read_audit"
     And "erin" is a user of "acme"
-    And "erin" holds the permission "mcp_gateway.use"
-    And "erin" holds the permission "mcp_gateway.read_audit"
+    And "erin" holds the permission "mcp-gateway.use"
+    And "erin" holds the permission "mcp-gateway.read_audit"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -217,9 +217,9 @@ Feature: Request a re-identification
   @operation:createReidentification:403
   Scenario: A service account cannot request a re-identification
     Given "auditor" is a service account of "acme"
-    And "auditor" holds the permission "mcp_gateway.use"
-    And "auditor" holds the permission "mcp_gateway.reidentify_audit"
-    And "auditor" holds the permission "mcp_gateway.read_audit"
+    And "auditor" holds the permission "mcp-gateway.use"
+    And "auditor" holds the permission "mcp-gateway.reidentify_audit"
+    And "auditor" holds the permission "mcp-gateway.read_audit"
     When "auditor" calls POST "/v1/reidentifications" on "mcp-gateway" with:
       """
       { "data": { "type": "reidentifications",

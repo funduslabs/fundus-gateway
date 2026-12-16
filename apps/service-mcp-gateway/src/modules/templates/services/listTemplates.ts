@@ -10,7 +10,7 @@ import type { listTemplatesQuerySchema } from "../schemas/listTemplatesQuerySche
 
 /**
  * `listTemplates`: a page of the catalog, ordered by vendor, name and id.
- * Needs `mcp_gateway.manage_servers` (`403` without it): templates are the
+ * Needs `mcp-gateway.manage_servers` (`403` without it): templates are the
  * same for every tenant and hide nothing.
  */
 export async function listTemplates(

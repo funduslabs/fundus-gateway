@@ -8,11 +8,11 @@ Feature: Revoke a permission
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
@@ -73,8 +73,8 @@ Feature: Revoke a permission
 
   Scenario Outline: A grant that does not exist or may not be revoked is not found
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.use_kill_switch"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.use_kill_switch"
     When "<caller>" calls DELETE "/v1/permissions/<id>" on "mcp-gateway" with the header "If-Match" "{permissionEtag}"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"

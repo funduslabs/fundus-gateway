@@ -174,9 +174,10 @@ arrive in Mailpit (`http://localhost:8025`).
    invitation link (`POST P/auth/invitations/accept`) and acquires the MCP
    Gateway in the organisation settings, plan `self-hosted`
    (`POST P/organization/licenses`). The built-in `owner` role holds every
-   permission, `mcp_gateway.use` and the console permissions
-   (`mcp_gateway.manage_servers`, `mcp_gateway.approve_servers`, …)
-   included; give other people a role with them. To forward the gateway's
+   permission, `mcp-gateway.use` and the console permissions
+   (`mcp-gateway.manage_servers`, `mcp-gateway.approve_servers`, …)
+   included; give other people a role with them. `fundus-platform` 0.2
+   lists them as `mcp_gateway.<name>`; the gateway accepts both. To forward the gateway's
    events of changes of state (approvals, grants, kill switches, …),
    subscribe a tenant webhook to `mcp_gateway.*`
    in the organisation settings (`POST P/webhook/subscriptions`); the

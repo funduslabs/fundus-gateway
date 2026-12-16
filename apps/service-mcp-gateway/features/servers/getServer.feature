@@ -7,8 +7,8 @@ Feature: Get a server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
@@ -27,14 +27,14 @@ Feature: Get a server
   @operation:getServer:200
   Scenario: Whoever may stop servers reads them too
     Given "kim" is a user of "acme"
-    And "kim" holds the permission "mcp_gateway.use"
-    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" holds the permission "mcp-gateway.use"
+    And "kim" holds the permission "mcp-gateway.use_kill_switch"
     When "kim" calls GET "/v1/servers/{server}" on "mcp-gateway"
     Then the response status is 200
 
   Scenario Outline: A server that does not exist is not found
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp-gateway.use"
     When "<caller>" calls GET "/v1/servers/<id>" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
@@ -48,7 +48,7 @@ Feature: Get a server
 
   Scenario Outline: A caller without a console permission is refused before the server is looked up
     Given "dave" is a user of "acme"
-    And "dave" holds the permission "mcp_gateway.use"
+    And "dave" holds the permission "mcp-gateway.use"
     When "<caller>" calls GET "/v1/servers/<id>" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

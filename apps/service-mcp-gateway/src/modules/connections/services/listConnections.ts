@@ -24,7 +24,7 @@ import type { listConnectionsQuerySchema } from "../schemas/listConnectionsQuery
  * connected and when the gateway last sent its token. Never a token. A
  * revoked connection is gone, so it is not listed. Nobody lists another
  * person's connections; a service account has none. Needs
- * `mcp_gateway.use` (`403`).
+ * `mcp-gateway.use` (`403`).
  */
 export async function listConnections(
   context: RequestContext,

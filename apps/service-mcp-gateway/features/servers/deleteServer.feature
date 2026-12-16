@@ -6,8 +6,8 @@ Feature: Remove a server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
@@ -51,8 +51,8 @@ Feature: Remove a server
 
   Scenario Outline: A server that does not exist or may not be removed is not found
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.use_kill_switch"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.use_kill_switch"
     When "<caller>" calls DELETE "/v1/servers/<id>" on "mcp-gateway" with the header "If-Match" "{serverEtag}"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"

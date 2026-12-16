@@ -5,7 +5,7 @@ import type { AuditRecordFilter } from "./AuditRecordFilter.ts";
 
 /**
  * The tenant's audit log, `/v1/audit-records`, read and exported with
- * `mcp_gateway.read_audit`; pseudonyms stay pseudonyms. `list` and `page`
+ * `mcp-gateway.read_audit`; pseudonyms stay pseudonyms. `list` and `page`
  * take `{ filter?, sort?, pageSize? }`; sort field `startedAt`, newest
  * first by default.
  */

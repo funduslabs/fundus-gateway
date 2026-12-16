@@ -23,7 +23,7 @@ with your data protection officer
 
 Export the audit log over a time range through the API, e.g. with an API
 token of a service account (**Organization settings → Service accounts**)
-that holds `mcp_gateway.read_audit`, or on the console's **Audit** page:
+that holds `mcp-gateway.read_audit`, or on the console's **Audit** page:
 
 ```bash
 curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
@@ -34,7 +34,7 @@ curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   -o audit-2026-12-01.ndjson
 ```
 
-- Needs `mcp_gateway.read_audit`; without it the answer is an empty file
+- Needs `mcp-gateway.read_audit`; without it the answer is an empty file
   (`200`) and no event. `filter[from]` is required; `filter[to]` defaults
   to now, and a later one counts as now. Both bound the calls' start time. The list's filters apply (`filter[decision]`,
   `filter[reason]`, `filter[outcome]`, `filter[virtualServer]`,

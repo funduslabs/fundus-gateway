@@ -11,7 +11,7 @@ Feature: The gateway checks the permissions of its operations itself
     Given the organization "acme" holds a license of "mcp-gateway"
     And "dave" is a user of "acme"
 
-  Scenario Outline: A person without mcp_gateway.use is refused by the gateway itself
+  Scenario Outline: A person without mcp-gateway.use is refused by the gateway itself
     When "dave" calls <method> "<path>" on the gateway directly
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
@@ -31,7 +31,7 @@ Feature: The gateway checks the permissions of its operations itself
       | DELETE | /v1/connections/0193a000-0000-7006-8000-000000000000                        |
 
   @operation:createConnectionAuthorization:403
-  Scenario: A person without mcp_gateway.use cannot start connecting an account
+  Scenario: A person without mcp-gateway.use cannot start connecting an account
     When "dave" calls POST "/v1/connection-authorizations" on the gateway directly with:
       """
       { "data": { "type": "connection-authorizations", "attributes": { "serverId": "0193a000-0000-7001-8000-000000000000" } } }
@@ -41,21 +41,21 @@ Feature: The gateway checks the permissions of its operations itself
     And the response matches the documented schema
 
   @operation:completeConnectionAuthorization:403
-  Scenario: A person without mcp_gateway.use cannot complete connecting an account
+  Scenario: A person without mcp-gateway.use cannot complete connecting an account
     When "dave" calls GET "/v1/connection-authorizations/callback/0193a000-0000-7001-8000-000000000000?state=s&code=c" on the gateway directly
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
   @operation:getMe:200
-  Scenario: The same person is let through once they hold mcp_gateway.use
-    Given "dave" holds the permission "mcp_gateway.use"
+  Scenario: The same person is let through once they hold mcp-gateway.use
+    Given "dave" holds the permission "mcp-gateway.use"
     When "dave" calls GET "/v1/me" on the gateway directly
     Then the response status is 200
     And the response value "/data/id" is "{dave}"
 
-  Scenario Outline: A person with mcp_gateway.use alone is refused every administrative list
-    Given "dave" holds the permission "mcp_gateway.use"
+  Scenario Outline: A person with mcp-gateway.use alone is refused every administrative list
+    Given "dave" holds the permission "mcp-gateway.use"
     When "dave" calls GET "<path>" on the gateway directly
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

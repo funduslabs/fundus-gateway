@@ -6,7 +6,7 @@ export interface ConsoleArea {
   readonly id: string;
   /** Path below `/mcp-gateway`, as in the manifest's navigation. */
   readonly path: string;
-  /** Tenant-wide permission the area needs besides `mcp_gateway.use`; absent: none. */
+  /** Tenant-wide permission the area needs besides `mcp-gateway.use`; absent: none. */
   readonly permission?: string;
 }
 

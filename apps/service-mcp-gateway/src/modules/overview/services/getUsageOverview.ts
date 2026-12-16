@@ -16,7 +16,7 @@ import type { usageOverviewsDocumentSchema } from "../schemas/usageOverviewsDocu
  * per server and per virtual server (what an MCP client connects to), most
  * calls first, the top ten of each, with how many were denied and how many
  * observe mode let through. Never per client. Needs
- * `mcp_gateway.read_audit` (`403` without). Server names are shown to
+ * `mcp-gateway.read_audit` (`403` without). Server names are shown to
  * callers who may read servers, virtual server names to those who may
  * read virtual servers (.docs/api.md rule 4), `null` otherwise.
  */

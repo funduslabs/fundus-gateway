@@ -6,11 +6,11 @@ Feature: Check whether a person may call a tool
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
@@ -83,7 +83,7 @@ Feature: Check whether a person may call a tool
   @operation:getToolPermissionCheck:200
   Scenario: A granted service account may not call a stopped tool
     Given "agent" is a service account of "acme"
-    And "agent" holds the permission "mcp_gateway.use"
+    And "agent" holds the permission "mcp-gateway.use"
     And "alice" granted the permission "permission" with:
       """
       { "data": { "type": "permissions",
@@ -112,8 +112,8 @@ Feature: Check whether a person may call a tool
 
   Scenario Outline: A tool that does not exist is not found
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.approve_servers"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls GET "/v1/tools/<id>/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
@@ -126,8 +126,8 @@ Feature: Check whether a person may call a tool
 
   Scenario Outline: A caller without manage_servers is refused before the tool is looked up
     Given "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
-    And "carol" holds the permission "mcp_gateway.approve_servers"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls GET "/v1/tools/<id>/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

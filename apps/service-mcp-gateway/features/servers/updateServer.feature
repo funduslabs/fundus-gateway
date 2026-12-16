@@ -8,8 +8,8 @@ Feature: Update a server
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "server"
@@ -195,8 +195,8 @@ Feature: Update a server
 
   Scenario Outline: A server that does not exist or may not be changed is not found
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "<caller>" calls PATCH "/v1/servers/<id>" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
       { "data": { "type": "servers", "id": "<id>", "attributes": { "name": "Jira" } } }
@@ -235,8 +235,8 @@ Feature: Update a server
   @operation:getApproval:200 @operation:updateServer:200
   Scenario: A new URL of an approved server withdraws the approval of the server and its tools
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "approval"
     And "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
@@ -260,8 +260,8 @@ Feature: Update a server
   @operation:updateServer:200 @event:mcp_gateway.server_blocked @event:mcp_gateway.server_unblocked
   Scenario: An approver blocks an approved server and unblocks it again
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "approval"
     And "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
@@ -302,8 +302,8 @@ Feature: Update a server
   @operation:getServer:200 @operation:updateServer:200 @event:mcp_gateway.server_blocked
   Scenario: The reason of a block or an unblock stays with the server, not in the event
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "approval"
     And "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
@@ -342,8 +342,8 @@ Feature: Update a server
 
   Scenario Outline: A status the server cannot reach from its status is refused
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": { "status": "<status>" } } }
@@ -378,8 +378,8 @@ Feature: Update a server
 
   Scenario Outline: A reason without a status, out of bounds or unstorable is refused
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": <attributes> } }
@@ -398,8 +398,8 @@ Feature: Update a server
   @operation:updateServer:200 @event:mcp_gateway.server_observe_mode_changed
   Scenario: An approver switches observe mode on and off
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": { "observed": true } } }
@@ -437,8 +437,8 @@ Feature: Update a server
   @operation:updateServer:200 @event:mcp_gateway.server_observe_mode_changed
   Scenario: Repeating a switch repairs a lost observe-mode relationship
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     And "bob" switched observe mode of "{server}" "on"
     And SpiceDB lost the relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
     And "bob" calls GET "/v1/servers/{server}" on "mcp-gateway"
@@ -460,8 +460,8 @@ Feature: Update a server
 
   Scenario Outline: Observe mode is changed on its own
     Given "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
       { "data": { "type": "servers", "id": "{server}", "attributes": <attributes> } }

@@ -9,11 +9,11 @@ Feature: Provision the tenant's gateway
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
+    And "alice" holds the permission "mcp-gateway.use"
 
   @operation:createGateway:201 @event:mcp_gateway.gateway_provisioned
   Scenario: An administrator provisions the gateway, and the platform receives its event and relationship
-    Given "alice" holds the permission "mcp_gateway.manage_servers"
+    Given "alice" holds the permission "mcp-gateway.manage_servers"
     When "alice" calls POST "/v1/gateway" on "mcp-gateway"
     Then the response status is 201
     And the response content type is "application/vnd.api+json"
@@ -29,7 +29,7 @@ Feature: Provision the tenant's gateway
 
   @operation:createGateway:409 @event:mcp_gateway.gateway_provisioned
   Scenario: Provisioning again rolls back its transaction, and nothing of it reaches the platform
-    Given "alice" holds the permission "mcp_gateway.manage_servers"
+    Given "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And the platform received the event "mcp_gateway.gateway_provisioned"
     When "alice" calls POST "/v1/gateway" on "mcp-gateway"
@@ -44,8 +44,8 @@ Feature: Provision the tenant's gateway
   @operation:createGateway:201 @event:mcp_gateway.gateway_provisioned
   Scenario: A service account with the permission provisions the gateway
     Given "robot" is a service account of "acme"
-    And "robot" holds the permission "mcp_gateway.use"
-    And "robot" holds the permission "mcp_gateway.manage_servers"
+    And "robot" holds the permission "mcp-gateway.use"
+    And "robot" holds the permission "mcp-gateway.manage_servers"
     When "robot" calls POST "/v1/gateway" on "mcp-gateway"
     Then the response status is 201
     And the platform received the event "mcp_gateway.gateway_provisioned" with:

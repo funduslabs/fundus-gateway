@@ -1,5 +1,5 @@
 Feature: Trigger a kill switch
-  A holder of `mcp_gateway.use_kill_switch` stops a server, a tool or a
+  A holder of `mcp-gateway.use_kill_switch` stops a server, a tool or a
   person with a reason. In one tenant transaction the kill switch,
   `mcp_gateway.kill_switch_triggered` and its `blocked` relationships are
   stored; the answer comes once SpiceDB applied them, so the next request
@@ -8,14 +8,14 @@ Feature: Trigger a kill switch
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "kim" is a user of "acme"
-    And "kim" holds the permission "mcp_gateway.use"
-    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" holds the permission "mcp-gateway.use"
+    And "kim" holds the permission "mcp-gateway.use_kill_switch"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
@@ -169,10 +169,10 @@ Feature: Trigger a kill switch
   Scenario: A person cannot be stopped before the tenant's gateway is provisioned
     Given the organization "globex" holds a license of "mcp-gateway"
     And "erin" is a user of "globex"
-    And "erin" holds the permission "mcp_gateway.use"
-    And "erin" holds the permission "mcp_gateway.use_kill_switch"
+    And "erin" holds the permission "mcp-gateway.use"
+    And "erin" holds the permission "mcp-gateway.use_kill_switch"
     And "frank" is a user of "globex"
-    And "frank" holds the permission "mcp_gateway.use"
+    And "frank" holds the permission "mcp-gateway.use"
     When "frank" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """
       { "data": { "type": "kill-switches", "attributes": { "scope": "person", "reason": "Why.", "person": { "type": "user", "id": "{erin}" } } } }

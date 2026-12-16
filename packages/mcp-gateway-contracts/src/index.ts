@@ -18,4 +18,5 @@ export { permissions } from "./permissions.ts";
 export { schemaFragment } from "./schemaFragment.ts";
 export { schemaTypes } from "./schemaTypes.ts";
 export { slots } from "./slots.ts";
+export { spiceDbPermissionNameOf } from "./spiceDbPermissionNameOf.ts";
 export { slug } from "./slug.ts";

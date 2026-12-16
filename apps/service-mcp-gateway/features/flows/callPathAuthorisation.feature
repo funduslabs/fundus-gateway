@@ -11,13 +11,13 @@ Feature: Authorisation in the call path
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "carol" is a user of "acme"
-    And "carol" holds the permission "mcp_gateway.use"
+    And "carol" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -83,7 +83,7 @@ Feature: Authorisation in the call path
   @operation:callMcp:200
   Scenario: A service account with a grant calls the tool like a person
     Given "reportBot" is a service account of "acme"
-    And "reportBot" holds the permission "mcp_gateway.use"
+    And "reportBot" holds the permission "mcp-gateway.use"
     And "alice" granted the permission "botSearch" with:
       """
       { "data": { "type": "permissions",
@@ -182,10 +182,10 @@ Feature: Authorisation in the call path
     Then the response value "/error/code" is "-31003"
 
   @operation:callMcp:200
-  Scenario: A person without mcp_gateway.use gets no list
+  Scenario: A person without mcp-gateway.use gets no list
     Given "dave" is a user of "acme"
     When "dave" sends the MCP request "tools/list" to "/v1/mcp/support" on the gateway directly
     Then the response status is 200
     And the response value "/error/code" is "-31001"
-    And the response value "/error/data/permission" is "mcp_gateway.use"
+    And the response value "/error/data/permission" is "mcp-gateway.use"
     And the response has no value "/result"

@@ -5,7 +5,7 @@ Feature: The console module's assets
   /_modules/mcp-gateway/<version>/.
 
   Background:
-    When I call GET "/fundus-manifest.json" on the gateway
+    When I call GET "/.well-known/fundus-manifest" on the gateway
     Then I remember the response value "/version" as "version"
 
   @operation:getManifest:200

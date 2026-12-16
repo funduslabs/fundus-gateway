@@ -17,7 +17,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
  * on their own, in one fully consistent evaluation, so a grant or
  * revocation shows on the next check. A tool whose listed definition is not
  * its approved, pinned one is not available, whatever SpiceDB holds yet, and observe mode widens `allowed` only while the server's
- * record is observed too. Needs `mcp_gateway.manage_servers`
+ * record is observed too. Needs `mcp-gateway.manage_servers`
  * (`403`, before the tool is looked up); a tool that is missing or of
  * another tenant is `404`. The
  * gateway asks with its own credential, since the caller asks about

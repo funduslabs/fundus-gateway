@@ -14,7 +14,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 /**
  * `listVirtualServers`: a page of the tenant's virtual servers with their
  * tools, filtered by a search in name, slug and description; by default
- * oldest first. Without `mcp_gateway.manage_servers` it is `403`
+ * oldest first. Without `mcp-gateway.manage_servers` it is `403`
  * (.docs/api.md rule 4).
  */
 export async function listVirtualServers(

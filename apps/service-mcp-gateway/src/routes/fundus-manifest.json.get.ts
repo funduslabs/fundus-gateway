@@ -6,11 +6,12 @@ import { operationResponses } from "../http/middlewares/index.ts";
 
 defineRouteMeta({
   openAPI: {
-    operationId: "getManifest",
+    operationId: "getEarlierManifest",
     tags: ["system"],
-    summary: "The gateway's manifest",
+    summary: "The gateway's manifest in the earlier format",
+    deprecated: true,
     description:
-      "The manifest of the gateway, the object `manifest` of `@fundusstack/mcp-gateway-contracts`, so the published contracts and the served manifest are the same. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
+      "The manifest of the gateway in the earlier format, the object `manifest` of `@fundusstack/mcp-gateway-contracts`. A platform that knows `/.well-known/fundus-manifest` (`getManifest`) asks here only when that answers `404`; an earlier platform reads only this path. It stays until no supported platform reads it (FUN-130 part B). Public, as it holds no tenant data.",
     servers: [
       {
         url: "http://{serviceHost}",
@@ -78,10 +79,10 @@ defineRouteMeta({
   },
 });
 
-/** `GET /fundus-manifest.json`: The gateway's manifest. */
+/** `GET /fundus-manifest.json`: the gateway's manifest in the earlier format. */
 export default defineHandler({
   middleware: [
-    describeOperation({ operationId: "getManifest" }),
+    describeOperation({ operationId: "getEarlierManifest" }),
     operationResponses({ "200": { contentType: "application/json", schema: manifestSchema } }),
   ],
   handler: () => ({ status: 200, document: manifest }),

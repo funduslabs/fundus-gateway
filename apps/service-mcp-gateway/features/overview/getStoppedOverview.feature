@@ -1,21 +1,21 @@
 Feature: Count what is stopped
   For the console's "Is anything stopped?": the kill switches in effect,
   per scope with the newest of servers and tools, for a caller with
-  `mcp_gateway.use_kill_switch`, and the blocked servers for a caller who
+  `mcp-gateway.use_kill_switch`, and the blocked servers for a caller who
   may read servers. A part the caller may not read is `null`; kill
   switches of a person are only counted and no reason is shown.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
-    And "alice" holds the permission "mcp_gateway.approve_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.approve_servers"
     And "kim" is a user of "acme"
-    And "kim" holds the permission "mcp_gateway.use"
-    And "kim" holds the permission "mcp_gateway.use_kill_switch"
+    And "kim" holds the permission "mcp-gateway.use"
+    And "kim" holds the permission "mcp-gateway.use_kill_switch"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
+    And "bob" holds the permission "mcp-gateway.use"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "jiraServer"
@@ -93,8 +93,8 @@ Feature: Count what is stopped
   Scenario: Another organization's stops are not counted
     Given the organization "globex" holds a license of "mcp-gateway"
     And "gil" is a user of "globex"
-    And "gil" holds the permission "mcp_gateway.use"
-    And "gil" holds the permission "mcp_gateway.use_kill_switch"
+    And "gil" holds the permission "mcp-gateway.use"
+    And "gil" holds the permission "mcp-gateway.use_kill_switch"
     When "gil" calls GET "/v1/overview/stopped" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/killSwitches/tools" is "0"

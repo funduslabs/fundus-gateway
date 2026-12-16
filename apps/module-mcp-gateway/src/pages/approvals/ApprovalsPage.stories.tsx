@@ -34,7 +34,7 @@ export const Unavailable: Story = {
   },
 };
 
-/** Without `mcp_gateway.approve_servers` the page says why it is empty; the service refuses decisions anyway. */
+/** Without `mcp-gateway.approve_servers` the page says why it is empty; the service refuses decisions anyway. */
 export const WithoutPermission: Story = {
   parameters: { platform: { permissions: [permissions.manageServers] } },
 };

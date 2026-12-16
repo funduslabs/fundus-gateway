@@ -1218,22 +1218,22 @@
         "observe_mode": {
           "title": "Nur im Beobachtungsmodus erlaubt",
           "summary": "Dem Aufrufer fehlt die Berechtigung für dieses Element. Der Server ist im Beobachtungsmodus, daher hat das Gateway den Aufruf durchgelassen und als hypothetische Ablehnung protokolliert.",
-          "nextStep": "Erteilen Sie die Berechtigung allen, die sie brauchen, bevor der Beobachtungsmodus endet; danach werden solche Aufrufe abgelehnt. Dafür ist mcp_gateway.manage_servers nötig."
+          "nextStep": "Erteilen Sie die Berechtigung allen, die sie brauchen, bevor der Beobachtungsmodus endet; danach werden solche Aufrufe abgelehnt. Dafür ist mcp-gateway.manage_servers nötig."
         },
         "permission_missing": {
           "title": "Blockiert: Berechtigung fehlt",
           "summary": "Der Aufrufer hat keine Berechtigung für dieses Element, daher hat das Gateway den Aufruf abgelehnt.",
-          "nextStep": "Soll der Aufrufer es nutzen, erteilen Sie die Berechtigung unter Zugriff (mcp_gateway.manage_servers). Was er nutzen darf, sieht der Aufrufer im Katalog."
+          "nextStep": "Soll der Aufrufer es nutzen, erteilen Sie die Berechtigung unter Zugriff (mcp-gateway.manage_servers). Was er nutzen darf, sieht der Aufrufer im Katalog."
         },
         "awaiting_approval": {
           "title": "Blockiert: wartet auf Freigabe",
           "summary": "Das Element oder sein Server wartet auf die erste Freigabe oder auf die erneute Freigabe einer geänderten Definition.",
-          "nextStep": "Eine freigebende Person prüft es unter Freigaben (mcp_gateway.approve_servers)."
+          "nextStep": "Eine freigebende Person prüft es unter Freigaben (mcp-gateway.approve_servers)."
         },
         "stopped": {
           "title": "Blockiert: von einer Administratorin oder einem Administrator gestoppt",
           "summary": "Eine Notabschaltung hat das Element, den Server oder den Aufrufer gestoppt, oder der Server ist gesperrt. Welches davon, hält der Eintrag nicht fest.",
-          "nextStep": "Prüfen Sie die aktiven Notabschaltungen (mcp_gateway.use_kill_switch hebt sie auf) und den Status des Servers (mcp_gateway.approve_servers entsperrt ihn)."
+          "nextStep": "Prüfen Sie die aktiven Notabschaltungen (mcp-gateway.use_kill_switch hebt sie auf) und den Status des Servers (mcp-gateway.approve_servers entsperrt ihn)."
         },
         "server_unchecked": {
           "title": "Blockiert: Server nicht erreichbar",

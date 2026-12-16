@@ -9,11 +9,11 @@ Feature: Approve an approval
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
     And "alice" is a user of "acme"
-    And "alice" holds the permission "mcp_gateway.use"
-    And "alice" holds the permission "mcp_gateway.manage_servers"
+    And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.manage_servers"
     And "bob" is a user of "acme"
-    And "bob" holds the permission "mcp_gateway.use"
-    And "bob" holds the permission "mcp_gateway.approve_servers"
+    And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.approve_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "server"
@@ -58,7 +58,7 @@ Feature: Approve an approval
 
   @operation:approveApproval:200 @event:mcp_gateway.server_approved
   Scenario: A principal who registered and may approve approves their own registration later
-    Given "alice" holds the permission "mcp_gateway.approve_servers"
+    Given "alice" holds the permission "mcp-gateway.approve_servers"
     When "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/decisions/0/byRequester" is "true"

@@ -19,7 +19,7 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 
 /**
  * Whether a person may connect to a server: anyone with
- * `mcp_gateway.use` to an approved one, and the person who registered it to
+ * `mcp-gateway.use` to an approved one, and the person who registered it to
  * one that is not rejected, so a server waiting for their connection can be
  * discovered.
  */
@@ -52,7 +52,7 @@ async function authorizationOf(
 /**
  * `createConnectionAuthorization`: starts a person's authorization at the
  * target system of an `oauth_per_person` server. Only users
- * connect accounts (`403` `connection_needs_user`), with `mcp_gateway.use`
+ * connect accounts (`403` `connection_needs_user`), with `mcp-gateway.use`
  * (`403` `permission_missing`); a server the person may
  * not connect to, missing or of another tenant is `404`, one of another mode
  * `409` `connection_not_required`, and without a key ring for tokens or a

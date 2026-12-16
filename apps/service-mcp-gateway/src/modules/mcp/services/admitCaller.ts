@@ -6,7 +6,7 @@ import { admissionRefusalOf } from "./admissionRefusalOf.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
 
 /**
- * `gateway#admitted` on its own, checked without a cache: the caller holds `mcp_gateway.use` and no kill switch
+ * `gateway#admitted` on its own, checked without a cache: the caller holds `mcp-gateway.use` and no kill switch
  * stopped them, as SpiceDB alone answers (the exclusion
  * `gateway#blocked`). `undefined` when admitted; otherwise the refusal
  * (`admissionRefusalOf`). Methods that evaluate permissions on items ask

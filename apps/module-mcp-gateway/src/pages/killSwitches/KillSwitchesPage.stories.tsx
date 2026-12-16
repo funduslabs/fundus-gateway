@@ -28,7 +28,7 @@ export const Empty: Story = {
   },
 };
 
-/** Without `mcp_gateway.use_kill_switch` the page says why it is empty. */
+/** Without `mcp-gateway.use_kill_switch` the page says why it is empty. */
 export const WithoutPermission: Story = { parameters: { platform: { permissions: [] } } };
 
 export const German: Story = {

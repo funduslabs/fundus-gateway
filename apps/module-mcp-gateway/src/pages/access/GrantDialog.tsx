@@ -58,7 +58,7 @@ export interface GrantDialogProps {
 
 /**
  * Grants a user, team or service account access to the server or to one of
- * its tools (`mcp_gateway.manage_servers`). A grant on the server's tools
+ * its tools (`mcp-gateway.manage_servers`). A grant on the server's tools
  * covers tools approved later too; a team grant reaches its direct members,
  * with "include subteams" those of its subteams as well. The request names
  * an `Idempotency-Key`, so a retry grants once.

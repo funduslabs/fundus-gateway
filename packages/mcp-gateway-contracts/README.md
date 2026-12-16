@@ -4,29 +4,30 @@ The contracts of the Fundus MCP Gateway: what the platform, extensions and
 other products may depend on, instead of the gateway's apps. The gateway's service uses the same values, so the published
 contracts and the running gateway never differ.
 
-| Export                  | Contract                                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `manifest`              | The gateway's `fundus-manifest.json` (manifest version 1), declared with `defineManifest` of `@funduslabs/manifest` |
-| `manifestPath`          | `/fundus-manifest.json`, where the service serves `manifest`                                                        |
-| `mcpErrorCodes`         | The JSON-RPC error codes of the MCP endpoint: the protocol's and the gateway's `-31001`…`-31007`                    |
-| `slug`                  | `mcp-gateway`: manifest `id`, URLs and slot names                                                                   |
-| `permissions`           | The tenant-wide permissions, `mcp_gateway.<verb>_<noun>`                                                            |
-| `schemaFragment`        | The SpiceDB schema fragment, the manifest's `schema`                                                                |
-| `schemaTypes`           | Its object types: `mcp_gateway/gateway`, `…/server`, `…/tool`, `…/prompt`                                           |
-| `objectPermissions`     | Its per-object permissions, `mcp_gateway/<definition>#<permission>`                                                 |
-| `eventPrefix`           | `mcp_gateway`: every event type is `mcp_gateway.<snake_resource>_<past_tense>`                                      |
-| `eventSource`           | `fundus-mcp-gateway`: the `source` of every `FundusEvent` the gateway emits                                         |
-| `eventCatalogue`        | Every event type with the zod schema of its `data`, its actors and its audience (below)                             |
-| `eventTypes`            | The keys of `eventCatalogue`; the manifest's `events`                                                               |
-| `eventSchema`           | zod schema of a whole gateway `FundusEvent`: envelope, actor, `data` and `audience` per type                        |
-| `eventAudienceOf`       | The `audience` of an event type in a tenant                                                                         |
-| `McpGatewayEventType`   | Type of one of `eventTypes`                                                                                         |
-| `McpGatewayEventData`   | Type of the `data` of an event type                                                                                 |
-| `McpGatewayActor`       | Type of the actor of a gateway event, by id only                                                                    |
-| `McpGatewayEvent`       | Type of a gateway `FundusEvent`                                                                                     |
-| `EventDefinition`       | Type of an entry of `eventCatalogue`                                                                                |
-| `slots`                 | Plugin slots the console offers, `mcp-gateway.<view>.<place>`                                                       |
-| `ServerDetailTabsProps` | Props of a fill of `mcp-gateway.server_detail.tabs`: `{ serverId }`, a server of the current tenant                 |
+| Export                    | Contract                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest`                | Deprecated: the gateway's manifest in the earlier format (manifest version 1), served at `/fundus-manifest.json`; the service builds the current one |
+| `manifestPath`            | Deprecated: `/fundus-manifest.json`, where the service serves `manifest`                                                                             |
+| `mcpErrorCodes`           | The JSON-RPC error codes of the MCP endpoint: the protocol's and the gateway's `-31001`…`-31007`                                                     |
+| `slug`                    | `mcp-gateway`: manifest `id`, URLs and slot names                                                                                                    |
+| `permissions`             | The tenant-wide permissions, `mcp-gateway.<verb>_<noun>`                                                                                             |
+| `spiceDbPermissionNameOf` | The SpiceDB name of such a permission: `mcp-gateway.read_audit` is `mcp_gateway_read_audit`                                                          |
+| `schemaFragment`          | The SpiceDB schema fragment, the manifest's `schema`                                                                                                 |
+| `schemaTypes`             | Its object types: `mcp_gateway/gateway`, `…/server`, `…/tool`, `…/prompt`                                                                            |
+| `objectPermissions`       | Its per-object permissions, `mcp_gateway/<definition>#<permission>`                                                                                  |
+| `eventPrefix`             | `mcp_gateway`: every event type is `mcp_gateway.<snake_resource>_<past_tense>`                                                                       |
+| `eventSource`             | `fundus-mcp-gateway`: the `source` of every `FundusEvent` the gateway emits                                                                          |
+| `eventCatalogue`          | Every event type with the zod schema of its `data`, its actors and its audience (below)                                                              |
+| `eventTypes`              | The keys of `eventCatalogue`; the manifest's `events`                                                                                                |
+| `eventSchema`             | zod schema of a whole gateway `FundusEvent`: envelope, actor, `data` and `audience` per type                                                         |
+| `eventAudienceOf`         | The `audience` of an event type in a tenant                                                                                                          |
+| `McpGatewayEventType`     | Type of one of `eventTypes`                                                                                                                          |
+| `McpGatewayEventData`     | Type of the `data` of an event type                                                                                                                  |
+| `McpGatewayActor`         | Type of the actor of a gateway event, by id only                                                                                                     |
+| `McpGatewayEvent`         | Type of a gateway `FundusEvent`                                                                                                                      |
+| `EventDefinition`         | Type of an entry of `eventCatalogue`                                                                                                                 |
+| `slots`                   | Plugin slots the console offers, `mcp-gateway.<view>.<place>`                                                                                        |
+| `ServerDetailTabsProps`   | Props of a fill of `mcp-gateway.server_detail.tabs`: `{ serverId }`, a server of the current tenant                                                  |
 
 ## Manifest
 
@@ -48,12 +49,12 @@ declares each with an English and a German label; `use` is implicit.
 
 | `permissions.…`   | Permission                     | Allows                                                                    |
 | ----------------- | ------------------------------ | ------------------------------------------------------------------------- |
-| `use`             | `mcp_gateway.use`              | Use the gateway; every MCP request needs it                               |
-| `manageServers`   | `mcp_gateway.manage_servers`   | Register, change and remove servers and virtual servers; grant and revoke |
-| `approveServers`  | `mcp_gateway.approve_servers`  | Approve or reject servers and definitions; switch observe mode            |
-| `readAudit`       | `mcp_gateway.read_audit`       | Read and export the pseudonymised audit log                               |
-| `reidentifyAudit` | `mcp_gateway.reidentify_audit` | Request or approve a re-identification (four eyes)                        |
-| `useKillSwitch`   | `mcp_gateway.use_kill_switch`  | Stop and release a server, tool, prompt or person                         |
+| `use`             | `mcp-gateway.use`              | Use the gateway; every MCP request needs it                               |
+| `manageServers`   | `mcp-gateway.manage_servers`   | Register, change and remove servers and virtual servers; grant and revoke |
+| `approveServers`  | `mcp-gateway.approve_servers`  | Approve or reject servers and definitions; switch observe mode            |
+| `readAudit`       | `mcp-gateway.read_audit`       | Read and export the pseudonymised audit log                               |
+| `reidentifyAudit` | `mcp-gateway.reidentify_audit` | Request or approve a re-identification (four eyes)                        |
+| `useKillSwitch`   | `mcp-gateway.use_kill_switch`  | Stop and release a server, tool, prompt or person                         |
 
 ## SpiceDB schema fragment
 

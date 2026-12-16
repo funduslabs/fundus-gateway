@@ -28,7 +28,7 @@ import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 /**
  * `updateVirtualServer`: changes the name, description or selected tools
  * of a virtual server with `If-Match`; `tools` replaces the selection.
- * Needs `mcp_gateway.manage_servers`; a virtual server that is missing or
+ * Needs `mcp-gateway.manage_servers`; a virtual server that is missing or
  * of another tenant is `404`, and so is every one without the permission.
  * A tool selected already may stay although its server is no longer
  * available; a new one follows the rules of `createVirtualServer`. Emits

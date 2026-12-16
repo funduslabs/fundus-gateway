@@ -1,4 +1,4 @@
-import { eventPrefix, manifest } from "@fundusstack/mcp-gateway-contracts";
+import { manifest, slug } from "@fundusstack/mcp-gateway-contracts";
 import { isNavigationIconName } from "@funduslabs/ui";
 import { describe, expect, it } from "vitest";
 import de from "../locales/de.json";
@@ -18,7 +18,7 @@ describe("console areas", () => {
       manifest.navigation.map((entry) => ({
         id: entry.id,
         path: entry.path,
-        ...("permission" in entry ? { permission: `${eventPrefix}.${entry.permission}` } : {}),
+        ...("permission" in entry ? { permission: `${slug}.${entry.permission}` } : {}),
       })),
     ).toEqual(Object.values(consoleAreas));
   });

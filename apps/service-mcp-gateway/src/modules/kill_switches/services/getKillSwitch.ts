@@ -10,7 +10,7 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 
 /**
  * `getKillSwitch`: one kill switch of the tenant with its strong `ETag`.
- * Without `mcp_gateway.use_kill_switch` it is `403`, before the kill
+ * Without `mcp-gateway.use_kill_switch` it is `403`, before the kill
  * switch is looked up; missing or of another tenant it is `404`.
  */
 export async function getKillSwitch(context: RequestContext, killSwitchId: string): Promise<OperationResult> {
