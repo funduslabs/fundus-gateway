@@ -49,16 +49,12 @@ jobs:
       # Runs on every push, so a merged version PR publishes even when new
       # changesets have landed on main since it was last updated.
       - name: Publish new versions
-        # The npm config of setup-node gets the placeholder, never the token.
-        # Its last line has no newline, so the line starts with one.
-        # NPM_READ_TOKEN is unset here, so the repository's .npmrc leaves the
-        # token of registry.npmjs.org to this line.
-        run: |
-          # shellcheck disable=SC2016
-          printf '\n//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n' >> "$NPM_CONFIG_USERCONFIG"
-          pnpm release
+        # The repository's .npmrc sets the token of registry.npmjs.org from
+        # NPM_READ_TOKEN, and npm prefers it to any user config, so the
+        # publishing token goes into that variable here.
+        run: pnpm release
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_READ_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Open or update the version PR
         id: changesets
         # v2 for Changesets CLI 3; it pushes commits through the GitHub API.
