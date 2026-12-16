@@ -1,7 +1,6 @@
 import { isFundusError } from "../../../services/isFundusError.ts";
 import type { Connection } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useConnections, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@fundusstack/module-sdk";
+import { useConnections } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
   AlertDialog,
@@ -21,12 +20,12 @@ import {
   StatusIndicator,
   Text,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
+import { useRevokeConnection } from "../hooks/useRevokeConnection.ts";
 import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
 
 /** Texts of `pages.connections`. */
@@ -253,24 +252,11 @@ function ConnectAgain({ serverId }: { readonly serverId: string }) {
  */
 function RevokeConnection({ connection }: { readonly connection: Connection }) {
   const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const revoke = useMutation({
-    mutationFn: async () => {
-      // The revocation names the version it confirms; a connection renewed meanwhile is read again.
-      const current = await client.connections.get(connection.id);
-      await client.connections.delete(connection.id, { ifMatch: current.etag });
-    },
-    onSuccess: async () => {
-      setOpen(false);
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "connections", "page") });
-      notifications.toast({
-        title: i18n.t(`${TEXTS}.revoked`, { name: connection.serverName }),
-        tone: "success",
-      });
-    },
+  const revoke = useRevokeConnection({
+    connectionId: connection.id,
+    serverName: connection.serverName,
+    onRevoked: () => setOpen(false),
   });
   return (
     <AlertDialog

@@ -1,7 +1,6 @@
 import { isFundusError } from "../services/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -17,9 +16,8 @@ import {
   StatusIndicator,
   Switch,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { refetchAccess } from "../hooks/accessData.ts";
+import { useChangeObserveMode } from "../hooks/useChangeObserveMode.ts";
 import { useI18n } from "../providers/i18n.tsx";
 
 /** Texts of `pages.access.observe`. */
@@ -41,32 +39,12 @@ function refusalKeyOf(error: unknown): string {
  */
 export function ObserveModeSwitch({ server: current }: { readonly server: VersionedServer }) {
   const i18n = useI18n();
-  const { notifications, permissions: granted } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
+  const { permissions: granted } = usePlatform();
   // The version the confirmation was opened for: a change meanwhile is refused (`412`).
   const [confirming, setConfirming] = useState<VersionedServer | undefined>(undefined);
   // The confirmation has no trigger of its own: closing it gives the focus back to the switch.
   const switchRef = useRef<HTMLButtonElement>(null);
-  const change = useMutation({
-    mutationFn: (target: VersionedServer) =>
-      client.servers.update(target.id, { observed: !target.observed }, { ifMatch: target.etag }),
-    onSuccess: async (changed) => {
-      setConfirming(undefined);
-      queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "get", changed.id), changed);
-      notifications.toast({
-        title: i18n.t(changed.observed ? `${OBSERVE}.switchedOn` : `${OBSERVE}.switchedOff`, {
-          name: changed.name,
-        }),
-        tone: "success",
-      });
-      await refetchAccess(queryClient, scope);
-    },
-    onError: (error) => {
-      if (isFundusError(error) && error.status === 412)
-        void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
-    },
-  });
+  const change = useChangeObserveMode(() => setConfirming(undefined));
   if (!granted.has(permissions.approveServers)) {
     return (
       <StatusIndicator tone={current.observed ? "warning" : "neutral"}>

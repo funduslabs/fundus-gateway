@@ -1,6 +1,6 @@
 import { isFundusError } from "../../../services/isFundusError.ts";
 import type { Server, ServerRegistration, Template } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient, useTemplates } from "@fundusstack/mcp-gateway-sdk/react";
+import { useTemplates } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -15,13 +15,13 @@ import {
   Spinner,
   Textarea,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { type FormEvent, useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { errorPointerOf } from "../../../services/errorPointerOf.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
+import { useRegisterServer } from "../hooks/useRegisterServer.ts";
 import { ServersBreadcrumb } from "./ServersBreadcrumb.tsx";
 import { useI18n } from "../../../providers/i18n.tsx";
 
@@ -107,33 +107,10 @@ function refusalOf(error: unknown): { readonly key: string; readonly field?: str
  */
 function RegisterServer() {
   const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const path = useConsolePath();
   const templates = useTemplates();
   const [how, setHow] = useState<string | undefined>(undefined);
-  // One key per set of values for the life of the form, as for virtual servers: a registration whose
-  // answer was lost answers like the first time instead of `server_prefix_taken`.
-  const keys = useRef(new Map<string, string>());
-  const register = useMutation({
-    mutationFn: (registration: ServerRegistration) => {
-      const payload = JSON.stringify(registration);
-      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
-      keys.current.set(payload, idempotencyKey);
-      return client.servers.create(registration, { idempotencyKey });
-    },
-    onSuccess: async (server) => {
-      queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "get", server.id), server);
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
-      notifications.toast({
-        title: i18n.t(`${REGISTER}.registered`, { name: server.name }),
-        tone: "success",
-      });
-      await navigate({ to: path(consoleAreas.servers, server.id) });
-    },
-  });
+  const register = useRegisterServer();
   const template = templates.data?.find((candidate) => candidate.id === how);
 
   return (

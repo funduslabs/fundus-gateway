@@ -1,6 +1,5 @@
 import { isFundusError } from "../services/isFundusError.ts";
 import type { KillSwitch, KillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
-import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -22,11 +21,12 @@ import {
   Text,
   Textarea,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { PrincipalName } from "./PrincipalName.tsx";
 import { type Subject, SubjectPicker } from "./SubjectPicker.tsx";
-import { refetchAccess, stopPermission } from "../hooks/accessData.ts";
+import { stopPermission } from "../hooks/accessData.ts";
+import { useReleaseKillSwitch } from "../hooks/useReleaseKillSwitch.ts";
+import { useTriggerKillSwitch } from "../hooks/useTriggerKillSwitch.ts";
 import { useAllServers, useSelectableTools } from "../hooks/useServerDirectory.ts";
 import { useI18n } from "../providers/i18n.tsx";
 
@@ -95,36 +95,6 @@ function ReasonField({
   );
 }
 
-/**
- * Triggers a kill switch with a reason (`mcp-gateway.use_kill_switch`):
- * answers once the next request is refused on every instance. The request
- * names an `Idempotency-Key`, so a retry stops once.
- */
-function useTrigger(onDone: () => void) {
-  const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
-  const keys = useRef(new Map<string, string>());
-  return useMutation({
-    mutationFn: (trigger: KillSwitchTrigger) => {
-      const payload = JSON.stringify(trigger);
-      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
-      keys.current.set(payload, idempotencyKey);
-      return client.killSwitches.create(trigger, { idempotencyKey });
-    },
-    onSuccess: async () => {
-      // A retry of a failed request repeats its key; the next request after a success is a new one.
-      keys.current.clear();
-      onDone();
-      notifications.toast({ title: i18n.t(`${STOP}.stopped`), tone: "success" });
-      await refetchAccess(queryClient, scope);
-    },
-    // A kill switch held up in the outbox stops already: show it as it stands.
-    onError: () => void refetchAccess(queryClient, scope),
-  });
-}
-
 export interface StopButtonProps {
   readonly target: StopTarget;
   /** The kill switch that stops the target now; then the button lifts it instead. */
@@ -142,7 +112,7 @@ export function StopButton({ target, inEffect }: StopButtonProps) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const trigger = useTrigger(() => setOpen(false));
+  const trigger = useTriggerKillSwitch(() => setOpen(false));
   if (!granted.has(stopPermission)) return null;
   if (inEffect !== undefined)
     return <ReleaseButton killSwitch={inEffect} name={<TargetName target={target} />} />;
@@ -224,7 +194,7 @@ export function StopAnythingButton() {
   const [person, setPerson] = useState<Subject | undefined>(undefined);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const trigger = useTrigger(() => setOpen(false));
+  const trigger = useTriggerKillSwitch(() => setOpen(false));
   if (!granted.has(stopPermission)) return null;
   const target: KillSwitchTrigger | undefined =
     scope === "person"
@@ -405,20 +375,14 @@ export function ReleaseButton({
   readonly name: ReactNode;
 }) {
   const i18n = useI18n();
-  const { notifications, permissions: granted } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
+  const { permissions: granted } = usePlatform();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const release = useMutation({
-    mutationFn: () => client.killSwitches.release(killSwitch.id, reason.trim()),
-    onSuccess: async () => {
-      setOpen(false);
-      notifications.toast({ title: i18n.t(`${RELEASE}.released`), tone: "success" });
-      await refetchAccess(queryClient, scope);
-    },
-    onError: () => void refetchAccess(queryClient, scope),
+  const release = useReleaseKillSwitch({
+    killSwitchId: killSwitch.id,
+    reason,
+    onReleased: () => setOpen(false),
   });
   if (!granted.has(stopPermission) || killSwitch.status === "released") return null;
   const submit = (event: FormEvent) => {

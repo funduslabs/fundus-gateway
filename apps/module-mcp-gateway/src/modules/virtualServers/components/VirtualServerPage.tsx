@@ -1,11 +1,6 @@
 import { isFundusError } from "../../../services/isFundusError.ts";
 import type { VersionedVirtualServer, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import {
-  mcpGatewayQueryKey,
-  useMcpGatewayClient,
-  useVirtualServer,
-} from "@fundusstack/mcp-gateway-sdk/react";
-import { usePlatform } from "@fundusstack/module-sdk";
+import { useVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
   AlertDialog,
@@ -29,13 +24,13 @@ import {
   StatusIndicator,
   Text,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink, useNavigate, useParams } from "@tanstack/react-router";
+import { Link as RouterLink, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useAllPermissions } from "../../../hooks/accessData.ts";
+import { useDeleteVirtualServer } from "../hooks/useDeleteVirtualServer.ts";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { unavailabilityOf } from "../services/toolAvailability.ts";
 import { useAllServers, useSelectableTools } from "../../../hooks/useServerDirectory.ts";
@@ -307,30 +302,10 @@ function PropertiesSection({ virtualServer }: { readonly virtualServer: VirtualS
  */
 function DeleteVirtualServer({ virtualServer: current }: { readonly virtualServer: VersionedVirtualServer }) {
   const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const path = useConsolePath();
   // The version the dialog was opened for: a refetch while it is open must not change what is deleted.
   const [confirming, setConfirming] = useState<VersionedVirtualServer | undefined>(undefined);
   const virtualServer = confirming ?? current;
-  const remove = useMutation({
-    mutationFn: (target: VersionedVirtualServer) =>
-      client.virtualServers.delete(target.id, { ifMatch: target.etag }),
-    onSuccess: async (_, target) => {
-      setConfirming(undefined);
-      queryClient.removeQueries({
-        queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "get", target.id),
-      });
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "page") });
-      notifications.toast({
-        title: i18n.t(`${DETAIL}.deleted`, { name: target.name }),
-        tone: "success",
-      });
-      await navigate({ to: path(consoleAreas.virtualServers) });
-    },
-  });
+  const remove = useDeleteVirtualServer(() => setConfirming(undefined));
   return (
     <AlertDialog
       open={confirming !== undefined}

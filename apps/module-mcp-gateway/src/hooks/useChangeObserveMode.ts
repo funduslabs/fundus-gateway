@@ -1,0 +1,42 @@
+import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
+import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { usePlatform } from "@fundusstack/module-sdk";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useI18n } from "../providers/i18n.tsx";
+import { isFundusError } from "../services/isFundusError.ts";
+import { refetchAccess } from "./accessData.ts";
+
+/** Texts of `pages.access.observe`. */
+const OBSERVE = "pages.access.observe";
+
+/**
+ * Switches observe mode of the server it is called with, at the version it
+ * is given: a change meanwhile is refused (`412`) and refetches the servers.
+ * @param onChanged Called once the gateway took the change.
+ * @returns The mutation that switches observe mode.
+ */
+export function useChangeObserveMode(onChanged: () => void) {
+  const i18n = useI18n();
+  const { notifications } = usePlatform();
+  const { client, ...scope } = useMcpGatewayClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (target: VersionedServer) =>
+      client.servers.update(target.id, { observed: !target.observed }, { ifMatch: target.etag }),
+    onSuccess: async (changed) => {
+      onChanged();
+      queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "get", changed.id), changed);
+      notifications.toast({
+        title: i18n.t(changed.observed ? `${OBSERVE}.switchedOn` : `${OBSERVE}.switchedOff`, {
+          name: changed.name,
+        }),
+        tone: "success",
+      });
+      await refetchAccess(queryClient, scope);
+    },
+    onError: (error) => {
+      if (isFundusError(error) && error.status === 412)
+        void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
+    },
+  });
+}

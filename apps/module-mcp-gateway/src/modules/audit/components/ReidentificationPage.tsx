@@ -1,11 +1,7 @@
 import { isFundusError } from "../../../services/isFundusError.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Reidentification, RevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
-import {
-  mcpGatewayQueryKey,
-  useMcpGatewayClient,
-  useReidentification,
-} from "@fundusstack/mcp-gateway-sdk/react";
+import { useReidentification } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -37,7 +33,8 @@ import {
   Text,
   Textarea,
 } from "@fundusstack/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useDecideReidentification } from "../hooks/useDecideReidentification.ts";
+import { useRevealReidentification } from "../hooks/useRevealReidentification.ts";
 import { Link as RouterLink, useParams } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -355,25 +352,12 @@ function Step({
 /** Approve or reject, with the comment both need, as the second person. */
 function Decide({ request }: { readonly request: Reidentification }) {
   const i18n = useI18n();
-  const { notifications } = usePlatform();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
   const [outcome, setOutcome] = useState<"approve" | "reject" | undefined>(undefined);
   const [comment, setComment] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const decide = useMutation({
-    mutationFn: ({ kind, reason }: { kind: "approve" | "reject"; reason: string }) =>
-      kind === "approve"
-        ? client.reidentifications.approve(request.id, { reason })
-        : client.reidentifications.reject(request.id, { reason }),
-    onSuccess: async (decided) => {
-      setOutcome(undefined);
-      queryClient.setQueryData(mcpGatewayQueryKey(scope, "reidentifications", "get", decided.id), decided);
-      await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "reidentifications") });
-      notifications.toast({ title: i18n.t(`${DETAIL}.decidedToast.${decided.status}`), tone: "success" });
-    },
-    onError: () =>
-      void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "reidentifications") }),
+  const decide = useDecideReidentification({
+    reidentificationId: request.id,
+    onDecided: () => setOutcome(undefined),
   });
   const trimmed = comment.trim();
   const commentError = submitted && trimmed === "" ? i18n.t(`${DETAIL}.commentRequired`) : undefined;
@@ -484,35 +468,12 @@ function Reveal({
   readonly onRevealed: (revealed: RevealedReidentification) => void;
 }) {
   const i18n = useI18n();
-  const { client, ...scope } = useMcpGatewayClient();
-  const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
-  // Not a mutation: TanStack's mutation cache would hold the identity for its subscribers.
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(undefined);
-  const refresh = () =>
-    void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "reidentifications") });
-  const reveal = async () => {
-    setPending(true);
-    setError(undefined);
-    try {
-      const answer = await client.reidentifications.reveal(request.id);
-      setConfirming(false);
-      onRevealed(answer);
-      // Only the request, never the identity, goes into the query cache.
-      queryClient.setQueryData(
-        mcpGatewayQueryKey(scope, "reidentifications", "get", answer.reidentification.id),
-        answer.reidentification,
-      );
-      refresh();
-    } catch (refused) {
-      setConfirming(false);
-      setError(refused);
-      refresh();
-    } finally {
-      setPending(false);
-    }
-  };
+  const { pending, error, reveal } = useRevealReidentification({
+    reidentificationId: request.id,
+    onRevealed,
+    onAnswered: () => setConfirming(false),
+  });
   return (
     <>
       <Alert
