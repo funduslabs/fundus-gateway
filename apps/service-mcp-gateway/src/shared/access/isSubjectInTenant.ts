@@ -1,5 +1,6 @@
 import { productPlatformClientOf } from "../clients/platform/productPlatformClientOf.ts";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
+import { valueOf } from "../results/valueOf.ts";
 
 /**
  * Whether a user, service account or team belongs to the caller's
@@ -8,14 +9,15 @@ import type { RequestContext } from "../interfaces/RequestContext.ts";
  * relationship to a subject outside the tenant, so a grant to one, or a
  * kill switch on one, would never take effect.
  */
-export function isSubjectInTenant(
+export async function isSubjectInTenant(
   context: RequestContext,
   subject: { readonly type: string; readonly id: string },
 ): Promise<boolean> {
-  return productPlatformClientOf(context).authz.check({
+  const inTenant = await productPlatformClientOf(context).authz.check({
     resource: `${subject.type}:${subject.id}`,
     permission: "tenant",
     subject: `tenant:${context.caller.tenantId}`,
     consistency: { kind: "full" },
   });
+  return valueOf(inTenant);
 }

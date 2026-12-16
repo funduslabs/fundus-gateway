@@ -1,9 +1,10 @@
-import { createRequestFieldsMiddleware, readRequestFields } from "@funduslabs/server";
+import { createRequestFieldsMiddleware } from "@fundusstack/server";
 import { defineMiddleware } from "nitro";
+import { requestFieldsOf } from "../http/requestFieldsOf.ts";
 import { setRequestLogger } from "../http/requestLogger.ts";
 import { readApplicationContext } from "../readApplicationContext.ts";
 
-/** The request fields and the server span of `@funduslabs/server`. */
+/** The request fields and the server span of `@fundusstack/server`. */
 const createRequestFields = createRequestFieldsMiddleware({ applicationOf: readApplicationContext });
 
 /**
@@ -17,7 +18,7 @@ const createRequestFields = createRequestFieldsMiddleware({ applicationOf: readA
  */
 export default defineMiddleware(async (event, next) => {
   const result = await createRequestFields(event, () => {
-    const { trace } = readRequestFields(event);
+    const { trace } = requestFieldsOf(event);
     setRequestLogger(
       event,
       readApplicationContext(event).logger.child({ traceId: trace.traceId, spanId: trace.spanId }),

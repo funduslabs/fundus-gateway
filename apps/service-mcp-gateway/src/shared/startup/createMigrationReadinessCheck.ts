@@ -1,5 +1,5 @@
-import { FundusError } from "@funduslabs/core";
-import type { ReadinessCheck } from "@funduslabs/server";
+import { FundusError } from "@fundusstack/core";
+import type { ReadinessCheck } from "@fundusstack/server";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 
 /** Readiness of the schema: the migrations ran and the application role cannot bypass row-level security. */

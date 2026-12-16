@@ -1,4 +1,4 @@
-import { type PollingWorker, startPollingWorker } from "@funduslabs/events-server";
+import { type PollingWorker, startPollingWorker } from "@fundusstack/events-server";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
 import { runInSpan } from "./runInSpan.ts";
@@ -14,6 +14,8 @@ export function startTracedPollingWorker(
   input: {
     readonly spanName: string;
     readonly failureMessage: string;
+    /** The worker, the field `worker` of the entry of a failed round of `@fundusstack/events-server`. */
+    readonly name: string;
     readonly intervalMs: number;
     readonly runRound: (context: ApplicationContext) => Promise<"more" | "idle">;
   },
@@ -30,6 +32,6 @@ export function startTracedPollingWorker(
       }).catch(() => "idle" as const),
     intervalMs: input.intervalMs,
     logger: context.logger,
-    failureMessage: input.failureMessage,
+    name: input.name,
   });
 }

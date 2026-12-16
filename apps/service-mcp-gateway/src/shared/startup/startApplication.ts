@@ -1,4 +1,4 @@
-import type { PollingWorker } from "@funduslabs/events-server";
+import type { PollingWorker } from "@fundusstack/events-server";
 import { setTimeout as sleep } from "node:timers/promises";
 import { assertApplicationRole } from "../database/assertApplicationRole.ts";
 import { migrateDatabase } from "../database/migrateDatabase.ts";
@@ -86,7 +86,6 @@ async function migrateUntilDone(context: ApplicationContext, signal: AbortSignal
  */
 async function rewrapDataKeys(context: ApplicationContext, signal: AbortSignal): Promise<void> {
   const { storedSecrets } = context;
-  if (storedSecrets === undefined) return;
   let pauseMs = FIRST_RETRY_MS;
   while (!signal.aborted) {
     try {

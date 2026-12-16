@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 
 /**
  * Settles with the work, or rejects with `unavailable` once `timeoutMs` has

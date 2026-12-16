@@ -1,4 +1,4 @@
-import type { ReadinessCheck } from "@funduslabs/server";
+import type { ReadinessCheck } from "@fundusstack/server";
 import type { Valkey } from "iovalkey";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { withTimeout } from "./withTimeout.ts";

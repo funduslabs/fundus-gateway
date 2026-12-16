@@ -11,7 +11,7 @@ export function oauthRedirectUriOf(
   context: Pick<RequestContext, "request" | "config">,
   serverId: string,
 ): string | undefined {
-  const origin = tenantOriginOf(context.config, context.request.headers);
+  const origin = tenantOriginOf(context.request.headers);
   return origin === undefined
     ? undefined
     : `${origin}/api/${slug}/v1/connection-authorizations/callback/${serverId}`;

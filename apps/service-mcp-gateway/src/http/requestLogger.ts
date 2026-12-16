@@ -1,6 +1,6 @@
-import type { Logger } from "@funduslabs/core";
-import { readRequestFields } from "@funduslabs/server";
+import type { Logger } from "@fundusstack/core";
 import type { H3Event } from "nitro";
+import { requestFieldsOf } from "./requestFieldsOf.ts";
 
 /**
  * The logger of the request, or `undefined` before the request fields
@@ -8,18 +8,18 @@ import type { H3Event } from "nitro";
  */
 export function findRequestLogger(event: H3Event): Logger | undefined {
   try {
-    return readRequestFields(event).logger;
+    return requestFieldsOf(event).logger;
   } catch {
     return undefined;
   }
 }
 
 /**
- * Replaces the logger of the request fields of `@funduslabs/server`, which
+ * Replaces the logger of the request fields of `@fundusstack/server`, which
  * its middleware, its error handler and `readRequestContext` read from the
  * fields each time they log.
  */
 export function setRequestLogger(event: H3Event, logger: Logger): void {
   // `RequestFields.logger` is read-only in its type only: the fields are a plain object of the request.
-  (readRequestFields(event) as { logger: Logger }).logger = logger;
+  (requestFieldsOf(event) as { logger: Logger }).logger = logger;
 }

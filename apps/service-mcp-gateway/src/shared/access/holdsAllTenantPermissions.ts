@@ -1,5 +1,6 @@
 import { spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
+import { valueOf } from "../results/valueOf.ts";
 import { callerPlatformClientOf } from "../clients/platform/callerPlatformClientOf.ts";
 
 /**
@@ -13,9 +14,14 @@ export async function holdsAllTenantPermissions(
   permissions: readonly string[],
 ): Promise<boolean> {
   const resource = `tenant:${context.caller.tenantId}`;
-  const allowed = await callerPlatformClientOf(context).authz.evaluate({
-    checks: permissions.map((permission) => ({ resource, permission: spiceDbPermissionNameOf(permission) })),
-    consistency: { kind: "full" },
-  });
+  const allowed = valueOf(
+    await callerPlatformClientOf(context).authz.evaluate({
+      checks: permissions.map((permission) => ({
+        resource,
+        permission: spiceDbPermissionNameOf(permission),
+      })),
+      consistency: { kind: "full" },
+    }),
+  );
   return allowed.length === permissions.length && allowed.every((value) => value);
 }

@@ -1,5 +1,5 @@
-import type { Logger } from "@funduslabs/core";
-import type { Telemetry, TraceContext } from "@funduslabs/server";
+import type { Logger } from "@fundusstack/core";
+import type { Telemetry, TraceContext } from "@fundusstack/server";
 import { type Attributes, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 
 /**

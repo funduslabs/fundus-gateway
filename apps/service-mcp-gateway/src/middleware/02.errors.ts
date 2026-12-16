@@ -1,8 +1,10 @@
-import { handOverErrors } from "@funduslabs/server";
 import { defineMiddleware } from "nitro";
+import { onError } from "nitro/h3";
+import { answerError } from "../errorHandler.ts";
 
 /**
- * Hands errors of routes and route middleware to the `errorHandler`
- * (`src/errorHandler.ts`) without h3 printing expected ones as crashes.
+ * Answers every error of the routes and route middleware as the
+ * `errorHandler` does (JSON:API, or JSON-RPC at the MCP endpoint), so h3
+ * never prints an expected error as a crash.
  */
-export default defineMiddleware(handOverErrors);
+export default defineMiddleware(onError(answerError));
