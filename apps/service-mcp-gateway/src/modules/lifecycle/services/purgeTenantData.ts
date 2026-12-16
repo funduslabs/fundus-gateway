@@ -8,6 +8,7 @@ import type { ApplicationContext } from "../../../shared/interfaces/ApplicationC
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
+import { purgeDataKeyRows } from "../../../shared/secrets/purgeDataKeyRows.ts";
 import { purgeApprovalRows } from "../../approvals/index.ts";
 import { purgeAuditRows } from "../../audit/index.ts";
 import { purgeConnectionRows } from "../../connections/index.ts";
@@ -73,7 +74,7 @@ const RELATIONSHIP_TYPES = [schemaTypes.tool, schemaTypes.prompt, schemaTypes.se
  * later step renews and checks, so two deliveries never purge side by side
  * and one whose lease was taken over stops (`503`). Then each module's rows go in
  * batches of their own transaction, connections revoked at their target
- * first; then the tenant's relationships in the gateway's namespace are
+ * first and the data keys of the tenant's stored secrets after its servers; then the tenant's relationships in the gateway's namespace are
  * deleted through the outbox, the erasure journal purged, the purge
  * record removed and one `mcp-gateway.tenant_data.purged` emitted. Each
  * step is idempotent: a crash resumes on the platform's next delivery once
@@ -131,6 +132,7 @@ export async function purgeTenantData(
     (transaction) => purgeKillSwitchRows(transaction, BATCH_SIZE),
     (transaction) => purgeVirtualServerRows(transaction, BATCH_SIZE),
     (transaction) => purgeServerRows(transaction, BATCH_SIZE),
+    (transaction) => purgeDataKeyRows(transaction, BATCH_SIZE),
     (transaction) => purgeGatewayRows(transaction, BATCH_SIZE),
     (transaction) => purgeLifecycleRows(transaction, BATCH_SIZE),
   ];

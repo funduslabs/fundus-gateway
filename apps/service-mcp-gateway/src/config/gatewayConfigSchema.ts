@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 import { durationSchema } from "@funduslabs/config";
 import { keyRingSchema, parseSecretReference, type SecretScheme } from "@funduslabs/secrets";
+import { keyManagementSchema } from "@fundusstack/secrets";
 import { azureKeyVaultConfigSchema } from "@funduslabs/secrets-azure-key-vault";
 import { vaultConfigSchema } from "@funduslabs/secrets-vault";
 import { telemetryConfigSchema } from "@funduslabs/server";
@@ -118,6 +119,8 @@ const gatewayConfigFieldsSchema = z.object({
       readinessTimeout: durationSchema.prefault("2s"),
       /** How long the response to an `Idempotency-Key` is kept and replayed. */
       idempotencyRetention: durationSchema.prefault("24h"),
+      /** How long a tenant's unwrapped data key is kept in memory; a rotated or removed key takes effect after it. */
+      dataKeyCache: durationSchema.prefault("1m"),
     })
     .prefault({}),
   /**
@@ -352,6 +355,14 @@ const gatewayConfigFieldsSchema = z.object({
       })
       .prefault({}),
   }),
+  /**
+   * The master key of the stored secrets (`@fundusstack/secrets`): a
+   * key file (`type: file`, `active` and the path of each key, also a
+   * mounted Kubernetes secret) or the transit engine of OpenBao or HashiCorp
+   * Vault (`type: transit`). It encrypts the data key of every tenant, which
+   * encrypts the tenant's stored secrets. Without it no secret can be stored.
+   */
+  keyManagement: keyManagementSchema.optional(),
   /** People's connections to target systems with OAuth. */
   connections: z
     .object({

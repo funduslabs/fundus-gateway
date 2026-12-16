@@ -2,6 +2,7 @@
 {{- $secret := include "fundus-mcp-gateway.secretName" . }}
 {{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
 {{- $referenced := include "fundus-mcp-gateway.referencedEnv" . | fromJsonArray }}
+{{- $masterKeys := include "fundus-mcp-gateway.masterKeyItems" . | fromJsonArray }}
 {{- $secretEnv := list
   (list "MCP_GATEWAY_PLATFORM_SECRET" "platform-client-secret")
   (list "MCP_GATEWAY_DATABASE_URL" "database-url")
@@ -127,6 +128,12 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
+            {{- if $masterKeys }}
+            # The master keys of the stored secrets (keyManagement of the section, README: Secrets).
+            - name: master-keys
+              mountPath: /var/run/secrets/fundus-mcp-gateway/master-keys
+              readOnly: true
+            {{- end }}
             {{- with .Values.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -153,6 +160,17 @@ spec:
             name: {{ include "fundus-mcp-gateway.configMapName" . }}
         - name: tmp
           emptyDir: {}
+        {{- if $masterKeys }}
+        - name: master-keys
+          secret:
+            secretName: {{ $secret | quote }}
+            defaultMode: 0440
+            items:
+              {{- range $masterKeys }}
+              - key: {{ . }}
+                path: {{ . }}
+              {{- end }}
+        {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

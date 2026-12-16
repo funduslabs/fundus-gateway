@@ -16,6 +16,7 @@ import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import type { TemplateCatalog } from "../../modules/templates/index.ts";
 import type { GatewayDatabase } from "../database/interfaces/GatewayDatabase.ts";
 import type { SecretSource } from "../secrets/interfaces/SecretSource.ts";
+import type { StoredSecrets } from "../secrets/interfaces/StoredSecrets.ts";
 import type { ZedTokenStores } from "../outbox/interfaces/ZedTokenStores.ts";
 import type { StartState } from "../startup/interfaces/StartState.ts";
 
@@ -62,6 +63,8 @@ export interface ApplicationContext
   readonly secrets: SecretSource;
   /** The schemes of secret references a configured provider resolves. */
   readonly secretSchemes: readonly SecretScheme[];
+  /** The secrets the gateway stores itself, envelope encrypted; `undefined` without `keyManagement`. */
+  readonly storedSecrets: StoredSecrets | undefined;
   /** The OAuth client of people's connections to target systems; `undefined` without a key ring. */
   readonly oauthConnections: OAuthConnectionClient | undefined;
   /** The catalog templates, shipped and configured, validated at start. */

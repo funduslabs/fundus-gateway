@@ -35,7 +35,13 @@ export const serversServer = mcpGatewaySchema.table(
      * or `dynamic_secret` server, never a value; `null` until configured.
      */
     credentialReference: text("credential_reference"),
-    /** How the resolved credential is sent: `authorization_bearer` or `header`; set with the reference. */
+    /**
+     * The secret of a `stored_secret` server, encrypted with the data key of
+     * its tenant and bound to the server and its URL (`storedSecretOf`); never
+     * answered or logged. `null` until configured, and again once the URL changes.
+     */
+    credentialSecret: text("credential_secret"),
+    /** How the credential is sent: `authorization_bearer` or `header`; set with the reference or the secret. */
     credentialInjection: text("credential_injection"),
     /** The header of `header` injection. */
     credentialHeaderName: text("credential_header_name"),
@@ -90,15 +96,19 @@ export const serversServer = mcpGatewaySchema.table(
     check("servers_server_owner_type", sql`owner_type in ('user', 'team')`),
     check(
       "servers_server_credential_mode",
-      sql`credential_mode in ('none', 'secret_reference', 'dynamic_secret', 'oauth_per_person')`,
+      sql`credential_mode in ('none', 'secret_reference', 'dynamic_secret', 'stored_secret', 'oauth_per_person')`,
     ),
     check(
       "servers_server_credential_reference",
       sql`credential_reference is null or credential_mode in ('secret_reference', 'dynamic_secret')`,
     ),
     check(
+      "servers_server_credential_secret",
+      sql`credential_secret is null or credential_mode = 'stored_secret'`,
+    ),
+    check(
       "servers_server_credential_injection",
-      sql`(credential_reference is null) = (credential_injection is null) and (credential_injection is null or credential_injection in ('authorization_bearer', 'header')) and (coalesce(credential_injection, '') = 'header') = (credential_header_name is not null)`,
+      sql`(credential_reference is null and credential_secret is null) = (credential_injection is null) and (credential_injection is null or credential_injection in ('authorization_bearer', 'header')) and (coalesce(credential_injection, '') = 'header') = (credential_header_name is not null)`,
     ),
     check(
       "servers_server_oauth",

@@ -99,6 +99,14 @@ products:
       prometheus:
         host: 0.0.0.0
         port: 9464
+    # The master key of the stored secrets (a server's API key, for one):
+    # it encrypts the data key of every tenant. A file of compose.yaml's
+    # secrets; rotate it as apps/service-mcp-gateway/README.md says.
+    keyManagement:
+      type: file
+      active: k1
+      keys:
+        k1: /run/secrets/mcp_gateway_master_key
     # People's tokens of their connections to target systems.
     connections:
       encryptionKeys:

@@ -7,7 +7,7 @@ import { serverOAuthConfigurationOf } from "./serverOAuthConfigurationOf.ts";
  * how its credential is found and sent, or, for `oauth_per_person`, how
  * people connect their accounts with the server's callback URL
  * (`redirectUri`). It holds references, never values
- * (.docs/api.md rule 5).
+ * (.docs/api.md rule 5): of a stored secret only whether one is stored.
  */
 export function serverCredentialsResourceOf(
   row: ServerRow,
@@ -20,6 +20,7 @@ export function serverCredentialsResourceOf(
     attributes: {
       mode: row.credentialMode as ServerCredentialsResource["attributes"]["mode"],
       reference: row.credentialReference,
+      secretStored: row.credentialSecret !== null,
       injection: row.credentialInjection as ServerCredentialsResource["attributes"]["injection"],
       headerName: row.credentialHeaderName,
       oauth:

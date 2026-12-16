@@ -181,6 +181,31 @@ null when this chart cannot see the section (fundus-platform off here).
 {{- end }}
 {{- end }}
 
+{{/*
+The keys of the gateway's Secret mounted as master key files below
+/var/run/secrets/fundus-mcp-gateway/master-keys/, as JSON: each file the
+section's keyManagement (type file) names there, by its file name. Where
+the chart cannot see the section (fundus-platform not enabled here),
+`master-key-k1`.
+*/}}
+{{- define "fundus-mcp-gateway.masterKeyItems" -}}
+{{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
+{{- if dig "enabled" false $platform }}
+{{- $keyManagement := dig "config" "sections" "products" "mcp-gateway" "keyManagement" dict $platform }}
+{{- $items := list }}
+{{- if eq (dig "type" "" $keyManagement) "file" }}
+{{- range $path := values (dig "keys" dict $keyManagement) | sortAlpha }}
+{{- if hasPrefix "/var/run/secrets/fundus-mcp-gateway/master-keys/" $path }}
+{{- $items = append $items (base $path) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- toJson $items }}
+{{- else }}
+{{- toJson (list "master-key-k1") }}
+{{- end }}
+{{- end }}
+
 {{/* Names of the environment variables the gateway container gets from this chart. */}}
 {{- define "fundus-mcp-gateway.envNames" -}}
 {{- $names := list "PORT" "FUNDUS_CONFIG" "MCP_GATEWAY_PLATFORM_SECRET" "MCP_GATEWAY_DATABASE_URL" "MCP_GATEWAY_DATABASE_OWNER_URL" "MCP_GATEWAY_VALKEY_URL" "MCP_GATEWAY_PSEUDONYM_KEY_V1" "MCP_GATEWAY_JOURNAL_URL" "MCP_GATEWAY_JOURNAL_OWNER_URL" }}

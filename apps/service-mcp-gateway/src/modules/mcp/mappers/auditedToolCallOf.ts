@@ -7,6 +7,7 @@ const CREDENTIAL_KINDS: Readonly<Record<string, AuditedCall["credentialKind"]>> 
   none: "none",
   secret_reference: "shared",
   dynamic_secret: "shared",
+  stored_secret: "shared",
   oauth_per_person: "personal",
 };
 

@@ -75,6 +75,12 @@ catalogs:
     '@funduslabs/ui':
       specifier: 1.1.0
       version: 1.1.0
+    '@fundusstack/core':
+      specifier: ^0.3.0
+      version: 0.3.0
+    '@fundusstack/secrets':
+      specifier: ^0.5.0
+      version: 0.5.0
     '@opentelemetry/api':
       specifier: ^1.10.0
       version: 1.10.0
@@ -375,12 +381,18 @@ importers:
       '@funduslabs/server':
         specifier: 'catalog:'
         version: 0.4.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+      '@fundusstack/core':
+        specifier: 'catalog:'
+        version: 0.3.0
       '@fundusstack/mcp-gateway-contracts':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-contracts
       '@fundusstack/mcp-gateway-upstream':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-upstream
+      '@fundusstack/secrets':
+        specifier: 'catalog:'
+        version: 0.5.0
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -1489,6 +1501,12 @@ packages:
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
+
+  '@fundusstack/core@0.3.0':
+    resolution: {integrity: sha512-3lK6WXZPuRl/tcDZCefU0ph+MzU/29gUHJ/qq8hHsVOq5asfRTi11cu1NWPfIdOlbSNz82OyA4MBKI5u8YI3nQ==}
+
+  '@fundusstack/secrets@0.5.0':
+    resolution: {integrity: sha512-mp5cpssC11qcm7Snvf/HDsG4fJzhKZ8ERfoPnT1vyHR9tuU1F8/a+O7xel8VvMIVEJ6F0ZZLy65VWRSqbBPq+A==}
 
   '@grpc/grpc-js@1.14.7':
     resolution: {integrity: sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ==}
@@ -7169,6 +7187,15 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+
+  '@fundusstack/core@0.3.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@fundusstack/secrets@0.5.0':
+    dependencies:
+      '@fundusstack/core': 0.3.0
+      zod: 4.6.7
 
   '@grpc/grpc-js@1.14.7':
     dependencies:

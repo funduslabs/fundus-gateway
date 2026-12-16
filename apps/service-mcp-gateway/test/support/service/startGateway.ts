@@ -25,7 +25,7 @@ const LIVE_TIMEOUT_MS = 60_000;
  * forwarder (`forwardLoopback.ts`), which publishes its ports and passes every
  * port of `exposeHostPort` and `exposeContainerPort` on, so the configuration and
  * the scenarios name every address as `127.0.0.1:<port>` on both sides. The
- * configuration and its template files are copied to the same paths in the
+ * configuration and its template and master key files are copied to the same paths in the
  * container. The log goes to `<name>.log` in the run's folder.
  */
 export async function startGateway(input: GatewayProcessInput): Promise<GatewayContainer> {
@@ -126,16 +126,30 @@ function inNamespaceOf(container: GenericContainer): GenericContainer {
   return container;
 }
 
-/** The configuration and the template files it names, to copy to the same paths in the container. */
+/**
+ * The configuration and the template and master key files it names, to copy to the same paths in the
+ * container.
+ */
 function filesOf(configFile: string): { content: string; target: string; mode: number }[] {
   const content = readFileSync(configFile, "utf8");
   const config = JSON.parse(content) as {
-    products: Record<string, { templates?: { files?: readonly string[] } }>;
+    products: Record<
+      string,
+      {
+        templates?: { files?: readonly string[] };
+        keyManagement?: { type: string; keys?: Readonly<Record<string, string>> };
+      }
+    >;
   };
-  const templates = Object.values(config.products).flatMap((product) => product.templates?.files ?? []);
-  return [configFile, ...templates].map((file) => ({
+  const products = Object.values(config.products);
+  const templates = products.flatMap((product) => product.templates?.files ?? []);
+  const masterKeys = products.flatMap((product) =>
+    product.keyManagement?.type === "file" ? Object.values(product.keyManagement.keys ?? {}) : [],
+  );
+  return [configFile, ...templates, ...masterKeys].map((file) => ({
     content: readFileSync(file, "utf8"),
     target: file,
+    // The gateway runs as another user than the one the files are copied as.
     mode: 0o644,
   }));
 }

@@ -3,9 +3,11 @@
 # The image fundus-mcp-gateway: service-mcp-gateway
 # and the build of module-mcp-gateway, which the service serves below
 # /module/<version>/. Built from the repository root with a read-only token
-# for the @funduslabs packages of GitHub Packages:
+# for the @funduslabs packages of GitHub Packages and one of the npm
+# organisation fundusstack for @fundusstack/secrets:
 #
 #   docker build --secret id=npm_token,env=NODE_AUTH_TOKEN \
+#     --secret id=npm_read_token,env=NPM_READ_TOKEN \
 #     -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway .
 #
 # The image holds no installation configuration: mount
@@ -23,8 +25,10 @@ WORKDIR /repo
 # pnpm in the version of `packageManager` in package.json.
 RUN corepack enable
 COPY . .
-# The token is mounted for this step only and never written to a layer.
+# The tokens are mounted for this step only and never written to a layer; the
+# repository's .npmrc reads NPM_READ_TOKEN.
 RUN --mount=type=secret,id=npm_token,env=NODE_AUTH_TOKEN,required=true \
+    --mount=type=secret,id=npm_read_token,env=NPM_READ_TOKEN,required=true \
     --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > ~/.npmrc \
     && pnpm install --frozen-lockfile --filter "@fundusstack/service-mcp-gateway..." \

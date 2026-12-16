@@ -13,7 +13,8 @@
 # Needs Docker Engine 28 and Compose 2.20 or later, curl, jq, openssl and Node.js 22.18 or later
 # (the seed), and `pnpm install` done: the seed and the stubs import the
 # repository's packages. Building the image needs a GitHub token with read:packages:
-# NODE_AUTH_TOKEN, or the npm.pkg.github.com token of ~/.npmrc.
+# NODE_AUTH_TOKEN, or the npm.pkg.github.com token of ~/.npmrc; and a read-only npm token of the
+# organisation fundusstack: NPM_READ_TOKEN, or the registry.npmjs.org token of ~/.npmrc.
 set -eu
 
 demo=$(cd "$(dirname "$0")" && pwd)
@@ -66,6 +67,15 @@ set -a
 # shellcheck source=/dev/null # generated above
 . "./$generated/.env"
 set +a
+# A .env from before stored secrets names no master key file: the demo gets its own.
+if [ -z "${MCP_GATEWAY_MASTER_KEY_FILE:-}" ]; then
+  export MCP_GATEWAY_MASTER_KEY_FILE="$generated/secrets/mcp-gateway-master-key"
+  [ -e "$MCP_GATEWAY_MASTER_KEY_FILE" ] || {
+    mkdir -p "$generated/secrets"
+    chmod 700 "$generated/secrets"
+    (umask 022 && openssl rand -base64 32 > "$MCP_GATEWAY_MASTER_KEY_FILE")
+  }
+fi
 
 # The installation's configuration with what the demo's stubs need, only
 # here: plain HTTP and loopback upstreams (the OAuth target is on the
@@ -121,6 +131,14 @@ else
     fi
     [ -n "${NODE_AUTH_TOKEN:-}" ] || {
       echo "Building the gateway image needs NODE_AUTH_TOKEN (a GitHub token with read:packages)." >&2
+      exit 1
+    }
+    if [ -z "${NPM_READ_TOKEN:-}" ] && [ -r "$HOME/.npmrc" ]; then
+      NPM_READ_TOKEN=$(sed -n 's|^//registry.npmjs.org/:_authToken=||p' "$HOME/.npmrc" | head -1)
+      export NPM_READ_TOKEN
+    fi
+    [ -n "${NPM_READ_TOKEN:-}" ] || {
+      echo "Building the gateway image needs NPM_READ_TOKEN (a read-only npm token of the organisation fundusstack)." >&2
       exit 1
     }
     # Compose builds with Buildx, which it needs in 0.17 or later.

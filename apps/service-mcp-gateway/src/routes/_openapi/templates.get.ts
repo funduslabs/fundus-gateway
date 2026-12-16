@@ -87,7 +87,7 @@ defineRouteMeta({
               },
               credentialMode: {
                 type: "string",
-                enum: ["none", "secret_reference", "dynamic_secret", "oauth_per_person"],
+                enum: ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"],
               },
               oauth: {
                 type: ["object", "null"],

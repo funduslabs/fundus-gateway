@@ -164,6 +164,9 @@ repository:
 //npm.pkg.github.com/:_authToken=<token>
 ```
 
+`@fundusstack/secrets` is restricted on npm: export a read-only npm token of
+the organisation `fundusstack` as `NPM_READ_TOKEN`, which `.npmrc` reads.
+
 ```bash
 mise install      # the command-line tools of mise.toml
 pnpm install
@@ -198,7 +201,8 @@ the service or the console adds a changeset for
 `@fundusstack/service-mcp-gateway`, and a change to the console one for
 `@fundusstack/mcp-gateway-contracts` too, whose version names the module's
 URL. CI reads the `fundusstack` packages (`@funduslabs/*`, GitHub Packages)
-with the repository secret `PACKAGES_READ_TOKEN`; the gateway's own packages
+with the repository secret `PACKAGES_READ_TOKEN` and `@fundusstack/secrets`
+with `NPM_READ_TOKEN`; the gateway's own packages
 are published to npm (`https://registry.npmjs.org/`) with the repository
 secret `NPM_TOKEN`, a granular npm token for `@fundusstack`.
 

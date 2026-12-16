@@ -13,7 +13,7 @@ const UNREADABLE: readonly string[] = ["secret_decryption_failed", "encryption_k
 
 /**
  * What the client is told to do about a credential the gateway could not
- * get, by the provider's code: wait for a vault that is
+ * get, by the provider's code: wait for a vault or key management that is
  * down, or have an administrator fix the vault's policy, the gateway's
  * login or the server's configuration.
  */
@@ -25,6 +25,10 @@ function nextStepOf(cause: string): string {
       return "the vault refused the MCP gateway access to it; ask an administrator to check the vault's policy for the gateway and the server's credential configuration.";
     case "secret_provider_auth_failed":
       return "the MCP gateway could not log in to the vault holding it; ask an administrator to check the gateway's secret providers.";
+    case "key_management_unavailable":
+      return "the key management of the MCP gateway is unreachable; try again later, and ask an administrator to check keyManagement if it persists.";
+    case "secret_storage_unavailable":
+      return "the MCP gateway has no master key to read it with; ask an administrator to configure keyManagement.";
     default:
       return "ask an administrator to check the server's credential configuration.";
   }
@@ -77,7 +81,8 @@ export function connectionMissing(
  * Step 2 of the call path: the
  * credential of the target system as upstream headers, never the client's. A server reached without a credential (`none`) gets none.
  * The secret reference of a `secret_reference` or `dynamic_secret` server
- * is resolved, or a dynamic secret issued, for this call only and sent as
+ * is resolved, or a dynamic secret issued, and the stored secret of a
+ * `stored_secret` server decrypted, for this call only and sent as
  * configured; the caller releases it when the upstream call is over. A server without one, or whose reference does not resolve, is
  * `-31004` with `credential_unavailable`, naming only the provider's code
  * and the next step (`nextStepOf`). An
@@ -134,6 +139,7 @@ export async function credentialHeadersOf(
   try {
     return await serverCredentialHeadersOf(context, {
       tenantId: context.caller.tenantId,
+      server: { id: tool.serverId, url: tool.serverUrl },
       mode: tool.credentialMode,
       credential: tool.credential,
       signal: context.request.signal,

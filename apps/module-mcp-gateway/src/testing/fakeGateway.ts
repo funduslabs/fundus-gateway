@@ -322,6 +322,7 @@ export function fakeGateway(
       id: server.id,
       mode: server.credentialMode,
       reference: null,
+      secretStored: false,
       injection: null,
       headerName: null,
       oauth: null,
@@ -421,7 +422,10 @@ export function fakeGateway(
       return failure(409, "server_prefix_taken", "/data/attributes/prefix");
     const credentialMode = (template?.credentialMode ??
       attributes["credentialMode"]) as Server["credentialMode"];
-    const waitsForCredential = credentialMode === "secret_reference" || credentialMode === "dynamic_secret";
+    const waitsForCredential =
+      credentialMode === "secret_reference" ||
+      credentialMode === "dynamic_secret" ||
+      credentialMode === "stored_secret";
     const waitsForAccount = credentialMode === "oauth_per_person";
     const server: Server = {
       id: nextId("srv"),
@@ -943,22 +947,27 @@ export function fakeGateway(
       if (method === "GET") return answerCredentials(current);
       if (request.headers.get("if-match") !== etagOf(credentialsKey))
         return failure(412, "precondition_failed");
-      if (current.mode !== "secret_reference" && current.mode !== "dynamic_secret")
-        return failure(409, "credentials_not_configurable");
       const attributes = await attributesOf(request);
-      const reference = attributes["reference"] as string | null;
+      // A stored secret is only written: the fake keeps whether one is stored, never its value.
+      const stored = current.mode === "stored_secret";
+      if (stored !== "secret" in attributes) return failure(409, "credentials_not_configurable");
+      if (!stored && current.mode !== "secret_reference" && current.mode !== "dynamic_secret")
+        return failure(409, "credentials_not_configurable");
+      const reference = stored ? null : (attributes["reference"] as string | null);
       if (reference !== null && !/^(vault|azkv):\/\//u.test(reference))
         return failure(400, "invalid_request", "/data/attributes/reference");
+      const configured = stored ? attributes["secret"] !== null : reference !== null;
       const changed: ServerCredentials = {
         ...current,
         reference,
-        injection: reference === null ? null : (attributes["injection"] as ServerCredentials["injection"]),
-        headerName: reference === null ? null : ((attributes["headerName"] as string | undefined) ?? null),
+        secretStored: stored && configured,
+        injection: configured ? (attributes["injection"] as ServerCredentials["injection"]) : null,
+        headerName: configured ? ((attributes["headerName"] as string | undefined) ?? null) : null,
         updatedAt: now(),
       };
       credentials.set(id, changed);
       bump(credentialsKey);
-      if (reference !== null && server.status === "discovery_pending") {
+      if (configured && server.status === "discovery_pending") {
         const discovered: Server = {
           ...server,
           status: "pending_approval",
