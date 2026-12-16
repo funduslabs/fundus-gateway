@@ -1,6 +1,6 @@
 import { signWebhook } from "@fundusstack/events-server";
-import { sendHttpRequest } from "@fundusstack/testing";
 import { recordApiCall } from "./recordApiCall.ts";
+import { sendToService } from "./sendToService.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import { testWebhookSecret } from "../testWebhookSecret.ts";
 
@@ -39,7 +39,7 @@ export async function postPlatformDelivery(world: GatewayWorld, input: PlatformD
       : { "webhook-signature": signWebhook({ secret, id: input.webhookId, timestamp, body: input.body }) }),
   };
   const request = { method: "POST", host: "127.0.0.1", path: platformEventsPath, headers, body: input.body };
-  const response = await sendHttpRequest({ port: service.port, ...request });
+  const response = await sendToService(world, { port: service.port, ...request });
   const operation = recordApiCall({ method: "POST", path: platformEventsPath, status: response.status });
   world.exchanges.push({ request, response, ...(operation === undefined ? {} : { operation }) });
 }

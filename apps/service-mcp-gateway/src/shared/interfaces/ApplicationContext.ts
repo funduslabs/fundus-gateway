@@ -20,6 +20,7 @@ import type { StoredSecrets } from "../secrets/interfaces/StoredSecrets.ts";
 import type { OAuthConnections } from "../secrets/interfaces/OAuthConnections.ts";
 import type { ZedTokenStores } from "../outbox/interfaces/ZedTokenStores.ts";
 import type { StartState } from "../startup/interfaces/StartState.ts";
+import type { PlatformConnection } from "../clients/platform/interfaces/PlatformConnection.ts";
 
 /**
  * Everything the service creates once at start and shares between
@@ -34,6 +35,8 @@ export interface ApplicationContext
   readonly telemetry: Telemetry;
   /** The `products.mcp-gateway` section of `fundus.config.yaml`. */
   readonly config: GatewayConfig;
+  /** How the gateway reaches the platform: its address, and over mutual TLS with `platform.internalUrl`. */
+  readonly platform: PlatformConnection;
   /** Verifies the platform JWT of every request to an operation that is not public. */
   readonly verifyPlatformJwt: PlatformJwtVerifier;
   /** The gateway's credentials at the platform, for work outside a request (events, relationships). */

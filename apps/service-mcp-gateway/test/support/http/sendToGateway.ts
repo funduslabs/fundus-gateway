@@ -1,6 +1,7 @@
-import { interpolate, sendHttpRequest } from "@fundusstack/testing";
+import { interpolate } from "@fundusstack/testing";
 import { forwardedHeadersOf } from "./forwardedHeadersOf.ts";
 import { recordApiCall } from "./recordApiCall.ts";
+import { sendToService } from "./sendToService.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { GatewayRequestInput } from "../interfaces/GatewayRequestInput.ts";
 
@@ -27,7 +28,7 @@ export async function sendToGateway(world: GatewayWorld, input: GatewayRequestIn
     headers,
     ...(body === undefined ? {} : { body }),
   };
-  const response = await sendHttpRequest({ port: service.port, ...request });
+  const response = await sendToService(world, { port: service.port, ...request });
   const operation = recordApiCall({ method: input.method, path, status: response.status });
   world.exchanges.push({ request, response, ...(operation === undefined ? {} : { operation }) });
 }

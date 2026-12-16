@@ -23,6 +23,7 @@ catalog:
   "@fundusstack/config": ^0.3.1
   "@fundusstack/events-server": ^0.6.1
   "@fundusstack/manifest": ^0.7.0
+  "@fundusstack/mtls": ^0.3.0
   "@fundusstack/pseudonymization": ^0.5.1
   "@fundusstack/secrets-azure-key-vault": ^0.2.5
   "@fundusstack/secrets-vault": ^0.2.5

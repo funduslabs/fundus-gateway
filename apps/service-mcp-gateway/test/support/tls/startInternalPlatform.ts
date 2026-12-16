@@ -1,0 +1,69 @@
+import { createServer } from "node:https";
+import type { AddressInfo } from "node:net";
+import { createMtlsServerOptions, loadTlsIdentity, peerCommonNameOf } from "@fundusstack/mtls";
+import type { InternalPlatform, InternalPlatformCall } from "../interfaces/InternalPlatform.ts";
+import type { TlsFiles } from "../interfaces/TlsSetup.ts";
+import { exposeHostPort } from "../service/hostPorts.ts";
+
+/** Request headers that belong to one connection and are not passed on. */
+const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "host", "content-length"]);
+
+/**
+ * The platform's internal address, as `platform.internalAddress` serves it:
+ * HTTPS with the files of `files`, refusing in the handshake every client
+ * without a certificate of their authority. It records every call with the
+ * common name of the client certificate and passes it on to the fake
+ * platform at `platformUrl`. Reachable for the gateway containers at the
+ * same address (`exposeHostPort`).
+ */
+export async function startInternalPlatform(files: TlsFiles, platformUrl: string): Promise<InternalPlatform> {
+  const identity = loadTlsIdentity({ files: { ...files, reloadInterval: 60_000 } });
+  if (!identity.isOk) throw new Error(identity.error.detail);
+  const options = createMtlsServerOptions({ identity: identity.value });
+  if (options === undefined) throw new Error("The internal platform has no server identity.");
+  const calls: InternalPlatformCall[] = [];
+  const server = createServer({ ...options, ca: [...options.ca] }, (request, response) => {
+    const path = request.url ?? "/";
+    calls.push({ method: request.method ?? "GET", path, peer: peerCommonNameOf(request.socket) });
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk: Buffer) => chunks.push(chunk));
+    request.on("end", () => {
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(request.headers)) {
+        if (HOP_BY_HOP.has(name) || value === undefined) continue;
+        headers.set(name, Array.isArray(value) ? value.join(", ") : value);
+      }
+      const body = chunks.length === 0 ? undefined : Buffer.concat(chunks);
+      fetch(new URL(path, platformUrl), {
+        method: request.method ?? "GET",
+        headers,
+        redirect: "manual",
+        ...(body === undefined ? {} : { body }),
+      })
+        .then(async (answer) => {
+          const answered: Record<string, string> = {};
+          answer.headers.forEach((value, name) => {
+            if (!HOP_BY_HOP.has(name) && name !== "content-encoding") answered[name] = value;
+          });
+          response.writeHead(answer.status, answered);
+          response.end(Buffer.from(await answer.arrayBuffer()));
+        })
+        .catch(() => {
+          response.writeHead(502);
+          response.end();
+        });
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  await exposeHostPort(port);
+  return {
+    url: `https://127.0.0.1:${port}`,
+    calls,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => resolve());
+      }),
+  };
+}

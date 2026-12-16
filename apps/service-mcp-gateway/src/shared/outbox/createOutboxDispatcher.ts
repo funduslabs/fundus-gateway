@@ -25,8 +25,13 @@ export function createOutboxDispatcher(
   context: Omit<ApplicationContext, "outboxDispatcher">,
 ): OutboxDispatcher {
   const { config, platformCredentials: credentials } = context;
-  const platformUrl = config.platform.url ?? config.platform.baseUrl;
-  const platformEvents = platformEventTarget({ platformUrl, credentials });
+  // The targets take no internal address: `fetch` sends their requests there.
+  const { platformUrl, fetch } = context.platform;
+  const platformEvents = platformEventTarget({
+    platformUrl,
+    credentials,
+    ...(fetch === undefined ? {} : { fetch }),
+  });
   const dispatcher = createDispatcher({
     outbox: gatewayOutbox.definition,
     execute: (statement) =>
@@ -38,6 +43,7 @@ export function createOutboxDispatcher(
       relationships: platformRelationshipTarget({
         platformUrl,
         credentials,
+        ...(fetch === undefined ? {} : { fetch }),
         onZedToken: (written) => storeZedToken(context, written),
       }),
     },

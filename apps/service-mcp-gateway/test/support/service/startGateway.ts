@@ -1,5 +1,6 @@
 import { createWriteStream, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { request as httpsRequest } from "node:https";
 import { setTimeout as delay } from "node:timers/promises";
 import { GenericContainer, type StartedTestContainer, Wait } from "testcontainers";
 import type { GatewayContainer } from "../interfaces/GatewayContainer.ts";
@@ -85,7 +86,7 @@ export async function startGateway(input: GatewayProcessInput): Promise<GatewayC
     await forwarder.stop();
   };
   const deadline = Date.now() + LIVE_TIMEOUT_MS;
-  while (!(await isLive(forwarder.getHost(), port))) {
+  while (!(await isLive(forwarder.getHost(), port, input.isTls === true))) {
     if (hasExited || Date.now() > deadline) {
       await stop();
       await exited;
@@ -138,6 +139,7 @@ function filesOf(configFile: string): { content: string; target: string; mode: n
       {
         templates?: { files?: readonly string[] };
         keyManagement?: { type: string; keys?: Readonly<Record<string, string>> };
+        http?: { tls?: Readonly<Record<string, string>> };
       }
     >;
   };
@@ -146,20 +148,47 @@ function filesOf(configFile: string): { content: string; target: string; mode: n
   const masterKeys = products.flatMap((product) =>
     product.keyManagement?.type === "file" ? Object.values(product.keyManagement.keys ?? {}) : [],
   );
-  return [configFile, ...templates, ...masterKeys].map((file) => ({
-    content: readFileSync(file, "utf8"),
-    target: file,
-    // The gateway runs as another user than the one the files are copied as.
-    mode: 0o644,
-  }));
+  const tlsFiles = products.flatMap((product) => {
+    const tls = product.http?.tls;
+    return tls === undefined ? [] : [tls["certificateFile"], tls["privateKeyFile"], tls["authorityFile"]];
+  });
+  return [configFile, ...templates, ...masterKeys, ...tlsFiles.filter((file) => file !== undefined)].map(
+    (file) => ({
+      content: readFileSync(file, "utf8"),
+      target: file,
+      // The gateway runs as another user than the one the files are copied as.
+      mode: 0o644,
+    }),
+  );
 }
 
-/** Whether the gateway answers its liveness probe. */
-async function isLive(host: string, port: number): Promise<boolean> {
+/**
+ * Whether the gateway answers its liveness probe; over HTTPS with `isTls`,
+ * without a client certificate and without checking the gateway's, as the
+ * kubelet probes.
+ */
+async function isLive(host: string, port: number, isTls: boolean): Promise<boolean> {
+  if (isTls) return isLiveOverTls(host, port);
   try {
     const response = await fetch(`http://${host}:${port}/health/live`, { signal: AbortSignal.timeout(1000) });
     return response.ok;
   } catch {
     return false;
   }
+}
+
+/** Whether the gateway answers its liveness probe over HTTPS. */
+function isLiveOverTls(host: string, port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const probe = httpsRequest(
+      { host, port, path: "/health/live", rejectUnauthorized: false, agent: false, timeout: 1000 },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode === 200);
+      },
+    );
+    probe.on("timeout", () => probe.destroy());
+    probe.on("error", () => resolve(false));
+    probe.end();
+  });
 }

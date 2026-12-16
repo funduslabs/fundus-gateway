@@ -10,7 +10,7 @@ import { callerPlatformClientOf } from "../clients/platform/callerPlatformClient
  * longer reads.
  */
 export async function holdsAllTenantPermissions(
-  context: Pick<RequestContext, "config" | "caller">,
+  context: Pick<RequestContext, "config" | "platform" | "caller">,
   permissions: readonly string[],
 ): Promise<boolean> {
   const resource = `tenant:${context.caller.tenantId}`;

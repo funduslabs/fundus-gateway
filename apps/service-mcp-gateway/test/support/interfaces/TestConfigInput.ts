@@ -1,8 +1,11 @@
 import type { FakePlatform, PostgresEndpoint, ServiceDatabase, ValkeyEndpoint } from "@fundusstack/testing";
+import type { TlsFiles } from "./TlsSetup.ts";
 import type { UnreachableDependency } from "./UnreachableDependency.ts";
 
 /** What `writeTestConfig` needs to write a `fundus.config.yaml` for a gateway container. */
 export interface TestConfigInput {
+  /** Mutual TLS: the gateway's files (`http.tls`) and the platform's internal address (`platform.internalUrl`). */
+  readonly tls?: { readonly files: TlsFiles; readonly internalUrl?: string };
   /** PostgreSQL with the gateway's database and roles. */
   readonly postgres: PostgresEndpoint;
   /** The erasure journal's database and roles, in the same PostgreSQL. */
