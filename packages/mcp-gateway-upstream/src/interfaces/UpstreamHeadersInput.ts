@@ -1,4 +1,4 @@
-import type { TraceContext } from "@funduslabs/server";
+import type { TraceContext } from "@fundusstack/server";
 
 /** Input of `buildUpstreamHeaders`. */
 export interface UpstreamHeadersInput {

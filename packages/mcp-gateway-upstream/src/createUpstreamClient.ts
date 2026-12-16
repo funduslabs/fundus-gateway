@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Agent } from "node:http";
 import type { Socket } from "node:net";
-import type { AddressGuard } from "@funduslabs/server";
+import type { AddressGuard } from "@fundusstack/server";
 import { buildUpstreamHeaders } from "./buildUpstreamHeaders.ts";
 import { checkUpstreamUrl } from "./checkUpstreamUrl.ts";
 import { exchangeJsonRpc } from "./exchangeJsonRpc.ts";
@@ -47,6 +47,17 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
     if (pools !== undefined) retire(pools, guard, retired);
     pools = { guard, byScope: new Map() };
     return pools;
+  };
+
+  const guardOf = async (signal: AbortSignal): Promise<AddressGuard> => {
+    const current = await input.guard(signal);
+    if (current.isOk) return current.value;
+    throw upstreamError(
+      "upstream_guard_unavailable",
+      "The addresses of the gateway's own infrastructure are not known yet.",
+      undefined,
+      current.error,
+    );
   };
 
   const agentOf = (guard: AddressGuard, scope: string, protocol: string): Agent => {
@@ -105,7 +116,7 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
     return await exchangeJsonRpc({
       url,
       connectionOf: async (protocol, hopSignal) => {
-        const guard = await input.guard(hopSignal);
+        const guard = await guardOf(hopSignal);
         return { guard, agent: agentOf(guard, server.connectionScope, protocol) };
       },
       headers,
@@ -182,7 +193,7 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
 
     async refreshConnections() {
       if (closing.signal.aborted) return;
-      switchTo(await input.guard(closing.signal));
+      switchTo(await guardOf(closing.signal));
     },
 
     close() {

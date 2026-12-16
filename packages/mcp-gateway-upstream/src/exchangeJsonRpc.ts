@@ -2,7 +2,7 @@ import { type Agent, request as httpRequest, type IncomingMessage } from "node:h
 import { request as httpsRequest } from "node:https";
 import { pipeline } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
-import { isFundusError } from "@funduslabs/core";
+import { isFundusError } from "@fundusstack/core";
 import type { ExchangeInput } from "./interfaces/ExchangeInput.ts";
 import type { UpstreamOutcome } from "./interfaces/UpstreamOutcome.ts";
 import { readSseData } from "./readSseData.ts";
@@ -60,7 +60,15 @@ async function follow(input: ExchangeInput, body: string, signal: AbortSignal): 
   let url = input.url;
   for (let hop = 0; ; hop += 1) {
     const connection = await input.connectionOf(url.protocol, signal);
-    connection.guard.assertHostAllowed(url.hostname);
+    const allowed = connection.guard.checkHostAllowed(url.hostname);
+    if (!allowed.isOk) {
+      throw upstreamError(
+        "upstream_address_forbidden",
+        "The upstream server's address must not be reached.",
+        undefined,
+        allowed.error,
+      );
+    }
     const response = await send(url, connection.agent, input.headers, body, signal);
     const status = response.statusCode ?? 0;
     if (status < 300 || status > 399) return response;
@@ -306,7 +314,7 @@ function failureOf(error: unknown, input: ExchangeInput, timeout: AbortSignal): 
       timeoutMs: input.limits.timeoutMs,
     });
   }
-  // Compared by code: the guard's errors may come from another copy of `@funduslabs/core`.
+  // Compared by code: the guard's errors may come from another copy of `@fundusstack/core`.
   const code = (error as { code?: unknown } | null)?.code;
   if (code === "outbound_address_forbidden") {
     return upstreamError(

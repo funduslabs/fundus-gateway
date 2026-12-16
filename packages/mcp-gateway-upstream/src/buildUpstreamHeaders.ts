@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { formatTraceparent } from "@funduslabs/server";
+import { formatTraceparent } from "@fundusstack/server";
 import { encodeHeaderValue } from "./encodeHeaderValue.ts";
 import type { UpstreamHeadersInput } from "./interfaces/UpstreamHeadersInput.ts";
 import { protocolVersion } from "./protocolVersion.ts";
