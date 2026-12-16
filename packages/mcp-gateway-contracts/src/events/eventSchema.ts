@@ -5,11 +5,11 @@ import { eventAudienceOf } from "./eventAudienceOf.ts";
 import { eventCatalogue } from "./eventCatalogue.ts";
 import { idSchema } from "./idSchema.ts";
 
-/** Every kind of actor, by id only: no display name in a gateway event. */
+/** Every kind of actor, by id only: no display name in a gateway event. The platform's ids are UUIDv7. */
 const ACTORS = {
   pseudonym: z.strictObject({ type: z.literal("user"), id: idSchema("psn") }),
-  user: z.strictObject({ type: z.literal("user"), id: idSchema("usr") }),
-  service_account: z.strictObject({ type: z.literal("service_account"), id: idSchema("sac") }),
+  user: z.strictObject({ type: z.literal("user"), id: z.uuidv7("must be a UUIDv7.") }),
+  service_account: z.strictObject({ type: z.literal("service_account"), id: z.uuidv7("must be a UUIDv7.") }),
   system: z.strictObject({ type: z.literal("system") }),
 };
 
@@ -38,7 +38,7 @@ const audienceEntry = z.union([
   z.strictObject({ kind: z.literal("tenant") }),
   z.strictObject({
     kind: z.literal("permission"),
-    resource: z.string().regex(/^[a-z_/]+:[A-Za-z0-9_]+$/u),
+    resource: z.string().regex(/^[a-z_/]+:[A-Za-z0-9_-]+$/u),
     permission: z.string().regex(/^[a-z][a-z0-9_]*$/u),
   }),
 ]);
