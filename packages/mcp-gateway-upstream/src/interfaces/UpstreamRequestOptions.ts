@@ -1,4 +1,4 @@
-import type { TraceContext } from "@funduslabs/server";
+import type { TraceContext } from "@fundusstack/server";
 
 /** Per-request input of the upstream client. */
 export interface UpstreamRequestOptions {

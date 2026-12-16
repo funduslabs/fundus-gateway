@@ -1,4 +1,4 @@
-import { FundusError } from "@funduslabs/core";
+import { FundusError } from "@fundusstack/core";
 import type { UpstreamErrorCode } from "./interfaces/UpstreamErrorCode.ts";
 
 /** The status of each code: `502` for answers, `504` for silence, `499` for a cancelled request. */

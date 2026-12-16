@@ -1,5 +1,5 @@
 import type { Agent } from "node:http";
-import type { AddressGuard } from "@funduslabs/server";
+import type { AddressGuard } from "@fundusstack/server";
 
 /** The guard and checked agent one hop of a request is sent with. */
 export interface UpstreamConnection {

@@ -41,7 +41,7 @@ Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamServer`,
   decoded (gzip, deflate, br). A server's own limits are capped at the
   operator's maxima. Cancelling (`signal`) closes the connection.
 - **Connections** go through the agents of the current address guard
-  (`createProtectedAddressGuard` of `@funduslabs/server`, asked again before
+  (`createProtectedAddressGuard` of `@fundusstack/server`, asked again before
   every hop and counted against the timeout): the exact address dialled is
   checked, also for redirects, which are followed only as `307`/`308` to the
   server's own origin without user info, at most 3 times, their bodies

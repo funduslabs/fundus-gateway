@@ -1,5 +1,10 @@
-import { isFundusError } from "@funduslabs/core";
-import { type AddressGuard, createAddressGuard, createProtectedAddressGuard } from "@funduslabs/server";
+import { type IResult, isFundusError, ok } from "@fundusstack/core";
+import {
+  type AddressGuard,
+  createAddressGuard,
+  createProtectedAddressGuard,
+  type RequestError,
+} from "@fundusstack/server";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   createUpstreamClient,
@@ -31,7 +36,7 @@ function padded(name: string): StubTool {
 }
 
 /** A guard that never becomes available; it fails only when the request is aborted. */
-function never(signal: AbortSignal): Promise<AddressGuard> {
+function never(signal: AbortSignal): Promise<IResult<AddressGuard, RequestError>> {
   return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
 }
 
@@ -58,8 +63,14 @@ function settle(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 50));
 }
 
-const loopbackGuard = createProtectedAddressGuard({ protectedHosts: [], allowLoopback: true });
-const strictGuard = createProtectedAddressGuard({ protectedHosts: [] });
+/** The value of a result that must succeed in this test. */
+function valueOf<TValue>(result: IResult<TValue, unknown>): TValue {
+  if (!result.isOk) throw new Error("expected a successful result");
+  return result.value;
+}
+
+const loopbackGuard = valueOf(createProtectedAddressGuard({ protectedHosts: [], allowLoopback: true }));
+const strictGuard = valueOf(createProtectedAddressGuard({ protectedHosts: [] }));
 
 /** A client against loopback over `http`, with short limits. */
 function clientWith(overrides: Partial<UpstreamClientInput> = {}): UpstreamClient {
@@ -518,10 +529,10 @@ describe("closing and guard changes", () => {
 
   it("drops pooled connections when the guard changes", async () => {
     const stub = await startStubMcpServer({ tools: [tool("search")] });
-    const open = createAddressGuard({ allowLoopback: true });
-    const closed = createAddressGuard({ allowLoopback: true, forbidden: ["127.0.0.1"] });
+    const open = valueOf(createAddressGuard({ allowLoopback: true }));
+    const closed = valueOf(createAddressGuard({ allowLoopback: true, forbidden: ["127.0.0.1"] }));
     let current = open;
-    const client = clientWith({ guard: () => Promise.resolve(current) });
+    const client = clientWith({ guard: () => Promise.resolve(ok(current)) });
     await client.listTools(at(stub.url));
     current = closed;
     await client.refreshConnections();
@@ -599,7 +610,7 @@ describe("reachability", () => {
   });
 
   it("refuses the gateway's own infrastructure", async () => {
-    const guard = createProtectedAddressGuard({ protectedHosts: ["10.20.30.40"] });
+    const guard = valueOf(createProtectedAddressGuard({ protectedHosts: ["10.20.30.40"] }));
     const client = clientWith({ guard: (signal) => guard.current(signal) });
     expect((await failureOf(client.listTools(at("http://10.20.30.40/mcp")))).code).toBe(
       upstreamErrorCodes.addressForbidden,
@@ -609,7 +620,7 @@ describe("reachability", () => {
   });
 
   it("refuses every request while a protected host was never resolved", async () => {
-    const guard = createProtectedAddressGuard({ protectedHosts: ["no-such-host.invalid"] });
+    const guard = valueOf(createProtectedAddressGuard({ protectedHosts: ["no-such-host.invalid"] }));
     const client = clientWith({ guard: (signal) => guard.current(signal) });
     expect((await failureOf(client.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.guardUnavailable);
     guard.close();
