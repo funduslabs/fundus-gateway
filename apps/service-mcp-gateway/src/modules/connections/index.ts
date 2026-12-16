@@ -16,3 +16,4 @@ export { deleteConnection } from "./services/deleteConnection.ts";
 export { createConnectionAuthorization } from "./services/createConnectionAuthorization.ts";
 export { purgeConnectionRows } from "./services/purgeConnectionRows.ts";
 export { revokeConnectionsOfPerson } from "./services/revokeConnectionsOfPerson.ts";
+export { moveConnectionsToDataKeys } from "./services/moveConnectionsToDataKeys.ts";

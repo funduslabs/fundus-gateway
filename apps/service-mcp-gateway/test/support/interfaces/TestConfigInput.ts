@@ -43,7 +43,7 @@ export interface TestConfigInput {
     | { readonly type: "file"; readonly active: string; readonly keyIds: readonly string[] }
     | { readonly type: "transit"; readonly [setting: string]: unknown }
     | null;
-  /** `null` leaves out the key ring of people's connections, so nobody can connect. */
+  /** `null` leaves out `connections.encryptionKeys`, the key ring that only decrypts tokens from before data keys. */
   readonly connections?: null;
   /** The catalog templates to write as files; the test templates when absent. */
   readonly templates?: readonly unknown[];

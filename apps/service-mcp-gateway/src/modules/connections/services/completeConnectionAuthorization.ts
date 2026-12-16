@@ -44,7 +44,7 @@ function pageOf(
  * token; a failure there leaves the server waiting and the
  * connection in place. Returns where the browser goes: the console's "My
  * connections" page with `connected=<serverId>`, or `error=<code>` (a code
- * of `@funduslabs/secrets` or of the gateway, never what the target said).
+ * of `@fundusstack/secrets` or of the gateway, never what the target said).
  * A server that is missing, of another tenant or not `oauth_per_person` is
  * `404`: no authorization of the gateway leads there.
  */
@@ -84,8 +84,8 @@ async function complete(
   const fail = (code: string) => pageOf(serverId, { error: code });
   // Until FUN-272: people-only permissions in the platform.
   if (caller.principal.type !== "user") return fail("connection_needs_user");
-  const oauth = context.oauthConnections;
-  if (oauth === undefined) return fail("connections_unavailable");
+  if (context.oauthConnections === undefined) return fail("connections_unavailable");
+  const oauth = await context.oauthConnections.clientOf(caller.tenantId);
   const principalId = caller.principal.id;
   const found = await withTenantTransaction(context, async (transaction) => {
     const server = await findServer(transaction, { serverId });

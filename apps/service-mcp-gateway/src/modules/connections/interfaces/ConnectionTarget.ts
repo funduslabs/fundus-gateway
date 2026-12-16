@@ -1,4 +1,4 @@
-import type { OAuthClientCredentials, OAuthTarget } from "@funduslabs/secrets";
+import type { OAuthClientCredentials, OAuthTarget } from "@fundusstack/secrets";
 
 /** The target system of a server as the gateway found it. */
 export interface ConnectionTarget {

@@ -19,7 +19,7 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * ("My connections", FUN-109). Under the connection's row lock, so a
  * renewal running now finishes first and the newest grant is the one
  * revoked, the gateway asks the target to revoke the grant where it offers
- * revocation (RFC 7009 through `@funduslabs/secrets`), then deletes the
+ * revocation (RFC 7009 through `@fundusstack/secrets`), then deletes the
  * encrypted tokens and emits `mcp-gateway.connection.revoked` naming the
  * person by pseudonym, in one transaction. The tokens are deleted even when
  * the target refuses or does not answer. The person's next call to the

@@ -1,0 +1,18 @@
+import type { GatewayOAuthClient } from "./GatewayOAuthClient.ts";
+
+/**
+ * The OAuth clients of people's connections to target systems, one per
+ * tenant with its data key. Made by `createOAuthConnections`; errors are
+ * `FundusError`s of `@funduslabs/core`.
+ */
+export interface OAuthConnections {
+  /**
+   * The client of a tenant: it encrypts with the tenant's data key and also
+   * decrypts what `connections.encryptionKeys` encrypted before. Get it
+   * before a database transaction where you can: the data key may be read
+   * with a connection of its own.
+   */
+  clientOf(tenantId: string): Promise<GatewayOAuthClient>;
+  /** Whether ciphertexts of `connections.encryptionKeys` may still be stored and need moving to data keys. */
+  readonly hasPreviousKeyRing: boolean;
+}

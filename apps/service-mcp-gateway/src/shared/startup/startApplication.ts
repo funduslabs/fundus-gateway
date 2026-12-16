@@ -6,6 +6,7 @@ import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { assertErasureJournal } from "../pseudonyms/assertErasureJournal.ts";
 import { migrateErasureJournal } from "../pseudonyms/migrateErasureJournal.ts";
 import type { RunningApplication } from "./interfaces/RunningApplication.ts";
+import type { StartTask } from "./interfaces/StartTask.ts";
 import { errorFieldsOf } from "../telemetry/errorFieldsOf.ts";
 
 /** First pause before the migrations or the rewrap are tried again, in milliseconds; doubled up to the maximum. */
@@ -21,12 +22,15 @@ const MAX_RETRY_MS = 30_000;
  * outbox dispatcher and the modules' background workers (`workers`, such
  * as the definition checker) and wraps every data key of the stored
  * secrets with the active master key (`rewrapDataKeys`), so a master key
- * rotation needs only a restart and no secret is encrypted again. The server
+ * rotation needs only a restart and no secret is encrypted again, and then
+ * runs the modules' start tasks (`tasks`, such as moving connections to the
+ * data keys), each tried again until it succeeds. The server
  * answers meanwhile; `/health/ready` fails until the database is migrated.
  */
 export function startApplication(
   context: ApplicationContext,
   workers: readonly ((context: ApplicationContext) => PollingWorker)[] = [],
+  tasks: readonly StartTask[] = [],
 ): RunningApplication {
   const controller = new AbortController();
   let dispatcher: PollingWorker | undefined;
@@ -36,7 +40,9 @@ export function startApplication(
     dispatcher = context.outboxDispatcher.start();
     started = workers.map((start) => start(context));
   });
-  const rewrap = database.then(() => rewrapDataKeys(context, controller.signal));
+  const rewrap = database
+    .then(() => rewrapDataKeys(context, controller.signal))
+    .then(() => runTasks(context, tasks, controller.signal));
   return {
     stop: async () => {
       controller.abort();
@@ -92,5 +98,30 @@ async function rewrapDataKeys(context: ApplicationContext, signal: AbortSignal):
     }
     await sleep(pauseMs, undefined, { signal }).catch(() => {});
     pauseMs = Math.min(pauseMs * 2, MAX_RETRY_MS);
+  }
+}
+
+/** Runs each start task in turn, each tried again with growing pauses until it succeeds or the service stops. */
+async function runTasks(
+  context: ApplicationContext,
+  tasks: readonly StartTask[],
+  signal: AbortSignal,
+): Promise<void> {
+  for (const task of tasks) {
+    let pauseMs = FIRST_RETRY_MS;
+    while (!signal.aborted) {
+      try {
+        await task.run(context);
+        break;
+      } catch (error) {
+        context.logger.warn("start task failed", {
+          task: task.name,
+          ...errorFieldsOf(error),
+          retryInMs: pauseMs,
+        });
+      }
+      await sleep(pauseMs, undefined, { signal }).catch(() => {});
+      pauseMs = Math.min(pauseMs * 2, MAX_RETRY_MS);
+    }
   }
 }

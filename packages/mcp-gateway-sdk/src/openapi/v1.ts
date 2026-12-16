@@ -3260,7 +3260,7 @@ export interface operations {
         };
       };
       404: components["responses"]["NotFound"];
-      /** @description The server needs no personal connection (`code`: `connection_not_required`), the gateway cannot connect accounts: no key ring for tokens is configured or the tenant origin is not known (`connections_unavailable`), or the server's URL or OAuth configuration changed while its target was found (`server_changed`; start again). */
+      /** @description The server needs no personal connection (`code`: `connection_not_required`), the gateway cannot connect accounts: no key management (`keyManagement`) is configured or the tenant origin is not known (`connections_unavailable`), or the server's URL or OAuth configuration changed while its target was found (`server_changed`; start again). */
       409: {
         headers: {
           [name: string]: unknown;

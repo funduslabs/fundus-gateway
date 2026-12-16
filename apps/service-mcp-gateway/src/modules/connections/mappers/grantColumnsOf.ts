@@ -1,4 +1,4 @@
-import type { OAuthGrant } from "@funduslabs/secrets";
+import type { OAuthGrant } from "@fundusstack/secrets";
 
 /** The columns of `connections_connection` that hold a grant, encrypted as the OAuth client returned it. */
 export function grantColumnsOf(grant: OAuthGrant): {

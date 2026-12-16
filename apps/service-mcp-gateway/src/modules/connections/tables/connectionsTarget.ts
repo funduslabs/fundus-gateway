@@ -1,6 +1,7 @@
 import { foreignKey, jsonb, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { connectionKeyMovePolicy } from "../connectionKeyMovePolicy.ts";
 import { serversServer } from "../../servers/index.ts";
 
 /**
@@ -10,7 +11,9 @@ import { serversServer } from "../../servers/index.ts";
  * client's secret encrypted), for the server's URL and OAuth configuration
  * at that time and the callback URL the client was made for. A new URL or
  * configuration makes it stale; the next connection finds the target
- * again. Removed with its server.
+ * again. Removed with its server. The start reads the tenants of every row
+ * (`app.connection_key_move`, never writing) to move the secrets of
+ * registered clients from `connections.encryptionKeys` to the data keys.
  */
 export const connectionsTarget = mcpGatewaySchema.table(
   "connections_target",
@@ -25,7 +28,7 @@ export const connectionsTarget = mcpGatewaySchema.table(
     configuredAt: timestamp("configured_at", { withTimezone: true }),
     /** The callback URL the authorizations use and a registered client was registered with. */
     redirectUri: text("redirect_uri").notNull(),
-    /** The `OAuthTarget` of `@funduslabs/secrets`: issuer and endpoints. */
+    /** The `OAuthTarget` of `@fundusstack/secrets`: issuer and endpoints. */
     target: jsonb("target").notNull(),
     /** The `OAuthClientCredentials`: a secret reference or a ciphertext, never a value. */
     client: jsonb("client").notNull(),
@@ -40,5 +43,6 @@ export const connectionsTarget = mcpGatewaySchema.table(
       foreignColumns: [serversServer.tenantId, serversServer.id],
     }).onDelete("cascade"),
     tenantIsolationPolicy(),
+    connectionKeyMovePolicy(),
   ],
 );

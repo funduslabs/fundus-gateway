@@ -1,5 +1,3 @@
-import { FundusError } from "@funduslabs/core";
-import { ERROR_CODES, type IError, type IResult } from "@fundusstack/core";
 import {
   createDataKeys,
   createKeyManagement,
@@ -11,6 +9,7 @@ import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import type { DatabaseContext } from "../database/interfaces/DatabaseContext.ts";
 import { withDataKeyRewrapTransaction } from "../database/withDataKeyRewrapTransaction.ts";
 import { createDataKeyStore } from "./createDataKeyStore.ts";
+import { valueOf } from "./valueOf.ts";
 import type { StoredSecretInput } from "./interfaces/StoredSecretInput.ts";
 import type { StoredSecrets } from "./interfaces/StoredSecrets.ts";
 import { secretsDataKey } from "./tables/secretsDataKey.ts";
@@ -53,6 +52,7 @@ export function createStoredSecrets(
         }),
       );
     },
+    keyRingOf: async (tenantId) => valueOf(await dataKeys.keyRingOf(tenantId)),
     rewrap: async () => {
       const owners = await withDataKeyRewrapTransaction(context, async (database) => {
         const rows = await database
@@ -68,18 +68,4 @@ export function createStoredSecrets(
 /** What a stored secret is bound to: the row's entries and its tenant, which a row cannot override. */
 function associatedDataOf(input: StoredSecretInput): Readonly<Record<string, string>> {
   return { ...input.associatedData, tenantId: input.tenantId };
-}
-
-/**
- * The value of a result of `@fundusstack/secrets`, or its error as the
- * gateway's `FundusError` with the same code, the status of the error code
- * registry and the detail as message, which names no secret.
- */
-function valueOf<TValue>(result: IResult<TValue, IError>): TValue {
-  if (result.isOk) return result.value;
-  const { code, detail, cause } = result.error;
-  throw new FundusError(code, detail, {
-    status: ERROR_CODES[code as keyof typeof ERROR_CODES].status,
-    ...(cause === undefined ? {} : { cause }),
-  });
 }

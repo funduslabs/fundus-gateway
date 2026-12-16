@@ -107,7 +107,10 @@ products:
       active: k1
       keys:
         k1: /run/secrets/mcp_gateway_master_key
-    # People's tokens of their connections to target systems.
+    # People's tokens of their connections to target systems are encrypted
+    # with the data keys of keyManagement. This key ring only decrypts tokens
+    # of an installation from before data keys, which every start moves;
+    # remove it once the log shows no "connections moved to data keys".
     connections:
       encryptionKeys:
         active: k1
