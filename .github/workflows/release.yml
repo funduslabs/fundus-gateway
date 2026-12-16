@@ -47,9 +47,10 @@ jobs:
       # changesets have landed on main since it was last updated.
       - name: Publish new versions
         # The npm config of setup-node gets the placeholder, never the token.
+        # Its last line has no newline, so the line starts with one.
         run: |
           # shellcheck disable=SC2016
-          echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' >> "$NPM_CONFIG_USERCONFIG"
+          printf '\n//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n' >> "$NPM_CONFIG_USERCONFIG"
           pnpm release
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
