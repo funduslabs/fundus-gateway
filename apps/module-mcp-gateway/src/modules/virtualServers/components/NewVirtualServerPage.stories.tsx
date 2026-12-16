@@ -2,7 +2,7 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { gatewayFixtures } from "../../../constants/gatewayFixtures.ts";
 import { gatewayHandlers } from "../../../constants/gatewayHandlers.ts";
-import NewVirtualServerPage from "./NewVirtualServerPage.tsx";
+import { NewVirtualServerPage } from "./NewVirtualServerPage.tsx";
 
 const meta = {
   title: "Pages/Virtual servers/New",

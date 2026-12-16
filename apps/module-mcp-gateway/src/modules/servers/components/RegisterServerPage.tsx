@@ -58,7 +58,7 @@ function prefixFromName(name: string): string {
 }
 
 /** `/mcp-gateway/servers/new`: registers a server from a catalog template or given directly. */
-export default function RegisterServerPage() {
+export function RegisterServerPage() {
   const i18n = useI18n();
   return (
     <ConsolePage

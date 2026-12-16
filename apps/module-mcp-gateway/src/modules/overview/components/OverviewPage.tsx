@@ -38,7 +38,7 @@ import { useI18n } from "../../../providers/i18n.tsx";
  * links to its filtered detail view; a viewer sees only the cards their
  * permissions answer, and anyone else the way to the catalog.
  */
-export default function OverviewPage() {
+export function OverviewPage() {
   return (
     <ConsolePage area={consoleAreas.overview} textKey="overview">
       <Questions />

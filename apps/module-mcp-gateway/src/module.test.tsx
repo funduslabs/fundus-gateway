@@ -13,8 +13,8 @@ import { consoleAreas } from "./constants/consoleAreas.ts";
 import de from "./locales/de/translation.json";
 import en from "./locales/en/translation.json";
 import module from "./module.ts";
-import * as routeStories from "./routes.stories.tsx";
-import type { RouteParameter } from "./routes.stories.tsx";
+import * as routeStories from "./routes/consoleRoute.stories.tsx";
+import type { RouteParameter } from "./routes/consoleRoute.stories.tsx";
 import { fakeGateway } from "./services/fakeGateway.ts";
 import { fixtureId } from "./constants/gatewayFixtures.ts";
 import { gatewayFetch } from "./services/gatewayFetch.ts";
@@ -75,7 +75,7 @@ describe("the module configuration", () => {
     );
   });
 
-  it("has a story in routes.stories.tsx for every page", async () => {
+  it("has a story in consoleRoute.stories.tsx for every page", async () => {
     const { router } = await createModulePagesRouter({ module, permissions: [permissions.use] });
     const paths = Object.entries(routeStories)
       .filter(([name]) => name !== "default")

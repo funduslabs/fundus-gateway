@@ -47,7 +47,7 @@ const TONES: Record<CatalogToolState, NonNullable<IStatusIndicatorProps["tone"]>
 };
 
 /** `/mcp-gateway/catalog/$virtualServerId`. */
-export default function CatalogVirtualServerRoute() {
+export function CatalogVirtualServerRouteComponent() {
   const { virtualServerId = "" } = useParams({ strict: false });
   return <CatalogVirtualServerPage virtualServerId={virtualServerId} />;
 }

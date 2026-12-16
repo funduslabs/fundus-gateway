@@ -49,7 +49,7 @@ const PAGE_SIZE = 50;
  * per record, the export of the filtered range as JSON or OCSF and the way
  * into the four-eyes re-identification.
  */
-export default function AuditPage() {
+export function AuditPage() {
   const navigate = useNavigate();
   const path = useConsolePath();
   const search = auditSearchOf(useSearch({ strict: false }));

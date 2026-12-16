@@ -31,7 +31,7 @@ const HISTORY_SIZE = 20;
  * people holding `mcp-gateway.use_kill_switch` lift it, and keeps the
  * latest released ones with who lifted them and why.
  */
-export default function KillSwitchesPage() {
+export function KillSwitchesPage() {
   return (
     <ConsolePage area={consoleAreas.killSwitches} textKey="killSwitches" actions={<StopAnythingButton />}>
       <InEffect />

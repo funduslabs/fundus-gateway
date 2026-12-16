@@ -39,17 +39,19 @@ it receives are in [.docs/extension-points.md](../../.docs/extension-points.md).
 
 ## Layout
 
-| Path                          | Contents                                                                                           |
-| ----------------------------- | -------------------------------------------------------------------------------------------------- |
-| `src/module.ts`               | `./module`: the module configuration                                                               |
-| `src/routes.tsx`              | The value of the routes plugin: a layout with the console's texts, one lazy page per area          |
-| `src/routes.stories.tsx`      | A story per route: the module configuration mounted as the host mounts it, at the route's path     |
-| `src/console/`                | Areas, the page frame, texts (`i18n.tsx`), the gateway and platform client scope, realtime refresh |
-| `src/pages/<area>/`           | One page per area, with its stories                                                                |
-| `src/locales/`                | `en.json`, `de.json`: the console's texts                                                          |
-| `src/testing/`                | `openConsole`, the page provider of stories, a fake gateway and its MSW handlers                   |
-| `scripts/checkModuleEntry.ts` | The check of the build output                                                                      |
-| `.storybook/`                 | Storybook (`@fundusstack/storybook`): the API of every story mocked with MSW                       |
+| Path                                  | Contents                                                                                           |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/module.ts`                       | `./module`: the module configuration                                                               |
+| `src/routes/`                         | One file per route (`<name>Route.tsx`); `consoleRoute.tsx` is the layout with the console's texts  |
+| `src/routes/consoleRoute.stories.tsx` | A story per route: the module configuration mounted as the host mounts it, at the route's path     |
+| `src/modules/<area>/`                 | One folder per area: its pages and other components, hooks, services and constants, its tests      |
+| `src/components/`                     | What several areas show: the page frame (`ConsolePage`), names, server status, kill switch dialogs |
+| `src/hooks/`, `src/services/`         | Hooks and functions that several areas use, the fake gateway and `openConsole` of the tests        |
+| `src/constants/`                      | The areas (`consoleAreas`), the fixtures of the fake gateway and its MSW handlers                  |
+| `src/providers/`                      | The console's texts (`i18n.tsx`) and the page provider of stories                                  |
+| `src/locales/<language>/`             | `translation.json`: the console's texts in English (`en`) and German (`de`)                        |
+| `scripts/checkModuleEntry.ts`         | The check of the build output                                                                      |
+| `.storybook/`                         | Storybook (`@fundusstack/storybook`): the API of every story mocked with MSW                       |
 
 ## The areas
 
@@ -66,14 +68,14 @@ it receives are in [.docs/extension-points.md](../../.docs/extension-points.md).
 | Audit           | `/mcp-gateway/audit`           | `mcp-gateway.read_audit`            |
 
 The sidebar entries are the navigation plugins of `src/module.ts`, each
-enabled only with its area's permission; `src/console/consoleAreas.ts` lists
+enabled only with its area's permission; `src/constants/consoleAreas.ts` lists
 the same paths and permissions, and a test keeps both equal. Without an
 area's permission its page says so instead of showing content. Permissions
 only hide: the service enforces every one.
 
 ## Overview
 
-`src/pages/overview/` is the start page: it answers questions instead of
+`src/modules/overview/` is the start page: it answers questions instead of
 offering menus, one card per question, each linking to its filtered detail
 view:
 
@@ -103,7 +105,7 @@ shows the way to the catalog.
 
 ## Catalog and My connections
 
-`src/pages/catalog/` is where business users start,
+`src/modules/catalog/` is where business users start,
 with `mcp-gateway.use` only. `/catalog` lists the virtual servers by name
 with a search over their names, descriptions and tools, showing only the
 tools the person can use now (`filter[usable]=true`); a switch shows the
@@ -117,7 +119,7 @@ command and configuration file, each copyable, with one sentence on
 sign-in; and the tools with their descriptions in the console's language
 and whether the person can use each.
 
-`src/pages/connections/` lists the person's connections with status and
+`src/modules/connections/` lists the person's connections with status and
 last use, revokes one after a confirmation, connects a broken one again,
 and is where the gateway returns the browser after a connection
 (`?connected=` or `?error=`) and where a refused MCP call links
@@ -126,7 +128,7 @@ self-view.
 
 ## Servers and approvals
 
-`src/pages/servers/` manages the servers on `/v1/servers`: the list (status, owner, tools, last discovery; filters by
+`src/modules/servers/` manages the servers on `/v1/servers`: the list (status, owner, tools, last discovery; filters by
 status, kept in the URL's `status` so the overview can link to the blocked
 servers, "only mine" and a search), registration from a catalog template
 (`/v1/templates`, with its URL variables) or with the details given
@@ -141,7 +143,7 @@ set or remove the reference), the virtual servers using it and its
 approval history. Approvers block and unblock it with a reason, kept as
 `statusReason`.
 
-`src/pages/approvals/` is the inbox of `/v1/approvals` for approvers:
+`src/modules/approvals/` is the inbox of `/v1/approvals` for approvers:
 pending requests first, with what, who asked, why and when, and warnings
 such as a shared credential. A request's page shows what is approved
 exactly as it was when it was opened: a server's URL, credential mode and
@@ -161,7 +163,7 @@ the gateway's own; without such a plugin the page shows only its own tabs.
 
 ## Virtual servers
 
-`src/pages/virtualServers/` builds virtual servers on `/v1/virtual-servers`: the list (name, tools, servers, last change; a search over
+`src/modules/virtualServers/` builds virtual servers on `/v1/virtual-servers`: the list (name, tools, servers, last change; a search over
 name, URL name and description), a form to create and edit (name, URL name
 proposed from the name and fixed once created, description, tools of
 approved servers grouped by server with a search) that shows the names
@@ -177,7 +179,7 @@ tools, each linked to its server's access.
 
 ## Access, observe mode and kill switches
 
-`src/pages/access/` decides who may call which tool. `/access` lists the approved and blocked servers with whether their
+`src/modules/access/` decides who may call which tool. `/access` lists the approved and blocked servers with whether their
 permissions are enforced or observed and what stops them, looks up a
 person or team, and says what enforcement would have blocked in the last
 seven days ("would have blocked 37 calls of 5 people on 2 tools"). It opens
@@ -198,7 +200,7 @@ to anyone holding `manage_servers`, `approve_servers`, `read_audit` or
   one sentence ("Blocked by kill switch: …", "No permission", observed),
   and the grants they hold directly; a person is stopped and released here.
 
-`src/pages/killSwitches/` is the global stop (`/kill-switches`,
+`src/modules/killSwitches/` is the global stop (`/kill-switches`,
 `use_kill_switch`): stop a server, a tool or a person with a required
 reason, what is stopped now with lift (a required reason too), and the
 latest lifted ones. The server page offers the same kill switch, observe
@@ -212,7 +214,7 @@ against the organisation, and shows kind and id.
 
 ## Audit
 
-`src/pages/audit/` is the audit explorer on `/v1/audit-records`
+`src/modules/audit/` is the audit explorer on `/v1/audit-records`
 for holders of `mcp-gateway.read_audit`: the calls of a time range (the
 last hour, day, 7 or 30 days, or a custom range), newest first, filtered by
 decision, virtual server, server, tool and caller. A preset range ends when
@@ -256,15 +258,17 @@ revealed.
 
 ## Adding a page
 
-1. A component in `src/pages/<area>/`, inside `ConsolePage` (heading,
+1. A component in `src/modules/<area>/components/`, inside `ConsolePage` (heading,
    permission, gateway client) and built from `@fundusstack/ui` components
    only: a module ships no CSS of its own and changes nothing outside its
    outlet.
-2. A route in `src/routes.tsx` with `lazyRouteComponent(() => import(…))`;
-   a new area also goes into `consoleAreas` and gets a navigation plugin in
-   `src/module.ts`.
-3. Every text in `src/locales/en.json` and `de.json` (a test compares the
-   keys), read with `useI18n()` of `src/console/i18n.tsx`: the console
+2. A route file `src/routes/<name>Route.tsx` with
+   `lazyRouteComponent(() => import(…), "<Page>")`, added to the children of
+   `consoleRoute.tsx`; a new area also goes into `consoleAreas` and gets a
+   navigation plugin in `src/module.ts`.
+3. Every text in `src/locales/en/translation.json` and its German twin in
+   `de/` (a test compares the keys), read with `useI18n()` of
+   `src/providers/i18n.tsx`: the console
    brings its own texts and follows the language of `useLanguage()`.
 4. Data only through the hooks of `@fundusstack/mcp-gateway-sdk/react`;
    `ConsolePage` gives them a client on `usePlatform().fetch`, so the
@@ -282,7 +286,7 @@ revealed.
    with the service's rules; `unavailableGatewayHandlers()` answers `503`.
    Tests pass `fakeGateway()` as `fetch` where they need
    `changeDefinition` or `actAs`. Stories render inside a router, so links
-   work. A new route also gets a story in `src/routes.stories.tsx`
+   work. A new route also gets a story in `src/routes/consoleRoute.stories.tsx`
    (`parameters.route`: path, permissions, language); a test fails for a
    route without one.
 6. A changeset for `@fundusstack/module-mcp-gateway`.

@@ -26,7 +26,7 @@ import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
 const LIST = "pages.virtualServers";
 
 /** `/mcp-gateway/virtual-servers`: the tenant's virtual servers, and where new ones are created. */
-export default function VirtualServersPage() {
+export function VirtualServersPage() {
   return (
     <ConsolePage area={consoleAreas.virtualServers} textKey="virtualServers" actions={<CreateButton />}>
       <VirtualServerList />

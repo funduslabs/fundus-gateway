@@ -48,7 +48,7 @@ import { type ConsoleI18n, useI18n } from "../../../providers/i18n.tsx";
 const DETAIL = "pages.virtualServers.detail";
 
 /** `/mcp-gateway/virtual-servers/$virtualServerId`. */
-export default function VirtualServerRoute() {
+export function VirtualServerRouteComponent() {
   const { virtualServerId = "" } = useParams({ strict: false });
   return <VirtualServerPage virtualServerId={virtualServerId} />;
 }

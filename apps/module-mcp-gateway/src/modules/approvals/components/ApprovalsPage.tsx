@@ -36,7 +36,7 @@ const statusFilters = {
 type StatusFilter = keyof typeof statusFilters;
 
 /** `/mcp-gateway/approvals`: the approval requests of servers and tool definitions, pending ones first. */
-export default function ApprovalsPage() {
+export function ApprovalsPage() {
   return (
     <ConsolePage area={consoleAreas.approvals} textKey="approvals">
       <ApprovalList />

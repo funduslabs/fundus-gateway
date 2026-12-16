@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../components/PrincipalName.tsx";
 import { emptyGatewayFixtures } from "../../../constants/gatewayFixtures.ts";
 import { gatewayHandlers } from "../../../constants/gatewayHandlers.ts";
-import KillSwitchesPage from "./KillSwitchesPage.tsx";
+import { KillSwitchesPage } from "./KillSwitchesPage.tsx";
 
 /** Someone who may stop, with the directory's names. */
 const stopper = [permissions.useKillSwitch, viewDirectory];

@@ -50,7 +50,7 @@ type ServerSnapshot = Extract<Approval["snapshot"], { url: string }>;
 type ToolSnapshot = Extract<Approval["snapshot"], { tool: unknown }>;
 
 /** `/mcp-gateway/approvals/$approvalId`. */
-export default function ApprovalRoute() {
+export function ApprovalRouteComponent() {
   const { approvalId = "" } = useParams({ strict: false });
   return <ApprovalPage approvalId={approvalId} />;
 }

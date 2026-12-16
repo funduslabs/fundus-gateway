@@ -11,7 +11,7 @@ import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
 import { useI18n } from "../../../providers/i18n.tsx";
 
 /** `/mcp-gateway/virtual-servers/new`: creates a virtual server from tools of approved servers. */
-export default function NewVirtualServerPage() {
+export function NewVirtualServerPage() {
   const i18n = useI18n();
   return (
     <ConsolePage

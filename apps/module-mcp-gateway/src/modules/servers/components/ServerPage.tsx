@@ -48,7 +48,7 @@ const pluginTab = (key: string) => `plugin:${key}`;
 const managerTabs: readonly ServerTab[] = ["credentials", "virtualServers"];
 
 /** `/mcp-gateway/servers/$serverId`. */
-export default function ServerRoute() {
+export function ServerRouteComponent() {
   const { serverId = "" } = useParams({ strict: false });
   return <ServerPage serverId={serverId} />;
 }
