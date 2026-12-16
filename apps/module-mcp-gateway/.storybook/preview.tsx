@@ -2,7 +2,7 @@
 import "@fundusstack/ui/styles.css";
 import { mockApiLoader } from "@fundusstack/storybook";
 import type { Preview } from "@storybook/react-vite";
-import { ConsoleTestProvider, type ConsoleTestProviderProps } from "../src/testing/ConsoleTestProvider.tsx";
+import { ConsoleTestProvider, type ConsoleTestProviderProps } from "../src/providers/ConsoleTestProvider.tsx";
 
 /**
  * Every story answers its API requests with MSW's handlers of

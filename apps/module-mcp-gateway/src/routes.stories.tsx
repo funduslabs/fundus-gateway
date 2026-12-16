@@ -2,10 +2,10 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Language } from "@fundusstack/module-sdk";
 import { ModuleRouteStory } from "@fundusstack/module-sdk/testing";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { viewDirectory } from "./console/PrincipalName.tsx";
+import { viewDirectory } from "./components/PrincipalName.tsx";
 import module from "./module.ts";
-import { fixtureId } from "./testing/gatewayFixtures.ts";
-import { gatewayHandlers } from "./testing/gatewayHandlers.ts";
+import { fixtureId } from "./constants/gatewayFixtures.ts";
+import { gatewayHandlers } from "./constants/gatewayHandlers.ts";
 
 /** `parameters.route`: where a story opens the console, and as whom. */
 export interface RouteParameter {

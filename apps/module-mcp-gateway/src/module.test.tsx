@@ -9,16 +9,16 @@ import {
 import { isNavigationIconName } from "@fundusstack/ui";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { consoleAreas } from "./console/consoleAreas.ts";
-import de from "./locales/de.json";
-import en from "./locales/en.json";
+import { consoleAreas } from "./constants/consoleAreas.ts";
+import de from "./locales/de/translation.json";
+import en from "./locales/en/translation.json";
 import module from "./module.ts";
 import * as routeStories from "./routes.stories.tsx";
 import type { RouteParameter } from "./routes.stories.tsx";
-import { fakeGateway } from "./testing/fakeGateway.ts";
-import { fixtureId } from "./testing/gatewayFixtures.ts";
-import { gatewayFetch } from "./testing/gatewayFetch.ts";
-import { openConsole } from "./testing/openConsole.tsx";
+import { fakeGateway } from "./services/fakeGateway.ts";
+import { fixtureId } from "./constants/gatewayFixtures.ts";
+import { gatewayFetch } from "./services/gatewayFetch.ts";
+import { openConsole } from "./services/openConsole.tsx";
 
 afterEach(cleanup);
 
