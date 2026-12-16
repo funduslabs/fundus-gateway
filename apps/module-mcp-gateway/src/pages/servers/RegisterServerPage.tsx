@@ -31,7 +31,13 @@ const REGISTER = "pages.servers.registration";
 const MANUAL = "manual";
 
 /** The credential modes a server given directly may have. */
-const credentialModes = ["none", "secret_reference", "dynamic_secret", "oauth_per_person"] as const;
+const credentialModes = [
+  "none",
+  "secret_reference",
+  "dynamic_secret",
+  "stored_secret",
+  "oauth_per_person",
+] as const;
 
 /** A prefix the gateway accepts. */
 const PREFIX = /^[a-z][a-z0-9-]{0,19}$/u;

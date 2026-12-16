@@ -36,9 +36,16 @@ const REFERENCE = /^(vault|azkv):\/\/\S+$/u;
 /** A header name (RFC 9110 token). */
 const HEADER = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/u;
 
-/** Whether a change removes the secret reference (`{ reference: null }`). */
+/** A secret a header can carry: printable ASCII without leading or trailing spaces, as the gateway accepts it. */
+const SECRET = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
+
+/** Whether a change removes the secret reference or the stored secret (`{ reference: null }`, `{ secret: null }`). */
 function removes(changes: ServerCredentialsChanges | undefined): boolean {
-  return changes !== undefined && "reference" in changes && changes.reference === null;
+  return (
+    changes !== undefined &&
+    (("reference" in changes && changes.reference === null) ||
+      ("secret" in changes && changes.secret === null))
+  );
 }
 
 /** The message of a refused change, naming the next step. */
@@ -56,6 +63,8 @@ function refusalKeyOf(error: unknown): string {
       return `${CREDENTIALS}.errorDiscoveryFailed`;
     case "credentials_not_configurable":
       return `${CREDENTIALS}.errorNotConfigurable`;
+    case "secret_storage_unavailable":
+      return `${CREDENTIALS}.errorStorageUnavailable`;
     default:
   }
   if (error.status === 412) return `${CREDENTIALS}.errorChanged`;
@@ -66,8 +75,10 @@ function refusalKeyOf(error: unknown): string {
 /**
  * How the gateway reaches the server's target system: the credential mode
  * and, for a secret reference or dynamic secret, where the credential lies
- * and how it is sent. Never a value: the gateway resolves the reference on
- * every request. Administrators set or remove the reference here.
+ * and how it is sent, for a stored secret whether it is stored. Never a
+ * value: the gateway resolves the reference, or decrypts the stored secret,
+ * on every request. Administrators set or remove the reference, or store a
+ * secret, here; a stored secret is written only.
  */
 export function ServerCredentialsTab({ server }: { readonly server: Server }) {
   const { i18n } = usePlatform();
@@ -92,9 +103,13 @@ export function ServerCredentialsTab({ server }: { readonly server: Server }) {
     return <Spinner label={i18n.t(`${CREDENTIALS}.loading`)} />;
   }
   const current = credentials.data;
-  const configurable = current.mode === "secret_reference" || current.mode === "dynamic_secret";
+  const stored = current.mode === "stored_secret";
+  const configurable = stored || current.mode === "secret_reference" || current.mode === "dynamic_secret";
   return (
-    <PageSection title={i18n.t(`${CREDENTIALS}.title`)} description={i18n.t(`${CREDENTIALS}.description`)}>
+    <PageSection
+      title={i18n.t(`${CREDENTIALS}.title`)}
+      description={i18n.t(`${CREDENTIALS}.${stored ? "storedDescription" : "description"}`)}
+    >
       <DescriptionList
         items={[
           {
@@ -104,16 +119,22 @@ export function ServerCredentialsTab({ server }: { readonly server: Server }) {
           },
           ...(configurable
             ? [
-                {
-                  key: "reference",
-                  term: i18n.t(`${CREDENTIALS}.reference`),
-                  details:
-                    current.reference === null ? (
-                      i18n.t(`${CREDENTIALS}.noReference`)
-                    ) : (
-                      <Code>{current.reference}</Code>
-                    ),
-                },
+                stored
+                  ? {
+                      key: "secret",
+                      term: i18n.t(`${CREDENTIALS}.secret`),
+                      details: i18n.t(`${CREDENTIALS}.${current.secretStored ? "secretStored" : "noSecret"}`),
+                    }
+                  : {
+                      key: "reference",
+                      term: i18n.t(`${CREDENTIALS}.reference`),
+                      details:
+                        current.reference === null ? (
+                          i18n.t(`${CREDENTIALS}.noReference`)
+                        ) : (
+                          <Code>{current.reference}</Code>
+                        ),
+                    },
                 {
                   key: "injection",
                   term: i18n.t(`${CREDENTIALS}.injection`),
@@ -143,7 +164,11 @@ export function ServerCredentialsTab({ server }: { readonly server: Server }) {
   );
 }
 
-/** Sets or removes the secret reference, with the `ETag` it was read with. */
+/**
+ * Sets or removes the secret reference, or stores or removes the secret of a
+ * `stored_secret` server, with the `ETag` it was read with. A stored secret
+ * is never read back, so its field starts empty.
+ */
 function CredentialsForm({
   server,
   current,
@@ -154,7 +179,9 @@ function CredentialsForm({
   const { i18n, notifications, permissions: granted } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
+  const stored = current.mode === "stored_secret";
   const [reference, setReference] = useState(current.reference ?? "");
+  const [secret, setSecret] = useState("");
   const [injection, setInjection] = useState<"authorization_bearer" | "header">(
     current.injection ?? "authorization_bearer",
   );
@@ -178,8 +205,11 @@ function CredentialsForm({
     },
   });
   if (!granted.has(permissions.manageServers)) return null;
-  const referenceError =
-    submitted && !REFERENCE.test(reference.trim()) ? i18n.t(`${CREDENTIALS}.referenceInvalid`) : undefined;
+  const valueValid = stored ? SECRET.test(secret) : REFERENCE.test(reference.trim());
+  const valueError =
+    submitted && !valueValid
+      ? i18n.t(`${CREDENTIALS}.${stored ? "secretInvalid" : "referenceInvalid"}`)
+      : undefined;
   const headerError =
     submitted && injection === "header" && !HEADER.test(headerName.trim())
       ? i18n.t(`${CREDENTIALS}.headerInvalid`)
@@ -187,31 +217,50 @@ function CredentialsForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (!REFERENCE.test(reference.trim())) return;
+    if (!valueValid) return;
     if (injection === "header" && !HEADER.test(headerName.trim())) return;
-    save.mutate(
-      injection === "header"
-        ? { reference: reference.trim(), injection, headerName: headerName.trim() }
-        : { reference: reference.trim(), injection },
-    );
+    const sent = injection === "header" ? { injection, headerName: headerName.trim() } : { injection };
+    save.mutate(stored ? { secret, ...sent } : { reference: reference.trim(), ...sent });
   };
   return (
-    <form onSubmit={submit} noValidate aria-label={i18n.t(`${CREDENTIALS}.formLabel`)}>
-      <Field
-        label={i18n.t(`${CREDENTIALS}.reference`)}
-        description={i18n.t(`${CREDENTIALS}.referenceDescription`)}
-        error={referenceError}
-        required
-      >
-        <Input
-          value={reference}
-          maxLength={1024}
-          spellCheck={false}
-          autoComplete="off"
-          placeholder="vault://secret/mcp/jira#token"
-          onChange={(event) => setReference(event.target.value)}
-        />
-      </Field>
+    <form
+      onSubmit={submit}
+      noValidate
+      aria-label={i18n.t(`${CREDENTIALS}.${stored ? "secretFormLabel" : "formLabel"}`)}
+    >
+      {stored ? (
+        <Field
+          label={i18n.t(`${CREDENTIALS}.secret`)}
+          description={i18n.t(`${CREDENTIALS}.secretDescription`)}
+          error={valueError}
+          required
+        >
+          <Input
+            type="password"
+            value={secret}
+            maxLength={8192}
+            spellCheck={false}
+            autoComplete="new-password"
+            onChange={(event) => setSecret(event.target.value)}
+          />
+        </Field>
+      ) : (
+        <Field
+          label={i18n.t(`${CREDENTIALS}.reference`)}
+          description={i18n.t(`${CREDENTIALS}.referenceDescription`)}
+          error={valueError}
+          required
+        >
+          <Input
+            value={reference}
+            maxLength={1024}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder="vault://secret/mcp/jira#token"
+            onChange={(event) => setReference(event.target.value)}
+          />
+        </Field>
+      )}
       <Fieldset legend={i18n.t(`${CREDENTIALS}.injection`)}>
         <RadioGroup value={injection} onValueChange={(value) => setInjection(value as typeof injection)}>
           <RadioGroupItem value="authorization_bearer" label={i18n.t(`${CREDENTIALS}.injectionBearer`)} />
@@ -236,15 +285,15 @@ function CredentialsForm({
       ) : null}
       <div>
         <Button type="submit" variant="primary" loading={save.isPending && !removes(save.variables)}>
-          {i18n.t(`${CREDENTIALS}.save`)}
+          {i18n.t(`${CREDENTIALS}.${stored ? "saveSecret" : "save"}`)}
         </Button>{" "}
-        {current.reference === null ? null : (
+        {(stored ? !current.secretStored : current.reference === null) ? null : (
           <Button
             variant="danger"
             loading={save.isPending && removes(save.variables)}
-            onClick={() => save.mutate({ reference: null })}
+            onClick={() => save.mutate(stored ? { secret: null } : { reference: null })}
           >
-            {i18n.t(`${CREDENTIALS}.remove`)}
+            {i18n.t(`${CREDENTIALS}.${stored ? "removeSecret" : "remove"}`)}
           </Button>
         )}
       </div>
