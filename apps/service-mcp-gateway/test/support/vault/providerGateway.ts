@@ -17,8 +17,15 @@ let shared: Promise<GatewayContainer> | undefined;
  * Starts a gateway with the Vault and Azure Key Vault providers (one of
  * them at an address nothing listens on, when named) and waits until it
  * is ready but for that provider. The upstream timeout is 10 s, so a call
- * outlives a lease's first lifetime. Its definition checks share the
- * run's database and interval with the shared gateway's.
+ * outlives a lease's first lifetime. It shares the run's database with the
+ * shared gateway but not its secret providers, so neither may take the
+ * other's definition checks: each would fail them with
+ * `credential_unavailable` and push them a second back, and a scenario
+ * waiting for a check could time out. Its checker runs once, at its start
+ * (the first step of its scenarios, while the schedule is empty), and the
+ * servers it registers are due an hour later; the listing of their
+ * registration keeps their tools available that long. Its scenarios wait
+ * for no check.
  */
 async function startProviderGateway(
   environment: TestEnvironment,
@@ -34,6 +41,8 @@ async function startProviderGateway(
     directory: environment.runDirectory,
     name,
     upstream: { timeout: "10s", maxTimeout: "10s" },
+    // Longer than any run: the checker claims nothing after its first round, its servers fall due after it.
+    definitionChecks: { interval: "1h", poll: "1d" },
     secrets: providerSecretsOf(environment, {
       ...(unreachable === "Vault" ? { vault: { address: closed } } : {}),
       ...(unreachable === "Azure Key Vault"
