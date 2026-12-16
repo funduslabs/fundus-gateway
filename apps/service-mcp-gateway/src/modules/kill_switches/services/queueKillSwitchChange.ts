@@ -1,5 +1,5 @@
 import type { OutboxTransaction } from "@funduslabs/events-server";
-import { schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
 import { blockedFilterOf, blockedUpdatesOf } from "../mappers/blockedRelationshipsOf.ts";

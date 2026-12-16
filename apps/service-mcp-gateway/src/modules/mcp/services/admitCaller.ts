@@ -1,4 +1,4 @@
-import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";

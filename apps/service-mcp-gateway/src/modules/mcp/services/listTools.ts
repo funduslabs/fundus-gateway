@@ -1,4 +1,5 @@
-import { mcpErrorCodes, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";

@@ -5,10 +5,11 @@ import {
   type SpiceDbContext,
   writeRelationships,
   writeSchema,
-} from "@funduslabs/authz";
-import { startSpiceDb } from "@funduslabs/testing";
+} from "@fundusstack/authz";
+import { startSpiceDb } from "@fundusstack/testing";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { manifest, permissions, schemaFragment, slug, spiceDbPermissionNameOf } from "./index.ts";
+import { schemaFragment } from "./index.ts";
 
 /*
  * The schema fragment in a real SpiceDB, composed with the
@@ -19,14 +20,25 @@ import { manifest, permissions, schemaFragment, slug, spiceDbPermissionNameOf } 
 /** The gateway's SpiceDB namespace. */
 const NAMESPACE = "mcp_gateway";
 
-/** The platform permissions the base schema refers to. */
+/** The platform permissions the base schema refers to, as the fake platform of `@fundusstack/testing` declares them. */
 const PLATFORM_PERMISSIONS = [
   "platform.view_directory",
   "platform.manage_users",
   "platform.manage_service_accounts",
   "platform.manage_teams",
-  "platform.create_personal_access_token",
+  "platform.view_access",
+  "platform.manage_modules",
+  "platform.develop_modules",
+  "platform.manage_services",
 ];
+
+/** The value of a SpiceDB call; its error fails the test. */
+function valueOf<TValue>(
+  result: { isOk: true; value: TValue } | { isOk: false; error: { detail: string } },
+): TValue {
+  if (!result.isOk) throw new Error(`SpiceDB: ${result.error.detail}`);
+  return result.value;
+}
 
 /** `type:id#relation@type:id[#relation]` as a relationship. */
 function relationshipOf(text: string): Relationship {
@@ -54,10 +66,10 @@ function forGateway(object: string, relation: string, tenant = "ten_a"): string[
   return [`${object}#${relation}@mcp_gateway/gateway:${tenant}`];
 }
 
-/** A tenant whose members hold `mcp-gateway.use` through the built-in role `member`, with a license. */
+/** A tenant whose members hold `mcp-gateway.use` through the built-in role `member`, with the product enabled. */
 function tenantOf(tenant: string, members: string[]): string[] {
   return [
-    `tenant:${tenant}#licensed_${NAMESPACE}@product:${tenant}_mcp_gateway`,
+    `tenant:${tenant}#enabled_${NAMESPACE}@product:${tenant}_mcp_gateway`,
     ...forEveryone(`product:${tenant}_mcp_gateway`, "principal"),
     `tenant:${tenant}#role@role:${tenant}_member`,
     `role:${tenant}_member#tenant@tenant:${tenant}`,
@@ -97,28 +109,34 @@ let stop: () => Promise<unknown>;
 
 /** Writes relationships with `touch`. */
 async function write(texts: string[]): Promise<void> {
-  await writeRelationships(context, {
-    updates: texts.map((text) => ({ operation: "touch", relationship: relationshipOf(text) })),
-  });
+  valueOf(
+    await writeRelationships(context, {
+      updates: texts.map((text) => ({ operation: "touch", relationship: relationshipOf(text) })),
+    }),
+  );
 }
 
 /** Deletes one relationship. */
 async function remove(text: string): Promise<void> {
-  await writeRelationships(context, {
-    updates: [{ operation: "delete", relationship: relationshipOf(text) }],
-  });
+  valueOf(
+    await writeRelationships(context, {
+      updates: [{ operation: "delete", relationship: relationshipOf(text) }],
+    }),
+  );
 }
 
 /** Whether `subject` (`user:alice`) has `permission` on `resource` (`mcp_gateway/tool:tol_jira_search`). */
 async function has(subject: string, permission: string, resource: string): Promise<boolean> {
   const [resourceType = "", resourceId = ""] = resource.split(":");
   const [subjectType = "", subjectId = ""] = subject.split(":");
-  const result = await checkPermission(context, {
-    resource: { type: resourceType, id: resourceId },
-    permission,
-    subject: { type: subjectType, id: subjectId },
-    consistency: { kind: "full" },
-  });
+  const result = valueOf(
+    await checkPermission(context, {
+      resource: { type: resourceType, id: resourceId },
+      permission,
+      subject: { type: subjectType, id: subjectId },
+      consistency: { kind: "full" },
+    }),
+  );
   return result.allowed;
 }
 
@@ -126,17 +144,18 @@ beforeAll(async () => {
   const spiceDb = await startSpiceDb();
   stop = () => spiceDb.container.stop();
   context = { spiceDb: spiceDb.endpoint };
-  const productPermissions = [permissions.use, ...manifest.permissions.map((p) => `${slug}.${p.name}`)];
-  await writeSchema(
-    context,
-    composeSchema({
-      permissions: [
-        ...PLATFORM_PERMISSIONS.map((id) => ({ id, namespace: "platform" })),
-        // @funduslabs/authz 0.1 turns only the dot into `_`; the SpiceDB name has no `-` either.
-        ...productPermissions.map((id) => ({ id: spiceDbPermissionNameOf(id), namespace: NAMESPACE })),
-      ],
-      products: [{ namespace: NAMESPACE, fragment: schemaFragment }],
-    }),
+  const productPermissions = Object.values(permissions);
+  valueOf(
+    await writeSchema(
+      context,
+      composeSchema({
+        permissions: [
+          ...PLATFORM_PERMISSIONS.map((id) => ({ id, namespace: "platform" })),
+          ...productPermissions.map((id) => ({ id, namespace: NAMESPACE })),
+        ],
+        products: [{ namespace: NAMESPACE, fragment: schemaFragment }],
+      }),
+    ),
   );
   await write([
     ...tenantOf("ten_a", [
@@ -367,13 +386,13 @@ describe("fail closed", () => {
     await remove("mcp_gateway/gateway:ten_a#blocked@user:alice");
   });
 
-  it("denies everything when the tenant has no license", async () => {
-    await remove("tenant:ten_a#licensed_mcp_gateway@product:ten_a_mcp_gateway");
+  it("denies everything when the product is not enabled for the tenant", async () => {
+    await remove("tenant:ten_a#enabled_mcp_gateway@product:ten_a_mcp_gateway");
 
     expect(await has("user:alice", "admitted", "mcp_gateway/gateway:ten_a")).toBe(false);
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_search")).toBe(false);
 
-    await write(["tenant:ten_a#licensed_mcp_gateway@product:ten_a_mcp_gateway"]);
+    await write(["tenant:ten_a#enabled_mcp_gateway@product:ten_a_mcp_gateway"]);
 
     expect(await has("user:alice", "call", "mcp_gateway/tool:tol_jira_search")).toBe(true);
   });

@@ -1,4 +1,4 @@
-import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { forwardedOriginOf } from "../../../shared/http/forwardedOriginOf.ts";
 import { mcpError } from "../mcpError.ts";
 

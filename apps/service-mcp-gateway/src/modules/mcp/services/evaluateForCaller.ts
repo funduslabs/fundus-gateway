@@ -1,4 +1,4 @@
-import { schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { maxChecksPerEvaluation } from "../mcpConstants.ts";

@@ -1,13 +1,13 @@
 import { defineOutbox, type OutboxTransaction } from "@funduslabs/events-server";
 import { createId, type FundusEvent } from "@funduslabs/core";
 import {
-  eventAudienceOf,
   eventSchema,
   type McpGatewayActor,
   type McpGatewayEvent,
   type McpGatewayEventData,
   type McpGatewayEventType,
 } from "@fundusstack/mcp-gateway-contracts";
+import { eventAudienceOf } from "./eventAudienceOf.ts";
 import type { RelationshipFilter, RelationshipUpdate } from "@funduslabs/platform-sdk";
 import { platformTargetName } from "./platformTargetName.ts";
 

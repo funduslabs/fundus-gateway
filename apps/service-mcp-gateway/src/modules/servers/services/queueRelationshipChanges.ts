@@ -1,5 +1,5 @@
 import type { OutboxTransaction } from "@funduslabs/events-server";
-import { schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@funduslabs/platform-sdk";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 

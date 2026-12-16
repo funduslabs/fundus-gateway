@@ -129,7 +129,8 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `apps/module-mcp-gateway`          | Console, a module of the platform ([README](./apps/module-mcp-gateway/README.md))                                             |
 | `apps/service-mcp-gateway`         | API and MCP proxy in one service ([README](./apps/service-mcp-gateway/README.md))                                             |
-| `packages/mcp-gateway-contracts`   | Manifest, events, SpiceDB fragment, extension points ([README](./packages/mcp-gateway-contracts/README.md))                   |
+| `packages/mcp-gateway-contracts`   | Events, permissions, extension points ([README](./packages/mcp-gateway-contracts/README.md))                                  |
+| `packages/mcp-gateway-authz`       | Internal: SpiceDB schema fragment and its names ([README](./packages/mcp-gateway-authz/README.md))                            |
 | `packages/mcp-gateway-sdk`         | API client ([README](./packages/mcp-gateway-sdk/README.md))                                                                   |
 | `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers and the stub server for tests ([README](./packages/mcp-gateway-upstream/README.md)) |
 | `deploy/`                          | Compose bundle: the platform image and two gateway replicas ([README](./deploy/README.md))                                    |

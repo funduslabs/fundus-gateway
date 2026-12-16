@@ -1,4 +1,5 @@
-import { permissions, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";

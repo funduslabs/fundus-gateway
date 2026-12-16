@@ -1,4 +1,4 @@
-import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { mcpError } from "../mcpError.ts";
 
 /** The two media types of a Streamable HTTP answer. */

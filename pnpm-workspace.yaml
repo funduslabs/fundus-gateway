@@ -20,7 +20,6 @@ catalog:
   "@cucumber/cucumber": ^13.3.0
   "@funduslabs/api-client": ^0.1.0
   "@funduslabs/approvals": ^0.1.0
-  "@funduslabs/authz": ^0.1.0
   "@funduslabs/config": ^0.1.1
   "@funduslabs/core": ^0.1.1
   "@funduslabs/events-server": ^0.2.1
@@ -34,11 +33,13 @@ catalog:
   "@funduslabs/testing": ^0.5.2
   "@funduslabs/tsconfig": ^0.1.0
   # Envelope encryption (FUN-182) ahead of FUN-279, which moves every other stack package to @fundusstack.
+  "@fundusstack/authz": ^0.5.0
   "@fundusstack/core": ^0.3.0
   "@fundusstack/secrets": ^0.5.0
   "@fundusstack/module-sdk": 0.9.0
   "@fundusstack/platform-sdk": ^0.8.0
   "@fundusstack/storybook": ^0.3.1
+  "@fundusstack/testing": ^0.10.0
   "@fundusstack/tsconfig": ^0.2.0
   "@fundusstack/ui": 2.0.0
   "@opentelemetry/api": ^1.10.0

@@ -1,5 +1,6 @@
 import { FundusError } from "@funduslabs/core";
-import { objectPermissions, permissions } from "@fundusstack/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import {
   assertDocumentId,
   assertIfMatch,

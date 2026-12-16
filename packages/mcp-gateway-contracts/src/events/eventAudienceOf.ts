@@ -3,7 +3,8 @@ import type { McpGatewayEventType } from "../interfaces/McpGatewayEventType.ts";
 import { eventCatalogue } from "./eventCatalogue.ts";
 
 /**
- * The `audience` of an event of `type` in `tenantId`: one
+ * The `audience` that `eventSchema` requires of an event of `type` in
+ * `tenantId`, not exported: the service builds it itself. It is one
  * `permission` entry on `tenant:<tenantId>` per permission of its
  * {@link eventCatalogue} entry, never a `user` entry, so a pseudonymised
  * event is not sent to the person behind it by id.

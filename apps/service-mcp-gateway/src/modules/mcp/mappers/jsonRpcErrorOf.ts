@@ -1,5 +1,5 @@
 import { type FundusError, isFundusError } from "@funduslabs/core";
-import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 
 /**

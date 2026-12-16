@@ -1,4 +1,5 @@
-import { mcpErrorCodes, objectPermissions, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions, schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";

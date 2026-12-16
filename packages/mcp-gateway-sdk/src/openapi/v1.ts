@@ -982,7 +982,7 @@ export interface paths {
     /**
      * The gateway's manifest in the earlier format
      * @deprecated
-     * @description The manifest of the gateway in the earlier format, the object `manifest` of `@fundusstack/mcp-gateway-contracts`. A platform that knows `/.well-known/fundus-manifest` (`getManifest`) asks here only when that answers `404`; an earlier platform reads only this path. It stays until no supported platform reads it (FUN-130 part B). Public, as it holds no tenant data.
+     * @description The manifest of the gateway in the earlier format. A platform that knows `/.well-known/fundus-manifest` (`getManifest`) asks here only when that answers `404`; an earlier platform reads only this path. It stays until no supported platform reads it (FUN-130 part B). Public, as it holds no tenant data.
      */
     get: operations["getEarlierManifest"];
     put?: never;
@@ -1628,7 +1628,7 @@ export interface components {
      */
     Id: string;
     JsonRpcError: {
-      /** @description A code of `mcpErrorCodes` (`@fundusstack/mcp-gateway-contracts`): the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`). */
+      /** @description A JSON-RPC error code: the protocol's (`-32700`, `-32600` to `-32603`, `-32020` to `-32022`) or the gateway's (`-31001` to `-31007`). */
       code: number;
       /** @description What happened and what the person can do next. */
       message: string;

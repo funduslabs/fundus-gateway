@@ -1,5 +1,5 @@
 import { isFundusError } from "@funduslabs/core";
-import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
 import { connectionsPagePath, personalCredentialOf } from "../../connections/index.ts";

@@ -1,5 +1,7 @@
-import { manifest as earlierManifest, schemaFragment, slug } from "@fundusstack/mcp-gateway-contracts";
+import { schemaFragment } from "@fundusstack/mcp-gateway-authz";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 import type { z } from "zod";
+import { earlierManifest } from "./earlierManifest.ts";
 import type { manifestSchema } from "./manifestSchema.ts";
 
 /**
@@ -8,8 +10,8 @@ import type { manifestSchema } from "./manifestSchema.ts";
  * besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that
  * are notifications (`mcp-gateway.<resource>.<event>`, the types the
  * gateway sends) and the OAuth protected resources below
- * `/api/mcp-gateway`. Texts are those of the earlier manifest of the
- * contracts package, which `/fundus-manifest.json` serves until the
+ * `/api/mcp-gateway`. Texts are those of the earlier manifest
+ * (`earlierManifest`), which `/fundus-manifest.json` serves until the
  * platform no longer reads it (FUN-130 part B). The console's pages,
  * navigation and extension points are its module configuration
  * (`module-mcp-gateway`), which the platform loads from the module's files.

@@ -14,7 +14,8 @@ self-hosted, Apache-2.0. Scope and architecture: [README.md](./README.md).
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | `apps/module-mcp-gateway`            | Console: Module Federation remote that the platform host loads              |
 | `apps/service-mcp-gateway`           | Backend: API and MCP proxy, features, migrations, OpenAPI, benchmarks       |
-| `packages/mcp-gateway-contracts`     | Published: manifest, events, SpiceDB fragment, extension points             |
+| `packages/mcp-gateway-contracts`     | Published: events, permissions, slug, extension points                      |
+| `packages/mcp-gateway-authz`         | Internal: SpiceDB schema fragment, object types and object permissions      |
 | `packages/mcp-gateway-sdk`           | Published: API client                                                       |
 | `packages/mcp-gateway-upstream`      | Internal: client for upstream MCP servers and the stub server for tests     |
 | `tooling/mcp-gateway-installation`   | Internal: client of a running installation (benchmark, demo seed)           |
