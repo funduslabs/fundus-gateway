@@ -172,7 +172,7 @@ pnpm scan:dependencies   # Trivy: fixable HIGH/CRITICAL findings and licences of
 ```
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and, through
-`release.yml`, on every push to `main`, always on the self-hosted runner: it
+`release.yml`, on every push to `main`, always on Blacksmith runners: it
 scans the dependencies, runs `pnpm check:commits` over the pull request's or
 push's commits and `pnpm check` (`check:push` on the version pull request),
 builds and scans every image with Trivy, starts every Compose file of

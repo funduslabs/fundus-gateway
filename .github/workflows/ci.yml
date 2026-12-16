@@ -11,11 +11,10 @@ on:
 permissions:
   contents: read
 
-# Every job runs on the self-hosted runner of fundus-iac (04 Continuous
-# integration § 4.6), in public and private repositories alike.
+# Every job runs on a Blacksmith runner (04 Continuous integration § 4.6).
 jobs:
   check:
-    runs-on: [self-hosted, fundus-hetzner]
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -67,7 +66,7 @@ jobs:
   # then the platform and two gateway replicas must become healthy, the
   # scripted first run must pass, and the local demo must start and seed.
   bundle:
-    runs-on: [self-hosted, fundus-hetzner]
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     defaults:
       run:
         working-directory: deploy
@@ -163,7 +162,7 @@ jobs:
   # (deploy/first-run.sh) inside, before and after an upgrade to three
   # replicas.
   chart:
-    runs-on: [self-hosted, fundus-hetzner]
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     env:
       CHART: deploy/charts/fundus-mcp-gateway
     steps:
@@ -218,9 +217,7 @@ jobs:
       # fundus-mcp-gateway is scanned in the job bundle.
       - name: Scan the image with Trivy
         run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-first-run-fixtures:ci
-      # kind's own node image does not start in the runner's Sysbox container.
-      - run: docker build -t kindest-node:sysbox -f ci/kind-node.Dockerfile ci
-      - run: kind create cluster --name fundus --image kindest-node:sysbox --wait 2m
+      - run: kind create cluster --name fundus --wait 2m
       - run: kind load docker-image fundus-mcp-gateway:ci fundus-first-run-fixtures:ci --name fundus
       - name: First run fixtures
         run: kubectl apply -f scripts/smoke-test/fixtures.yaml
