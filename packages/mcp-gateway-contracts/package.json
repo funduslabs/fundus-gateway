@@ -41,8 +41,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@funduslabs/tsconfig": "catalog:",
     "@fundusstack/module-sdk": "catalog:",
+    "@fundusstack/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",
