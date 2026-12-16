@@ -34,6 +34,32 @@
           }
         ]
       }
+    },
+    {
+      "files": ["apps/module-mcp-gateway/src/**/*.{ts,tsx}"],
+      "rules": {
+        "max-lines": [
+          "error",
+          {
+            "max": 200
+          }
+        ],
+        "max-lines-per-function": [
+          "error",
+          {
+            "max": 40
+          }
+        ],
+        "import/no-default-export": "error",
+        "react/jsx-no-literals": "error"
+      }
+    },
+    {
+      "files": ["apps/module-mcp-gateway/src/module.ts", "apps/module-mcp-gateway/src/**/*.stories.tsx"],
+      "rules": {
+        "import/no-default-export": "off",
+        "react/jsx-no-literals": "off"
+      }
     }
   ]
 }
