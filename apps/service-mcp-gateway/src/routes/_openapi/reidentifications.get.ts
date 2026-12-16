@@ -16,7 +16,7 @@ defineRouteMeta({
             required: ["type", "id"],
             properties: {
               type: { type: "string", const: "user" },
-              id: { type: "string", description: "A user id (`usr_…`)." },
+              id: { type: "string", description: "A user id." },
             },
           },
           AuditRecordIdentifier: {

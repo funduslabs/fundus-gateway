@@ -18,8 +18,8 @@ defineRouteMeta({
               type: { type: "string", enum: ["user", "team"] },
               id: {
                 type: "string",
-                description: "A user id (`usr_…`) for `user`, a team id (`tea_…`) for `team`.",
-                pattern: "^(usr|tea)_[0-9a-hjkmnp-tv-z]{26}$",
+                description: "A user id for `user`, a team id for `team`.",
+                format: "uuid",
               },
             },
           },
@@ -477,7 +477,7 @@ defineRouteMeta({
                             type: ["object", "null"],
                             additionalProperties: false,
                             description:
-                              "What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference`, `clientSecret` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. `clientSecret` is the secret itself, for an installation without a vault: written once, stored encrypted with the tenant's data key (`409` `secret_storage_unavailable` without key management) and never answered; a configuration without it removes it.",
+                              "What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference`, `clientSecret` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. `clientSecret` is the secret itself, for an installation without a vault: written once, stored encrypted with the tenant's data key and never answered; a configuration without it removes it.",
                             properties: {
                               issuer: { type: "string", format: "uri", maxLength: 2048 },
                               clientId: { type: "string", minLength: 1, maxLength: 256 },

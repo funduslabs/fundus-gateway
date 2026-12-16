@@ -1,15 +1,12 @@
 import { z } from "zod";
 
-/** Crockford base32 body of a `createId` id. */
-const ID_BODY = "[0-9a-hjkmnp-tv-z]{26}";
-
 /**
- * The id of a platform resource (user, service account, team), with its
- * prefix, as the platform's `createId` makes it. The gateway's own ids are
- * UUIDv7.
+ * The id of a principal or team of the platform, a UUIDv7.
+ * @param description - What the id names, such as `a user id`.
+ * @returns The schema.
  */
-export function prefixedIdSchema(prefix: string, description: string): z.ZodString {
-  return z.string().regex(new RegExp(`^${prefix}_${ID_BODY}$`, "u"), `Must be ${description}.`);
+export function platformIdSchema(description: string): z.ZodUUID {
+  return z.uuidv7(`Must be ${description}.`);
 }
 
 /** A grant id, a UUIDv7. */

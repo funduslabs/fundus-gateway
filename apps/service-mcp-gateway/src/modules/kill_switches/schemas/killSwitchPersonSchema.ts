@@ -4,10 +4,10 @@ import { z } from "zod";
 export const killSwitchPersonSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("user"),
-    id: z.string().regex(/^usr_[0-9a-hjkmnp-tv-z]{26}$/u, "Must be a user id."),
+    id: z.uuidv7("Must be a user id."),
   }),
   z.strictObject({
     type: z.literal("service_account"),
-    id: z.string().regex(/^sac_[0-9a-hjkmnp-tv-z]{26}$/u, "Must be a service account id."),
+    id: z.uuidv7("Must be a service account id."),
   }),
 ]);

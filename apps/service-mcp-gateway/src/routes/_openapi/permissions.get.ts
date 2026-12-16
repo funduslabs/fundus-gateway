@@ -20,8 +20,8 @@ defineRouteMeta({
               type: { type: "string", enum: ["user", "service_account", "team"] },
               id: {
                 type: "string",
-                description: "A user id (`usr_…`), service account id (`sac_…`) or team id (`tea_…`).",
-                pattern: "^(usr|sac|tea)_[0-9a-hjkmnp-tv-z]{26}$",
+                description: "A user id, service account id or team id.",
+                format: "uuid",
               },
               includeSubteams: { type: "boolean", default: false },
             },

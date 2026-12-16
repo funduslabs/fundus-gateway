@@ -943,7 +943,7 @@ export interface paths {
     put?: never;
     /**
      * Receive a platform event
-     * @description The platform delivers the events the gateway subscribes to (`products[].webhooks` of the platform's configuration) as Standard Webhooks: the `FundusEvent` as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `user.deleted` erases the person (grants, kill switches, connections, pseudonym), `user.deactivated` revokes their connections, `license.expired` and the other `license.*` events pause or resume the tenant's background work, and `license.data_purge_due` purges the tenant's data once the platform confirms it is due. Only tenants that hold a license of the gateway are acted on; a delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
+     * @description The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.purge_due` and `platform.product.*`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
      */
     post: operations["receivePlatformEvent"];
     delete?: never;
@@ -964,27 +964,6 @@ export interface paths {
      * @description The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). A page of at most 1000 groups; `meta.truncated` tells when there were more, and `meta` counts over all of them. Pass `filter[to]` to page through a range that does not move. Needs `mcp-gateway.read_audit`.
      */
     get: operations["listWouldBeDenials"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/fundus-manifest.json": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * The gateway's manifest in the earlier format
-     * @deprecated
-     * @description The manifest of the gateway in the earlier format. A platform that knows `/.well-known/fundus-manifest` (`getManifest`) asks here only when that answers `404`; an earlier platform reads only this path. It stays until no supported platform reads it (FUN-130 part B). Public, as it holds no tenant data.
-     */
-    get: operations["getEarlierManifest"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1061,7 +1040,7 @@ export interface components {
     ApprovalActor: {
       /** @enum {string} */
       type: "user" | "service_account" | "system";
-      /** @description A user id (`usr_…`), a service account id (`sac_…`) or `fundus-mcp-gateway` for the gateway. */
+      /** @description A user id, a service account id or `fundus-mcp-gateway` for the gateway. */
       id: string;
     };
     /** @description A tool definition as the server listed it, with its pinned hash. */
@@ -1201,7 +1180,7 @@ export interface components {
       finishedAt: components["schemas"]["Timestamp"] | null;
       /** @enum {string} */
       principalType: "user" | "service_account";
-      /** @description A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes. */
+      /** @description A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes. */
       principal: string;
       /** @enum {string} */
       method: "tools/call" | "prompts/get" | "resources/read" | "completion/complete";
@@ -1309,7 +1288,7 @@ export interface components {
       finishedAt: components["schemas"]["Timestamp"] | null;
       /** @enum {string} */
       principalType: "user" | "service_account";
-      /** @description A user's pseudonym `psn_…`, never their user id; a service account's id `sac_…`. Who is behind a pseudonym is revealed only through a re-identification with four eyes. */
+      /** @description A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes. */
       principal: string;
       /** @enum {string} */
       method: "tools/call" | "prompts/get" | "resources/read" | "completion/complete";
@@ -1596,7 +1575,7 @@ export interface components {
       /** @example 404 */
       status: string;
       /**
-       * @description FundusError code from @funduslabs/core.
+       * @description FundusError code from @fundusstack/core.
        * @example not_found
        */
       code: string;
@@ -1618,6 +1597,7 @@ export interface components {
     Grantee: {
       /** @enum {string} */
       type: "user" | "team";
+      /** Format: uuid */
       id: string;
       /** @description Teams only: the grant reaches the members of its subteams too; `false` when left out. */
       includeSubteams?: boolean;
@@ -1644,7 +1624,10 @@ export interface components {
     KillSwitchPerson: {
       /** @enum {string} */
       type: "user" | "service_account";
-      /** @description A user id (`usr_…`) or service account id (`sac_…`). */
+      /**
+       * Format: uuid
+       * @description A user id or service account id.
+       */
       id: string;
     };
     /** @description The user or service account that triggered or released a kill switch. */
@@ -1816,7 +1799,10 @@ export interface components {
     PermissionSubject: {
       /** @enum {string} */
       type: "user" | "service_account" | "team";
-      /** @description A user id (`usr_…`), service account id (`sac_…`) or team id (`tea_…`). */
+      /**
+       * Format: uuid
+       * @description A user id, service account id or team id.
+       */
       id: string;
       /** @default false */
       includeSubteams: boolean;
@@ -1898,19 +1884,18 @@ export interface components {
       data: components["schemas"]["Permissions"][];
       links: components["schemas"]["ListLinks"];
     };
-    /** @description A `FundusEvent` of the platform (`source`: `fundus-platform`), as it delivers it to a product's webhook subscriber. The gateway reads `data.userId` of `user.deleted` and `user.deactivated`, and `data.licenseId`, `data.productId` and `data.dataRetainedUntil` of `license.*`. */
+    /** @description An event of the platform in the plain envelope of its webhooks, as it delivers it to a product's subscriber. The gateway reads `data.userId` of `platform.user.deleted` and `platform.user.deactivated`, and `data.productId` of `platform.product.purge_due`. */
     PlatformEvent: {
-      /** @example evt_01jbz3m7r2k8w5v9x4q6n0t1hc */
+      /** Format: uuid */
       id: string;
-      /** @example user.deleted */
+      /** @example platform.user.deleted */
       type: string;
-      /** @constant */
-      source: "fundus-platform";
-      /** @example ten_01jbz3m7r2k8w5v9x4q6n0t1hc */
+      /** Format: uuid */
       tenantId: string;
-      actor: Record<string, unknown>;
       occurredAt: components["schemas"]["Timestamp"];
+      actor: Record<string, unknown>;
       data: Record<string, unknown>;
+      audience?: Record<string, unknown>[];
     };
     /** @description The id of a resource of the platform (a tenant, user, team or service account), as the platform issues it. */
     PlatformId: string;
@@ -1958,7 +1943,7 @@ export interface components {
     ReidentificationActor: {
       /** @constant */
       type: "user";
-      /** @description A user id (`usr_…`). */
+      /** @description A user id. */
       id: string;
     };
     ReidentificationDecisionDocument: {
@@ -2180,7 +2165,10 @@ export interface components {
     ServerOwner: {
       /** @enum {string} */
       type: "user" | "team";
-      /** @description A user id (`usr_…`) for `user`, a team id (`tea_…`) for `team`. */
+      /**
+       * Format: uuid
+       * @description A user id for `user`, a team id for `team`.
+       */
       id: string;
     };
     /** @description A server given directly. */
@@ -2755,7 +2743,7 @@ export interface components {
     AuditFilterFrom: string;
     /** @description Comma-separated outcomes (`succeeded`, `failed`, `denied`, `timed_out`, `cancelled`, `abandoned`, `unknown`). */
     AuditFilterOutcome: string;
-    /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`. */
+    /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids. */
     AuditFilterPrincipal: string;
     /** @description Comma-separated reasons (`granted`, `permission_missing`, `awaiting_approval`, `stopped`, `server_unchecked`, `connection_missing`, `invalid_request`, `input_refused`). */
     AuditFilterReason: string;
@@ -3027,7 +3015,7 @@ export interface operations {
         "filter[server]"?: components["parameters"]["AuditFilterServer"];
         /** @description Comma-separated tool ids. */
         "filter[tool]"?: components["parameters"]["AuditFilterTool"];
-        /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`. */
+        /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids. */
         "filter[principal]"?: components["parameters"]["AuditFilterPrincipal"];
         /** @description Comma-separated, `-` for descending. Fields: `startedAt`. */
         sort?: string;
@@ -3073,7 +3061,7 @@ export interface operations {
         "filter[server]"?: components["parameters"]["AuditFilterServer"];
         /** @description Comma-separated tool ids. */
         "filter[tool]"?: components["parameters"]["AuditFilterTool"];
-        /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids `sac_…`. */
+        /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids. */
         "filter[principal]"?: components["parameters"]["AuditFilterPrincipal"];
       };
       header?: never;
@@ -4703,7 +4691,7 @@ export interface operations {
         "fields[tool-permission-checks]"?: string;
         /** @description Whether the subject is a user or a service account. */
         subjectType: "user" | "service_account";
-        /** @description The user (`usr_…`) or service account (`sac_…`). */
+        /** @description The user or service account. */
         subjectId: string;
       };
       header?: never;
@@ -5018,61 +5006,6 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
-    };
-  };
-  getEarlierManifest: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The manifest, validated by the platform with `@funduslabs/manifest`. */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @constant */
-            manifestVersion: 1;
-            /** @constant */
-            id: "mcp-gateway";
-            /**
-             * @description Localized text.
-             * @example {
-             *       "en": "MCP Gateway",
-             *       "de": "MCP-Gateway"
-             *     }
-             */
-            name: {
-              [key: string]: string;
-            };
-            /** @description Localized text. */
-            description?: {
-              [key: string]: string;
-            };
-            /** @example 0.1.0 */
-            version: string;
-            /** @example ^0.1 */
-            requiredPlatformVersion: string;
-            /** @constant */
-            eventPrefix: "mcp_gateway";
-            module: {
-              /** @example /mf-manifest.json */
-              entry: string;
-            };
-            /**
-             * @example [
-             *       "/v1/mcp/{id}"
-             *     ]
-             */
-            oauthResources?: string[];
-          };
-        };
-      };
     };
   };
   getLiveness: {
