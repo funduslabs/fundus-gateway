@@ -1,5 +1,24 @@
 # @fundusstack/mcp-gateway-contracts
 
+## 0.3.0
+
+### Minor Changes
+
+- 3fb5000: Every operation lies below `/api/mcp-gateway/v1/` or `/.well-known/` (§ 8.2), in the service as at the tenant origin. A request the proxy of `fundus-platform` 0.2 forwards without the prefix (`/v1/…`) gets it back before routing, so both that platform and `service-gateway` reach the same routes. **Breaking:** the MCP endpoint is `/api/mcp-gateway/v1/mcp/{id}` (the virtual server's slug; the manifest's `oauthResources` is `/v1/mcp/{id}`), and the platform delivers its events to `/api/mcp-gateway/v1/webhooks/platform`. The service publishes its OpenAPI document at `/.well-known/fundus-openapi/v1`. The SDK calls the full paths against the tenant origin. `openapi:check` also fails on a path outside the prefix and on a path parameter other than `{id}` or `{<type>Id}`; health, version and the manifest stay at their paths until FUN-250 and FUN-181 move the stack's contract.
+- f5f6c87: **Breaking:** the packages move from `@funduslabs` on GitHub Packages to
+  `@fundusstack` on npm (`https://registry.npmjs.org/`). The code is the same;
+  only the name and the registry change. Releases of the old names stop, and
+  the old names are deprecated.
+
+  Migrate a consumer once: replace `@funduslabs/mcp-gateway-` with
+  `@fundusstack/mcp-gateway-` in every `package.json` and import, map
+  `@fundusstack` to `https://registry.npmjs.org/` in `.npmrc` with a token of
+  the npm organisation `fundusstack` (the packages are restricted), and run
+  `pnpm install`. The `fundusstack` packages these depend on still come from
+  `@funduslabs` on GitHub Packages.
+
+- 201736d: Every resource of the gateway has a UUIDv7 as its id (§ 8.7 (1)), declared with `format: uuid` (component `Id`); references to the platform's tenants, users, teams and service accounts keep its ids (`PlatformId`). **Breaking:** `idPrefixes` and `IdPrefix` are removed from the contracts, and the event `data` of the catalogue accepts only UUIDv7s for the gateway's ids. The SDK refuses an id that is no UUIDv7 before it sends a request. Migration `0019_uuid_resource_ids` checks the id of every table of the gateway's resources and does not convert the prefixed ids of earlier versions: it fails on a database that holds them, so create the database anew.
+
 ## 0.2.0
 
 ### Minor Changes
