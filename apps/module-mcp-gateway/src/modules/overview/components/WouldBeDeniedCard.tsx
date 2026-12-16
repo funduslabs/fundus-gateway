@@ -1,18 +1,24 @@
-import type { WouldBeDenials } from "@fundusstack/mcp-gateway-sdk";
+import type { WouldBeDenials, WouldBeDenialsSummary } from "@fundusstack/mcp-gateway-sdk";
 import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
-import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
-import { AuditLink, NameOrId, OpenButton } from "./AuditLink.tsx";
-import { countColumns } from "../services/countColumns.ts";
-import { overviewNamesOf } from "../services/overviewCards.ts";
-import { auditLinkOf, type OverviewPeriod, type OverviewRange } from "../services/overviewPeriod.ts";
-import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useAllServers } from "../../../hooks/useAllServers.ts";
+import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { OVERVIEW } from "../constants/OVERVIEW.ts";
+import type { IWouldBeDeniedCardProps } from "../interfaces/IWouldBeDeniedCardProps.ts";
+import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
+import type { OverviewRange } from "../interfaces/OverviewRange.ts";
+import { auditLinkOf } from "../services/auditLinkOf.ts";
+import { countColumns } from "../services/countColumns.ts";
+import { overviewNamesOf } from "../services/overviewNamesOf.ts";
+import { AuditLink } from "./AuditLink.tsx";
+import { NameOrId } from "./NameOrId.tsx";
+import { OpenButton } from "./OpenButton.tsx";
+import { QuestionCard } from "./QuestionCard.tsx";
 
 /** Texts of `pages.overview.wouldBeDenied`. */
 const WOULD = `${OVERVIEW}.wouldBeDenied`;
@@ -27,14 +33,10 @@ const TOP = 10;
  * are named as the overview names them: only to who may
  * read servers, by their current name (not the one the audit recorded);
  * anyone else, and a removed tool, shows its id.
+ * @param props The period the card counts, and its range.
+ * @returns The card.
  */
-export function WouldBeDeniedCard({
-  period,
-  range,
-}: {
-  readonly period: OverviewPeriod;
-  readonly range: OverviewRange;
-}) {
+export function WouldBeDeniedCard({ period, range }: IWouldBeDeniedCardProps) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
@@ -56,27 +58,43 @@ export function WouldBeDeniedCard({
       {data === undefined ? null : data.calls === 0 ? (
         <Text>{i18n.t(`${WOULD}.none`, { period: i18n.t(`${OVERVIEW}.periodText.${period}`) })}</Text>
       ) : (
-        <>
-          <Text weight="medium">
-            {i18n.t(`${WOULD}.summary`, {
-              calls: i18n.t(`${OVERVIEW}.calls`, { count: data.calls }),
-              people: i18n.t(`${OVERVIEW}.people`, { count: data.people }),
-              tools: i18n.t(`${OVERVIEW}.tools`, { count: data.tools }),
-              period: i18n.t(`${OVERVIEW}.periodText.${period}`),
-            })}
-          </Text>
-          <DataTable
-            columns={toolColumns(i18n, data, named)}
-            rows={data.groups.slice(0, TOP)}
-            getRowId={(row) => row.id}
-            caption={i18n.t(`${WOULD}.caption`)}
-          />
-          {data.truncated || data.groups.length > TOP ? (
-            <Text tone="muted">{i18n.t(`${WOULD}.truncated`)}</Text>
-          ) : null}
-        </>
+        <WouldBeDeniedCardAnswer data={data} period={period} named={named} />
       )}
     </QuestionCard>
+  );
+}
+
+/** The calls enforcement would have blocked in the period, counted and per tool. */
+function WouldBeDeniedCardAnswer({
+  data,
+  period,
+  named,
+}: {
+  readonly data: WouldBeDenialsSummary;
+  readonly period: OverviewPeriod;
+  readonly named: boolean;
+}) {
+  const i18n = useI18n();
+  return (
+    <>
+      <Text weight="medium">
+        {i18n.t(`${WOULD}.summary`, {
+          calls: i18n.t(`${OVERVIEW}.calls`, { count: data.calls }),
+          people: i18n.t(`${OVERVIEW}.people`, { count: data.people }),
+          tools: i18n.t(`${OVERVIEW}.tools`, { count: data.tools }),
+          period: i18n.t(`${OVERVIEW}.periodText.${period}`),
+        })}
+      </Text>
+      <DataTable
+        columns={toolColumns(i18n, data, named)}
+        rows={data.groups.slice(0, TOP)}
+        getRowId={(row) => row.id}
+        caption={i18n.t(`${WOULD}.caption`)}
+      />
+      {data.truncated || data.groups.length > TOP ? (
+        <Text tone="muted">{i18n.t(`${WOULD}.truncated`)}</Text>
+      ) : null}
+    </>
   );
 }
 

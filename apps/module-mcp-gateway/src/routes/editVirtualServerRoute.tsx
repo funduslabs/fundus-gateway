@@ -12,7 +12,7 @@ export function editVirtualServerRoute(parentRoute: AnyRoute): AnyRoute {
     getParentRoute: () => parentRoute,
     path: `${consoleAreas.virtualServers.path}/$virtualServerId/edit`,
     component: lazyRouteComponent(
-      () => import("../modules/virtualServers/components/EditVirtualServerPage.tsx"),
+      () => import("../modules/virtualServers/components/EditVirtualServerRouteComponent.tsx"),
       "EditVirtualServerRouteComponent",
     ),
     pendingComponent: RoutePending,

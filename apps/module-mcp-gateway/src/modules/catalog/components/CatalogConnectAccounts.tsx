@@ -1,0 +1,59 @@
+import { Alert, Button, PageSection, Text } from "@fundusstack/ui";
+import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ICatalogConnectAccountsProps } from "../interfaces/ICatalogConnectAccountsProps.ts";
+import { catalogConnectFailureOf } from "../services/catalogConnectFailureOf.ts";
+import { serversToConnectOf } from "../services/serversToConnectOf.ts";
+
+/** Texts of `pages.catalog.detail`. */
+const DETAIL = "pages.catalog.detail";
+
+/**
+ * The step before the first call: one per server whose tools need the person's own account.
+ * @param props The virtual server whose tools may need the person's own accounts.
+ * @returns The section, or nothing when there is nothing to connect.
+ */
+export function CatalogConnectAccounts({ virtualServer }: ICatalogConnectAccountsProps) {
+  const i18n = useI18n();
+  const servers = serversToConnectOf(virtualServer);
+  if (servers.length === 0) return null;
+  return (
+    <PageSection
+      title={i18n.t(`${DETAIL}.connectTitle`)}
+      description={i18n.t(`${DETAIL}.connectDescription`)}
+    >
+      {servers.map((server) => (
+        <ConnectAccount key={server.serverId} {...server} />
+      ))}
+    </PageSection>
+  );
+}
+
+/** Connecting the person's account at one server's target system. */
+function ConnectAccount({
+  serverId,
+  serverName,
+}: {
+  readonly serverId: string;
+  readonly serverName: string;
+}) {
+  const i18n = useI18n();
+  const connect = useConnectAccount(serverId);
+  return (
+    <div>
+      <Text>{i18n.t(`${DETAIL}.connectServer`, { name: serverName })}</Text>
+      {connect.isError ? (
+        <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.connectFailedTitle`)}>
+          {i18n.t(catalogConnectFailureOf(connect.error))}
+        </Alert>
+      ) : null}
+      <Button
+        isLoading={connect.isPending}
+        disabled={connect.busy && !connect.isPending}
+        onClick={connect.connect}
+      >
+        {i18n.t(`${DETAIL}.connect`, { name: serverName })}
+      </Button>
+    </div>
+  );
+}

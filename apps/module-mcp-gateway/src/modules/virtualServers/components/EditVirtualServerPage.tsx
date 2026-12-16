@@ -1,7 +1,6 @@
 import type { VersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { Spinner } from "@fundusstack/ui";
-import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
@@ -12,13 +11,11 @@ import { VirtualServerForm } from "./VirtualServerForm.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 
-/** `/mcp-gateway/virtual-servers/$virtualServerId/edit`. */
-export function EditVirtualServerRouteComponent() {
-  const { virtualServerId = "" } = useParams({ strict: false });
-  return <EditVirtualServerPage virtualServerId={virtualServerId} />;
-}
-
-/** Changes the name, description and tools of a virtual server; its URL name stays. */
+/**
+ * Changes the name, description and tools of a virtual server; its URL name stays.
+ * @param props The id of the virtual server.
+ * @returns The page.
+ */
 export function EditVirtualServerPage({ virtualServerId }: { readonly virtualServerId: string }) {
   const i18n = useI18n();
   return (

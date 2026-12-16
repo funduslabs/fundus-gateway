@@ -1,0 +1,93 @@
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Field,
+  Switch,
+} from "@fundusstack/ui";
+import { SubjectPicker } from "../../../components/SubjectPicker.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IRecommendationDialogProps } from "../interfaces/IRecommendationDialogProps.ts";
+import { recommendationRefusalKeyOf } from "../services/recommendationRefusalKeyOf.ts";
+import { RecommendedTools } from "./RecommendedTools.tsx";
+
+/** Texts of `pages.access.recommended`. */
+const RECOMMENDED = "pages.access.recommended";
+
+/**
+ * "Apply" with a dialog that names the tools of the recommendation and
+ * applies it to a team or user chosen there.
+ * @param props The state of the dialog.
+ * @returns The button and its dialog.
+ */
+export function RecommendationDialog({ dialog }: IRecommendationDialogProps) {
+  const i18n = useI18n();
+  const { apply } = dialog;
+  return (
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
+      <DialogTrigger asChild>
+        <Button variant="secondary">{i18n.t(`${RECOMMENDED}.apply`)}</Button>
+      </DialogTrigger>
+      <DialogContent closeLabel={i18n.t("pages.access.grant.close")}>
+        <form onSubmit={dialog.submit} noValidate>
+          <DialogHeader>
+            <DialogTitle>{i18n.t(`${RECOMMENDED}.applyTitle`)}</DialogTitle>
+            <DialogDescription>{dialog.description}</DialogDescription>
+          </DialogHeader>
+          <RecommendationDialogBody dialog={dialog} />
+          <DialogFooter>
+            <Button variant="secondary" disabled={apply.isPending} onClick={dialog.cancel}>
+              {i18n.t("pages.access.grant.cancel")}
+            </Button>
+            <Button type="submit" variant="primary" isLoading={apply.isPending}>
+              {i18n.t(`${RECOMMENDED}.applyConfirm`)}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The tools, who receives them, and why the last application failed. */
+function RecommendationDialogBody({ dialog }: IRecommendationDialogProps) {
+  const i18n = useI18n();
+  return (
+    <DialogBody>
+      <RecommendedTools recommendation={dialog.shown} />
+      <SubjectPicker
+        legend={i18n.t(`${RECOMMENDED}.grantee`)}
+        types={["team", "user"]}
+        value={dialog.subject}
+        onChange={dialog.setSubject}
+        error={
+          dialog.submitted && dialog.subject === undefined
+            ? i18n.t("pages.access.grant.subjectRequired")
+            : undefined
+        }
+      />
+      {dialog.subject?.type === "team" ? (
+        <Field
+          label={i18n.t("pages.access.grant.includeSubteams")}
+          description={i18n.t("pages.access.grant.includeSubteamsDescription")}
+          orientation="horizontal"
+          controlPlacement="start"
+        >
+          <Switch checked={dialog.includeSubteams} onCheckedChange={dialog.setIncludeSubteams} />
+        </Field>
+      ) : null}
+      {dialog.apply.isError ? (
+        <Alert tone="danger" role="alert" title={i18n.t(`${RECOMMENDED}.failedTitle`)}>
+          {i18n.t(recommendationRefusalKeyOf(dialog.apply.error))}
+        </Alert>
+      ) : null}
+    </DialogBody>
+  );
+}

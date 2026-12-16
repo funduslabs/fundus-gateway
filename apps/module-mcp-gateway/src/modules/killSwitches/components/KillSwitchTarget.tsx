@@ -1,4 +1,3 @@
-import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { Code, Link } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -7,20 +6,25 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IKillSwitchTargetProps } from "../interfaces/IKillSwitchTargetProps.ts";
 
 /**
  * What a kill switch stops, named and linked to who has access to it: the
  * server, the tool with its server, or the person.
+ * @param props The kill switch.
+ * @returns The kind of the target and its linked name.
  */
-export function KillSwitchTarget({ killSwitch }: { readonly killSwitch: KillSwitch }) {
+export function KillSwitchTarget({ killSwitch }: IKillSwitchTargetProps) {
   const i18n = useI18n();
   const path = useConsolePath();
   const servers = useAllServers();
   const scope = i18n.t(`pages.killSwitches.scope.${killSwitch.scope}`);
+  const separator = i18n.t("pages.killSwitches.targetSeparator");
   if (killSwitch.person !== null) {
     return (
       <>
-        {scope}:{" "}
+        {scope}
+        {separator}
         <Link asChild>
           <RouterLink
             to={path(consoleAreas.access, "subjects", killSwitch.person.type, killSwitch.person.id)}
@@ -35,7 +39,8 @@ export function KillSwitchTarget({ killSwitch }: { readonly killSwitch: KillSwit
   const serverName = servers.data?.find((server) => server.id === serverId)?.name ?? serverId;
   return (
     <>
-      {scope}:{" "}
+      {scope}
+      {separator}
       <Link asChild>
         <RouterLink to={path(consoleAreas.access, "servers", serverId)}>
           {killSwitch.toolId === null ? (

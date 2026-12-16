@@ -1,6 +1,6 @@
-import type { AuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 import { Button } from "@fundusstack/ui";
 import { useExportAuditRecords } from "../hooks/useExportAuditRecords.ts";
+import type { IExportButtonsProps } from "../interfaces/IExportButtonsProps.ts";
 import type { IExportFormat } from "../interfaces/IExportFormat.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 
@@ -12,12 +12,10 @@ const EXPORT = "pages.audit.export";
  * events. The gateway records every export as an event
  * before it sends the first line; the file holds the calls that had ended
  * by then.
+ * @param props The filtered range to export.
+ * @returns The buttons of both formats.
  */
-export function ExportButtons({
-  filter,
-}: {
-  readonly filter: (AuditRecordFilter & { from: string }) | undefined;
-}) {
+export function ExportButtons({ filter }: IExportButtonsProps) {
   const i18n = useI18n();
   const exported = useExportAuditRecords();
   const run = (format: IExportFormat) => {

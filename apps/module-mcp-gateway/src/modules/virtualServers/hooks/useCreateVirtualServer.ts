@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { VirtualServerFormValues } from "../components/VirtualServerForm.tsx";
+import type { VirtualServerFormValues } from "../interfaces/VirtualServerFormValues.ts";
 
 /**
  * Creates a virtual server with an `Idempotency-Key` per set of values, so

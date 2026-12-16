@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { collidingNames, mcpUrlOf, slugFromName, virtualServerRules } from "./virtualServerRules.ts";
+import { collidingNames } from "./collidingNames.ts";
+import { mcpUrlOf } from "./mcpUrlOf.ts";
+import { slugFromName } from "./slugFromName.ts";
+import { virtualServerRules } from "./virtualServerRules.ts";
 
 describe("slugFromName", () => {
   it.each([

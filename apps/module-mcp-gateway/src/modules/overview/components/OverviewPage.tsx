@@ -9,26 +9,26 @@ import {
 } from "@fundusstack/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRefreshOnFocus } from "../../../hooks/useRefreshOnFocus.ts";
-import { OpenButton } from "./AuditLink.tsx";
+import { OVERVIEW } from "../constants/OVERVIEW.ts";
+import { overviewPeriods } from "../constants/overviewPeriods.ts";
+import type { OverviewCard } from "../interfaces/OverviewCard.ts";
+import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
+import type { OverviewRange } from "../interfaces/OverviewRange.ts";
+import { overviewPeriodOf } from "../services/overviewPeriodOf.ts";
+import { overviewRangeOf } from "../services/overviewRangeOf.ts";
+import { overviewSearchOf } from "../services/overviewSearchOf.ts";
+import { visibleOverviewCards } from "../services/visibleOverviewCards.ts";
 import { DeniedCard } from "./DeniedCard.tsx";
-import { visibleOverviewCards } from "../services/overviewCards.ts";
-import {
-  type OverviewPeriod,
-  overviewPeriodOf,
-  overviewPeriods,
-  overviewRangeOf,
-  overviewSearchOf,
-} from "../services/overviewPeriod.ts";
+import { OpenButton } from "./OpenButton.tsx";
 import { PendingCard } from "./PendingCard.tsx";
-import { OVERVIEW } from "./QuestionCard.tsx";
 import { StoppedCard } from "./StoppedCard.tsx";
 import { UsageCard } from "./UsageCard.tsx";
 import { WouldBeDeniedCard } from "./WouldBeDeniedCard.tsx";
-import { useI18n } from "../../../hooks/useI18n.ts";
 
 /**
  * `/mcp-gateway`: the start page answers the questions about the agents'
@@ -37,17 +37,18 @@ import { useI18n } from "../../../hooks/useI18n.ts";
  * enforcement would block and whether anything is stopped. Each answer
  * links to its filtered detail view; a viewer sees only the cards their
  * permissions answer, and anyone else the way to the catalog.
+ * @returns The page.
  */
 export function OverviewPage() {
   return (
     <ConsolePage area={consoleAreas.overview} textKey="overview">
-      <Questions />
+      <OverviewPageQuestions />
     </ConsolePage>
   );
 }
 
-function Questions() {
-  const i18n = useI18n();
+/** The cards the viewer may see with the period they count, or the way to the catalog. */
+function OverviewPageQuestions() {
   const { permissions: granted } = usePlatform();
   const navigate = useNavigate();
   const path = useConsolePath();
@@ -58,16 +59,7 @@ function Questions() {
   useRefreshOnFocus(() => setNow(Date.now()));
   const range = overviewRangeOf(period, now);
   const cards = visibleOverviewCards(granted);
-  if (cards.length === 0) {
-    return (
-      <EmptyState
-        icon={<NavigationIcon name="layout-dashboard" />}
-        title={i18n.t(`${OVERVIEW}.emptyTitle`)}
-        description={i18n.t(`${OVERVIEW}.emptyDescription`)}
-        actions={<OpenButton to={path(consoleAreas.catalog)}>{i18n.t(`${OVERVIEW}.openCatalog`)}</OpenButton>}
-      />
-    );
-  }
+  if (cards.length === 0) return <OverviewPageEmpty />;
   const counted = cards.some((card) => card === "denied" || card === "usage" || card === "wouldBeDenied");
   const setPeriod = (next: OverviewPeriod) => {
     setNow(Date.now());
@@ -76,35 +68,85 @@ function Questions() {
   return (
     <>
       {counted ? (
-        <>
-          <SegmentedControl
-            aria-label={i18n.t(`${OVERVIEW}.period`)}
-            value={period}
-            onValueChange={(value) => setPeriod(value as OverviewPeriod)}
-          >
-            {overviewPeriods.map((option) => (
-              <SegmentedControlItem key={option} value={option}>
-                {i18n.t(`pages.audit.filters.ranges.${option}`)}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-          <Text tone="muted">
-            {i18n.t(`${OVERVIEW}.until`, {
-              time: i18n.formatDate(range.to, { dateStyle: "medium", timeStyle: "medium" }),
-            })}{" "}
-            <Button variant="secondary" size="sm" onClick={() => setNow(Date.now())}>
-              {i18n.t(`${OVERVIEW}.refresh`)}
-            </Button>
-          </Text>
-        </>
+        <OverviewPagePeriod
+          period={period}
+          range={range}
+          onPeriod={setPeriod}
+          onRefresh={() => setNow(Date.now())}
+        />
       ) : null}
-      {cards.map((card) => {
-        if (card === "denied") return <DeniedCard key={card} period={period} range={range} />;
-        if (card === "usage") return <UsageCard key={card} period={period} range={range} />;
-        if (card === "pending") return <PendingCard key={card} />;
-        if (card === "wouldBeDenied") return <WouldBeDeniedCard key={card} period={period} range={range} />;
-        return <StoppedCard key={card} />;
-      })}
+      {cards.map((card) => (
+        <OverviewPageCard key={card} card={card} period={period} range={range} />
+      ))}
     </>
   );
+}
+
+/** The way to the catalog, for anyone without a question to answer. */
+function OverviewPageEmpty() {
+  const i18n = useI18n();
+  const path = useConsolePath();
+  return (
+    <EmptyState
+      icon={<NavigationIcon name="layout-dashboard" />}
+      title={i18n.t(`${OVERVIEW}.emptyTitle`)}
+      description={i18n.t(`${OVERVIEW}.emptyDescription`)}
+      actions={<OpenButton to={path(consoleAreas.catalog)}>{i18n.t(`${OVERVIEW}.openCatalog`)}</OpenButton>}
+    />
+  );
+}
+
+/** The choice of the counted period, and until when it is counted. */
+function OverviewPagePeriod({
+  period,
+  range,
+  onPeriod,
+  onRefresh,
+}: {
+  readonly period: OverviewPeriod;
+  readonly range: OverviewRange;
+  readonly onPeriod: (period: OverviewPeriod) => void;
+  readonly onRefresh: () => void;
+}) {
+  const i18n = useI18n();
+  return (
+    <>
+      <SegmentedControl
+        aria-label={i18n.t(`${OVERVIEW}.period`)}
+        value={period}
+        onValueChange={(value) => onPeriod(value as OverviewPeriod)}
+      >
+        {overviewPeriods.map((option) => (
+          <SegmentedControlItem key={option} value={option}>
+            {i18n.t(`pages.audit.filters.ranges.${option}`)}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+      <Text tone="muted">
+        {i18n.t(`${OVERVIEW}.until`, {
+          time: i18n.formatDate(range.to, { dateStyle: "medium", timeStyle: "medium" }),
+        })}{" "}
+        <Button variant="secondary" size="sm" onClick={onRefresh}>
+          {i18n.t(`${OVERVIEW}.refresh`)}
+        </Button>
+      </Text>
+    </>
+  );
+}
+
+/** One card of the overview. */
+function OverviewPageCard({
+  card,
+  period,
+  range,
+}: {
+  readonly card: OverviewCard;
+  readonly period: OverviewPeriod;
+  readonly range: OverviewRange;
+}) {
+  if (card === "denied") return <DeniedCard period={period} range={range} />;
+  if (card === "usage") return <UsageCard period={period} range={range} />;
+  if (card === "pending") return <PendingCard />;
+  if (card === "wouldBeDenied") return <WouldBeDeniedCard period={period} range={range} />;
+  return <StoppedCard />;
 }

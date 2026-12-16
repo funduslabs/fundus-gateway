@@ -1,13 +1,14 @@
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { TestPlatformProvider } from "@fundusstack/module-sdk/testing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { ConsoleI18nProvider } from "./ConsoleI18nProvider.tsx";
 import { createConsoleTranslations } from "../services/createConsoleTranslations.ts";
 import { RoutePending } from "../components/RoutePending.tsx";
 import type { IConsoleTestProviderProps } from "../interfaces/IConsoleTestProviderProps.ts";
 import en from "../locales/en/translation.json";
+import { storyRootRoute } from "../routes/storyRootRoute.tsx";
 
 /** The children of the provider, which the router's only route renders. */
 const PageContext = createContext<ReactNode>(null);
@@ -42,7 +43,7 @@ export function ConsoleTestProvider({
   );
   const [router] = useState(() =>
     createRouter({
-      routeTree: createRootRoute({ component: RenderPage, notFoundComponent: RenderPage }),
+      routeTree: storyRootRoute(RenderPage),
       history: createMemoryHistory({ initialEntries: [initialPath] }),
     }),
   );

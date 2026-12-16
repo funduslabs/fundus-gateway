@@ -16,32 +16,22 @@ import {
   Text,
 } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { catalogClients } from "../constants/catalogClients.ts";
+import type { CatalogClient } from "../interfaces/CatalogClient.ts";
+import type { IClientSetupSectionProps } from "../interfaces/IClientSetupSectionProps.ts";
 
 /** Texts of `pages.catalog.setup`. */
 const SETUP = "pages.catalog.setup";
-
-/** The clients of a setup, in the order of their tabs. */
-const CLIENTS = [
-  "claude",
-  "cursor",
-  "vscode",
-  "generic",
-] as const satisfies readonly (keyof ClientSetup["clients"])[];
 
 /**
  * How a person connects their MCP client to a virtual server: the MCP URL,
  * and per client its install link, command and configuration, each
  * copyable. Nothing in it is secret; the client signs the person in with
  * their organisation account on its first connection.
+ * @param props The virtual server whose client setup is shown.
+ * @returns The section.
  */
-export function ClientSetupSection({
-  virtualServerId,
-  mcpUrl,
-}: {
-  readonly virtualServerId: string;
-  /** The MCP URL of the catalog's virtual server, shown even when the setup cannot be read. */
-  readonly mcpUrl: string;
-}) {
+export function ClientSetupSection({ virtualServerId, mcpUrl }: IClientSetupSectionProps) {
   const i18n = useI18n();
   const setup = useClientSetup(virtualServerId);
   return (
@@ -58,18 +48,7 @@ export function ClientSetupSection({
       {setup.isPending ? (
         <Spinner label={i18n.t(`${SETUP}.loading`)} />
       ) : setup.isError ? (
-        <Alert
-          tone="danger"
-          role="alert"
-          title={i18n.t(`${SETUP}.loadFailedTitle`)}
-          actions={
-            <Button variant="secondary" onClick={() => void setup.refetch()}>
-              {i18n.t("pages.catalog.retry")}
-            </Button>
-          }
-        >
-          {i18n.t(`${SETUP}.loadFailedDescription`)}
-        </Alert>
+        <SetupLoadFailed retry={() => void setup.refetch()} />
       ) : (
         <ClientSetupTabs setup={setup.data} />
       )}
@@ -77,19 +56,39 @@ export function ClientSetupSection({
   );
 }
 
+/** The setup could not be read; "Try again". */
+function SetupLoadFailed({ retry }: { readonly retry: () => void }) {
+  const i18n = useI18n();
+  return (
+    <Alert
+      tone="danger"
+      role="alert"
+      title={i18n.t(`${SETUP}.loadFailedTitle`)}
+      actions={
+        <Button variant="secondary" onClick={retry}>
+          {i18n.t("pages.catalog.retry")}
+        </Button>
+      }
+    >
+      {i18n.t(`${SETUP}.loadFailedDescription`)}
+    </Alert>
+  );
+}
+
+/** One tab per client. */
 function ClientSetupTabs({ setup }: { readonly setup: ClientSetup }) {
   const i18n = useI18n();
   return (
     <>
       <Tabs defaultValue="claude">
         <TabsList aria-label={i18n.t(`${SETUP}.clients`)}>
-          {CLIENTS.map((client) => (
+          {catalogClients.map((client) => (
             <TabsTrigger key={client} value={client}>
               {i18n.t(`${SETUP}.client.${client}`)}
             </TabsTrigger>
           ))}
         </TabsList>
-        {CLIENTS.map((client) => (
+        {catalogClients.map((client) => (
           <TabsContent key={client} value={client}>
             <ClientInstructions client={client} configuration={setup.clients[client]} />
           </TabsContent>
@@ -104,8 +103,8 @@ function ClientInstructions({
   client,
   configuration,
 }: {
-  readonly client: (typeof CLIENTS)[number];
-  readonly configuration: ClientSetup["clients"][(typeof CLIENTS)[number]];
+  readonly client: CatalogClient;
+  readonly configuration: ClientSetup["clients"][CatalogClient];
 }) {
   const i18n = useI18n();
   const config = JSON.stringify(configuration.config, null, 2);

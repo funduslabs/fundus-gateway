@@ -12,7 +12,7 @@ export function catalogVirtualServerRoute(parentRoute: AnyRoute): AnyRoute {
     getParentRoute: () => parentRoute,
     path: `${consoleAreas.catalog.path}/$virtualServerId`,
     component: lazyRouteComponent(
-      () => import("../modules/catalog/components/CatalogVirtualServerPage.tsx"),
+      () => import("../modules/catalog/components/CatalogVirtualServerRouteComponent.tsx"),
       "CatalogVirtualServerRouteComponent",
     ),
     pendingComponent: RoutePending,

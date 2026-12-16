@@ -1,91 +1,104 @@
 import type { Server } from "@fundusstack/mcp-gateway-sdk";
-import { Code, CopyButton, DescriptionList, PageSection } from "@fundusstack/ui";
+import { Code, CopyButton, DescriptionList, type IDescriptionListItem, PageSection } from "@fundusstack/ui";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IServerOverviewTabProps } from "../interfaces/IServerOverviewTabProps.ts";
 
 /** Texts of `pages.servers.detail`. */
 const DETAIL = "pages.servers.detail";
 
-/** What the server is: its endpoint, prefix, owner, credential mode, template and times. */
-export function ServerOverviewTab({ server }: { readonly server: Server }) {
+/** How the overview shows a time. */
+const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
+
+/**
+ * What the server is: its endpoint, prefix, owner, credential mode, template and times.
+ * @param props The server the tab shows.
+ * @returns The tab.
+ */
+export function ServerOverviewTab({ server }: IServerOverviewTabProps) {
   const i18n = useI18n();
-  const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
   return (
     <PageSection title={i18n.t(`${DETAIL}.overviewTitle`)}>
-      <DescriptionList
-        items={[
-          {
-            key: "url",
-            term: i18n.t(`${DETAIL}.url`),
-            details: (
-              <>
-                <Code>{server.url}</Code>{" "}
-                <CopyButton
-                  value={server.url}
-                  label={i18n.t(`${DETAIL}.copyUrl`)}
-                  copiedLabel={i18n.t(`${DETAIL}.copied`)}
-                  failedLabel={i18n.t(`${DETAIL}.copyFailed`)}
-                />
-              </>
-            ),
-          },
-          {
-            key: "prefix",
-            term: i18n.t(`${DETAIL}.prefix`),
-            details: (
-              <>
-                <Code>{server.prefix}</Code> {i18n.t(`${DETAIL}.prefixHint`, { prefix: server.prefix })}
-              </>
-            ),
-          },
-          {
-            key: "owner",
-            term: i18n.t(`${DETAIL}.owner`),
-            details: <PrincipalName principal={server.owner} />,
-          },
-          {
-            key: "credentialMode",
-            term: i18n.t(`${DETAIL}.credentialMode`),
-            details: i18n.t(`pages.servers.credentialMode.${server.credentialMode}`),
-          },
-          {
-            key: "template",
-            term: i18n.t(`${DETAIL}.template`),
-            details:
-              server.template === null ? (
-                i18n.t(`${DETAIL}.noTemplate`)
-              ) : (
-                <>
-                  <Code>{server.template.id}</Code>{" "}
-                  {i18n.t(`${DETAIL}.templateVersion`, { version: server.template.version })}
-                </>
-              ),
-          },
-          {
-            key: "descriptionTerm",
-            term: i18n.t(`${DETAIL}.descriptionTerm`),
-            details: server.description === "" ? i18n.t(`${DETAIL}.noDescription`) : server.description,
-          },
-          {
-            key: "discoveredAt",
-            term: i18n.t(`${DETAIL}.discoveredAt`),
-            details:
-              server.discoveredAt === null
-                ? i18n.t("pages.servers.notDiscovered")
-                : i18n.formatDate(server.discoveredAt, dateTime),
-          },
-          {
-            key: "createdAt",
-            term: i18n.t(`${DETAIL}.createdAt`),
-            details: i18n.formatDate(server.createdAt, dateTime),
-          },
-          {
-            key: "updatedAt",
-            term: i18n.t(`${DETAIL}.updatedAt`),
-            details: i18n.formatDate(server.updatedAt, dateTime),
-          },
-        ]}
-      />
+      <DescriptionList items={[...endpointItemsOf(i18n, server), ...recordItemsOf(i18n, server)]} />
     </PageSection>
   );
+}
+
+/** Its endpoint, prefix, owner and credential mode. */
+function endpointItemsOf(i18n: ConsoleI18n, server: Server): IDescriptionListItem[] {
+  return [
+    {
+      key: "url",
+      term: i18n.t(`${DETAIL}.url`),
+      details: (
+        <>
+          <Code>{server.url}</Code>{" "}
+          <CopyButton
+            value={server.url}
+            label={i18n.t(`${DETAIL}.copyUrl`)}
+            copiedLabel={i18n.t(`${DETAIL}.copied`)}
+            failedLabel={i18n.t(`${DETAIL}.copyFailed`)}
+          />
+        </>
+      ),
+    },
+    {
+      key: "prefix",
+      term: i18n.t(`${DETAIL}.prefix`),
+      details: (
+        <>
+          <Code>{server.prefix}</Code> {i18n.t(`${DETAIL}.prefixHint`, { prefix: server.prefix })}
+        </>
+      ),
+    },
+    { key: "owner", term: i18n.t(`${DETAIL}.owner`), details: <PrincipalName principal={server.owner} /> },
+    {
+      key: "credentialMode",
+      term: i18n.t(`${DETAIL}.credentialMode`),
+      details: i18n.t(`pages.servers.credentialMode.${server.credentialMode}`),
+    },
+  ];
+}
+
+/** Its template, description and times. */
+function recordItemsOf(i18n: ConsoleI18n, server: Server): IDescriptionListItem[] {
+  return [
+    {
+      key: "template",
+      term: i18n.t(`${DETAIL}.template`),
+      details:
+        server.template === null ? (
+          i18n.t(`${DETAIL}.noTemplate`)
+        ) : (
+          <>
+            <Code>{server.template.id}</Code>{" "}
+            {i18n.t(`${DETAIL}.templateVersion`, { version: server.template.version })}
+          </>
+        ),
+    },
+    {
+      key: "descriptionTerm",
+      term: i18n.t(`${DETAIL}.descriptionTerm`),
+      details: server.description === "" ? i18n.t(`${DETAIL}.noDescription`) : server.description,
+    },
+    {
+      key: "discoveredAt",
+      term: i18n.t(`${DETAIL}.discoveredAt`),
+      details:
+        server.discoveredAt === null
+          ? i18n.t("pages.servers.notDiscovered")
+          : i18n.formatDate(server.discoveredAt, dateTime),
+    },
+    {
+      key: "createdAt",
+      term: i18n.t(`${DETAIL}.createdAt`),
+      details: i18n.formatDate(server.createdAt, dateTime),
+    },
+    {
+      key: "updatedAt",
+      term: i18n.t(`${DETAIL}.updatedAt`),
+      details: i18n.formatDate(server.updatedAt, dateTime),
+    },
+  ];
 }

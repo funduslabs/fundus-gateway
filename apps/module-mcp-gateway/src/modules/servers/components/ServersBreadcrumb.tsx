@@ -7,13 +7,17 @@ import {
   BreadcrumbSeparator,
 } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IServersBreadcrumbProps } from "../interfaces/IServersBreadcrumbProps.ts";
 
-/** "Servers › <current>" above the title of a page below the list. */
-export function ServersBreadcrumb({ current }: { readonly current: ReactNode }) {
+/**
+ * "Servers › <current>" above the title of a page below the list.
+ * @param props The page the breadcrumb ends at.
+ * @returns The breadcrumb.
+ */
+export function ServersBreadcrumb({ current }: IServersBreadcrumbProps) {
   const i18n = useI18n();
   const path = useConsolePath();
   return (

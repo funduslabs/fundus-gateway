@@ -1,15 +1,24 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { PendingOverview } from "@fundusstack/mcp-gateway-sdk";
 import { usePendingOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { OpenButton } from "./AuditLink.tsx";
-import { OVERVIEW, QuestionCard } from "./QuestionCard.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { OVERVIEW } from "../constants/OVERVIEW.ts";
+import { OpenButton } from "./OpenButton.tsx";
+import { QuestionCard } from "./QuestionCard.tsx";
 
 /** Texts of `pages.overview.pending`. */
 const PENDING = `${OVERVIEW}.pending`;
+
+/** The approval requests that wait, or `null` where the viewer may not decide them. */
+type Approvals = PendingOverview["approvals"];
+
+/** The re-identifications that wait, or `null` where the viewer may not decide them. */
+type Reidentifications = PendingOverview["reidentifications"];
 
 /**
  * "What is waiting for me?": the approval requests and the
@@ -18,63 +27,97 @@ const PENDING = `${OVERVIEW}.pending`;
  * part the gateway answers with `null`, or one the viewer's current
  * permissions do not cover (a cached answer from before a role changed),
  * is left out; who asked is shown only in the inboxes.
+ * @returns The card.
  */
 export function PendingCard() {
-  const i18n = useI18n();
   const { permissions: granted } = usePlatform();
-  const path = useConsolePath();
   const pending = usePendingOverview();
   const approvals = granted.has(permissions.approveServers) ? (pending.data?.approvals ?? null) : null;
   const reidentifications =
     granted.has(permissions.readAudit) && granted.has(permissions.reidentifyAudit)
       ? (pending.data?.reidentifications ?? null)
       : null;
-  const asked = (createdAt: string | null) => (createdAt === null ? "" : i18n.formatRelativeTime(createdAt));
   return (
     <QuestionCard
       textKey="pending"
       answer={pending}
-      actions={
-        <>
-          {approvals !== null ? (
-            <OpenButton to={path(consoleAreas.approvals)}>{i18n.t(`${PENDING}.openApprovals`)}</OpenButton>
-          ) : null}
-          {reidentifications !== null ? (
-            <>
-              {" "}
-              <OpenButton to={path(consoleAreas.audit, "reidentifications")}>
-                {i18n.t(`${PENDING}.openReidentifications`)}
-              </OpenButton>
-            </>
-          ) : null}
-        </>
-      }
+      actions={<PendingCardActions approvals={approvals} reidentifications={reidentifications} />}
     >
-      {approvals === null ? null : approvals.servers.count + approvals.tools.count === 0 ? (
-        <Text>{i18n.t(`${PENDING}.approvalsNone`)}</Text>
-      ) : (
-        <Text weight="medium">
-          {i18n.t(`${PENDING}.approvals`, {
-            servers: i18n.t(`${PENDING}.serverApprovals`, { count: approvals.servers.count }),
-            tools: i18n.t(`${PENDING}.toolApprovals`, { count: approvals.tools.count }),
-            when: asked(
-              [approvals.servers.oldestCreatedAt, approvals.tools.oldestCreatedAt]
-                .filter((createdAt) => createdAt !== null)
-                .toSorted()[0] ?? null,
-            ),
-          })}
-        </Text>
-      )}
-      {reidentifications === null ? null : reidentifications.count === 0 ? (
-        <Text>{i18n.t(`${PENDING}.reidentificationsNone`)}</Text>
-      ) : (
-        <Text weight="medium">
-          {i18n.t(`${PENDING}.reidentifications`, {
-            count: reidentifications.count,
-            when: asked(reidentifications.oldestCreatedAt),
-          })}
-        </Text>
-      )}
+      <PendingCardApprovals approvals={approvals} />
+      <PendingCardReidentifications reidentifications={reidentifications} />
     </QuestionCard>
+  );
+}
+
+/** The ways to the inboxes of the parts the card shows. */
+function PendingCardActions({
+  approvals,
+  reidentifications,
+}: {
+  readonly approvals: Approvals;
+  readonly reidentifications: Reidentifications;
+}) {
+  const i18n = useI18n();
+  const path = useConsolePath();
+  return (
+    <>
+      {approvals !== null ? (
+        <OpenButton to={path(consoleAreas.approvals)}>{i18n.t(`${PENDING}.openApprovals`)}</OpenButton>
+      ) : null}
+      {reidentifications !== null ? (
+        <>
+          {" "}
+          <OpenButton to={path(consoleAreas.audit, "reidentifications")}>
+            {i18n.t(`${PENDING}.openReidentifications`)}
+          </OpenButton>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** When a request was asked, relative to now; empty without one. */
+function askedOf(i18n: ConsoleI18n, createdAt: string | null): string {
+  return createdAt === null ? "" : i18n.formatRelativeTime(createdAt);
+}
+
+/** The approval requests that wait, or nothing where the viewer may not decide them. */
+function PendingCardApprovals({ approvals }: { readonly approvals: Approvals }) {
+  const i18n = useI18n();
+  if (approvals === null) return null;
+  if (approvals.servers.count + approvals.tools.count === 0)
+    return <Text>{i18n.t(`${PENDING}.approvalsNone`)}</Text>;
+  return (
+    <Text weight="medium">
+      {i18n.t(`${PENDING}.approvals`, {
+        servers: i18n.t(`${PENDING}.serverApprovals`, { count: approvals.servers.count }),
+        tools: i18n.t(`${PENDING}.toolApprovals`, { count: approvals.tools.count }),
+        when: askedOf(
+          i18n,
+          [approvals.servers.oldestCreatedAt, approvals.tools.oldestCreatedAt]
+            .filter((createdAt) => createdAt !== null)
+            .toSorted()[0] ?? null,
+        ),
+      })}
+    </Text>
+  );
+}
+
+/** The re-identifications that wait, or nothing where the viewer may not decide them. */
+function PendingCardReidentifications({
+  reidentifications,
+}: {
+  readonly reidentifications: Reidentifications;
+}) {
+  const i18n = useI18n();
+  if (reidentifications === null) return null;
+  if (reidentifications.count === 0) return <Text>{i18n.t(`${PENDING}.reidentificationsNone`)}</Text>;
+  return (
+    <Text weight="medium">
+      {i18n.t(`${PENDING}.reidentifications`, {
+        count: reidentifications.count,
+        when: askedOf(i18n, reidentifications.oldestCreatedAt),
+      })}
+    </Text>
   );
 }

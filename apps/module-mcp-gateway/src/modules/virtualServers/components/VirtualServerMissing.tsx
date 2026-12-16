@@ -8,6 +8,8 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 /**
  * Shown when a virtual server cannot be read: missing (or not readable,
  * which the gateway answers the same way, `404`) or the gateway failed.
+ * @param props The error of the read.
+ * @returns What happened, with a way back to the list.
  */
 export function VirtualServerMissing({ error }: { readonly error: unknown }) {
   const i18n = useI18n();

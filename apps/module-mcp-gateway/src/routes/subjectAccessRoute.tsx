@@ -12,7 +12,7 @@ export function subjectAccessRoute(parentRoute: AnyRoute): AnyRoute {
     getParentRoute: () => parentRoute,
     path: `${consoleAreas.access.path}/subjects/$subjectType/$subjectId`,
     component: lazyRouteComponent(
-      () => import("../modules/access/components/SubjectAccessPage.tsx"),
+      () => import("../modules/access/components/SubjectAccessRouteComponent.tsx"),
       "SubjectAccessRouteComponent",
     ),
     pendingComponent: RoutePending,

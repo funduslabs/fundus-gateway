@@ -1,0 +1,41 @@
+import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
+import { Link } from "@tanstack/react-router";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
+import { useConsolePath } from "../../../hooks/useConsolePath.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import { isFundusError } from "../../../services/isFundusError.ts";
+import type { IServerMissingProps } from "../interfaces/IServerMissingProps.ts";
+
+/** Texts of `pages.servers.detail`. */
+const DETAIL = "pages.servers.detail";
+
+/**
+ * Shown when a server cannot be read: missing (or not readable, which the
+ * gateway answers the same way, `404`) or the gateway failed.
+ * @param props Why the server cannot be read.
+ * @returns The empty state or the alert, with the way back to the servers.
+ */
+export function ServerMissing({ error }: IServerMissingProps) {
+  const i18n = useI18n();
+  const path = useConsolePath();
+  const back = (
+    <Button asChild variant="secondary">
+      <Link to={path(consoleAreas.servers)}>{i18n.t(`${DETAIL}.back`)}</Link>
+    </Button>
+  );
+  if (isFundusError(error) && (error.status === 404 || error.code === "bad_request")) {
+    return (
+      <EmptyState
+        icon={<NavigationIcon name="server" />}
+        title={i18n.t(`${DETAIL}.notFoundTitle`)}
+        description={i18n.t(`${DETAIL}.notFoundDescription`)}
+        actions={back}
+      />
+    );
+  }
+  return (
+    <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.loadFailedTitle`)} actions={back}>
+      {i18n.t("pages.servers.loadFailedDescription")}
+    </Alert>
+  );
+}

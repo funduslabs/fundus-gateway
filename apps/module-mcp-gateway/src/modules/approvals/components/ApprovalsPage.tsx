@@ -1,42 +1,30 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
-  Badge,
   Button,
-  DataTable,
-  type IDataTableColumn,
   EmptyState,
-  Link,
   NavigationIcon,
   SegmentedControl,
   SegmentedControlItem,
-  Text,
 } from "@fundusstack/ui";
-import { Link as RouterLink } from "@tanstack/react-router";
-import { useState } from "react";
-import { consoleAreas } from "../../../constants/consoleAreas.ts";
+import { type Dispatch, type SetStateAction, useState } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
-import { PrincipalName } from "../../../components/PrincipalName.tsx";
-import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { approvalKindOf, ApprovalSubject } from "./ApprovalSubject.tsx";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { approvalStatusFilters } from "../constants/approvalStatusFilters.ts";
+import type { ApprovalStatusFilter } from "../interfaces/ApprovalStatusFilter.ts";
+import { ApprovalsTable } from "./ApprovalsTable.tsx";
 
 /** Texts of `pages.approvals`. */
 const INBOX = "pages.approvals";
 
-/** The status filters of the inbox, with the statuses each matches. */
-const statusFilters = {
-  pending: ["pending"],
-  decided: ["approved", "rejected"],
-  closed: ["withdrawn", "expired"],
-  all: undefined,
-} as const satisfies Record<string, readonly Approval["status"][] | undefined>;
+/** The cursors of the pages read so far; `undefined` for the first page. */
+type Cursors = readonly (string | undefined)[];
 
-type StatusFilter = keyof typeof statusFilters;
-
-/** `/mcp-gateway/approvals`: the approval requests of servers and tool definitions, pending ones first. */
+/**
+ * `/mcp-gateway/approvals`: the approval requests of servers and tool definitions, pending ones first.
+ * @returns The page.
+ */
 export function ApprovalsPage() {
   return (
     <ConsolePage area={consoleAreas.approvals} textKey="approvals">
@@ -51,46 +39,25 @@ export function ApprovalsPage() {
  */
 function ApprovalList() {
   const i18n = useI18n();
-  const path = useConsolePath();
-  const [status, setStatus] = useState<StatusFilter>("pending");
-  const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
+  const [status, setStatus] = useState<ApprovalStatusFilter>("pending");
+  const [cursors, setCursors] = useState<Cursors>([undefined]);
   const after = cursors.at(-1);
-  const statuses = statusFilters[status];
+  const statuses = approvalStatusFilters[status];
   const approvals = useApprovals({
     sort: "-createdAt",
     ...(statuses === undefined ? {} : { filter: { status: statuses } }),
     ...(after === undefined ? {} : { after }),
   });
   const page = approvals.data;
+  const filter = (value: ApprovalStatusFilter) => {
+    setStatus(value);
+    setCursors([undefined]);
+  };
   return (
     <>
-      <SegmentedControl
-        aria-label={i18n.t(`${INBOX}.filterStatus`)}
-        value={status}
-        onValueChange={(value) => {
-          setStatus(value as StatusFilter);
-          setCursors([undefined]);
-        }}
-      >
-        {Object.keys(statusFilters).map((filter) => (
-          <SegmentedControlItem key={filter} value={filter}>
-            {i18n.t(`${INBOX}.filter.${filter}`)}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+      <StatusControl status={status} onChange={filter} />
       {approvals.isError ? (
-        <Alert
-          tone="danger"
-          role="alert"
-          title={i18n.t(`${INBOX}.loadFailedTitle`)}
-          actions={
-            <Button variant="secondary" onClick={() => void approvals.refetch()}>
-              {i18n.t(`${INBOX}.retry`)}
-            </Button>
-          }
-        >
-          {i18n.t(`${INBOX}.loadFailedDescription`)}
-        </Alert>
+        <LoadFailed onRetry={() => void approvals.refetch()} />
       ) : page !== undefined && page.items.length === 0 && status === "pending" && after === undefined ? (
         <EmptyState
           icon={<NavigationIcon name="circle-check" />}
@@ -98,92 +65,78 @@ function ApprovalList() {
           description={i18n.t(`${INBOX}.emptyDescription`)}
         />
       ) : (
-        <DataTable
-          columns={columns(i18n, path)}
-          rows={page?.items ?? []}
-          getRowId={(row) => row.id}
-          caption={i18n.t(`${INBOX}.caption`)}
-          isLoading={approvals.isPending}
-          emptyState={<Text tone="muted">{i18n.t(`${INBOX}.noResults`)}</Text>}
-        />
+        <ApprovalsTable rows={page?.items ?? []} isLoading={approvals.isPending} />
       )}
       {cursors.length === 1 && page?.after === undefined ? null : (
-        <nav aria-label={i18n.t(`${INBOX}.pages`)}>
-          <Button
-            variant="secondary"
-            disabled={cursors.length === 1}
-            onClick={() => setCursors((current) => current.slice(0, -1))}
-          >
-            {i18n.t(`${INBOX}.previousPage`)}
-          </Button>{" "}
-          <Button
-            variant="secondary"
-            disabled={page?.after === undefined}
-            onClick={() => setCursors((current) => [...current, page?.after])}
-          >
-            {i18n.t(`${INBOX}.nextPage`)}
-          </Button>
-        </nav>
+        <Pager cursors={cursors} next={page?.after} setCursors={setCursors} />
       )}
     </>
   );
 }
 
-/** The tone of a request's status. */
-const statusTone = {
-  pending: "warning",
-  approved: "success",
-  rejected: "danger",
-  withdrawn: "neutral",
-  expired: "neutral",
-} as const satisfies Record<Approval["status"], string>;
+/** The status filter of the inbox. */
+function StatusControl(props: {
+  readonly status: ApprovalStatusFilter;
+  readonly onChange: (status: ApprovalStatusFilter) => void;
+}) {
+  const i18n = useI18n();
+  return (
+    <SegmentedControl
+      aria-label={i18n.t(`${INBOX}.filterStatus`)}
+      value={props.status}
+      onValueChange={(value) => props.onChange(value as ApprovalStatusFilter)}
+    >
+      {Object.keys(approvalStatusFilters).map((filter) => (
+        <SegmentedControlItem key={filter} value={filter}>
+          {i18n.t(`${INBOX}.filter.${filter}`)}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  );
+}
 
-/** The columns of the inbox: what, who, why, when and the status. */
-function columns(i18n: ConsoleI18n, path: ReturnType<typeof useConsolePath>): IDataTableColumn<Approval>[] {
-  return [
-    {
-      id: "what",
-      header: i18n.t(`${INBOX}.columnWhat`),
-      cell: (row) => (
-        <>
-          <Link asChild>
-            <RouterLink to={path(consoleAreas.approvals, row.id)}>
-              {i18n.t(`${INBOX}.kind.${approvalKindOf(row)}`)}
-            </RouterLink>
-          </Link>{" "}
-          <ApprovalSubject approval={row} />
-        </>
-      ),
-    },
-    {
-      id: "who",
-      header: i18n.t(`${INBOX}.columnWho`),
-      cell: (row) => <PrincipalName principal={row.requester} />,
-    },
-    {
-      id: "why",
-      header: i18n.t(`${INBOX}.columnWhy`),
-      cell: (row) => (
-        <>
-          {row.reason}
-          {row.warnings.map((warning) => (
-            <span key={warning}>
-              {" "}
-              <Badge tone="warning">{i18n.t(`${INBOX}.warning.${warning}`)}</Badge>
-            </span>
-          ))}
-        </>
-      ),
-    },
-    {
-      id: "when",
-      header: i18n.t(`${INBOX}.columnWhen`),
-      cell: (row) => <time dateTime={row.createdAt}>{i18n.formatRelativeTime(row.createdAt)}</time>,
-    },
-    {
-      id: "status",
-      header: i18n.t(`${INBOX}.columnStatus`),
-      cell: (row) => <Badge tone={statusTone[row.status]}>{i18n.t(`${INBOX}.status.${row.status}`)}</Badge>,
-    },
-  ];
+/** The inbox could not be read; "Try again". */
+function LoadFailed({ onRetry }: { readonly onRetry: () => void }) {
+  const i18n = useI18n();
+  return (
+    <Alert
+      tone="danger"
+      role="alert"
+      title={i18n.t(`${INBOX}.loadFailedTitle`)}
+      actions={
+        <Button variant="secondary" onClick={onRetry}>
+          {i18n.t(`${INBOX}.retry`)}
+        </Button>
+      }
+    >
+      {i18n.t(`${INBOX}.loadFailedDescription`)}
+    </Alert>
+  );
+}
+
+/** "Previous page" and "Next page". */
+function Pager(props: {
+  readonly cursors: Cursors;
+  readonly next: string | undefined;
+  readonly setCursors: Dispatch<SetStateAction<Cursors>>;
+}) {
+  const i18n = useI18n();
+  return (
+    <nav aria-label={i18n.t(`${INBOX}.pages`)}>
+      <Button
+        variant="secondary"
+        disabled={props.cursors.length === 1}
+        onClick={() => props.setCursors((current) => current.slice(0, -1))}
+      >
+        {i18n.t(`${INBOX}.previousPage`)}
+      </Button>{" "}
+      <Button
+        variant="secondary"
+        disabled={props.next === undefined}
+        onClick={() => props.setCursors((current) => [...current, props.next])}
+      >
+        {i18n.t(`${INBOX}.nextPage`)}
+      </Button>
+    </nav>
+  );
 }

@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { fixtureId } from "../../../services/fixtureId.ts";
 import { gatewayFixtures } from "../../../constants/gatewayFixtures.ts";
-import {
-  type CatalogTool,
-  catalogDescriptionOf,
-  catalogToolStateOf,
-  catalogToolsInOrder,
-  serversToConnectOf,
-} from "./catalogTools.ts";
+import type { CatalogTool } from "../interfaces/CatalogTool.ts";
+import { catalogDescriptionOf } from "./catalogDescriptionOf.ts";
+import { catalogToolStateOf } from "./catalogToolStateOf.ts";
+import { catalogToolsInOrder } from "./catalogToolsInOrder.ts";
+import { serversToConnectOf } from "./serversToConnectOf.ts";
 
 /** A usable tool of the Jira server that needs no personal connection. */
 const tool: CatalogTool = {

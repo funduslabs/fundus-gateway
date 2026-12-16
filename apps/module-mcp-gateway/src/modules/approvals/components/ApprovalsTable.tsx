@@ -1,0 +1,89 @@
+import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import { Badge, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
+import { Link as RouterLink } from "@tanstack/react-router";
+import { PrincipalName } from "../../../components/PrincipalName.tsx";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
+import { useConsolePath } from "../../../hooks/useConsolePath.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { approvalStatusTone } from "../constants/approvalStatusTone.ts";
+import type { IApprovalsTableProps } from "../interfaces/IApprovalsTableProps.ts";
+import { approvalKindOf } from "../services/approvalKindOf.ts";
+import { ApprovalSubject } from "./ApprovalSubject.tsx";
+
+/** Texts of `pages.approvals`. */
+const INBOX = "pages.approvals";
+
+/**
+ * The table of the inbox: what is to be approved, who asked and why, when, and the status.
+ * @param props The requests of a page of the inbox.
+ * @returns The table.
+ */
+export function ApprovalsTable({ rows, isLoading }: IApprovalsTableProps) {
+  const i18n = useI18n();
+  const path = useConsolePath();
+  return (
+    <DataTable
+      columns={columns(i18n, path)}
+      rows={rows}
+      getRowId={(row) => row.id}
+      caption={i18n.t(`${INBOX}.caption`)}
+      isLoading={isLoading}
+      emptyState={<Text tone="muted">{i18n.t(`${INBOX}.noResults`)}</Text>}
+    />
+  );
+}
+
+/** The columns of the inbox: what, who, why, when and the status. */
+function columns(i18n: ConsoleI18n, path: ReturnType<typeof useConsolePath>): IDataTableColumn<Approval>[] {
+  return [
+    {
+      id: "what",
+      header: i18n.t(`${INBOX}.columnWhat`),
+      cell: (row) => (
+        <>
+          <Link asChild>
+            <RouterLink to={path(consoleAreas.approvals, row.id)}>
+              {i18n.t(`${INBOX}.kind.${approvalKindOf(row)}`)}
+            </RouterLink>
+          </Link>{" "}
+          <ApprovalSubject approval={row} />
+        </>
+      ),
+    },
+    {
+      id: "who",
+      header: i18n.t(`${INBOX}.columnWho`),
+      cell: (row) => <PrincipalName principal={row.requester} />,
+    },
+    { id: "why", header: i18n.t(`${INBOX}.columnWhy`), cell: (row) => <Why approval={row} /> },
+    {
+      id: "when",
+      header: i18n.t(`${INBOX}.columnWhen`),
+      cell: (row) => <time dateTime={row.createdAt}>{i18n.formatRelativeTime(row.createdAt)}</time>,
+    },
+    {
+      id: "status",
+      header: i18n.t(`${INBOX}.columnStatus`),
+      cell: (row) => (
+        <Badge tone={approvalStatusTone[row.status]}>{i18n.t(`${INBOX}.status.${row.status}`)}</Badge>
+      ),
+    },
+  ];
+}
+
+/** The reason of a request with its warnings. */
+function Why({ approval }: { readonly approval: Approval }) {
+  const i18n = useI18n();
+  return (
+    <>
+      {approval.reason}
+      {approval.warnings.map((warning) => (
+        <span key={warning}>
+          {" "}
+          <Badge tone="warning">{i18n.t(`${INBOX}.warning.${warning}`)}</Badge>
+        </span>
+      ))}
+    </>
+  );
+}

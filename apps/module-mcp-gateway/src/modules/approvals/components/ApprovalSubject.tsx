@@ -1,10 +1,14 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
 import { Code } from "@fundusstack/ui";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IApprovalSubjectProps } from "../interfaces/IApprovalSubjectProps.ts";
 
-/** What a request asks to approve: a server by name, or a tool by the name clients see. */
-export function ApprovalSubject({ approval }: { readonly approval: Approval }) {
+/**
+ * What a request asks to approve: a server by name, or a tool by the name clients see.
+ * @param props The request whose subject is named.
+ * @returns The name of the subject.
+ */
+export function ApprovalSubject({ approval }: IApprovalSubjectProps) {
   const i18n = useI18n();
   const servers = useAllServers();
   if ("tool" in approval.snapshot) return <Code>{approval.snapshot.tool.exposedName}</Code>;
@@ -12,10 +16,4 @@ export function ApprovalSubject({ approval }: { readonly approval: Approval }) {
   if (servers.data === undefined) return <Code>{approval.subject.id}</Code>;
   const server = servers.data.find((candidate) => candidate.id === approval.subject.id);
   return <>{server?.name ?? i18n.t("pages.approvals.serverRemoved")}</>;
-}
-
-/** The kind of a request: a server, a changed definition or a new tool. */
-export function approvalKindOf(approval: Approval): "server" | "changed" | "added" {
-  if (!("tool" in approval.snapshot)) return "server";
-  return approval.snapshot.change;
 }

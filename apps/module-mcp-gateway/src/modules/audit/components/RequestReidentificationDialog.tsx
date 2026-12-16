@@ -12,24 +12,21 @@ import {
 import { useState } from "react";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IRequestReidentificationDialogProps } from "../interfaces/IRequestReidentificationDialogProps.ts";
 
 /** The most records a request cites. */
 const MAX_CITED = 100;
 
-export interface RequestReidentificationDialogProps {
-  readonly pseudonym: string;
-  /** The calls of the pseudonym the list shows. */
-  readonly auditRecordIds: readonly string[];
-}
-
 /**
  * Above a list filtered by a pseudonym: asks who is behind it, citing the
  * calls of the pseudonym the list shows (at most 100).
+ * @param props The pseudonym a list is filtered by, and the calls of it the list shows.
+ * @returns The notice with the dialog that asks.
  */
 export function RequestReidentificationDialog({
   pseudonym,
   auditRecordIds,
-}: RequestReidentificationDialogProps) {
+}: IRequestReidentificationDialogProps) {
   const i18n = useI18n();
   const [open, setOpen] = useState(false);
   const cited = auditRecordIds.slice(0, MAX_CITED);

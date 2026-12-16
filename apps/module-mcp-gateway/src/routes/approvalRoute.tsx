@@ -12,7 +12,7 @@ export function approvalRoute(parentRoute: AnyRoute): AnyRoute {
     getParentRoute: () => parentRoute,
     path: `${consoleAreas.approvals.path}/$approvalId`,
     component: lazyRouteComponent(
-      () => import("../modules/approvals/components/ApprovalPage.tsx"),
+      () => import("../modules/approvals/components/ApprovalRouteComponent.tsx"),
       "ApprovalRouteComponent",
     ),
     pendingComponent: RoutePending,

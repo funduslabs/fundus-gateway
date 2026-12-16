@@ -1,0 +1,61 @@
+import { Alert, DescriptionList, Link, PageSection } from "@fundusstack/ui";
+import { Link as RouterLink } from "@tanstack/react-router";
+import { PrincipalName } from "../../../components/PrincipalName.tsx";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
+import { useConsolePath } from "../../../hooks/useConsolePath.ts";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IApprovalRequestSectionProps } from "../interfaces/IApprovalRequestSectionProps.ts";
+
+/** Texts of `pages.approvals.detail`. */
+const DETAIL = "pages.approvals.detail";
+
+/**
+ * Who asked, why, when, and what the approver should look at twice.
+ * @param props The request whose requester and reason are shown.
+ * @returns The section.
+ */
+export function ApprovalRequestSection({ approval }: IApprovalRequestSectionProps) {
+  const i18n = useI18n();
+  const serverId = "tool" in approval.snapshot ? approval.snapshot.serverId : approval.subject.id;
+  return (
+    <PageSection title={i18n.t(`${DETAIL}.requestTitle`)}>
+      {approval.warnings.map((warning) => (
+        <Alert key={warning} tone="warning" title={i18n.t(`pages.approvals.warning.${warning}`)}>
+          {i18n.t(`${DETAIL}.warningDescription.${warning}`)}
+        </Alert>
+      ))}
+      <DescriptionList
+        items={[
+          {
+            key: "status",
+            term: i18n.t(`${DETAIL}.status`),
+            details: i18n.t(`pages.approvals.status.${approval.status}`),
+          },
+          {
+            key: "requester",
+            term: i18n.t(`${DETAIL}.requester`),
+            details: <PrincipalName principal={approval.requester} />,
+          },
+          { key: "reason", term: i18n.t(`${DETAIL}.reason`), details: approval.reason },
+          {
+            key: "createdAt",
+            term: i18n.t(`${DETAIL}.createdAt`),
+            details: i18n.formatDate(approval.createdAt, { dateStyle: "medium", timeStyle: "short" }),
+          },
+          { key: "server", term: i18n.t(`${DETAIL}.server`), details: <ServerLink serverId={serverId} /> },
+        ]}
+      />
+    </PageSection>
+  );
+}
+
+/** "Open the server", to the server the request belongs to. */
+function ServerLink({ serverId }: { readonly serverId: string }) {
+  const i18n = useI18n();
+  const path = useConsolePath();
+  return (
+    <Link asChild>
+      <RouterLink to={path(consoleAreas.servers, serverId)}>{i18n.t(`${DETAIL}.openServer`)}</RouterLink>
+    </Link>
+  );
+}

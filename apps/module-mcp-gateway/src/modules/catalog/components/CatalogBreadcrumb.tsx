@@ -7,13 +7,17 @@ import {
   BreadcrumbSeparator,
 } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ICatalogBreadcrumbProps } from "../interfaces/ICatalogBreadcrumbProps.ts";
 
-/** "Catalog › <current>" above the title of a page below the catalog. */
-export function CatalogBreadcrumb({ current }: { readonly current: ReactNode }) {
+/**
+ * "Catalog › <current>" above the title of a page below the catalog.
+ * @param props The page below the catalog.
+ * @returns The breadcrumb.
+ */
+export function CatalogBreadcrumb({ current }: ICatalogBreadcrumbProps) {
   const i18n = useI18n();
   const path = useConsolePath();
   return (

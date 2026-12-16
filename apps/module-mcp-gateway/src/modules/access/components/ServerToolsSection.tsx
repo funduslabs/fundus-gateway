@@ -1,0 +1,85 @@
+import type { KillSwitch, Tool } from "@fundusstack/mcp-gateway-sdk";
+import { Code, DataTable, type IDataTableColumn, PageSection, StatusIndicator, Text } from "@fundusstack/ui";
+import { StopButton } from "../../../components/StopButton.tsx";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IServerToolsSectionProps } from "../interfaces/IServerToolsSectionProps.ts";
+import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
+
+/** Texts of `pages.access.server`. */
+const SERVER = "pages.access.server";
+
+/** A tool of the server with the kill switch that stops it, if any. */
+interface ToolRow {
+  readonly tool: Tool;
+  readonly stop: KillSwitch | undefined;
+}
+
+/**
+ * The tools of a server, each with its status or the kill switch that
+ * stops it, and its own kill switch.
+ * @param props The query of the server's tools and the kill switches in effect.
+ * @returns The section.
+ */
+export function ServerToolsSection({ tools, killSwitches }: IServerToolsSectionProps) {
+  const i18n = useI18n();
+  const rows = (tools.data ?? []).map((tool) => ({
+    tool,
+    stop: killSwitches?.find((killSwitch) => killSwitch.toolId === tool.id),
+  }));
+  return (
+    <PageSection title={i18n.t(`${SERVER}.toolsTitle`)} description={i18n.t(`${SERVER}.toolsDescription`)}>
+      {tools.isError ? (
+        <AccessLoadFailed
+          title={i18n.t("pages.servers.tools.loadFailedTitle")}
+          onRetry={() => void tools.refetch()}
+        />
+      ) : (
+        <DataTable
+          columns={toolColumns(i18n)}
+          rows={rows}
+          getRowId={(row) => row.tool.id}
+          caption={i18n.t(`${SERVER}.toolsTitle`)}
+          isLoading={tools.isPending}
+          emptyState={<Text tone="muted">{i18n.t(`${SERVER}.noTools`)}</Text>}
+        />
+      )}
+    </PageSection>
+  );
+}
+
+/** The columns of the tools: name, status or kill switch, actions. */
+function toolColumns(i18n: ConsoleI18n): IDataTableColumn<ToolRow>[] {
+  return [
+    {
+      id: "name",
+      header: i18n.t(`${SERVER}.columnTool`),
+      cell: (row) => <Code>{row.tool.exposedName}</Code>,
+    },
+    {
+      id: "status",
+      header: i18n.t(`${SERVER}.columnStatus`),
+      cell: (row) =>
+        row.stop !== undefined ? (
+          <StatusIndicator tone="danger">
+            {i18n.t("pages.access.decision.stoppedTool", { reason: row.stop.reason })}
+          </StatusIndicator>
+        ) : (
+          <StatusIndicator tone={row.tool.status === "approved" ? "success" : "warning"}>
+            {i18n.t(`pages.servers.tools.status.${row.tool.status}`)}
+          </StatusIndicator>
+        ),
+    },
+    {
+      id: "actions",
+      header: i18n.t(`${SERVER}.columnActions`),
+      cell: (row) =>
+        row.tool.status === "approved" || row.stop !== undefined ? (
+          <StopButton
+            target={{ scope: "tool", toolId: row.tool.id, name: row.tool.exposedName }}
+            inEffect={row.stop}
+          />
+        ) : null,
+    },
+  ];
+}

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { definitionChanges, diffLines, linesOf, visibleText } from "./definitionDiff.ts";
+import { definitionChanges } from "./definitionChanges.ts";
+import { diffLines } from "./diffLines.ts";
+import { linesOf } from "./linesOf.ts";
+import { visibleText } from "./visibleText.ts";
 
 describe("diffLines", () => {
   it("keeps common lines and marks removed and added ones", () => {

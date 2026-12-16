@@ -10,8 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@fundusstack/ui";
-import { type MemberChange, visibleText } from "../services/definitionDiff.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { DiffLine } from "../interfaces/DiffLine.ts";
+import type { IDefinitionDiffProps } from "../interfaces/IDefinitionDiffProps.ts";
+import type { MemberChange } from "../interfaces/MemberChange.ts";
+import { visibleText } from "../services/visibleText.ts";
 
 /** Texts of `pages.approvals.diff`. */
 const DIFF = "pages.approvals.diff";
@@ -21,8 +24,10 @@ const DIFF = "pages.approvals.diff";
  * lines and added ones are named in words, not only by colour, so a screen
  * reader and a colour-blind approver read the same diff. Spaces keep their
  * width and invisible characters are shown (`visibleText`).
+ * @param props The changes of a tool definition.
+ * @returns One section per changed member.
  */
-export function DefinitionDiff({ changes }: { readonly changes: readonly MemberChange[] }) {
+export function DefinitionDiff({ changes }: IDefinitionDiffProps) {
   const i18n = useI18n();
   const memberName = (member: string) =>
     ["description", "title", "inputSchema", "outputSchema", "annotations", "name"].includes(member)
@@ -31,45 +36,61 @@ export function DefinitionDiff({ changes }: { readonly changes: readonly MemberC
   return (
     <>
       {changes.map((change) => (
-        <section key={change.member} aria-label={memberName(change.member)}>
-          <Heading level={3} size="sm">
-            {memberName(change.member)} <Code>{change.member}</Code>
-          </Heading>
-          <Table>
-            <TableCaption>{i18n.t(`${DIFF}.caption`, { member: memberName(change.member) })}</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{i18n.t(`${DIFF}.columnChange`)}</TableHead>
-                <TableHead>{i18n.t(`${DIFF}.columnLine`)}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {change.lines.map((line, index) => (
-                // Lines have no identity of their own; the diff is rendered whole.
-                // oxlint-disable-next-line react/no-array-index-key
-                <TableRow key={index}>
-                  <TableCell>
-                    {line.kind === "same" ? (
-                      <span>{i18n.t(`${DIFF}.same`)}</span>
-                    ) : (
-                      <Badge tone={line.kind === "removed" ? "danger" : "success"}>
-                        {i18n.t(`${DIFF}.${line.kind}`)}
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {/* Spaces are kept as they are: they belong to the definition. */}
-                    <Code style={{ whiteSpace: "pre-wrap" }}>
-                      {line.kind === "removed" ? "- " : line.kind === "added" ? "+ " : "  "}
-                      {visibleText(line.text)}
-                    </Code>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
+        <MemberDiff key={change.member} change={change} name={memberName(change.member)} />
       ))}
     </>
+  );
+}
+
+/** The table of one changed member. */
+function MemberDiff({ change, name }: { readonly change: MemberChange; readonly name: string }) {
+  const i18n = useI18n();
+  return (
+    <section aria-label={name}>
+      <Heading level={3} size="sm">
+        {name} <Code>{change.member}</Code>
+      </Heading>
+      <Table>
+        <TableCaption>{i18n.t(`${DIFF}.caption`, { member: name })}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{i18n.t(`${DIFF}.columnChange`)}</TableHead>
+            <TableHead>{i18n.t(`${DIFF}.columnLine`)}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {change.lines.map((line, index) => (
+            // Lines have no identity of their own; the diff is rendered whole.
+            // oxlint-disable-next-line react/no-array-index-key
+            <LineRow key={index} line={line} />
+          ))}
+        </TableBody>
+      </Table>
+    </section>
+  );
+}
+
+/** One line of the diff, its change named in words. */
+function LineRow({ line }: { readonly line: DiffLine }) {
+  const i18n = useI18n();
+  return (
+    <TableRow>
+      <TableCell>
+        {line.kind === "same" ? (
+          <span>{i18n.t(`${DIFF}.same`)}</span>
+        ) : (
+          <Badge tone={line.kind === "removed" ? "danger" : "success"}>
+            {i18n.t(`${DIFF}.${line.kind}`)}
+          </Badge>
+        )}
+      </TableCell>
+      <TableCell>
+        {/* Spaces are kept as they are: they belong to the definition. */}
+        <Code style={{ whiteSpace: "pre-wrap" }}>
+          {line.kind === "removed" ? "- " : line.kind === "added" ? "+ " : "  "}
+          {visibleText(line.text)}
+        </Code>
+      </TableCell>
+    </TableRow>
   );
 }

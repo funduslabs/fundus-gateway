@@ -2,31 +2,31 @@ import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useVirtualServers } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
-  Badge,
   Button,
-  Code,
   DataTable,
-  type IDataTableColumn,
   EmptyState,
   Field,
+  type IDataTableColumn,
   Input,
-  Link,
   NavigationIcon,
   Text,
 } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useDeferredValue, useState } from "react";
-import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
-import { useConsolePath } from "../../../hooks/useConsolePath.ts";
+import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { virtualServerListColumns } from "../services/virtualServerListColumns.tsx";
 
 /** Texts of `pages.virtualServers`. */
 const LIST = "pages.virtualServers";
 
-/** `/mcp-gateway/virtual-servers`: the tenant's virtual servers, and where new ones are created. */
+/**
+ * `/mcp-gateway/virtual-servers`: the tenant's virtual servers, and where new ones are created.
+ * @returns The page.
+ */
 export function VirtualServersPage() {
   return (
     <ConsolePage area={consoleAreas.virtualServers} textKey="virtualServers" actions={<CreateButton />}>
@@ -65,134 +65,121 @@ function VirtualServerList() {
   });
   const servers = useAllServers();
   const serverName = (id: string) => servers.data?.find((server) => server.id === id)?.name;
-
-  const columns = listColumns(i18n, path, serverName);
-
+  const columns = virtualServerListColumns(i18n, path, serverName);
   const page = virtualServers.data;
   if (page !== undefined && page.items.length === 0 && query === "" && after === undefined) {
-    return (
-      <EmptyState
-        icon={<NavigationIcon name="layers" />}
-        title={i18n.t(`${LIST}.emptyTitle`)}
-        description={i18n.t(`${LIST}.emptyDescription`)}
-        actions={<CreateButton />}
-      />
-    );
+    return <VirtualServerListEmpty />;
   }
   return (
     <>
-      <Field label={i18n.t(`${LIST}.search`)}>
-        <Input
-          type="search"
-          value={search}
-          maxLength={100}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setCursors([undefined]);
-          }}
-          leading={<NavigationIcon name="search" />}
-        />
-      </Field>
-      {virtualServers.isError ? (
-        <Alert
-          tone="danger"
-          role="alert"
-          title={i18n.t(`${LIST}.loadFailedTitle`)}
-          actions={
-            <Button variant="secondary" onClick={() => void virtualServers.refetch()}>
-              {i18n.t(`${LIST}.retry`)}
-            </Button>
-          }
-        >
-          {i18n.t(`${LIST}.loadFailedDescription`)}
-        </Alert>
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={page?.items ?? []}
-          getRowId={(row) => row.id}
-          caption={i18n.t(`${LIST}.title`)}
-          isLoading={virtualServers.isPending}
-          emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
-        />
-      )}
+      <VirtualServerListSearch
+        search={search}
+        onChange={(value) => {
+          setSearch(value);
+          setCursors([undefined]);
+        }}
+      />
+      <VirtualServerListTable virtualServers={virtualServers} columns={columns} />
       {cursors.length === 1 && page?.after === undefined ? null : (
-        <nav aria-label={i18n.t(`${LIST}.pages`)}>
-          <Button
-            variant="secondary"
-            disabled={cursors.length === 1}
-            onClick={() => setCursors((current) => current.slice(0, -1))}
-          >
-            {i18n.t(`${LIST}.previousPage`)}
-          </Button>{" "}
-          <Button
-            variant="secondary"
-            disabled={page?.after === undefined}
-            onClick={() => setCursors((current) => [...current, page?.after])}
-          >
-            {i18n.t(`${LIST}.nextPage`)}
-          </Button>
-        </nav>
+        <VirtualServerListPages cursors={cursors} next={page?.after} setCursors={setCursors} />
       )}
     </>
   );
 }
 
-/** The columns of the list: name and URL name, tools, servers, last change. */
-function listColumns(
-  i18n: ConsoleI18n,
-  path: ReturnType<typeof useConsolePath>,
-  serverName: (id: string) => string | undefined,
-): IDataTableColumn<VirtualServer>[] {
-  return [
-    {
-      id: "name",
-      header: i18n.t(`${LIST}.columnName`),
-      cell: (row) => (
-        <>
-          <Link asChild>
-            <RouterLink to={path(consoleAreas.virtualServers, row.id)}>{row.name}</RouterLink>
-          </Link>{" "}
-          <Code>{row.slug}</Code>
-        </>
-      ),
-    },
-    {
-      id: "tools",
-      header: i18n.t(`${LIST}.columnTools`),
-      cell: (row) => {
-        const unavailable = row.tools.filter((tool) => !tool.available).length;
-        return (
-          <>
-            {i18n.t(`${LIST}.toolCount`, { count: row.tools.length })}
-            {unavailable === 0 ? null : (
-              <>
-                {" "}
-                <Badge tone="warning">{i18n.t(`${LIST}.unavailableCount`, { count: unavailable })}</Badge>
-              </>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      id: "servers",
-      header: i18n.t(`${LIST}.columnServers`),
-      cell: (row) => {
-        const names = [...new Set(row.tools.map((tool) => tool.serverId))].map(
-          (id) => serverName(id) ?? i18n.t(`${LIST}.status.serverRemoved`),
-        );
-        return names.length === 0 ? (
-          <Text tone="muted">{i18n.t(`${LIST}.noServers`)}</Text>
-        ) : (
-          names.join(", ")
-        );
-      },
-    },
-    {
-      id: "updatedAt",
-      header: i18n.t(`${LIST}.columnUpdated`),
-      cell: (row) => <time dateTime={row.updatedAt}>{i18n.formatRelativeTime(row.updatedAt)}</time>,
-    },
-  ];
+/** That there is no virtual server yet, with where to create one. */
+function VirtualServerListEmpty() {
+  const i18n = useI18n();
+  return (
+    <EmptyState
+      icon={<NavigationIcon name="layers" />}
+      title={i18n.t(`${LIST}.emptyTitle`)}
+      description={i18n.t(`${LIST}.emptyDescription`)}
+      actions={<CreateButton />}
+    />
+  );
+}
+
+/** The search over name, URL name and description. */
+function VirtualServerListSearch(props: {
+  readonly search: string;
+  readonly onChange: (value: string) => void;
+}) {
+  const i18n = useI18n();
+  return (
+    <Field label={i18n.t(`${LIST}.search`)}>
+      <Input
+        type="search"
+        value={props.search}
+        maxLength={100}
+        onChange={(event) => props.onChange(event.target.value)}
+        leading={<NavigationIcon name="search" />}
+      />
+    </Field>
+  );
+}
+
+/** The table of the current page, or why it cannot be read. */
+function VirtualServerListTable(props: {
+  readonly virtualServers: ReturnType<typeof useVirtualServers>;
+  readonly columns: IDataTableColumn<VirtualServer>[];
+}) {
+  const i18n = useI18n();
+  const { virtualServers, columns } = props;
+  if (virtualServers.isError) {
+    return (
+      <Alert
+        tone="danger"
+        role="alert"
+        title={i18n.t(`${LIST}.loadFailedTitle`)}
+        actions={
+          <Button variant="secondary" onClick={() => void virtualServers.refetch()}>
+            {i18n.t(`${LIST}.retry`)}
+          </Button>
+        }
+      >
+        {i18n.t(`${LIST}.loadFailedDescription`)}
+      </Alert>
+    );
+  }
+  return (
+    <DataTable
+      columns={columns}
+      rows={virtualServers.data?.items ?? []}
+      getRowId={(row) => row.id}
+      caption={i18n.t(`${LIST}.title`)}
+      isLoading={virtualServers.isPending}
+      emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
+    />
+  );
+}
+
+/** The previous and next page. */
+function VirtualServerListPages(props: {
+  readonly cursors: readonly (string | undefined)[];
+  readonly next: string | undefined;
+  readonly setCursors: (
+    change: (current: readonly (string | undefined)[]) => readonly (string | undefined)[],
+  ) => void;
+}) {
+  const i18n = useI18n();
+  const { cursors, next, setCursors } = props;
+  return (
+    <nav aria-label={i18n.t(`${LIST}.pages`)}>
+      <Button
+        variant="secondary"
+        disabled={cursors.length === 1}
+        onClick={() => setCursors((current) => current.slice(0, -1))}
+      >
+        {i18n.t(`${LIST}.previousPage`)}
+      </Button>{" "}
+      <Button
+        variant="secondary"
+        disabled={next === undefined}
+        onClick={() => setCursors((current) => [...current, next])}
+      >
+        {i18n.t(`${LIST}.nextPage`)}
+      </Button>
+    </nav>
+  );
 }

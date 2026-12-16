@@ -1,0 +1,28 @@
+import type { IDataTableColumn } from "@fundusstack/ui";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { OVERVIEW } from "../constants/OVERVIEW.ts";
+import type { Counted } from "../interfaces/Counted.ts";
+import { countColumns } from "./countColumns.ts";
+
+/**
+ * The columns of a group's calls and callers, and how many of its calls were denied or only observed.
+ * @param i18n The texts of the console.
+ * @returns The columns.
+ */
+export function usageColumns<TRow extends Counted & { readonly denied: number; readonly observed: number }>(
+  i18n: ConsoleI18n,
+): IDataTableColumn<TRow>[] {
+  return [
+    ...countColumns<TRow>(i18n),
+    {
+      id: "denied",
+      header: i18n.t(`${OVERVIEW}.columnDenied`),
+      cell: (row) => i18n.formatNumber(row.denied),
+    },
+    {
+      id: "observed",
+      header: i18n.t(`${OVERVIEW}.columnObserved`),
+      cell: (row) => i18n.formatNumber(row.observed),
+    },
+  ];
+}

@@ -1,20 +1,16 @@
-import { Button, Code, Link } from "@fundusstack/ui";
+import { Link } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import { type AuditLinkFilter, auditLinkOf, type OverviewRange } from "../services/overviewPeriod.ts";
+import type { IAuditLinkProps } from "../interfaces/IAuditLinkProps.ts";
+import { auditLinkOf } from "../services/auditLinkOf.ts";
 
-/** A link into the audit explorer with the records of `range`, narrowed by `filter`. */
-export function AuditLink({
-  range,
-  filter,
-  children,
-}: {
-  readonly range: OverviewRange;
-  readonly filter?: AuditLinkFilter;
-  readonly children: ReactNode;
-}) {
+/**
+ * A link into the audit explorer with the records of `range`, narrowed by `filter`.
+ * @param props The range, the filter and the text of the link.
+ * @returns The link.
+ */
+export function AuditLink({ range, filter, children }: IAuditLinkProps) {
   const path = useConsolePath();
   return (
     <Link asChild>
@@ -22,29 +18,5 @@ export function AuditLink({
         {children}
       </RouterLink>
     </Link>
-  );
-}
-
-/** A name of the overview, or the id where the caller may not read the named resource or it was removed. */
-export function NameOrId({ name, id }: { readonly name: string | null; readonly id: string }) {
-  return name === null ? <Code>{id}</Code> : <>{name}</>;
-}
-
-/** A button that opens a detail view of the console: the way from an answer to its records. */
-export function OpenButton({
-  to,
-  search,
-  children,
-}: {
-  readonly to: string;
-  readonly search?: Record<string, string>;
-  readonly children: ReactNode;
-}) {
-  return (
-    <Button asChild variant="secondary">
-      <RouterLink to={to} {...(search === undefined ? {} : { search })}>
-        {children}
-      </RouterLink>
-    </Button>
   );
 }

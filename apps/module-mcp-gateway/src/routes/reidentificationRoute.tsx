@@ -12,7 +12,7 @@ export function reidentificationRoute(parentRoute: AnyRoute): AnyRoute {
     getParentRoute: () => parentRoute,
     path: `${consoleAreas.audit.path}/reidentifications/$reidentificationId`,
     component: lazyRouteComponent(
-      () => import("../modules/audit/components/ReidentificationPage.tsx"),
+      () => import("../modules/audit/components/ReidentificationRouteComponent.tsx"),
       "ReidentificationRouteComponent",
     ),
     pendingComponent: RoutePending,

@@ -1,0 +1,120 @@
+import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
+import { Badge, Code, DescriptionList, type IDescriptionListItem, PageSection } from "@fundusstack/ui";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import { decisionTone } from "../constants/decisionTone.ts";
+import type { AuditNames } from "../interfaces/AuditNames.ts";
+import type { IAuditRecordCallDetailsProps } from "../interfaces/IAuditRecordCallDetailsProps.ts";
+import { Caller } from "./Caller.tsx";
+
+/** Texts of `pages.audit.detail`. */
+const DETAIL = "pages.audit.detail";
+
+/**
+ * What was called, through which virtual server, by whom, and how it ended.
+ * @param props The record whose call is described, and the names of its servers.
+ * @returns The section.
+ */
+export function AuditRecordCallDetails({ record, names }: IAuditRecordCallDetailsProps) {
+  const i18n = useI18n();
+  return (
+    <PageSection title={i18n.t(`${DETAIL}.callTitle`)}>
+      <DescriptionList
+        items={[...whatItems(i18n, record), ...whereItems(i18n, record, names), ...howItems(i18n, record)]}
+      />
+    </PageSection>
+  );
+}
+
+/** An item of a value that is shown as code, none when the record has no such value. */
+function optional(i18n: ConsoleI18n, key: string, term: string, value: string | number | null) {
+  return value === null
+    ? []
+    : [{ key, term: i18n.t(`${DETAIL}.${term}`), details: <Code>{String(value)}</Code> }];
+}
+
+/** When, by whom and what was called. */
+function whatItems(i18n: ConsoleI18n, record: AuditRecord): IDescriptionListItem[] {
+  return [
+    {
+      key: "startedAt",
+      term: i18n.t(`${DETAIL}.startedAt`),
+      details: (
+        <time dateTime={record.startedAt}>
+          {i18n.formatDate(record.startedAt, { dateStyle: "long", timeStyle: "medium" })}
+        </time>
+      ),
+    },
+    { key: "caller", term: i18n.t(`${DETAIL}.caller`), details: <Caller record={record} /> },
+    {
+      key: "item",
+      term: i18n.t(`${DETAIL}.item_${record.itemType}`),
+      details: <Code>{record.exposedName ?? record.upstreamName ?? record.method}</Code>,
+    },
+    { key: "method", term: i18n.t(`${DETAIL}.method`), details: <Code>{record.method}</Code> },
+  ];
+}
+
+/** Through which virtual server and server, and the decision. */
+function whereItems(i18n: ConsoleI18n, record: AuditRecord, names: AuditNames): IDescriptionListItem[] {
+  return [
+    {
+      key: "virtualServer",
+      term: i18n.t(`${DETAIL}.virtualServer`),
+      details: names.virtualServer(record.virtualServerId) ?? <Code>{record.virtualServerId}</Code>,
+    },
+    ...(record.serverId === null
+      ? []
+      : [
+          {
+            key: "server",
+            term: i18n.t(`${DETAIL}.server`),
+            details: names.server(record.serverId) ?? <Code>{record.serverId}</Code>,
+          },
+        ]),
+    {
+      key: "decision",
+      term: i18n.t(`${DETAIL}.decision`),
+      details: (
+        <Badge tone={decisionTone[record.decision]}>
+          {i18n.t(`pages.audit.decision.${record.decision}`)}
+        </Badge>
+      ),
+    },
+  ];
+}
+
+/** The permission, how it ended, with which credential and how long it took. */
+function howItems(i18n: ConsoleI18n, record: AuditRecord): IDescriptionListItem[] {
+  return [
+    ...optional(i18n, "permission", "permission", record.permission),
+    {
+      key: "outcome",
+      term: i18n.t(`${DETAIL}.outcome`),
+      details:
+        record.outcome === null
+          ? i18n.t("pages.audit.running")
+          : i18n.t(`pages.audit.outcome.${record.outcome}`),
+    },
+    ...(record.credentialKind === null
+      ? []
+      : [
+          {
+            key: "credential",
+            term: i18n.t(`${DETAIL}.credential`),
+            details: i18n.t(`${DETAIL}.credentialKind.${record.credentialKind}`),
+          },
+        ]),
+    ...(record.durationMs === null
+      ? []
+      : [
+          {
+            key: "duration",
+            term: i18n.t(`${DETAIL}.duration`),
+            details: i18n.t(`${DETAIL}.milliseconds`, { count: record.durationMs }),
+          },
+        ]),
+    ...optional(i18n, "errorCode", "errorCode", record.errorCode),
+    { key: "id", term: i18n.t(`${DETAIL}.id`), details: <Code>{record.id}</Code> },
+  ];
+}
