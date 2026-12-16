@@ -7,9 +7,10 @@ packages:
 # Packages reference these with "catalog:". Add an entry together with its first user.
 # @funduslabs/* are the published fundusstack packages.
 # The singletons the platform host shares with the console (react, react-dom,
-# TanStack Router and Query, @funduslabs/ui, @funduslabs/module-sdk) stay at
-# the versions of the oldest platform the manifest's requiredPlatformVersion
-# admits: the remote requires ^ the version it is built with.
+# TanStack Router and Query, @funduslabs/ui, @funduslabs/module-sdk) are the
+# exact versions (05 Dependencies § 5.1 (5)) of the oldest platform the
+# manifest's requiredPlatformVersion admits: the remote requires ^ the version
+# it is built with. src/sharedSingletons.test.ts of the console checks them.
 # Exception: fundus-platform 0.2.2 shares @funduslabs/module-sdk 0.3.0 and
 # 0.2.1 shares 0.2.1, so the console is built against 0.3.0 and needs 0.2.2,
 # which the bundle and the chart run; requiredPlatformVersion names a minor only.
@@ -36,13 +37,13 @@ catalog:
   "@funduslabs/storybook": ^0.1.0
   "@funduslabs/testing": ^0.5.2
   "@funduslabs/tsconfig": ^0.1.0
-  "@funduslabs/ui": ^1.1.0
+  "@funduslabs/ui": 1.1.0
   "@opentelemetry/api": ^1.10.0
   "@rsbuild/core": ^2.3.5
   "@storybook/addon-a11y": ^10.6.9
   "@storybook/react-vite": ^10.6.9
-  "@tanstack/react-query": ^5.107.2
-  "@tanstack/react-router": ^1.170.46
+  "@tanstack/react-query": 5.108.4
+  "@tanstack/react-router": 1.170.46
   "@testing-library/react": ^16.3.3
   "@types/node": ^26.6.11
   "@types/react": ^19.3.3
@@ -65,8 +66,8 @@ catalog:
   oxlint: ^1.95.0
   postgres: ^4.1.1
   publint: ^0.3.25
-  react: ^19.3.1
-  react-dom: ^19.3.1
+  react: 19.3.1
+  react-dom: 19.3.1
   sherif: ^1.13.0
   storybook: ^10.6.9
   testcontainers: ^12.2.2
@@ -77,3 +78,20 @@ catalog:
   vitest: ^5.1.2
   yaml: ^2.9.1
   zod: ^4.6.7
+
+# Install safety (05 Dependencies § 5.6): a version must be 3 days old, except our own packages.
+# Only the dependencies in onlyBuiltDependencies run their install scripts. Those in
+# ignoredBuiltDependencies have one that is known not to be needed: esbuild takes its prebuilt binary
+# from an optional dependency, protobufjs only checks its version, and ssh2 and cpu-features (through
+# testcontainers) fall back to JavaScript without their native addon.
+# pnpm install fails on a dependency with an install script that neither list names.
+minimumReleaseAge: 4320
+minimumReleaseAgeExclude:
+  - "@fundusstack/*"
+onlyBuiltDependencies: []
+ignoredBuiltDependencies:
+  - cpu-features
+  - esbuild
+  - protobufjs
+  - ssh2
+strictDepBuilds: true
