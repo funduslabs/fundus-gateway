@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-contracts
 
+## 0.6.1
+
+### Patch Changes
+
+- 833435e: The package is built with `@fundusstack/tsconfig` instead of `@funduslabs/tsconfig`, and the description of `idSchema` names `@fundusstack/core`. The published code is unchanged.
+
 ## 0.6.0
 
 ### Minor Changes

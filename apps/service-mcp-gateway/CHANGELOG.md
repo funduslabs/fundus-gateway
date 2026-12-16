@@ -1,5 +1,14 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.5.1
+
+### Patch Changes
+
+- dbbe65a: Stored secrets use `@fundusstack/secrets` 0.7, whose functions return results instead of throwing. A failure still answers with the same error code; its status now comes from the error code registry.
+- Updated dependencies [833435e]
+  - @fundusstack/mcp-gateway-contracts@0.6.1
+  - @fundusstack/mcp-gateway-authz@0.0.0
+
 ## 0.5.0
 
 ### Minor Changes
