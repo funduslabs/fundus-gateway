@@ -1,4 +1,3 @@
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { assertIfMatch, computeEtag, type OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -15,7 +14,7 @@ import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
  * tools with `If-Match`; the servers and tools themselves stay. Needs
  * `mcp-gateway.manage_servers`; a virtual server that is missing or of
  * another tenant is `404`, and so is every one without the permission.
- * Emits `mcp_gateway.virtual_server_deleted` in the same transaction.
+ * Emits `mcp-gateway.virtual_server.deleted` in the same transaction.
  */
 export async function deleteVirtualServer(
   context: RequestContext,
@@ -32,7 +31,7 @@ export async function deleteVirtualServer(
     assertIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) });
     await deleteVirtualServerRow(transaction, virtualServerId);
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-      type: `${eventPrefix}.virtual_server_deleted`,
+      type: "mcp-gateway.virtual_server.deleted",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { virtualServerId },
     });

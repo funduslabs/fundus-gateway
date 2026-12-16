@@ -1,7 +1,7 @@
 Feature: Remove a server
   Removing a server with `If-Match` deletes it with its tools and queues the
   deletion of every relationship of them in SpiceDB, grants and states
-  included, with `mcp_gateway.server_removed` in one tenant transaction.
+  included, with `mcp-gateway.server.removed` in one tenant transaction.
 
   Background:
     Given the organization "acme" holds a license of "mcp-gateway"
@@ -12,7 +12,7 @@ Feature: Remove a server
     And an MCP server "jira" with the tools "search"
     And "alice" registered the MCP server "jira" as "server"
 
-  @operation:deleteServer:204 @operation:getServer:404 @event:mcp_gateway.server_removed
+  @operation:deleteServer:204 @operation:getServer:404 @event:mcp-gateway.server.removed
   Scenario: An administrator removes a server, and nothing of it stays in SpiceDB
     Given "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "tool"
@@ -41,7 +41,7 @@ Feature: Remove a server
     When "alice" calls DELETE "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}"
     Then the response status is 412
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_removed" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.removed" of "acme"
 
   @operation:deleteServer:428
   Scenario: A removal without If-Match is refused
@@ -57,7 +57,7 @@ Feature: Remove a server
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_removed" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.removed" of "acme"
 
     @operation:deleteServer:404
     Examples:

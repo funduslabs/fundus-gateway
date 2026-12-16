@@ -1,5 +1,4 @@
 import { FundusError } from "@funduslabs/core";
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -45,7 +44,7 @@ type Revealed =
  * `@funduslabs/pseudonymization` resolves the pseudonym under its subject
  * lock and fences the approval against a second use, the
  * re-identification becomes `revealed` only if it is still `approved`, and
- * `mcp_gateway.pseudonym_reidentified` (the approval id only) is queued.
+ * `mcp-gateway.pseudonym.reidentified` (the approval id only) is queued.
  * The identity is answered after the commit, never cached, and stored,
  * logged or sent nowhere else. Requester, state, deadline and permissions
  * are checked again once the subject lock is held. Before the request is
@@ -124,7 +123,7 @@ export async function revealReidentification(
       });
       if (row === undefined) throw revealRefused("already_revealed");
       await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-        type: `${eventPrefix}.pseudonym_reidentified`,
+        type: "mcp-gateway.pseudonym.reidentified",
         actor: requester,
         data: { approvalId: row.approvalId },
       });

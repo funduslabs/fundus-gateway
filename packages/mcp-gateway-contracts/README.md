@@ -15,16 +15,15 @@ contracts and the running gateway never differ.
 | `schemaFragment`          | The SpiceDB schema fragment, the manifest's `schema`                                                                                                 |
 | `schemaTypes`             | Its object types: `mcp_gateway/gateway`, `…/server`, `…/tool`, `…/prompt`                                                                            |
 | `objectPermissions`       | Its per-object permissions, `mcp_gateway/<definition>#<permission>`                                                                                  |
-| `eventPrefix`             | `mcp_gateway`: every event type is `mcp_gateway.<snake_resource>_<past_tense>`                                                                       |
-| `eventSource`             | `fundus-mcp-gateway`: the `source` of every `FundusEvent` the gateway emits                                                                          |
 | `eventCatalogue`          | Every event type with the zod schema of its `data`, its actors and its audience (below)                                                              |
-| `eventTypes`              | The keys of `eventCatalogue`; the manifest's `events`                                                                                                |
-| `eventSchema`             | zod schema of a whole gateway `FundusEvent`: envelope, actor, `data` and `audience` per type                                                         |
+| `eventTypes`              | The keys of `eventCatalogue`, each `mcp-gateway.<resource>.<event>`                                                                                  |
+| `eventSchema`             | zod schema of a whole gateway event in the plain envelope: its members, actor, `data` and `audience` per type                                        |
 | `eventAudienceOf`         | The `audience` of an event type in a tenant                                                                                                          |
 | `McpGatewayEventType`     | Type of one of `eventTypes`                                                                                                                          |
 | `McpGatewayEventData`     | Type of the `data` of an event type                                                                                                                  |
 | `McpGatewayActor`         | Type of the actor of a gateway event, by id only                                                                                                     |
-| `McpGatewayEvent`         | Type of a gateway `FundusEvent`                                                                                                                      |
+| `McpGatewayEvent`         | Type of a gateway event in the plain envelope                                                                                                        |
+| `McpGatewayEventAudience` | Type of an entry of an event's `audience`                                                                                                            |
 | `EventDefinition`         | Type of an entry of `eventCatalogue`                                                                                                                 |
 | `slots`                   | Plugin slots the console offers, `mcp-gateway.<view>.<place>`                                                                                        |
 | `ServerDetailTabsProps`   | Props of a fill of `mcp-gateway.server_detail.tabs`: `{ serverId }`, a server of the current tenant                                                  |
@@ -35,9 +34,10 @@ contracts and the running gateway never differ.
 sets `targetVersion` to a range of it. The manifest holds
 the gateway's `id`, localized `name` and `description`, `version`, the
 platform versions it works with (`requiredPlatformVersion`, `^0.0` while the
-platform is `0.0`), the `eventPrefix`, the module entry
+platform is `0.0`), the `eventPrefix` `mcp_gateway`, the module entry
 (`/mf-manifest.json`), the permissions, the SpiceDB schema fragment, every
-event type, `/mcp/{virtualServer}` as OAuth protected resource, one per
+event type in the earlier format (`mcp_gateway.server_registered` for
+`mcp-gateway.server.registered`, the type fundus-platform 0.2 accepts), `/mcp/{virtualServer}` as OAuth protected resource, one per
 virtual server, and the slots it offers. It validates with
 `validateManifest` of `@funduslabs/manifest`. Navigation and API routes
 follow with the module and the service.
@@ -69,18 +69,21 @@ SpiceDB object.
 ## Events
 
 Every state change of the gateway emits exactly one event of
-`eventCatalogue`, with `source: "fundus-mcp-gateway"` and a
-`tenantId`. `data` carries ids, never names, email addresses or free text; every schema is strict. Parse an event with `eventSchema`
-before enqueuing it; set `audience` with `eventAudienceOf`.
+`eventCatalogue`, in the plain envelope of the platform's webhooks and
+realtime channel: exactly `id`, `type`, `tenantId`, `occurredAt`, `actor`,
+`data` and `audience`, with no `source`. Every type starts with the slug:
+`mcp-gateway.<resource>.<event>`. `data` carries ids, never names, email
+addresses or free text; every schema is strict. Parse an event with
+`eventSchema` before enqueuing it; set `audience` with `eventAudienceOf`.
 
 **Actor**, by id only, never with a display name (`eventSchema` rejects
 one): _user_ is a real user (`usr_…`) and _account_ a service account
 (`sac_…`) acting administratively; _pseudonym_ is usage by a
-user, `{ type: "user", id: "psn_…", pseudonymous: true }`; _gateway_ is `{ type: "system", id: "fundus-mcp-gateway" }`: a
+user, `{ type: "user", id: "psn_…" }`; _gateway_ is `{ type: "system" }`: a
 definition check, the erasure of a user (FUN-89), closing, retention and
 purge. Re-identifications are requested, decided and revealed only by
-users (api.md rule 8). On connection events a service account carries `act`,
-the OAuth application of its token, when the token has one; a pseudonym never does.
+users (api.md rule 8). On connection events a service account carries `act: { sub }`,
+the client id of its token's OAuth application, when the token has one; a pseudonym never does.
 
 **Audience**: `permission` entries on `tenant:<tenantId>`,
 never a `user` entry, required on every event. _Server readers_ are the
@@ -90,42 +93,42 @@ rule 4).
 
 | Event type                                | `data`                                                                                                              | Actor                       | Audience           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------ |
-| `mcp_gateway.gateway_provisioned`         | none (the gateway's id is `tenantId`)                                                                               | user, account               | `manage_servers`   |
-| `mcp_gateway.server_registered`           | `serverId`                                                                                                          | user, account               | server readers     |
-| `mcp_gateway.server_updated`              | `serverId`, `changedFields` (attribute names), `limits?` (old and new timeout, size limit, argument validation)     | user, account               | server readers     |
-| `mcp_gateway.server_credentials_changed`  | `serverId`, `credentialKind` (`personal`, `shared`, `none`); never a secret or reference                            | user, account               | server readers     |
-| `mcp_gateway.server_removed`              | `serverId`                                                                                                          | user, account               | server readers     |
-| `mcp_gateway.server_approved`             | `serverId`, `approvalId?`, `selfApproved`                                                                           | user, account               | approval readers   |
-| `mcp_gateway.server_rejected`             | `serverId`, `approvalId?`                                                                                           | user, account               | approval readers   |
-| `mcp_gateway.server_blocked`              | `serverId` (status `blocked`, FUN-69; the kill switch is separate)                                                  | user, account               | server readers     |
-| `mcp_gateway.server_unblocked`            | `serverId`                                                                                                          | user, account               | server readers     |
-| `mcp_gateway.server_observe_mode_changed` | `serverId`, `observed`                                                                                              | user, account               | server readers     |
-| `mcp_gateway.tool_definition_changed`     | `serverId`, `toolId`, `change` (`added`, `changed`, `removed`), `definitionHash` unless removed                     | user, account, gateway      | server readers     |
-| `mcp_gateway.tool_approved`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
-| `mcp_gateway.tool_rejected`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
-| `mcp_gateway.prompt_definition_changed`   | as `tool_definition_changed`, with `promptId`                                                                       | user, account, gateway      | server readers     |
-| `mcp_gateway.prompt_approved`             | as `tool_approved`, with `promptId`                                                                                 | user, account               | approval readers   |
-| `mcp_gateway.prompt_rejected`             | as `tool_rejected`, with `promptId`                                                                                 | user, account               | approval readers   |
-| `mcp_gateway.virtual_server_created`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
-| `mcp_gateway.virtual_server_updated`      | `virtualServerId`, `changedFields`                                                                                  | user, account               | `manage_servers`   |
-| `mcp_gateway.virtual_server_deleted`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
-| `mcp_gateway.permission_granted`          | `permissionId`, `serverId`, `objectType`, `objectId`, `access`, `subjectType`, `subjectId`, `includeSubteams`       | user, account               | `manage_servers`   |
-| `mcp_gateway.permission_revoked`          | as `permission_granted`                                                                                             | user, account, gateway      | `manage_servers`   |
-| `mcp_gateway.kill_switch_triggered`       | `killSwitchId`, `scope` (`server`, `tool`, `prompt`, `person`), the stopped item's ids; never the person, no reason | user, account               | `use_kill_switch`  |
-| `mcp_gateway.kill_switch_released`        | as `kill_switch_triggered`                                                                                          | user, account, gateway      | `use_kill_switch`  |
-| `mcp_gateway.connection_created`          | `serverId`; never the connection's id                                                                               | pseudonym, account          | `read_audit`       |
-| `mcp_gateway.connection_revoked`          | `serverId`                                                                                                          | pseudonym, account, gateway | `read_audit`       |
-| `mcp_gateway.audit_records_exported`      | `format` (`json`, `ocsf`), `from`, `to`, `recordCount`; no other filters                                            | user, account               | `read_audit`       |
-| `mcp_gateway.audit_records_expired`       | `cutoff`, `recordCount`, `reidentificationCount`, `pseudonymCount`                                                  | gateway                     | `read_audit`       |
-| `mcp_gateway.tenant_data_purged`          | `dataRetainedUntil` of the license                                                                                  | gateway                     | `read_audit`       |
-| `mcp_gateway.person_erased`               | `grantCount`, `killSwitchCount`, `connectionCount`, `reidentificationCount`; never the person                       | gateway                     | `read_audit`       |
-| `mcp_gateway.background_work_paused`      | none: the tenant's license gives no access, its definition checks stop                                              | gateway                     | `manage_servers`   |
-| `mcp_gateway.background_work_resumed`     | none: the license gives access again, definition checks restart                                                     | gateway                     | `manage_servers`   |
-| `mcp_gateway.reidentification_requested`  | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
-| `mcp_gateway.reidentification_approved`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
-| `mcp_gateway.reidentification_rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
-| `mcp_gateway.reidentification_closed`     | `reidentificationId`, `approvalId`, `reason` (`expired`, `not_revealed`, `subject_erased`, `restored`)              | gateway                     | `reidentify_audit` |
-| `mcp_gateway.pseudonym_reidentified`      | `approvalId` only                                                                                                   | user                        | `reidentify_audit` |
+| `mcp-gateway.gateway.provisioned`         | none (the gateway's id is `tenantId`)                                                                               | user, account               | `manage_servers`   |
+| `mcp-gateway.server.registered`           | `serverId`                                                                                                          | user, account               | server readers     |
+| `mcp-gateway.server.updated`              | `serverId`, `changedFields` (attribute names), `limits?` (old and new timeout, size limit, argument validation)     | user, account               | server readers     |
+| `mcp-gateway.server.credentials_changed`  | `serverId`, `credentialKind` (`personal`, `shared`, `none`); never a secret or reference                            | user, account               | server readers     |
+| `mcp-gateway.server.removed`              | `serverId`                                                                                                          | user, account               | server readers     |
+| `mcp-gateway.server.approved`             | `serverId`, `approvalId?`, `selfApproved`                                                                           | user, account               | approval readers   |
+| `mcp-gateway.server.rejected`             | `serverId`, `approvalId?`                                                                                           | user, account               | approval readers   |
+| `mcp-gateway.server.blocked`              | `serverId` (status `blocked`, FUN-69; the kill switch is separate)                                                  | user, account               | server readers     |
+| `mcp-gateway.server.unblocked`            | `serverId`                                                                                                          | user, account               | server readers     |
+| `mcp-gateway.server.observe_mode_changed` | `serverId`, `observed`                                                                                              | user, account               | server readers     |
+| `mcp-gateway.tool.definition_changed`     | `serverId`, `toolId`, `change` (`added`, `changed`, `removed`), `definitionHash` unless removed                     | user, account, gateway      | server readers     |
+| `mcp-gateway.tool.approved`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
+| `mcp-gateway.tool.rejected`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
+| `mcp-gateway.prompt.definition_changed`   | as `tool_definition_changed`, with `promptId`                                                                       | user, account, gateway      | server readers     |
+| `mcp-gateway.prompt.approved`             | as `tool_approved`, with `promptId`                                                                                 | user, account               | approval readers   |
+| `mcp-gateway.prompt.rejected`             | as `tool_rejected`, with `promptId`                                                                                 | user, account               | approval readers   |
+| `mcp-gateway.virtual_server.created`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
+| `mcp-gateway.virtual_server.updated`      | `virtualServerId`, `changedFields`                                                                                  | user, account               | `manage_servers`   |
+| `mcp-gateway.virtual_server.deleted`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
+| `mcp-gateway.permission.granted`          | `permissionId`, `serverId`, `objectType`, `objectId`, `access`, `subjectType`, `subjectId`, `includeSubteams`       | user, account               | `manage_servers`   |
+| `mcp-gateway.permission.revoked`          | as `permission_granted`                                                                                             | user, account, gateway      | `manage_servers`   |
+| `mcp-gateway.kill_switch.triggered`       | `killSwitchId`, `scope` (`server`, `tool`, `prompt`, `person`), the stopped item's ids; never the person, no reason | user, account               | `use_kill_switch`  |
+| `mcp-gateway.kill_switch.released`        | as `kill_switch_triggered`                                                                                          | user, account, gateway      | `use_kill_switch`  |
+| `mcp-gateway.connection.created`          | `serverId`; never the connection's id                                                                               | pseudonym, account          | `read_audit`       |
+| `mcp-gateway.connection.revoked`          | `serverId`                                                                                                          | pseudonym, account, gateway | `read_audit`       |
+| `mcp-gateway.audit_records.exported`      | `format` (`json`, `ocsf`), `from`, `to`, `recordCount`; no other filters                                            | user, account               | `read_audit`       |
+| `mcp-gateway.audit_records.expired`       | `cutoff`, `recordCount`, `reidentificationCount`, `pseudonymCount`                                                  | gateway                     | `read_audit`       |
+| `mcp-gateway.tenant_data.purged`          | `dataRetainedUntil` of the license                                                                                  | gateway                     | `read_audit`       |
+| `mcp-gateway.person.erased`               | `grantCount`, `killSwitchCount`, `connectionCount`, `reidentificationCount`; never the person                       | gateway                     | `read_audit`       |
+| `mcp-gateway.background_work.paused`      | none: the tenant's license gives no access, its definition checks stop                                              | gateway                     | `manage_servers`   |
+| `mcp-gateway.background_work.resumed`     | none: the license gives access again, definition checks restart                                                     | gateway                     | `manage_servers`   |
+| `mcp-gateway.reidentification.requested`  | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
+| `mcp-gateway.reidentification.approved`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
+| `mcp-gateway.reidentification.rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
+| `mcp-gateway.reidentification.closed`     | `reidentificationId`, `approvalId`, `reason` (`expired`, `not_revealed`, `subject_erased`, `restored`)              | gateway                     | `reidentify_audit` |
+| `mcp-gateway.pseudonym.reidentified`      | `approvalId` only                                                                                                   | user                        | `reidentify_audit` |
 
 A call of an MCP tool, prompt or resource changes nothing and is no event:
 it goes only to the audit log (`audit_record`), which is read through the
@@ -139,12 +142,16 @@ newer optional field or type, and an exhaustive `switch` over
 before the gateway, or parse leniently.
 
 ```ts
-import { createEvent } from "@funduslabs/core";
-import { eventAudienceOf, eventSchema, eventSource } from "@fundusstack/mcp-gateway-contracts";
+import { eventAudienceOf, eventSchema } from "@fundusstack/mcp-gateway-contracts";
 
-const type = "mcp_gateway.server_observe_mode_changed";
+const type = "mcp-gateway.server.observe_mode_changed";
 const event = eventSchema.parse({
-  ...createEvent({ type, source: eventSource, tenantId, actor, data: { serverId, observed: true } }),
+  id,
+  type,
+  tenantId,
+  occurredAt: new Date().toISOString(),
+  actor: { type: "user", id: userId },
+  data: { serverId, observed: true },
   audience: eventAudienceOf(type, tenantId),
 });
 ```
@@ -157,14 +164,7 @@ it. The ids of the platform's resources (tenants, users, teams, service
 accounts) are the platform's.
 
 ```ts
-import { createEvent } from "@funduslabs/core";
-import { eventPrefix, eventSource } from "@fundusstack/mcp-gateway-contracts";
+import type { McpGatewayEventData } from "@fundusstack/mcp-gateway-contracts";
 
-const event = createEvent({
-  type: `${eventPrefix}.server_registered`,
-  source: eventSource,
-  tenantId,
-  actor,
-  data: { serverId }, // a UUIDv7
-});
+const data: McpGatewayEventData<"mcp-gateway.server.registered"> = { serverId }; // a UUIDv7
 ```

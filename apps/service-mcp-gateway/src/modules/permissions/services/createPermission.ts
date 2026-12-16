@@ -1,4 +1,4 @@
-import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
@@ -28,7 +28,7 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
  * manageable is `404`, so nobody grants beyond what they manage. The subject
  * must belong to the tenant (`422` `subject_not_found`), and the same grant
  * exists once (`409` `permission_exists`). In one tenant transaction the
- * grant, `mcp_gateway.permission_granted` and the relationship write are
+ * grant, `mcp-gateway.permission.granted` and the relationship write are
  * stored; the answer comes once SpiceDB applied it (`503` otherwise).
  */
 export async function createPermission(
@@ -64,7 +64,7 @@ export async function createPermission(
     });
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.permission_granted`,
+      type: "mcp-gateway.permission.granted",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: grantEventDataOf(row),
     });

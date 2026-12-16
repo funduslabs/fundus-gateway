@@ -1,4 +1,4 @@
-import { eventPrefix, permissions } from "@fundusstack/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
@@ -23,7 +23,7 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
  * hides nothing); the slug is unique per tenant (`409`
  * `virtual_server_slug_taken`), and every tool must be a tool of the
  * tenant whose server is approved (`422` `tool_not_selectable`). The
- * virtual server, its tools and `mcp_gateway.virtual_server_created` are
+ * virtual server, its tools and `mcp-gateway.virtual_server.created` are
  * written in one tenant transaction; it is no SpiceDB object,
  * so nothing is written there.
  */
@@ -45,7 +45,7 @@ export async function createVirtualServer(
     });
     await insertVirtualServerTools(transaction, { virtualServerId: row.id, tools: selection.added });
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-      type: `${eventPrefix}.virtual_server_created`,
+      type: "mcp-gateway.virtual_server.created",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { virtualServerId: row.id },
     });

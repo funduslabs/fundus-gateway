@@ -1,12 +1,11 @@
-export { eventPrefix } from "./eventPrefix.ts";
 export { eventAudienceOf } from "./events/eventAudienceOf.ts";
 export { eventCatalogue } from "./events/eventCatalogue.ts";
 export { eventSchema } from "./events/eventSchema.ts";
 export { eventTypes } from "./events/eventTypes.ts";
-export { eventSource } from "./eventSource.ts";
 export type { EventDefinition } from "./interfaces/EventDefinition.ts";
 export type { McpGatewayActor } from "./interfaces/McpGatewayActor.ts";
 export type { McpGatewayEvent } from "./interfaces/McpGatewayEvent.ts";
+export type { McpGatewayEventAudience } from "./interfaces/McpGatewayEventAudience.ts";
 export type { McpGatewayEventData } from "./interfaces/McpGatewayEventData.ts";
 export type { McpGatewayEventType } from "./interfaces/McpGatewayEventType.ts";
 export type { ServerDetailTabsProps } from "./interfaces/ServerDetailTabsProps.ts";

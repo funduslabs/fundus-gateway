@@ -21,7 +21,7 @@ defineRouteMeta({
     tags: ["servers"],
     summary: "Update a server",
     description:
-      "Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp_gateway.server_credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp_gateway.server_updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp_gateway.server_blocked`) or unblocks a blocked one (`approved`, `mcp_gateway.server_unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp_gateway.server_observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.",
+      "Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp-gateway.server.credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp-gateway.server.updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp-gateway.server.blocked`) or unblocks a blocked one (`approved`, `mcp-gateway.server.unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp-gateway.server.observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -66,11 +66,11 @@ defineRouteMeta({
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.use",
     "x-fundus-events": [
-      "mcp_gateway.server_updated",
-      "mcp_gateway.server_credentials_changed",
-      "mcp_gateway.server_blocked",
-      "mcp_gateway.server_unblocked",
-      "mcp_gateway.server_observe_mode_changed",
+      "mcp-gateway.server.updated",
+      "mcp-gateway.server.credentials_changed",
+      "mcp-gateway.server.blocked",
+      "mcp-gateway.server.unblocked",
+      "mcp-gateway.server.observe_mode_changed",
     ],
   },
 });

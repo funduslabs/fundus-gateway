@@ -28,8 +28,8 @@ import { isBeforeRestore } from "./isBeforeRestore.ts";
  * request is closed as `subject_erased` and the answer is `409`
  * `subject_erased`; one requested before a recorded database restore is
  * closed as `restored` (`409` `reidentification_restored`). An approval starts the reveal window and emits
- * `mcp_gateway.reidentification_approved`; a rejection is final and emits
- * `mcp_gateway.reidentification_rejected`.
+ * `mcp-gateway.reidentification.approved`; a rejection is final and emits
+ * `mcp-gateway.reidentification.rejected`.
  */
 export async function decideReidentification(
   context: RequestContext,

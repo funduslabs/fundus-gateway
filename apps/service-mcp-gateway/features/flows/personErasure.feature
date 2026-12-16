@@ -6,7 +6,7 @@ Feature: A person deleted in the platform is erased from the gateway
   kill switches that name them, revokes their connections at the target
   and deletes their tokens, each with its event, and deletes the mapping
   of their pseudonym after journalling them: audit records keep the
-  pseudonym, which then leads to nobody. `mcp_gateway.person_erased`
+  pseudonym, which then leads to nobody. `mcp-gateway.person.erased`
   records the erasure with counts only. A delivery that arrives again
   changes nothing.
 
@@ -45,16 +45,16 @@ Feature: A person deleted in the platform is erased from the gateway
     And the outbox of "acme" delivered everything
 
   @operation:createReidentification:409 @operation:listKillSwitches:200 @operation:listPermissions:200
-  @operation:receivePlatformEvent:204 @event:mcp_gateway.kill_switch_released
-  @event:mcp_gateway.permission_revoked @event:mcp_gateway.person_erased
-  @event:mcp_gateway.reidentification_closed @event:user.deleted
+  @operation:receivePlatformEvent:204 @event:mcp-gateway.kill_switch.released
+  @event:mcp-gateway.permission.revoked @event:mcp-gateway.person.erased
+  @event:mcp-gateway.reidentification.closed @event:user.deleted
   Scenario: A deleted person loses their grants, kill switches and pseudonym
     When the platform delivers "user.deleted" for "bob"
     Then the response status is 204
     And the response has no body
     And the platform received the event "mcp_gateway.person_erased" with:
       """
-      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "system", "id": "fundus-mcp-gateway" },
+      { "source": "fundus-mcp-gateway", "tenantId": "{acme}", "actor": { "type": "system" },
         "data": { "grantCount": 1, "killSwitchCount": 1, "connectionCount": 0, "reidentificationCount": 1 } }
       """
     And the platform received the event "mcp_gateway.permission_revoked" with:
@@ -85,12 +85,12 @@ Feature: A person deleted in the platform is erased from the gateway
     Then the response status is 409
     And the response value "/errors/0/code" is "subject_erased"
 
-  @operation:receivePlatformEvent:204 @event:mcp_gateway.person_erased @event:user.deleted
+  @operation:receivePlatformEvent:204 @event:mcp-gateway.person.erased @event:user.deleted
   Scenario: A delivery that arrives again is accepted and changes nothing
     Given the platform delivers "user.deleted" for "bob"
     When the platform delivers the last event again
     Then the response status is 204
-    And the outbox holds 1 event "mcp_gateway.person_erased" of "acme"
+    And the outbox holds 1 event "mcp-gateway.person.erased" of "acme"
     And the gateway handled 1 delivery of "acme"
 
   @operation:receivePlatformEvent:204 @event:user.deleted
@@ -100,4 +100,4 @@ Feature: A person deleted in the platform is erased from the gateway
     When the platform delivers "user.deleted" for "gina"
     Then the response status is 204
     And the gateway handled 0 deliveries of "globex"
-    And the outbox holds 0 events "mcp_gateway.person_erased" of "globex"
+    And the outbox holds 0 events "mcp-gateway.person.erased" of "globex"

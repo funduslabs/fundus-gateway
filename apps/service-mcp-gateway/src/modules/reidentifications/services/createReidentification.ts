@@ -56,7 +56,7 @@ export async function requireReidentificationRequester(context: RequestContext):
  * `reidentification_open`. In one transaction, with the pseudonym's
  * mapping row locked first: the approval request (four eyes,
  * expiring after 7 days), the re-identification and
- * `mcp_gateway.reidentification_requested`.
+ * `mcp-gateway.reidentification.requested`.
  */
 export async function createReidentification(
   context: RequestContext,

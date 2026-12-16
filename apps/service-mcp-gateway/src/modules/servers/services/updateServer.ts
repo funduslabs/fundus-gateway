@@ -1,5 +1,5 @@
 import { FundusError } from "@funduslabs/core";
-import { eventPrefix, objectPermissions, permissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions, permissions } from "@fundusstack/mcp-gateway-contracts";
 import {
   assertDocumentId,
   assertIfMatch,
@@ -60,14 +60,14 @@ const URL_CHANGED = "The server's URL changed.";
  * or not manageable by the caller is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at
  * registration, without a credential), its credential configuration is
  * removed, since it was meant for the old URL's target system
- * (`mcp_gateway.server_credentials_changed`), the server goes back to `pending_approval` (or
+ * (`mcp-gateway.server.credentials_changed`), the server goes back to `pending_approval` (or
  * `discovery_pending`) whatever its status was, its approval and that of
  * its tools are withdrawn in SpiceDB (the tools' in batches), an open approval request is
  * withdrawn and a new one opened for the new snapshot, the
  * stored tools follow the new list by name and wait for the server's
  * approval, which pins them again, and their own open requests are
  * withdrawn. Emits
- * `mcp_gateway.server_updated` with the changed attributes, nothing when
+ * `mcp-gateway.server.updated` with the changed attributes, nothing when
  * nothing changed.
  */
 export async function updateServer(
@@ -174,7 +174,7 @@ export async function updateServer(
     }
     if (discovery !== undefined && serverCredentialOf(locked) !== undefined) {
       await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-        type: `${eventPrefix}.server_credentials_changed`,
+        type: "mcp-gateway.server.credentials_changed",
         actor: { type: caller.principal.type, id: caller.principal.id },
         data: { serverId, credentialKind: "none" },
       });
@@ -205,9 +205,9 @@ export async function updateServer(
     }
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.server_updated`,
+      type: "mcp-gateway.server.updated",
       actor,
-      data: { serverId, changedFields: locking.changedFields },
+      data: { serverId, changedFields: [...locking.changedFields] },
     });
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,

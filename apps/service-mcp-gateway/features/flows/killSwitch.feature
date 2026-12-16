@@ -212,7 +212,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     And the response value "/error/data/reason" is "stopped"
     And the MCP server "jira" received no call
 
-  @operation:callMcp:200 @event:mcp_gateway.tool_definition_changed
+  @operation:callMcp:200 @event:mcp-gateway.tool.definition_changed
   Scenario: A tool stopped in PostgreSQL only is still refused, as stopped, when its changed definition awaits approval
     Given "agent" is a service account of "acme"
     And an MCP server "wiki" with the tools "read"

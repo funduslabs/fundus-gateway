@@ -1,4 +1,4 @@
-import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -32,8 +32,8 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * `approved`, pins the definitions of the tools of its snapshot whose
  * listed hash is still the request's (a schema above the
  * limits for tool schemas is `422` `tool_schema_too_large`), writes `approved` on it and on those tools and emits
- * `mcp_gateway.server_approved`; a rejection makes it `rejected` and
- * emits `mcp_gateway.server_rejected`. Returns the decided request.
+ * `mcp-gateway.server.approved`; a rejection makes it `rejected` and
+ * emits `mcp-gateway.server.rejected`. Returns the decided request.
  */
 export async function decideServerApproval(
   context: RequestContext,
@@ -85,7 +85,7 @@ export async function decideServerApproval(
     await updateServerRow(transaction, { serverId, changes: { status: change.kind } });
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.${approved ? "server_approved" : "server_rejected"}`,
+      type: approved ? "mcp-gateway.server.approved" : "mcp-gateway.server.rejected",
       actor,
       data: approved
         ? { serverId, approvalId, selfApproved: change.decision?.byRequester === true }

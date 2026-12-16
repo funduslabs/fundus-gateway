@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { eventSource } from "../eventSource.ts";
 import type { McpGatewayEvent } from "../interfaces/McpGatewayEvent.ts";
 import type { McpGatewayEventType } from "../interfaces/McpGatewayEventType.ts";
 import { eventAudienceOf } from "./eventAudienceOf.ts";
@@ -8,23 +7,20 @@ import { idSchema } from "./idSchema.ts";
 
 /** Every kind of actor, by id only: no display name in a gateway event. */
 const ACTORS = {
-  pseudonym: z.strictObject({ type: z.literal("user"), id: idSchema("psn"), pseudonymous: z.literal(true) }),
+  pseudonym: z.strictObject({ type: z.literal("user"), id: idSchema("psn") }),
   user: z.strictObject({ type: z.literal("user"), id: idSchema("usr") }),
   service_account: z.strictObject({ type: z.literal("service_account"), id: idSchema("sac") }),
-  system: z.strictObject({ type: z.literal("system"), id: z.literal(eventSource) }),
+  system: z.strictObject({ type: z.literal("system") }),
 };
 
 /**
  * A service account using the gateway: with `act`, the OAuth application of
- * its token, when the token has one. A pseudonym never has
- * `act`.
+ * its token (`sub`, its client id), when the token has one. A pseudonym
+ * never has `act`.
  */
-const SERVICE_ACCOUNT_IN_USE = z.strictObject({
-  type: z.literal("service_account"),
-  id: idSchema("sac"),
+const SERVICE_ACCOUNT_IN_USE = ACTORS.service_account.extend({
   act: z
-    .string()
-    .regex(/^[A-Za-z0-9_.:-]{1,128}$/u, "must be a client id.")
+    .strictObject({ sub: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/u, "must be a client id.") })
     .optional(),
 });
 
@@ -65,24 +61,24 @@ function audienceKeysOf(audience: readonly z.output<typeof audienceEntry>[]): st
 function eventOf(type: McpGatewayEventType) {
   const definition = eventCatalogue[type];
   return z.strictObject({
-    id: idSchema("evt"),
+    id: z.string().min(1),
     type: z.literal(type),
-    source: z.literal(eventSource),
-    tenantId: idSchema("ten"),
-    actor: actorOf(definition.actors),
+    tenantId: z.string().min(1),
     occurredAt: z.iso.datetime({ offset: true }),
+    actor: actorOf(definition.actors),
     data: definition.data,
     audience: z.array(audienceEntry),
   });
 }
 
 /**
- * zod schema of every `FundusEvent` the gateway emits: the envelope with
- * `source: "fundus-mcp-gateway"` and a `tenantId`, an actor its type
- * allows (by id only), the `data` of its type, and exactly the `audience`
- * of {@link eventAudienceOf}, in any order. The service
- * parses every event with it before it enqueues it; consumers may parse
- * what they receive.
+ * zod schema of every event the gateway emits, in the plain envelope of
+ * the platform's webhooks and realtime channel: exactly `id`, `type`,
+ * `tenantId`, `occurredAt`, `actor`, `data` and `audience`. The actor is
+ * one its type allows, by id only; `data` is that of its type; and the
+ * audience is exactly that of {@link eventAudienceOf}, in any order. The
+ * service parses every event with it before it enqueues it; consumers may
+ * parse what they receive.
  */
 export const eventSchema: z.ZodType<McpGatewayEvent> = z
   .discriminatedUnion(

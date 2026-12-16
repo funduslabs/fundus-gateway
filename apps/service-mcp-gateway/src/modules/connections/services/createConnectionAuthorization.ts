@@ -63,7 +63,7 @@ async function authorizationOf(
  * A target that cannot be used is `502` with the code of
  * `@funduslabs/secrets` (`oauth_discovery_failed`, …), one that does not
  * answer `503` `oauth_target_unavailable`. Writes no event: the connection,
- * once authorized, is the state change (`mcp_gateway.connection_created`).
+ * once authorized, is the state change (`mcp-gateway.connection.created`).
  */
 export async function createConnectionAuthorization(
   context: RequestContext,

@@ -1,4 +1,3 @@
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
@@ -26,7 +25,7 @@ import { pseudonymOfErasedUser } from "./pseudonymOfErasedUser.ts";
  * and ends their kill switches, each with its event, and last calls
  * `forget`, which journals the person and deletes the mapping row: audit
  * records and past events keep the pseudonym, which then leads to nobody.
- * `mcp_gateway.person_erased` records the erasure with counts only. The
+ * `mcp-gateway.person.erased` records the erasure with counts only. The
  * delivery is recorded in the same transaction, so a redelivery changes
  * nothing; the relationship deletions are applied after the commit.
  */
@@ -65,7 +64,7 @@ export async function erasePerson(
         userId,
       });
       await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-        type: `${eventPrefix}.person_erased`,
+        type: "mcp-gateway.person.erased",
         actor: gatewayActor,
         data: {
           grantCount: grants.count,

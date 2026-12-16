@@ -2,7 +2,7 @@ Feature: Request a re-identification
   A person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`
   asks who is behind the pseudonym of audit records they cite, with a
   reason. The request waits for a second person; nothing is
-  revealed yet. It emits `mcp_gateway.reidentification_requested`, which
+  revealed yet. It emits `mcp-gateway.reidentification.requested`, which
   carries ids only, never the pseudonym, the records or the reason.
 
   Background:
@@ -45,7 +45,7 @@ Feature: Request a re-identification
     And I remember the latest audit record of "acme" as "bobCall"
 
   @operation:createReidentification:201 @operation:listApprovals:200
-  @event:mcp_gateway.reidentification_requested
+  @event:mcp-gateway.reidentification.requested
   Scenario: A person requests the re-identification of a pseudonym
     When "carol" calls POST "/v1/reidentifications" on "mcp-gateway" with:
       """
@@ -75,7 +75,7 @@ Feature: Request a re-identification
     And the response value "/data/0/attributes/subjectType" is "servers"
 
   @operation:createReidentification:201 @operation:createReidentification:409
-  @event:mcp_gateway.reidentification_requested
+  @event:mcp-gateway.reidentification.requested
   Scenario: A retry with the same Idempotency-Key replays the request instead of refusing it
     When "carol" calls POST "/v1/reidentifications" on "mcp-gateway" with the header "Idempotency-Key" "reidentify-bob" and:
       """
@@ -94,7 +94,7 @@ Feature: Request a re-identification
     Then the response status is 201
     And the response matches the documented schema
     And the response value "/data/id" is "{request}"
-    And the outbox holds 1 event "mcp_gateway.reidentification_requested" of "acme"
+    And the outbox holds 1 event "mcp-gateway.reidentification.requested" of "acme"
     When "carol" calls POST "/v1/reidentifications" on "mcp-gateway" with:
       """
       { "data": { "type": "reidentifications",
@@ -148,7 +148,7 @@ Feature: Request a re-identification
     Then the response status is 409
     And the response value "/errors/0/code" is "subject_erased"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.reidentification_requested" of "acme"
+    And the outbox holds 0 events "mcp-gateway.reidentification.requested" of "acme"
 
   @operation:createReidentification:400
   Scenario: Records of two pseudonyms are refused

@@ -1,4 +1,3 @@
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -12,7 +11,7 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
  * Grants `call` on tools of one server inside the caller's tenant
  * transaction, for another module's confirmed action (the recommended
  * permissions of a template): stores each new grant, emits its
- * `mcp_gateway.permission_granted` and queues one relationship write for
+ * `mcp-gateway.permission.granted` and queues one relationship write for
  * them, so they are listed and revoked like every other grant. A grant
  * that exists already is left as it is. The caller has checked
  * `server#manage` and that every subject belongs to the tenant, and
@@ -39,7 +38,7 @@ export async function recordToolGrants(
   const outbox = outboxTransactionOf(transaction);
   for (const row of rows) {
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.permission_granted`,
+      type: "mcp-gateway.permission.granted",
       actor: input.actor,
       data: grantEventDataOf(row),
     });

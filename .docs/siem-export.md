@@ -11,8 +11,10 @@ they happen, in batches, is not part of this release.
 Changes of state are events: approvals, grants, kill switches,
 re-identifications, exports. The platform delivers them to any HTTP
 collector through a tenant webhook (**Organization settings → Webhooks**)
-for the event types `mcp_gateway.*`, signed with the
-[Standard Webhooks](https://www.standardwebhooks.com/) scheme. Their types,
+for the event types `mcp-gateway.*`, signed with the
+[Standard Webhooks](https://www.standardwebhooks.com/) scheme; fundus-platform
+0.2 delivers them under their earlier types, `mcp_gateway.*`
+(`mcp_gateway.server_registered` for `mcp-gateway.server.registered`). Their types,
 `data`, actors and audience are in
 [`@fundusstack/mcp-gateway-contracts`](../packages/mcp-gateway-contracts/README.md#events).
 They carry the user ids of the administrators who acted, so agree on them
@@ -51,7 +53,7 @@ curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   `actor.user.uid` the pseudonym. The full mapping is
   in the service (`ocsfApiActivityOf.ts`).
 - Every export is itself recorded as the event
-  `mcp_gateway.audit_records_exported` (who, format, range, count).
+  `mcp-gateway.audit_records.exported` (who, format, range, count).
 - An exported file is outside the gateway's retention and deletion:
   handle it under your own retention rules.
 

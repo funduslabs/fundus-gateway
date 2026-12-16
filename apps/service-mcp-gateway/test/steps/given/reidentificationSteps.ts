@@ -135,7 +135,7 @@ Then(
       (sql) => sql<{ payload: unknown }[]>`
         select payload from mcp_gateway.outbox_message
         where tenant_id = ${tenantId} and payload->>'kind' = 'event'
-          and payload->'event'->>'type' like 'mcp_gateway.%identif%'`,
+          and payload->'event'->>'type' like 'mcp-gateway.reidentification.%'`,
     );
     ok(rows.length > 0, `The outbox of ${name} holds no re-identification event.`);
     ok(!JSON.stringify(rows).includes(value), `A re-identification event of ${name} holds ${value}.`);

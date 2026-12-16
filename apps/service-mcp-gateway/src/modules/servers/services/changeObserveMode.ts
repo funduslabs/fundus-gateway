@@ -1,4 +1,4 @@
-import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { assertIfMatch, computeEtag, createResourceResult, type OperationResult } from "@funduslabs/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -20,7 +20,7 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
  * Any status may be observed: observe mode widens only `tool#admit`, which
  * is built on `available`, so approval and every kill switch stay enforced.
  * A change writes `server#observed` for everyone in SpiceDB, or deletes
- * it, and emits `mcp_gateway.server_observe_mode_changed`. The current
+ * it, and emits `mcp-gateway.server.observe_mode_changed`. The current
  * value emits nothing and changes no version, but writes the relationships
  * again, so repeating a switch whose SpiceDB write was lost repairs it.
  */
@@ -42,7 +42,7 @@ export async function changeObserveMode(
     const outbox = outboxTransactionOf(transaction);
     if (!unchanged) {
       await gatewayOutbox.emitEvent(outbox, {
-        type: `${eventPrefix}.server_observe_mode_changed`,
+        type: "mcp-gateway.server.observe_mode_changed",
         actor: { type: caller.principal.type, id: caller.principal.id },
         data: { serverId, observed },
       });

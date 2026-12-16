@@ -1,4 +1,4 @@
-import { eventPrefix, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -11,7 +11,7 @@ import { deleteKillSwitchesOfPerson } from "../repositories/deleteKillSwitchesOf
 /**
  * Ends the kill switches of a user the platform deleted (`user.deleted`), inside the caller's tenant transaction: every kill switch
  * naming the user is deleted, so the gateway keeps no record of the
- * person; one still active emits `mcp_gateway.kill_switch_released` with
+ * person; one still active emits `mcp-gateway.kill_switch.released` with
  * the gateway as actor, and the deletion of the `blocked` relationships
  * of every one not yet confirmed released is queued with the tenant's
  * gateway. The platform has already ended the user's sessions and tokens,
@@ -31,7 +31,7 @@ export async function endKillSwitchesOfPerson(
     if (status === "released") continue;
     if (status === "active") {
       await gatewayOutbox.emitEvent(outbox, {
-        type: `${eventPrefix}.kill_switch_released`,
+        type: "mcp-gateway.kill_switch.released",
         actor: gatewayActor,
         data: killSwitchEventDataOf(row),
       });

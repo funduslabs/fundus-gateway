@@ -12,7 +12,7 @@ Feature: Register a remote MCP server from a catalog template
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "tracker" with the tools "search, get_issue, create_issue"
 
-  @operation:createServer:201 @operation:getServer:200 @event:mcp_gateway.server_registered
+  @operation:createServer:201 @operation:getServer:200 @event:mcp-gateway.server.registered
   Scenario: An administrator registers a server from a template
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
@@ -77,7 +77,7 @@ Feature: Register a remote MCP server from a catalog template
     And the response value "/errors/0/code" is "invalid_request"
     And the response value "/errors/0/source/pointer" is "<pointer>"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_registered" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.registered" of "acme"
     And the MCP server "tracker" received 0 requests
 
     @operation:createServer:400

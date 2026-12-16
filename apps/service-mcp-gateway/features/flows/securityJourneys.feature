@@ -164,7 +164,7 @@ Feature: The console's journeys of the security and platform teams
     And the response value "/data/0/id" is "{searchSwitch}"
 
   @operation:approveApproval:200 @operation:createServer:201 @operation:getServer:200
-  @operation:listApprovals:200 @operation:listServerTools:200 @event:mcp_gateway.tool_definition_changed
+  @operation:listApprovals:200 @operation:listServerTools:200 @event:mcp-gateway.tool.definition_changed
   Scenario: A server from a template is approved by its requester and re-approved from the diff of its changed tool
     Given an MCP server "tracker" with the tools "get_issue, search" described as "Finds tickets."
     When "alice" registered the MCP server "tracker" from the template "stub-tracker" as "trackerServer"

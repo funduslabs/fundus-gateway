@@ -1,4 +1,4 @@
-import { eventPrefix, permissions } from "@fundusstack/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
@@ -74,12 +74,12 @@ function registrationOf(
  * URL the gateway may not call, or that does not list its tools, is not
  * registered (`422`), one that wants a credential it does not have yet is
  * registered as `discovery_pending`. In one tenant transaction the server,
- * its tools, `mcp_gateway.server_registered` and the creation of their
+ * its tools, `mcp-gateway.server.registered` and the creation of their
  * SpiceDB objects are written. A discovered server gets an
  * approval request and is `pending_approval`, so nothing of
  * it is available until it is approved; when the registering principal
  * holds `mcp-gateway.approve_servers`, the request is approved on
- * registration, the server is `approved` and `mcp_gateway.server_approved`
+ * registration, the server is `approved` and `mcp-gateway.server.approved`
  * says it was approved by its requester, with its tools'
  * definitions pinned. The server's definition checks are
  * scheduled. After the commit the relationships are applied
@@ -138,7 +138,7 @@ export async function createServer(
     });
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.server_registered`,
+      type: "mcp-gateway.server.registered",
       actor,
       data: { serverId },
     });
@@ -169,7 +169,7 @@ export async function createServer(
         );
         row = await updateServerRow(transaction, { serverId, changes: { status: "approved" } });
         await gatewayOutbox.emitEvent(outbox, {
-          type: `${eventPrefix}.server_approved`,
+          type: "mcp-gateway.server.approved",
           actor,
           data: {
             serverId,

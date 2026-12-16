@@ -21,7 +21,7 @@ Feature: Complete connecting your account to a target system
 
   @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
   @operation:getServer:200 @operation:listApprovals:200 @operation:listServerTools:200
-  @event:mcp_gateway.connection_created @event:mcp_gateway.server_updated
+  @event:mcp-gateway.connection.created @event:mcp-gateway.server.updated
   Scenario: The registering person connects, and the waiting server is discovered with their token
     When "alice" calls GET "/v1/servers/{wikiServer}" on "mcp-gateway"
     Then the response value "/data/attributes/discoveryNextStep" is "connect_account"
@@ -34,6 +34,7 @@ Feature: Complete connecting your account to a target system
     And the response header "location" is "/mcp-gateway/connections?connected={wikiServer}"
     And the OAuth authorization server "atlas" received 1 token request with the grant "authorization_code"
     And the last tools/list request of the MCP server "wiki" carried an access token of "alice" from "atlas"
+    And the actor of the last event "mcp-gateway.connection.created" of "acme" in the outbox is a pseudonym
     And the platform received the event "mcp_gateway.connection_created" with:
       """
       { "source": "fundus-mcp-gateway", "tenantId": "{acme}",
@@ -55,11 +56,11 @@ Feature: Complete connecting your account to a target system
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
   @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
-  @event:mcp_gateway.connection_created
+  @event:mcp-gateway.connection.created
   Scenario: Connecting again replaces the connection
     Given "alice" connected their account to the server "wikiServer"
     When "alice" connected their account to the server "wikiServer"
-    Then the outbox holds 2 events "mcp_gateway.connection_created" of "acme"
+    Then the outbox holds 2 events "mcp-gateway.connection.created" of "acme"
     And the OAuth authorization server "atlas" registered 1 client
 
   @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
@@ -73,17 +74,17 @@ Feature: Complete connecting your account to a target system
     And "alice" authorizes at the target system
     Then the response status is 303
     And the response header "location" is "/mcp-gateway/connections?server={wikiServer}&error=oauth_authorization_denied"
-    And the outbox holds 0 events "mcp_gateway.connection_created" of "acme"
+    And the outbox holds 0 events "mcp-gateway.connection.created" of "acme"
     When "alice" calls GET "/v1/servers/{wikiServer}" on "mcp-gateway"
     Then the response value "/data/attributes/status" is "discovery_pending"
 
-  @operation:completeConnectionAuthorization:303 @event:mcp_gateway.connection_created
+  @operation:completeConnectionAuthorization:303 @event:mcp-gateway.connection.created
   Scenario: A callback is used once
     Given "alice" connected their account to the server "wikiServer"
     When "alice" calls GET "{callbackPath}" on "mcp-gateway"
     Then the response status is 303
     And the response header "location" is "/mcp-gateway/connections?server={wikiServer}&error=oauth_state_invalid"
-    And the outbox holds 1 event "mcp_gateway.connection_created" of "acme"
+    And the outbox holds 1 event "mcp-gateway.connection.created" of "acme"
 
   @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
   Scenario: Another person cannot complete someone's authorization
@@ -95,7 +96,7 @@ Feature: Complete connecting your account to a target system
     And "bob" calls GET "{callbackPath}" on "mcp-gateway"
     Then the response status is 303
     And the response header "location" is "/mcp-gateway/connections?server={wikiServer}&error=oauth_state_invalid"
-    And the outbox holds 0 events "mcp_gateway.connection_created" of "acme"
+    And the outbox holds 0 events "mcp-gateway.connection.created" of "acme"
 
   @operation:completeConnectionAuthorization:303
   Scenario: A callback without a state is refused

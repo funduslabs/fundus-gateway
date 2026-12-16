@@ -1,6 +1,6 @@
 Feature: Revoke a permission
   Revoking a grant with `If-Match` marks it `revoking`, emits
-  `mcp_gateway.permission_revoked` and queues the deletion of its
+  `mcp-gateway.permission.revoked` and queues the deletion of its
   relationship in one tenant transaction; the grant is deleted once SpiceDB
   confirmed the deletion. The answer comes once SpiceDB applied it, so the
   revoked relationship no longer counts on the next check.
@@ -27,7 +27,7 @@ Feature: Revoke a permission
       """
 
   @operation:deletePermission:204 @operation:getPermission:404 @operation:getToolPermissionCheck:200
-  @event:mcp_gateway.permission_revoked
+  @event:mcp-gateway.permission.revoked
   Scenario: An administrator revokes a grant, and the next check denies
     Given "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     And the response value "/data/attributes/allowed" is "true"
@@ -79,7 +79,7 @@ Feature: Revoke a permission
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.permission_revoked" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.revoked" of "acme"
 
     @operation:deletePermission:404
     Examples:
@@ -111,7 +111,7 @@ Feature: Revoke a permission
     And SpiceDB has the relationship "mcp_gateway/server:{server}#tool_grantee@team:{platform}#member"
 
   @operation:createPermission:409 @operation:deletePermission:412 @operation:deletePermission:503
-  @operation:getPermission:200 @operation:getPermission:404 @event:mcp_gateway.permission_revoked
+  @operation:getPermission:200 @operation:getPermission:404 @event:mcp-gateway.permission.revoked
   Scenario: A revocation held up behind a refused change answers 503 and completes later
     Given "agent" is a service account of "acme"
     And SpiceDB lost the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}"
@@ -141,7 +141,7 @@ Feature: Revoke a permission
     And the response value "/errors/0/code" is "permission_exists"
     When "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway" with the header "If-Match" "{revokingEtag}"
     Then the response status is 503
-    And the outbox holds 1 event "mcp_gateway.permission_revoked" of "acme"
+    And the outbox holds 1 event "mcp-gateway.permission.revoked" of "acme"
     Given the relationship "mcp_gateway/tool:{tool}#tenant@tenant:{acme}" exists
     Then the outbox of "acme" delivered everything
     And SpiceDB has no relationship "mcp_gateway/tool:{tool}#grantee@user:{bob}"

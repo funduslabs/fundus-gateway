@@ -80,7 +80,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
     And the OAuth authorization server "atlas" received 1 token request with the grant "refresh_token"
     And the last tools/call request of the MCP server "wiki" carried an access token of "bob" from "atlas"
 
-  @operation:callMcp:200 @event:mcp_gateway.connection_revoked
+  @operation:callMcp:200 @event:mcp-gateway.connection.revoked
   Scenario: A connection the target no longer renews is removed
     Given "bob" connected their account to the server "wikiServer"
     And the OAuth authorization server "atlas" ended every grant of "bob"
@@ -92,7 +92,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
     And the platform received the event "mcp_gateway.connection_revoked" with:
       """
       { "source": "fundus-mcp-gateway", "tenantId": "{acme}",
-        "actor": { "type": "system", "id": "fundus-mcp-gateway" }, "data": { "serverId": "{wikiServer}" } }
+        "actor": { "type": "system" }, "data": { "serverId": "{wikiServer}" } }
       """
     When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/data/cause" is "connection_missing"
@@ -132,13 +132,13 @@ Feature: OAuth per person: each person calls a target system with their own acco
     When "carol" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response value "/data/0/attributes/tools/0/connection" is "missing"
 
-  @event:mcp_gateway.tool_definition_changed
+  @event:mcp-gateway.tool.definition_changed
   Scenario: The definition checks list the tools with the registering person's connection
     Given "bob" connected their account to the server "wikiServer"
     When the MCP server "wiki" now lists the tools "read, write"
     Then the platform received the event "mcp_gateway.tool_definition_changed" with:
       """
-      { "actor": { "type": "system", "id": "fundus-mcp-gateway" }, "data": { "serverId": "{wikiServer}", "change": "added" } }
+      { "actor": { "type": "system" }, "data": { "serverId": "{wikiServer}", "change": "added" } }
       """
     And the last tools/list request of the MCP server "wiki" carried an access token of "alice" from "atlas"
 

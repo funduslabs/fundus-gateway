@@ -1,4 +1,3 @@
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
@@ -15,7 +14,7 @@ const PERSON_LIMIT = 10_000;
 /**
  * Revokes every connection of a person the platform deleted or deactivated, inside the caller's tenant transaction: each grant is
  * revoked at its target where the target offers revocation, its tokens are
- * deleted and `mcp_gateway.connection_revoked` is emitted with the gateway
+ * deleted and `mcp-gateway.connection.revoked` is emitted with the gateway
  * as actor (the person is about to lose their pseudonym, and a pseudonymous
  * actor would pair it with the platform's event). Authorizations the person
  * started and not completed are deleted too. Returns how many connections
@@ -33,7 +32,7 @@ export async function revokeConnectionsOfPerson(
     context.logger.debug("connection revoked", { serverId: row.serverId, atTarget });
     await deleteConnectionRow(transaction, row.id);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.connection_revoked`,
+      type: "mcp-gateway.connection.revoked",
       actor: gatewayActor,
       data: { serverId: row.serverId },
     });

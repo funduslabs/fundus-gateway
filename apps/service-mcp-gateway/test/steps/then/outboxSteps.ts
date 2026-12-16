@@ -1,11 +1,57 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { Given, Then } from "@cucumber/cucumber";
-import { useDatabase, waitUntil } from "@funduslabs/testing";
+import { interpolate, useDatabase, waitUntil } from "@funduslabs/testing";
+import { eventSchema } from "@fundusstack/mcp-gateway-contracts";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 
 /** How long the dispatcher may take to deliver an event it holds. */
 const DELIVERY_TIMEOUT_MS = 10_000;
+
+/** The members of the plain envelope, sorted. */
+const ENVELOPE_MEMBERS = ["actor", "audience", "data", "id", "occurredAt", "tenantId", "type"];
+
+/** The latest event of a type in an organisation's outbox, as the gateway delivers it. */
+async function lastOutboxEventOf(
+  world: GatewayWorld,
+  type: string,
+  name: string,
+): Promise<Record<string, unknown>> {
+  const tenantId = requireOrganization(world, name).tenantId;
+  const [row] = await useDatabase(
+    world.environment.postgres.url,
+    (sql) => sql<{ event: Record<string, unknown> }[]>`
+      select payload->'event' as event from mcp_gateway.outbox_message
+      where tenant_id = ${tenantId} and payload->>'kind' = 'event' and payload->'event'->>'type' = ${type}
+      order by position desc limit 1`,
+  );
+  ok(row !== undefined, `The outbox of ${name} holds no event ${type}.`);
+  return row.event;
+}
+
+Then(
+  "the last event {string} of {string} in the outbox is the plain envelope with:",
+  async function (this: GatewayWorld, type: string, name: string, expected: string) {
+    const event = await lastOutboxEventOf(this, type, name);
+    deepStrictEqual(Object.keys(event).toSorted(), ENVELOPE_MEMBERS);
+    eventSchema.parse(event);
+    for (const [member, value] of Object.entries(JSON.parse(interpolate(expected, this.values)) as object)) {
+      deepStrictEqual(event[member], value, `The member ${member} of ${type} differs.`);
+    }
+  },
+);
+
+Then(
+  "the actor of the last event {string} of {string} in the outbox is a pseudonym",
+  async function (this: GatewayWorld, type: string, name: string) {
+    const event = await lastOutboxEventOf(this, type, name);
+    deepStrictEqual(Object.keys(event).toSorted(), ENVELOPE_MEMBERS);
+    const actor = event.actor as Record<string, unknown>;
+    deepStrictEqual(Object.keys(actor).toSorted(), ["id", "type"]);
+    strictEqual(actor.type, "user");
+    ok(/^psn_[0-9a-hjkmnp-tv-z]{26}$/u.test(String(actor.id)), `The actor of ${type} is no pseudonym.`);
+  },
+);
 
 Then(
   "the outbox holds {int} event(s) {string} of {string}",

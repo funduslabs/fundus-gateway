@@ -1,7 +1,7 @@
 Feature: Trigger a kill switch
   A holder of `mcp-gateway.use_kill_switch` stops a server, a tool or a
   person with a reason. In one tenant transaction the kill switch,
-  `mcp_gateway.kill_switch_triggered` and its `blocked` relationships are
+  `mcp-gateway.kill_switch.triggered` and its `blocked` relationships are
   stored; the answer comes once SpiceDB applied them, so the next request
   is refused on every instance.
 
@@ -23,7 +23,7 @@ Feature: Trigger a kill switch
     And I remember the response value "/data/0/id" as "tool"
     And the outbox of "acme" delivered everything
 
-  @operation:createKillSwitch:201 @event:mcp_gateway.kill_switch_triggered
+  @operation:createKillSwitch:201 @event:mcp-gateway.kill_switch.triggered
   Scenario: An administrator stops a tool for everyone
     When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """
@@ -50,7 +50,7 @@ Feature: Trigger a kill switch
         "data": { "killSwitchId": "{killSwitch}", "scope": "tool", "serverId": "{server}", "toolId": "{tool}" } }
       """
 
-  @operation:createKillSwitch:201 @event:mcp_gateway.kill_switch_triggered
+  @operation:createKillSwitch:201 @event:mcp-gateway.kill_switch.triggered
   Scenario: An administrator stops a server for everyone
     When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """
@@ -88,7 +88,7 @@ Feature: Trigger a kill switch
         "data": { "killSwitchId": "{killSwitch}", "scope": "person" } }
       """
 
-    @operation:createKillSwitch:201 @event:mcp_gateway.kill_switch_triggered
+    @operation:createKillSwitch:201 @event:mcp-gateway.kill_switch.triggered
     Examples:
       | type            | person |
       | user            | bob    |
@@ -116,7 +116,7 @@ Feature: Trigger a kill switch
     Then the response status is 400
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"
+    And the outbox holds 0 events "mcp-gateway.kill_switch.triggered" of "acme"
 
     @operation:createKillSwitch:400
     Examples:
@@ -139,7 +139,7 @@ Feature: Trigger a kill switch
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"
+    And the outbox holds 0 events "mcp-gateway.kill_switch.triggered" of "acme"
 
     @operation:createKillSwitch:404
     Examples:
@@ -150,7 +150,7 @@ Feature: Trigger a kill switch
       | alice  | tool   |                                                | , "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                             |
       | alice  | person | , "person": { "type": "user", "id": "{bob}" }  |                                                                                       |
 
-  @operation:createKillSwitch:409 @event:mcp_gateway.kill_switch_triggered
+  @operation:createKillSwitch:409 @event:mcp-gateway.kill_switch.triggered
   Scenario: A target stopped already is refused
     Given "kim" triggered the kill switch "first" with:
       """
@@ -163,7 +163,7 @@ Feature: Trigger a kill switch
     Then the response status is 409
     And the response value "/errors/0/code" is "kill_switch_exists"
     And the response matches the documented schema
-    And the outbox holds 1 event "mcp_gateway.kill_switch_triggered" of "acme"
+    And the outbox holds 1 event "mcp-gateway.kill_switch.triggered" of "acme"
 
   @operation:createKillSwitch:404 @operation:createKillSwitch:409
   Scenario: A person cannot be stopped before the tenant's gateway is provisioned
@@ -196,7 +196,7 @@ Feature: Trigger a kill switch
     Then the response status is 422
     And the response value "/errors/0/code" is "subject_not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.kill_switch_triggered" of "acme"
+    And the outbox holds 0 events "mcp-gateway.kill_switch.triggered" of "acme"
 
     @operation:createKillSwitch:422
     Examples:

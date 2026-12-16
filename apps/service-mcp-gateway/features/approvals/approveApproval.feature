@@ -3,7 +3,7 @@ Feature: Approve an approval
   tools its discovery listed. One approver with
   `mcp_gateway/server#approve` is enough, and it may be the requester: the
   server becomes `approved`, `approved` is written on it and on the tools
-  of the request in SpiceDB, and `mcp_gateway.server_approved` says
+  of the request in SpiceDB, and `mcp-gateway.server.approved` says
   whether requester and approver are the same principal.
 
   Background:
@@ -21,7 +21,7 @@ Feature: Approve an approval
     And I remember the response value "/data/0/id" as "approval"
 
   @operation:approveApproval:200 @operation:getServer:200 @operation:listServerTools:200
-  @event:mcp_gateway.server_approved
+  @event:mcp-gateway.server.approved
   Scenario: An approver approves a server, and it and its tools become available
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     Then the response status is 200
@@ -56,7 +56,7 @@ Feature: Approve an approval
     Then the response status is 200
     And the response value "/data/attributes/decisions/0/reason" is "Reviewed with the platform team."
 
-  @operation:approveApproval:200 @event:mcp_gateway.server_approved
+  @operation:approveApproval:200 @event:mcp-gateway.server.approved
   Scenario: A principal who registered and may approve approves their own registration later
     Given "alice" holds the permission "mcp-gateway.approve_servers"
     When "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
@@ -67,14 +67,14 @@ Feature: Approve an approval
       { "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": true } }
       """
 
-  @operation:approveApproval:409 @event:mcp_gateway.server_approved
+  @operation:approveApproval:409 @event:mcp-gateway.server.approved
   Scenario: A decided approval cannot be decided again
     Given "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     Then the response status is 409
     And the response value "/errors/0/code" is "approval_closed"
     And the response matches the documented schema
-    And the outbox holds 1 event "mcp_gateway.server_approved" of "acme"
+    And the outbox holds 1 event "mcp-gateway.server.approved" of "acme"
 
   Scenario Outline: An invalid body is refused
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway" with:
@@ -84,7 +84,7 @@ Feature: Approve an approval
     Then the response status is 400
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_approved" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.approved" of "acme"
 
     @operation:approveApproval:400
     Examples:
@@ -106,15 +106,15 @@ Feature: Approve an approval
       """
     Then the response status is 400
     And the response value "/errors/0/source/pointer" is "/meta/reason"
-    And the outbox holds 0 events "mcp_gateway.server_approved" of "acme"
-    And the outbox holds 0 events "mcp_gateway.server_rejected" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.approved" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.rejected" of "acme"
 
   Scenario Outline: An approval that does not exist or may not be decided is not found
     When "<caller>" calls POST "/v1/approvals/<id>/approve" on "mcp-gateway"
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_approved" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.approved" of "acme"
     And SpiceDB has no relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
 
     @operation:approveApproval:404

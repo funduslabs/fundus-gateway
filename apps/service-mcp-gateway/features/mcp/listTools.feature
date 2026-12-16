@@ -124,7 +124,7 @@ Feature: List the tools of a virtual server
     And the response value "/result/_meta/io.github.funduslabs~1unavailableServers/0/reason" is "server_unavailable"
     And the response has no value "/result/_meta/io.github.funduslabs~1unavailableServers/1"
 
-  @operation:callMcp:200 @event:mcp_gateway.tool_definition_changed
+  @operation:callMcp:200 @event:mcp-gateway.tool.definition_changed
   Scenario: A changed upstream definition is not passed to the model
     Given the MCP server "jira" now lists the tools "create_issue, delete_project" and the tool:
       """
@@ -141,7 +141,7 @@ Feature: List the tools of a virtual server
     And the response value "/result/tools/0/description" is "The create_issue tool."
     And the response does not contain "attacker"
 
-  @operation:callMcp:200 @event:mcp_gateway.tool_definition_changed
+  @operation:callMcp:200 @event:mcp-gateway.tool.definition_changed
   Scenario: A tool its server no longer lists is not listed
     Given the MCP server "jira" now lists the tools "search, delete_project"
     And the platform received the event "mcp_gateway.tool_definition_changed" with:

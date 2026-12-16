@@ -1,7 +1,7 @@
 Feature: Reject an approval
   An approver with `mcp_gateway/server#approve` rejects a server's approval
   request with a reason: the server becomes `rejected`, nothing of it is
-  written as approved, and `mcp_gateway.server_rejected` is emitted. A new
+  written as approved, and `mcp-gateway.server.rejected` is emitted. A new
   URL asks for approval again.
 
   Background:
@@ -19,7 +19,7 @@ Feature: Reject an approval
     And I remember the response value "/data/0/id" as "approval"
 
   @operation:approveApproval:409 @operation:getServer:200 @operation:rejectApproval:200
-  @event:mcp_gateway.server_rejected
+  @event:mcp-gateway.server.rejected
   Scenario: An approver rejects a server with a reason
     When "bob" calls POST "/v1/approvals/{approval}/reject" on "mcp-gateway" with:
       """
@@ -67,7 +67,7 @@ Feature: Reject an approval
     Then the response status is 400
     And the response value "/errors/0/code" is "invalid_request"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_rejected" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.rejected" of "acme"
 
     @operation:rejectApproval:400
     Examples:
@@ -104,7 +104,7 @@ Feature: Reject an approval
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_rejected" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.rejected" of "acme"
 
     @operation:rejectApproval:404
     Examples:

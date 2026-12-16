@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["approvals"],
     summary: "Reject an approval",
     description:
-      "Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp_gateway.server_rejected` is emitted; a new URL asks for approval again. For a tool's request the tool becomes `rejected` and stays withheld, `mcp_gateway.tool_rejected` is emitted and the server is unchanged; a new definition of the tool asks again.",
+      "Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp-gateway.server.rejected` is emitted; a new URL asks for approval again. For a tool's request the tool becomes `rejected` and stays withheld, `mcp-gateway.tool.rejected` is emitted and the server is unchanged; a new definition of the tool asks again.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -44,7 +44,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.approve_servers",
-    "x-fundus-events": ["mcp_gateway.server_rejected", "mcp_gateway.tool_rejected"],
+    "x-fundus-events": ["mcp-gateway.server.rejected", "mcp-gateway.tool.rejected"],
   },
 });
 

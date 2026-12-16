@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["kill-switches"],
     summary: "Release a kill switch",
     description:
-      "Lifts a kill switch with a reason: its `blocked` relationships are deleted from SpiceDB, also when the stopped person has left the organization meanwhile. Needs the permission that triggers it (`mcp_gateway/server#stop` or `mcp_gateway/gateway#stop`); a kill switch that is missing, of another tenant or on a target the caller may not stop is `404`. It is `releasing`, and still stops its target, until SpiceDB confirmed the deletion; then it is `released` and stays listed as a past kill switch. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the next request is no longer refused by it; access still needs a grant. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the kill switch stays `releasing` and the gateway keeps applying the deletion; releasing it again queues the deletion again and keeps the first reason. A released kill switch is `409` `kill_switch_released`. Emits `mcp_gateway.kill_switch_released` once.",
+      "Lifts a kill switch with a reason: its `blocked` relationships are deleted from SpiceDB, also when the stopped person has left the organization meanwhile. Needs the permission that triggers it (`mcp_gateway/server#stop` or `mcp_gateway/gateway#stop`); a kill switch that is missing, of another tenant or on a target the caller may not stop is `404`. It is `releasing`, and still stops its target, until SpiceDB confirmed the deletion; then it is `released` and stays listed as a past kill switch. The answer comes once SpiceDB applied the deletion and its ZedToken is stored, so the next request is no longer refused by it; access still needs a grant. When SpiceDB cannot apply it now, the answer is `503` `relationships_not_applied`, the kill switch stays `releasing` and the gateway keeps applying the deletion; releasing it again queues the deletion again and keeps the first reason. A released kill switch is `409` `kill_switch_released`. Emits `mcp-gateway.kill_switch.released` once.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -50,7 +50,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.use_kill_switch",
-    "x-fundus-events": ["mcp_gateway.kill_switch_released"],
+    "x-fundus-events": ["mcp-gateway.kill_switch.released"],
   },
 });
 

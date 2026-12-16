@@ -21,7 +21,7 @@ Feature: Apply the recommended permissions of a server
     And I remember the response value "/data/1/attributes/tools/0/id" as "createIssue"
     And I remember the response header "ETag" as "recommendationsEtag"
 
-  @operation:applyRecommendedPermissions:200 @event:mcp_gateway.permission_granted
+  @operation:applyRecommendedPermissions:200 @event:mcp-gateway.permission.granted
   Scenario: An administrator applies the recommendations in one confirmed action
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
@@ -38,7 +38,7 @@ Feature: Apply the recommended permissions of a server
     And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#grantee@user:{bob}"
     And SpiceDB has the relationship "mcp_gateway/tool:{createIssue}#grantee@team:tea_0000000000000000000000002x#member"
     And SpiceDB has no relationship "mcp_gateway/tool:{search}#grantee@user:{bob}"
-    And the outbox holds 4 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 4 events "mcp-gateway.permission.granted" of "acme"
     And the platform received the event "mcp_gateway.permission_granted" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {
@@ -47,7 +47,7 @@ Feature: Apply the recommended permissions of a server
       """
 
   @operation:applyRecommendedPermissions:200 @operation:deletePermission:204 @operation:getPermission:200
-  @operation:listPermissions:200 @event:mcp_gateway.permission_granted
+  @operation:listPermissions:200 @event:mcp-gateway.permission.granted
   Scenario: Applied recommendations are grants that are listed, revoked and not granted twice
     Given "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
@@ -63,7 +63,7 @@ Feature: Apply the recommended permissions of a server
         { "recommendation": "read", "grantees": [ { "type": "user", "id": "{bob}" } ] } ] } } }
       """
     Then the response status is 200
-    And the outbox holds 2 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 2 events "mcp-gateway.permission.granted" of "acme"
     When "alice" calls GET "/v1/permissions/{grant}" on "mcp-gateway"
     And I remember the response header "ETag" as "grantEtag"
     And "alice" calls DELETE "/v1/permissions/{grant}" on "mcp-gateway" with the header "If-Match" "{grantEtag}"
@@ -71,7 +71,7 @@ Feature: Apply the recommended permissions of a server
     When "alice" calls GET "/v1/permissions?filter[subject]={bob}" on "mcp-gateway"
     Then the response lists 1 resource
 
-  @operation:applyRecommendedPermissions:200 @event:mcp_gateway.permission_granted
+  @operation:applyRecommendedPermissions:200 @event:mcp-gateway.permission.granted
   Scenario: Only the accepted recommendations are granted
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
@@ -82,7 +82,7 @@ Feature: Apply the recommended permissions of a server
     Then the response status is 200
     And SpiceDB has the relationship "mcp_gateway/tool:{search}#grantee@user:{bob}"
     And SpiceDB has no relationship "mcp_gateway/tool:{createIssue}#grantee@user:{bob}"
-    And the outbox holds 2 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 2 events "mcp-gateway.permission.granted" of "acme"
 
   @operation:applyRecommendedPermissions:412 @operation:updateServer:200
   Scenario: Applying needs the ETag of the recommendations as they are now
@@ -98,7 +98,7 @@ Feature: Apply the recommended permissions of a server
     Then the response status is 412
     And the response value "/errors/0/code" is "precondition_failed"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "acme"
 
   @operation:applyRecommendedPermissions:412
   Scenario: If-Match "*" does not confirm the recommendations
@@ -108,10 +108,10 @@ Feature: Apply the recommended permissions of a server
         { "recommendation": "read", "grantees": [ { "type": "user", "id": "{bob}" } ] } ] } } }
       """
     Then the response status is 412
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "acme"
 
   @operation:applyRecommendedPermissions:200 @operation:applyRecommendedPermissions:412
-  @operation:applyRecommendedPermissions:428 @event:mcp_gateway.permission_granted
+  @operation:applyRecommendedPermissions:428 @event:mcp-gateway.permission.granted
   Scenario: A retry with the same Idempotency-Key grants once
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the headers "If-Match" "{recommendationsEtag}" and "Idempotency-Key" "apply-read" and:
       """
@@ -125,7 +125,7 @@ Feature: Apply the recommended permissions of a server
         { "recommendation": "read", "grantees": [ { "type": "user", "id": "{bob}" } ] } ] } } }
       """
     Then the response status is 200
-    And the outbox holds 2 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 2 events "mcp-gateway.permission.granted" of "acme"
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the headers "If-Match" "*" and "Idempotency-Key" "apply-read" and:
       """
       { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [
@@ -151,7 +151,7 @@ Feature: Apply the recommended permissions of a server
     And the response value "/errors/0/code" is "grantee_unknown"
     And the response value "/errors/0/source/pointer" is "/data/attributes/grants/0/grantees/1/id"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "acme"
     And SpiceDB has no relationship "mcp_gateway/tool:{search}#grantee@user:{bob}"
 
     @operation:applyRecommendedPermissions:422
@@ -179,7 +179,7 @@ Feature: Apply the recommended permissions of a server
     And the response value "/errors/0/code" is "invalid_request"
     And the response value "/errors/0/source/pointer" is "<pointer>"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "acme"
 
     @operation:applyRecommendedPermissions:400
     Examples:
@@ -226,7 +226,7 @@ Feature: Apply the recommended permissions of a server
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.permission_granted" of "acme"
+    And the outbox holds 0 events "mcp-gateway.permission.granted" of "acme"
 
     @operation:applyRecommendedPermissions:404
     Examples:

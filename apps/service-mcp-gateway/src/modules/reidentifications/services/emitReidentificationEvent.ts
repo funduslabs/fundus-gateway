@@ -1,5 +1,4 @@
-import type { Actor } from "@funduslabs/core";
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
+import type { McpGatewayActor } from "@fundusstack/mcp-gateway-contracts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -16,14 +15,14 @@ export async function emitReidentificationEvent(
   input: {
     readonly change: "requested" | "approved" | "rejected" | "closed";
     readonly row: ReidentificationRow;
-    readonly actor: Actor;
+    readonly actor: McpGatewayActor;
   },
 ): Promise<void> {
   const { change, row, actor } = input;
   const ids = { reidentificationId: row.id, approvalId: row.approvalId };
   await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-    type: `${eventPrefix}.reidentification_${change}`,
-    actor: { type: actor.type, id: actor.id },
+    type: `mcp-gateway.reidentification.${change}`,
+    actor,
     data:
       change === "closed"
         ? { ...ids, reason: row.closeReason as (typeof reidentificationCloseReasons)[number] }

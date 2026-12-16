@@ -3,7 +3,7 @@ Feature: The connections of a deleted or deactivated person are revoked
   outlive the person's account in the platform. On `user.deleted` and on
   `user.deactivated` the gateway revokes each grant at its target where
   the target offers revocation and deletes the tokens, with
-  `mcp_gateway.connection_revoked` by the gateway. A
+  `mcp-gateway.connection.revoked` by the gateway. A
   deactivated person keeps their grants and pseudonym and connects again
   once reactivated.
 
@@ -32,16 +32,16 @@ Feature: The connections of a deleted or deactivated person are revoked
     And the OAuth authorization server "atlas" revoked a grant of "bob"
     And the platform received the event "mcp_gateway.connection_revoked" with:
       """
-      { "tenantId": "{acme}", "actor": { "type": "system", "id": "fundus-mcp-gateway" }, "data": { "serverId": "{wikiServer}" } }
+      { "tenantId": "{acme}", "actor": { "type": "system" }, "data": { "serverId": "{wikiServer}" } }
       """
-    And the outbox holds 1 event "mcp_gateway.connection_revoked" of "acme"
-    And the outbox holds <erasures> events "mcp_gateway.person_erased" of "acme"
+    And the outbox holds 1 event "mcp-gateway.connection.revoked" of "acme"
+    And the outbox holds <erasures> events "mcp-gateway.person.erased" of "acme"
     When "bob" calls GET "/v1/connections" on "mcp-gateway"
     Then the response lists 0 resources
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
-    @operation:listConnections:200 @operation:receivePlatformEvent:204 @event:mcp_gateway.connection_revoked
-    @event:mcp_gateway.person_erased @event:user.deactivated @event:user.deleted
+    @operation:listConnections:200 @operation:receivePlatformEvent:204 @event:mcp-gateway.connection.revoked
+    @event:mcp-gateway.person.erased @event:user.deactivated @event:user.deleted
     Examples:
       | event            | erasures |
       | user.deleted     | 1        |

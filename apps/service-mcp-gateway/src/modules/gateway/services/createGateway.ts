@@ -1,4 +1,4 @@
-import { eventPrefix, permissions, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { permissions, schemaTypes } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@funduslabs/server";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -14,7 +14,7 @@ import { insertGateway } from "../repositories/insertGateway.ts";
  * `createGateway`: creates the gateway of the caller's tenant with its
  * SpiceDB object `mcp_gateway/gateway:<tenantId>#tenant@tenant:<tenantId>`,
  * which servers point to and the person kill switch is set on. Needs `mcp-gateway.manage_servers`. In one tenant transaction it
- * queues `mcp_gateway.gateway_provisioned` and the relationship write in
+ * queues `mcp-gateway.gateway.provisioned` and the relationship write in
  * the outbox and inserts the row last: a gateway that exists already fails
  * the insert, and the rollback takes the queued messages with it (`409`).
  * After the commit it applies the relationship write right away, so the
@@ -27,7 +27,7 @@ export async function createGateway(context: RequestContext): Promise<OperationR
   const provisioned = await withTenantTransaction(context, async (transaction) => {
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.gateway_provisioned`,
+      type: "mcp-gateway.gateway.provisioned",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: {},
     });

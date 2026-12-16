@@ -1,4 +1,3 @@
-import { eventPrefix } from "@fundusstack/mcp-gateway-contracts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -31,7 +30,7 @@ function waitsFor(row: ServerRow, principalId: string): boolean {
  * made for, then, if the server still
  * waits at the same URL, they are stored, the server becomes
  * `pending_approval` with an approval request and its definition checks
- * start, with `mcp_gateway.server_updated`. Nothing happens for a server
+ * start, with `mcp-gateway.server.updated`. Nothing happens for a server
  * that does not wait for the caller. A discovery that fails throws (`422`
  * as at registration); the server keeps waiting.
  */
@@ -71,7 +70,7 @@ export async function discoverConnectedServer(
     });
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.server_updated`,
+      type: "mcp-gateway.server.updated",
       actor,
       data: { serverId, changedFields: ["status", "discoveredAt"] },
     });

@@ -74,7 +74,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.reidentify_audit",
-    "x-fundus-events": ["mcp_gateway.reidentification_requested"],
+    "x-fundus-events": ["mcp-gateway.reidentification.requested"],
   },
 });
 

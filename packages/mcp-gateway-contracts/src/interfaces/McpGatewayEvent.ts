@@ -1,17 +1,21 @@
-import type { EventAudience, FundusEvent } from "@funduslabs/core";
 import type { McpGatewayActor } from "./McpGatewayActor.ts";
+import type { McpGatewayEventAudience } from "./McpGatewayEventAudience.ts";
 import type { McpGatewayEventData } from "./McpGatewayEventData.ts";
 import type { McpGatewayEventType } from "./McpGatewayEventType.ts";
 
 /**
- * A `FundusEvent` the gateway emits, as {@link eventSchema} accepts it: one
- * of its types with that type's `data`, `source` `fundus-mcp-gateway`, an
- * actor by id and the required `audience`.
+ * An event the gateway emits, in the plain envelope, as {@link eventSchema}
+ * accepts it: one of its types with that type's `data`, an actor by id and
+ * the audience of the type.
  */
 export type McpGatewayEvent<TType extends McpGatewayEventType = McpGatewayEventType> = {
-  [TEach in TType]: Omit<FundusEvent<TEach, McpGatewayEventData<TEach>>, "source" | "actor" | "audience"> & {
-    source: "fundus-mcp-gateway";
+  [TEach in TType]: {
+    id: string;
+    type: TEach;
+    tenantId: string;
+    occurredAt: string;
     actor: McpGatewayActor;
-    audience: EventAudience[];
+    data: McpGatewayEventData<TEach>;
+    audience: McpGatewayEventAudience[];
   };
 }[TType];

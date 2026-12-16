@@ -47,7 +47,7 @@ Feature: Start connecting your account to a target system
     And the response value "/data/attributes/expiresAt" matches "^\d{4}-"
     And the authorization URL asks for the scope "read" and the resource "{wiki}"
     And the OAuth authorization server "atlas" registered 1 client
-    And the outbox holds 0 events "mcp_gateway.connection_created" of "acme"
+    And the outbox holds 0 events "mcp-gateway.connection.created" of "acme"
 
   @operation:createConnectionAuthorization:404 @operation:getServer:200
   Scenario: Only the person who registered a server waiting for their connection may start

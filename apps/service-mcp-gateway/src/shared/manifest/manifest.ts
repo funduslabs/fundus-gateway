@@ -1,10 +1,4 @@
-import {
-  eventPrefix,
-  eventTypes,
-  manifest as earlierManifest,
-  schemaFragment,
-  slug,
-} from "@fundusstack/mcp-gateway-contracts";
+import { manifest as earlierManifest, schemaFragment, slug } from "@fundusstack/mcp-gateway-contracts";
 import type { z } from "zod";
 import type { manifestSchema } from "./manifestSchema.ts";
 
@@ -12,15 +6,14 @@ import type { manifestSchema } from "./manifestSchema.ts";
  * The gateway's manifest, served at `/.well-known/fundus-manifest`: slug,
  * names, the platform versions it works with, the tenant-wide permissions
  * besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that
- * are notifications and the OAuth protected resources below
+ * are notifications (`mcp-gateway.<resource>.<event>`, the types the
+ * gateway sends) and the OAuth protected resources below
  * `/api/mcp-gateway`. Texts and the console's navigation are those of the
  * earlier manifest of the contracts package, which `/fundus-manifest.json`
  * serves until the platform no longer reads it (FUN-130 part B).
  *
  * `version`, `module`, `navigation` and `slots` stay until the host loads
- * the module configuration (FUN-180); `events` stays until the gateway
- * sends `<slug>.<resource>.<event>` types (FUN-229), so that the
- * notifications can name the types the gateway sends today.
+ * the module configuration (FUN-180).
  */
 export const manifest: z.input<typeof manifestSchema> = {
   slug,
@@ -35,7 +28,7 @@ export const manifest: z.input<typeof manifestSchema> = {
   schema: schemaFragment,
   notifications: [
     {
-      event: `${eventPrefix}.server_registered`,
+      event: "mcp-gateway.server.registered",
       title: { en: "MCP server waits for approval", de: "MCP-Server wartet auf Freigabe" },
       body: {
         en: "A new MCP server was registered. Agents can use it once it is approved.",
@@ -43,7 +36,7 @@ export const manifest: z.input<typeof manifestSchema> = {
       },
     },
     {
-      event: `${eventPrefix}.tool_definition_changed`,
+      event: "mcp-gateway.tool.definition_changed",
       title: { en: "Tool definition changed", de: "Tool-Definition geändert" },
       body: {
         en: "A tool of an MCP server changed its definition. Check the change and approve it again.",
@@ -51,7 +44,7 @@ export const manifest: z.input<typeof manifestSchema> = {
       },
     },
     {
-      event: `${eventPrefix}.prompt_definition_changed`,
+      event: "mcp-gateway.prompt.definition_changed",
       title: { en: "Prompt definition changed", de: "Prompt-Definition geändert" },
       body: {
         en: "A prompt of an MCP server changed its definition. Check the change and approve it again.",
@@ -59,7 +52,7 @@ export const manifest: z.input<typeof manifestSchema> = {
       },
     },
     {
-      event: `${eventPrefix}.kill_switch_triggered`,
+      event: "mcp-gateway.kill_switch.triggered",
       title: { en: "Kill switch triggered", de: "Notabschaltung ausgelöst" },
       body: {
         en: "A kill switch stopped access through the MCP gateway until it is released.",
@@ -67,7 +60,7 @@ export const manifest: z.input<typeof manifestSchema> = {
       },
     },
     {
-      event: `${eventPrefix}.reidentification_requested`,
+      event: "mcp-gateway.reidentification.requested",
       title: { en: "Re-identification requested", de: "Re-Identifizierung beantragt" },
       body: {
         en: "Someone asked to re-identify a pseudonym in the MCP audit log. A second person has to approve it.",
@@ -80,5 +73,4 @@ export const manifest: z.input<typeof manifestSchema> = {
   module: { entry: "/mf-manifest.json" },
   navigation: earlierManifest.navigation,
   slots: { offers: earlierManifest.slots.offers },
-  events: eventTypes,
 };

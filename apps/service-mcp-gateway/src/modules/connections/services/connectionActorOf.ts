@@ -4,17 +4,17 @@ import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
 
 /**
  * The actor of a person's connection event:
- * the person by the pseudonym the audit gives them, assigned in the
- * transaction that writes the event, never by their id.
+ * the person by the pseudonym the audit gives them (`psn_…` as id),
+ * assigned in the transaction that writes the event, never by their id.
  */
 export async function connectionActorOf(
   context: Pick<RequestContext, "caller" | "pseudonymizer">,
   transaction: TenantTransaction,
-): Promise<{ readonly type: "user"; readonly id: string; readonly pseudonymous: true }> {
+): Promise<{ readonly type: "user"; readonly id: string }> {
   const id = await context.pseudonymizer.assign({
     sql: pseudonymSqlOf(transaction),
     tenantId: transaction.tenantId,
     userId: context.caller.principal.id,
   });
-  return { type: "user", id, pseudonymous: true };
+  return { type: "user", id };
 }

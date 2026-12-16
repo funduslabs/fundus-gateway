@@ -19,7 +19,7 @@ import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
  * pseudonym or service account, through which client, on which virtual
  * server, server and item, the decision and why, and how the call ended;
  * never arguments, results or a user id. `in_flight` while an upstream
- * request runs, `final` with the call's one `FundusEvent`. A field unknown
+ * request runs, `final` once the call ended; a call emits no event. A field unknown
  * when the call was refused is `null`. An `in_flight` record has its
  * deadline in `audit_in_flight`, where the sweeper finds it.
  */

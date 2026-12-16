@@ -95,7 +95,7 @@ Feature: The ServiceNow catalog template
     And the response value "/errors/0/code" is "invalid_request"
     And the response value "/errors/0/source/pointer" is "/data/attributes/template/variables/instance"
     And the response matches the documented schema
-    And the outbox holds 0 events "mcp_gateway.server_registered" of "acme"
+    And the outbox holds 0 events "mcp-gateway.server.registered" of "acme"
 
     @operation:createServer:400
     Examples:

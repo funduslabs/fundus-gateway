@@ -1,4 +1,4 @@
-import { eventPrefix, objectPermissions } from "@fundusstack/mcp-gateway-contracts";
+import { objectPermissions } from "@fundusstack/mcp-gateway-contracts";
 import { assertIfMatch, computeEtag, createResourceResult, type OperationResult } from "@funduslabs/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -30,8 +30,8 @@ const ALLOWED_FROM: Readonly<Record<(typeof settableServerStatuses)[number], str
  * `server_status_transition_forbidden`; the current status changes
  * nothing. The `reason` is kept as the server's `statusReason`, never in
  * the event. Blocking withdraws `server#approved` in SpiceDB and emits
- * `mcp_gateway.server_blocked`, unblocking writes it again and emits
- * `mcp_gateway.server_unblocked`; the approval of the tools stays, so an
+ * `mcp-gateway.server.blocked`, unblocking writes it again and emits
+ * `mcp-gateway.server.unblocked`; the approval of the tools stays, so an
  * unblocked server offers what it offered before.
  */
 export async function changeServerStatus(
@@ -62,7 +62,7 @@ export async function changeServerStatus(
     const outbox = outboxTransactionOf(transaction);
     const blocked = status === "blocked";
     await gatewayOutbox.emitEvent(outbox, {
-      type: `${eventPrefix}.${blocked ? "server_blocked" : "server_unblocked"}`,
+      type: blocked ? "mcp-gateway.server.blocked" : "mcp-gateway.server.unblocked",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { serverId },
     });

@@ -21,7 +21,7 @@ defineRouteMeta({
     tags: ["virtual-servers"],
     summary: "Update a virtual server",
     description:
-      "Changes the name, description or selected tools of a virtual server; `tools` replaces the selection. A tool not selected yet follows the rules of `createVirtualServer`; a tool selected already may stay although its server is blocked or removed. The slug is immutable. Needs `mcp-gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp_gateway.virtual_server_updated` with the names of the changed attributes; nothing when nothing changed.",
+      "Changes the name, description or selected tools of a virtual server; `tools` replaces the selection. A tool not selected yet follows the rules of `createVirtualServer`; a tool selected already may stay although its server is blocked or removed. The slug is immutable. Needs `mcp-gateway.manage_servers`; a virtual server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.virtual_server.updated` with the names of the changed attributes; nothing when nothing changed.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -65,7 +65,7 @@ defineRouteMeta({
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.manage_servers",
-    "x-fundus-events": ["mcp_gateway.virtual_server_updated"],
+    "x-fundus-events": ["mcp-gateway.virtual_server.updated"],
   },
 });
 
