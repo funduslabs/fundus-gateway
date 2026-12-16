@@ -45,11 +45,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # Runs on every push, so a merged version PR publishes even when new
       # changesets have landed on main since it was last updated.
       - name: Publish new versions
         # The npm config of setup-node gets the placeholder, never the token.
         # Its last line has no newline, so the line starts with one.
+        # NPM_READ_TOKEN is unset here, so the repository's .npmrc leaves the
+        # token of registry.npmjs.org to this line.
         run: |
           # shellcheck disable=SC2016
           printf '\n//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n' >> "$NPM_CONFIG_USERCONFIG"
@@ -146,6 +149,7 @@ jobs:
           tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
           secrets: |
             npm_token=${{ secrets.PACKAGES_READ_TOKEN }}
+            npm_read_token=${{ secrets.NPM_READ_TOKEN }}
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
             REVISION=${{ github.sha }}
