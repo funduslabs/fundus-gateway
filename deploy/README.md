@@ -12,7 +12,7 @@ built on the platform's compose setup (`deploy/compose` of `fundusstack`).
 
 > [!WARNING]
 > The console is built for a platform that loads module configurations
-> (`@fundusstack/module-sdk` 0.9). `fundus-platform` 0.2.2, which the
+> (`@fundusstack/module-sdk` 0.13, platform 0.13). `fundus-platform` 0.2.2, which the
 > compose bundle and the Helm chart still run, does not load it: the
 > console's pages show as unavailable there, while the API and the MCP
 > endpoint work as before.

@@ -10,10 +10,9 @@ export interface ConsoleFundusError extends Error {
 
 /**
  * Whether a value is a `FundusError` of any copy of the core package,
- * recognised by its shape. The gateway's SDK throws those of
- * `@funduslabs/core`, the platform's `fetch` and SDK those of
- * `@fundusstack/core`, whose `isFundusError` recognises only its own, until
- * the gateway's packages move to `@fundusstack/core` (FUN-279).
+ * recognised by its shape: `isFundusError` of `@fundusstack/core` recognises
+ * only its own copy, and the gateway's SDK and the platform's `fetch` may
+ * bring different ones.
  * @param value The value to check.
  * @returns `true` for a `FundusError`.
  */
