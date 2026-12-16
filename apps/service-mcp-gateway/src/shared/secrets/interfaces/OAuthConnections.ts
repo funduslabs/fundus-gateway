@@ -3,7 +3,7 @@ import type { GatewayOAuthClient } from "./GatewayOAuthClient.ts";
 /**
  * The OAuth clients of people's connections to target systems, one per
  * tenant with its data key. Made by `createOAuthConnections`; errors are
- * `FundusError`s of `@funduslabs/core`.
+ * `FundusError`s of `@fundusstack/core`.
  */
 export interface OAuthConnections {
   /**

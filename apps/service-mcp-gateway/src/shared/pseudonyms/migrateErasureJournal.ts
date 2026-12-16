@@ -1,4 +1,4 @@
-import { erasureJournalMigrationSql } from "@funduslabs/pseudonymization";
+import { erasureJournalMigrationSql } from "@fundusstack/pseudonymization";
 import postgres from "postgres";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import { invalidConnectionUrl } from "../../config/invalidConnectionUrl.ts";
@@ -7,6 +7,7 @@ import { readRoleName } from "../database/readRoleName.ts";
 import { erasureJournalSchema } from "./erasureJournalSchema.ts";
 import type { JournalIdentity } from "./interfaces/JournalIdentity.ts";
 import { pseudonymTablePrefix } from "./pseudonymTablePrefix.ts";
+import { valueOf } from "../results/valueOf.ts";
 
 /**
  * Creates the erasure journal at start, as the journal's migration role
@@ -39,11 +40,13 @@ export async function migrateErasureJournal(input: {
       >`select to_regclass(${table}) is not null as "exists"`;
       if (found?.exists === true) return;
       await transaction.unsafe(
-        erasureJournalMigrationSql({
-          schema: erasureJournalSchema,
-          prefix: pseudonymTablePrefix,
-          applicationRole: readRoleName(erasureJournal.url),
-        }),
+        valueOf(
+          erasureJournalMigrationSql({
+            schema: erasureJournalSchema,
+            prefix: pseudonymTablePrefix,
+            applicationRole: readRoleName(erasureJournal.url),
+          }),
+        ),
       );
     });
     const [identity] = await owner<JournalIdentity[]>`

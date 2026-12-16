@@ -1,5 +1,5 @@
-import type { Logger } from "@funduslabs/core";
-import type { VaultLease, VaultSecretProvider } from "@funduslabs/secrets-vault";
+import type { Logger } from "@fundusstack/core";
+import type { VaultLease, VaultSecretProvider } from "@fundusstack/secrets-vault";
 import { errorFieldsOf } from "../telemetry/errorFieldsOf.ts";
 
 /** Share of a lease's remaining time after which it is renewed. */

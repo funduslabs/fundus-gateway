@@ -7,9 +7,9 @@ import {
 } from "@fundusstack/secrets";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import type { DatabaseContext } from "../database/interfaces/DatabaseContext.ts";
+import { valueOf } from "../results/valueOf.ts";
 import { withDataKeyRewrapTransaction } from "../database/withDataKeyRewrapTransaction.ts";
 import { createDataKeyStore } from "./createDataKeyStore.ts";
-import { valueOf } from "./valueOf.ts";
 import type { StoredSecretInput } from "./interfaces/StoredSecretInput.ts";
 import type { StoredSecrets } from "./interfaces/StoredSecrets.ts";
 import { secretsDataKey } from "./tables/secretsDataKey.ts";
@@ -18,24 +18,19 @@ import { secretsDataKey } from "./tables/secretsDataKey.ts";
  * The stored secrets of the gateway with the key management of
  * `keyManagement` (a key file, also a mounted Kubernetes secret, or the
  * transit engine of OpenBao or HashiCorp Vault) and the data keys of
- * `secrets_data_key`, kept unwrapped in memory for `durations.dataKeyCache`;
- * `undefined` without `keyManagement`, so no secret can be stored. A key
+ * `secrets_data_key`, kept unwrapped in memory for `durations.dataKeyCache`. A key
  * file is read now: a missing or bad one fails the start. Failures of
- * `@fundusstack/secrets` come back as `FundusError`s of `@funduslabs/core`
+ * `@fundusstack/secrets` come back as `FundusError`s of `@fundusstack/core`
  * with the same code and the status of the error code registry.
  */
-export function createStoredSecrets(
-  config: GatewayConfig,
-  context: DatabaseContext,
-): StoredSecrets | undefined {
-  const keyManagement = config.keyManagement;
-  if (keyManagement === undefined) return undefined;
+export function createStoredSecrets(config: GatewayConfig, context: DatabaseContext): StoredSecrets {
   const dataKeys: DataKeys = createDataKeys({
-    keyManagement: valueOf(createKeyManagement(keyManagement)),
+    keyManagement: valueOf(createKeyManagement(config.keyManagement)),
     store: createDataKeyStore(context),
     cacheTtlMs: config.durations.dataKeyCache,
   });
   return {
+    dataKeys,
     encrypt: async (input) => {
       const keyRing = valueOf(await dataKeys.keyRingOf(input.tenantId));
       return valueOf(

@@ -1,4 +1,4 @@
-import { FundusError, type Logger } from "@funduslabs/core";
+import { FundusError, type Logger, err } from "@fundusstack/core";
 import {
   type AnySecretProvider,
   createSecretResolver,
@@ -6,13 +6,14 @@ import {
   parseSecretReference,
   type SecretResolver,
   type SecretScheme,
-} from "@funduslabs/secrets";
-import { createAzureKeyVaultSecretProvider } from "@funduslabs/secrets-azure-key-vault";
-import { createVaultSecretProvider } from "@funduslabs/secrets-vault";
+} from "@fundusstack/secrets";
+import { createAzureKeyVaultSecretProvider } from "@fundusstack/secrets-azure-key-vault";
+import { createVaultSecretProvider } from "@fundusstack/secrets-vault";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import { createStaticSecretProviders } from "./createStaticSecretProviders.ts";
 import { holdLease } from "./holdLease.ts";
 import type { SecretSource } from "./interfaces/SecretSource.ts";
+import { valueOf } from "../results/valueOf.ts";
 
 /** Time a lease may be held past the longest upstream operation, for the steps around it. */
 const LEASE_LIMIT_MARGIN_MS = 30_000;
@@ -44,7 +45,7 @@ export function createGatewaySecrets(
     ...(azureKeyVault === undefined ? [] : [createAzureKeyVaultSecretProvider(azureKeyVault)]),
     ...createStaticSecretProviders(config),
   ];
-  const resolver = createSecretResolver(providers);
+  const resolver = valueOf(createSecretResolver(providers));
   const dynamicMounts = new Set(
     Object.entries(vaultConfig?.mounts ?? {})
       .filter(([, mount]) => mount.kind === "dynamic")
@@ -62,11 +63,10 @@ export function createGatewaySecrets(
       resolve: async (reference, context) => {
         const text = typeof reference === "string" ? reference : formatSecretReference(reference);
         if (dynamicPathOf(text) !== undefined) {
-          throw new FundusError(
-            "secret_kind_mismatch",
-            `${text} names a dynamic secret; only a stored secret can be resolved here.`,
-            { status: 422 },
-          );
+          return err({
+            code: "secret_kind_mismatch",
+            detail: `${text} names a dynamic secret; only a stored secret can be resolved here.`,
+          });
         }
         return resolver.resolve(reference, context);
       },
@@ -77,7 +77,7 @@ export function createGatewaySecrets(
       acquire: async (reference, context) => {
         const dynamic = dynamicPathOf(reference);
         if (vault === undefined || dynamic === undefined) {
-          const { value } = await resolver.resolve(reference, context);
+          const { value } = valueOf(await resolver.resolve(reference, context));
           return { value, release: async () => {} };
         }
         if (dynamic.version !== undefined) {
