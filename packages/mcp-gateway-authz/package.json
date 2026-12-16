@@ -1,0 +1,26 @@
+{
+  "name": "@fundusstack/mcp-gateway-authz",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The gateway's SpiceDB schema fragment, its object types and per-object permissions, and the SpiceDB names of its tenant-wide permissions.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude \"**/*.spicedb.test.ts\"",
+    "test:spicedb": "vitest run spicedb"
+  },
+  "devDependencies": {
+    "@fundusstack/authz": "catalog:",
+    "@fundusstack/mcp-gateway-contracts": "workspace:*",
+    "@fundusstack/testing": "catalog:",
+    "@fundusstack/tsconfig": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

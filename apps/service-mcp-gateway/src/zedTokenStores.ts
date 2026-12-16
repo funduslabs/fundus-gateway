@@ -1,4 +1,4 @@
-import { schemaTypes } from "@fundusstack/mcp-gateway-contracts";
+import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { storeGatewayZedToken } from "./modules/gateway/index.ts";
 import { killSwitchRecordType, storeKillSwitchZedToken } from "./modules/kill_switches/index.ts";
 import { grantRecordType, storeGrantZedToken } from "./modules/permissions/index.ts";

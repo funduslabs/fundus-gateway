@@ -1,0 +1,11 @@
+import { describe, expect, it } from "vitest";
+import { permissions, spiceDbPermissionNameOf } from "./index.ts";
+
+describe("permissions", () => {
+  it("names every permission mcp-gateway.<verb>_<noun>, in SpiceDB mcp_gateway_<verb>_<noun>", () => {
+    for (const permission of Object.values(permissions)) {
+      expect(permission).toMatch(/^mcp-gateway\.[a-z]+(?:_[a-z]+)*$/u);
+      expect(spiceDbPermissionNameOf(permission)).toBe(permission.replace("mcp-gateway.", "mcp_gateway_"));
+    }
+  });
+});

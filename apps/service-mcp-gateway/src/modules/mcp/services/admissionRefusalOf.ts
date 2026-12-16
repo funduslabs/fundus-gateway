@@ -1,4 +1,5 @@
-import { mcpErrorCodes, permissions } from "@fundusstack/mcp-gateway-contracts";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";

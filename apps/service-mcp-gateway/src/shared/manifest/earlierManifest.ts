@@ -1,8 +1,7 @@
 import { defineManifest } from "@funduslabs/manifest";
-import packageJson from "../package.json" with { type: "json" };
-import { eventTypes } from "./events/eventTypes.ts";
-import { schemaFragment } from "./schemaFragment.ts";
-import { slug } from "./slug.ts";
+import { schemaFragment } from "@fundusstack/mcp-gateway-authz";
+import { eventTypes, slug } from "@fundusstack/mcp-gateway-contracts";
+import packageJson from "../../../package.json" with { type: "json" };
 
 /** The prefix of the event types in the earlier format, `mcp_gateway.<resource>_<event>`. */
 const EARLIER_EVENT_PREFIX = "mcp_gateway";
@@ -13,7 +12,7 @@ const EARLIER_EVENT_PREFIX = "mcp_gateway";
  * from before `/.well-known/fundus-manifest`, where it serves the manifest
  * it builds from this one, until no supported platform reads the earlier
  * path (FUN-130 part B). `version` is
- * this package's version. It declares the tenant-wide permissions, the
+ * the service's version. It declares the tenant-wide permissions, the
  * SpiceDB schema fragment and every event type of the event catalogue in
  * the earlier format: `mcp-gateway.server.registered` is
  * `mcp_gateway.server_registered`, the type under which the gateway
@@ -22,7 +21,7 @@ const EARLIER_EVENT_PREFIX = "mcp_gateway";
  * (`module-mcp-gateway`), which only a platform that loads module
  * configurations reads.
  */
-export const manifest = defineManifest({
+export const earlierManifest = defineManifest({
   manifestVersion: 1,
   id: slug,
   name: { en: "MCP Gateway", de: "MCP-Gateway" },

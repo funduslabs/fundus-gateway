@@ -1,4 +1,3 @@
-export { eventAudienceOf } from "./events/eventAudienceOf.ts";
 export { eventCatalogue } from "./events/eventCatalogue.ts";
 export { eventSchema } from "./events/eventSchema.ts";
 export { eventTypes } from "./events/eventTypes.ts";
@@ -8,12 +7,6 @@ export type { McpGatewayEvent } from "./interfaces/McpGatewayEvent.ts";
 export type { McpGatewayEventAudience } from "./interfaces/McpGatewayEventAudience.ts";
 export type { McpGatewayEventData } from "./interfaces/McpGatewayEventData.ts";
 export type { McpGatewayEventType } from "./interfaces/McpGatewayEventType.ts";
-export { manifest } from "./manifest.ts";
-export { manifestPath } from "./manifestPath.ts";
-export { mcpErrorCodes } from "./mcpErrorCodes.ts";
-export { objectPermissions } from "./objectPermissions.ts";
 export { permissions } from "./permissions.ts";
-export { schemaFragment } from "./schemaFragment.ts";
-export { schemaTypes } from "./schemaTypes.ts";
-export { spiceDbPermissionNameOf } from "./spiceDbPermissionNameOf.ts";
 export { slug } from "./slug.ts";
+export { spiceDbPermissionNameOf } from "./spiceDbPermissionNameOf.ts";

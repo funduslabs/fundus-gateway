@@ -23,7 +23,7 @@ The stack-wide rules, in short (the sources are linked):
   checked in CI, one Cucumber feature per operation and, for every
   documented status, a scenario tagged `@operation:<operationId>:<status>`
   (`pnpm tests:missing`).
-- The SpiceDB fragment: `packages/mcp-gateway-contracts`.
+- The SpiceDB fragment: `packages/mcp-gateway-authz`.
 
 The OpenAPI document of the running service is the contract. This page is
 the plan it is built to; a feature that adds operations updates the
@@ -324,6 +324,7 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
 
 Statuses `200`, `202`, `400`, `401`, `403`, `404`, `406`, `413`; errors as
 JSON-RPC error objects with the codes of `mcpErrorCodes`
+(`apps/service-mcp-gateway/src/modules/mcp/mcpErrorCodes.ts`)
 and `data.reason`;
 `x-fundus-permission: mcp-gateway.use` with the per-item checks inside the request, `x-fundus-protocol` the MCP specification; `x-fundus-events` empty: a call changes nothing and
 is no event, it goes only to the audit log. `GET` and `DELETE` on

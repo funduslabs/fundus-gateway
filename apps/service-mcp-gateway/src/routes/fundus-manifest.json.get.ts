@@ -1,8 +1,8 @@
 import { manifestSchema } from "@funduslabs/manifest";
-import { manifest } from "@fundusstack/mcp-gateway-contracts";
 import { describeOperation } from "@funduslabs/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { operationResponses } from "../http/middlewares/index.ts";
+import { earlierManifest } from "../shared/manifest/earlierManifest.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -11,7 +11,7 @@ defineRouteMeta({
     summary: "The gateway's manifest in the earlier format",
     deprecated: true,
     description:
-      "The manifest of the gateway in the earlier format, the object `manifest` of `@fundusstack/mcp-gateway-contracts`. A platform that knows `/.well-known/fundus-manifest` (`getManifest`) asks here only when that answers `404`; an earlier platform reads only this path. It stays until no supported platform reads it (FUN-130 part B). Public, as it holds no tenant data.",
+      "The manifest of the gateway in the earlier format. A platform that knows `/.well-known/fundus-manifest` (`getManifest`) asks here only when that answers `404`; an earlier platform reads only this path. It stays until no supported platform reads it (FUN-130 part B). Public, as it holds no tenant data.",
     servers: [
       {
         url: "http://{serviceHost}",
@@ -85,5 +85,5 @@ export default defineHandler({
     describeOperation({ operationId: "getEarlierManifest" }),
     operationResponses({ "200": { contentType: "application/json", schema: manifestSchema } }),
   ],
-  handler: () => ({ status: 200, document: manifest }),
+  handler: () => ({ status: 200, document: earlierManifest }),
 });

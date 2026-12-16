@@ -24,9 +24,6 @@ catalogs:
     '@funduslabs/approvals':
       specifier: ^0.1.0
       version: 0.1.0
-    '@funduslabs/authz':
-      specifier: ^0.1.0
-      version: 0.1.0
     '@funduslabs/config':
       specifier: ^0.1.1
       version: 0.1.1
@@ -63,6 +60,9 @@ catalogs:
     '@funduslabs/tsconfig':
       specifier: ^0.1.0
       version: 0.1.0
+    '@fundusstack/authz':
+      specifier: ^0.5.0
+      version: 0.5.0
     '@fundusstack/core':
       specifier: ^0.3.0
       version: 0.3.0
@@ -78,6 +78,9 @@ catalogs:
     '@fundusstack/storybook':
       specifier: ^0.3.1
       version: 0.3.1
+    '@fundusstack/testing':
+      specifier: ^0.10.0
+      version: 0.10.0
     '@fundusstack/tsconfig':
       specifier: ^0.2.0
       version: 0.2.0
@@ -387,6 +390,9 @@ importers:
       '@fundusstack/core':
         specifier: 'catalog:'
         version: 0.3.0
+      '@fundusstack/mcp-gateway-authz':
+        specifier: workspace:*
+        version: link:../../packages/mcp-gateway-authz
       '@fundusstack/mcp-gateway-contracts':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-contracts
@@ -452,21 +458,36 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
-  packages/mcp-gateway-contracts:
-    dependencies:
-      '@funduslabs/manifest':
+  packages/mcp-gateway-authz:
+    devDependencies:
+      '@fundusstack/authz':
+        specifier: 'catalog:'
+        version: 0.5.0
+      '@fundusstack/mcp-gateway-contracts':
+        specifier: workspace:*
+        version: link:../mcp-gateway-contracts
+      '@fundusstack/testing':
+        specifier: 'catalog:'
+        version: 0.10.0(@cucumber/cucumber@13.3.0)
+      '@fundusstack/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/mcp-gateway-contracts:
+    dependencies:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@funduslabs/authz':
-        specifier: 'catalog:'
-        version: 0.1.0
-      '@funduslabs/testing':
-        specifier: 'catalog:'
-        version: 0.5.2(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@funduslabs/tsconfig':
         specifier: 'catalog:'
         version: 0.1.0
@@ -1405,9 +1426,6 @@ packages:
   '@funduslabs/approvals@0.1.0':
     resolution: {integrity: sha512-TTHIj76Y0qThMb0kCtbqi7B4LK4phjqbnb65NCThxbKLmqul4wDfKzh7PggdwFK6WMA5+lbD9BzdWHAXCqOf1Q==, tarball: https://npm.pkg.github.com/download/@funduslabs/approvals/0.1.0/63368f13695a1d96724a6f5c6c92c19351c99b4f}
 
-  '@funduslabs/authz@0.1.0':
-    resolution: {integrity: sha512-22RSKq4Vb6rDXIjTFLZwV0AcR5Cth9ffI+ESE308yMv6moeA7aoL8A73/xgnkuSzJQ6tseqhQB0uKInG7uDMUA==, tarball: https://npm.pkg.github.com/download/@funduslabs/authz/0.1.0/b2f894c8b23d45c39156d1a75e2a75a4827e5bcb}
-
   '@funduslabs/authz@0.1.1':
     resolution: {integrity: sha512-dDO31e2oHO99ja8wKqIy4Q7zK+hrm244v2Lez/nJBgLi3vSgDxf3iCCLpySuzQoMF9Z6T1Nac0cCu8XGzjhcHg==, tarball: https://npm.pkg.github.com/download/@funduslabs/authz/0.1.1/35a3a884dffef5d381fdc53333a9e7ccc8b36d7e}
 
@@ -1474,8 +1492,17 @@ packages:
   '@fundusstack/api-client@0.2.0':
     resolution: {integrity: sha512-I3rb47xei+i9/k/yFxeIk5RahwfBfIuwbDiyRY0H2tjJjmWhPkThImnCPMYqlzyO4la4l8nkaqudzb0LIolLtA==}
 
+  '@fundusstack/authz@0.5.0':
+    resolution: {integrity: sha512-LoYuy9rLfHbFohABq3NyH/y+sCW5yjA/STErUr1cqdRzv2cUGdPXU7EvdztxWEmaxqk4MFwCxabjbndE9qa+iw==}
+
   '@fundusstack/core@0.3.0':
     resolution: {integrity: sha512-3lK6WXZPuRl/tcDZCefU0ph+MzU/29gUHJ/qq8hHsVOq5asfRTi11cu1NWPfIdOlbSNz82OyA4MBKI5u8YI3nQ==}
+
+  '@fundusstack/core@0.5.0':
+    resolution: {integrity: sha512-OoytBMNhPYOfJiJVp32QhP1kbe2hkV1wANsXNDUkaGP1mOhdn4hna4r+LcA9KhO83GSqlEFxRrLPY6MklXg8rA==}
+
+  '@fundusstack/manifest@0.6.0':
+    resolution: {integrity: sha512-wpkn8LFwuQFOCUPGXy2XGw419hmUVndg9t1d0yIqhAVWfpJJK/fjzHY0KwuwAWDUB/3OZx306Exj+VUOtQR6Aw==}
 
   '@fundusstack/module-sdk@0.9.0':
     resolution: {integrity: sha512-MCtEFVNyAhbr2R0nqwOyjvWTo5eR88oOg3C2kfKetaFDKs8MNxgBGXIPxWbO1aROfR8eUS7ONW7Q3helYsWLKg==}
@@ -1526,6 +1553,11 @@ packages:
         optional: true
       vitest:
         optional: true
+
+  '@fundusstack/testing@0.10.0':
+    resolution: {integrity: sha512-MDecbmR5HpYIlFQr5OQHauUcXKxil227mer7+xIrHOCg7BMx3WiaY3hXCqVZZlAQ1elzwsi3h8IvdgC+qnnGZg==}
+    peerDependencies:
+      '@cucumber/cucumber': ^13.3.0
 
   '@fundusstack/tsconfig@0.2.0':
     resolution: {integrity: sha512-W5ymTiHTzln6rXTkAGvuM15S29+gKZZYrcGynnmKXvW/qZL+8HjcPCswQ04+wCie97n3A1RDRQhAk/BwdWhFWw==}
@@ -7041,8 +7073,6 @@ snapshots:
     dependencies:
       '@funduslabs/core': 0.1.1
 
-  '@funduslabs/authz@0.1.0': {}
-
   '@funduslabs/authz@0.1.1': {}
 
   '@funduslabs/config@0.1.1':
@@ -7155,8 +7185,21 @@ snapshots:
     dependencies:
       '@fundusstack/core': 0.3.0
 
+  '@fundusstack/authz@0.5.0':
+    dependencies:
+      '@fundusstack/core': 0.5.0
+
   '@fundusstack/core@0.3.0':
     dependencies:
+      zod: 4.6.7
+
+  '@fundusstack/core@0.5.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@fundusstack/manifest@0.6.0':
+    dependencies:
+      '@fundusstack/core': 0.5.0
       zod: 4.6.7
 
   '@fundusstack/module-sdk@0.9.0(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)':
@@ -7205,6 +7248,22 @@ snapshots:
       axe-core: 4.14.1
       vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  '@fundusstack/testing@0.10.0(@cucumber/cucumber@13.3.0)':
+    dependencies:
+      '@cucumber/cucumber': 13.3.0
+      '@fundusstack/authz': 0.5.0
+      '@fundusstack/core': 0.5.0
+      '@fundusstack/manifest': 0.6.0
+      jose: 6.2.19
+      postgres: 4.2.0
+      testcontainers: 12.2.2(bare-buffer@3.7.4)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - bare-buffer
+      - react-native-b4a
+      - supports-color
 
   '@fundusstack/tsconfig@0.2.0': {}
 

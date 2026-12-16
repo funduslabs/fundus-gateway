@@ -1,4 +1,4 @@
-import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import type { z } from "zod";
 import { headerMismatch } from "../headerMismatch.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";

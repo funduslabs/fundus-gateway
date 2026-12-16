@@ -1,5 +1,5 @@
 import { decodeHeaderValue } from "@fundusstack/mcp-gateway-upstream";
-import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { headerMismatch } from "../headerMismatch.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";

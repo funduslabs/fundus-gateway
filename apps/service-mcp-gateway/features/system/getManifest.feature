@@ -1,7 +1,7 @@
 Feature: The gateway's manifest
   The platform reads /.well-known/fundus-manifest from the service address,
-  and /fundus-manifest.json, the manifest of @fundusstack/mcp-gateway-contracts
-  in the earlier format, only when that answers 404. A platform from before
+  and /fundus-manifest.json, the manifest in the earlier format, only when
+  that answers 404. A platform from before
   /.well-known/fundus-manifest reads only /fundus-manifest.json, so both stay
   until no supported platform reads the earlier one.
 
@@ -35,3 +35,4 @@ Feature: The gateway's manifest
     And the response value "/oauthResources/0" matches "^/v1/mcp/[{]id[}]$"
     And the response matches the documented schema
     And the response is a manifest of the earlier format the platform accepts
+    And the manifest's version is the version of the service

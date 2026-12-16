@@ -1,16 +1,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it } from "vitest";
+import { eventAudienceOf } from "./events/eventAudienceOf.ts";
 import {
-  eventAudienceOf,
   eventCatalogue,
   eventSchema,
   eventTypes,
-  manifest,
   type McpGatewayActor,
   type McpGatewayEvent,
   type McpGatewayEventAudience,
   type McpGatewayEventData,
   type McpGatewayEventType,
+  permissions,
 } from "./index.ts";
 
 let lastId = 0;
@@ -194,12 +194,6 @@ describe("event types", () => {
       expect(type).toMatch(/^mcp-gateway\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/u);
     }
     expect(new Set(eventTypes).size).toBe(eventTypes.length);
-  });
-
-  it("are all declared in the earlier manifest, as mcp_gateway.<resource>_<event>", () => {
-    expect(manifest.events).toEqual(
-      eventTypes.map((type) => type.replace(/^mcp-gateway\.([a-z_]+)\.([a-z_]+)$/u, "mcp_gateway.$1_$2")),
-    );
   });
 
   it("include the initial set of the README and every other named type", () => {
@@ -539,8 +533,10 @@ describe("eventAudienceOf", () => {
     }
   });
 
-  it("uses only permissions the manifest declares", () => {
-    const declared = manifest.permissions.map((permission) => `mcp_gateway_${permission.name}`);
+  it("uses only the tenant-wide permissions besides use, by their SpiceDB names", () => {
+    const declared = Object.values(permissions)
+      .filter((permission) => permission !== permissions.use)
+      .map((permission) => permission.replace(/[.-]/gu, "_"));
     for (const type of eventTypes) {
       expect(declared).toEqual(expect.arrayContaining([...eventCatalogue[type].audience]));
     }

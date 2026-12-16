@@ -1,4 +1,4 @@
-import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
+import { mcpErrorCodes } from "./mcpErrorCodes.ts";
 import type { FundusError } from "@funduslabs/core";
 import { mcpError } from "./mcpError.ts";
 

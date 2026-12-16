@@ -1,4 +1,4 @@
-import { mcpErrorCodes } from "@fundusstack/mcp-gateway-contracts";
+import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import type { UpstreamOutcome } from "@fundusstack/mcp-gateway-upstream";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";

@@ -1,4 +1,4 @@
-import { manifest, spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
+import { spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
 import {
   type FakePlatform,
   createServiceDatabase,
@@ -11,6 +11,7 @@ import { mkdtempSync } from "node:fs";
 import type { StartedTestContainer } from "testcontainers";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { earlierManifest } from "../../src/shared/manifest/earlierManifest.ts";
 import { startAzureKeyVaultStub } from "./azureKeyVault/startAzureKeyVaultStub.ts";
 import { coverageDirectory } from "./coverageDirectory.ts";
 import { exposeContainerPort, exposeHostPort, type PortTarget } from "./service/hostPorts.ts";
@@ -40,7 +41,9 @@ export async function startEnvironment(): Promise<TestEnvironment> {
   const [postgres, valkey, fakePlatform, azureKeyVault, stubs] = await Promise.all([
     startPostgres({ database: "mcp_gateway" }),
     startValkey(),
-    startFakePlatform({ manifest, clientSecret: testClientSecret }).then(withSpiceDbPermissionNames),
+    startFakePlatform({ manifest: earlierManifest, clientSecret: testClientSecret }).then(
+      withSpiceDbPermissionNames,
+    ),
     startAzureKeyVaultStub(testVaultSecrets.azureVault),
     startStubContainer(),
   ]);
