@@ -1,6 +1,6 @@
 {
   "name": "@fundusstack/mcp-gateway-contracts",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Contracts of the Fundus MCP Gateway: its events in the plain envelope, permissions, plugin slots, manifest, SpiceDB schema fragment and MCP error codes.",
   "license": "Apache-2.0",
   "repository": {
