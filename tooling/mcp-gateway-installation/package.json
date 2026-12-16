@@ -13,10 +13,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@funduslabs/testing": "catalog:"
+    "@fundusstack/testing": "catalog:"
   },
   "devDependencies": {
-    "@funduslabs/tsconfig": "catalog:",
+    "@fundusstack/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

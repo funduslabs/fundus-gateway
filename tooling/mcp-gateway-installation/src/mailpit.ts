@@ -1,4 +1,4 @@
-import { readMail as readMailpitMessage, searchMails } from "@funduslabs/testing";
+import { readMail as readMailpitMessage, searchMails } from "@fundusstack/testing";
 import { setTimeout as delay } from "node:timers/promises";
 import { environment } from "./environment.ts";
 
