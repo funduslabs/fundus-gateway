@@ -68,9 +68,9 @@ CI runs it in the workflow `Benchmark` on main, every weekday night (skipped
 when a scheduled run already finished every scenario for the commit) and on demand (`gh workflow run benchmark.yml`,
 inputs `rate` and `duration`), never on pull requests. The job summary
 shows the results and the trend of the last ten runs; `results.json` and
-`summary.md` are kept as the artifact `benchmark-results` for 90 days. The
-runner is the repository variable `BENCHMARK_RUNNER`
-(`fundus-hetzner`, the self-hosted standard runner with 2.5 CPUs shared with other jobs, when unset); the standard runner cannot reach the target.
+`summary.md` are kept as the artifact `benchmark-results` for 90 days. It runs
+on the self-hosted runner `fundus-hetzner`, whose CPUs other jobs share, so it
+cannot reach the target there.
 
 ## Overview queries
 
