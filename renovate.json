@@ -1,31 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":semanticCommits", "helpers:pinGitHubActionDigests"],
-  "labels": ["dependencies"],
-  "minimumReleaseAge": "3 days",
-  "internalChecksFilter": "strict",
-  "postUpdateOptions": ["pnpmDedupe"],
-  "automerge": true,
-  "automergeType": "pr",
-  "automergeStrategy": "squash",
-  "platformAutomerge": true,
-  "lockFileMaintenance": {
-    "enabled": true,
-    "automerge": true
-  },
-  "packageRules": [
-    {
-      "description": "The console's shared singletons follow the oldest platform the manifest admits: update them by hand with requiredPlatformVersion.",
-      "matchPackageNames": [
-        "react",
-        "react-dom",
-        "@tanstack/react-router",
-        "@tanstack/react-query",
-        "@funduslabs/ui",
-        "@funduslabs/module-sdk"
-      ],
-      "matchUpdateTypes": ["major", "minor", "patch"],
-      "automerge": false
-    }
-  ]
+  "extends": ["local>funduslabs/workspace//renovate/default"]
 }

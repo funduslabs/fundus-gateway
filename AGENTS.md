@@ -38,6 +38,11 @@ pnpm lint                          # oxlint
 pnpm changeset                     # record a change to a published package
 ```
 
+Dependency versions live in the `catalog:` of `pnpm-workspace.yaml`. `pnpm install` takes no version younger
+than 3 days, except of `@fundusstack/*`, and fails on a dependency with an install script until
+`pnpm-workspace.yaml` lists it under `onlyBuiltDependencies` (its script runs) or `ignoredBuiltDependencies`
+(it does not). Renovate takes its settings from the preset of the workspace repository.
+
 ## Where the rules live
 
 The binding rules for development (layout, version control, CI, dependencies, testing, code style, HTTP
