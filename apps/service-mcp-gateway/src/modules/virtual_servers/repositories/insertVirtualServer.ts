@@ -1,3 +1,6 @@
+import type { IResult } from "@fundusstack/core";
+import { rowOf } from "../../../shared/database/rowOf.ts";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { NewVirtualServer } from "../interfaces/NewVirtualServer.ts";
 import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
@@ -12,11 +15,12 @@ import { virtualServersServer } from "../tables/virtualServersServer.ts";
 export async function insertVirtualServer(
   transaction: TenantTransaction,
   virtualServer: NewVirtualServer,
-): Promise<VirtualServerRow> {
-  const [row] = await transaction.database
-    .insert(virtualServersServer)
-    .values({ ...virtualServer, tenantId: transaction.tenantId })
-    .returning();
-  if (row === undefined) throw new Error("The virtual server was not inserted.");
-  return row;
+): Promise<IResult<VirtualServerRow, RequestError>> {
+  return rowOf(
+    await transaction.database
+      .insert(virtualServersServer)
+      .values({ ...virtualServer, tenantId: transaction.tenantId })
+      .returning(),
+    "The virtual server was not inserted.",
+  );
 }

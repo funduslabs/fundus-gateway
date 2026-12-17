@@ -51,7 +51,8 @@ export function createOutboxDispatcher(
         platformUrl,
         credentials,
         ...(fetch === undefined ? {} : { fetch }),
-        onZedToken: (written) => storeZedToken(context, written),
+        // The dispatcher's `onZedToken` rejects on a failure, so a failed store is thrown.
+        onZedToken: async (written) => rethrownValueOf(await storeZedToken(context, written)),
       }),
     },
     logger: context.logger,

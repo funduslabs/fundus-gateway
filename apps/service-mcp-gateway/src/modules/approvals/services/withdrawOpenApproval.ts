@@ -35,5 +35,5 @@ export async function withdrawOpenApproval(
       requestErrorOf(new Error(`The approval ${open.id} was not withdrawn: ${withdrawn.error.message}`)),
     );
   }
-  return ok(await updateApprovalRow(transaction, withdrawn.value.request));
+  return await updateApprovalRow(transaction, withdrawn.value.request);
 }

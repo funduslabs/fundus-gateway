@@ -39,12 +39,14 @@ export async function createVirtualServer(
   const { caller } = context;
   const created = await withTenantTransaction(context, async (transaction) => {
     if (await slugInUse(transaction, attributes.slug)) return err(virtualServerSlugTaken());
-    const row = await insertVirtualServer(transaction, {
+    const rowWritten = await insertVirtualServer(transaction, {
       id: createUuidV7(),
       name: attributes.name,
       slug: attributes.slug,
       description: attributes.description,
     });
+    if (!rowWritten.isOk) return rowWritten;
+    const row = rowWritten.value;
     const selection = await toolSelectionOf(transaction, { stored: [], requested: attributes.tools });
     if (!selection.isOk) return selection;
     await insertVirtualServerTools(transaction, { virtualServerId: row.id, tools: selection.value.added });

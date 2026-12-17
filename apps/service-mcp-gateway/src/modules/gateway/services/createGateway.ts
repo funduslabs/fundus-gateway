@@ -45,7 +45,8 @@ export async function createGateway(
       ],
       resource: gateway,
     });
-    return ok({ row: await insertGateway(transaction), messageId });
+    const row = await insertGateway(transaction);
+    return row.isOk ? ok({ row: row.value, messageId }) : row;
   });
   if (!provisioned.isOk) {
     return isUniqueViolation(provisioned.error.cause) ? err(gatewayExists()) : provisioned;

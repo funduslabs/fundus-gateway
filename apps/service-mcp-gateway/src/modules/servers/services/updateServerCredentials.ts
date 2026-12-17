@@ -215,7 +215,9 @@ export async function updateServerCredentials(
         detail: "The server changed while its credential was checked.",
       });
     }
-    let row = await updateServerCredentialRow(transaction, { serverId, credential: requested });
+    const updated = await updateServerCredentialRow(transaction, { serverId, credential: requested });
+    if (!updated.isOk) return updated;
+    let row = updated.value;
     const outbox = outboxTransactionOf(transaction);
     let toolIds: string[] = [];
     if (discovery?.kind === "discovered") {

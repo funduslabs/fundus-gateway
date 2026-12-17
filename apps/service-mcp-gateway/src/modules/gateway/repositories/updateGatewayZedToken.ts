@@ -1,3 +1,5 @@
+import type { RequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { GatewayZedTokenInput } from "../interfaces/GatewayZedTokenInput.ts";
@@ -11,12 +13,16 @@ import { gatewayTenant } from "../tables/gatewayTenant.ts";
 export async function updateGatewayZedToken(
   transaction: TenantTransaction,
   input: GatewayZedTokenInput,
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   const updated = await transaction.database
     .update(gatewayTenant)
     .set({ zedToken: input.zedToken, updatedAt: sql`now()` })
     .where(and(eq(gatewayTenant.tenantId, transaction.tenantId), eq(gatewayTenant.id, input.id)))
     .returning({ id: gatewayTenant.id });
-  if (updated.length !== 1)
-    throw new Error(`The gateway ${input.id} does not exist; its ZedToken was not stored.`);
+  if (updated.length === 1) return ok(undefined);
+  return err({
+    code: "internal",
+    detail: "The request could not be completed.",
+    cause: new Error(`The gateway ${input.id} does not exist; its ZedToken was not stored.`),
+  });
 }

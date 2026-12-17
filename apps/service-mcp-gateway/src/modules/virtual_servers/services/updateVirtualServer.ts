@@ -82,7 +82,9 @@ export async function updateVirtualServer(
       await deleteVirtualServerTools(transaction, { virtualServerId, toolIds: selection.removedToolIds });
       await insertVirtualServerTools(transaction, { virtualServerId, tools: selection.added });
     }
-    const updated = await updateVirtualServerRow(transaction, { virtualServerId, changes });
+    const updatedWritten = await updateVirtualServerRow(transaction, { virtualServerId, changes });
+    if (!updatedWritten.isOk) return updatedWritten;
+    const updated = updatedWritten.value;
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.virtual_server.updated",
       actor: { type: caller.principal.type, id: caller.principal.id },

@@ -36,10 +36,12 @@ export async function storeDiscoveredTools(
   const tools = newToolsOf(input.row, input.tools, new Set(stored.map((tool) => tool.exposedName)));
   await insertTools(transaction, tools);
   await scheduleDefinitionCheck(transaction, { serverId, intervalMs: input.intervalMs, checked: true });
-  const row = await updateServerRow(transaction, {
+  const rowWritten = await updateServerRow(transaction, {
     serverId,
     changes: { status: "pending_approval", discoveryNextStep: null, discoveredAt: new Date() },
   });
+  if (!rowWritten.isOk) return rowWritten;
+  const row = rowWritten.value;
   const opened = await openApproval(transaction, {
     subjectType: "servers",
     subjectId: serverId,

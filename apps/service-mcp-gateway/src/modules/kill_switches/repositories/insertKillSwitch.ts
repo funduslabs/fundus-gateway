@@ -1,3 +1,6 @@
+import type { IResult } from "@fundusstack/core";
+import { rowOf } from "../../../shared/database/rowOf.ts";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
 import type { NewKillSwitch } from "../interfaces/NewKillSwitch.ts";
@@ -13,11 +16,12 @@ import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 export async function insertKillSwitch(
   transaction: TenantTransaction,
   killSwitch: NewKillSwitch,
-): Promise<KillSwitchRow> {
-  const [row] = await transaction.database
-    .insert(killSwitchesSwitch)
-    .values({ ...killSwitch, tenantId: transaction.tenantId })
-    .returning();
-  if (row === undefined) throw new Error("The kill switch was not inserted.");
-  return row;
+): Promise<IResult<KillSwitchRow, RequestError>> {
+  return rowOf(
+    await transaction.database
+      .insert(killSwitchesSwitch)
+      .values({ ...killSwitch, tenantId: transaction.tenantId })
+      .returning(),
+    "The kill switch was not inserted.",
+  );
 }

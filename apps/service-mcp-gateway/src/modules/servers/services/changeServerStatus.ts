@@ -67,10 +67,12 @@ export async function changeServerStatus(
     if (current.status !== ALLOWED_FROM[status]) {
       return err(serverStatusTransitionForbidden(current.status, status));
     }
-    const row = await updateServerRow(transaction, {
+    const rowWritten = await updateServerRow(transaction, {
       serverId,
       changes: { status, statusReason: input.reason ?? null },
     });
+    if (!rowWritten.isOk) return rowWritten;
+    const row = rowWritten.value;
     const outbox = outboxTransactionOf(transaction);
     const blocked = status === "blocked";
     await gatewayOutbox.emitEvent(outbox, {

@@ -1,4 +1,4 @@
-import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
+import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ZedTokenStore } from "../../../shared/outbox/interfaces/ZedTokenStore.ts";
 import { recordGatewayZedToken } from "../../gateway/index.ts";
 import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
@@ -12,10 +12,10 @@ import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
  * it with: its removal queued the deletion of the relationships after it.
  */
 export const storeServerZedToken: ZedTokenStore = (context, input) =>
-  withBackgroundTenantTransactionThrowing(context, {
+  withBackgroundTenantTransaction(context, {
     tenantId: input.tenantId,
     work: async (transaction) => {
       await updateServerZedToken(transaction, { id: input.resourceId, zedToken: input.zedToken });
-      await recordGatewayZedToken(transaction, input.zedToken);
+      return recordGatewayZedToken(transaction, input.zedToken);
     },
   });

@@ -1,3 +1,5 @@
+import type { RequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/core";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { recordGatewayZedToken } from "../../gateway/index.ts";
 import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
@@ -11,7 +13,7 @@ import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
 export async function recordServerZedToken(
   transaction: TenantTransaction,
   input: { readonly serverId: string; readonly zedToken: string },
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   await updateServerZedToken(transaction, { id: input.serverId, zedToken: input.zedToken });
-  await recordGatewayZedToken(transaction, input.zedToken);
+  return recordGatewayZedToken(transaction, input.zedToken);
 }

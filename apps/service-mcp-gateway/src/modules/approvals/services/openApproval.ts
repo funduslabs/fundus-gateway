@@ -1,5 +1,5 @@
 import { createApprovalRequest } from "@fundusstack/approvals";
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
@@ -30,11 +30,9 @@ export async function openApproval(
   if (!created.isOk) {
     return err(requestErrorOf(new Error(`The approval was not created: ${created.error.message}`)));
   }
-  return ok(
-    await insertApproval(transaction, {
-      request: created.value.request,
-      snapshot: input.snapshot,
-      warnings: input.warnings,
-    }),
-  );
+  return insertApproval(transaction, {
+    request: created.value.request,
+    snapshot: input.snapshot,
+    warnings: input.warnings,
+  });
 }

@@ -49,7 +49,11 @@ export async function changeObserveMode(
     });
     if (!matches.isOk) return matches;
     const unchanged = current.observed === observed;
-    const row = unchanged ? current : await updateServerRow(transaction, { serverId, changes: { observed } });
+    const updated = unchanged
+      ? ok(current)
+      : await updateServerRow(transaction, { serverId, changes: { observed } });
+    if (!updated.isOk) return updated;
+    const row = updated.value;
     const outbox = outboxTransactionOf(transaction);
     if (!unchanged) {
       await gatewayOutbox.emitEvent(outbox, {

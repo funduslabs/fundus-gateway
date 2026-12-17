@@ -1,4 +1,5 @@
-import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
+import { ok } from "@fundusstack/core";
+import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ZedTokenStore } from "../../../shared/outbox/interfaces/ZedTokenStore.ts";
 import { recordGatewayZedToken } from "../../gateway/index.ts";
 import { recordServerZedToken } from "../../servers/index.ts";
@@ -14,16 +15,17 @@ import { markKillSwitchReleased } from "../repositories/markKillSwitchReleased.t
  * gateway alone.
  */
 export const storeKillSwitchZedToken: ZedTokenStore = (context, input) =>
-  withBackgroundTenantTransactionThrowing(context, {
+  withBackgroundTenantTransaction(context, {
     tenantId: input.tenantId,
     work: async (transaction) => {
       const row = await findKillSwitch(transaction, { killSwitchId: input.resourceId });
-      if (row === undefined || row.serverId === null) {
-        await recordGatewayZedToken(transaction, input.zedToken);
-      } else {
-        // The server row first, then the kill switch: the order of a server removal's cascade.
-        await recordServerZedToken(transaction, { serverId: row.serverId, zedToken: input.zedToken });
-      }
+      const recorded =
+        row === undefined || row.serverId === null
+          ? await recordGatewayZedToken(transaction, input.zedToken)
+          : // The server row first, then the kill switch: the order of a server removal's cascade.
+            await recordServerZedToken(transaction, { serverId: row.serverId, zedToken: input.zedToken });
+      if (!recorded.isOk) return recorded;
       if (row !== undefined) await markKillSwitchReleased(transaction, row.id);
+      return ok(undefined);
     },
   });

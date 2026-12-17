@@ -1,3 +1,6 @@
+import type { IResult } from "@fundusstack/core";
+import { rowOf } from "../../../shared/database/rowOf.ts";
+import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ServerOAuthConfiguration } from "../interfaces/ServerOAuthConfiguration.ts";
@@ -14,22 +17,22 @@ import { serversServer } from "../tables/serversServer.ts";
 export async function updateServerOAuthRow(
   transaction: TenantTransaction,
   input: { readonly serverId: string; readonly oauth: ServerOAuthConfiguration },
-): Promise<ServerRow> {
+): Promise<IResult<ServerRow, RequestError>> {
   const { oauth } = input;
-  const [row] = await transaction.database
-    .update(serversServer)
-    .set({
-      oauthIssuer: oauth.issuer,
-      oauthClientId: oauth.client?.clientId ?? null,
-      oauthClientSecretReference: oauth.client?.clientSecretReference ?? null,
-      oauthClientSecret: oauth.client?.clientSecret ?? null,
-      oauthClientAuthMethod: oauth.client?.tokenEndpointAuthMethod ?? null,
-      oauthScopes: oauth.scopes === null ? null : [...oauth.scopes],
-      credentialUpdatedAt: sql`now()`,
-    })
-    .where(and(eq(serversServer.tenantId, transaction.tenantId), eq(serversServer.id, input.serverId)))
-    .returning();
-  if (row === undefined)
-    throw new Error(`The OAuth configuration of the server ${input.serverId} was not updated.`);
-  return row;
+  return rowOf(
+    await transaction.database
+      .update(serversServer)
+      .set({
+        oauthIssuer: oauth.issuer,
+        oauthClientId: oauth.client?.clientId ?? null,
+        oauthClientSecretReference: oauth.client?.clientSecretReference ?? null,
+        oauthClientSecret: oauth.client?.clientSecret ?? null,
+        oauthClientAuthMethod: oauth.client?.tokenEndpointAuthMethod ?? null,
+        oauthScopes: oauth.scopes === null ? null : [...oauth.scopes],
+        credentialUpdatedAt: sql`now()`,
+      })
+      .where(and(eq(serversServer.tenantId, transaction.tenantId), eq(serversServer.id, input.serverId)))
+      .returning(),
+    `The OAuth configuration of the server ${input.serverId} was not updated.`,
+  );
 }

@@ -1,3 +1,5 @@
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -18,7 +20,7 @@ import { queueGrantDeletion } from "./queueGrantChange.ts";
 export async function revokeGrantsOfPerson(
   transaction: TenantTransaction,
   input: { readonly userId: string },
-): Promise<{ readonly count: number; readonly messageIds: readonly string[] }> {
+): Promise<IResult<{ readonly count: number; readonly messageIds: readonly string[] }, RequestError>> {
   const grants = await findGrantsOfSubject(transaction, { subjectType: "user", subjectId: input.userId });
   const outbox = outboxTransactionOf(transaction);
   const messageIds: string[] = [];
@@ -28,7 +30,9 @@ export async function revokeGrantsOfPerson(
       messageIds.push(...(await queueGrantDeletion(outbox, grant)));
       continue;
     }
-    const revoked = await markGrantRevoked(transaction, grant.id);
+    const revokedWritten = await markGrantRevoked(transaction, grant.id);
+    if (!revokedWritten.isOk) return revokedWritten;
+    const revoked = revokedWritten.value;
     await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.permission.revoked",
       actor: gatewayActor,
@@ -37,5 +41,5 @@ export async function revokeGrantsOfPerson(
     messageIds.push(...(await queueGrantDeletion(outbox, revoked)));
     count += 1;
   }
-  return { count, messageIds };
+  return ok({ count, messageIds });
 }
