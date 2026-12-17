@@ -64,7 +64,7 @@ async function mailsTo(to: string): Promise<{ ID: string; Subject: string }[]> {
 }
 
 /** Marks the mails to `to` there are now as read. */
-export async function skipMails(to: string): Promise<void> {
+async function skipMails(to: string): Promise<void> {
   for (const { ID } of await mailsTo(to)) readMails.add(ID);
 }
 
