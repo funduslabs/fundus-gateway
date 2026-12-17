@@ -1,4 +1,4 @@
-import { FundusError } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { parseSecretReference } from "@fundusstack/secrets";
 import {
@@ -7,11 +7,12 @@ import {
   computeEtag,
   createResourceResult,
   type OperationResult,
+  type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -37,9 +38,7 @@ import { discoverTools } from "./discoverTools.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { storeDiscoveredTools } from "./storeDiscoveredTools.ts";
 import { updateServerOAuthConfiguration } from "./updateServerOAuthConfiguration.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 
 /** Why a server waiting for its credential gets an approval request once it is configured. */
 const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
@@ -73,18 +72,24 @@ function waitsForCredential(row: ServerRow): boolean {
  * secret is never taken for a lease and no lease is issued that nothing
  * revokes.
  */
-function assertResolvable(context: RequestContext, mode: string, reference: string): void {
+function assertResolvable(
+  context: RequestContext,
+  mode: string,
+  reference: string,
+): IResult<void, RequestError> {
   // The document schema accepts only references that parse.
   const scheme = parseSecretReference(reference)?.scheme;
   if (mode === "dynamic_secret" && scheme !== "vault") {
-    throw secretProviderMissing("A dynamic secret is a secret of HashiCorp Vault: use a vault:// reference.");
-  }
-  if (scheme === undefined || !context.secretSchemes.includes(scheme)) {
-    throw secretProviderMissing(
-      `No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`,
+    return err(
+      secretProviderMissing("A dynamic secret is a secret of HashiCorp Vault: use a vault:// reference."),
     );
   }
-  assertCredentialKind(context, mode, reference);
+  if (scheme === undefined || !context.secretSchemes.includes(scheme)) {
+    return err(
+      secretProviderMissing(`No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`),
+    );
+  }
+  return assertCredentialKind(context, mode, reference);
 }
 
 /**
@@ -121,27 +126,30 @@ export async function updateServerCredentials(
     readonly ifMatch: string;
     readonly document: z.output<typeof serverCredentialsUpdateDocumentSchema>;
   },
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { serverId } = input;
-  orHttpError(checkDocumentId({ documentId: input.document.data.id, resourceId: serverId }));
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw fundusErrorOf(notFoundError("The server"));
-  }
-  const current = await withTenantTransactionThrowing(context, (transaction) =>
-    findServer(transaction, { serverId }),
-  );
-  if (current === undefined) throw fundusErrorOf(notFoundError("The server"));
+  const sameId = checkDocumentId({ documentId: input.document.data.id, resourceId: serverId });
+  if (!sameId.isOk) return sameId;
+  const notFound = notFoundError("The server");
+  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(notFound);
+  const found = await withTenantTransaction(context, async (transaction) => {
+    const row = await findServer(transaction, { serverId });
+    return row === undefined ? err(notFound) : ok(row);
+  });
+  if (!found.isOk) return found;
+  const current = found.value;
   const redirectUri = oauthRedirectUriOf(context, serverId);
-  orHttpError(
-    checkIfMatch({
-      ifMatch: input.ifMatch,
-      currentEtag: computeEtag(serverCredentialsResourceOf(current, redirectUri)),
-    }),
-  );
+  const matches = checkIfMatch({
+    ifMatch: input.ifMatch,
+    currentEtag: computeEtag(serverCredentialsResourceOf(current, redirectUri)),
+  });
+  if (!matches.isOk) return matches;
   const { attributes } = input.document.data;
   if (attributes.oauth !== undefined) {
     if (current.credentialMode !== "oauth_per_person") {
-      throw credentialsNotConfigurable(current.credentialMode, "oauth");
+      return err(credentialsNotConfigurable(current.credentialMode, "oauth"));
     }
     return updateServerOAuthConfiguration(context, {
       current,
@@ -150,13 +158,20 @@ export async function updateServerCredentials(
     });
   }
   const { caller } = context;
-  const requested = await requestedCredentialOf(context, { current, attributes });
+  const requestedCredential = await requestedCredentialOf(context, { current, attributes });
+  if (!requestedCredential.isOk) return requestedCredential;
+  const requested = requestedCredential.value;
   if (sameCredential(serverCredentialOf(current), requested)) {
-    return createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current, redirectUri) });
+    return ok(
+      createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current, redirectUri) }),
+    );
   }
   let discovery: Discovery | undefined;
   if (requested !== null) {
-    if (requested.reference !== null) assertResolvable(context, current.credentialMode, requested.reference);
+    if (requested.reference !== null) {
+      const resolvable = assertResolvable(context, current.credentialMode, requested.reference);
+      if (!resolvable.isOk) return resolvable;
+    }
     const credential = await credentialHeadersOf(context, {
       tenantId: caller.tenantId,
       server: current,
@@ -164,53 +179,55 @@ export async function updateServerCredentials(
       credential: requested,
       signal: context.request.signal,
     });
-    try {
-      if (waitsForCredential(current)) {
-        discovery = await discoverTools(context, {
+    if (!credential.isOk) return credential;
+    const discovered = waitsForCredential(current)
+      ? await discoverTools(context, {
           url: current.url,
           credentialMode: current.credentialMode as (typeof credentialModes)[number],
-          credentialHeaders: credential.headers,
-        });
-      }
-    } finally {
-      // A dynamic secret issued for this check lives only as long as it.
-      await credential.release();
-    }
+          credentialHeaders: credential.value.headers,
+        })
+      : ok(undefined);
+    // A dynamic secret issued for this check lives only as long as it.
+    await credential.value.release();
+    if (!discovered.isOk) return discovered;
+    discovery = discovered.value;
   }
   // Resolving and discovering may take long; a permission revoked meanwhile must not let the change through.
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw fundusErrorOf(notFoundError("The server"));
-  }
+  const stillManages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  if (!stillManages.isOk) return stillManages;
+  if (!stillManages.value) return err(notFound);
   const actor = { type: caller.principal.type, id: caller.principal.id };
-  const updated = await withTenantTransactionThrowing(context, async (transaction) => {
+  const updated = await withTenantTransaction(context, async (transaction) => {
     const locked = await findServer(transaction, { serverId, lock: true });
-    if (locked === undefined) return undefined;
+    if (locked === undefined) return err(notFound);
     // Another change committed meanwhile: this one is based on an old version.
-    orHttpError(
-      checkIfMatch({
-        ifMatch: input.ifMatch,
-        currentEtag: computeEtag(serverCredentialsResourceOf(locked, redirectUri)),
-      }),
-    );
+    const stillMatches = checkIfMatch({
+      ifMatch: input.ifMatch,
+      currentEtag: computeEtag(serverCredentialsResourceOf(locked, redirectUri)),
+    });
+    if (!stillMatches.isOk) return stillMatches;
     // `If-Match: *` matches any version, so what was decided outside the lock is decided again.
-    if (sameCredential(serverCredentialOf(locked), requested)) return { row: locked, messageIds: [] };
+    if (sameCredential(serverCredentialOf(locked), requested)) return ok({ row: locked, messageIds: [] });
     if (locked.url !== current.url || waitsForCredential(locked) !== waitsForCredential(current)) {
       // Whether and where the server is discovered no longer fits this request.
-      throw new FundusError("precondition_failed", "The server changed while its credential was checked.", {
-        status: 412,
+      return err({
+        code: "precondition_failed",
+        detail: "The server changed while its credential was checked.",
       });
     }
     let row = await updateServerCredentialRow(transaction, { serverId, credential: requested });
     const outbox = outboxTransactionOf(transaction);
     let toolIds: string[] = [];
     if (discovery?.kind === "discovered") {
-      ({ row, toolIds } = await storeDiscoveredTools(transaction, {
+      const stored = await storeDiscoveredTools(transaction, {
         row,
         tools: discovery.tools,
         requester: actor,
         reason: CREDENTIAL_CONFIGURED,
         intervalMs: context.config.definitionChecks.interval,
-      }));
+      });
+      if (!stored.isOk) return stored;
+      ({ row, toolIds } = stored.value);
     }
     if (discovery?.kind !== "discovered") {
       // A check in flight listed with the old credential: this takes its claim over and checks again now.
@@ -229,14 +246,12 @@ export async function updateServerCredentials(
       serverRemoved: false,
       approvalWithdrawn: false,
     });
-    return { row, messageIds };
+    return ok({ row, messageIds });
   });
-  if (updated === undefined) throw fundusErrorOf(notFoundError("The server"));
-  await applyRelationships(context, updated.messageIds);
-  return createResourceResult({
-    status: 200,
-    resource: serverCredentialsResourceOf(updated.row, redirectUri),
-  });
+  if (!updated.isOk) return updated;
+  const { row, messageIds } = updated.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row, redirectUri) }));
 }
 
 /**
@@ -251,26 +266,30 @@ async function requestedCredentialOf(
     readonly current: ServerRow;
     readonly attributes: z.output<typeof serverCredentialsUpdateDocumentSchema>["data"]["attributes"];
   },
-): Promise<ServerCredential | null> {
+): Promise<IResult<ServerCredential | null, RequestError>> {
   const { current, attributes } = input;
   // The document schema requires the injection with a reference or a secret, and the header name exactly with `header`.
   const injection = attributes.injection ?? "authorization_bearer";
   const headerName = attributes.injection === "header" ? (attributes.headerName ?? null) : null;
   if (attributes.secret !== undefined) {
     if (current.credentialMode !== storedCredentialMode) {
-      throw credentialsNotConfigurable(current.credentialMode, "secret");
+      return err(credentialsNotConfigurable(current.credentialMode, "secret"));
     }
-    if (attributes.secret === null) return null;
-    const ciphertext = await context.storedSecrets.encrypt({
-      tenantId: context.caller.tenantId,
-      plaintext: attributes.secret,
-      associatedData: storedSecretBindingOf(current),
-    });
-    return { reference: null, ciphertext, injection, headerName };
+    const { secret } = attributes;
+    if (secret === null) return ok(null);
+    const ciphertext = await attempt(() =>
+      context.storedSecrets.encrypt({
+        tenantId: context.caller.tenantId,
+        plaintext: secret,
+        associatedData: storedSecretBindingOf(current),
+      }),
+    );
+    if (!ciphertext.isOk) return err(requestErrorOf(ciphertext.error));
+    return ok({ reference: null, ciphertext: ciphertext.value, injection, headerName });
   }
   if (!referencedCredentialModes.includes(current.credentialMode)) {
-    throw credentialsNotConfigurable(current.credentialMode, "reference");
+    return err(credentialsNotConfigurable(current.credentialMode, "reference"));
   }
-  if (attributes.reference === null || attributes.reference === undefined) return null;
-  return { reference: attributes.reference, ciphertext: null, injection, headerName };
+  if (attributes.reference === null || attributes.reference === undefined) return ok(null);
+  return ok({ reference: attributes.reference, ciphertext: null, injection, headerName });
 }

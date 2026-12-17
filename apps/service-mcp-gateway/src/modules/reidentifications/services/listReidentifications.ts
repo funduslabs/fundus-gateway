@@ -1,11 +1,13 @@
+import { type IResult, ok } from "@fundusstack/core";
 import {
   createCollectionDocument,
   type OperationResult,
   parseFilters,
   readListPage,
+  type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
@@ -16,13 +18,7 @@ import type { ReidentificationView } from "../interfaces/ReidentificationView.ts
 import { listReidentificationRecords } from "../repositories/listReidentificationRecords.ts";
 import type { listReidentificationsQuerySchema } from "../schemas/listReidentificationsQuerySchema.ts";
 import { requireReidentificationAccess } from "./canReidentify.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
 import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
-
-/**
- * Fails with `400` `invalid_request` for the first value of a filter that the
- * operation does not declare.
- */
 
 /**
  * `listReidentifications`: a page of the tenant's re-identifications,
@@ -34,42 +30,44 @@ import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
 export async function listReidentifications(
   context: RequestContext,
   query: z.output<typeof listReidentificationsQuerySchema>,
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  orHttpError(rejectUndeclared("filter[status]", statuses, reidentificationStatuses));
-  await requireReidentificationAccess(context);
-  const page = await withTenantTransactionThrowing(context, async (transaction) =>
-    orHttpError(
-      await readListPage({
-        query,
-        sortable: ["createdAt"],
-        defaultSort: [{ field: "createdAt", direction: "descending" }],
-        timestampFields: ["createdAt"],
-        readRows: async (request): Promise<ReidentificationView[]> => {
-          const records = await listReidentificationRecords(transaction, { ...request, statuses });
-          const approvals = await findApprovals(
-            transaction,
-            records.map((record) => record.reidentification.approvalId),
-          );
-          return records.map((record) => {
-            const approval = approvals.find((row) => row.id === record.reidentification.approvalId);
-            if (approval === undefined)
-              throw new Error(`The approval of ${record.reidentification.id} is missing.`);
-            return { ...record, approval };
-          });
-        },
-        valueOf: reidentificationSortValueOf,
-      }),
-    ),
+  const declared = rejectUndeclared("filter[status]", statuses, reidentificationStatuses);
+  if (!declared.isOk) return declared;
+  const permitted = await requireReidentificationAccess(context);
+  if (!permitted.isOk) return permitted;
+  const page = await withTenantTransaction(context, (transaction) =>
+    readListPage({
+      query,
+      sortable: ["createdAt"],
+      defaultSort: [{ field: "createdAt", direction: "descending" }],
+      timestampFields: ["createdAt"],
+      readRows: async (request): Promise<ReidentificationView[]> => {
+        const records = await listReidentificationRecords(transaction, { ...request, statuses });
+        const approvals = await findApprovals(
+          transaction,
+          records.map((record) => record.reidentification.approvalId),
+        );
+        return records.map((record) => {
+          const approval = approvals.find((row) => row.id === record.reidentification.approvalId);
+          if (approval === undefined)
+            throw new Error(`The approval of ${record.reidentification.id} is missing.`);
+          return { ...record, approval };
+        });
+      },
+      valueOf: reidentificationSortValueOf,
+    }),
   );
-  return {
+  if (!page.isOk) return page;
+  const { rows, nextCursor, previousCursor } = page.value;
+  return ok({
     status: 200,
     document: createCollectionDocument({
-      resources: page.rows.map(reidentificationResourceOf),
+      resources: rows.map(reidentificationResourceOf),
       url: publicUrlOf(context.url),
-      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
-      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+      ...(previousCursor === undefined ? {} : { previousCursor }),
     }),
-  };
+  });
 }

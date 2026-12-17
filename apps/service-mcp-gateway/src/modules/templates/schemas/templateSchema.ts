@@ -1,3 +1,4 @@
+import { attemptSync } from "@fundusstack/core";
 import { z } from "zod";
 import {
   clientRegistrations,
@@ -14,11 +15,7 @@ import { templateIdSchema } from "./templateIdSchema.ts";
 
 /** Whether a pattern compiles as an anchored regular expression. */
 function compiles(pattern: string): boolean {
-  try {
-    return new RegExp(`^(?:${pattern})$`, "u") instanceof RegExp;
-  } catch {
-    return false;
-  }
+  return attemptSync(() => new RegExp(`^(?:${pattern})$`, "u")).isOk;
 }
 
 /**

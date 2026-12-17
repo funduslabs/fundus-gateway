@@ -1,10 +1,9 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /** `409` `reidentification_open`: a request for the pseudonym waits for its decision already. */
-export function reidentificationOpen(): FundusError {
-  return new FundusError(
-    "reidentification_open",
-    "A re-identification of this pseudonym is waiting for a decision already.",
-    { status: 409 },
-  );
+export function reidentificationOpen(): RequestError {
+  return {
+    code: "reidentification_open",
+    detail: "A re-identification of this pseudonym is waiting for a decision already.",
+  };
 }

@@ -32,12 +32,14 @@ export async function getPendingOverview(
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, permissions.use);
   if (!permitted.isOk) return permitted;
-  const [approving, reidentifies] = await Promise.all([
+  const [approving, reidentifying] = await Promise.all([
     holdsAnyTenantPermission(context, [permissions.approveServers]),
     canReidentify(context),
   ]);
   if (!approving.isOk) return approving;
+  if (!reidentifying.isOk) return reidentifying;
   const approves = approving.value;
+  const reidentifies = reidentifying.value;
   if (!approves && !reidentifies) {
     return err(permissionMissingError([permissions.approveServers, permissions.reidentifyAudit]));
   }

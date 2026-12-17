@@ -1,4 +1,6 @@
+import { type IResult, ok } from "@fundusstack/core";
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { openApproval } from "../../approvals/index.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
@@ -28,7 +30,7 @@ export async function storeDiscoveredTools(
     readonly reason: string;
     readonly intervalMs: number;
   },
-): Promise<{ readonly row: ServerRow; readonly toolIds: string[] }> {
+): Promise<IResult<{ readonly row: ServerRow; readonly toolIds: string[] }, RequestError>> {
   const serverId = input.row.id;
   const stored = await findServerTools(transaction, serverId);
   const tools = newToolsOf(input.row, input.tools, new Set(stored.map((tool) => tool.exposedName)));
@@ -38,7 +40,7 @@ export async function storeDiscoveredTools(
     serverId,
     changes: { status: "pending_approval", discoveryNextStep: null, discoveredAt: new Date() },
   });
-  await openApproval(transaction, {
+  const opened = await openApproval(transaction, {
     subjectType: "servers",
     subjectId: serverId,
     requester: input.requester,
@@ -46,5 +48,6 @@ export async function storeDiscoveredTools(
     policy: serverApprovalPolicy,
     ...approvalSnapshotOf(row, tools),
   });
-  return { row, toolIds: tools.map((tool) => tool.id) };
+  if (!opened.isOk) return opened;
+  return ok({ row, toolIds: tools.map((tool) => tool.id) });
 }

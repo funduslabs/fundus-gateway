@@ -1,4 +1,9 @@
-import { jsonApiMediaType, readValidatedPath, readValidatedRequestBody } from "@fundusstack/server";
+import {
+  jsonApiMediaType,
+  readValidatedPath,
+  readValidatedRequestBody,
+  toHttpError,
+} from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -8,7 +13,6 @@ import {
   rejectApprovalDocumentSchema,
 } from "../../../../../../modules/approvals/index.ts";
 import { decideApprovalRequest } from "../../../../../../modules/servers/index.ts";
-import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -58,17 +62,19 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = orHttpError(await readValidatedPath(event, approvalPathSchema));
-    const document = orHttpError(
-      await readValidatedRequestBody(event, {
-        contentType: jsonApiMediaType,
-        schema: rejectApprovalDocumentSchema,
-      }),
-    );
-    return decideApprovalRequest(readRequestContext(event), {
-      approvalId: path.id,
-      outcome: "rejected",
-      reason: document?.meta.reason,
+    const path = await readValidatedPath(event, approvalPathSchema);
+    if (!path.isOk) throw toHttpError(path.error);
+    const document = await readValidatedRequestBody(event, {
+      contentType: jsonApiMediaType,
+      schema: rejectApprovalDocumentSchema,
     });
+    if (!document.isOk) throw toHttpError(document.error);
+    const result = await decideApprovalRequest(readRequestContext(event), {
+      approvalId: path.value.id,
+      outcome: "rejected",
+      reason: document.value?.meta.reason,
+    });
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

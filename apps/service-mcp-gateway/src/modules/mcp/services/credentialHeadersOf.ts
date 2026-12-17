@@ -146,19 +146,15 @@ export async function credentialHeadersOf(
   }
   if (tool.credential === undefined)
     return { error: credentialUnavailable(call.exposedName, "not_configured") };
-  try {
-    return await serverCredentialHeadersOf(context, {
-      tenantId: context.caller.tenantId,
-      server: { id: tool.serverId, url: tool.serverUrl },
-      mode: tool.credentialMode,
-      credential: tool.credential,
-      signal: context.request.signal,
-    });
-  } catch (error) {
-    const reason = isFundusError(error)
-      ? String(error.details?.["reason"] ?? error.code)
-      : "secret_provider_failed";
-    context.logger.warn("tool call credential unavailable", { toolId: tool.toolId, reason });
-    return { error: credentialUnavailable(call.exposedName, reason) };
-  }
+  const headers = await serverCredentialHeadersOf(context, {
+    tenantId: context.caller.tenantId,
+    server: { id: tool.serverId, url: tool.serverUrl },
+    mode: tool.credentialMode,
+    credential: tool.credential,
+    signal: context.request.signal,
+  });
+  if (headers.isOk) return headers.value;
+  const reason = String(headers.error.log?.["reason"] ?? headers.error.code);
+  context.logger.warn("tool call credential unavailable", { toolId: tool.toolId, reason });
+  return { error: credentialUnavailable(call.exposedName, reason) };
 }

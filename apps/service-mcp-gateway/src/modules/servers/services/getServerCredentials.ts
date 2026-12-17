@@ -1,14 +1,13 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { serverCredentialsResourceOf } from "../mappers/serverCredentialsResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `getServerCredentials`: the credential configuration of a server with its
@@ -20,16 +19,19 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 export async function getServerCredentials(
   context: RequestContext,
   serverId: string,
-): Promise<OperationResult> {
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw fundusErrorOf(notFoundError("The server"));
-  }
-  const row = await withTenantTransactionThrowing(context, (transaction) =>
-    findServer(transaction, { serverId }),
-  );
-  if (row === undefined) throw fundusErrorOf(notFoundError("The server"));
-  return createResourceResult({
-    status: 200,
-    resource: serverCredentialsResourceOf(row, oauthRedirectUriOf(context, serverId)),
+): Promise<IResult<OperationResult, RequestError>> {
+  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(notFoundError("The server"));
+  const row = await withTenantTransaction(context, async (transaction) => {
+    const found = await findServer(transaction, { serverId });
+    return found === undefined ? err(notFoundError("The server")) : ok(found);
   });
+  if (!row.isOk) return row;
+  return ok(
+    createResourceResult({
+      status: 200,
+      resource: serverCredentialsResourceOf(row.value, oauthRedirectUriOf(context, serverId)),
+    }),
+  );
 }

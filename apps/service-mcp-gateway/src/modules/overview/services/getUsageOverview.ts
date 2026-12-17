@@ -31,11 +31,13 @@ export async function getUsageOverview(
   const range = ranged.value;
   const permitted = await requireTenantPermission(context, permissions.readAudit);
   if (!permitted.isOk) return permitted;
-  const [serversNamed, virtualServersManaged] = await Promise.all([
+  const [serversReadable, virtualServersManaged] = await Promise.all([
     canReadServers(context),
     canManageVirtualServers(context),
   ]);
+  if (!serversReadable.isOk) return serversReadable;
   if (!virtualServersManaged.isOk) return virtualServersManaged;
+  const serversNamed = serversReadable.value;
   const virtualServersNamed = virtualServersManaged.value;
   const read = await withTenantTransaction(context, async (transaction) => {
     const counts = await countUsage(transaction, { ...range, limit: overviewTopCount + 1 });

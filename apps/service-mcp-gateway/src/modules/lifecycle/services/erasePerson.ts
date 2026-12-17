@@ -51,7 +51,9 @@ export async function erasePerson(
       if (await isDeliveryHandled(transaction, event.id)) return [];
       let reidentificationCount = 0;
       if (pseudonym !== undefined && (await lockPseudonymMapping(transaction, pseudonym, "update"))) {
-        reidentificationCount = await closeReidentificationsOfPseudonym(transaction, pseudonym);
+        reidentificationCount = rethrownValueOf(
+          await closeReidentificationsOfPseudonym(transaction, pseudonym),
+        );
       }
       const connectionCount = rethrownValueOf(
         await revokeConnectionsOfPerson(context, transaction, { userId }),

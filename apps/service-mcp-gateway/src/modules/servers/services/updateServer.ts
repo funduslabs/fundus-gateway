@@ -1,4 +1,4 @@
-import { FundusError } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import {
@@ -7,13 +7,13 @@ import {
   computeEtag,
   createResourceResult,
   type OperationResult,
+  type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -43,8 +43,6 @@ import { discoverTools } from "./discoverTools.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { requestedChangesOf } from "./requestedChangesOf.ts";
 import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /** The status, next step and discovery time a new discovery gives a server. */
 function discoveredStateOf(discovery: Discovery): ServerChanges {
@@ -81,50 +79,64 @@ export async function updateServer(
     readonly ifMatch: string;
     readonly document: z.output<typeof serversUpdateDocumentSchema>;
   },
-): Promise<OperationResult> {
-  valueOf(await requireTenantPermission(context, permissions.use));
+): Promise<IResult<OperationResult, RequestError>> {
+  const used = await requireTenantPermission(context, permissions.use);
+  if (!used.isOk) return used;
   const { serverId } = input;
-  orHttpError(checkDocumentId({ documentId: input.document.data.id, resourceId: serverId }));
+  const sameId = checkDocumentId({ documentId: input.document.data.id, resourceId: serverId });
+  if (!sameId.isOk) return sameId;
   const { status, reason, observed } = input.document.data.attributes;
   if (status !== undefined)
     return changeServerStatus(context, { serverId, ifMatch: input.ifMatch, status, reason });
   if (observed !== undefined) {
     return changeObserveMode(context, { serverId, ifMatch: input.ifMatch, observed });
   }
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw fundusErrorOf(notFoundError("The server"));
-  }
-  const current = await withTenantTransactionThrowing(context, (transaction) =>
-    findServer(transaction, { serverId }),
-  );
-  if (current === undefined) throw fundusErrorOf(notFoundError("The server"));
-  orHttpError(checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) }));
+  const notFound = notFoundError("The server");
+  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(notFound);
+  const found = await withTenantTransaction(context, async (transaction) => {
+    const row = await findServer(transaction, { serverId });
+    return row === undefined ? err(notFound) : ok(row);
+  });
+  if (!found.isOk) return found;
+  const current = found.value;
+  const matches = checkIfMatch({
+    ifMatch: input.ifMatch,
+    currentEtag: computeEtag(serverResourceOf(current)),
+  });
+  if (!matches.isOk) return matches;
   const requested = requestedChangesOf(current, input.document.data.attributes);
   if (requested.changedFields.length === 0) {
-    return createResourceResult({ status: 200, resource: serverResourceOf(current) });
+    return ok(createResourceResult({ status: 200, resource: serverResourceOf(current) }));
   }
   // The upstream server is asked before the transaction, which then only writes.
   // Never with the configured credential: it was configured for the old URL's target system.
-  const discovery =
+  const discovered =
     requested.changes.url === undefined
-      ? undefined
+      ? ok(undefined)
       : await discoverTools(context, {
           url: requested.changes.url,
           credentialMode: current.credentialMode as (typeof credentialModes)[number],
         });
+  if (!discovered.isOk) return discovered;
+  const discovery = discovered.value;
   // The discovery may take long; a permission revoked meanwhile must not let the change through.
-  if (
-    discovery !== undefined &&
-    !valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))
-  ) {
-    throw fundusErrorOf(notFoundError("The server"));
+  if (discovery !== undefined) {
+    const stillManages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+    if (!stillManages.isOk) return stillManages;
+    if (!stillManages.value) return err(notFound);
   }
   const { caller } = context;
-  const updated = await withTenantTransactionThrowing(context, async (transaction) => {
+  const updated = await withTenantTransaction(context, async (transaction) => {
     const locked = await findServer(transaction, { serverId, lock: true });
-    if (locked === undefined) return undefined;
+    if (locked === undefined) return err(notFound);
     // Another change committed while the tools were discovered: this one is based on an old version.
-    orHttpError(checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(locked)) }));
+    const stillMatches = checkIfMatch({
+      ifMatch: input.ifMatch,
+      currentEtag: computeEtag(serverResourceOf(locked)),
+    });
+    if (!stillMatches.isOk) return stillMatches;
     // `If-Match: *` matches any version, so the changes are taken again from the locked row.
     const locking = requestedChangesOf(locked, input.document.data.attributes);
     if (
@@ -132,11 +144,12 @@ export async function updateServer(
       (discovery !== undefined && locked.url !== current.url)
     ) {
       // The URL changed meanwhile: the discovery (or its absence) no longer fits this request.
-      throw new FundusError("precondition_failed", "The server changed while its tools were discovered.", {
-        status: 412,
+      return err({
+        code: "precondition_failed",
+        detail: "The server changed while its tools were discovered.",
       });
     }
-    if (locking.changedFields.length === 0) return { row: locked, messageIds: [] };
+    if (locking.changedFields.length === 0) return ok({ row: locked, messageIds: [] });
     const snapshot =
       discovery === undefined
         ? undefined
@@ -145,15 +158,17 @@ export async function updateServer(
             await findServerTools(transaction, serverId),
             discovery.kind === "discovered" ? discovery.tools : [],
           );
+    const actor = { type: caller.principal.type, id: caller.principal.id };
     if (snapshot !== undefined) {
       // The new server request covers every tool; what was asked for a single tool no longer applies.
       for (const tool of [...snapshot.removed, ...snapshot.kept]) {
-        await withdrawOpenApproval(transaction, {
+        const withdrawn = await withdrawOpenApproval(transaction, {
           subjectType: "tools",
           subjectId: tool.id,
-          actor: { type: caller.principal.type, id: caller.principal.id },
+          actor,
           reason: URL_CHANGED,
         });
+        if (!withdrawn.isOk) return withdrawn;
       }
       await deleteTools(
         transaction,
@@ -179,7 +194,7 @@ export async function updateServer(
     if (discovery !== undefined && serverCredentialOf(locked) !== undefined) {
       await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
         type: "mcp-gateway.server.credentials_changed",
-        actor: { type: caller.principal.type, id: caller.principal.id },
+        actor,
         data: { serverId, credentialKind: "none" },
       });
     }
@@ -187,17 +202,17 @@ export async function updateServer(
       serverId,
       changes: { ...locking.changes, ...(discovery === undefined ? {} : discoveredStateOf(discovery)) },
     });
-    const actor = { type: caller.principal.type, id: caller.principal.id };
     if (discovery !== undefined) {
       // What an open request asked to approve no longer exists; the new snapshot needs its own.
-      await withdrawOpenApproval(transaction, {
+      const withdrawn = await withdrawOpenApproval(transaction, {
         subjectType: "servers",
         subjectId: serverId,
         actor,
         reason: URL_CHANGED,
       });
+      if (!withdrawn.isOk) return withdrawn;
       if (discovery.kind === "discovered") {
-        await openApproval(transaction, {
+        const opened = await openApproval(transaction, {
           subjectType: "servers",
           subjectId: serverId,
           requester: actor,
@@ -205,6 +220,7 @@ export async function updateServer(
           policy: serverApprovalPolicy,
           ...approvalSnapshotOf(row, await findServerTools(transaction, serverId)),
         });
+        if (!opened.isOk) return opened;
       }
     }
     const outbox = outboxTransactionOf(transaction);
@@ -234,9 +250,10 @@ export async function updateServer(
       serverRemoved: false,
       approvalWithdrawn: discovery !== undefined,
     });
-    return { row, messageIds };
+    return ok({ row, messageIds });
   });
-  if (updated === undefined) throw fundusErrorOf(notFoundError("The server"));
-  await applyRelationships(context, updated.messageIds);
-  return createResourceResult({ status: 200, resource: serverResourceOf(updated.row) });
+  if (!updated.isOk) return updated;
+  const { row, messageIds } = updated.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 200, resource: serverResourceOf(row) }));
 }

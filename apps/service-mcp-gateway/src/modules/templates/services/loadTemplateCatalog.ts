@@ -1,42 +1,53 @@
 import { readFileSync } from "node:fs";
+import { attemptSync, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { shippedTemplates } from "../data/shippedTemplates.ts";
 import type { Template } from "../interfaces/Template.ts";
 import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
 import { templateSchema } from "../schemas/templateSchema.ts";
 
+/** The `invalid_config` of a template that cannot be loaded. */
+function invalidConfig(detail: string, cause?: unknown): IError {
+  return { code: "invalid_config", detail, ...(cause === undefined ? {} : { cause }) };
+}
+
 /** Validates one template; the error names where it came from and each problem's path, never a value. */
-function templateOf(input: unknown, origin: string): Template {
+function templateOf(input: unknown, origin: string): IResult<Template, IError> {
   const result = templateSchema.safeParse(input);
-  if (result.success) return result.data;
+  if (result.success) return ok(result.data);
   const problems = result.error.issues.map(
     (issue) => `${issue.path.join(".") || "(template)"}: ${issue.message}`,
   );
-  throw new Error(`The template ${origin} is invalid: ${problems.join("; ")}`);
+  return err(invalidConfig(`The template ${origin} is invalid: ${problems.join("; ")}`));
 }
 
 /**
  * Loads the catalog once at start: the templates that
  * ship with the product and those of the files in `templates.files`, one
  * JSON template per file, each validated by `templateSchema`. An invalid
- * template, an unreadable file or an id used twice stops the start.
+ * template, an unreadable file or an id used twice is `invalid_config`,
+ * which stops the start.
  */
-export function loadTemplateCatalog(files: readonly string[]): TemplateCatalog {
+export function loadTemplateCatalog(files: readonly string[]): IResult<TemplateCatalog, IError> {
   const catalog = new Map<string, Template>();
-  const add = (template: Template, origin: string): void => {
-    if (catalog.has(template.id)) throw new Error(`The template ${origin} repeats the id ${template.id}.`);
-    catalog.set(template.id, template);
+  const add = (input: unknown, origin: string): IResult<void, IError> => {
+    const template = templateOf(input, origin);
+    if (!template.isOk) return template;
+    const { id } = template.value;
+    if (catalog.has(id)) return err(invalidConfig(`The template ${origin} repeats the id ${id}.`));
+    catalog.set(id, template.value);
+    return ok(undefined);
   };
   for (const [index, input] of shippedTemplates.entries()) {
-    add(templateOf(input, `shipped as number ${index + 1}`), `shipped as number ${index + 1}`);
+    const added = add(input, `shipped as number ${index + 1}`);
+    if (!added.isOk) return added;
   }
   for (const file of files) {
-    let input: unknown;
-    try {
-      input = JSON.parse(readFileSync(file, "utf8"));
-    } catch (error) {
-      throw new Error(`The template file ${file} cannot be read as JSON.`, { cause: error });
+    const input = attemptSync((): unknown => JSON.parse(readFileSync(file, "utf8")));
+    if (!input.isOk) {
+      return err(invalidConfig(`The template file ${file} cannot be read as JSON.`, input.error));
     }
-    add(templateOf(input, `of ${file}`), `of ${file}`);
+    const added = add(input.value, `of ${file}`);
+    if (!added.isOk) return added;
   }
-  return catalog;
+  return ok(catalog);
 }

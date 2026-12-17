@@ -1,7 +1,10 @@
-import { FundusError } from "@fundusstack/core";
-import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
+import type { RequestError } from "@fundusstack/server";
+import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
 import type { CredentialHeaders } from "../interfaces/CredentialHeaders.ts";
@@ -43,82 +46,109 @@ export async function checkServerDefinitions(
   context: ApplicationContext,
   claim: DefinitionCheckClaim,
   personalCredentialHeadersOf?: PersonalCredentialHeadersOf,
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   const { tenantId, serverId, leaseToken } = claim;
   const intervalMs = context.config.definitionChecks.interval;
   // Only while this claim still holds the check: a newer claim or a new URL took it over otherwise.
-  const reschedule = async (): Promise<void> => {
-    await withBackgroundTenantTransactionThrowing(context, {
+  const reschedule = (): Promise<IResult<void, RequestError>> =>
+    withBackgroundTenantTransaction(context, {
       tenantId,
-      work: (transaction) => scheduleDefinitionCheck(transaction, { serverId, intervalMs, leaseToken }),
-    });
-  };
-  const server = await withBackgroundTenantTransactionThrowing(context, {
+      work: async (transaction) =>
+        ok(await scheduleDefinitionCheck(transaction, { serverId, intervalMs, leaseToken })),
+    }).then((result) => (result.isOk ? ok(undefined) : result));
+  const found = await withBackgroundTenantTransaction(context, {
     tenantId,
-    work: (transaction) => findServer(transaction, { serverId }),
+    work: async (transaction) => ok(await findServer(transaction, { serverId })),
   });
-  if (server === undefined) return;
+  if (!found.isOk) return found;
+  const server = found.value;
+  if (server === undefined) return ok(undefined);
   if (!CHECKED_STATUSES.includes(server.status)) return reschedule();
-  let tools;
-  let credential: CredentialHeaders | undefined;
-  try {
-    const signal = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
-    credential = await checkHeadersOf(context, { server, signal, personalCredentialHeadersOf });
-    const headers = credential?.headers;
-    tools = await measureUpstream(context.telemetry, { method: "tools/list" }, () =>
-      context.upstream.listTools(
-        { url: server.url, connectionScope: tenantId },
-        { signal, ...(headers === undefined ? {} : { headers }) },
-      ),
-    );
-    assertStorableTools(tools);
-    // A list that repeats the credential is never stored: approvers and the catalog read the definitions.
-    if (repeatsCredential(tools, echoesOf(headers ?? {}))) {
-      throw new FundusError("credential_echoed", "The tool list repeated the credential.");
-    }
-  } catch (error) {
+  const listing = await listedToolsOf(context, { server, personalCredentialHeadersOf });
+  if (!listing.isOk) {
     context.logger.warn("definition check failed", {
       tenantId,
       serverId,
-      ...errorFieldsOf(error),
+      ...errorFieldsOf(listing.error.cause ?? listing.error),
     });
     return reschedule();
-  } finally {
-    // A dynamic secret lives only as long as the listing.
-    await credential?.release();
   }
-  const listed = tools;
-  const messageIds = await withBackgroundTenantTransactionThrowing(context, {
+  const listed = listing.value;
+  const queued = await withBackgroundTenantTransaction(context, {
     tenantId,
-    work: async (transaction) => {
+    work: async (transaction): Promise<IResult<string[], RequestError>> => {
       // The server first, then its schedule row, as every change of a server locks them.
       const locked = await findServer(transaction, { serverId, lock: true });
       // A newer claim, or a new URL, owns the check now: this list may be older than what it stored.
       if (locked === undefined || !(await holdsDefinitionCheck(transaction, { serverId, leaseToken }))) {
-        return [];
+        return ok([]);
       }
       // The list no longer says anything about a server that changed its URL or status meanwhile.
       if (locked.url !== server.url || !CHECKED_STATUSES.includes(locked.status)) {
         await scheduleDefinitionCheck(transaction, { serverId, intervalMs, leaseToken });
-        return [];
+        return ok([]);
       }
       const outbox = outboxTransactionOf(transaction);
       const followed = await followToolDefinitions(transaction, { outbox, server: locked, tools: listed });
+      if (!followed.isOk) return followed;
       await scheduleDefinitionCheck(transaction, { serverId, intervalMs, checked: true, leaseToken });
-      return queueRelationshipChanges(outbox, {
-        tenantId,
-        serverId,
-        writes: followed.writes,
-        removedToolIds: followed.removedToolIds,
-        serverRemoved: false,
-        approvalWithdrawn: false,
-      });
+      return ok(
+        await queueRelationshipChanges(outbox, {
+          tenantId,
+          serverId,
+          writes: followed.value.writes,
+          removedToolIds: followed.value.removedToolIds,
+          serverRemoved: false,
+          approvalWithdrawn: false,
+        }),
+      );
     },
   });
-  if (messageIds.length === 0) return;
+  if (!queued.isOk) return queued;
+  const messageIds = queued.value;
+  if (messageIds.length === 0) return ok(undefined);
   const { applied } = await context.outboxDispatcher.applyQueuedRelationships({ tenantId, messageIds });
   if (!applied)
     context.logger.warn("tool relationships left to the outbox dispatcher", { tenantId, serverId });
+  return ok(undefined);
+}
+
+/**
+ * The tools a check lists, with the credential of `checkHeadersOf`, which
+ * is released after the listing: a list the gateway cannot store, or that
+ * repeats the credential, is a failure like one that was not answered.
+ */
+async function listedToolsOf(
+  context: ApplicationContext,
+  input: {
+    readonly server: ServerRow;
+    readonly personalCredentialHeadersOf: PersonalCredentialHeadersOf | undefined;
+  },
+): Promise<IResult<readonly UpstreamTool[], RequestError>> {
+  const { server } = input;
+  const signal = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
+  const credential = await checkHeadersOf(context, { ...input, signal });
+  if (!credential.isOk) return credential;
+  const headers = credential.value?.headers;
+  const listed = await attempt(() =>
+    measureUpstream(context.telemetry, { method: "tools/list" }, () =>
+      context.upstream.listTools(
+        { url: server.url, connectionScope: server.tenantId },
+        { signal, ...(headers === undefined ? {} : { headers }) },
+      ),
+    ),
+  );
+  // A dynamic secret lives only as long as the listing.
+  await credential.value?.release();
+  if (!listed.isOk) return err(requestErrorOf(listed.error));
+  const tools = listed.value;
+  const storable = assertStorableTools(tools);
+  if (!storable.isOk) return storable;
+  // A list that repeats the credential is never stored: approvers and the catalog read the definitions.
+  if (repeatsCredential(tools, echoesOf(headers ?? {}))) {
+    return err({ code: "credential_echoed", detail: "The tool list repeated the credential." });
+  }
+  return ok(tools);
 }
 
 /** The credential of a check, to release after it: the configured one, the registrant's connection, or none. */
@@ -129,7 +159,7 @@ async function checkHeadersOf(
     readonly signal: AbortSignal;
     readonly personalCredentialHeadersOf: PersonalCredentialHeadersOf | undefined;
   },
-): Promise<CredentialHeaders | undefined> {
+): Promise<IResult<CredentialHeaders | undefined, RequestError>> {
   const { server, signal } = input;
   if (server.credentialMode === "oauth_per_person") {
     const headers = await input.personalCredentialHeadersOf?.(context, {
@@ -138,11 +168,12 @@ async function checkHeadersOf(
       server: { id: server.id, url: server.url, configuredAt: server.credentialUpdatedAt },
       signal,
     });
-    return headers === undefined ? undefined : { headers, release: async () => {} };
+    if (headers === undefined || !headers.isOk) return headers ?? ok(undefined);
+    return ok(headers.value === undefined ? undefined : { headers: headers.value, release: async () => {} });
   }
   const credential = serverCredentialOf(server);
   return credential === undefined
-    ? undefined
+    ? ok(undefined)
     : credentialHeadersOf(context, {
         tenantId: server.tenantId,
         server,

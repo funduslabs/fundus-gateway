@@ -1,8 +1,15 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { checkIfMatch, computeEtag, createResourceResult, type OperationResult } from "@fundusstack/server";
+import {
+  checkIfMatch,
+  computeEtag,
+  createResourceResult,
+  type OperationResult,
+  type RequestError,
+} from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -14,9 +21,6 @@ import { serverStatusTransitionForbidden } from "../serverStatusTransitionForbid
 import { applyRelationships } from "./applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /** The status each settable status may be set from. */
 const ALLOWED_FROM: Readonly<Record<(typeof settableServerStatuses)[number], string>> = {
@@ -45,21 +49,24 @@ export async function changeServerStatus(
     readonly status: (typeof settableServerStatuses)[number];
     readonly reason: string | undefined;
   },
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { serverId, status } = input;
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverApprove, serverId))) {
-    throw fundusErrorOf(notFoundError("The server"));
-  }
+  const permitted = await holdsObjectPermission(context, objectPermissions.serverApprove, serverId);
+  if (!permitted.isOk) return permitted;
+  if (!permitted.value) return err(notFoundError("The server"));
   const { caller } = context;
-  const changed = await withTenantTransactionThrowing(context, async (transaction) => {
+  const changed = await withTenantTransaction(context, async (transaction) => {
     const current = await findServer(transaction, { serverId, lock: true });
-    if (current === undefined) return undefined;
-    orHttpError(
-      checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) }),
-    );
-    if (current.status === status) return { row: current, messageIds: [] };
-    if (current.status !== ALLOWED_FROM[status])
-      throw serverStatusTransitionForbidden(current.status, status);
+    if (current === undefined) return err(notFoundError("The server"));
+    const matches = checkIfMatch({
+      ifMatch: input.ifMatch,
+      currentEtag: computeEtag(serverResourceOf(current)),
+    });
+    if (!matches.isOk) return matches;
+    if (current.status === status) return ok({ row: current, messageIds: [] });
+    if (current.status !== ALLOWED_FROM[status]) {
+      return err(serverStatusTransitionForbidden(current.status, status));
+    }
     const row = await updateServerRow(transaction, {
       serverId,
       changes: { status, statusReason: input.reason ?? null },
@@ -79,9 +86,10 @@ export async function changeServerStatus(
       serverRemoved: false,
       approvalWithdrawn: blocked,
     });
-    return { row, messageIds };
+    return ok({ row, messageIds });
   });
-  if (changed === undefined) throw fundusErrorOf(notFoundError("The server"));
-  await applyRelationships(context, changed.messageIds);
-  return createResourceResult({ status: 200, resource: serverResourceOf(changed.row) });
+  if (!changed.isOk) return changed;
+  const { row, messageIds } = changed.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 200, resource: serverResourceOf(row) }));
 }

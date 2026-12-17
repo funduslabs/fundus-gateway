@@ -1,9 +1,10 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { createCollectionDocument, type OperationResult } from "@fundusstack/server";
+import { createCollectionDocument, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../shared/http/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -12,8 +13,6 @@ import { findServerTools } from "../repositories/findServerTools.ts";
 import type { listRecommendedPermissionsQuerySchema } from "../schemas/listRecommendedPermissionsQuerySchema.ts";
 import { recommendationsEtagOf } from "./recommendationsEtagOf.ts";
 import { recommendationsOfServer } from "./recommendationsOfServer.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `listRecommendedPermissions`: the recommended permissions of the
@@ -31,36 +30,39 @@ export async function listRecommendedPermissions(
     readonly serverId: string;
     readonly query: z.output<typeof listRecommendedPermissionsQuerySchema>;
   },
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { serverId } = input;
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw fundusErrorOf(notFoundError("The server"));
-  }
-  const resolved = await withTenantTransactionThrowing(context, async (transaction) => {
+  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(notFoundError("The server"));
+  const resolved = await withTenantTransaction(context, async (transaction) => {
     const server = await findServer(transaction, { serverId });
-    if (server === undefined) return undefined;
+    if (server === undefined) return err(notFoundError("The server"));
     const resources = recommendationsOfServer(
       context.templates,
       server,
       await findServerTools(transaction, serverId),
     );
-    return { resources, etag: recommendationsEtagOf(server, resources) };
+    return ok({ resources, etag: recommendationsEtagOf(server, resources) });
   });
-  if (resolved === undefined) throw fundusErrorOf(notFoundError("The server"));
+  if (!resolved.isOk) return resolved;
+  const { resources, etag } = resolved.value;
   const page = await readInMemoryListPage({
     query: input.query,
-    rows: resolved.resources.map((resource, position) => ({ resource, position })),
+    rows: resources.map((resource, position) => ({ resource, position })),
     defaultSort: [{ field: "position", direction: "ascending" }],
     valueOf: (row, field) => (field === "position" ? String(row.position).padStart(6, "0") : row.resource.id),
   });
-  return {
+  if (!page.isOk) return page;
+  const { rows, nextCursor, previousCursor } = page.value;
+  return ok({
     status: 200,
     document: createCollectionDocument({
-      resources: page.rows.map((row) => row.resource),
+      resources: rows.map((row) => row.resource),
       url: publicUrlOf(context.url),
-      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
-      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+      ...(previousCursor === undefined ? {} : { previousCursor }),
     }),
-    headers: { ETag: resolved.etag },
-  };
+    headers: { ETag: etag },
+  });
 }

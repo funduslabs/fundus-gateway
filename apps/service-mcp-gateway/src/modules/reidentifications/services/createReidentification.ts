@@ -1,11 +1,11 @@
-import { FundusError } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { reidentificationSubjectType } from "@fundusstack/pseudonymization";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsAllTenantPermissions } from "../../../shared/access/holdsAllTenantPermissions.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
 import { openApproval } from "../../approvals/index.ts";
@@ -22,7 +22,7 @@ import { subjectErased } from "../subjectErased.ts";
 import { isPerson } from "./canReidentify.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 
 /** Milliseconds a request waits for its decision. */
 const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
@@ -34,18 +34,23 @@ const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
  * it before `Idempotency-Key` too, so a replay never answers a caller who
  * lost the permissions.
  */
-export async function requireReidentificationRequester(context: RequestContext): Promise<void> {
+export async function requireReidentificationRequester(
+  context: RequestContext,
+): Promise<IResult<void, RequestError>> {
   // Until FUN-272: people-only permissions in the platform.
-  if (!isPerson(context)) throw personRequired();
-  if (
-    !valueOf(await holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit]))
-  ) {
-    throw new FundusError(
-      "permission_missing",
-      `The permissions ${permissions.reidentifyAudit} and ${permissions.readAudit} are both needed.`,
-      { status: 403 },
-    );
+  if (!isPerson(context)) return err(personRequired());
+  const permitted = await holdsAllTenantPermissions(context, [
+    permissions.reidentifyAudit,
+    permissions.readAudit,
+  ]);
+  if (!permitted.isOk) return permitted;
+  if (!permitted.value) {
+    return err({
+      code: "permission_missing",
+      detail: `The permissions ${permissions.reidentifyAudit} and ${permissions.readAudit} are both needed.`,
+    });
   }
+  return ok(undefined);
 }
 
 /**
@@ -64,27 +69,28 @@ export async function requireReidentificationRequester(context: RequestContext):
 export async function createReidentification(
   context: RequestContext,
   document: z.output<typeof reidentificationsCreateDocumentSchema>,
-): Promise<OperationResult> {
-  await requireReidentificationRequester(context);
+): Promise<IResult<OperationResult, RequestError>> {
+  const permitted = await requireReidentificationRequester(context);
+  if (!permitted.isOk) return permitted;
   const { reason } = document.data.attributes;
   const auditRecordIds = document.data.relationships.auditRecords.data.map((record) => record.id);
   const requester = { type: "user", id: context.caller.principal.id } as const;
-  const view = await withTenantTransactionThrowing(context, async (transaction) => {
+  const view = await withTenantTransaction(context, async (transaction) => {
     const records = await findCitedAuditRecords(transaction, auditRecordIds);
     if (records.length !== auditRecordIds.length) {
-      throw new FundusError("not_found", "An audit record of the request does not exist.", { status: 404 });
+      return err({ code: "not_found", detail: "An audit record of the request does not exist." });
     }
     if (records.some((record) => record.principalType !== "user")) {
-      throw invalidCitation("Service accounts are not pseudonymised; their records name them already.");
+      return err(invalidCitation("Service accounts are not pseudonymised; their records name them already."));
     }
     const pseudonyms = new Set(records.map((record) => record.principal));
     const [pseudonym] = pseudonyms;
     if (pseudonym === undefined || pseudonyms.size > 1) {
-      throw invalidCitation("The audit records must all name the same pseudonym.");
+      return err(invalidCitation("The audit records must all name the same pseudonym."));
     }
-    if (!(await lockPseudonymMapping(transaction, pseudonym))) throw subjectErased();
+    if (!(await lockPseudonymMapping(transaction, pseudonym))) return err(subjectErased());
     const now = Date.now();
-    const approval = await openApproval(transaction, {
+    const opened = await openApproval(transaction, {
       subjectType: reidentificationSubjectType,
       subjectId: pseudonym,
       requester,
@@ -94,7 +100,11 @@ export async function createReidentification(
       warnings: [],
       expiresAt: new Date(now + DECISION_MS),
     });
-    if (approval.expiresAt === null) throw new Error("The approval was stored without its expiry.");
+    if (!opened.isOk) return opened;
+    const approval = opened.value;
+    if (approval.expiresAt === null) {
+      return err(requestErrorOf(new Error("The approval was stored without its expiry.")));
+    }
     const row = await insertReidentification(transaction, {
       id: createUuidV7(),
       approvalId: approval.id,
@@ -105,9 +115,10 @@ export async function createReidentification(
       dueAt: approval.expiresAt,
     });
     await emitReidentificationEvent(transaction, { change: "requested", row, actor: requester });
-    return { reidentification: row, approval, dueAt: approval.expiresAt };
-  }).catch((error: unknown) => {
-    throw isUniqueViolation(error, "approvals_request_open") ? reidentificationOpen() : error;
+    return ok({ reidentification: row, approval, dueAt: approval.expiresAt });
   });
-  return createResourceResult({ status: 201, resource: reidentificationResourceOf(view) });
+  if (!view.isOk) {
+    return isUniqueViolation(view.error.cause, "approvals_request_open") ? err(reidentificationOpen()) : view;
+  }
+  return ok(createResourceResult({ status: 201, resource: reidentificationResourceOf(view.value) }));
 }

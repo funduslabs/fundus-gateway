@@ -81,6 +81,8 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
   const gatewaySecrets = createGatewaySecrets(config, logger);
   const storedSecrets = createStoredSecrets(config, { database, start });
   const upstream = createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase });
+  const templates = loadTemplateCatalog(config.templates.files);
+  if (!templates.isOk) throw new Error(templates.error.detail, { cause: templates.error.cause });
   const context = {
     config,
     logger,
@@ -114,7 +116,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
       storedSecrets,
       ...gatewaySecrets,
     }),
-    templates: loadTemplateCatalog(config.templates.files),
+    templates: templates.value,
     erasureJournalDatabase,
     pseudonymizer: createGatewayPseudonymizer({
       config,

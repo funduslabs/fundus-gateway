@@ -3,6 +3,7 @@ import {
   readValidatedHeaders,
   readValidatedPath,
   readValidatedRequestBody,
+  toHttpError,
 } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import {
@@ -20,7 +21,6 @@ import {
   serverPathSchema,
   serversDocumentSchema,
 } from "../../../../../../modules/servers/index.ts";
-import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -93,19 +93,22 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = orHttpError(await readValidatedPath(event, serverPathSchema));
-    const headers = orHttpError(readValidatedHeaders(event, ifMatchHeadersSchema));
-    const document = orHttpError(
-      await readValidatedRequestBody(event, {
-        contentType: jsonApiMediaType,
-        schema: recommendedPermissionApplicationsDocumentSchema,
-      }),
-    );
-    return applyRecommendedPermissions(readRequestContext(event), {
-      serverId: path.id,
-      ifMatch: headers["if-match"],
-      document,
+    const path = await readValidatedPath(event, serverPathSchema);
+    if (!path.isOk) throw toHttpError(path.error);
+    const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
+    if (!headers.isOk) throw toHttpError(headers.error);
+    const document = await readValidatedRequestBody(event, {
+      contentType: jsonApiMediaType,
+      schema: recommendedPermissionApplicationsDocumentSchema,
+    });
+    if (!document.isOk) throw toHttpError(document.error);
+    const result = await applyRecommendedPermissions(readRequestContext(event), {
+      serverId: path.value.id,
+      ifMatch: headers.value["if-match"],
+      document: document.value,
       grantTools: recordToolGrants,
     });
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

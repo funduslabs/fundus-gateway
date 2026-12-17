@@ -1,5 +1,7 @@
 import { createApprovalRequest } from "@fundusstack/approvals";
-
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
 import type { OpenApprovalInput } from "../interfaces/OpenApprovalInput.ts";
@@ -15,7 +17,7 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 export async function openApproval(
   transaction: TenantTransaction,
   input: OpenApprovalInput,
-): Promise<ApprovalRow> {
+): Promise<IResult<ApprovalRow, RequestError>> {
   const created = createApprovalRequest({
     id: createUuidV7(),
     tenantId: transaction.tenantId,
@@ -25,10 +27,14 @@ export async function openApproval(
     policy: input.policy,
     ...(input.expiresAt === undefined ? {} : { expiresAt: input.expiresAt }),
   });
-  if (!created.isOk) throw new Error(`The approval was not created: ${created.error.message}`);
-  return insertApproval(transaction, {
-    request: created.value.request,
-    snapshot: input.snapshot,
-    warnings: input.warnings,
-  });
+  if (!created.isOk) {
+    return err(requestErrorOf(new Error(`The approval was not created: ${created.error.message}`)));
+  }
+  return ok(
+    await insertApproval(transaction, {
+      request: created.value.request,
+      snapshot: input.snapshot,
+      warnings: input.warnings,
+    }),
+  );
 }

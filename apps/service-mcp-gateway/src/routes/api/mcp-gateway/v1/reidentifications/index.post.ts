@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedRequestBody } from "@fundusstack/server";
+import { jsonApiMediaType, readValidatedRequestBody, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import {
   authenticatedOperation,
@@ -12,7 +12,6 @@ import {
   createReidentification,
   requireReidentificationRequester,
 } from "../../../../../modules/reidentifications/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -85,7 +84,8 @@ export default defineHandler({
     ...authenticatedOperation("createReidentification"),
     // The caller is checked before a replay, which answers the stored reason and pseudonym.
     async (event) => {
-      await requireReidentificationRequester(readRequestContext(event));
+      const permitted = await requireReidentificationRequester(readRequestContext(event));
+      if (!permitted.isOk) throw toHttpError(permitted.error);
     },
     idempotency(),
     operationResponses({
@@ -93,12 +93,13 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const document = orHttpError(
-      await readValidatedRequestBody(event, {
-        contentType: jsonApiMediaType,
-        schema: reidentificationsCreateDocumentSchema,
-      }),
-    );
-    return createReidentification(readRequestContext(event), document);
+    const document = await readValidatedRequestBody(event, {
+      contentType: jsonApiMediaType,
+      schema: reidentificationsCreateDocumentSchema,
+    });
+    if (!document.isOk) throw toHttpError(document.error);
+    const result = await createReidentification(readRequestContext(event), document.value);
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

@@ -1,3 +1,5 @@
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayActor, gatewayApprovalActor } from "../../../shared/gatewayActor.ts";
 import { expireApproval, withdrawApproval } from "../../approvals/index.ts";
@@ -25,7 +27,7 @@ export async function closeReidentification(
     readonly view: ReidentificationView;
     readonly reason: (typeof reidentificationCloseReasons)[number];
   },
-): Promise<ReidentificationRow | undefined> {
+): Promise<IResult<ReidentificationRow | undefined, RequestError>> {
   const { reidentification, approval } = input.view;
   if (approval.status === "pending") {
     // Past its expiry the approvals package only lets the request expire, whatever the
@@ -33,15 +35,15 @@ export async function closeReidentification(
     // One time for the check and the transition, so the expiry cannot pass between them.
     const now = new Date();
     const expired = approval.expiresAt !== null && approval.expiresAt.getTime() <= now.getTime();
-    if (expired) await expireApproval(transaction, { row: approval, actor: gatewayApprovalActor, now });
-    else {
-      await withdrawApproval(transaction, {
-        row: approval,
-        actor: gatewayApprovalActor,
-        reason: `The re-identification was closed (${input.reason}).`,
-        now,
-      });
-    }
+    const closed = expired
+      ? await expireApproval(transaction, { row: approval, actor: gatewayApprovalActor, now })
+      : await withdrawApproval(transaction, {
+          row: approval,
+          actor: gatewayApprovalActor,
+          reason: `The re-identification was closed (${input.reason}).`,
+          now,
+        });
+    if (!closed.isOk) return closed;
   }
   const row = await updateReidentification(transaction, {
     reidentificationId: reidentification.id,
@@ -52,5 +54,5 @@ export async function closeReidentification(
   if (row !== undefined) {
     await emitReidentificationEvent(transaction, { change: "closed", row, actor: gatewayActor });
   }
-  return row;
+  return ok(row);
 }

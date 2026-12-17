@@ -1,6 +1,8 @@
+import { type IResult, ok } from "@fundusstack/core";
 import type { OutboxTransaction } from "@fundusstack/events-server";
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { openApproval, withdrawOpenApproval } from "../../approvals/index.ts";
@@ -42,7 +44,9 @@ export async function followToolDefinitions(
     readonly server: ServerRow;
     readonly tools: readonly UpstreamTool[];
   },
-): Promise<{ readonly writes: RelationshipUpdate[]; readonly removedToolIds: string[] }> {
+): Promise<
+  IResult<{ readonly writes: RelationshipUpdate[]; readonly removedToolIds: string[] }, RequestError>
+> {
   const { outbox, server } = input;
   const serverId = server.id;
   const stored = await findServerTools(transaction, serverId);
@@ -59,12 +63,13 @@ export async function followToolDefinitions(
       data: { serverId, toolId, change, ...(definitionHash === undefined ? {} : { definitionHash }) },
     });
   for (const tool of changes.removed) {
-    await withdrawOpenApproval(transaction, {
+    const withdrawn = await withdrawOpenApproval(transaction, {
       subjectType: "tools",
       subjectId: tool.id,
       actor: gatewayApprovalActor,
       reason: "The server no longer lists the tool.",
     });
+    if (!withdrawn.isOk) return withdrawn;
     await emitChange(tool.id, "removed");
   }
   await deleteTools(
@@ -73,7 +78,7 @@ export async function followToolDefinitions(
   );
   await insertTools(transaction, changes.added);
   for (const tool of changes.added) {
-    await openApproval(transaction, {
+    const opened = await openApproval(transaction, {
       subjectType: "tools",
       subjectId: tool.id,
       requester: gatewayApprovalActor,
@@ -82,6 +87,7 @@ export async function followToolDefinitions(
       snapshot: toolApprovalSnapshotOf(tool, null),
       warnings: [],
     });
+    if (!opened.isOk) return opened;
     await emitChange(tool.id, "added", tool.definitionHash);
   }
   const withdrawn: string[] = [];
@@ -96,13 +102,14 @@ export async function followToolDefinitions(
       ...kept,
       status: pinned === null ? "pending_approval" : "changed",
     });
-    await withdrawOpenApproval(transaction, {
+    const closed = await withdrawOpenApproval(transaction, {
       subjectType: "tools",
       subjectId: kept.id,
       actor: gatewayApprovalActor,
       reason: "The tool's definition changed again.",
     });
-    await openApproval(transaction, {
+    if (!closed.isOk) return closed;
+    const opened = await openApproval(transaction, {
       subjectType: "tools",
       subjectId: kept.id,
       requester: gatewayApprovalActor,
@@ -111,11 +118,12 @@ export async function followToolDefinitions(
       snapshot: toolApprovalSnapshotOf({ ...row, ...kept }, pinned),
       warnings: [],
     });
+    if (!opened.isOk) return opened;
     await emitChange(kept.id, "changed", kept.definitionHash);
     // Also for a tool not approved in PostgreSQL: deleting a missing relationship changes nothing.
     withdrawn.push(kept.id);
   }
-  return {
+  return ok({
     writes: [
       ...creationUpdatesOf({
         tenantId: transaction.tenantId,
@@ -126,5 +134,5 @@ export async function followToolDefinitions(
       ...approvalUpdatesOf({ tenantId: transaction.tenantId, toolIds: withdrawn, withdraw: true }),
     ],
     removedToolIds: changes.removed.map((tool) => tool.id),
-  };
+  });
 }

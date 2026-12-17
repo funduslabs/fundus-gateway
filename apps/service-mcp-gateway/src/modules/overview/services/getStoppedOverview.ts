@@ -36,12 +36,14 @@ export async function getStoppedOverview(
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, permissions.use);
   if (!permitted.isOk) return permitted;
-  const [killSwitchesReadable, readsServers] = await Promise.all([
+  const [killSwitchesReadable, serversReadable] = await Promise.all([
     canReadKillSwitches(context),
     canReadServers(context),
   ]);
   if (!killSwitchesReadable.isOk) return killSwitchesReadable;
+  if (!serversReadable.isOk) return serversReadable;
   const readsKillSwitches = killSwitchesReadable.value;
+  const readsServers = serversReadable.value;
   if (!readsKillSwitches && !readsServers) {
     return err(
       permissionMissingError([
