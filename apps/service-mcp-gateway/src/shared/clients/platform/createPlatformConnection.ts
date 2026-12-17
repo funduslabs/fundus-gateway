@@ -1,4 +1,4 @@
-import type { Logger } from "@fundusstack/core";
+import { err, type IError, type IResult, type Logger, ok } from "@fundusstack/core";
 import { createMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
 import type { FetchFunction } from "@fundusstack/platform-sdk";
 import type { GatewayConfig } from "../../../config/interfaces/GatewayConfig.ts";
@@ -23,19 +23,29 @@ const JWKS_TIMEOUT_MS = 5000;
  * @param logger - Reports TLS files that cannot be read again after a change.
  * @returns The connection.
  */
-export function createPlatformConnection(config: GatewayConfig, logger: Logger): PlatformConnection {
+export function createPlatformConnection(
+  config: GatewayConfig,
+  logger: Logger,
+): IResult<PlatformConnection, IError<"invalid_config">> {
   const platformUrl = config.platform.url ?? config.platform.baseUrl;
   const { internalUrl } = config.platform;
   if (internalUrl === undefined || config.http.tls === undefined) {
-    return { platformUrl, jwksUrl: platformUrl, close: async () => undefined };
+    return ok({ platformUrl, jwksUrl: platformUrl, close: async () => undefined });
   }
   const identity = loadTlsIdentity({
     files: config.http.tls,
     onReloadFailure: (error) => logger.warn("tls files cannot be read again", { code: error.code }),
   });
-  if (!identity.isOk) throw new Error(`http.tls: ${identity.error.detail}`, { cause: identity.error.cause });
+  if (!identity.isOk) {
+    return err({
+      code: "invalid_config",
+      detail: `http.tls: ${identity.error.detail}`,
+      cause: identity.error.cause,
+    });
+  }
   const mtls = createMtlsFetch(identity.value);
-  if (mtls === undefined) throw new Error("http.tls: the files hold no client identity.");
+  if (mtls === undefined)
+    return err({ code: "invalid_config", detail: "http.tls: the files hold no client identity." });
   const internalOrigin = new URL(internalUrl).origin;
   const fetch: FetchFunction = async (request) => {
     const target = new URL(request.url);
@@ -53,5 +63,12 @@ export function createPlatformConnection(config: GatewayConfig, logger: Logger):
     if (!response.ok) throw new Error(`The platform answered ${response.status} for ${url.pathname}.`);
     return response.json();
   };
-  return { platformUrl, internalUrl, fetch, jwksUrl: internalOrigin, fetchJson, close: () => mtls.close() };
+  return ok({
+    platformUrl,
+    internalUrl,
+    fetch,
+    jwksUrl: internalOrigin,
+    fetchJson,
+    close: () => mtls.close(),
+  });
 }

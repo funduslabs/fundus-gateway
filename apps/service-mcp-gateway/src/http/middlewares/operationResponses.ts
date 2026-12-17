@@ -20,7 +20,7 @@ export function operationResponses(responses: Readonly<Record<string, ResponseDe
       responses,
       applicationOf: readApplicationContext,
     });
-    if (!result.isOk) throw toHttpError(result.error);
+    if (!result.isOk) return toHttpError(result.error);
     const response = result.value;
     return event.req.method === "GET" ? withSparseFieldsets(event, response) : response;
   };

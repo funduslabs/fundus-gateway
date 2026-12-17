@@ -21,7 +21,10 @@ import { rethrownValueOf } from "./shared/results/rethrownValueOf.ts";
  * connection and flushes traces and metrics last.
  */
 export default definePlugin((nitroApp) => {
-  const application = createApplicationContext(zedTokenStores);
+  const created = createApplicationContext(zedTokenStores);
+  // The service cannot start with invalid configuration; Nitro reports the error and exits.
+  if (!created.isOk) throw new Error(created.error.detail, { cause: created.error.cause });
+  const application = created.value;
   const running = startApplication(
     application,
     [

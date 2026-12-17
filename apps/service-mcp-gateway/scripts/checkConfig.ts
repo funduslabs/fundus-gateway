@@ -53,7 +53,9 @@ try {
   const copy = join(directory, "fundus.config.yaml");
   writeFileSync(copy, content);
   Object.assign(process.env, environment, { FUNDUS_CONFIG: copy });
-  const config = loadGatewayConfig();
+  const loaded = loadGatewayConfig();
+  if (!loaded.isOk) throw new Error(loaded.error.detail, { cause: loaded.error.cause });
+  const config = loaded.value;
   console.log(
     `${file}: products.mcp-gateway is valid, ${config.upstream.protectedHosts.length} protected hosts.`,
   );
