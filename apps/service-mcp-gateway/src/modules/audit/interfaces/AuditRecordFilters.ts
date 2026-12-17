@@ -20,4 +20,6 @@ export interface AuditRecordFilters {
   readonly toolIds: readonly string[];
   /** Pseudonyms `psn_…` or service account ids. */
   readonly principals: readonly string[];
+  /** Client numbers, from the labels `Client <number>`. */
+  readonly clientNumbers: readonly number[];
 }

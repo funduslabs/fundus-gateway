@@ -204,12 +204,17 @@ defineRouteMeta({
                       displayName: { type: ["string", "null"] },
                       clients: {
                         type: "array",
-                        description: "The client of each cited record; `null` where the record has none.",
+                        description:
+                          "The client of each cited record: the label the audit log shows and the client behind it; `null` where the record has none.",
                         items: {
                           type: "object",
-                          required: ["auditRecordId", "clientId", "clientName"],
+                          required: ["auditRecordId", "client", "clientId", "clientName"],
                           properties: {
                             auditRecordId: { $ref: "#/components/schemas/Id" },
+                            client: {
+                              type: ["string", "null"],
+                              description: "The label the audit log names the client by, such as `Client 2`.",
+                            },
                             clientId: { type: ["string", "null"] },
                             clientName: { type: ["string", "null"] },
                           },

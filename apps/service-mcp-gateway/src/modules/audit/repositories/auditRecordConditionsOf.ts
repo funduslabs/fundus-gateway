@@ -3,7 +3,7 @@ import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import { auditRecord } from "../tables/auditRecord.ts";
 
 /** A condition that the column is one of the values; none filters nothing. */
-function anyOf(column: Parameters<typeof inArray>[0], values: readonly string[]) {
+function anyOf(column: Parameters<typeof inArray>[0], values: readonly (string | number)[]) {
   return values.length > 0 ? inArray(column, [...values]) : undefined;
 }
 
@@ -25,5 +25,6 @@ export function auditRecordConditionsOf(tenantId: string, filters: AuditRecordFi
       ? and(eq(auditRecord.itemType, "tool"), anyOf(auditRecord.itemId, filters.toolIds))
       : undefined,
     anyOf(auditRecord.principal, filters.principals),
+    anyOf(auditRecord.clientNumber, filters.clientNumbers),
   );
 }

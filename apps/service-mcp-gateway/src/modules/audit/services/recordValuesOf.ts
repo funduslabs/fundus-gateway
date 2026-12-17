@@ -18,6 +18,7 @@ export function recordValuesOf(
     principalType: principal.type,
     principal: principal.id,
     clientId: principal.clientId ?? null,
+    clientNumber: principal.clientNumber ?? null,
     virtualServerId: call.virtualServerId,
     serverId: call.serverId ?? null,
     method: call.method,

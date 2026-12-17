@@ -4,8 +4,8 @@ import { auditInputRequestSchema } from "./auditInputRequestSchema.ts";
 
 /**
  * zod twin of `AuditRecordFields`: the fields of a record that the audit
- * API and exports show. Never the client, the trace id or
- * a user id; a user is named by their pseudonym only.
+ * API and exports show. Never the client's id or name, the trace id or
+ * a user id; a user is named by their pseudonym only, a client by its label.
  */
 export const auditRecordFieldsSchema = z.strictObject({
   tenantId: z.string(),
@@ -13,6 +13,7 @@ export const auditRecordFieldsSchema = z.strictObject({
   finishedAt: z.iso.datetime({ offset: true }).nullable(),
   principalType: z.enum(["user", "service_account"]),
   principal: z.string(),
+  client: z.string().nullable(),
   method: z.enum(["tools/call", "prompts/get", "resources/read", "completion/complete"]),
   itemType: z.enum(["tool", "prompt", "resource"]),
   exposedName: z.string().nullable(),

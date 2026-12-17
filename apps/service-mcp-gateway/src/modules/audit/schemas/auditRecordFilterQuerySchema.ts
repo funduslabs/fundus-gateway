@@ -6,9 +6,8 @@ const time = z.iso
   .refine((value) => !/\.\d{4,}/u.test(value), "Must not be more precise than milliseconds.");
 
 /**
- * The filters of `listAuditRecords` and `exportAuditRecords`. There is no
- * filter by client: the audit API does not show the client,
- * so `filter[client]` is an undeclared parameter (`400`).
+ * The filters of `listAuditRecords` and `exportAuditRecords`. A client is
+ * filtered by its label ("Client 2"), never by its id.
  */
 export const auditRecordFilterQuerySchema = z.object({
   /** Records started at or after this time. */
@@ -29,4 +28,6 @@ export const auditRecordFilterQuerySchema = z.object({
   "filter[tool]": z.string().optional(),
   /** Comma-separated principals: pseudonyms `psn_…` or service account ids. */
   "filter[principal]": z.string().optional(),
+  /** Comma-separated client labels: `Client 1`, `Client 2`, …. */
+  "filter[client]": z.string().optional(),
 });

@@ -87,6 +87,15 @@ defineRouteMeta({
             },
             description: "Comma-separated principals: pseudonyms `psn_…` or service account ids.",
           },
+          AuditFilterClient: {
+            name: "filter[client]",
+            in: "query",
+            schema: {
+              type: "string",
+            },
+            description:
+              "Comma-separated client labels (`Client 1`, `Client 2`, …), as the records show them; never a client's id.",
+          },
         },
         schemas: {
           AuditExplanation: {
@@ -147,6 +156,7 @@ defineRouteMeta({
               "finishedAt",
               "principalType",
               "principal",
+              "client",
               "method",
               "itemType",
               "exposedName",
@@ -195,6 +205,18 @@ defineRouteMeta({
                 type: "string",
                 description:
                   "A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes.",
+              },
+              client: {
+                description:
+                  "The MCP client of the call by its label in the tenant, `Client 1`, `Client 2`, … in the order the clients first appeared; `null` for a call without a client. Never the client's id or registered name, which can name a person: the id behind a label is revealed only through a re-identification with four eyes.",
+                anyOf: [
+                  {
+                    type: "string",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
               },
               method: {
                 type: "string",
@@ -527,6 +549,7 @@ defineRouteMeta({
               "finishedAt",
               "principalType",
               "principal",
+              "client",
               "method",
               "itemType",
               "exposedName",
@@ -580,6 +603,18 @@ defineRouteMeta({
                 type: "string",
                 description:
                   "A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes.",
+              },
+              client: {
+                description:
+                  "The MCP client of the call by its label in the tenant, `Client 1`, `Client 2`, … in the order the clients first appeared; `null` for a call without a client. Never the client's id or registered name, which can name a person: the id behind a label is revealed only through a re-identification with four eyes.",
+                anyOf: [
+                  {
+                    type: "string",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
               },
               method: {
                 type: "string",

@@ -70,8 +70,9 @@ First release:
   PKCE for clients; automation uses service accounts
 - Credentials: OAuth per person to the target system, with "My connections" and revocation
 - Tool definitions pinned by hash, with re-approval on change
-- Audit log of every call, pseudonymised by default, re-identification by two people, export as JSON and
-  OCSF; changes of state as events through the platform's webhooks
+- Audit log of every call, pseudonymised by default (people by pseudonym, MCP clients by a label such as
+  "Client 2"), re-identification by two people, export as JSON and OCSF; changes of state as events through
+  the platform's webhooks
 - Console with an overview of what was blocked, which clients use which systems, what waits for a decision
   and what is stopped
 - Self-hosted: PostgreSQL, Docker Compose and a Helm chart, several replicas

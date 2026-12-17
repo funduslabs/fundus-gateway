@@ -183,6 +183,13 @@
       "when": 1797455437367,
       "tag": "0025_drop_lifecycle_license",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797510470066,
+      "tag": "0026_audit_client_labels",
+      "breakpoints": true
     }
   ]
 }

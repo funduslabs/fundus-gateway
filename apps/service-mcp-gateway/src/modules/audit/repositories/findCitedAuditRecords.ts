@@ -19,6 +19,7 @@ export async function findCitedAuditRecords(
       principalType: auditRecord.principalType,
       principal: auditRecord.principal,
       clientId: auditRecord.clientId,
+      clientNumber: auditRecord.clientNumber,
       clientName: auditRecord.clientName,
     })
     .from(auditRecord)

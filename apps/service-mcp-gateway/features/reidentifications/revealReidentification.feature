@@ -1,7 +1,7 @@
 Feature: Reveal a re-identification
   After a second person approved it, the requester sees once, within the
   reveal window, who is behind the pseudonym: the user id, the display
-  name the platform shows them, and the client of each cited record. The reveal emits `mcp-gateway.pseudonym.reidentified`
+  name the platform shows them, and the client of each cited record, its label with the client behind it. The reveal emits `mcp-gateway.pseudonym.reidentified`
   with the approval id only. Nobody else sees the identity, and it is
   written into no event.
 
@@ -40,7 +40,7 @@ Feature: Reveal a re-identification
         "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
       """
-    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{"query": "q3 numbers"}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" through the application "desktop" with the arguments '{"query": "q3 numbers"}'
     And the audit record of "acme" names "bob" by a pseudonym I remember as "bobPseudonym"
     And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"
@@ -55,6 +55,8 @@ Feature: Reveal a re-identification
     And the response header "cache-control" is "no-store"
     And the response value "/meta/identity/userId" is "{bob}"
     And the response value "/meta/identity/clients/0/auditRecordId" is "{bobCall}"
+    And the response value "/meta/identity/clients/0/client" is "Client 1"
+    And the response value "/meta/identity/clients/0/clientId" is "{desktop}"
     And the response value "/data/attributes/status" is "revealed"
     And the response has the value "/data/attributes/revealedAt"
     And I remember the response value "/data/id" as "revealed"

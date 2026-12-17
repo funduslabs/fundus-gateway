@@ -125,6 +125,7 @@ export async function insertTenantRows(url: string, tenantId: string): Promise<v
       },
     ],
     ["audit_in_flight", { tenant_id: tenantId, record_id: auditRecordId, expires_at: inOneHour }],
+    ["audit_client", { tenant_id: tenantId, client_id: "contract", number: 1 }],
     [
       "audit_pseudonym_mapping",
       { tenant_id: tenantId, pseudonym, subject: userId, lookup: randomUUID(), key_version: 1 },

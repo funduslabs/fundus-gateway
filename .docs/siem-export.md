@@ -40,7 +40,7 @@ curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   (`200`) and no event. `filter[from]` is required; `filter[to]` defaults
   to now, and a later one counts as now. Both bound the calls' start time. The list's filters apply (`filter[decision]`,
   `filter[reason]`, `filter[outcome]`, `filter[virtualServer]`,
-  `filter[server]`, `filter[tool]`, `filter[principal]`).
+  `filter[server]`, `filter[tool]`, `filter[principal]`, `filter[client]`).
 - The answer is `application/x-ndjson`, one object per line, oldest first,
   from one database snapshot: only calls that had finished by the end of
   the range.
@@ -50,15 +50,18 @@ curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   with the **Security Control** profile per line: `action`/`disposition`
   from the decision (`Allowed`, `Denied`/`Blocked`, `Observed`/`Detected`),
   `severity` Informational, Low or Medium, `status` from the outcome,
-  `actor.user.uid` the pseudonym. The full mapping is
+  `actor.user.uid` the pseudonym, `src_endpoint.name` the client's label
+  (`Client 2`, `none` without a client). The full mapping is
   in the service (`ocsfApiActivityOf.ts`).
 - Every export is itself recorded as the event
   `mcp-gateway.audit_records.exported` (who, format, range, count).
 - An exported file is outside the gateway's retention and deletion:
   handle it under your own retention rules.
 
-Neither the export nor the audit API names the MCP client of a call; the
-client is disclosed only through a [re-identification](./data-protection.md#4-re-identification-four-eyes).
+Neither the export nor the audit API names the MCP client of a call by its
+id or name, only by its label in the organisation (`client`, "Client 2");
+the client behind a label is disclosed only through a
+[re-identification](./data-protection.md#4-re-identification-four-eyes).
 
 Rules to start with, on the imported records:
 

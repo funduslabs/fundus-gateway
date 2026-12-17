@@ -1,8 +1,8 @@
 Feature: List the audit records
   The tenant's audit log, one record per call, newest first, filtered by
   time range, decision, reason, outcome, virtual server, server, tool and
-  principal. A person is named by their pseudonym only; the client and the
-  trace id are not shown, and there is no filter by client.
+  principal. A person is named by their pseudonym only, a client by its label
+  ("Client 1"); the client's id and name and the trace id are not shown.
   Readable with `mcp-gateway.read_audit` only.
 
   Background:
@@ -20,8 +20,8 @@ Feature: List the audit records
     And the audit log of "acme" holds the record "allowed" with:
       """
       { "startedAt": "2026-11-30T08:00:00.000Z", "principal": "{pseudonym}", "virtualServerId": "{support}",
-        "serverId": "{jira}", "itemId": "{search}", "clientId": "app_secret_client", "clientName": "Jane's agent",
-        "traceId": "4bf92f3577b34da6a3ce929d0e0e4736" }
+        "serverId": "{jira}", "itemId": "{search}", "clientId": "app_secret_client", "clientNumber": 1,
+        "clientName": "Jane's agent", "traceId": "4bf92f3577b34da6a3ce929d0e0e4736" }
       """
     And the audit log of "acme" holds the record "denied" with:
       """
@@ -41,7 +41,7 @@ Feature: List the audit records
       """
 
   @operation:listAuditRecords:200
-  Scenario: An auditor sees every record, newest first, under pseudonyms and without the client
+  Scenario: An auditor sees every record, newest first, under pseudonyms and client labels
     When "ada" calls GET "/v1/audit-records" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
@@ -51,6 +51,8 @@ Feature: List the audit records
     And the response value "/data/3/relationships/virtualServer/data/id" is "{support}"
     And the response value "/data/3/relationships/tool/data/id" is "{search}"
     And the response value "/data/0/attributes/principalType" is "service_account"
+    And the response value "/data/3/attributes/client" is "Client 1"
+    And the response value "/data/0/attributes/client" is "null"
     And the response never holds "app_secret_client"
     And the response never holds "Jane's agent"
     And the response never holds "4bf92f3577b34da6a3ce929d0e0e4736"
@@ -75,6 +77,7 @@ Feature: List the audit records
       | filter[tool]={search}                                                    | {agent}, {allowed}                        |
       | filter[principal]={pseudonym}                                            | {observed}, {allowed}                     |
       | filter[principal]=sac_01kbx2b7a0q9m4ngr5y8h3c6zt                         | {agent}                                   |
+      | filter[client]=Client%201                                                | {allowed}                                 |
       | filter[decision]=denied&filter[tool]={search}                            | {agent}                                   |
       | sort=startedAt                                                           | {allowed}, {denied}, {observed}, {agent}  |
       | sort=-startedAt&page[size]=1                                             | {agent}                                   |
@@ -112,6 +115,7 @@ Feature: List the audit records
       | filter[reason]=bored                                              |
       | filter[outcome]=exploded                                          |
       | filter[client]=app_secret_client                                  |
+      | filter[client]=Client%200                                         |
       | filter[from]=yesterday                                            |
       | filter[from]=2026-11-30T10:00:00Z&filter[to]=2026-11-30T09:00:00Z |
       | sort=principal                                                    |
