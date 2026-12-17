@@ -65,7 +65,9 @@ export async function erasePerson(
       // release takes after its row too.
       await lockGrantsOfPerson(transaction, { userId });
       const killSwitches = await endKillSwitchesOfPerson(transaction, { userId });
-      const grants = rethrownValueOf(await revokeGrantsOfPerson(transaction, { userId }));
+      const revokedGrants = await revokeGrantsOfPerson(transaction, { userId });
+      if (!revokedGrants.isOk) return revokedGrants;
+      const grants = revokedGrants.value;
       // Last: the journal entry is written outside this transaction and fences the person for good.
       const forgotten = await context.pseudonymizer.forget({
         sql: pseudonymSqlOf(transaction),
