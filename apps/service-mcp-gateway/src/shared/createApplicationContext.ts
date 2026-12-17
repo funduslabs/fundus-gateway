@@ -22,6 +22,7 @@ import { createGatewayPseudonymizer } from "./pseudonyms/createGatewayPseudonymi
 import { createMigrationReadinessCheck } from "./startup/createMigrationReadinessCheck.ts";
 import { createDatabaseReadinessCheck } from "./startup/createDatabaseReadinessCheck.ts";
 import { createSecretProviderReadinessChecks } from "./startup/createSecretProviderReadinessChecks.ts";
+import { createUpstreamGuardReadinessCheck } from "./startup/createUpstreamGuardReadinessCheck.ts";
 import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck.ts";
 import { createGatewaySecrets } from "./secrets/createGatewaySecrets.ts";
 import { createOAuthConnections } from "./secrets/createOAuthConnections.ts";
@@ -42,7 +43,8 @@ const SERVICE_NAME = "service-mcp-gateway";
  * calls to the platform and the token exchange for calls for the caller, the database pool, the Valkey connection with the shared
  * `Idempotency-Key` store, the outbox dispatcher with the modules' ZedToken
  * stores, the readiness checks of PostgreSQL (connection and migrations)
- * and Valkey, and the client for upstream MCP servers with its address
+ * and Valkey and of the address guard's first resolution of the protected
+ * hosts, and the client for upstream MCP servers with its address
  * guard, the secret providers of server credentials (Vault, Azure Key
  * Vault, `static`) with their readiness checks, the stored secrets with the
  * key management of `keyManagement` (failing when a key file is missing or
@@ -78,6 +80,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
   const start = { databaseReady: false };
   const gatewaySecrets = createGatewaySecrets(config, logger);
   const storedSecrets = createStoredSecrets(config, { database, start });
+  const upstream = createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase });
   const context = {
     config,
     logger,
@@ -100,7 +103,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     exportDatabase,
     valkey,
     idempotencyStore: valueOf(createValkeyIdempotencyStore({ valkey, service: slug })),
-    ...createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase }),
+    ...upstream,
     ...gatewaySecrets,
     storedSecrets,
     oauthConnections: createOAuthConnections({
@@ -124,6 +127,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
       createDatabaseReadinessCheck({ database, config }),
       createMigrationReadinessCheck({ start }),
       createValkeyReadinessCheck({ valkey, config }),
+      createUpstreamGuardReadinessCheck({ upstreamGuard: upstream.upstreamGuard, config }),
       ...createSecretProviderReadinessChecks({ config }),
     ],
   };
