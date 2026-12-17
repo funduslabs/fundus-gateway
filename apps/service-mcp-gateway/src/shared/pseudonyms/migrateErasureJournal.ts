@@ -1,3 +1,4 @@
+import { attempt, attemptSync, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { erasureJournalMigrationSql } from "@fundusstack/pseudonymization";
 import postgres from "postgres";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
@@ -7,7 +8,6 @@ import { readRoleName } from "../database/readRoleName.ts";
 import { erasureJournalSchema } from "./erasureJournalSchema.ts";
 import type { JournalIdentity } from "./interfaces/JournalIdentity.ts";
 import { pseudonymTablePrefix } from "./pseudonymTablePrefix.ts";
-import { valueOf } from "../results/valueOf.ts";
 
 /**
  * Creates the erasure journal at start, as the journal's migration role
@@ -23,14 +23,22 @@ import { valueOf } from "../results/valueOf.ts";
 export async function migrateErasureJournal(input: {
   readonly config: Pick<GatewayConfig, "audit">;
   readonly signal: AbortSignal;
-}): Promise<JournalIdentity> {
+}): Promise<IResult<JournalIdentity, IError>> {
   const { erasureJournal } = input.config.audit;
-  const owner = ownerConnectionOf(erasureJournal.ownerUrl);
+  const migrationSql = erasureJournalMigrationSql({
+    schema: erasureJournalSchema,
+    prefix: pseudonymTablePrefix,
+    applicationRole: readRoleName(erasureJournal.url),
+  });
+  if (!migrationSql.isOk) return migrationSql;
+  const connected = ownerConnectionOf(erasureJournal.ownerUrl);
+  if (!connected.isOk) return connected;
+  const owner = connected.value;
   const stop = (): void => {
     void owner.end({ timeout: 0 });
   };
   input.signal.addEventListener("abort", stop, { once: true });
-  try {
+  const migrated = await attempt(async () => {
     await owner`select pg_advisory_lock(${migrationLockKey})`;
     const table = `${erasureJournalSchema}.${pseudonymTablePrefix}_erasure`;
     await owner.begin(async (transaction) => {
@@ -39,36 +47,37 @@ export async function migrateErasureJournal(input: {
         { exists: boolean }[]
       >`select to_regclass(${table}) is not null as "exists"`;
       if (found?.exists === true) return;
-      await transaction.unsafe(
-        valueOf(
-          erasureJournalMigrationSql({
-            schema: erasureJournalSchema,
-            prefix: pseudonymTablePrefix,
-            applicationRole: readRoleName(erasureJournal.url),
-          }),
-        ),
-      );
+      await transaction.unsafe(migrationSql.value);
     });
     const [identity] = await owner<JournalIdentity[]>`
       select current_database() as "database", to_regclass(${table})::oid::int8::text as "table"`;
     await owner`select pg_advisory_unlock(${migrationLockKey})`;
-    if (identity === undefined) throw new Error("The erasure journal could not be read.");
     return identity;
-  } finally {
-    input.signal.removeEventListener("abort", stop);
-    await owner.end({ timeout: 5 });
+  });
+  input.signal.removeEventListener("abort", stop);
+  await attempt(() => owner.end({ timeout: 5 }));
+  if (!migrated.isOk) {
+    return err({
+      code: "internal",
+      detail: "The erasure journal could not be migrated.",
+      cause: migrated.error,
+    });
   }
+  if (migrated.value === undefined)
+    return err({ code: "internal", detail: "The erasure journal could not be read." });
+  return ok(migrated.value);
 }
 
 /** The connection of the journal's migration role; a URL the driver cannot parse fails without repeating it. */
-function ownerConnectionOf(url: string): postgres.Sql {
-  try {
-    return postgres(url, {
+function ownerConnectionOf(url: string): IResult<postgres.Sql, IError> {
+  const connected = attemptSync(() =>
+    postgres(url, {
       max: 1,
       onnotice: () => {},
       connection: { application_name: "service-mcp-gateway-journal-migrations" },
-    });
-  } catch {
-    throw invalidConnectionUrl("products.mcp-gateway.audit.erasureJournal.ownerUrl");
-  }
+    }),
+  );
+  return connected.isOk
+    ? connected
+    : err(invalidConnectionUrl("products.mcp-gateway.audit.erasureJournal.ownerUrl"));
 }
