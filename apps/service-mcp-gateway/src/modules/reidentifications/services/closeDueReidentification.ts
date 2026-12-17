@@ -26,10 +26,12 @@ export function closeDueReidentification(
       // A request a reveal or a decision holds is left for a later round, not waited for, so
       // one busy row never holds back the deadlines of other tenants.
       await transaction.database.execute(sql`set local lock_timeout = '2s'`);
-      const view = await readReidentification(transaction, {
+      const viewRead = await readReidentification(transaction, {
         reidentificationId: deadline.reidentificationId,
         lock: "update",
       });
+      if (!viewRead.isOk) return viewRead;
+      const view = viewRead.value;
       if (view === undefined || view.dueAt === null) return ok(undefined);
       const restored = isBeforeRestore(context.config, view.reidentification);
       if (!restored && view.dueAt.getTime() > Date.now()) return ok(undefined);

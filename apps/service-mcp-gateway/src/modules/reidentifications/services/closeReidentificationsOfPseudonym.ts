@@ -18,7 +18,9 @@ export async function closeReidentificationsOfPseudonym(
 ): Promise<IResult<number, RequestError>> {
   let closed = 0;
   for (const reidentificationId of await findOpenReidentificationIds(transaction, pseudonym)) {
-    const view = await readReidentification(transaction, { reidentificationId, lock: "update" });
+    const viewRead = await readReidentification(transaction, { reidentificationId, lock: "update" });
+    if (!viewRead.isOk) return viewRead;
+    const view = viewRead.value;
     if (view === undefined) continue;
     const row = await closeReidentification(transaction, { view, reason: "subject_erased" });
     if (!row.isOk) return row;

@@ -45,7 +45,9 @@ async function closedAs(
   input: { readonly reidentificationId: string; readonly reason: "restored" | "subject_erased" },
 ): Promise<IResult<"erased" | "restored", RequestError>> {
   const { reidentificationId, reason } = input;
-  const closing = await readReidentification(transaction, { reidentificationId, lock: "update" });
+  const closingRead = await readReidentification(transaction, { reidentificationId, lock: "update" });
+  if (!closingRead.isOk) return closingRead;
+  const closing = closingRead.value;
   if (closing !== undefined) {
     const closed = await closeReidentification(transaction, { view: closing, reason });
     if (!closed.isOk) return closed;
@@ -84,7 +86,9 @@ export async function revealReidentification(
   const revealed = await withTenantTransaction(
     context,
     async (transaction): Promise<IResult<Revealed, RequestError>> => {
-      const view = await readReidentification(transaction, { reidentificationId });
+      const viewRead = await readReidentification(transaction, { reidentificationId });
+      if (!viewRead.isOk) return viewRead;
+      const view = viewRead.value;
       if (view === undefined) return err(notFound);
       // Closed and committed, then answered with the refusal.
       if (isBeforeRestore(context.config, view.reidentification)) {
@@ -122,7 +126,9 @@ export async function revealReidentification(
       const permittedNow = await canReidentify(context);
       if (!permittedNow.isOk) return permittedNow;
       if (!permittedNow.value) return err(notFound);
-      const locked = await readReidentification(transaction, { reidentificationId, lock: "update" });
+      const lockedRead = await readReidentification(transaction, { reidentificationId, lock: "update" });
+      if (!lockedRead.isOk) return lockedRead;
+      const locked = lockedRead.value;
       if (locked === undefined) return err(notFound);
       const now = new Date();
       const lateRefusal = revealRefusalOf(locked, { requesterId: requester.id, now: now.getTime() });
