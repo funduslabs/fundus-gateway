@@ -60,6 +60,10 @@ export async function storeTarget(
     })
     .onConflictDoNothing();
   const stored = await findTarget(transaction, server);
-  if (stored === undefined) throw new Error(`The target of the server ${server.id} was not stored.`);
-  return ok(stored);
+  if (stored !== undefined) return ok(stored);
+  return err({
+    code: "internal",
+    detail: "The request could not be completed.",
+    cause: new Error(`The target of the server ${server.id} was not stored.`),
+  });
 }

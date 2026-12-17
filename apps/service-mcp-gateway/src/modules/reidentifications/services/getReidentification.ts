@@ -21,7 +21,9 @@ export async function getReidentification(
   const permitted = await requireReidentificationAccess(context);
   if (!permitted.isOk) return permitted;
   const view = await withTenantTransaction(context, async (transaction) => {
-    const found = await readReidentification(transaction, { reidentificationId, lock: "share" });
+    const foundRead = await readReidentification(transaction, { reidentificationId, lock: "share" });
+    if (!foundRead.isOk) return foundRead;
+    const found = foundRead.value;
     return found === undefined ? err(notFoundError("The re-identification")) : ok(found);
   });
   if (!view.isOk) return view;

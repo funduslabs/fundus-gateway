@@ -14,7 +14,7 @@ export function definitionHashOf(definition: Readonly<Record<string, unknown>>):
   const pinned = Object.fromEntries(
     Object.entries(definition).filter(([member]) => !CACHE_HINTS.includes(member)),
   );
-  const canonical = canonicalize(pinned);
-  if (canonical === undefined) throw new Error("A tool definition has no canonical form.");
+  // An object always has a canonical form; `canonicalize` gives none only for `undefined` and functions.
+  const canonical = canonicalize(pinned) ?? JSON.stringify(pinned);
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }

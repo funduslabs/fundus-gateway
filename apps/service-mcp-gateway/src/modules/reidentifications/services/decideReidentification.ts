@@ -51,10 +51,14 @@ export async function decideReidentification(
   const decided = await withTenantTransaction(
     context,
     async (transaction): Promise<IResult<ReidentificationView | "erased" | "restored", RequestError>> => {
-      const found = await readReidentification(transaction, { reidentificationId });
+      const foundRead = await readReidentification(transaction, { reidentificationId });
+      if (!foundRead.isOk) return foundRead;
+      const found = foundRead.value;
       if (found === undefined) return err(notFound);
       const mapped = await lockPseudonymMapping(transaction, found.reidentification.pseudonym);
-      const view = await readReidentification(transaction, { reidentificationId, lock: "update" });
+      const viewRead = await readReidentification(transaction, { reidentificationId, lock: "update" });
+      if (!viewRead.isOk) return viewRead;
+      const view = viewRead.value;
       if (view === undefined) return err(notFound);
       // Once the locks are held: a permission revoked while this decision waited counts.
       const permittedNow = await canReidentify(context);

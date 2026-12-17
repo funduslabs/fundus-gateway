@@ -19,13 +19,15 @@ export async function principalOf(
   transaction: TenantTransaction,
 ): Promise<IResult<CallPrincipal, RequestError>> {
   const { caller } = context;
-  const clientId =
+  const clientNumber =
     caller.actingClientId === undefined
+      ? undefined
+      : await clientNumberOf(transaction, caller.actingClientId);
+  if (clientNumber !== undefined && !clientNumber.isOk) return clientNumber;
+  const clientId =
+    caller.actingClientId === undefined || clientNumber === undefined
       ? {}
-      : {
-          clientId: caller.actingClientId,
-          clientNumber: await clientNumberOf(transaction, caller.actingClientId),
-        };
+      : { clientId: caller.actingClientId, clientNumber: clientNumber.value };
   if (caller.principal.type === "service_account") {
     return ok({ type: "service_account", id: caller.principal.id, ...clientId });
   }

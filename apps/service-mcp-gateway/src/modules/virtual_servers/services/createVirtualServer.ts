@@ -56,8 +56,12 @@ export async function createVirtualServer(
       data: { virtualServerId: row.id },
     });
     const [resource] = await virtualServerResourcesOf(transaction, [row]);
-    if (resource === undefined) throw new Error("The virtual server was not read back.");
-    return ok(resource);
+    if (resource !== undefined) return ok(resource);
+    return err({
+      code: "internal",
+      detail: "The request could not be completed.",
+      cause: new Error("The virtual server was not read back."),
+    });
   });
   if (!created.isOk) {
     if (isUniqueViolation(created.error.cause, "virtual_servers_server_slug"))
