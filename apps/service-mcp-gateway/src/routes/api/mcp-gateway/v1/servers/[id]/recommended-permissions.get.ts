@@ -68,11 +68,13 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, serverPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const query = await readValidatedQuery(event, { schema: listRecommendedPermissionsQuerySchema });
     if (!query.isOk) throw toHttpError(query.error);
-    const result = await listRecommendedPermissions(readRequestContext(event), {
+    const result = await listRecommendedPermissions(context.value, {
       serverId: path.value.id,
       query: query.value,
     });

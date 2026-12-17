@@ -62,6 +62,8 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, approvalPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const document = await readValidatedRequestBody(event, {
@@ -69,7 +71,7 @@ export default defineHandler({
       schema: rejectApprovalDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);
-    const result = await decideApprovalRequest(readRequestContext(event), {
+    const result = await decideApprovalRequest(context.value, {
       approvalId: path.value.id,
       outcome: "rejected",
       reason: document.value?.meta.reason,

@@ -80,9 +80,11 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonLinesMediaType } }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const query = await readValidatedQuery(event, { schema: exportAuditRecordsQuerySchema });
     if (!query.isOk) throw toHttpError(query.error);
-    const result = await exportAuditRecords(readRequestContext(event), query.value);
+    const result = await exportAuditRecords(context.value, query.value);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

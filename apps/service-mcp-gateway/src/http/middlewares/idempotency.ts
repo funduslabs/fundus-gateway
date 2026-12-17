@@ -1,5 +1,4 @@
 import { runIdempotentRequest, toHttpError } from "@fundusstack/server";
-import type { H3Event } from "nitro";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "../../readApplicationContext.ts";
 import { readCaller } from "./authenticatedOperation.ts";
@@ -14,19 +13,18 @@ import { readCaller } from "./authenticatedOperation.ts";
  * value replays the stored response.
  */
 export function idempotency(input: { readonly scopeHeader?: string } = {}): Middleware {
-  const idempotent = {
-    scopeOf: (event: H3Event) => {
-      const caller = readCaller(event);
-      const scope = `${caller.tenantId}:${caller.principal.id}`;
-      return input.scopeHeader === undefined
-        ? scope
-        : `${scope}:${event.req.headers.get(input.scopeHeader) ?? ""}`;
-    },
-    retentionOf: (event: H3Event) => readApplicationContext(event).config.durations.idempotencyRetention,
-    storeOf: (event: H3Event) => readApplicationContext(event).idempotencyStore,
-  };
   return async (event, next) => {
-    const result = await runIdempotentRequest(event, next, idempotent);
+    const caller = readCaller(event);
+    if (!caller.isOk) return toHttpError(caller.error);
+    const scope = `${caller.value.tenantId}:${caller.value.principal.id}`;
+    const result = await runIdempotentRequest(event, next, {
+      scopeOf: () =>
+        input.scopeHeader === undefined
+          ? scope
+          : `${scope}:${event.req.headers.get(input.scopeHeader) ?? ""}`,
+      retentionOf: () => readApplicationContext(event).config.durations.idempotencyRetention,
+      storeOf: () => readApplicationContext(event).idempotencyStore,
+    });
     if (!result.isOk) return toHttpError(result.error);
     return result.value;
   };

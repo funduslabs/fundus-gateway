@@ -75,12 +75,14 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const document = await readValidatedRequestBody(event, {
       contentType: jsonApiMediaType,
       schema: permissionsCreateDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);
-    const result = await createPermission(readRequestContext(event), document.value);
+    const result = await createPermission(context.value, document.value);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

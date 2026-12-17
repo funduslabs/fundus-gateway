@@ -39,11 +39,13 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("deleteServer"), operationResponses({ "204": {} })],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, serverPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
     if (!headers.isOk) throw toHttpError(headers.error);
-    const result = await deleteServer(readRequestContext(event), {
+    const result = await deleteServer(context.value, {
       serverId: path.value.id,
       ifMatch: headers.value["if-match"],
     });

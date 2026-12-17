@@ -68,9 +68,11 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const query = await readValidatedQuery(event, { schema: usageOverviewQuerySchema });
     if (!query.isOk) throw toHttpError(query.error);
-    const overview = await getUsageOverview(readRequestContext(event), query.value);
+    const overview = await getUsageOverview(context.value, query.value);
     if (!overview.isOk) throw toHttpError(overview.error);
     return overview.value;
   },

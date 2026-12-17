@@ -60,6 +60,8 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("completeConnectionAuthorization")],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, connectionCallbackPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const parameters: Record<string, string | string[]> = {};
@@ -67,7 +69,7 @@ export default defineHandler({
       const values = event.url.searchParams.getAll(name);
       parameters[name] = values.length === 1 ? (values[0] ?? "") : values;
     }
-    const location = await completeConnectionAuthorization(readRequestContext(event), {
+    const location = await completeConnectionAuthorization(context.value, {
       serverId: path.value.serverId,
       parameters,
     });

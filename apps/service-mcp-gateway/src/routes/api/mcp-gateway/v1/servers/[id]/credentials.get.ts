@@ -57,9 +57,11 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, serverPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
-    const result = await getServerCredentials(readRequestContext(event), path.value.id);
+    const result = await getServerCredentials(context.value, path.value.id);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

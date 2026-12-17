@@ -74,12 +74,14 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const document = await readValidatedRequestBody(event, {
       contentType: jsonApiMediaType,
       schema: serversCreateDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);
-    const result = await createServer(readRequestContext(event), document.value);
+    const result = await createServer(context.value, document.value);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

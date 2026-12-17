@@ -36,11 +36,13 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("deleteConnection"), operationResponses({ "204": {} })],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, connectionPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     // The service requires `If-Match` after its permission check, so a caller without `mcp-gateway.use` gets `403`.
     const ifMatch = event.req.headers.get("if-match") ?? undefined;
-    const result = await deleteConnection(readRequestContext(event), {
+    const result = await deleteConnection(context.value, {
       connectionId: path.value.id,
       ifMatch,
     });

@@ -139,7 +139,9 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const context = readRequestContext(event);
+    const read = readRequestContext(event);
+    if (!read.isOk) throw toHttpError(read.error);
+    const context = read.value;
     const { headers } = event.req;
     const format = negotiateMcpResponse(headers.get("accept"));
     if (!format.isOk) throw toHttpError(format.error);

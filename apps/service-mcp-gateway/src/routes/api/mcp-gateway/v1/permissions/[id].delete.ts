@@ -37,11 +37,13 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("deletePermission"), operationResponses({ "204": {} })],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, permissionPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
     if (!headers.isOk) throw toHttpError(headers.error);
-    const result = await deletePermission(readRequestContext(event), {
+    const result = await deletePermission(context.value, {
       permissionId: path.value.id,
       ifMatch: headers.value["if-match"],
     });

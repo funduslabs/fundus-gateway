@@ -93,9 +93,11 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonApiMediaType, schema: killSwitchesListDocumentSchema } }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const query = await readValidatedQuery(event, { schema: listKillSwitchesQuerySchema });
     if (!query.isOk) throw toHttpError(query.error);
-    const result = await listKillSwitches(readRequestContext(event), query.value);
+    const result = await listKillSwitches(context.value, query.value);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },
