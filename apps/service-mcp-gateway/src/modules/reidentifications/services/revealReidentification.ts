@@ -8,7 +8,7 @@ import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.
 import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
 import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
 import { approvalRequestOf } from "../../approvals/index.ts";
-import { findCitedAuditRecords } from "../../audit/index.ts";
+import { clientLabelOf, findCitedAuditRecords } from "../../audit/index.ts";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
@@ -30,6 +30,7 @@ type Revealed =
       readonly userId: string;
       readonly clients: readonly {
         readonly auditRecordId: string;
+        readonly client: string | null;
         readonly clientId: string | null;
         readonly clientName: string | null;
       }[];
@@ -41,7 +42,7 @@ type Revealed =
  * `revealReidentification`: the requester of an
  * approved re-identification sees, once and within the reveal window, the
  * user id behind the pseudonym, the display name the platform shows them,
- * and the client of each cited record. In one transaction:
+ * and the client of each cited record: its label and the id and name behind it. In one transaction:
  * `@fundusstack/pseudonymization` resolves the pseudonym under its subject
  * lock and fences the approval against a second use, the
  * re-identification becomes `revealed` only if it is still `approved`, and
@@ -135,6 +136,7 @@ export async function revealReidentification(
         const record = records.find((candidate) => candidate.id === auditRecordId);
         return {
           auditRecordId,
+          client: clientLabelOf(record?.clientNumber ?? null),
           clientId: record?.clientId ?? null,
           clientName: record?.clientName ?? null,
         };

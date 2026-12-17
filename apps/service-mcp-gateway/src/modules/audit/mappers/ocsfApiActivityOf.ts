@@ -49,8 +49,9 @@ function present<TValue extends Record<string, unknown>>(value: TValue): Partial
  * One OCSF API Activity event (class 6003, OCSF 1.10.0, profile Security
  * Control) of an audit record. The
  * actor is the pseudonym (`actor.user.uid`) with the principal type kept,
- * never a user id; the client is not named (`src_endpoint.name` is
- * `mcp-client`), as in the audit API. Fields without an
+ * never a user id; the client is named by its label (`src_endpoint.name`
+ * is "Client 2", or `none` for a call without a client), never by its id
+ * or registered name, as in the audit API. Fields without an
  * OCSF attribute are in `unmapped` under their names in the audit record, so the
  * export holds the same fields as the JSON export.
  */
@@ -106,7 +107,7 @@ export function ocsfApiActivityOf(row: AuditRecordRow): Record<string, unknown> 
               error: row.decision === "denied" ? row.reason : undefined,
             }),
     }),
-    src_endpoint: { name: "mcp-client" },
+    src_endpoint: { name: fields.client ?? "none" },
     resources: [
       { uid: row.virtualServerId, type: "virtual_server" },
       ...(row.serverId === null ? [] : [{ uid: row.serverId, type: "server" }]),

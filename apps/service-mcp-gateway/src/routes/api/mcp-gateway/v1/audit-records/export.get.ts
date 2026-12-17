@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["audit"],
     summary: "Export the audit records",
     description:
-      "The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`). Pseudonyms stay pseudonyms; the client and the trace id are not exported. Each export emits `mcp-gateway.audit_records.exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp-gateway.read_audit`; without it it is `403` and emits no event.",
+      "The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`). Pseudonyms stay pseudonyms and clients labels (`Client 2`, in OCSF `src_endpoint.name`); the client's id and name and the trace id are not exported. Each export emits `mcp-gateway.audit_records.exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp-gateway.read_audit`; without it it is `403` and emits no event.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -44,6 +44,7 @@ defineRouteMeta({
       { $ref: "#/components/parameters/AuditFilterServer" },
       { $ref: "#/components/parameters/AuditFilterTool" },
       { $ref: "#/components/parameters/AuditFilterPrincipal" },
+      { $ref: "#/components/parameters/AuditFilterClient" },
     ],
     responses: {
       "200": {

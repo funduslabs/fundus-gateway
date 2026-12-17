@@ -42,7 +42,9 @@ export const auditRecord = mcpGatewaySchema.table(
     principal: text("principal").notNull(),
     /** The OAuth application of the JWT's `act`; `null` without one. Not shown by the audit API. */
     clientId: text("client_id"),
-    /** The application's registered name; `null` until the platform reports names. */
+    /** The client's number in `audit_client`, which the audit API shows as "Client <number>"; `null` without a client. */
+    clientNumber: integer("client_number"),
+    /** The application's registered name; `null` until the platform reports names. Never shown by the audit API. */
     clientName: text("client_name"),
     /** The virtual server of the route. */
     virtualServerId: text("virtual_server_id").notNull(),

@@ -16,17 +16,30 @@ const LIST_FILTERS = [
   "server",
   "tool",
   "principal",
+  "client",
 ] as const;
 
-/**
- * Fails with `400` `invalid_request` for the first value of a filter that the
- * operation does not declare.
- */
+/** A client's label: `Client` and its number. */
+const CLIENT_LABEL = /^Client ([1-9]\d{0,8})$/u;
+
+/** The numbers of client labels: `400` for a value that is not a label. */
+function clientNumbersOf(labels: readonly string[]): number[] {
+  const invalid = labels.filter((label) => !CLIENT_LABEL.test(label));
+  if (invalid.length > 0) {
+    throw toHttpError(
+      invalidQueryError([
+        { parameter: "filter[client]", detail: "Must name clients by their label, such as Client 2." },
+      ]),
+    );
+  }
+  return labels.map((label) => Number(CLIENT_LABEL.exec(label)?.[1]));
+}
 
 /**
  * The filters of a validated list or export query: `400` for a list filter
  * without a value, for a decision, reason or outcome the record does not
- * know, and for a range whose end is not after its start.
+ * know, for a client that is not named by its label, and for a range whose
+ * end is not after its start.
  */
 export function auditRecordFiltersOf(
   query: z.output<typeof auditRecordFilterQuerySchema>,
@@ -66,5 +79,6 @@ export function auditRecordFiltersOf(
     serverIds: filters["server"] ?? [],
     toolIds: filters["tool"] ?? [],
     principals: filters["principal"] ?? [],
+    clientNumbers: clientNumbersOf(filters["client"] ?? []),
   };
 }

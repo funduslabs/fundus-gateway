@@ -187,6 +187,22 @@ When(
 );
 
 When(
+  "{string} calls the MCP tool {string} at {string} on {string} through the application {string} with the arguments {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    tool: string,
+    path: string,
+    product: string,
+    application: string,
+    args: string,
+  ) {
+    requireProductSlug(this, product);
+    await sendMcpMessage(this, { name, path, body: toolCallOf(tool, args), application });
+  },
+);
+
+When(
   "{string} calls the MCP tool {string} at {string} on {string} with the arguments {string} and the progress token {string}",
   async function (
     this: GatewayWorld,

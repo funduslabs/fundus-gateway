@@ -15,7 +15,7 @@ defineRouteMeta({
     tags: ["audit"],
     summary: "List the audit records",
     description:
-      "The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; the client and the trace id are not shown. There is no filter by client. Readable with `mcp-gateway.read_audit`; without it it is `403`. Default order: newest first.",
+      "The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; a client by its label (`Client 2`), never its id or name; the trace id is not shown. Readable with `mcp-gateway.read_audit`; without it it is `403`. Default order: newest first.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -42,6 +42,7 @@ defineRouteMeta({
       { $ref: "#/components/parameters/AuditFilterServer" },
       { $ref: "#/components/parameters/AuditFilterTool" },
       { $ref: "#/components/parameters/AuditFilterPrincipal" },
+      { $ref: "#/components/parameters/AuditFilterClient" },
       {
         name: "sort",
         in: "query",

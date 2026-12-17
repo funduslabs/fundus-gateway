@@ -3,6 +3,7 @@ export type { CallDecision } from "./interfaces/CallDecision.ts";
 export type { CallEnding } from "./interfaces/CallEnding.ts";
 export type { OpenCallRecord } from "./interfaces/OpenCallRecord.ts";
 export { findCitedAuditRecords } from "./repositories/findCitedAuditRecords.ts";
+export { clientLabelOf } from "./mappers/clientLabelOf.ts";
 export { finishCallRecord } from "./services/finishCallRecord.ts";
 export { openCallRecord } from "./services/openCallRecord.ts";
 export { recordCall } from "./services/recordCall.ts";

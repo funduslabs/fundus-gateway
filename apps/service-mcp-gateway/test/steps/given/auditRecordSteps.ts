@@ -13,6 +13,7 @@ const COLUMNS: Readonly<Record<string, string>> = {
   principalType: "principal_type",
   principal: "principal",
   clientId: "client_id",
+  clientNumber: "client_number",
   clientName: "client_name",
   virtualServerId: "virtual_server_id",
   serverId: "server_id",

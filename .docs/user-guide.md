@@ -215,8 +215,9 @@ same reason and the next step.
 ## 6. What is recorded about you
 
 For every call, the gateway records which tool was called, whether it was
-allowed and how it ended, under a **pseudonym** instead of your name. It
-never records what you sent to the tool or what the tool answered.
+allowed and how it ended, under a **pseudonym** instead of your name, and
+the MCP client you used under a label such as "Client 2" instead of its name.
+It never records what you sent to the tool or what the tool answered.
 Finding out who is behind a pseudonym needs two people to agree and is
 itself recorded. The details are in
 [Data and pseudonymisation](./data-protection.md); your organisation's

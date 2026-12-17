@@ -24,7 +24,7 @@ async function auditRecordsOf(world: GatewayWorld, name: string): Promise<AuditR
     world.environment.postgres.url,
     (sql) => sql<AuditRecordView[]>`
       select id, tenant_id as "tenantId", state, principal_type as "principalType", principal,
-        client_id as "clientId", virtual_server_id as "virtualServerId", server_id as "serverId",
+        client_id as "clientId", client_number as "clientNumber", virtual_server_id as "virtualServerId", server_id as "serverId",
         method, item_type as "itemType", item_id as "itemId", exposed_name as "exposedName",
         upstream_name as "upstreamName", definition_hash as "definitionHash", decision, reason,
         permission, credential_kind as "credentialKind", outcome, error_code::float8 as "errorCode",

@@ -9,4 +9,6 @@ export interface CallPrincipal {
   readonly id: string;
   /** The OAuth application of the JWT's `act`, when there is one. */
   readonly clientId?: string;
+  /** The client's number in the tenant (`audit_client`), when there is a client. */
+  readonly clientNumber?: number;
 }

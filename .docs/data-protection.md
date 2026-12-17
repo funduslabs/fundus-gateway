@@ -32,8 +32,9 @@ of their own ([SIEM export](./siem-export.md)).
   but are not written to the audit record, events or logs
   ([2.6](#26-what-passes-through-and-what-leaves-the-gateway)).
 - People appear in the audit log and in its export only under a
-  **pseudonym** (`psn_…`). Readers of the audit log do not see names,
-  email addresses, user ids or the MCP client used.
+  **pseudonym** (`psn_…`), MCP clients only under a **label** ("Client 1",
+  "Client 2", …). Readers of the audit log do not see names, email
+  addresses, user ids, or the id or name of the MCP client used.
 - Finding out who is behind a pseudonym needs a **re-identification**:
   one person requests it with a reason, a second person approves it, and
   the requester sees the identity once. Every step is recorded.
@@ -56,7 +57,8 @@ errors) get no record; they appear only in the request traces and metrics.
 | `startedAt`, `finishedAt`, `durationMs`, `upstreamDurationMs`                            | when, and how long (in total and waiting for the target system)                                                                      | yes                    |
 | `principalType`                                                                          | `user` or `service_account`                                                                                                          | yes                    |
 | `principal`                                                                              | a person: their **pseudonym** `psn_…`; a service account: its id `sac_…`                                                             | yes                    |
-| `clientId`, `clientName`                                                                 | the MCP client (OAuth application) used; `clientName` stays empty until the platform offers the lookup                               | **no** (see 2.4)       |
+| `client`                                                                                 | the MCP client used, by its **label** in the organisation ("Client 2"); empty for a call without a client                            | yes (see 2.4)          |
+| `clientId`, `clientName`                                                                 | the MCP client (OAuth application) behind the label; `clientName` stays empty until the platform offers the lookup                   | **no** (see 2.4)       |
 | `virtualServerId`, `serverId`, `itemId`, `exposedName`, `upstreamName`, `definitionHash` | which tool on which server, in which approved version                                                                                | yes                    |
 | `method`, `itemType`                                                                     | e.g. `tools/call`, `tool`                                                                                                            | yes                    |
 | `decision`, `reason`, `permission`                                                       | allowed, denied or observed, why, and which permission was checked                                                                   | yes                    |
@@ -103,14 +105,27 @@ stops a person does **not** carry the person in its event. Events the
 gateway emits itself (a closed re-identification, a changed definition
 found by a check) have the actor `system`.
 
-### 2.4 Why the client is hidden
+### 2.4 Why the client is shown only by a label
 
 A dynamically registered MCP client may be used by a single person, and
 its name is chosen by whoever registers it ("Jane's agent"), so it can
-identify a person. It is therefore kept in the record but not shown to
-audit readers, not exported, not filterable, and not in events. It is
-disclosed only to the requester of an approved re-identification, for the
-records the request cites.
+identify a person. Audit readers still need to tell clients apart, so the
+gateway gives every client of an organisation a **label**, "Client 1",
+"Client 2", …, numbered in the order the client first appeared in the
+audit log (`mcp_gateway.audit_client`). The label never derives from the
+client's id or name, stays the same for the client, and is not reused.
+Audit readers see the label in the list, the details, the filter
+(`filter[client]`) and both exports (in OCSF as `src_endpoint.name`).
+
+The client's id (the claim `client_id` of the token, recorded for the
+audit log only and never used for a decision) and its name are kept in
+the record but not shown to audit readers, not exported, not filterable,
+and not in events. They are disclosed only to the requester of an
+approved re-identification, with the label, for the records the request
+cites. The kind of application (Claude, Cursor, …) and its registered name
+are not shown yet: they need a lookup of registered clients in the
+platform, which comes later. Like a pseudonym, a label of a client with a
+single user still links that user's calls to each other.
 
 ### 2.5 Other data the gateway holds
 
@@ -169,7 +184,7 @@ occasion, such as a security incident. It is done through the API today
 3. **Reveal, once.** Only the requester can reveal the identity, once,
    within 24 hours of the approval (`audit.reidentification.revealWindowHours`,
    1 to 168). They see the user id, the display name (if the platform lets
-   them see that user) and the MCP client of each cited record. A second
+   them see that user) and the MCP client of each cited record, with the label the log shows for it. A second
    reveal is refused; an approval not revealed in time is closed.
 
 **Rules that hold throughout:**
@@ -223,7 +238,7 @@ audit log.
 | Role (permission)                                   | Sees                                                                                                                                                                                                                                                            |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every user (`mcp-gateway.use`)                      | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                                             |
-| `mcp-gateway.read_audit`                            | the audit log and its export, with pseudonyms, and the would-be-denial counts of observe mode; no client, no identity                                                                                                                                           |
+| `mcp-gateway.read_audit`                            | the audit log and its export, with pseudonyms and client labels, and the would-be-denial counts of observe mode; no client id or name, no identity                                                                                                              |
 | `mcp-gateway.read_audit` + `reidentify_audit`       | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                                                          |
 | `mcp-gateway.manage_servers`                        | configuration and grants, with the grantee                                                                                                                                                                                                                      |
 | `mcp-gateway.approve_servers`                       | approvals and observe mode                                                                                                                                                                                                                                      |

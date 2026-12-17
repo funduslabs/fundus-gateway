@@ -15,6 +15,7 @@ export const revealedReidentificationDocumentSchema = z.strictObject({
       clients: z.array(
         z.strictObject({
           auditRecordId: auditRecordIdSchema,
+          client: z.string().nullable(),
           clientId: z.string().nullable(),
           clientName: z.string().nullable(),
         }),
