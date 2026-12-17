@@ -1,5 +1,3 @@
-import { attemptSync } from "@fundusstack/core";
-
 /** The shape of an encoded value, `=?base64?…?=`. */
 const SENTINEL = /^=\?base64\?(.*)\?=$/su;
 
@@ -16,14 +14,15 @@ const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$
  * plain value of that shape, so one whose payload is not Base64 of UTF-8 is
  * malformed, and so is a plain value that is not printable ASCII:
  * `undefined`, which matches no body value. A leading U+FEFF is part of
- * the value.
+ * the value. It imports nothing, so the stub servers of `testing/` run on
+ * plain Node without the package's dependencies.
  */
 export function decodeHeaderValue(value: string): string | undefined {
   const payload = SENTINEL.exec(value)?.[1];
   if (payload === undefined) return PLAIN.test(value) ? value : undefined;
   if (!BASE64.test(payload)) return undefined;
-  const decoded = attemptSync(() =>
-    new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.from(payload, "base64")),
-  );
-  return decoded.isOk ? decoded.value : undefined;
+  const bytes = Buffer.from(payload, "base64");
+  const decoded = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
+  // Bytes that are not UTF-8 decode to U+FFFD and encode back to other bytes.
+  return Buffer.from(decoded, "utf8").equals(bytes) ? decoded : undefined;
 }
