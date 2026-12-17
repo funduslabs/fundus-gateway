@@ -1,11 +1,11 @@
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/core";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { requireReidentificationAccess } from "./canReidentify.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `getReidentification`: one re-identification of the tenant, without the
@@ -17,11 +17,13 @@ import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 export async function getReidentification(
   context: RequestContext,
   reidentificationId: string,
-): Promise<OperationResult> {
-  await requireReidentificationAccess(context);
-  const view = await withTenantTransactionThrowing(context, (transaction) =>
-    readReidentification(transaction, { reidentificationId, lock: "share" }),
-  );
-  if (view === undefined) throw fundusErrorOf(notFoundError("The re-identification"));
-  return createResourceResult({ status: 200, resource: reidentificationResourceOf(view) });
+): Promise<IResult<OperationResult, RequestError>> {
+  const permitted = await requireReidentificationAccess(context);
+  if (!permitted.isOk) return permitted;
+  const view = await withTenantTransaction(context, async (transaction) => {
+    const found = await readReidentification(transaction, { reidentificationId, lock: "share" });
+    return found === undefined ? err(notFoundError("The re-identification")) : ok(found);
+  });
+  if (!view.isOk) return view;
+  return ok(createResourceResult({ status: 200, resource: reidentificationResourceOf(view.value) }));
 }

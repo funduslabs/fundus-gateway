@@ -1,12 +1,14 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
   parseFilters,
   readListPage,
+  type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { approvalStatuses, approvalSubjectTypes } from "../approvalConstants.ts";
@@ -16,14 +18,7 @@ import { listApprovalRows } from "../repositories/listApprovalRows.ts";
 import type { listApprovalsQuerySchema } from "../schemas/listApprovalsQuerySchema.ts";
 import { canReadApprovals } from "./canReadApprovals.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
 import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-
-/**
- * Fails with `400` `invalid_request` for the first value of a filter that the
- * operation does not declare.
- */
 
 /**
  * `listApprovals`: a page of the tenant's approval requests, filtered by
@@ -33,41 +28,45 @@ import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 export async function listApprovals(
   context: RequestContext,
   query: z.output<typeof listApprovalsQuerySchema>,
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  orHttpError(rejectUndeclared("filter[status]", statuses, approvalStatuses));
+  const declaredStatuses = rejectUndeclared("filter[status]", statuses, approvalStatuses);
+  if (!declaredStatuses.isOk) return declaredStatuses;
   const subjectTypes = filters["subjectType"] ?? [];
-  orHttpError(rejectUndeclared("filter[subjectType]", subjectTypes, approvalSubjectTypes));
-  if (!(await canReadApprovals(context))) {
-    throw fundusErrorOf(permissionMissingError([permissions.manageServers, permissions.approveServers]));
+  const declaredSubjectTypes = rejectUndeclared("filter[subjectType]", subjectTypes, approvalSubjectTypes);
+  if (!declaredSubjectTypes.isOk) return declaredSubjectTypes;
+  const readable = await canReadApprovals(context);
+  if (!readable.isOk) return readable;
+  if (!readable.value) {
+    return err(permissionMissingError([permissions.manageServers, permissions.approveServers]));
   }
-  const page = await withTenantTransactionThrowing(context, async (transaction) =>
-    orHttpError(
-      await readListPage({
-        query,
-        sortable: ["createdAt"],
-        defaultSort: [{ field: "createdAt", direction: "descending" }],
-        timestampFields: ["createdAt"],
-        readRows: async (request) =>
-          listApprovalRows(transaction, {
-            ...request,
-            statuses,
-            // Requests of re-identifications are never listed here.
-            subjectTypes: subjectTypes.length > 0 ? subjectTypes : approvalSubjectTypes,
-            subjectIds: filters["subject"] ?? [],
-          }),
-        valueOf: approvalSortValueOf,
-      }),
-    ),
+  const page = await withTenantTransaction(context, (transaction) =>
+    readListPage({
+      query,
+      sortable: ["createdAt"],
+      defaultSort: [{ field: "createdAt", direction: "descending" }],
+      timestampFields: ["createdAt"],
+      readRows: async (request) =>
+        listApprovalRows(transaction, {
+          ...request,
+          statuses,
+          // Requests of re-identifications are never listed here.
+          subjectTypes: subjectTypes.length > 0 ? subjectTypes : approvalSubjectTypes,
+          subjectIds: filters["subject"] ?? [],
+        }),
+      valueOf: approvalSortValueOf,
+    }),
   );
-  return {
+  if (!page.isOk) return page;
+  const { rows, nextCursor, previousCursor } = page.value;
+  return ok({
     status: 200,
     document: createCollectionDocument({
-      resources: page.rows.map(approvalResourceOf),
+      resources: rows.map(approvalResourceOf),
       url: publicUrlOf(context.url),
-      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
-      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+      ...(previousCursor === undefined ? {} : { previousCursor }),
     }),
-  };
+  });
 }

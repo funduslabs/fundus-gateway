@@ -1,13 +1,4 @@
-import {
-  attempt,
-  attemptSync,
-  ERROR_CODES,
-  err,
-  type IResult,
-  isErrorCode,
-  isFundusError,
-  ok,
-} from "@fundusstack/core";
+import { attempt, attemptSync, ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
@@ -163,15 +154,13 @@ async function complete(
   if (server.status === "discovery_pending" && server.registeredById === principalId) {
     const token = attemptSync(() => oauth.accessTokenOf({ grant, owner, associatedData }));
     if (!token.isOk) return err(requestErrorOf(token.error));
-    const discovered = await attempt(() =>
-      discoverConnectedServer(context, {
-        serverId,
-        url: server.url,
-        credentialHeaders: { authorization: `Bearer ${token.value}` },
-      }),
-    );
+    const discovered = await discoverConnectedServer(context, {
+      serverId,
+      url: server.url,
+      credentialHeaders: { authorization: `Bearer ${token.value}` },
+    });
     if (!discovered.isOk) {
-      if (!isFundusError(discovered.error)) return err(requestErrorOf(discovered.error));
+      if (discovered.error.code === "internal") return discovered;
       context.logger.debug("pending discovery after connecting failed", {
         serverId,
         reason: discovered.error.code,

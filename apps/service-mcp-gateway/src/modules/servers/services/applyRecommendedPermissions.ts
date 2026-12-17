@@ -1,10 +1,10 @@
-import { FundusError, type IErrorCode } from "@fundusstack/core";
+import { err, type IErrorCode, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult, toHttpError } from "@fundusstack/server";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { Grantee } from "../interfaces/Grantee.ts";
 import type { GrantTools } from "../interfaces/GrantTools.ts";
@@ -17,24 +17,25 @@ import { applyRelationships } from "./applyRelationships.ts";
 import { assertGranteesInTenant } from "./assertGranteesInTenant.ts";
 import { recommendationsEtagOf } from "./recommendationsEtagOf.ts";
 import { recommendationsOfServer } from "./recommendationsOfServer.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /** The most grants one application writes: one atomic relationship write of the outbox. */
 const MAX_GRANTS = 500;
 
 /** The `400` of a member of the document that does not fit the server, at the member it names. */
-function invalid(path: readonly (string | number)[], message: string): Error {
-  return toHttpError({
+function invalid(path: readonly (string | number)[], message: string): RequestError {
+  return {
     code: "invalid_request",
     detail: "The request does not match the API document.",
     errors: [{ detail: message, source: { pointer: path.map((key) => `/${key}`).join("") } }],
-  });
+  };
 }
 
 /** A `409` whose code says why the server has nothing to apply. */
-function conflict(code: IErrorCode, detail: string): FundusError {
-  return new FundusError(code, detail, { status: 409 });
+function conflict(
+  code: Extract<IErrorCode, "server_tools_not_discovered" | "server_without_template">,
+  detail: string,
+): RequestError {
+  return { code, detail };
 }
 
 /**
@@ -64,11 +65,11 @@ export async function applyRecommendedPermissions(
     readonly document: z.output<typeof recommendedPermissionApplicationsDocumentSchema>;
     readonly grantTools: GrantTools;
   },
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { serverId } = input;
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw fundusErrorOf(notFoundError("The server"));
-  }
+  const permitted = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  if (!permitted.isOk) return permitted;
+  if (!permitted.value) return err(notFoundError("The server"));
   const grantees = new Map<string, { readonly grantee: Grantee; readonly pointer: string }>();
   for (const [index, accepted] of input.document.data.attributes.grants.entries()) {
     for (const [position, grantee] of accepted.grantees.entries()) {
@@ -78,15 +79,18 @@ export async function applyRecommendedPermissions(
       }
     }
   }
-  await assertGranteesInTenant(context, [...grantees.values()]);
+  const known = await assertGranteesInTenant(context, [...grantees.values()]);
+  if (!known.isOk) return known;
   const { caller } = context;
-  const applied = await withTenantTransactionThrowing(context, async (transaction) => {
+  const applied = await withTenantTransaction(context, async (transaction) => {
     const server = await findServer(transaction, { serverId, lock: true });
-    if (server === undefined) return undefined;
+    if (server === undefined) return err(notFoundError("The server"));
     if (server.status === "discovery_pending") {
-      throw conflict(
-        "server_tools_not_discovered",
-        "The server's tools are not discovered yet; apply the recommended permissions once they are.",
+      return err(
+        conflict(
+          "server_tools_not_discovered",
+          "The server's tools are not discovered yet; apply the recommended permissions once they are.",
+        ),
       );
     }
     const recommendations = recommendationsOfServer(
@@ -95,14 +99,15 @@ export async function applyRecommendedPermissions(
       await findServerTools(transaction, serverId),
     );
     if (recommendations.length === 0) {
-      throw conflict("server_without_template", "The server has no template with recommended permissions.");
+      return err(
+        conflict("server_without_template", "The server has no template with recommended permissions."),
+      );
     }
     if (input.ifMatch !== recommendationsEtagOf(server, recommendations)) {
-      throw new FundusError(
-        "precondition_failed",
-        "The recommended permissions changed; read them again and confirm the current ones.",
-        { status: 412 },
-      );
+      return err({
+        code: "precondition_failed",
+        detail: "The recommended permissions changed; read them again and confirm the current ones.",
+      });
     }
     const byId = new Map(
       recommendations.map((recommendation) => [recommendation.attributes.recommendation, recommendation]),
@@ -111,9 +116,11 @@ export async function applyRecommendedPermissions(
     for (const [index, accepted] of input.document.data.attributes.grants.entries()) {
       const recommendation = byId.get(accepted.recommendation);
       if (recommendation === undefined) {
-        throw invalid(
-          ["data", "attributes", "grants", index, "recommendation"],
-          "Must be a recommended permission of the server's template.",
+        return err(
+          invalid(
+            ["data", "attributes", "grants", index, "recommendation"],
+            "Must be a recommended permission of the server's template.",
+          ),
         );
       }
       for (const tool of recommendation.attributes.tools) {
@@ -124,9 +131,8 @@ export async function applyRecommendedPermissions(
       }
     }
     if (grants.size > MAX_GRANTS) {
-      throw invalid(
-        ["data", "attributes", "grants"],
-        `Would grant more than ${MAX_GRANTS} permissions at once.`,
+      return err(
+        invalid(["data", "attributes", "grants"], `Would grant more than ${MAX_GRANTS} permissions at once.`),
       );
     }
     const ids = await input.grantTools(transaction, {
@@ -134,9 +140,10 @@ export async function applyRecommendedPermissions(
       actor: { type: caller.principal.type, id: caller.principal.id },
       grants: [...grants.values()],
     });
-    return { server, messageIds: ids };
+    return ok({ server, messageIds: ids });
   });
-  if (applied === undefined) throw fundusErrorOf(notFoundError("The server"));
-  await applyRelationships(context, applied.messageIds);
-  return createResourceResult({ status: 200, resource: serverResourceOf(applied.server) });
+  if (!applied.isOk) return applied;
+  const { server, messageIds } = applied.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 200, resource: serverResourceOf(server) }));
 }

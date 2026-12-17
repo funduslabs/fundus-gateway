@@ -35,13 +35,12 @@ export function startReidentificationSweeper(context: ApplicationContext): Polli
         findDueDeadlines(database, { limit: BATCH_SIZE, restoredAt, skipped: [...retryAt.keys()] }),
       );
       for (const deadline of due) {
-        try {
-          await closeDueReidentification(round, deadline);
-        } catch (error) {
+        const closed = await closeDueReidentification(round, deadline);
+        if (!closed.isOk) {
           retryAt.set(deadline.reidentificationId, Date.now() + RETRY_ROUNDS * sweepInterval);
           round.logger.warn("closing a re-identification failed", {
             reidentificationId: deadline.reidentificationId,
-            ...errorFieldsOf(error),
+            ...errorFieldsOf(closed.error.cause ?? closed.error),
           });
         }
       }

@@ -1,4 +1,6 @@
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -31,8 +33,8 @@ function waitsFor(row: ServerRow, principalId: string): boolean {
  * waits at the same URL, they are stored, the server becomes
  * `pending_approval` with an approval request and its definition checks
  * start, with `mcp-gateway.server.updated`. Nothing happens for a server
- * that does not wait for the caller. A discovery that fails throws (`422`
- * as at registration); the server keeps waiting.
+ * that does not wait for the caller. A discovery that fails is its error
+ * (`422` as at registration); the server keeps waiting.
  */
 export async function discoverConnectedServer(
   context: RequestContext,
@@ -41,47 +43,61 @@ export async function discoverConnectedServer(
     readonly url: string;
     readonly credentialHeaders: Readonly<Record<string, string>>;
   },
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   const { serverId } = input;
   const principalId = context.caller.principal.id;
-  const current = await withTenantTransactionThrowing(context, (transaction) =>
-    findServer(transaction, { serverId }),
+  const found = await withTenantTransaction(context, async (transaction) =>
+    ok(await findServer(transaction, { serverId })),
   );
+  if (!found.isOk) return found;
+  const current = found.value;
   // The token was made for this URL; it never goes to another one.
-  if (current === undefined || !waitsFor(current, principalId) || current.url !== input.url) return;
-  const discovery = await discoverTools(context, {
+  if (current === undefined || !waitsFor(current, principalId) || current.url !== input.url) {
+    return ok(undefined);
+  }
+  const discovered = await discoverTools(context, {
     url: current.url,
     credentialMode: current.credentialMode as (typeof credentialModes)[number],
     credentialHeaders: input.credentialHeaders,
   });
-  if (discovery.kind !== "discovered") return;
+  if (!discovered.isOk) return discovered;
+  const discovery = discovered.value;
+  if (discovery.kind !== "discovered") return ok(undefined);
   const { caller } = context;
   const actor = { type: caller.principal.type, id: principalId };
-  const messageIds = await withTenantTransactionThrowing(context, async (transaction) => {
+  const queued = await withTenantTransaction(context, async (transaction) => {
     const locked = await findServer(transaction, { serverId, lock: true });
     // The list says nothing about a server that changed meanwhile.
-    if (locked === undefined || !waitsFor(locked, principalId) || locked.url !== current.url) return [];
-    const { toolIds } = await storeDiscoveredTools(transaction, {
+    if (locked === undefined || !waitsFor(locked, principalId) || locked.url !== current.url) {
+      return ok([]);
+    }
+    const stored = await storeDiscoveredTools(transaction, {
       row: locked,
       tools: discovery.tools,
       requester: actor,
       reason: ACCOUNT_CONNECTED,
       intervalMs: context.config.definitionChecks.interval,
     });
+    if (!stored.isOk) return stored;
+    const { toolIds } = stored.value;
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.server.updated",
       actor,
       data: { serverId, changedFields: ["status", "discoveredAt"] },
     });
-    return queueRelationshipChanges(outbox, {
-      tenantId: caller.tenantId,
-      serverId,
-      writes: creationUpdatesOf({ tenantId: caller.tenantId, serverId, withServer: false, toolIds }),
-      removedToolIds: [],
-      serverRemoved: false,
-      approvalWithdrawn: false,
-    });
+    return ok(
+      await queueRelationshipChanges(outbox, {
+        tenantId: caller.tenantId,
+        serverId,
+        writes: creationUpdatesOf({ tenantId: caller.tenantId, serverId, withServer: false, toolIds }),
+        removedToolIds: [],
+        serverRemoved: false,
+        approvalWithdrawn: false,
+      }),
+    );
   });
-  await applyRelationships(context, messageIds);
+  if (!queued.isOk) return queued;
+  await applyRelationships(context, queued.value);
+  return ok(undefined);
 }

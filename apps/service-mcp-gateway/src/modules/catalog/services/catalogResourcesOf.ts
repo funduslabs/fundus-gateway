@@ -1,5 +1,7 @@
+import { type IResult, ok } from "@fundusstack/core";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import type { RequestError } from "@fundusstack/server";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findConnectedServerIds } from "../../connections/index.ts";
 import type { VirtualServerRow } from "../../virtual_servers/index.ts";
@@ -28,26 +30,32 @@ export async function catalogResourcesOf(
   context: RequestContext,
   entries: readonly { readonly row: VirtualServerRow; readonly tools: readonly CatalogToolRow[] }[],
   usable?: boolean,
-): Promise<CatalogVirtualServerResource[]> {
-  const access = await toolAccessOf(
+): Promise<IResult<CatalogVirtualServerResource[], RequestError>> {
+  const checked = await toolAccessOf(
     context,
     entries.flatMap((entry) => entry.tools),
   );
+  if (!checked.isOk) return checked;
+  const access = checked.value;
   const personal = new Set(
     entries.flatMap((entry) =>
       entry.tools.filter((tool) => tool.credentialMode === "oauth_per_person").map((tool) => tool.serverId),
     ),
   );
-  const connectedServerIds =
+  const connected =
     personal.size === 0
-      ? new Set<string>()
-      : await withTenantTransactionThrowing(context, (transaction) =>
-          findConnectedServerIds(transaction, {
-            principalId: context.caller.principal.id,
-            serverIds: [...personal],
-          }),
+      ? ok(new Set<string>())
+      : await withTenantTransaction(context, async (transaction) =>
+          ok(
+            await findConnectedServerIds(transaction, {
+              principalId: context.caller.principal.id,
+              serverIds: [...personal],
+            }),
+          ),
         );
-  return entries.flatMap(({ row, tools }) => {
+  if (!connected.isOk) return connected;
+  const connectedServerIds = connected.value;
+  const resources = entries.flatMap(({ row, tools }) => {
     // A tool without access is one SpiceDB holds unavailable: it is not shown.
     const shown = tools.filter((tool) => {
       const toolAccess = access.get(tool.toolId);
@@ -65,4 +73,5 @@ export async function catalogResourcesOf(
       }),
     ];
   });
+  return ok(resources);
 }

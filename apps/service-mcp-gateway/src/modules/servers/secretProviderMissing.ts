@@ -1,12 +1,13 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /**
  * `422` `secret_provider_missing`: no configured provider resolves the
  * reference's scheme, or a `dynamic_secret` is not in Vault.
  */
-export function secretProviderMissing(message: string): FundusError {
-  return new FundusError("secret_provider_missing", message, {
-    status: 422,
-    details: { source: { pointer: "/data/attributes/reference" } },
-  });
+export function secretProviderMissing(message: string): RequestError {
+  return {
+    code: "secret_provider_missing",
+    detail: message,
+    source: { pointer: "/data/attributes/reference" },
+  };
 }

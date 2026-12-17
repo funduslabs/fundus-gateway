@@ -1,4 +1,5 @@
-import { isFundusError } from "@fundusstack/core";
+import { attempt, err, type IResult, isFundusError, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import type { AcquiredSecret } from "../../../shared/secrets/interfaces/AcquiredSecret.ts";
 import { credentialUnavailable } from "../credentialUnavailable.ts";
@@ -12,6 +13,11 @@ const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
 
 /** Nothing to give back: a credential without a lease. */
 const keep = async (): Promise<void> => {};
+
+/** The `credential_unavailable` of a secret provider's or the stored secrets' failure, naming only its code. */
+function unavailable(error: unknown): RequestError {
+  return credentialUnavailable(isFundusError(error) ? error.code : "secret_provider_failed");
+}
 
 /**
  * Acquires a server's credential for one upstream operation, if its
@@ -38,44 +44,47 @@ export async function credentialHeadersOf(
     readonly credential: ServerCredential;
     readonly signal?: AbortSignal;
   },
-): Promise<CredentialHeaders> {
-  let acquired: AcquiredSecret;
-  try {
-    acquired = await acquire(context, input);
-  } catch (error) {
-    throw credentialUnavailable(isFundusError(error) ? error.code : "secret_provider_failed");
-  }
-  const { value, release } = acquired;
+): Promise<IResult<CredentialHeaders, RequestError>> {
+  const acquired = await acquire(context, input);
+  if (!acquired.isOk) return acquired;
+  const { value, release } = acquired.value;
   if (!HEADER_VALUE.test(value)) {
     await release();
-    throw credentialUnavailable("credential_invalid");
+    return err(credentialUnavailable("credential_invalid"));
   }
   const headers =
     input.credential.injection === "authorization_bearer"
       ? { authorization: `Bearer ${value}` }
       : { [(input.credential.headerName ?? "").toLowerCase()]: value };
-  return { headers, release };
+  return ok({ headers, release });
 }
 
 /** The value of the credential: its stored secret decrypted, or its reference resolved. */
 async function acquire(
   context: Pick<ApplicationContext, "config" | "secrets" | "storedSecrets">,
   input: Parameters<typeof credentialHeadersOf>[1],
-): Promise<AcquiredSecret> {
+): Promise<IResult<AcquiredSecret, RequestError>> {
   const { credential } = input;
-  if (credential.ciphertext !== null) {
-    const value = await context.storedSecrets.decrypt({
-      tenantId: input.tenantId,
-      ciphertext: credential.ciphertext,
-      associatedData: storedSecretBindingOf(input.server),
-    });
-    return { value, release: keep };
+  const { ciphertext } = credential;
+  if (ciphertext !== null) {
+    const value = await attempt(() =>
+      context.storedSecrets.decrypt({
+        tenantId: input.tenantId,
+        ciphertext,
+        associatedData: storedSecretBindingOf(input.server),
+      }),
+    );
+    return value.isOk ? ok({ value: value.value, release: keep }) : err(unavailable(value.error));
   }
   // A configured credential holds either the stored secret or the reference.
   const reference = credential.reference ?? "";
-  assertCredentialKind(context, input.mode, reference);
-  return context.secrets.acquire(reference, {
-    tenantId: input.tenantId,
-    ...(input.signal === undefined ? {} : { signal: input.signal }),
-  });
+  const kind = assertCredentialKind(context, input.mode, reference);
+  if (!kind.isOk) return err(credentialUnavailable(kind.error.code));
+  const acquired = await attempt(() =>
+    context.secrets.acquire(reference, {
+      tenantId: input.tenantId,
+      ...(input.signal === undefined ? {} : { signal: input.signal }),
+    }),
+  );
+  return acquired.isOk ? acquired : err(unavailable(acquired.error));
 }

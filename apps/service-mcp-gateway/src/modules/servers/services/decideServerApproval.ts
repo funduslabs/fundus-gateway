@@ -1,8 +1,9 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -22,8 +23,6 @@ import { applyRelationships } from "./applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `approveApproval` and `rejectApproval` of a server's approval request. Needs `mcp_gateway/server#approve` on the server; an
@@ -40,35 +39,41 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 export async function decideServerApproval(
   context: RequestContext,
   input: ApprovalDecisionInput,
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { approvalId } = input;
-  const found = await withTenantTransactionThrowing(context, (transaction) =>
-    findApproval(transaction, { approvalId }),
+  const notFound = notFoundError("The approval");
+  const read = await withTenantTransaction(context, async (transaction) =>
+    ok(await findApproval(transaction, { approvalId })),
   );
-  if (found?.subjectType !== "servers") throw fundusErrorOf(notFoundError("The approval"));
+  if (!read.isOk) return read;
+  const found = read.value;
+  if (found?.subjectType !== "servers") return err(notFound);
   const serverId = found.subjectId;
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverApprove, serverId))) {
-    throw fundusErrorOf(notFoundError("The approval"));
-  }
+  const permitted = await holdsObjectPermission(context, objectPermissions.serverApprove, serverId);
+  if (!permitted.isOk) return permitted;
+  if (!permitted.value) return err(notFound);
   const { caller } = context;
   const actor = { type: caller.principal.type, id: caller.principal.id };
-  const decided = await withTenantTransactionThrowing(context, async (transaction) => {
+  const decided = await withTenantTransaction(context, async (transaction) => {
     // The server first, as every change of a server locks it before its approval request.
     const server = await findServer(transaction, { serverId, lock: true });
     const row = await findApproval(transaction, { approvalId, lock: true });
-    if (row === undefined) return undefined;
-    const { row: approval, change } = await decideApproval(transaction, {
+    if (row === undefined) return err(notFound);
+    const decision = await decideApproval(transaction, {
       row,
       approver: actor,
       outcome: input.outcome,
       reason: input.reason,
     });
+    if (!decision.isOk) return decision;
+    const { row: approval, change } = decision.value;
     // An open request always has a server waiting for it; the request was closed when it changed.
-    if (server === undefined) return undefined;
-    if (server.status !== "pending_approval")
-      throw serverStatusTransitionForbidden(server.status, change.kind);
+    if (server === undefined) return ok(undefined);
+    if (server.status !== "pending_approval") {
+      return err(serverStatusTransitionForbidden(server.status, change.kind));
+    }
     // With more than one required approval, a recorded approval changes nothing of the server yet.
-    if (change.kind !== "approved" && change.kind !== "rejected") return { approval, messageIds: [] };
+    if (change.kind !== "approved" && change.kind !== "rejected") return ok({ approval, messageIds: [] });
     const approved = change.kind === "approved";
     // Only what the approver saw is pinned: a tool whose definition differs from the request's stays unapproved.
     const seen = new Map(
@@ -82,7 +87,7 @@ export async function decideServerApproval(
         )
       : [];
     const unpinnable = covered.find((tool) => !isPinnableDefinition(tool.definition));
-    if (unpinnable !== undefined) throw toolSchemaTooLarge(unpinnable.name);
+    if (unpinnable !== undefined) return err(toolSchemaTooLarge(unpinnable.name));
     const toolIds = covered.map((tool) => tool.id);
     await updateServerRow(transaction, { serverId, changes: { status: change.kind } });
     const outbox = outboxTransactionOf(transaction);
@@ -103,9 +108,11 @@ export async function decideServerApproval(
       serverRemoved: false,
       approvalWithdrawn: false,
     });
-    return { approval, messageIds };
+    return ok({ approval, messageIds });
   });
-  if (decided === undefined) throw fundusErrorOf(notFoundError("The approval"));
-  await applyRelationships(context, decided.messageIds);
-  return createResourceResult({ status: 200, resource: approvalResourceOf(decided.approval) });
+  if (!decided.isOk) return decided;
+  if (decided.value === undefined) return err(notFound);
+  const { approval, messageIds } = decided.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 200, resource: approvalResourceOf(approval) }));
 }

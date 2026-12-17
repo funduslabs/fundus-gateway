@@ -4,7 +4,8 @@ import {
   approveApprovalRequest,
   rejectApprovalRequest,
 } from "@fundusstack/approvals";
-import type { IdentifiedActor } from "@fundusstack/core";
+import { err, type IdentifiedActor, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { approvalFailureError } from "../approvalFailureError.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
@@ -16,7 +17,7 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  * (`findApproval` with `lock`), with `@fundusstack/approvals`, and stores
  * the result. The caller has checked the approver's permission on the
  * subject and emits the subject's event for `change.kind`. A refusal is
- * thrown as its HTTP error (`approvalFailureError`).
+ * its error (`approvalFailureError`).
  */
 export async function decideApproval(
   transaction: TenantTransaction,
@@ -26,7 +27,7 @@ export async function decideApproval(
     readonly outcome: ApprovalOutcome;
     readonly reason: string | undefined;
   },
-): Promise<{ readonly row: ApprovalRow; readonly change: ApprovalChange }> {
+): Promise<IResult<{ readonly row: ApprovalRow; readonly change: ApprovalChange }, RequestError>> {
   const decide = input.outcome === "approved" ? approveApprovalRequest : rejectApprovalRequest;
   const decided = decide({
     request: approvalRequestOf(input.row),
@@ -34,7 +35,7 @@ export async function decideApproval(
     tenantId: transaction.tenantId,
     ...(input.reason === undefined ? {} : { reason: input.reason }),
   });
-  if (!decided.isOk) throw approvalFailureError(decided.error);
+  if (!decided.isOk) return err(approvalFailureError(decided.error));
   const row = await updateApprovalRow(transaction, decided.value.request);
-  return { row, change: decided.value };
+  return ok({ row, change: decided.value });
 }

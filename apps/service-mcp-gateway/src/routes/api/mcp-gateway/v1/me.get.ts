@@ -1,4 +1,4 @@
-import { jsonApiMediaType } from "@fundusstack/server";
+import { jsonApiMediaType, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../http/readRequestContext.ts";
@@ -85,5 +85,9 @@ export default defineHandler({
       },
     }),
   ],
-  handler: (event) => getMe(readRequestContext(event)),
+  handler: async (event) => {
+    const result = await getMe(readRequestContext(event));
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
+  },
 });

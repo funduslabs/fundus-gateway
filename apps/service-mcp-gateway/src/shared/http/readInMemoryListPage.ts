@@ -1,11 +1,12 @@
+import type { IResult } from "@fundusstack/core";
 import {
   type ListPage,
   type ListQuery,
   pageRowsInMemory,
   readListPage,
+  type RequestError,
   type SortField,
 } from "@fundusstack/server";
-import { orHttpError } from "../../http/orHttpError.ts";
 
 /**
  * One page of a list whose rows are all in memory (the catalog templates,
@@ -15,14 +16,14 @@ import { orHttpError } from "../../http/orHttpError.ts";
  * no `sort` parameter. Values compare as text, so `valueOf` writes numbers
  * with a fixed width.
  */
-export async function readInMemoryListPage<TRow>(input: {
+export function readInMemoryListPage<TRow>(input: {
   readonly query: ListQuery;
   readonly rows: readonly TRow[];
   readonly defaultSort: readonly SortField[];
   readonly valueOf: (row: TRow, field: string) => string;
-}): Promise<ListPage<TRow>> {
+}): Promise<IResult<ListPage<TRow>, RequestError>> {
   const { rows, valueOf } = input;
-  const page = await readListPage({
+  return readListPage({
     query: input.query,
     sortable: [],
     defaultSort: input.defaultSort,
@@ -30,5 +31,4 @@ export async function readInMemoryListPage<TRow>(input: {
     readRows: async (request) => pageRowsInMemory({ rows, request, valueOf }),
     valueOf,
   });
-  return orHttpError(page);
 }

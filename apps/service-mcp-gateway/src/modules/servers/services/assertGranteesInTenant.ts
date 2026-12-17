@@ -1,8 +1,9 @@
-import { FundusError } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { productPlatformClientOf } from "../../../shared/clients/platform/productPlatformClientOf.ts";
 import type { Grantee } from "../interfaces/Grantee.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /** Checks per request of the platform's evaluations. */
 const CHECKS_PER_REQUEST = 500;
@@ -18,26 +19,27 @@ const CHECKS_PER_REQUEST = 500;
 export async function assertGranteesInTenant(
   context: Pick<RequestContext, "config" | "platform" | "caller" | "serviceCredentials">,
   grantees: readonly { readonly grantee: Grantee; readonly pointer: string }[],
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   const { authz } = productPlatformClientOf(context);
   for (let start = 0; start < grantees.length; start += CHECKS_PER_REQUEST) {
     const batch = grantees.slice(start, start + CHECKS_PER_REQUEST);
-    const allowed = valueOf(
-      await authz.evaluate({
-        checks: batch.map(({ grantee }) => ({
-          resource: `${grantee.type}:${grantee.id}`,
-          permission: "tenant",
-          subject: `tenant:${context.caller.tenantId}`,
-        })),
-        consistency: { kind: "full" },
-      }),
-    );
-    const unknown = batch.find((_grantee, index) => allowed[index] !== true);
+    const allowed = await authz.evaluate({
+      checks: batch.map(({ grantee }) => ({
+        resource: `${grantee.type}:${grantee.id}`,
+        permission: "tenant",
+        subject: `tenant:${context.caller.tenantId}`,
+      })),
+      consistency: { kind: "full" },
+    });
+    if (!allowed.isOk) return err(requestErrorOfStack(allowed.error));
+    const unknown = batch.find((_grantee, index) => allowed.value[index] !== true);
     if (unknown !== undefined) {
-      throw new FundusError("grantee_unknown", "The grantee is not a user or team of the organisation.", {
-        status: 422,
-        details: { source: { pointer: unknown.pointer } },
+      return err({
+        code: "grantee_unknown",
+        detail: "The grantee is not a user or team of the organisation.",
+        source: { pointer: unknown.pointer },
       });
     }
   }
+  return ok(undefined);
 }

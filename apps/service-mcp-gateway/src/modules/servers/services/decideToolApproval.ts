@@ -1,8 +1,9 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -22,8 +23,7 @@ import { applyRelationships } from "./applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 
 /**
  * `approveApproval` and `rejectApproval` of a tool's approval request. Needs `mcp_gateway/server#approve` on the tool's server;
@@ -41,39 +41,46 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 export async function decideToolApproval(
   context: RequestContext,
   input: ApprovalDecisionInput,
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { approvalId } = input;
-  const found = await withTenantTransactionThrowing(context, (transaction) =>
-    findApproval(transaction, { approvalId }),
+  const notFound = notFoundError("The approval");
+  const read = await withTenantTransaction(context, async (transaction) =>
+    ok(await findApproval(transaction, { approvalId })),
   );
-  if (found?.subjectType !== "tools") throw fundusErrorOf(notFoundError("The approval"));
+  if (!read.isOk) return read;
+  const found = read.value;
+  if (found?.subjectType !== "tools") return err(notFound);
   const { serverId } = found.snapshot as ToolApprovalSnapshot;
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverApprove, serverId))) {
-    throw fundusErrorOf(notFoundError("The approval"));
-  }
+  const permitted = await holdsObjectPermission(context, objectPermissions.serverApprove, serverId);
+  if (!permitted.isOk) return permitted;
+  if (!permitted.value) return err(notFound);
   const toolId = found.subjectId;
   const { caller } = context;
   const actor = { type: caller.principal.type, id: caller.principal.id };
-  const decided = await withTenantTransactionThrowing(context, async (transaction) => {
+  const decided = await withTenantTransaction(context, async (transaction) => {
     // Server, tool, request: the order every change of a tool locks them in.
     await findServer(transaction, { serverId, lock: true });
     const tool = await findTool(transaction, toolId, { lock: true });
     const row = await findApproval(transaction, { approvalId, lock: true });
-    if (row === undefined) return undefined;
-    const { row: approval, change } = await decideApproval(transaction, {
+    if (row === undefined) return err(notFound);
+    const decision = await decideApproval(transaction, {
       row,
       approver: actor,
       outcome: input.outcome,
       reason: input.reason,
     });
-    if (change.kind !== "approved" && change.kind !== "rejected") return { approval, messageIds: [] };
+    if (!decision.isOk) return decision;
+    const { row: approval, change } = decision.value;
+    if (change.kind !== "approved" && change.kind !== "rejected") return ok({ approval, messageIds: [] });
     const { current } = approval.snapshot as ToolApprovalSnapshot;
     // An open request always names the listed definition; a newer one withdrew it.
     if (tool === undefined || tool.definitionHash !== current.definitionHash) {
-      throw new Error(`The approval ${approvalId} names a definition its tool no longer has.`);
+      return err(
+        requestErrorOf(new Error(`The approval ${approvalId} names a definition its tool no longer has.`)),
+      );
     }
     const approved = change.kind === "approved";
-    if (approved && !isPinnableDefinition(tool.definition)) throw toolSchemaTooLarge(tool.name);
+    if (approved && !isPinnableDefinition(tool.definition)) return err(toolSchemaTooLarge(tool.name));
     if (approved) await pinTools(transaction, [toolId]);
     else await rejectTool(transaction, toolId);
     const outbox = outboxTransactionOf(transaction);
@@ -90,9 +97,11 @@ export async function decideToolApproval(
       serverRemoved: false,
       approvalWithdrawn: false,
     });
-    return { approval, messageIds };
+    return ok({ approval, messageIds });
   });
-  if (decided === undefined) throw fundusErrorOf(notFoundError("The approval"));
-  await applyRelationships(context, decided.messageIds);
-  return createResourceResult({ status: 200, resource: approvalResourceOf(decided.approval) });
+  if (!decided.isOk) return decided;
+  if (decided.value === undefined) return err(notFound);
+  const { approval, messageIds } = decided.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 200, resource: approvalResourceOf(approval) }));
 }

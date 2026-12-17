@@ -1,12 +1,13 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /**
  * `400` `invalid_request` for cited audit records that name no single
  * pseudonym: a service account's, or of several principals.
  */
-export function invalidCitation(detail: string): FundusError {
-  return new FundusError("invalid_request", detail, {
-    status: 400,
-    details: { source: { pointer: "/data/relationships/auditRecords/data" } },
-  });
+export function invalidCitation(detail: string): RequestError {
+  return {
+    code: "invalid_request",
+    detail,
+    source: { pointer: "/data/relationships/auditRecords/data" },
+  };
 }

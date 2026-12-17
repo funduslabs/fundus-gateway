@@ -1,4 +1,5 @@
-import { toHttpError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { Template } from "../interfaces/Template.ts";
 import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
 import type { TemplateRegistration } from "../interfaces/TemplateRegistration.ts";
@@ -7,15 +8,15 @@ import { fillPattern } from "./fillPattern.ts";
 import { isFixedIssuer } from "./isFixedIssuer.ts";
 
 /** The `400` of a template reference that does not fit the template, at the member it names. */
-function invalid(path: readonly string[], message: string): Error {
+function invalid(path: readonly string[], message: string): RequestError {
   const pointer = ["data", "attributes", "template", ...path]
     .map((key) => `/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`)
     .join("");
-  return toHttpError({
+  return {
     code: "invalid_request",
     detail: "The request does not match the API document.",
     errors: [{ detail: message, source: { pointer } }],
-  });
+  };
 }
 
 /**
@@ -30,20 +31,21 @@ function invalid(path: readonly string[], message: string): Error {
 export function resolveTemplateRegistration(
   catalog: TemplateCatalog,
   reference: { readonly id: string; readonly variables: Readonly<Record<string, string>> },
-): TemplateRegistration {
+): IResult<TemplateRegistration, RequestError> {
   const template: Template | undefined = catalog.get(reference.id);
-  if (template === undefined) throw invalid(["id"], "Must be the id of a template of the catalog.");
+  if (template === undefined) return err(invalid(["id"], "Must be the id of a template of the catalog."));
   const declared = new Set(template.url.variables.map((variable) => variable.name));
   for (const name of Object.keys(reference.variables)) {
-    if (!declared.has(name)) throw invalid(["variables", name], "Is not a variable of the template.");
+    if (!declared.has(name)) return err(invalid(["variables", name], "Is not a variable of the template."));
   }
   for (const variable of template.url.variables) {
     const value = Object.hasOwn(reference.variables, variable.name)
       ? reference.variables[variable.name]
       : undefined;
-    if (value === undefined) throw invalid(["variables", variable.name], "Is required by the template.");
+    if (value === undefined)
+      return err(invalid(["variables", variable.name], "Is required by the template."));
     if (!urlVariableCharacters.test(value) || !new RegExp(`^(?:${variable.pattern})$`, "u").test(value)) {
-      throw invalid(["variables", variable.name], `Must match ${variable.pattern}.`);
+      return err(invalid(["variables", variable.name], `Must match ${variable.pattern}.`));
     }
   }
   const url = fillPattern(template.url.pattern, reference.variables);
@@ -54,7 +56,7 @@ export function resolveTemplateRegistration(
     Object.fromEntries(template.url.variables.map((variable) => [variable.name, variable.example])),
   );
   if (!URL.canParse(url) || new URL(url).pathname !== new URL(example).pathname) {
-    throw invalid(["variables"], "Must give a valid host and port.");
+    return err(invalid(["variables"], "Must give a valid host and port."));
   }
   const { oauth } = template;
   const issuer =
@@ -62,8 +64,9 @@ export function resolveTemplateRegistration(
       ? fillPattern(oauth.authorizationServer.issuer, reference.variables)
       : null;
   // The values passed their patterns and characters; the filled issuer must still stay as written.
-  if (issuer !== null && !isFixedIssuer(issuer)) throw invalid(["variables"], "Must give a valid issuer.");
-  return {
+  if (issuer !== null && !isFixedIssuer(issuer))
+    return err(invalid(["variables"], "Must give a valid issuer."));
+  return ok({
     url,
     credentialMode: template.credentialMode,
     oauth:
@@ -77,5 +80,5 @@ export function resolveTemplateRegistration(
     description: template.description.en,
     prefix: template.suggestedPrefix,
     template: { id: template.id, version: template.version },
-  };
+  });
 }

@@ -1,11 +1,11 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -38,23 +38,28 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 function registrationOf(
   context: RequestContext,
   requested: z.output<typeof serversCreateDocumentSchema>["data"]["attributes"],
-): {
-  readonly name: string;
-  readonly description: string;
-  readonly url: string;
-  readonly prefix: string;
-  readonly owner: typeof requested.owner;
-  readonly credentialMode: (typeof credentialModes)[number];
-  readonly oauth: TemplateRegistration["oauth"];
-  readonly template: TemplateRegistration["template"] | undefined;
-} {
-  const fromTemplate =
+): IResult<
+  {
+    readonly name: string;
+    readonly description: string;
+    readonly url: string;
+    readonly prefix: string;
+    readonly owner: typeof requested.owner;
+    readonly credentialMode: (typeof credentialModes)[number];
+    readonly oauth: TemplateRegistration["oauth"];
+    readonly template: TemplateRegistration["template"] | undefined;
+  },
+  RequestError
+> {
+  const resolved =
     requested.template === undefined
-      ? undefined
+      ? ok(undefined)
       : resolveTemplateRegistration(context.templates, requested.template);
+  if (!resolved.isOk) return resolved;
+  const fromTemplate = resolved.value;
   // The document schema requires these without a template.
   const url = fromTemplate?.url ?? requested.url ?? "";
-  return {
+  return ok({
     name: requested.name ?? fromTemplate?.name ?? "",
     description: requested.description ?? fromTemplate?.description ?? "",
     url,
@@ -63,7 +68,7 @@ function registrationOf(
     credentialMode: fromTemplate?.credentialMode ?? requested.credentialMode ?? "none",
     oauth: fromTemplate?.oauth ?? null,
     template: fromTemplate?.template,
-  };
+  });
 }
 
 /**
@@ -91,26 +96,36 @@ function registrationOf(
 export async function createServer(
   context: RequestContext,
   document: z.output<typeof serversCreateDocumentSchema>,
-): Promise<OperationResult> {
-  valueOf(await requireTenantPermission(context, permissions.manageServers));
-  const attributes = registrationOf(context, document.data.attributes);
+): Promise<IResult<OperationResult, RequestError>> {
+  const permitted = await requireTenantPermission(context, permissions.manageServers);
+  if (!permitted.isOk) return permitted;
+  const registration = registrationOf(context, document.data.attributes);
+  if (!registration.isOk) return registration;
+  const attributes = registration.value;
   const { caller } = context;
   // Checked before the upstream server is called; the insert checks the prefix again.
-  await withTenantTransactionThrowing(context, async (transaction) => {
-    valueOf(await requireProvisionedGateway(transaction));
-    if (await prefixInUse(transaction, attributes.prefix)) throw serverPrefixTaken();
+  const checked = await withTenantTransaction(context, async (transaction) => {
+    const provisioned = await requireProvisionedGateway(transaction);
+    if (!provisioned.isOk) return provisioned;
+    return (await prefixInUse(transaction, attributes.prefix)) ? err(serverPrefixTaken()) : ok(undefined);
   });
-  const discovery = await discoverTools(context, attributes);
+  if (!checked.isOk) return checked;
+  const discovered = await discoverTools(context, attributes);
+  if (!discovered.isOk) return discovered;
+  const discovery = discovered.value;
   // The discovery may take long; a permission revoked meanwhile must not let the registration through.
-  valueOf(await requireTenantPermission(context, permissions.manageServers));
+  const stillPermitted = await requireTenantPermission(context, permissions.manageServers);
+  if (!stillPermitted.isOk) return stillPermitted;
   // A schema the gateway cannot pin leaves the server waiting for an approver, who rejects it.
-  const mayApprove =
-    discovery.kind === "discovered" &&
-    discovery.tools.every(isPinnableDefinition) &&
-    valueOf(await holdsAnyTenantPermission(context, [permissions.approveServers]));
+  const pinnable = discovery.kind === "discovered" && discovery.tools.every(isPinnableDefinition);
+  const approving = pinnable
+    ? await holdsAnyTenantPermission(context, [permissions.approveServers])
+    : ok(false);
+  if (!approving.isOk) return approving;
+  const mayApprove = approving.value;
   const serverId = createUuidV7();
   const actor = { type: caller.principal.type, id: caller.principal.id };
-  const registered = await withTenantTransactionThrowing(context, async (transaction) => {
+  const registered = await withTenantTransaction(context, async (transaction) => {
     let row = await insertServer(transaction, {
       id: serverId,
       name: attributes.name,
@@ -145,7 +160,7 @@ export async function createServer(
     });
     let approved = false;
     if (discovery.kind === "discovered") {
-      const approval = await openApproval(transaction, {
+      const opened = await openApproval(transaction, {
         subjectType: "servers",
         subjectId: serverId,
         requester: actor,
@@ -153,14 +168,18 @@ export async function createServer(
         policy: serverApprovalPolicy,
         ...approvalSnapshotOf(row, tools),
       });
-      const decided = mayApprove
+      if (!opened.isOk) return opened;
+      const approval = opened.value;
+      const decision = mayApprove
         ? await decideApproval(transaction, {
             row: approval,
             approver: actor,
             outcome: "approved",
             reason: undefined,
           })
-        : undefined;
+        : ok(undefined);
+      if (!decision.isOk) return decision;
+      const decided = decision.value;
       // With more than one required approval, the registrant's approval is recorded and the server still waits.
       if (decided?.change.kind === "approved") {
         approved = true;
@@ -192,10 +211,14 @@ export async function createServer(
       serverRemoved: false,
       approvalWithdrawn: false,
     });
-    return { row, messageIds };
-  }).catch((error: unknown) => {
-    throw isUniqueViolation(error, "servers_server_prefix") ? serverPrefixTaken() : error;
+    return ok({ row, messageIds });
   });
-  await applyRelationships(context, registered.messageIds);
-  return createResourceResult({ status: 201, resource: serverResourceOf(registered.row) });
+  if (!registered.isOk) {
+    return isUniqueViolation(registered.error.cause, "servers_server_prefix")
+      ? err(serverPrefixTaken())
+      : registered;
+  }
+  const { row, messageIds } = registered.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 201, resource: serverResourceOf(row) }));
 }

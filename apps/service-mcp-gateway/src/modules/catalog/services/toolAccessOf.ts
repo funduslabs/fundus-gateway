@@ -1,9 +1,11 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import type { RequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { concurrentEvaluations, maxChecksPerEvaluation } from "../catalogConstants.ts";
 import type { ToolAccess } from "../interfaces/ToolAccess.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /**
  * The access to one tool from its checks, refusals in the precedence of
@@ -53,14 +55,14 @@ export async function toolAccessOf(
     readonly serverObserved: boolean;
     readonly stopped: boolean;
   }[],
-): Promise<ReadonlyMap<string, ToolAccess>> {
+): Promise<IResult<ReadonlyMap<string, ToolAccess>, RequestError>> {
   const access = new Map<string, ToolAccess>();
   const awaiting = new Set(tools.filter((tool) => tool.status !== "approved").map((tool) => tool.toolId));
   const stale = new Set(tools.filter((tool) => !tool.serving).map((tool) => tool.toolId));
   const observed = new Set(tools.filter((tool) => tool.serverObserved).map((tool) => tool.toolId));
   const stopped = new Set(tools.filter((tool) => tool.stopped).map((tool) => tool.toolId));
   const toolIds = [...new Set(tools.map((tool) => tool.toolId))];
-  if (toolIds.length === 0) return access;
+  if (toolIds.length === 0) return ok(access);
   const gateway = `${schemaTypes.gateway}:${context.caller.tenantId}`;
   const perEvaluation = Math.floor((maxChecksPerEvaluation - 1) / 2);
   const chunks: string[][] = [];
@@ -68,26 +70,28 @@ export async function toolAccessOf(
     chunks.push(toolIds.slice(start, start + perEvaluation));
   }
   const authz = callerPlatformClientOf(context).authz;
-  const evaluate = async (chunk: readonly string[]) =>
-    valueOf(
-      await authz.evaluate({
-        checks: [
-          { resource: gateway, permission: "admitted" },
-          ...chunk.flatMap((toolId) => [
-            { resource: `${schemaTypes.tool}:${toolId}`, permission: "available" },
-            {
-              resource: `${schemaTypes.tool}:${toolId}`,
-              permission: observed.has(toolId) ? "admit" : "call",
-            },
-          ]),
-        ],
-        consistency: { kind: "full" },
-      }),
-    );
+  const evaluate = (chunk: readonly string[]) =>
+    authz.evaluate({
+      checks: [
+        { resource: gateway, permission: "admitted" },
+        ...chunk.flatMap((toolId) => [
+          { resource: `${schemaTypes.tool}:${toolId}`, permission: "available" },
+          {
+            resource: `${schemaTypes.tool}:${toolId}`,
+            permission: observed.has(toolId) ? "admit" : "call",
+          },
+        ]),
+      ],
+      consistency: { kind: "full" },
+    });
   // A few evaluations at a time, so one large page does not flood the platform.
   const results: (readonly boolean[])[] = [];
   for (let start = 0; start < chunks.length; start += concurrentEvaluations) {
-    results.push(...(await Promise.all(chunks.slice(start, start + concurrentEvaluations).map(evaluate))));
+    const evaluated = await Promise.all(chunks.slice(start, start + concurrentEvaluations).map(evaluate));
+    for (const result of evaluated) {
+      if (!result.isOk) return err(requestErrorOfStack(result.error));
+      results.push(result.value);
+    }
   }
   for (const [index, chunk] of chunks.entries()) {
     const [admitted, ...checks] = results[index] ?? [];
@@ -103,5 +107,5 @@ export async function toolAccessOf(
       if (toolAccess !== undefined) access.set(toolId, toolAccess);
     }
   }
-  return access;
+  return ok(access);
 }

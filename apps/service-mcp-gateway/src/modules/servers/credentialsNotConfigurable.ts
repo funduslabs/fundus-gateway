@@ -1,4 +1,4 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /**
  * `409` `credentials_not_configurable`: the server's credential mode has
@@ -9,11 +9,11 @@ import { FundusError } from "@fundusstack/core";
 export function credentialsNotConfigurable(
   mode: string,
   what: "reference" | "secret" | "oauth",
-): FundusError {
+): RequestError {
   const messages = {
     reference: `A server with the credential mode ${mode} has no secret reference to configure.`,
     secret: `A server with the credential mode ${mode} has no stored secret; only stored_secret has.`,
     oauth: `A server with the credential mode ${mode} has no OAuth configuration; only oauth_per_person has.`,
   };
-  return new FundusError("credentials_not_configurable", messages[what], { status: 409 });
+  return { code: "credentials_not_configurable", detail: messages[what] };
 }

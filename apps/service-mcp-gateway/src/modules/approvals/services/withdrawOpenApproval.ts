@@ -1,5 +1,7 @@
 import { withdrawApprovalRequest } from "@fundusstack/approvals";
-import type { IdentifiedActor } from "@fundusstack/core";
+import { err, type IdentifiedActor, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
 import { approvalRequestOf } from "../mappers/approvalRequestOf.ts";
@@ -19,16 +21,19 @@ export async function withdrawOpenApproval(
     readonly actor: IdentifiedActor;
     readonly reason: string;
   },
-): Promise<ApprovalRow | undefined> {
+): Promise<IResult<ApprovalRow | undefined, RequestError>> {
   const open = await findOpenApproval(transaction, { type: input.subjectType, id: input.subjectId });
-  if (open === undefined) return undefined;
+  if (open === undefined) return ok(undefined);
   const withdrawn = withdrawApprovalRequest({
     request: approvalRequestOf(open),
     actor: { type: input.actor.type, id: input.actor.id },
     tenantId: transaction.tenantId,
     reason: input.reason,
   });
-  if (!withdrawn.isOk)
-    throw new Error(`The approval ${open.id} was not withdrawn: ${withdrawn.error.message}`);
-  return updateApprovalRow(transaction, withdrawn.value.request);
+  if (!withdrawn.isOk) {
+    return err(
+      requestErrorOf(new Error(`The approval ${open.id} was not withdrawn: ${withdrawn.error.message}`)),
+    );
+  }
+  return ok(await updateApprovalRow(transaction, withdrawn.value.request));
 }

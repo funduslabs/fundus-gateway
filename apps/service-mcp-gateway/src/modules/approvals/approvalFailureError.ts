@@ -1,7 +1,8 @@
 import type { ApprovalFailure } from "@fundusstack/approvals";
-import { FundusError, type IErrorCode } from "@fundusstack/core";
+import type { IErrorCode } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../shared/access/notFoundError.ts";
-import { fundusErrorOf } from "../../shared/results/fundusErrorOf.ts";
+import { requestErrorOf } from "../../shared/results/requestErrorOf.ts";
 
 /** The `409` codes of the refusals that depend on where the request stands. */
 const CONFLICTS: Readonly<Partial<Record<ApprovalFailure["code"], IErrorCode>>> = {
@@ -12,20 +13,17 @@ const CONFLICTS: Readonly<Partial<Record<ApprovalFailure["code"], IErrorCode>>> 
 };
 
 /**
- * The HTTP error of a refusal of `@fundusstack/approvals`: a request of
+ * The error of a refusal of `@fundusstack/approvals`: a request of
  * another tenant is `404` like a missing one, a missing reason `400`, and a
  * request that can no longer be decided by this principal `409`.
  */
-export function approvalFailureError(failure: ApprovalFailure): FundusError {
-  if (failure.code === "tenant_mismatch") return fundusErrorOf(notFoundError("The approval"));
+export function approvalFailureError(failure: ApprovalFailure): RequestError {
+  if (failure.code === "tenant_mismatch") return notFoundError("The approval");
   const conflict = CONFLICTS[failure.code];
-  if (conflict !== undefined) return new FundusError(conflict, failure.message, { status: 409 });
+  if (conflict !== undefined) return { code: conflict, detail: failure.message };
   if (failure.code === "reason_required") {
-    return new FundusError("invalid_request", failure.message, {
-      status: 400,
-      details: { source: { pointer: "/meta/reason" } },
-    });
+    return { code: "invalid_request", detail: failure.message, source: { pointer: "/meta/reason" } };
   }
   // invalid_request and not_expired: a stored request or input the gateway itself got wrong.
-  return new FundusError("internal", failure.message, { status: 500 });
+  return requestErrorOf(new Error(failure.message));
 }

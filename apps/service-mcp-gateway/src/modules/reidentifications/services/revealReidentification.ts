@@ -1,7 +1,8 @@
-import { FundusError } from "@fundusstack/core";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/core";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -21,8 +22,7 @@ import { closeReidentification } from "./closeReidentification.ts";
 import { displayNameOf } from "./displayNameOf.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
 import { revealRefusalOf } from "./revealRefusalOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /** What the reveal's transaction found: the identity, or that the person was deleted. */
 type Revealed =
@@ -38,6 +38,20 @@ type Revealed =
     }
   | "erased"
   | "restored";
+
+/** Closes the re-identification, locked again, for the reason, and answers that reason. */
+async function closedAs(
+  transaction: TenantTransaction,
+  input: { readonly reidentificationId: string; readonly reason: "restored" | "subject_erased" },
+): Promise<IResult<"erased" | "restored", RequestError>> {
+  const { reidentificationId, reason } = input;
+  const closing = await readReidentification(transaction, { reidentificationId, lock: "update" });
+  if (closing !== undefined) {
+    const closed = await closeReidentification(transaction, { view: closing, reason });
+    if (!closed.isOk) return closed;
+  }
+  return ok(reason === "restored" ? "restored" : "erased");
+}
 
 /**
  * `revealReidentification`: the requester of an
@@ -62,71 +76,64 @@ type Revealed =
 export async function revealReidentification(
   context: RequestContext,
   reidentificationId: string,
-): Promise<OperationResult> {
-  await requireReidentificationAccess(context);
+): Promise<IResult<OperationResult, RequestError>> {
+  const permitted = await requireReidentificationAccess(context);
+  if (!permitted.isOk) return permitted;
   const requester = { type: "user", id: context.caller.principal.id } as const;
-  const revealed = await withTenantTransactionThrowing(
+  const notFound = notFoundError("The re-identification");
+  const revealed = await withTenantTransaction(
     context,
-    async (transaction): Promise<Revealed | undefined> => {
+    async (transaction): Promise<IResult<Revealed, RequestError>> => {
       const view = await readReidentification(transaction, { reidentificationId });
-      if (view === undefined) return undefined;
+      if (view === undefined) return err(notFound);
+      // Closed and committed, then answered with the refusal.
       if (isBeforeRestore(context.config, view.reidentification)) {
-        const closing = await readReidentification(transaction, { reidentificationId, lock: "update" });
-        if (closing !== undefined)
-          await closeReidentification(transaction, { view: closing, reason: "restored" });
-        return "restored";
+        return closedAs(transaction, { reidentificationId, reason: "restored" });
       }
       const refusal = revealRefusalOf(view, { requesterId: requester.id, now: Date.now() });
-      if (refusal !== undefined) throw refusal;
+      if (refusal !== undefined) return err(refusal);
       // The mapping row first, as a request and the erasure of a person take it, then the subject
       // lock: an erasure holding the row is waited for and then leaves no row.
       if (!(await lockPseudonymMapping(transaction, view.reidentification.pseudonym))) {
-        const closing = await readReidentification(transaction, { reidentificationId, lock: "update" });
-        if (closing !== undefined)
-          await closeReidentification(transaction, { view: closing, reason: "subject_erased" });
-        return "erased";
+        return closedAs(transaction, { reidentificationId, reason: "subject_erased" });
       }
-      let userId: string;
-      try {
-        // Takes the subject lock and checks the erasure journal before the mapping.
-        ({ userId } = valueOf(
-          await context.pseudonymizer.reidentify({
-            sql: pseudonymSqlOf(transaction),
-            tenantId: transaction.tenantId,
-            pseudonym: view.reidentification.pseudonym,
-            approval: approvalRequestOf(view.approval),
-            requester,
-          }),
-        ));
-      } catch (error) {
-        if (!(error instanceof FundusError)) throw error;
-        if (error.code === "pseudonym_not_found") {
-          const closing = await readReidentification(transaction, { reidentificationId, lock: "update" });
-          if (closing !== undefined)
-            await closeReidentification(transaction, { view: closing, reason: "subject_erased" });
-          return "erased";
+      // Takes the subject lock and checks the erasure journal before the mapping.
+      const reidentified = await context.pseudonymizer.reidentify({
+        sql: pseudonymSqlOf(transaction),
+        tenantId: transaction.tenantId,
+        pseudonym: view.reidentification.pseudonym,
+        approval: approvalRequestOf(view.approval),
+        requester,
+      });
+      if (!reidentified.isOk) {
+        const { code } = reidentified.error;
+        if (code === "pseudonym_not_found") {
+          return closedAs(transaction, { reidentificationId, reason: "subject_erased" });
         }
-        if (error.code === "approval_already_used") throw revealRefused("already_revealed");
-        if (error.code === "reidentification_not_approved") throw revealRefused("reveal_window_closed");
-        throw error;
+        if (code === "approval_already_used") return err(revealRefused("already_revealed"));
+        if (code === "reidentification_not_approved") return err(revealRefused("reveal_window_closed"));
+        return err(requestErrorOfStack(reidentified.error));
       }
+      const { userId } = reidentified.value;
       // Under the subject lock: the permissions, then the state and the deadline once more, so
       // a reveal that waited past its window, behind a sweep or a revocation discloses nothing.
-      // Every refusal throws, which rolls back the approval's use; the deadline is read last,
-      // after the slow permission check, and its time is the one the reveal records.
-      if (!(await canReidentify(context))) throw fundusErrorOf(notFoundError("The re-identification"));
+      // Every refusal returns err(…), which rolls back the approval's use; the deadline is read
+      // last, after the slow permission check, and its time is the one the reveal records.
+      const permittedNow = await canReidentify(context);
+      if (!permittedNow.isOk) return permittedNow;
+      if (!permittedNow.value) return err(notFound);
       const locked = await readReidentification(transaction, { reidentificationId, lock: "update" });
-      if (locked === undefined) throw fundusErrorOf(notFoundError("The re-identification"));
+      if (locked === undefined) return err(notFound);
       const now = new Date();
       const lateRefusal = revealRefusalOf(locked, { requesterId: requester.id, now: now.getTime() });
-      if (lateRefusal !== undefined) throw lateRefusal;
+      if (lateRefusal !== undefined) return err(lateRefusal);
       const row = await updateReidentification(transaction, {
         reidentificationId,
         from: ["approved"],
         changes: { status: "revealed", revealedAt: now, closedAt: now },
         dueAt: null,
       });
-      if (row === undefined) throw revealRefused("already_revealed");
+      if (row === undefined) return err(revealRefused("already_revealed"));
       await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
         type: "mcp-gateway.pseudonym.reidentified",
         actor: requester,
@@ -142,19 +149,20 @@ export async function revealReidentification(
           clientName: record?.clientName ?? null,
         };
       });
-      return { view: { ...view, reidentification: row, dueAt: null }, userId, clients };
+      return ok({ view: { ...view, reidentification: row, dueAt: null }, userId, clients });
     },
   );
-  if (revealed === undefined) throw fundusErrorOf(notFoundError("The re-identification"));
-  if (revealed === "erased") throw subjectErased();
-  if (revealed === "restored") throw reidentificationRestored();
-  const displayName = await displayNameOf(context, revealed.userId);
-  return {
+  if (!revealed.isOk) return revealed;
+  if (revealed.value === "erased") return err(subjectErased());
+  if (revealed.value === "restored") return err(reidentificationRestored());
+  const { view, userId, clients } = revealed.value;
+  const displayName = await displayNameOf(context, userId);
+  return ok({
     ...createResourceResult({
       status: 200,
-      resource: reidentificationResourceOf(revealed.view),
-      meta: { identity: { userId: revealed.userId, displayName, clients: revealed.clients } },
+      resource: reidentificationResourceOf(view),
+      meta: { identity: { userId, displayName, clients } },
     }),
     headers: { "Cache-Control": "no-store" },
-  };
+  });
 }

@@ -32,9 +32,13 @@ export function startDefinitionChecks(
         claimed.map((claim) => checkServerDefinitions(round, claim, personalCredentialHeadersOf)),
       );
       for (const result of results) {
-        if (result.status === "rejected") {
-          round.logger.warn("definition check failed", errorFieldsOf(result.reason));
-        }
+        const failure =
+          result.status === "rejected"
+            ? result.reason
+            : result.value.isOk
+              ? undefined
+              : (result.value.error.cause ?? result.value.error);
+        if (failure !== undefined) round.logger.warn("definition check failed", errorFieldsOf(failure));
       }
       return claimed.length === batchSize ? "more" : "idle";
     },

@@ -65,14 +65,16 @@ export async function listWouldBeDenials(
     defaultSort: [{ field: "position", direction: "ascending" }],
     valueOf: (row, field) => (field === "position" ? String(row.position).padStart(6, "0") : row.resource.id),
   });
+  if (!page.isOk) return page;
+  const { rows, nextCursor, previousCursor } = page.value;
   return ok({
     status: 200,
     document: {
       ...createCollectionDocument({
-        resources: page.rows.map((row) => row.resource),
+        resources: rows.map((row) => row.resource),
         url: publicUrlOf(context.url),
-        ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
-        ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+        ...(nextCursor === undefined ? {} : { nextCursor }),
+        ...(previousCursor === undefined ? {} : { previousCursor }),
       }),
       meta: {
         from: from.toISOString(),

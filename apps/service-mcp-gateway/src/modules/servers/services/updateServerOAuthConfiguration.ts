@@ -1,11 +1,17 @@
-import { isFundusError } from "@fundusstack/core";
+import { attempt, err, type IResult, isFundusError, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { parseSecretReference } from "@fundusstack/secrets";
-import { checkIfMatch, computeEtag, createResourceResult, type OperationResult } from "@fundusstack/server";
+import {
+  checkIfMatch,
+  computeEtag,
+  createResourceResult,
+  type OperationResult,
+  type RequestError,
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -20,9 +26,7 @@ import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck
 import { updateServerOAuthRow } from "../repositories/updateServerOAuthRow.ts";
 import type { serverOAuthUpdateSchema } from "../schemas/serverOAuthUpdateSchema.ts";
 import { secretProviderMissing } from "../secretProviderMissing.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 
 /**
  * The configuration a document asks for, with its client secret as
@@ -59,10 +63,13 @@ function requestedOf(
 async function storedClientSecretOf(
   context: RequestContext,
   input: { readonly issuer: string; readonly clientId: string; readonly clientSecret: string },
-): Promise<string> {
+): Promise<IResult<string, RequestError>> {
   const tenantId = context.caller.tenantId;
-  const oauth = await context.oauthConnections.clientOf(tenantId);
-  return oauth.encryptClientSecret({ ...input, tenantId }).ciphertext;
+  const encrypted = await attempt(async () => {
+    const oauth = await context.oauthConnections.clientOf(tenantId);
+    return oauth.encryptClientSecret({ ...input, tenantId }).ciphertext;
+  });
+  return encrypted.isOk ? encrypted : err(requestErrorOf(encrypted.error));
 }
 
 /** Whether a row holds this configuration already, so nothing is written. */
@@ -91,7 +98,7 @@ export async function updateServerOAuthConfiguration(
     readonly ifMatch: string;
     readonly oauth: z.output<typeof serverOAuthUpdateSchema> | null;
   },
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { current } = input;
   const serverId = current.id;
   const redirectUri = oauthRedirectUriOf(context, serverId);
@@ -99,11 +106,14 @@ export async function updateServerOAuthConfiguration(
   // The schema requires the issuer and the client id with a secret.
   const stored =
     clientSecret === undefined || clientId === undefined || issuer === undefined
-      ? null
+      ? ok(null)
       : await storedClientSecretOf(context, { issuer, clientId, clientSecret });
-  const requested = requestedOf(input.oauth, stored);
+  if (!stored.isOk) return stored;
+  const requested = requestedOf(input.oauth, stored.value);
   if (holds(current, requested)) {
-    return createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current, redirectUri) });
+    return ok(
+      createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current, redirectUri) }),
+    );
   }
   const { caller } = context;
   const reference = requested.client?.clientSecretReference ?? null;
@@ -111,35 +121,38 @@ export async function updateServerOAuthConfiguration(
     // The document schema accepts only references that parse.
     const scheme = parseSecretReference(reference)?.scheme;
     if (scheme === undefined || !context.secretSchemes.includes(scheme)) {
-      throw secretProviderMissing(
-        `No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`,
+      return err(
+        secretProviderMissing(
+          `No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`,
+        ),
       );
     }
-    let resolved;
-    try {
-      resolved = await context.secretResolver.resolve(reference, {
+    const resolving = await attempt(() =>
+      context.secretResolver.resolve(reference, {
         tenantId: caller.tenantId,
         signal: context.request.signal,
-      });
-    } catch (error) {
-      throw credentialUnavailable(isFundusError(error) ? error.code : "secret_provider_failed");
-    }
-    if (!resolved.isOk) throw credentialUnavailable(resolved.error.code);
-  }
-  // Resolving may take long; a permission revoked meanwhile must not let the change through.
-  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw fundusErrorOf(notFoundError("The server"));
-  }
-  const row = await withTenantTransactionThrowing(context, async (transaction) => {
-    const locked = await findServer(transaction, { serverId, lock: true });
-    if (locked === undefined) return undefined;
-    orHttpError(
-      checkIfMatch({
-        ifMatch: input.ifMatch,
-        currentEtag: computeEtag(serverCredentialsResourceOf(locked, redirectUri)),
       }),
     );
-    if (holds(locked, requested)) return locked;
+    if (!resolving.isOk) {
+      const { error } = resolving;
+      return err(credentialUnavailable(isFundusError(error) ? error.code : "secret_provider_failed"));
+    }
+    if (!resolving.value.isOk) return err(credentialUnavailable(resolving.value.error.code));
+  }
+  // Resolving may take long; a permission revoked meanwhile must not let the change through.
+  const notFound = notFoundError("The server");
+  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(notFound);
+  const row = await withTenantTransaction(context, async (transaction) => {
+    const locked = await findServer(transaction, { serverId, lock: true });
+    if (locked === undefined) return err(notFound);
+    const matches = checkIfMatch({
+      ifMatch: input.ifMatch,
+      currentEtag: computeEtag(serverCredentialsResourceOf(locked, redirectUri)),
+    });
+    if (!matches.isOk) return matches;
+    if (holds(locked, requested)) return ok(locked);
     const updated = await updateServerOAuthRow(transaction, { serverId, oauth: requested });
     // A check in flight listed with the old configuration's token: this takes its claim over and checks again now.
     await scheduleDefinitionCheck(transaction, { serverId, intervalMs: 0 });
@@ -148,8 +161,10 @@ export async function updateServerOAuthConfiguration(
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { serverId, credentialKind: "personal" },
     });
-    return updated;
+    return ok(updated);
   });
-  if (row === undefined) throw fundusErrorOf(notFoundError("The server"));
-  return createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row, redirectUri) });
+  if (!row.isOk) return row;
+  return ok(
+    createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row.value, redirectUri) }),
+  );
 }

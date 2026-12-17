@@ -1,10 +1,12 @@
 import type { ApprovalOutcome } from "@fundusstack/approvals";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/core";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
 import { decideApproval } from "../../approvals/index.ts";
+import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { updateReidentification } from "../repositories/updateReidentification.ts";
@@ -14,7 +16,7 @@ import { canReidentify, requireReidentificationAccess } from "./canReidentify.ts
 import { closeReidentification } from "./closeReidentification.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 
 /**
  * `approveReidentification` and `rejectReidentification`:
@@ -39,54 +41,66 @@ export async function decideReidentification(
     readonly outcome: ApprovalOutcome;
     readonly reason: string;
   },
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { reidentificationId } = input;
-  await requireReidentificationAccess(context);
+  const permitted = await requireReidentificationAccess(context);
+  if (!permitted.isOk) return permitted;
   const approver = { type: "user", id: context.caller.principal.id } as const;
   const revealWindowMs = context.config.audit.reidentification.revealWindowHours * 3_600_000;
-  const decided = await withTenantTransactionThrowing(context, async (transaction) => {
-    const found = await readReidentification(transaction, { reidentificationId });
-    if (found === undefined) return undefined;
-    const mapped = await lockPseudonymMapping(transaction, found.reidentification.pseudonym);
-    const view = await readReidentification(transaction, { reidentificationId, lock: "update" });
-    if (view === undefined) return undefined;
-    // Once the locks are held: a permission revoked while this decision waited counts.
-    if (!(await canReidentify(context))) return undefined;
-    if (view.reidentification.status === "requested") {
-      if (!mapped) {
-        await closeReidentification(transaction, { view, reason: "subject_erased" });
-        return "erased" as const;
+  const notFound = notFoundError("The re-identification");
+  const decided = await withTenantTransaction(
+    context,
+    async (transaction): Promise<IResult<ReidentificationView | "erased" | "restored", RequestError>> => {
+      const found = await readReidentification(transaction, { reidentificationId });
+      if (found === undefined) return err(notFound);
+      const mapped = await lockPseudonymMapping(transaction, found.reidentification.pseudonym);
+      const view = await readReidentification(transaction, { reidentificationId, lock: "update" });
+      if (view === undefined) return err(notFound);
+      // Once the locks are held: a permission revoked while this decision waited counts.
+      const permittedNow = await canReidentify(context);
+      if (!permittedNow.isOk) return permittedNow;
+      if (!permittedNow.value) return err(notFound);
+      if (view.reidentification.status === "requested") {
+        // Closed and committed, then answered with the refusal.
+        if (!mapped) {
+          const closed = await closeReidentification(transaction, { view, reason: "subject_erased" });
+          return closed.isOk ? ok("erased" as const) : closed;
+        }
+        if (isBeforeRestore(context.config, view.reidentification)) {
+          const closed = await closeReidentification(transaction, { view, reason: "restored" });
+          return closed.isOk ? ok("restored" as const) : closed;
+        }
       }
-      if (isBeforeRestore(context.config, view.reidentification)) {
-        await closeReidentification(transaction, { view, reason: "restored" });
-        return "restored" as const;
+      const decision = await decideApproval(transaction, {
+        row: view.approval,
+        approver,
+        outcome: input.outcome,
+        reason: input.reason,
+      });
+      if (!decision.isOk) return decision;
+      const { row: approval, change } = decision.value;
+      const now = new Date(change.occurredAt);
+      const approved = change.kind === "approved";
+      const dueAt = approved ? new Date(now.getTime() + revealWindowMs) : null;
+      const row = await updateReidentification(transaction, {
+        reidentificationId,
+        from: ["requested"],
+        changes: approved ? { status: "approved", approvedAt: now } : { status: "rejected", closedAt: now },
+        dueAt,
+      });
+      if (row === undefined) {
+        return err(requestErrorOf(new Error(`The re-identification ${reidentificationId} was not waiting.`)));
       }
-    }
-    const { row: approval, change } = await decideApproval(transaction, {
-      row: view.approval,
-      approver,
-      outcome: input.outcome,
-      reason: input.reason,
-    });
-    const now = new Date(change.occurredAt);
-    const approved = change.kind === "approved";
-    const dueAt = approved ? new Date(now.getTime() + revealWindowMs) : null;
-    const row = await updateReidentification(transaction, {
-      reidentificationId,
-      from: ["requested"],
-      changes: approved ? { status: "approved", approvedAt: now } : { status: "rejected", closedAt: now },
-      dueAt,
-    });
-    if (row === undefined) throw new Error(`The re-identification ${reidentificationId} was not waiting.`);
-    await emitReidentificationEvent(transaction, {
-      change: approved ? "approved" : "rejected",
-      row,
-      actor: approver,
-    });
-    return { reidentification: row, approval, dueAt };
-  });
-  if (decided === undefined) throw fundusErrorOf(notFoundError("The re-identification"));
-  if (decided === "erased") throw subjectErased();
-  if (decided === "restored") throw reidentificationRestored();
-  return createResourceResult({ status: 200, resource: reidentificationResourceOf(decided) });
+      await emitReidentificationEvent(transaction, {
+        change: approved ? "approved" : "rejected",
+        row,
+        actor: approver,
+      });
+      return ok({ reidentification: row, approval, dueAt });
+    },
+  );
+  if (!decided.isOk) return decided;
+  if (decided.value === "erased") return err(subjectErased());
+  if (decided.value === "restored") return err(reidentificationRestored());
+  return ok(createResourceResult({ status: 200, resource: reidentificationResourceOf(decided.value) }));
 }

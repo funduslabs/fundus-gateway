@@ -1,5 +1,7 @@
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
-import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
+import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import type { ReidentificationDeadline } from "../interfaces/ReidentificationDeadline.ts";
 import { readReidentification } from "./readReidentification.ts";
@@ -17,10 +19,10 @@ import { isBeforeRestore } from "./isBeforeRestore.ts";
 export function closeDueReidentification(
   context: ApplicationContext,
   deadline: ReidentificationDeadline,
-): Promise<void> {
-  return withBackgroundTenantTransactionThrowing(context, {
+): Promise<IResult<void, RequestError>> {
+  return withBackgroundTenantTransaction(context, {
     tenantId: deadline.tenantId,
-    work: async (transaction) => {
+    work: async (transaction): Promise<IResult<void, RequestError>> => {
       // A request a reveal or a decision holds is left for a later round, not waited for, so
       // one busy row never holds back the deadlines of other tenants.
       await transaction.database.execute(sql`set local lock_timeout = '2s'`);
@@ -28,15 +30,16 @@ export function closeDueReidentification(
         reidentificationId: deadline.reidentificationId,
         lock: "update",
       });
-      if (view === undefined || view.dueAt === null) return;
+      if (view === undefined || view.dueAt === null) return ok(undefined);
       const restored = isBeforeRestore(context.config, view.reidentification);
-      if (!restored && view.dueAt.getTime() > Date.now()) return;
+      if (!restored && view.dueAt.getTime() > Date.now()) return ok(undefined);
       const { status } = view.reidentification;
-      if (status !== "requested" && status !== "approved") return;
-      await closeReidentification(transaction, {
+      if (status !== "requested" && status !== "approved") return ok(undefined);
+      const closed = await closeReidentification(transaction, {
         view,
         reason: restored ? "restored" : status === "requested" ? "expired" : "not_revealed",
       });
+      return closed.isOk ? ok(undefined) : closed;
     },
   });
 }

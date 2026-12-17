@@ -30,7 +30,9 @@ export async function getDenialsOverview(
   const range = ranged.value;
   const permitted = await requireTenantPermission(context, permissions.readAudit);
   if (!permitted.isOk) return permitted;
-  const named = await canReadServers(context);
+  const serversReadable = await canReadServers(context);
+  if (!serversReadable.isOk) return serversReadable;
+  const named = serversReadable.value;
   const read = await withTenantTransaction(context, async (transaction) => {
     const counts = await countDenials(transaction, { ...range, limit: overviewTopCount + 1 });
     if (!named)

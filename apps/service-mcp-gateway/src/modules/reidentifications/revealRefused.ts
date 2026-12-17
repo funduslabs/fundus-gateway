@@ -1,4 +1,4 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /** Why a re-identification cannot be revealed now. */
 const MESSAGES = {
@@ -12,6 +12,6 @@ const MESSAGES = {
  * not approved (still requested, rejected or closed), or whose window has
  * passed.
  */
-export function revealRefused(code: keyof typeof MESSAGES): FundusError {
-  return new FundusError(code, MESSAGES[code], { status: 409 });
+export function revealRefused(code: keyof typeof MESSAGES): RequestError {
+  return { code, detail: MESSAGES[code] };
 }

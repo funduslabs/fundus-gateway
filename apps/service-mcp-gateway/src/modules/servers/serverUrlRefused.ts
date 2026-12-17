@@ -1,4 +1,4 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /**
  * `422` `server_url_refused`: the gateway may not call the URL: not `https` (or `http` without the operator's consent), user info
@@ -6,9 +6,10 @@ import { FundusError } from "@fundusstack/core";
  * only to a forbidden address (`upstream_address_forbidden`). The detail
  * names that code and never repeats the URL.
  */
-export function serverUrlRefused(reason: string): FundusError {
-  return new FundusError("server_url_refused", `The gateway may not call this URL (${reason}).`, {
-    status: 422,
-    details: { source: { pointer: "/data/attributes/url" } },
-  });
+export function serverUrlRefused(reason: string): RequestError {
+  return {
+    code: "server_url_refused",
+    detail: `The gateway may not call this URL (${reason}).`,
+    source: { pointer: "/data/attributes/url" },
+  };
 }

@@ -1,6 +1,8 @@
-import { isFundusError } from "@fundusstack/core";
+import { attempt, err, type IResult, isFundusError, ok } from "@fundusstack/core";
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
+import type { RequestError } from "@fundusstack/server";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import { discoveryFailed } from "../discoveryFailed.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { DiscoveryInput } from "../interfaces/DiscoveryInput.ts";
@@ -23,38 +25,46 @@ const REFUSED_URL: readonly string[] = [upstreamErrorCodes.urlRefused, upstreamE
  * `422` `discovery_failed`, also a list that repeats the credential
  * (`credential_echoed`); `upstream_guard_unavailable` (`503`) passes.
  */
-export async function discoverTools(context: RequestContext, input: DiscoveryInput): Promise<Discovery> {
+export async function discoverTools(
+  context: RequestContext,
+  input: DiscoveryInput,
+): Promise<IResult<Discovery, RequestError>> {
   const deadline = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
-  try {
-    const tools = await context.upstream.listTools(
+  const listed = await attempt(() =>
+    context.upstream.listTools(
       { url: input.url, connectionScope: context.caller.tenantId },
       {
         trace: context.trace,
         signal: AbortSignal.any([context.request.signal, deadline]),
         ...(input.credentialHeaders === undefined ? {} : { headers: input.credentialHeaders }),
       },
-    );
-    assertStorableTools(tools);
+    ),
+  );
+  if (listed.isOk) {
+    const tools = listed.value;
+    const storable = assertStorableTools(tools);
+    if (!storable.isOk) return storable;
     // A list that repeats the credential would put it into stored definitions that approvers and the catalog read.
     if (repeatsCredential(tools, echoesOf(input.credentialHeaders ?? {}))) {
-      throw discoveryFailed("credential_echoed");
+      return err(discoveryFailed("credential_echoed"));
     }
-    return { kind: "discovered", tools };
-  } catch (error) {
-    if (!isFundusError(error) || error.code === upstreamErrorCodes.guardUnavailable) throw error;
-    if (error.code === "discovery_failed") throw error;
-    if (error.code === upstreamErrorCodes.unauthorized && input.credentialHeaders !== undefined) {
-      throw discoveryFailed("credential_rejected");
-    }
-    if (error.code === upstreamErrorCodes.unauthorized && input.credentialMode !== "none") {
-      return {
-        kind: "pending",
-        nextStep: input.credentialMode === "oauth_per_person" ? "connect_account" : "configure_credentials",
-      };
-    }
-    if (REFUSED_URL.includes(error.code)) throw serverUrlRefused(error.code);
-    if (deadline.aborted) throw discoveryFailed(upstreamErrorCodes.timedOut);
-    context.logger.debug("tool discovery failed", { reason: error.code });
-    throw discoveryFailed(error.code);
+    return ok({ kind: "discovered", tools });
   }
+  const error = listed.error;
+  if (!isFundusError(error) || error.code === upstreamErrorCodes.guardUnavailable) {
+    return err(requestErrorOf(error));
+  }
+  if (error.code === upstreamErrorCodes.unauthorized && input.credentialHeaders !== undefined) {
+    return err(discoveryFailed("credential_rejected"));
+  }
+  if (error.code === upstreamErrorCodes.unauthorized && input.credentialMode !== "none") {
+    return ok({
+      kind: "pending",
+      nextStep: input.credentialMode === "oauth_per_person" ? "connect_account" : "configure_credentials",
+    });
+  }
+  if (REFUSED_URL.includes(error.code)) return err(serverUrlRefused(error.code));
+  if (deadline.aborted) return err(discoveryFailed(upstreamErrorCodes.timedOut));
+  context.logger.debug("tool discovery failed", { reason: error.code });
+  return err(discoveryFailed(error.code));
 }

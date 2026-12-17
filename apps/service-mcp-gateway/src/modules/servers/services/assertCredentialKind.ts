@@ -1,3 +1,5 @@
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { secretKindMismatch } from "../secretKindMismatch.ts";
 
@@ -13,15 +15,18 @@ export function assertCredentialKind(
   context: Pick<ApplicationContext, "config" | "secrets">,
   mode: string,
   reference: string,
-): void {
-  if (context.config.secrets.vault === undefined) return;
+): IResult<void, RequestError> {
+  if (context.config.secrets.vault === undefined) return ok(undefined);
   const dynamic = context.secrets.isDynamic(reference);
   if (mode === "dynamic_secret" && !dynamic) {
-    throw secretKindMismatch("A dynamic secret must name a dynamic mount of the gateway's Vault.");
+    return err(secretKindMismatch("A dynamic secret must name a dynamic mount of the gateway's Vault."));
   }
   if (mode === "secret_reference" && dynamic) {
-    throw secretKindMismatch(
-      "A secret reference must name a stored secret, not a dynamic mount of the gateway's Vault: use the mode dynamic_secret for it.",
+    return err(
+      secretKindMismatch(
+        "A secret reference must name a stored secret, not a dynamic mount of the gateway's Vault: use the mode dynamic_secret for it.",
+      ),
     );
   }
+  return ok(undefined);
 }

@@ -1,6 +1,6 @@
+import { attempt } from "@fundusstack/core";
 import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * The display name of a user as the platform shows it to the caller, read
@@ -12,14 +12,13 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
  * the name nor the failure is logged with the user id.
  */
 export async function displayNameOf(context: RequestContext, userId: string): Promise<string | null> {
-  try {
-    const page = valueOf(
-      await callerPlatformClientOf(context).users.page({ filter: { id: [userId] }, pageSize: 1 }),
-    );
-    const [user] = page.items;
-    return user?.id === userId ? (user.displayName ?? null) : null;
-  } catch {
+  const read = await attempt(() =>
+    callerPlatformClientOf(context).users.page({ filter: { id: [userId] }, pageSize: 1 }),
+  );
+  if (!read.isOk || !read.value.isOk) {
     context.logger.warn("display name of a re-identified person not readable");
     return null;
   }
+  const [user] = read.value.value.items;
+  return user?.id === userId ? (user.displayName ?? null) : null;
 }
