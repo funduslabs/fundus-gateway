@@ -71,9 +71,6 @@ set +a
   echo "$generated/.env is from an earlier bundle; start over with pnpm demo:reset." >&2
   exit 1
 }
-# fundusstack publishes no image of the platform's gateway: built once (deploy/README.md, "Start").
-./build-platform-gateway.sh
-
 # The installation's configuration with what the demo's stubs need, only
 # here: plain HTTP and loopback upstreams (the OAuth target is on the
 # gateway's loopback), plain HTTP for the webhook receiver, the demo
