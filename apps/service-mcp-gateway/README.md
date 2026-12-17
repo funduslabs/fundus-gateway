@@ -163,7 +163,7 @@ products:
     platform:
       baseUrl: https://fundus.example.com # the issuer of product JWTs
       url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
-      internalUrl: https://fundus-platform:3000 # optional: the platform's internal address (https://<platform.internalAddress>); every call goes there over mutual TLS with http.tls as client certificate; needs http.tls
+      internalUrl: https://fundus-service-platform:3000 # optional: the platform's internal address (https://<platform.internalAddress>); every call goes there over mutual TLS with http.tls as client certificate; needs http.tls
       clientSecret: "${env:MCP_GATEWAY_PLATFORM_SECRET}"
       callerTokenCacheSize: 10000 # callers whose exchanged JWT is kept at once; beyond it the oldest exchanges again
       webhookSecret: "${env:MCP_GATEWAY_WEBHOOK_SECRET}" # whsec_…, the secret of the platform's internalSubscribers entry; without it no platform event is handled
