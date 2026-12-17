@@ -1,4 +1,4 @@
-import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
+import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ZedTokenStore } from "../../../shared/outbox/interfaces/ZedTokenStore.ts";
 import { updateGatewayZedToken } from "../repositories/updateGatewayZedToken.ts";
 
@@ -8,7 +8,7 @@ import { updateGatewayZedToken } from "../repositories/updateGatewayZedToken.ts"
  * message's tenant; the dispatcher calls it.
  */
 export const storeGatewayZedToken: ZedTokenStore = (context, input) =>
-  withBackgroundTenantTransactionThrowing(context, {
+  withBackgroundTenantTransaction(context, {
     tenantId: input.tenantId,
     work: (transaction) =>
       updateGatewayZedToken(transaction, { id: input.resourceId, zedToken: input.zedToken }),

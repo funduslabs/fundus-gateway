@@ -36,6 +36,8 @@ export async function decideApproval(
     ...(input.reason === undefined ? {} : { reason: input.reason }),
   });
   if (!decided.isOk) return err(approvalFailureError(decided.error));
-  const row = await updateApprovalRow(transaction, decided.value.request);
+  const rowWritten = await updateApprovalRow(transaction, decided.value.request);
+  if (!rowWritten.isOk) return rowWritten;
+  const row = rowWritten.value;
   return ok({ row, change: decided.value });
 }

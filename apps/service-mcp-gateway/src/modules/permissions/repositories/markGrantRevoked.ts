@@ -1,3 +1,6 @@
+import type { IResult } from "@fundusstack/core";
+import { rowOf } from "../../../shared/database/rowOf.ts";
+import type { RequestError } from "@fundusstack/server";
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { GrantRow } from "../interfaces/GrantRow.ts";
@@ -7,12 +10,13 @@ import { permissionsGrant } from "../tables/permissionsGrant.ts";
 export async function markGrantRevoked(
   transaction: TenantTransaction,
   permissionId: string,
-): Promise<GrantRow> {
-  const [row] = await transaction.database
-    .update(permissionsGrant)
-    .set({ revokedAt: new Date() })
-    .where(and(eq(permissionsGrant.tenantId, transaction.tenantId), eq(permissionsGrant.id, permissionId)))
-    .returning();
-  if (row === undefined) throw new Error("The grant was not marked as revoked.");
-  return row;
+): Promise<IResult<GrantRow, RequestError>> {
+  return rowOf(
+    await transaction.database
+      .update(permissionsGrant)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(permissionsGrant.tenantId, transaction.tenantId), eq(permissionsGrant.id, permissionId)))
+      .returning(),
+    "The grant was not marked as revoked.",
+  );
 }

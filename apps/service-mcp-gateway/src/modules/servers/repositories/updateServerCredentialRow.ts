@@ -1,3 +1,6 @@
+import type { IResult } from "@fundusstack/core";
+import { rowOf } from "../../../shared/database/rowOf.ts";
+import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ServerCredential } from "../interfaces/ServerCredential.ts";
@@ -12,19 +15,20 @@ import { serversServer } from "../tables/serversServer.ts";
 export async function updateServerCredentialRow(
   transaction: TenantTransaction,
   input: { readonly serverId: string; readonly credential: ServerCredential | null },
-): Promise<ServerRow> {
+): Promise<IResult<ServerRow, RequestError>> {
   const { credential } = input;
-  const [row] = await transaction.database
-    .update(serversServer)
-    .set({
-      credentialReference: credential?.reference ?? null,
-      credentialSecret: credential?.ciphertext ?? null,
-      credentialInjection: credential?.injection ?? null,
-      credentialHeaderName: credential?.headerName ?? null,
-      credentialUpdatedAt: sql`now()`,
-    })
-    .where(and(eq(serversServer.tenantId, transaction.tenantId), eq(serversServer.id, input.serverId)))
-    .returning();
-  if (row === undefined) throw new Error(`The credential of the server ${input.serverId} was not updated.`);
-  return row;
+  return rowOf(
+    await transaction.database
+      .update(serversServer)
+      .set({
+        credentialReference: credential?.reference ?? null,
+        credentialSecret: credential?.ciphertext ?? null,
+        credentialInjection: credential?.injection ?? null,
+        credentialHeaderName: credential?.headerName ?? null,
+        credentialUpdatedAt: sql`now()`,
+      })
+      .where(and(eq(serversServer.tenantId, transaction.tenantId), eq(serversServer.id, input.serverId)))
+      .returning(),
+    `The credential of the server ${input.serverId} was not updated.`,
+  );
 }

@@ -105,7 +105,7 @@ export async function createReidentification(
     if (approval.expiresAt === null) {
       return err(requestErrorOf(new Error("The approval was stored without its expiry.")));
     }
-    const row = await insertReidentification(transaction, {
+    const rowWritten = await insertReidentification(transaction, {
       id: createUuidV7(),
       approvalId: approval.id,
       pseudonym,
@@ -114,6 +114,8 @@ export async function createReidentification(
       createdAt: approval.createdAt,
       dueAt: approval.expiresAt,
     });
+    if (!rowWritten.isOk) return rowWritten;
+    const row = rowWritten.value;
     await emitReidentificationEvent(transaction, { change: "requested", row, actor: requester });
     return ok({ reidentification: row, approval, dueAt: approval.expiresAt });
   });

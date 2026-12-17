@@ -198,10 +198,12 @@ export async function updateServer(
         data: { serverId, credentialKind: "none" },
       });
     }
-    const row = await updateServerRow(transaction, {
+    const rowWritten = await updateServerRow(transaction, {
       serverId,
       changes: { ...locking.changes, ...(discovery === undefined ? {} : discoveredStateOf(discovery)) },
     });
+    if (!rowWritten.isOk) return rowWritten;
+    const row = rowWritten.value;
     if (discovery !== undefined) {
       // What an open request asked to approve no longer exists; the new snapshot needs its own.
       const withdrawn = await withdrawOpenApproval(transaction, {

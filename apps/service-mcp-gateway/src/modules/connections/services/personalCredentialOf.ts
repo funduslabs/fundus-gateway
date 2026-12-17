@@ -121,7 +121,7 @@ export async function personalCredentialOf(
           }),
         );
         if (refreshed.isOk)
-          return ok(await updateConnectionGrant(transaction, { id: locked.id, grant: refreshed.value }));
+          return await updateConnectionGrant(transaction, { id: locked.id, grant: refreshed.value });
         const { error } = refreshed;
         if (!isFundusError(error) || !error.code.startsWith("oauth_")) return err(requestErrorOf(error));
         context.logger.warn("connection not renewed", { serverId: server.id, reason: error.code });

@@ -1,3 +1,5 @@
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { WrittenZedToken } from "@fundusstack/events-server";
 import type { DatabaseContext } from "../database/interfaces/DatabaseContext.ts";
 import type { ZedTokenStores } from "./interfaces/ZedTokenStores.ts";
@@ -11,13 +13,19 @@ import type { ZedTokenStores } from "./interfaces/ZedTokenStores.ts";
 export async function storeZedToken(
   context: DatabaseContext & { readonly zedTokenStores: ZedTokenStores },
   written: WrittenZedToken,
-): Promise<void> {
-  if (written.resource === undefined) return;
+): Promise<IResult<void, RequestError>> {
+  if (written.resource === undefined) return ok(undefined);
   const separator = written.resource.lastIndexOf(":");
   const type = written.resource.slice(0, separator);
   const store = separator > 0 ? context.zedTokenStores[type] : undefined;
-  if (store === undefined) throw new Error(`No ZedToken store for the resource type "${type}".`);
-  await store(context, {
+  if (store === undefined) {
+    return err({
+      code: "internal",
+      detail: "The request could not be completed.",
+      cause: new Error(`No ZedToken store for the resource type "${type}".`),
+    });
+  }
+  return store(context, {
     tenantId: written.tenantId,
     resourceId: written.resource.slice(separator + 1),
     zedToken: written.zedToken,

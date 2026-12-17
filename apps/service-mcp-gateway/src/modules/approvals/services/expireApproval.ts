@@ -1,5 +1,5 @@
 import { expireApprovalRequest } from "@fundusstack/approvals";
-import { type Actor, err, type IResult, ok } from "@fundusstack/core";
+import { type Actor, err, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
@@ -27,5 +27,5 @@ export async function expireApproval(
       requestErrorOf(new Error(`The approval ${input.row.id} was not expired: ${expired.error.message}`)),
     );
   }
-  return ok(await updateApprovalRow(transaction, expired.value.request));
+  return await updateApprovalRow(transaction, expired.value.request);
 }

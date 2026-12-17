@@ -1,3 +1,5 @@
+import type { IResult } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { DatabaseContext } from "../../database/interfaces/DatabaseContext.ts";
 import type { ZedTokenInput } from "./ZedTokenInput.ts";
 
@@ -6,4 +8,7 @@ import type { ZedTokenInput } from "./ZedTokenInput.ts";
  * record of the resource, in a transaction of the
  * message's tenant.
  */
-export type ZedTokenStore = (context: DatabaseContext, input: ZedTokenInput) => Promise<void>;
+export type ZedTokenStore = (
+  context: DatabaseContext,
+  input: ZedTokenInput,
+) => Promise<IResult<void, RequestError>>;

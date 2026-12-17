@@ -153,7 +153,9 @@ export async function updateServerOAuthConfiguration(
     });
     if (!matches.isOk) return matches;
     if (holds(locked, requested)) return ok(locked);
-    const updated = await updateServerOAuthRow(transaction, { serverId, oauth: requested });
+    const updatedWritten = await updateServerOAuthRow(transaction, { serverId, oauth: requested });
+    if (!updatedWritten.isOk) return updatedWritten;
+    const updated = updatedWritten.value;
     // A check in flight listed with the old configuration's token: this takes its claim over and checks again now.
     await scheduleDefinitionCheck(transaction, { serverId, intervalMs: 0 });
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {

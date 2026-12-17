@@ -1,4 +1,5 @@
-import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
+import { ok } from "@fundusstack/core";
+import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ZedTokenStore } from "../../../shared/outbox/interfaces/ZedTokenStore.ts";
 import { recordGatewayZedToken } from "../../gateway/index.ts";
 import { recordServerZedToken } from "../../servers/index.ts";
@@ -14,16 +15,20 @@ import { findGrant } from "../repositories/findGrant.ts";
  * token to the gateway alone.
  */
 export const storeGrantZedToken: ZedTokenStore = (context, input) =>
-  withBackgroundTenantTransactionThrowing(context, {
+  withBackgroundTenantTransaction(context, {
     tenantId: input.tenantId,
     work: async (transaction) => {
       const grant = await findGrant(transaction, { permissionId: input.resourceId });
       if (grant === undefined || grant.revokedAt === null) {
-        await recordGatewayZedToken(transaction, input.zedToken);
-        return;
+        return recordGatewayZedToken(transaction, input.zedToken);
       }
       // The server row first, then the grant: the order of a server removal's cascade.
-      await recordServerZedToken(transaction, { serverId: grant.serverId, zedToken: input.zedToken });
+      const recorded = await recordServerZedToken(transaction, {
+        serverId: grant.serverId,
+        zedToken: input.zedToken,
+      });
+      if (!recorded.isOk) return recorded;
       await deleteRevokedGrant(transaction, grant.id);
+      return ok(undefined);
     },
   });

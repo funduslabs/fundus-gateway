@@ -71,7 +71,7 @@ export async function createKillSwitch(
   }
   const { caller } = context;
   const triggered = await withTenantTransaction(context, async (transaction) => {
-    const row = await insertKillSwitch(transaction, {
+    const rowWritten = await insertKillSwitch(transaction, {
       id: createUuidV7(),
       scope: target.scope,
       serverId,
@@ -82,6 +82,8 @@ export async function createKillSwitch(
       triggeredByType: caller.principal.type,
       triggeredById: caller.principal.id,
     });
+    if (!rowWritten.isOk) return rowWritten;
+    const row = rowWritten.value;
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.kill_switch.triggered",

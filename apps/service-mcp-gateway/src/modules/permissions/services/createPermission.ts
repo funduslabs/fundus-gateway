@@ -54,7 +54,7 @@ export async function createPermission(
   if (!inTenant.value) return err(subjectNotFound());
   const { caller } = context;
   const granted = await withTenantTransaction(context, async (transaction) => {
-    const row = await insertGrant(transaction, {
+    const rowWritten = await insertGrant(transaction, {
       id: createUuidV7(),
       serverId,
       toolId,
@@ -65,6 +65,8 @@ export async function createPermission(
       grantedByType: caller.principal.type,
       grantedById: caller.principal.id,
     });
+    if (!rowWritten.isOk) return rowWritten;
+    const row = rowWritten.value;
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.permission.granted",

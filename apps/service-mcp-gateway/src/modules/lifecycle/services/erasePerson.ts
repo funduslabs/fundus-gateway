@@ -62,7 +62,7 @@ export async function erasePerson(
       // release takes after its row too.
       await lockGrantsOfPerson(transaction, { userId });
       const killSwitches = await endKillSwitchesOfPerson(transaction, { userId });
-      const grants = await revokeGrantsOfPerson(transaction, { userId });
+      const grants = rethrownValueOf(await revokeGrantsOfPerson(transaction, { userId }));
       // Last: the journal entry is written outside this transaction and fences the person for good.
       valueOf(
         await context.pseudonymizer.forget({

@@ -1,5 +1,5 @@
 import { withdrawApprovalRequest } from "@fundusstack/approvals";
-import { err, type IdentifiedActor, type IResult, ok } from "@fundusstack/core";
+import { err, type IdentifiedActor, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
@@ -33,5 +33,5 @@ export async function withdrawApproval(
       requestErrorOf(new Error(`The approval ${input.row.id} was not withdrawn: ${withdrawn.error.message}`)),
     );
   }
-  return ok(await updateApprovalRow(transaction, withdrawn.value.request));
+  return await updateApprovalRow(transaction, withdrawn.value.request);
 }

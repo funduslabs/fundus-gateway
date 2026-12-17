@@ -126,7 +126,7 @@ export async function createServer(
   const serverId = createUuidV7();
   const actor = { type: caller.principal.type, id: caller.principal.id };
   const registered = await withTenantTransaction(context, async (transaction) => {
-    let row = await insertServer(transaction, {
+    const inserted = await insertServer(transaction, {
       id: serverId,
       name: attributes.name,
       description: attributes.description,
@@ -145,6 +145,8 @@ export async function createServer(
       registeredByType: caller.principal.type,
       registeredById: caller.principal.id,
     });
+    if (!inserted.isOk) return inserted;
+    let row = inserted.value;
     const tools = discovery.kind === "discovered" ? newToolsOf(row, discovery.tools, new Set()) : [];
     await insertTools(transaction, tools);
     await insertDefinitionCheck(transaction, {
@@ -187,7 +189,9 @@ export async function createServer(
           transaction,
           tools.map((tool) => tool.id),
         );
-        row = await updateServerRow(transaction, { serverId, changes: { status: "approved" } });
+        const approvedRow = await updateServerRow(transaction, { serverId, changes: { status: "approved" } });
+        if (!approvedRow.isOk) return approvedRow;
+        row = approvedRow.value;
         await gatewayOutbox.emitEvent(outbox, {
           type: "mcp-gateway.server.approved",
           actor,

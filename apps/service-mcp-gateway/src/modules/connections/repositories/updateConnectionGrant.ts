@@ -1,3 +1,6 @@
+import type { IResult } from "@fundusstack/core";
+import { rowOf } from "../../../shared/database/rowOf.ts";
+import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { OAuthGrant } from "@fundusstack/secrets";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
@@ -9,14 +12,15 @@ import { connectionsConnection } from "../tables/connectionsConnection.ts";
 export async function updateConnectionGrant(
   transaction: TenantTransaction,
   input: { readonly id: string; readonly grant: OAuthGrant },
-): Promise<ConnectionRow> {
-  const [row] = await transaction.database
-    .update(connectionsConnection)
-    .set({ ...grantColumnsOf(input.grant), updatedAt: sql`now()` })
-    .where(
-      and(eq(connectionsConnection.tenantId, transaction.tenantId), eq(connectionsConnection.id, input.id)),
-    )
-    .returning();
-  if (row === undefined) throw new Error(`The connection ${input.id} was not updated.`);
-  return row;
+): Promise<IResult<ConnectionRow, RequestError>> {
+  return rowOf(
+    await transaction.database
+      .update(connectionsConnection)
+      .set({ ...grantColumnsOf(input.grant), updatedAt: sql`now()` })
+      .where(
+        and(eq(connectionsConnection.tenantId, transaction.tenantId), eq(connectionsConnection.id, input.id)),
+      )
+      .returning(),
+    `The connection ${input.id} was not updated.`,
+  );
 }

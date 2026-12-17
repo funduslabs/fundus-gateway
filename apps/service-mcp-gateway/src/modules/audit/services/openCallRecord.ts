@@ -27,7 +27,12 @@ export async function openCallRecord(
     const principalResult = await principalOf(context, transaction);
     if (!principalResult.isOk) return principalResult;
     const principal = principalResult.value;
-    const row = await insertAuditRecord(transaction, recordValuesOf(context, { principal, call, decision }));
+    const rowWritten = await insertAuditRecord(
+      transaction,
+      recordValuesOf(context, { principal, call, decision }),
+    );
+    if (!rowWritten.isOk) return rowWritten;
+    const row = rowWritten.value;
     // The longest the upstream request may take, plus the sweeper's grace.
     const { upstream, audit } = context.config;
     await insertInFlight(transaction, {
