@@ -16,6 +16,7 @@ function isClient(value: unknown): boolean {
   return (
     isObject(value) &&
     typeof value.auditRecordId === "string" &&
+    isOptionalText(value.client) &&
     isOptionalText(value.clientId) &&
     isOptionalText(value.clientName)
   );
