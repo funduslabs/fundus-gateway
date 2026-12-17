@@ -1,5 +1,4 @@
-import { type IError, type IResult, ok } from "@fundusstack/core";
-import { FundusError, type Logger, err } from "@fundusstack/core";
+import { attempt, err, type IError, type IResult, type Logger, ok } from "@fundusstack/core";
 import {
   type AnySecretProvider,
   createSecretResolver,
@@ -14,7 +13,8 @@ import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import { createStaticSecretProviders } from "./createStaticSecretProviders.ts";
 import { holdLease } from "./holdLease.ts";
 import type { SecretSource } from "./interfaces/SecretSource.ts";
-import { valueOf } from "../results/valueOf.ts";
+import { requestErrorOf } from "../results/requestErrorOf.ts";
+import { requestErrorOfStack } from "../results/requestErrorOfStack.ts";
 
 /** Time a lease may be held past the longest upstream operation, for the steps around it. */
 const LEASE_LIMIT_MARGIN_MS = 30_000;
@@ -83,39 +83,44 @@ export function createGatewaySecrets(
       acquire: async (reference, context) => {
         const dynamic = dynamicPathOf(reference);
         if (vault === undefined || dynamic === undefined) {
-          const { value } = valueOf(await resolver.resolve(reference, context));
-          return { value, release: async () => {} };
+          const resolved = await resolver.resolve(reference, context);
+          if (!resolved.isOk) return err(requestErrorOfStack(resolved.error));
+          return ok({ value: resolved.value.value, release: async () => {} });
         }
         if (dynamic.version !== undefined) {
-          throw new FundusError("invalid_secret_reference", "A dynamic secret has no versions.", {
-            status: 400,
-          });
+          return err({ code: "invalid_secret_reference", detail: "A dynamic secret has no versions." });
         }
-        context.signal?.throwIfAborted();
+        if (isAborted(context.signal)) return err(requestErrorOf(context.signal?.reason));
         // Issued without the caller's signal: a request cut short after Vault issued the secret would
         // never learn its lease. The provider's timeout bounds it; a caller gone meanwhile gets it revoked.
-        const { data, lease } = await vault.readDynamicSecret(
-          { mount: dynamic.mount, path: dynamic.path },
-          { tenantId: context.tenantId },
+        const issued = await attempt(() =>
+          vault.readDynamicSecret(
+            { mount: dynamic.mount, path: dynamic.path },
+            { tenantId: context.tenantId },
+          ),
         );
+        if (!issued.isOk) return err(requestErrorOf(issued.error));
+        const { data, lease } = issued.value;
         const release = holdLease({ vault, lease, tenantId: context.tenantId, reference, limitMs, logger });
         const value = Object.hasOwn(data, dynamic.field) ? data[dynamic.field] : undefined;
         if (typeof value !== "string") {
           await release();
-          throw new FundusError(
-            "secret_field_missing",
-            `The dynamic secret ${reference} has no such field.`,
-            {
-              status: 404,
-            },
-          );
+          return err({
+            code: "secret_field_missing",
+            detail: `The dynamic secret ${reference} has no such field.`,
+          });
         }
-        if (context.signal?.aborted === true) {
+        if (isAborted(context.signal)) {
           await release();
-          context.signal.throwIfAborted();
+          return err(requestErrorOf(context.signal?.reason));
         }
-        return { value, release };
+        return ok({ value, release });
       },
     },
   });
+}
+
+/** Whether the caller gave up; read each time, as it changes while the secret is issued. */
+function isAborted(signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true;
 }

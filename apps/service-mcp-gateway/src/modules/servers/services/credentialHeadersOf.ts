@@ -1,4 +1,4 @@
-import { attempt, err, type IResult, isFundusError, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import type { AcquiredSecret } from "../../../shared/secrets/interfaces/AcquiredSecret.ts";
@@ -15,8 +15,9 @@ const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
 const keep = async (): Promise<void> => {};
 
 /** The `credential_unavailable` of a secret provider's or the stored secrets' failure, naming only its code. */
-function unavailable(error: unknown): RequestError {
-  return credentialUnavailable(isFundusError(error) ? error.code : "secret_provider_failed");
+/** The provider's code of a failed secret, or `secret_provider_failed` for one that failed without a code of its own. */
+function reasonOf(error: RequestError): string {
+  return error.code === "internal" ? "secret_provider_failed" : error.code;
 }
 
 /**
@@ -67,24 +68,22 @@ async function acquire(
   const { credential } = input;
   const { ciphertext } = credential;
   if (ciphertext !== null) {
-    const value = await attempt(() =>
-      context.storedSecrets.decrypt({
-        tenantId: input.tenantId,
-        ciphertext,
-        associatedData: storedSecretBindingOf(input.server),
-      }),
-    );
-    return value.isOk ? ok({ value: value.value, release: keep }) : err(unavailable(value.error));
+    const value = await context.storedSecrets.decrypt({
+      tenantId: input.tenantId,
+      ciphertext,
+      associatedData: storedSecretBindingOf(input.server),
+    });
+    return value.isOk
+      ? ok({ value: value.value, release: keep })
+      : err(credentialUnavailable(reasonOf(value.error)));
   }
   // A configured credential holds either the stored secret or the reference.
   const reference = credential.reference ?? "";
   const kind = assertCredentialKind(context, input.mode, reference);
   if (!kind.isOk) return err(credentialUnavailable(kind.error.code));
-  const acquired = await attempt(() =>
-    context.secrets.acquire(reference, {
-      tenantId: input.tenantId,
-      ...(input.signal === undefined ? {} : { signal: input.signal }),
-    }),
-  );
-  return acquired.isOk ? acquired : err(unavailable(acquired.error));
+  const acquired = await context.secrets.acquire(reference, {
+    tenantId: input.tenantId,
+    ...(input.signal === undefined ? {} : { signal: input.signal }),
+  });
+  return acquired.isOk ? acquired : err(credentialUnavailable(reasonOf(acquired.error)));
 }

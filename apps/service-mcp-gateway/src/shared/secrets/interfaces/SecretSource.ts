@@ -1,3 +1,5 @@
+import type { IResult } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { SecretResolveContext } from "@fundusstack/secrets";
 import type { AcquiredSecret } from "./AcquiredSecret.ts";
 
@@ -9,6 +11,6 @@ import type { AcquiredSecret } from "./AcquiredSecret.ts";
 export interface SecretSource {
   /** Whether the reference names a dynamic secret: a `vault://` reference on a `dynamic` mount of the configured Vault. */
   isDynamic(reference: string): boolean;
-  /** Resolves a stored secret, or issues a dynamic one, for the tenant; a `FundusError` with the provider's code otherwise. */
-  acquire(reference: string, context: SecretResolveContext): Promise<AcquiredSecret>;
+  /** Resolves a stored secret, or issues a dynamic one, for the tenant; an error with the provider's code otherwise. */
+  acquire(reference: string, context: SecretResolveContext): Promise<IResult<AcquiredSecret, RequestError>>;
 }

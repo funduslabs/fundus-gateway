@@ -1,8 +1,8 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { AuthorizationRequest } from "@fundusstack/secrets";
-import type { GatewayOAuthClient } from "../../../shared/secrets/interfaces/GatewayOAuthClient.ts";
+import type { OAuthConnectionClient } from "@fundusstack/secrets";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
@@ -16,7 +16,7 @@ import type { connectionAuthorizationsCreateDocumentSchema } from "../schemas/co
 import { resolveTarget } from "./resolveTarget.ts";
 import { sessionBindingOf } from "./sessionBindingOf.ts";
 import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /**
  * Whether a person may connect to a server: anyone with
@@ -32,7 +32,7 @@ function mayConnect(row: ServerRow, principalId: string): boolean {
 async function authorizationOf(
   context: RequestContext,
   input: {
-    readonly oauth: GatewayOAuthClient;
+    readonly oauth: OAuthConnectionClient;
     readonly server: ServerRow;
     readonly owner: { readonly tenantId: string; readonly principalId: string };
   },
@@ -41,18 +41,16 @@ async function authorizationOf(
   const resolved = await resolveTarget(context, { oauth, server });
   if (!resolved.isOk) return resolved;
   const { target, client, redirectUri } = resolved.value;
-  const started = await attempt(() =>
-    oauth.startAuthorization({
-      target,
-      client,
-      owner,
-      redirectUri,
-      sessionBinding: sessionBindingOf({ ...owner, serverId: server.id }),
-      ...(server.oauthScopes === null ? {} : { scopes: server.oauthScopes }),
-      context: server.id,
-    }),
-  );
-  return started.isOk ? started : err(requestErrorOf(started.error));
+  const started = await oauth.startAuthorization({
+    target,
+    client,
+    owner,
+    redirectUri,
+    sessionBinding: sessionBindingOf({ ...owner, serverId: server.id }),
+    ...(server.oauthScopes === null ? {} : { scopes: server.oauthScopes }),
+    context: server.id,
+  });
+  return started.isOk ? started : err(requestErrorOfStack(started.error));
 }
 
 /**
@@ -89,7 +87,9 @@ export async function createConnectionAuthorization(
   if (server === undefined || !mayConnect(server, caller.principal.id))
     return err(notFoundError("The server"));
   if (server.credentialMode !== "oauth_per_person") return err(connectionNotRequired(server.credentialMode));
-  const oauth = await context.oauthConnections.clientOf(caller.tenantId);
+  const oauthRead = await context.oauthConnections.clientOf(caller.tenantId);
+  if (!oauthRead.isOk) return oauthRead;
+  const oauth = oauthRead.value;
   const owner = { tenantId: caller.tenantId, principalId: caller.principal.id };
   // A target URL the gateway may not call (`oauth_url_forbidden`) is the target's fault, like its other failures.
   const authorization = await authorizationOf(context, { oauth, server, owner });

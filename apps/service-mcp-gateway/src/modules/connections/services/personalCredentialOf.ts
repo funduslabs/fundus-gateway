@@ -1,4 +1,4 @@
-import { attempt, err, type IResult, isFundusError, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
@@ -17,7 +17,7 @@ import { findConnection } from "../repositories/findConnection.ts";
 import { findTarget } from "../repositories/findTarget.ts";
 import { markConnectionUsed } from "../repositories/markConnectionUsed.ts";
 import { updateConnectionGrant } from "../repositories/updateConnectionGrant.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /** Visible ASCII with inner spaces: a token no header can be split or smuggled with. */
 const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
@@ -68,7 +68,9 @@ export async function personalCredentialOf(
     RequestError
   >
 > {
-  const oauth = await context.oauthConnections.clientOf(input.tenantId);
+  const oauthRead = await context.oauthConnections.clientOf(input.tenantId);
+  if (!oauthRead.isOk) return oauthRead;
+  const oauth = oauthRead.value;
   const { server, principalId, transact } = input;
   const read = await transact(async (transaction) =>
     ok({
@@ -109,21 +111,19 @@ export async function personalCredentialOf(
         if (locked.accessToken !== seen.accessToken && !expired(locked)) return ok(locked);
         if (!expiring(locked)) return ok(locked);
         if (locked.refreshToken === null) return ok({ missing: "connection_expired" });
-        const refreshed = await attempt(() =>
-          oauth.refreshGrant({
-            target: target.target,
-            client: target.client,
-            grant: grantOf(locked),
-            owner,
-            associatedData: connectionRowOf(locked.id),
-            // Not the request's signal: a refresh the target has rotated must be stored, even if the caller left.
-            signal: AbortSignal.timeout(refreshTimeoutMs),
-          }),
-        );
+        const refreshed = await oauth.refreshGrant({
+          target: target.target,
+          client: target.client,
+          grant: grantOf(locked),
+          owner,
+          associatedData: connectionRowOf(locked.id),
+          // Not the request's signal: a refresh the target has rotated must be stored, even if the caller left.
+          signal: AbortSignal.timeout(refreshTimeoutMs),
+        });
         if (refreshed.isOk)
           return await updateConnectionGrant(transaction, { id: locked.id, grant: refreshed.value });
         const { error } = refreshed;
-        if (!isFundusError(error) || !error.code.startsWith("oauth_")) return err(requestErrorOf(error));
+        if (!error.code.startsWith("oauth_")) return err(requestErrorOfStack(error));
         context.logger.warn("connection not renewed", { serverId: server.id, reason: error.code });
         if (error.code !== "oauth_grant_invalid") return ok({ unavailable: error.code });
         await deleteConnectionRow(transaction, locked.id);
@@ -141,7 +141,8 @@ export async function personalCredentialOf(
   }
   const associatedData = connectionRowOf(row.id);
   const token = oauth.accessTokenOf({ grant: grantOf(row), owner, associatedData });
-  if (!HEADER_VALUE.test(token)) return ok({ unavailable: "credential_invalid" });
+  if (!token.isOk) return err(requestErrorOfStack(token.error));
+  if (!HEADER_VALUE.test(token.value)) return ok({ unavailable: "credential_invalid" });
   const { id, accessToken, lastUsedAt } = row;
   // "My connections" shows when the gateway last sent the person's token.
   if (lastUsedAt === null || lastUsedAt.getTime() <= Date.now() - lastUseResolutionMs) {
@@ -149,7 +150,7 @@ export async function personalCredentialOf(
     if (!marked.isOk) return marked;
   }
   return ok({
-    headers: { authorization: `Bearer ${token}` },
+    headers: { authorization: `Bearer ${token.value}` },
     rejected: () =>
       transact(async (transaction) =>
         ok(await expireAccessToken(transaction, { principalId, serverId: server.id, accessToken })),
