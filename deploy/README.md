@@ -13,11 +13,6 @@ mail. Inside, every service reaches the others over mutual TLS with
 certificates of the bundle's own authority. It is built on the platform's
 compose setup (`deploy/compose` of `fundusstack`).
 
-> [!WARNING]
-> The console is built with `@fundusstack/module-sdk` 0.13, while
-> platform 0.15.0 shares 0.15 with its modules; the API and the MCP endpoint
-> are tested with it, the console's pages are not yet.
-
 PostgreSQL, SpiceDB and Valkey run as single instances without high
 availability; production installations bring their own managed services
 and run on Kubernetes with the [Helm chart](./charts/fundus-mcp-gateway/README.md).
