@@ -1,18 +1,36 @@
 # Evaluation install of the platform and the gateway, used by CI on kind
-# (scripts/smoke-test/chart.sh) for the release `fundus`: everything in the cluster,
-# generated secrets, one tenant on http://fundus.localhost:3000, which the
-# cluster's DNS answers with the platform's Service (scripts/smoke-test/split-horizon-dns.sh)
-# and the host with a port-forward.
+# (scripts/smoke-test/chart.sh) for the release `fundus`: everything in the
+# cluster, generated secrets, mutual TLS with the platform's internal
+# authority (cert-manager), and one tenant on http://fundus.localhost:3000,
+# which the platform's gateway (scripts/smoke-test/platform-gateway.yaml)
+# serves to the host through a port-forward.
 secrets:
   generate: true
 valkey:
   enabled: true
+tls:
+  enabled: true
 fundus-platform:
+  mtls:
+    enabled: true
+  # The platform posts its events to the gateway without a client
+  # certificate and checks the gateway's server certificate against Node's
+  # trusted authorities, to which this adds the internal one.
+  extraEnv:
+    - name: NODE_EXTRA_CA_CERTS
+      value: /etc/fundus-tls/ca.crt
   config:
     platform:
-      baseUrl: http://fundus.localhost:3000
-      operators:
-        - operator@example.com
+      setup:
+        address: fundus.localhost:3000
+        organisation: Example
+        ownerEmail: owner@example.com
+      # The tenant is served over plain HTTP, so its issuer on the
+      # internal address is http:// too.
+      publicScheme: http
+      http:
+        # Only the platform's gateway reaches the platform from outside.
+        behindGateway: true
       mail:
         from: Fundus <no-reply@example.com>
       # The webhook receiver of the first run (scripts/smoke-test/fixtures.yaml),
@@ -26,6 +44,12 @@ fundus-platform:
         mcp-gateway:
           platform:
             baseUrl: http://fundus.localhost:3000
+            internalUrl: https://fundus-fundus-platform:3000
+          http:
+            tls:
+              certificateFile: /etc/fundus-tls/tls.crt
+              privateKeyFile: /etc/fundus-tls/tls.key
+              authorityFile: /etc/fundus-tls/ca.crt
           upstream:
             # The stub MCP server of the first run speaks plain HTTP.
             allowHttp: true
@@ -44,11 +68,23 @@ fundus-platform:
               - fundus-fundus-mcp-gateway-valkey
               # The first run's webhook receiver is the platform's, not an MCP server.
               - first-run-webhook-receiver
+              # The platform's gateway.
+              - fundus-gateway
   products:
     mcp-gateway:
+      origin: https://fundus-fundus-mcp-gateway:3000
+      module:
+        url: https://fundus-fundus-mcp-gateway:3000/module
       secretRef:
         name: fundus-fundus-mcp-gateway-secrets
         key: platform-client-secret
+  internalSubscribers:
+    mcp-gateway:
+      url: https://fundus-fundus-mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
+      eventTypes: [platform.user.*, platform.tenant.purge_due, platform.product.*]
+      secretRef:
+        name: fundus-fundus-mcp-gateway-secrets
+        key: webhook-secret
   secrets:
     generate: true
   postgresql:

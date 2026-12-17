@@ -1,16 +1,17 @@
 The MCP Gateway runs as {{ .Values.replicaCount }} replicas of {{ include "fundus-mcp-gateway.image" . }}
-behind the Service {{ include "fundus-mcp-gateway.fullname" . }}, which only the platform reaches.
+behind the Service {{ include "fundus-mcp-gateway.fullname" . }}, which only the platform and its gateway reach
+{{- if .Values.tls.enabled }}, over mutual TLS{{ end }}.
 
 {{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
 {{- if dig "enabled" false $platform }}
 
-Through the platform:
+Through the platform's gateway (service-gateway, not part of these charts yet; README: Mutual TLS):
   console   <tenant origin>/mcp-gateway
   API       <tenant origin>/api/mcp-gateway/v1/…
   MCP       <tenant origin>/api/mcp-gateway/v1/mcp/<virtual server>
 
 The platform registers the gateway once it has read its manifest; `helm test {{ .Release.Name }}`
-checks that its MCP endpoint answers 401 with the sign-in challenge.
+checks that the gateway is ready and refuses a caller without a credential.
 {{- end }}
 {{- if .Values.secrets.generate }}
 

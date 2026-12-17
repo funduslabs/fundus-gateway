@@ -76,6 +76,16 @@ app.kubernetes.io/component: {{ .component }}
 {{- end }}
 {{- end }}
 
+{{/* Secret with the gateway's certificate of the internal authority: the operator's or cert-manager's. */}}
+{{- define "fundus-mcp-gateway.tlsSecretName" -}}
+{{- .Values.tls.existingSecret | default (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "tls")) }}
+{{- end }}
+
+{{/* Where the gateway's certificate is mounted; the section's `http.tls` names its files. */}}
+{{- define "fundus-mcp-gateway.tlsFiles" -}}
+{{- toJson (dict "certificateFile" "/etc/fundus-tls/tls.crt" "privateKeyFile" "/etc/fundus-tls/tls.key" "authorityFile" "/etc/fundus-tls/ca.crt") }}
+{{- end }}
+
 {{/* Secret with the gateway's secrets: the operator's or the generated one. */}}
 {{- define "fundus-mcp-gateway.secretName" -}}
 {{- if .Values.secrets.generate }}
@@ -208,7 +218,7 @@ the chart cannot see the section (fundus-platform not enabled here),
 
 {{/* Names of the environment variables the gateway container gets from this chart. */}}
 {{- define "fundus-mcp-gateway.envNames" -}}
-{{- $names := list "PORT" "FUNDUS_CONFIG" "MCP_GATEWAY_PLATFORM_SECRET" "MCP_GATEWAY_DATABASE_URL" "MCP_GATEWAY_DATABASE_OWNER_URL" "MCP_GATEWAY_VALKEY_URL" "MCP_GATEWAY_PSEUDONYM_KEY_V1" "MCP_GATEWAY_JOURNAL_URL" "MCP_GATEWAY_JOURNAL_OWNER_URL" }}
+{{- $names := list "PORT" "FUNDUS_CONFIG" "MCP_GATEWAY_PLATFORM_SECRET" "MCP_GATEWAY_WEBHOOK_SECRET" "MCP_GATEWAY_DATABASE_URL" "MCP_GATEWAY_DATABASE_OWNER_URL" "MCP_GATEWAY_VALKEY_URL" "MCP_GATEWAY_JOURNAL_URL" "MCP_GATEWAY_JOURNAL_OWNER_URL" }}
 {{- range .Values.extraEnv }}
 {{- $names = append $names .name }}
 {{- end }}
@@ -219,11 +229,12 @@ the chart cannot see the section (fundus-platform not enabled here),
 Checks the gateway's section `products.mcp-gateway` of fundus.config.yaml
 against this chart, where the chart can see it (fundus-platform enabled
 here): it exists, its secrets are references to variables the Deployment
-sets, it agrees with the platform on tenancy and base URL, it opens the
-Prometheus endpoint this chart exposes, and it protects the installation's
-own services from upstream requests. The registration of the product is
-checked too: its origin is this chart's Service, and generated secrets are
-the ones it reads.
+sets, its base URL is the tenant's address of the platform's `setup`, it
+agrees with `tls` on mutual TLS (the mounted files, the platform's internal
+address), it opens the Prometheus endpoint this chart exposes, and it
+protects the installation's own services from upstream requests. The
+registration of the product and of the internal subscriber is checked too:
+both name this chart's Service, and generated secrets are the ones it reads.
 */}}
 {{- define "fundus-mcp-gateway.validate" -}}
 {{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
@@ -234,14 +245,15 @@ the ones it reads.
 {{- end }}
 {{- $secrets := dict
   "platform.clientSecret" (dig "platform" "clientSecret" "" $section)
+  "platform.webhookSecret" (dig "platform" "webhookSecret" "" $section)
   "database.url" (dig "database" "url" "" $section)
   "database.ownerUrl" (dig "database" "ownerUrl" "" $section)
   "valkey.url" (dig "valkey" "url" "" $section)
   "audit.erasureJournal.url" (dig "audit" "erasureJournal" "url" "" $section)
   "audit.erasureJournal.ownerUrl" (dig "audit" "erasureJournal" "ownerUrl" "" $section)
 }}
-{{- range $index, $entry := dig "audit" "pseudonymKeys" list $section }}
-{{- $_ := set $secrets (printf "audit.pseudonymKeys.%d.key" $index) (dig "key" "" $entry) }}
+{{- if dig "audit" "pseudonymKeys" nil $section }}
+{{- fail "products.mcp-gateway.audit.pseudonymKeys is gone: the gateway generates each tenant's pseudonym key and stores it under the tenant's data key" }}
 {{- end }}
 {{- range $header, $value := dig "telemetry" "otlp" "headers" dict $section }}
 {{- $_ := set $secrets (printf "telemetry.otlp.headers.%s" $header) $value }}
@@ -257,16 +269,36 @@ the ones it reads.
 {{- end }}
 {{- end }}
 {{- end }}
-{{- $mode := dig "config" "platform" "tenancy" "mode" "single" $platform }}
-{{- if ne (dig "platform" "tenancy" "single" $section) $mode }}
-{{- fail (printf "products.mcp-gateway.platform.tenancy must be %s, the platform's tenancy.mode" $mode) }}
-{{- end }}
 {{- $baseUrl := dig "platform" "baseUrl" "" $section }}
-{{- if and (eq $mode "single") (ne $baseUrl (dig "config" "platform" "baseUrl" "" $platform)) }}
-{{- fail "products.mcp-gateway.platform.baseUrl must be the platform's baseUrl (fundus-platform.config.platform.baseUrl)" }}
+{{- $scheme := dig "config" "platform" "publicScheme" "https" $platform }}
+{{- with dig "config" "platform" "setup" "address" "" $platform }}
+{{- if ne $baseUrl (printf "%s://%s" $scheme .) }}
+{{- fail (printf "products.mcp-gateway.platform.baseUrl must be %s://%s, the tenant's address of fundus-platform.config.platform.setup (with its publicScheme)" $scheme .) }}
 {{- end }}
-{{- if and (eq $mode "multi") (ne (urlParse $baseUrl).hostname (dig "config" "platform" "baseDomain" "" $platform)) }}
-{{- fail "products.mcp-gateway.platform.baseUrl must be on the platform's baseDomain (fundus-platform.config.platform.baseDomain), the issuer of product JWTs" }}
+{{- end }}
+{{- with dig "config" "platform" "baseDomain" "" $platform }}
+{{- if not (or (eq (urlParse $baseUrl).hostname .) (hasSuffix (printf ".%s" .) (urlParse $baseUrl).hostname)) }}
+{{- fail "products.mcp-gateway.platform.baseUrl must be on the platform's baseDomain (fundus-platform.config.platform.baseDomain), whose tenants issue the JWTs" }}
+{{- end }}
+{{- end }}
+{{- $tlsFiles := include "fundus-mcp-gateway.tlsFiles" . | fromJson }}
+{{- $sectionTls := dig "http" "tls" dict $section }}
+{{- $internalUrl := dig "platform" "internalUrl" "" $section }}
+{{- if .Values.tls.enabled }}
+{{- if not (dig "mtls" "enabled" false $platform) }}
+{{- fail "tls.enabled needs fundus-platform.mtls.enabled: the platform's internal authority and internal address" }}
+{{- end }}
+{{- range $key, $file := $tlsFiles }}
+{{- if ne (toString (get $sectionTls $key)) $file }}
+{{- fail (printf "products.mcp-gateway.http.tls.%s must be %s, where tls.enabled mounts the gateway's certificate" $key $file) }}
+{{- end }}
+{{- end }}
+{{- $expected := printf "https://%s:%v" (include "fundus-mcp-gateway.platformName" (dict "root" .)) (dig "service" "port" 3000 $platform) }}
+{{- if ne $internalUrl $expected }}
+{{- fail (printf "products.mcp-gateway.platform.internalUrl must be %s, the platform's internal address, while tls.enabled" $expected) }}
+{{- end }}
+{{- else if or $sectionTls $internalUrl }}
+{{- fail "products.mcp-gateway.http.tls and platform.internalUrl need tls.enabled, which mounts the gateway's certificate" }}
 {{- end }}
 {{- if .Values.metrics.enabled }}
 {{- $prometheus := dig "telemetry" "prometheus" dict $section }}
@@ -316,17 +348,32 @@ the ones it reads.
 {{- fail "fundus-platform.products.mcp-gateway is required: the registration of the gateway with the platform (README: Install)" }}
 {{- end }}
 {{- $fullname := include "fundus-mcp-gateway.fullname" . }}
+{{- $originScheme := ternary "https" "http" .Values.tls.enabled }}
 {{- $origins := list }}
 {{- range $host := list $fullname (printf "%s.%s" $fullname $.Release.Namespace) (printf "%s.%s.svc" $fullname $.Release.Namespace) (printf "%s.%s.svc.cluster.local" $fullname $.Release.Namespace) }}
-{{- $origins = append $origins (printf "http://%s:%v" $host $.Values.service.port) }}
+{{- $origins = append $origins (printf "%s://%s:%v" $originScheme $host $.Values.service.port) }}
 {{- end }}
 {{- if not (has (toString $product.origin) $origins) }}
 {{- fail (printf "fundus-platform.products.mcp-gateway.origin must be this chart's Service, one of %s (values are not templated: set it for your release name)" (join ", " $origins)) }}
 {{- end }}
+{{- with dig "module" "url" "" $product }}
+{{- if ne . (printf "%s/module" $product.origin) }}
+{{- fail (printf "fundus-platform.products.mcp-gateway.module.url must be %s/module, where the gateway serves its console module" $product.origin) }}
+{{- end }}
+{{- end }}
+{{- $subscriber := dig "internalSubscribers" "mcp-gateway" dict $platform }}
+{{- if not $subscriber }}
+{{- fail "fundus-platform.internalSubscribers.mcp-gateway is required: the platform events the gateway handles (README: Install)" }}
+{{- end }}
+{{- if ne (toString $subscriber.url) (printf "%s/api/mcp-gateway/v1/webhooks/platform" $product.origin) }}
+{{- fail (printf "fundus-platform.internalSubscribers.mcp-gateway.url must be %s/api/mcp-gateway/v1/webhooks/platform" $product.origin) }}
+{{- end }}
 {{- if .Values.secrets.generate }}
-{{- $ref := $product.secretRef | default dict }}
-{{- if or (ne (toString $ref.name) (include "fundus-mcp-gateway.secretName" .)) (ne (toString $ref.key) "platform-client-secret") }}
-{{- fail (printf "fundus-platform.products.mcp-gateway.secretRef must be { name: %s, key: platform-client-secret }, the generated Secret" (include "fundus-mcp-gateway.secretName" .)) }}
+{{- range $entry := list (list "products" $product.secretRef "platform-client-secret") (list "internalSubscribers" $subscriber.secretRef "webhook-secret") }}
+{{- $ref := index $entry 1 | default dict }}
+{{- if or (ne (toString $ref.name) (include "fundus-mcp-gateway.secretName" $)) (ne (toString $ref.key) (index $entry 2)) }}
+{{- fail (printf "fundus-platform.%s.mcp-gateway.secretRef must be { name: %s, key: %s }, the generated Secret" (index $entry 0) (include "fundus-mcp-gateway.secretName" $) (index $entry 2)) }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- if include "fundus-mcp-gateway.bundledDatabase" . }}

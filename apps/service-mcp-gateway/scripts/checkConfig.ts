@@ -21,7 +21,7 @@ const providedNames = provided === undefined ? undefined : new Set(provided.spli
 /** A value of the shape the reference's name suggests. */
 function placeholderFor(name: string): string {
   if (/database|journal/iu.test(name)) return "postgres://placeholder:placeholder@placeholder:5432/fundus";
-  if (/pseudonym.?key/iu.test(name)) return Buffer.alloc(32).toString("base64");
+  if (/webhook/iu.test(name)) return `whsec_${Buffer.alloc(32).toString("base64")}`;
   if (/valkey/iu.test(name)) return "redis://:placeholder@placeholder:6379";
   return "placeholder";
 }

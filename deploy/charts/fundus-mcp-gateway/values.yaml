@@ -45,10 +45,31 @@ extraVolumes: []
 extraVolumeMounts: []
 
 # The gateway's API, MCP endpoint and console module, reached by the
-# platform only (networkPolicy). Always ClusterIP: the platform is the one
-# entry point.
+# platform and its gateway only (networkPolicy). Always ClusterIP: the
+# platform's gateway is the one entry point.
 service:
   port: 3000
+
+# Mutual TLS inside the installation (README: Mutual TLS), as the platform
+# and its gateway reach every product over mutual TLS only: the gateway
+# serves HTTPS with its certificate of the internal authority, mounted at
+# /etc/fundus-tls, and calls the platform at its internal address with it.
+# The section of fundus.config.yaml names the files (`http.tls`) and the
+# internal address (`platform.internalUrl`); the product's origin is
+# `https://`. Needs fundus-platform's `mtls.enabled`.
+tls:
+  enabled: false
+  # A Secret with `tls.crt`, `tls.key` and `ca.crt` of the internal
+  # authority, for server and client and for this chart's Service names.
+  # Empty: a cert-manager Certificate from `issuerRef`.
+  existingSecret: ""
+  # The cert-manager issuer of the internal authority. Empty: the Issuer
+  # `<platform fullname>-internal` that fundus-platform creates.
+  issuerRef: {}
+  # How long the certificate is valid, and how long before its end
+  # cert-manager renews it; the gateway reads renewed files without a restart.
+  duration: 2160h
+  renewBefore: 720h
 
 # The Prometheus endpoint `GET /metrics` on a port of its own (the section's
 # `telemetry.prometheus` must match). It has no authentication: it listens
@@ -133,13 +154,17 @@ affinity: {}
 priorityClassName: ""
 terminationGracePeriodSeconds: 30
 
-# A NetworkPolicy that admits only the platform's pods to the gateway's
-# port, and only `metricsFrom` to its metrics port;
+# A NetworkPolicy that admits only the platform's pods and its gateway's to
+# the gateway's port, and only `metricsFrom` to its metrics port;
 # enforced where the network plugin supports it.
 networkPolicy:
   enabled: true
   # The platform's pods; derived from fundus-platform when empty.
   platformPodLabels: {}
+  # The pods of the platform's gateway (service-gateway), which forwards
+  # every request of a client; fundus-platform does not include it yet.
+  gatewayPodLabels:
+    app.kubernetes.io/name: fundus-gateway
   # NetworkPolicy peers that may scrape /metrics, e.g. Prometheus:
   #   - namespaceSelector:
   #       matchLabels: { kubernetes.io/metadata.name: monitoring }
@@ -167,19 +192,29 @@ databaseInit:
 # for yours (the chart fails to render when they do not match).
 fundus-platform:
   enabled: true
-  # The gateway's registration with the platform.
+  # The gateway's registration with the platform: every product listed is
+  # enabled for the tenant of a platform without operators.
   products:
     mcp-gateway:
-      # This chart's Service.
+      # This chart's Service; `https://` with tls.enabled.
       origin: http://fundus-fundus-mcp-gateway:3000
-      # The secret of the gateway's client credentials grant; the same
-      # value as `platform-client-secret` of the gateway's Secret.
+      # The console module, which the gateway serves below /module/.
+      module:
+        url: http://fundus-fundus-mcp-gateway:3000/module
+      # The secret of the gateway's service account; the same value as
+      # `platform-client-secret` of the gateway's Secret.
       secretRef:
         name: fundus-mcp-gateway
         key: platform-client-secret
-      plans:
-        - id: self-hosted
-          name: Self-hosted
+  # The platform events the gateway handles, posted straight to its origin
+  # and signed with `webhook-secret` of the gateway's Secret.
+  internalSubscribers:
+    mcp-gateway:
+      url: http://fundus-fundus-mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
+      eventTypes: [platform.user.*, platform.tenant.purge_due, platform.product.*]
+      secretRef:
+        name: fundus-mcp-gateway
+        key: webhook-secret
   config:
     sections:
       products:
@@ -189,26 +224,29 @@ fundus-platform:
         mcp-gateway:
           logLevel: info
           platform:
-            # The platform's tenancy.mode.
-            tenancy: single
-            # The platform's baseUrl (single mode) or base host (multi
-            # mode), which the gateway must reach from inside the cluster
-            # (README: Platform address).
+            # The public address of the tenant, `<publicScheme>://<setup.address>`
+            # (README: Platform address), whose issuer signs the JWTs the gateway sends.
             baseUrl: ""
+            # With tls.enabled, the platform's internal address:
+            # https://<platform fullname>:<port>.
+            # internalUrl: https://fundus-fundus-platform:3000
             clientSecret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
+            webhookSecret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
+          # With tls.enabled, the files of the gateway's certificate:
+          # http:
+          #   tls:
+          #     certificateFile: /etc/fundus-tls/tls.crt
+          #     privateKeyFile: /etc/fundus-tls/tls.key
+          #     authorityFile: /etc/fundus-tls/ca.crt
           database:
             url: ${env:MCP_GATEWAY_DATABASE_URL}
             ownerUrl: ${env:MCP_GATEWAY_DATABASE_OWNER_URL}
           valkey:
             url: ${env:MCP_GATEWAY_VALKEY_URL}
-          # The audit log: the tenant's pseudonym key
-          # and the erasure journal, a database of its own outside the
-          # backups of the gateway's (README: Secrets). With tenancy multi,
-          # one entry per tenant with its `tenantIds`.
+          # The audit log's erasure journal, a database of its own outside
+          # the backups of the gateway's (README: Secrets). Each tenant's
+          # pseudonym key is generated and stored under its data key.
           audit:
-            pseudonymKeys:
-              - version: 1
-                key: ${env:MCP_GATEWAY_PSEUDONYM_KEY_V1}
             erasureJournal:
               url: ${env:MCP_GATEWAY_JOURNAL_URL}
               ownerUrl: ${env:MCP_GATEWAY_JOURNAL_OWNER_URL}

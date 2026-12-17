@@ -1,6 +1,6 @@
 {{- if .Values.networkPolicy.enabled }}
-# The gateway is reachable only through the platform: its
-# port admits the platform's pods only, its metrics port only
+# The gateway is reachable only through the platform and its gateway: its
+# port admits their pods only, its metrics port only
 # networkPolicy.metricsFrom. Enforced where the network plugin supports it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -18,6 +18,15 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "fundus-mcp-gateway.platformPodLabels" . | nindent 14 }}
+        # The pod of `helm test`.
+        - podSelector:
+            matchLabels:
+              {{- include "fundus-mcp-gateway.componentSelectorLabels" (dict "root" . "component" "test") | nindent 14 }}
+        {{- with .Values.networkPolicy.gatewayPodLabels }}
+        - podSelector:
+            matchLabels:
+              {{- toYaml . | nindent 14 }}
+        {{- end }}
       ports:
         - port: http
     {{- if and .Values.metrics.enabled .Values.networkPolicy.metricsFrom }}
