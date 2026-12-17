@@ -126,8 +126,8 @@ platform's scheme names:
 
 - `bearerToken` (`http`, `bearer`): an access token the platform issued
   for the gateway to a service account (client credentials) or an OAuth
-  client acting for a person (the MCP sign-in of the README); the platform
-  has no personal access tokens;
+  client acting for a person (the MCP sign-in of the README); automation
+  runs as a service account;
 - `sessionCookie` (`apiKey` in the cookie `fundus_session`): the session
   of a person signed in to the console on the tenant origin;
 - `oauth` (`oauth2`, authorization code with PKCE): the platform's
