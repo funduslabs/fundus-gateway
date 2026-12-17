@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.6.2
+
+### Patch Changes
+
+- 3eb5698: `bearerToken` and the OpenAPI types describe the tokens of automation as access tokens of service accounts and OAuth clients; the platform has no personal access tokens.
+
 ## 0.6.1
 
 ### Patch Changes
