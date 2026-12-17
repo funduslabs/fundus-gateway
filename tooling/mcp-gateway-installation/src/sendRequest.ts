@@ -8,7 +8,7 @@ import type { HttpResponse } from "./interfaces/HttpResponse.ts";
 /**
  * The address of `*.localhost`: the loopback address, as browsers resolve
  * it, or `INSTALLATION_LOCALHOST_ADDRESS` (the proxy's fixed address
- * `10.89.251.10` from inside the bundle's network `fundus`).
+ * `10.89.250.10` from inside the bundle's network `fundus`).
  */
 const localhostAddress = process.env["INSTALLATION_LOCALHOST_ADDRESS"] ?? "127.0.0.1";
 
@@ -25,9 +25,15 @@ const lookup: LookupFunction = (hostname, options, callback) => {
   dnsLookup(hostname, options, callback);
 };
 
+/** Methods a browser sends without `Origin`, which the platform's gateway checks only on writes. */
+const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
+
 /**
  * Sends one HTTP request to the bundle, and only there, and reads the
- * whole response.
+ * whole response. A browser's write (a request with a `CookieJar` and
+ * another method than `GET`, `HEAD` or `OPTIONS`) carries the page's
+ * `Origin`, the bundle's, as the platform's gateway requires of every write
+ * with a session cookie.
  * Redirects are returned, never followed, so the caller sees every hop of
  * the OAuth flow as a client and its browser would.
  */
@@ -40,6 +46,7 @@ export function sendRequest(input: HttpRequest): Promise<HttpResponse> {
   const headers: Record<string, string> = { ...input.headers };
   const cookie = input.jar?.header();
   if (cookie !== undefined) headers["cookie"] = cookie;
+  if (input.jar !== undefined && !SAFE_METHODS.has(input.method ?? "GET")) headers["origin"] = url.origin;
   if (input.body !== undefined) headers["content-length"] = String(Buffer.byteLength(input.body));
   return new Promise((resolve, reject) => {
     const outgoing = request(
