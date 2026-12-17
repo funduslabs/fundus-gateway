@@ -31,14 +31,14 @@ catalogs:
       specifier: ^0.3.1
       version: 0.3.1
     '@fundusstack/core':
-      specifier: ^0.5.0
-      version: 0.5.0
+      specifier: ^0.9.0
+      version: 0.9.0
     '@fundusstack/events-server':
       specifier: ^0.6.1
       version: 0.6.1
     '@fundusstack/manifest':
-      specifier: ^0.7.0
-      version: 0.7.0
+      specifier: ^0.9.0
+      version: 0.9.0
     '@fundusstack/module-sdk':
       specifier: 0.23.0
       version: 0.23.0
@@ -61,8 +61,8 @@ catalogs:
       specifier: ^0.2.5
       version: 0.2.5
     '@fundusstack/server':
-      specifier: ^0.11.0
-      version: 0.11.0
+      specifier: ^0.16.2
+      version: 0.16.2
     '@fundusstack/storybook':
       specifier: ^0.5.0
       version: 0.5.0
@@ -350,13 +350,13 @@ importers:
         version: 0.3.1
       '@fundusstack/core':
         specifier: 'catalog:'
-        version: 0.5.0
+        version: 0.9.0
       '@fundusstack/events-server':
         specifier: 'catalog:'
         version: 0.6.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@fundusstack/manifest':
         specifier: 'catalog:'
-        version: 0.7.0
+        version: 0.9.0
       '@fundusstack/mcp-gateway-authz':
         specifier: workspace:*
         version: link:../../packages/mcp-gateway-authz
@@ -386,7 +386,7 @@ importers:
         version: 0.2.5
       '@fundusstack/server':
         specifier: 'catalog:'
-        version: 0.11.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+        version: 0.16.2(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -502,7 +502,7 @@ importers:
         version: 0.2.2
       '@fundusstack/core':
         specifier: 'catalog:'
-        version: 0.5.0
+        version: 0.9.0
       openapi-fetch:
         specifier: 'catalog:'
         version: 0.17.0
@@ -557,10 +557,10 @@ importers:
     dependencies:
       '@fundusstack/core':
         specifier: 'catalog:'
-        version: 0.5.0
+        version: 0.9.0
       '@fundusstack/server':
         specifier: 'catalog:'
-        version: 0.11.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+        version: 0.16.2(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1420,17 +1420,26 @@ packages:
   '@fundusstack/config@0.3.1':
     resolution: {integrity: sha512-NAC8Mae9FAfaS/KGEQ+ZEOTG2udWnzqI4nJZJS7LbE2oezWrYUz668BlRoBLEYC+2j7tHLOifPBuNb4Po1ZeXw==}
 
+  '@fundusstack/config@0.3.5':
+    resolution: {integrity: sha512-Ist2RdK5hTuOi49UNwoajGcnZ9DuTZnx1iTZp9spLjgUCf8C7AkTbTt8NEQzh8N2fWE4phI2RvWG7t1qKjOhVw==}
+
   '@fundusstack/core@0.5.0':
     resolution: {integrity: sha512-OoytBMNhPYOfJiJVp32QhP1kbe2hkV1wANsXNDUkaGP1mOhdn4hna4r+LcA9KhO83GSqlEFxRrLPY6MklXg8rA==}
 
   '@fundusstack/core@0.6.0':
     resolution: {integrity: sha512-WWNJMyA/7/XbNlwi8B0kek/Talxxj/GmeSJZZV5UpBVNVc0JIS52a7fffy4dPdssvgunahMfGf5c86RYJkJwIA==}
 
+  '@fundusstack/core@0.9.0':
+    resolution: {integrity: sha512-DaG34IyyHh5QputzSofLfLq/Y6vd4hZBZfY4uT/D/WWlimT9vGtjZjeoR4FroCRFoxKQBYn6VsMZNBgaXwyS2Q==}
+
   '@fundusstack/events-server@0.6.1':
     resolution: {integrity: sha512-jMOFXvfJxfg17fLQUWLkqGGk+Nxiu0m7EQyiOITJ19/Al26Ln7wnoqSHPcNUOu98FU8PbyWu9MrIikV1yuIRdA==}
 
   '@fundusstack/manifest@0.7.0':
     resolution: {integrity: sha512-QhXDXCSWMIMWz0cidw4e2lngnu09TErStotSvHHqie3opsYsoZ/qjQeLhvHnkjE4RuPRItx/S8eZrGQQC17USA==}
+
+  '@fundusstack/manifest@0.9.0':
+    resolution: {integrity: sha512-GgAM7Qimh15U8ou88HtKc3u9waBdniAjLDPH/R2ugiPkOUCcA2flBbYLymK5jPqPWz77toE1AiorY/van/2jUQ==}
 
   '@fundusstack/module-sdk@0.23.0':
     resolution: {integrity: sha512-3QCYmr7MhCgUCOf6ZGLFENlK2d0cnrMTU0q1SoMQJv9P4tiidTRyESJUxZvsyWxzKNmX3LGDlMh/rXVwux7lIg==}
@@ -1483,8 +1492,8 @@ packages:
   '@fundusstack/secrets@0.8.0':
     resolution: {integrity: sha512-NuF1Fqd9/1VlG3GI4tXn/wDWbCwLiDsQI5AW8uigSGqWBE9Lr4D8IUSudUy/ExS2213zqH08ufq/CXkimXjZ3Q==}
 
-  '@fundusstack/server@0.11.0':
-    resolution: {integrity: sha512-b0nPXT98vAXpl/BsvmJV96o7x5lR2BU9ok4XInAU9YJohbjftVNILUEDFaGoCcHkOZ3r0RbvkzBJlGAe/+OKnA==}
+  '@fundusstack/server@0.16.2':
+    resolution: {integrity: sha512-J/D5CvwS3CuJR5g22OD/JNjYQY2+Z5YALSzBKNreBu0ihaff+mr90TSQ22YCZSDgDtN9f0jT3fopahg7bUogGw==}
 
   '@fundusstack/storybook@0.5.0':
     resolution: {integrity: sha512-unPXQryDjF9+SQNZSg+CuYC11HKuCGP00m5sEdfiNtkEuwOmkqlMniCSpiWga9nknJ7+RIIPBYSLFQy3dDZNEA==}
@@ -7139,11 +7148,21 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
 
+  '@fundusstack/config@0.3.5':
+    dependencies:
+      '@fundusstack/core': 0.9.0
+      yaml: 2.9.1
+      zod: 4.6.7
+
   '@fundusstack/core@0.5.0':
     dependencies:
       zod: 4.6.7
 
   '@fundusstack/core@0.6.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@fundusstack/core@0.9.0':
     dependencies:
       zod: 4.6.7
 
@@ -7158,6 +7177,11 @@ snapshots:
   '@fundusstack/manifest@0.7.0':
     dependencies:
       '@fundusstack/core': 0.5.0
+      zod: 4.6.7
+
+  '@fundusstack/manifest@0.9.0':
+    dependencies:
+      '@fundusstack/core': 0.9.0
       zod: 4.6.7
 
   '@fundusstack/module-sdk@0.23.0(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)':
@@ -7237,10 +7261,10 @@ snapshots:
       '@fundusstack/core': 0.5.0
       zod: 4.6.7
 
-  '@fundusstack/server@0.11.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
+  '@fundusstack/server@0.16.2(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
     dependencies:
-      '@fundusstack/config': 0.3.1
-      '@fundusstack/core': 0.5.0
+      '@fundusstack/config': 0.3.5
+      '@fundusstack/core': 0.9.0
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/exporter-metrics-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/exporter-prometheus': 0.301.2(@opentelemetry/api@1.10.0)
