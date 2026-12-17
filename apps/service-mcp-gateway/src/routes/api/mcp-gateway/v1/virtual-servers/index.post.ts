@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedRequestBody } from "@fundusstack/server";
+import { jsonApiMediaType, readValidatedRequestBody, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import {
   authenticatedOperation,
@@ -11,7 +11,6 @@ import {
   virtualServersCreateDocumentSchema,
   virtualServersDocumentSchema,
 } from "../../../../../modules/virtual_servers/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -75,12 +74,13 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const document = orHttpError(
-      await readValidatedRequestBody(event, {
-        contentType: jsonApiMediaType,
-        schema: virtualServersCreateDocumentSchema,
-      }),
-    );
-    return createVirtualServer(readRequestContext(event), document);
+    const document = await readValidatedRequestBody(event, {
+      contentType: jsonApiMediaType,
+      schema: virtualServersCreateDocumentSchema,
+    });
+    if (!document.isOk) throw toHttpError(document.error);
+    const result = await createVirtualServer(readRequestContext(event), document.value);
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

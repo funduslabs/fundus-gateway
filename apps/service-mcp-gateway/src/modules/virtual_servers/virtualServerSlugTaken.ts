@@ -1,13 +1,10 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /** `409` `virtual_server_slug_taken`: another virtual server of the tenant has the slug. */
-export function virtualServerSlugTaken(): FundusError {
-  return new FundusError(
-    "virtual_server_slug_taken",
-    "Another virtual server of this tenant has this slug.",
-    {
-      status: 409,
-      details: { source: { pointer: "/data/attributes/slug" } },
-    },
-  );
+export function virtualServerSlugTaken(): RequestError {
+  return {
+    code: "virtual_server_slug_taken",
+    detail: "Another virtual server of this tenant has this slug.",
+    source: { pointer: "/data/attributes/slug" },
+  };
 }

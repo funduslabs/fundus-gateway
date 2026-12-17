@@ -5,6 +5,7 @@ import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 import { callEndingOf } from "../mappers/callEndingOf.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
+import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 
 /**
  * The audit step of a call that ends before any upstream request: its final record in one transaction, before the
@@ -26,14 +27,16 @@ export async function recordToolCall(
 ): Promise<{ readonly error: JsonRpcErrorObject }> {
   const { call, decision, error } = input;
   try {
-    await recordCall(context, {
-      call,
-      decision,
-      ending:
-        decision.decision === "denied"
-          ? { outcome: "denied", errorCode: error.code }
-          : callEndingOf({ error }),
-    });
+    rethrownValueOf(
+      await recordCall(context, {
+        call,
+        decision,
+        ending:
+          decision.decision === "denied"
+            ? { outcome: "denied", errorCode: error.code }
+            : callEndingOf({ error }),
+      }),
+    );
   } catch (cause) {
     context.logger.error("tool call not recorded", errorFieldsOf(cause));
     return { error: notRecorded(false) };

@@ -1,10 +1,9 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /** `409` `kill_switch_released`: the kill switch is released already; trigger a new one to stop its target again. */
-export function killSwitchReleased(): FundusError {
-  return new FundusError(
-    "kill_switch_released",
-    "This kill switch is released already; trigger a new one to stop its target again.",
-    { status: 409 },
-  );
+export function killSwitchReleased(): RequestError {
+  return {
+    code: "kill_switch_released",
+    detail: "This kill switch is released already; trigger a new one to stop its target again.",
+  };
 }

@@ -26,7 +26,9 @@ export async function getUsageOverview(
   context: RequestContext,
   query: z.output<typeof overviewRangeQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const range = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxUsageRangeDays });
+  const ranged = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxUsageRangeDays });
+  if (!ranged.isOk) return ranged;
+  const range = ranged.value;
   const permitted = await requireTenantPermission(context, permissions.readAudit);
   if (!permitted.isOk) return permitted;
   const [serversNamed, virtualServersNamed] = await Promise.all([

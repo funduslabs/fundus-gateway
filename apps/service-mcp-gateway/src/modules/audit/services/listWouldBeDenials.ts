@@ -1,9 +1,14 @@
+import { type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createCollectionDocument, type OperationResult, parseFilters } from "@fundusstack/server";
+import {
+  createCollectionDocument,
+  type OperationResult,
+  parseFilters,
+  type RequestError,
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../shared/http/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -29,22 +34,29 @@ import { auditTimeRangeOf } from "./auditTimeRangeOf.ts";
 export async function listWouldBeDenials(
   context: RequestContext,
   query: z.output<typeof listWouldBeDenialsQuerySchema>,
-): Promise<OperationResult> {
-  const { from, to } = auditTimeRangeOf(query, {
+): Promise<IResult<OperationResult, RequestError>> {
+  const range = auditTimeRangeOf(query, {
     defaultMs: defaultWouldBeDenialRangeMs,
     maxDays: maxWouldBeDenialRangeDays,
   });
-  valueOf(await requireTenantPermission(context, permissions.readAudit));
+  if (!range.isOk) return range;
+  const { from, to } = range.value;
+  const permitted = await requireTenantPermission(context, permissions.readAudit);
+  if (!permitted.isOk) return permitted;
   const { groupBy } = query;
-  const counted = await withTenantTransactionThrowing(context, (transaction) =>
-    countWouldBeDenials(transaction, {
-      from,
-      to,
-      serverIds: parseFilters(query)["server"] ?? [],
-      groupBy,
-      limit: maxWouldBeDenialGroups + 1,
-    }),
+  const read = await withTenantTransaction(context, async (transaction) =>
+    ok(
+      await countWouldBeDenials(transaction, {
+        from,
+        to,
+        serverIds: parseFilters(query)["server"] ?? [],
+        groupBy,
+        limit: maxWouldBeDenialGroups + 1,
+      }),
+    ),
   );
+  if (!read.isOk) return read;
+  const counted = read.value;
   const page = await readInMemoryListPage({
     query,
     rows: counted.groups
@@ -53,7 +65,7 @@ export async function listWouldBeDenials(
     defaultSort: [{ field: "position", direction: "ascending" }],
     valueOf: (row, field) => (field === "position" ? String(row.position).padStart(6, "0") : row.resource.id),
   });
-  return {
+  return ok({
     status: 200,
     document: {
       ...createCollectionDocument({
@@ -70,5 +82,5 @@ export async function listWouldBeDenials(
         truncated: counted.groups.length > maxWouldBeDenialGroups,
       },
     },
-  };
+  });
 }

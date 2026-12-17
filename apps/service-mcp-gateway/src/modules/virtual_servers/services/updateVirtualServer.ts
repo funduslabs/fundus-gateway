@@ -1,14 +1,16 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import {
   checkDocumentId,
   checkIfMatch,
   computeEtag,
   createResourceResult,
   type OperationResult,
+  type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -23,8 +25,6 @@ import type { virtualServersUpdateDocumentSchema } from "../schemas/virtualServe
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { toolSelectionOf } from "./toolSelectionOf.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `updateVirtualServer`: changes the name, description or selected tools
@@ -43,35 +43,41 @@ export async function updateVirtualServer(
     readonly ifMatch: string;
     readonly document: z.output<typeof virtualServersUpdateDocumentSchema>;
   },
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { virtualServerId } = input;
-  orHttpError(checkDocumentId({ documentId: input.document.data.id, resourceId: virtualServerId }));
-  if (!(await canManageVirtualServers(context))) throw fundusErrorOf(notFoundError("The virtual server"));
+  const sameId = checkDocumentId({ documentId: input.document.data.id, resourceId: virtualServerId });
+  if (!sameId.isOk) return sameId;
+  const manages = await canManageVirtualServers(context);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(notFoundError("The virtual server"));
   const { attributes } = input.document.data;
   const { caller } = context;
-  const resource = await withTenantTransactionThrowing(context, async (transaction) => {
+  const resource = await withTenantTransaction(context, async (transaction) => {
     const row = await findVirtualServer(transaction, { virtualServerId, lock: true });
-    if (row === undefined) return undefined;
+    if (row === undefined) return err(notFoundError("The virtual server"));
     const [current] = await virtualServerResourcesOf(transaction, [row], { lock: true });
-    if (current === undefined) return undefined;
-    orHttpError(checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) }));
+    if (current === undefined) return err(notFoundError("The virtual server"));
+    const matches = checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) });
+    if (!matches.isOk) return matches;
     const changes: VirtualServerChanges = {
       ...(attributes.name === undefined || attributes.name === row.name ? {} : { name: attributes.name }),
       ...(attributes.description === undefined || attributes.description === row.description
         ? {}
         : { description: attributes.description }),
     };
-    const selection =
+    const selected =
       attributes.tools === undefined
-        ? undefined
+        ? ok(undefined)
         : await toolSelectionOf(transaction, {
             stored: await findVirtualServerTools(transaction, [virtualServerId]),
             requested: attributes.tools,
           });
+    if (!selected.isOk) return selected;
+    const selection = selected.value;
     const toolsChanged =
       selection !== undefined && (selection.added.length > 0 || selection.removedToolIds.length > 0);
     const changedFields = [...Object.keys(changes), ...(toolsChanged ? ["tools"] : [])];
-    if (changedFields.length === 0) return current;
+    if (changedFields.length === 0) return ok(current);
     if (selection !== undefined) {
       await deleteVirtualServerTools(transaction, { virtualServerId, toolIds: selection.removedToolIds });
       await insertVirtualServerTools(transaction, { virtualServerId, tools: selection.added });
@@ -82,10 +88,13 @@ export async function updateVirtualServer(
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { virtualServerId, changedFields },
     });
-    return (await virtualServerResourcesOf(transaction, [updated]))[0];
-  }).catch((error: unknown) => {
-    throw isUniqueViolation(error, "virtual_servers_tool_exposed_name") ? exposedNameTaken() : error;
+    const [changed] = await virtualServerResourcesOf(transaction, [updated]);
+    return changed === undefined ? err(notFoundError("The virtual server")) : ok(changed);
   });
-  if (resource === undefined) throw fundusErrorOf(notFoundError("The virtual server"));
-  return createResourceResult({ status: 200, resource });
+  if (!resource.isOk) {
+    return isUniqueViolation(resource.error.cause, "virtual_servers_tool_exposed_name")
+      ? err(exposedNameTaken())
+      : resource;
+  }
+  return ok(createResourceResult({ status: 200, resource: resource.value }));
 }

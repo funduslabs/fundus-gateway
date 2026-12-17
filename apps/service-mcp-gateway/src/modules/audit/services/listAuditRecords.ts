@@ -1,7 +1,13 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
+import {
+  createCollectionDocument,
+  type OperationResult,
+  readListPage,
+  type RequestError,
+} from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { auditRecordResourceOf } from "../mappers/auditRecordResourceOf.ts";
@@ -11,8 +17,6 @@ import type { listAuditRecordsQuerySchema } from "../schemas/listAuditRecordsQue
 import { auditRecordFiltersOf } from "./auditRecordFiltersOf.ts";
 import { canReadAudit } from "./canReadAudit.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `listAuditRecords`: a page of the tenant's audit records, each with the
@@ -24,28 +28,31 @@ import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 export async function listAuditRecords(
   context: RequestContext,
   query: z.output<typeof listAuditRecordsQuerySchema>,
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const filters = auditRecordFiltersOf(query);
-  if (!(await canReadAudit(context))) throw fundusErrorOf(permissionMissingError([permissions.readAudit]));
-  const page = await withTenantTransactionThrowing(context, async (transaction) =>
-    orHttpError(
-      await readListPage({
-        query,
-        sortable: ["startedAt"],
-        defaultSort: [{ field: "startedAt", direction: "descending" }],
-        timestampFields: ["startedAt"],
-        readRows: async (request) => listAuditRecordRows(transaction, { ...request, ...filters }),
-        valueOf: auditRecordSortValueOf,
-      }),
-    ),
+  if (!filters.isOk) return filters;
+  const readable = await canReadAudit(context);
+  if (!readable.isOk) return readable;
+  if (!readable.value) return err(permissionMissingError([permissions.readAudit]));
+  const page = await withTenantTransaction(context, (transaction) =>
+    readListPage({
+      query,
+      sortable: ["startedAt"],
+      defaultSort: [{ field: "startedAt", direction: "descending" }],
+      timestampFields: ["startedAt"],
+      readRows: async (request) => listAuditRecordRows(transaction, { ...request, ...filters.value }),
+      valueOf: auditRecordSortValueOf,
+    }),
   );
-  return {
+  if (!page.isOk) return page;
+  const { rows, nextCursor, previousCursor } = page.value;
+  return ok({
     status: 200,
     document: createCollectionDocument({
-      resources: page.rows.map(auditRecordResourceOf),
+      resources: rows.map(auditRecordResourceOf),
       url: publicUrlOf(context.url),
-      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
-      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+      ...(previousCursor === undefined ? {} : { previousCursor }),
     }),
-  };
+  });
 }

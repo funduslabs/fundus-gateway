@@ -1,10 +1,10 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -25,37 +25,44 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
  * `virtual_server_slug_taken`), and every tool must be a tool of the
  * tenant whose server is approved (`422` `tool_not_selectable`). The
  * virtual server, its tools and `mcp-gateway.virtual_server.created` are
- * written in one tenant transaction; it is no SpiceDB object,
+ * written in one tenant transaction, the virtual server before its tools
+ * are checked, so a refused tool rolls it back; it is no SpiceDB object,
  * so nothing is written there.
  */
 export async function createVirtualServer(
   context: RequestContext,
   document: z.output<typeof virtualServersCreateDocumentSchema>,
-): Promise<OperationResult> {
-  valueOf(await requireTenantPermission(context, permissions.manageServers));
+): Promise<IResult<OperationResult, RequestError>> {
+  const permitted = await requireTenantPermission(context, permissions.manageServers);
+  if (!permitted.isOk) return permitted;
   const { attributes } = document.data;
   const { caller } = context;
-  const resource = await withTenantTransactionThrowing(context, async (transaction) => {
-    if (await slugInUse(transaction, attributes.slug)) throw virtualServerSlugTaken();
-    const selection = await toolSelectionOf(transaction, { stored: [], requested: attributes.tools });
+  const created = await withTenantTransaction(context, async (transaction) => {
+    if (await slugInUse(transaction, attributes.slug)) return err(virtualServerSlugTaken());
     const row = await insertVirtualServer(transaction, {
       id: createUuidV7(),
       name: attributes.name,
       slug: attributes.slug,
       description: attributes.description,
     });
-    await insertVirtualServerTools(transaction, { virtualServerId: row.id, tools: selection.added });
+    const selection = await toolSelectionOf(transaction, { stored: [], requested: attributes.tools });
+    if (!selection.isOk) return selection;
+    await insertVirtualServerTools(transaction, { virtualServerId: row.id, tools: selection.value.added });
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.virtual_server.created",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { virtualServerId: row.id },
     });
-    const [created] = await virtualServerResourcesOf(transaction, [row]);
-    if (created === undefined) throw new Error("The virtual server was not read back.");
-    return created;
-  }).catch((error: unknown) => {
-    if (isUniqueViolation(error, "virtual_servers_server_slug")) throw virtualServerSlugTaken();
-    throw isUniqueViolation(error, "virtual_servers_tool_exposed_name") ? exposedNameTaken() : error;
+    const [resource] = await virtualServerResourcesOf(transaction, [row]);
+    if (resource === undefined) throw new Error("The virtual server was not read back.");
+    return ok(resource);
   });
-  return createResourceResult({ status: 201, resource });
+  if (!created.isOk) {
+    if (isUniqueViolation(created.error.cause, "virtual_servers_server_slug"))
+      return err(virtualServerSlugTaken());
+    return isUniqueViolation(created.error.cause, "virtual_servers_tool_exposed_name")
+      ? err(exposedNameTaken())
+      : created;
+  }
+  return ok(createResourceResult({ status: 201, resource: created.value }));
 }

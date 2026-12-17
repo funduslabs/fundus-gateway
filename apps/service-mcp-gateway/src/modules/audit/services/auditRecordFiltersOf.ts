@@ -1,9 +1,9 @@
-import { parseFilters, toHttpError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/core";
+import { parseFilters, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { auditDecisions, auditOutcomes, auditReasons } from "../auditConstants.ts";
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import type { auditRecordFilterQuerySchema } from "../schemas/auditRecordFilterQuerySchema.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
 import { invalidQueryError } from "../invalidQueryError.ts";
 import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
 
@@ -23,16 +23,16 @@ const LIST_FILTERS = [
 const CLIENT_LABEL = /^Client ([1-9]\d{0,8})$/u;
 
 /** The numbers of client labels: `400` for a value that is not a label. */
-function clientNumbersOf(labels: readonly string[]): number[] {
+function clientNumbersOf(labels: readonly string[]): IResult<number[], RequestError> {
   const invalid = labels.filter((label) => !CLIENT_LABEL.test(label));
   if (invalid.length > 0) {
-    throw toHttpError(
+    return err(
       invalidQueryError([
         { parameter: "filter[client]", detail: "Must name clients by their label, such as Client 2." },
       ]),
     );
   }
-  return labels.map((label) => Number(CLIENT_LABEL.exec(label)?.[1]));
+  return ok(labels.map((label) => Number(CLIENT_LABEL.exec(label)?.[1])));
 }
 
 /**
@@ -43,33 +43,36 @@ function clientNumbersOf(labels: readonly string[]): number[] {
  */
 export function auditRecordFiltersOf(
   query: z.output<typeof auditRecordFilterQuerySchema>,
-): AuditRecordFilters {
+): IResult<AuditRecordFilters, RequestError> {
   const filters = parseFilters(query);
   // A filter sent without a value would lift itself and widen a list or an export.
   const empty = LIST_FILTERS.filter(
     (name) => query[`filter[${name}]`] !== undefined && (filters[name] ?? []).length === 0,
   );
   if (empty.length > 0) {
-    throw toHttpError(
+    return err(
       invalidQueryError(
         empty.map((name) => ({ parameter: `filter[${name}]`, detail: "Must name at least one value." })),
       ),
     );
   }
   const decisions = filters["decision"] ?? [];
-  orHttpError(rejectUndeclared("filter[decision]", decisions, auditDecisions));
+  const decisionsDeclared = rejectUndeclared("filter[decision]", decisions, auditDecisions);
+  if (!decisionsDeclared.isOk) return decisionsDeclared;
   const reasons = filters["reason"] ?? [];
-  orHttpError(rejectUndeclared("filter[reason]", reasons, auditReasons));
+  const reasonsDeclared = rejectUndeclared("filter[reason]", reasons, auditReasons);
+  if (!reasonsDeclared.isOk) return reasonsDeclared;
   const outcomes = filters["outcome"] ?? [];
-  orHttpError(rejectUndeclared("filter[outcome]", outcomes, auditOutcomes));
+  const outcomesDeclared = rejectUndeclared("filter[outcome]", outcomes, auditOutcomes);
+  if (!outcomesDeclared.isOk) return outcomesDeclared;
   const from = query["filter[from]"] === undefined ? undefined : new Date(query["filter[from]"]);
   const to = query["filter[to]"] === undefined ? undefined : new Date(query["filter[to]"]);
   if (from !== undefined && to !== undefined && to <= from) {
-    throw toHttpError(
-      invalidQueryError([{ parameter: "filter[to]", detail: "Must be after filter[from]." }]),
-    );
+    return err(invalidQueryError([{ parameter: "filter[to]", detail: "Must be after filter[from]." }]));
   }
-  return {
+  const clientNumbers = clientNumbersOf(filters["client"] ?? []);
+  if (!clientNumbers.isOk) return clientNumbers;
+  return ok({
     ...(from === undefined ? {} : { from }),
     ...(to === undefined ? {} : { to }),
     decisions,
@@ -79,6 +82,6 @@ export function auditRecordFiltersOf(
     serverIds: filters["server"] ?? [],
     toolIds: filters["tool"] ?? [],
     principals: filters["principal"] ?? [],
-    clientNumbers: clientNumbersOf(filters["client"] ?? []),
-  };
+    clientNumbers: clientNumbers.value,
+  });
 }

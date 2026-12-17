@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedRequestBody } from "@fundusstack/server";
+import { jsonApiMediaType, readValidatedRequestBody, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import {
   authenticatedOperation,
@@ -11,7 +11,6 @@ import {
   connectionAuthorizationsDocumentSchema,
   createConnectionAuthorization,
 } from "../../../../../modules/connections/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -96,12 +95,13 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const document = orHttpError(
-      await readValidatedRequestBody(event, {
-        contentType: jsonApiMediaType,
-        schema: connectionAuthorizationsCreateDocumentSchema,
-      }),
-    );
-    return createConnectionAuthorization(readRequestContext(event), document);
+    const document = await readValidatedRequestBody(event, {
+      contentType: jsonApiMediaType,
+      schema: connectionAuthorizationsCreateDocumentSchema,
+    });
+    if (!document.isOk) throw toHttpError(document.error);
+    const result = await createConnectionAuthorization(readRequestContext(event), document.value);
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

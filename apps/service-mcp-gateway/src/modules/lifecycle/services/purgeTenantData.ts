@@ -30,6 +30,7 @@ import {
   renewTenantPurge,
 } from "../repositories/tenantPurgeRecord.ts";
 import { valueOf } from "../../../shared/results/valueOf.ts";
+import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 
 /** Rows one transaction of the purge deletes. */
 const BATCH_SIZE = 500;
@@ -111,7 +112,8 @@ export async function purgeTenantData(
     (transaction) => purgeReidentificationRows(transaction, BATCH_SIZE),
     (transaction) => purgeApprovalRows(transaction, BATCH_SIZE),
     (transaction) => purgeAuditRows(transaction, BATCH_SIZE),
-    (transaction) => purgeConnectionRows(context, transaction, CONNECTION_BATCH_SIZE),
+    async (transaction) =>
+      rethrownValueOf(await purgeConnectionRows(context, transaction, CONNECTION_BATCH_SIZE)),
     (transaction) => purgePermissionRows(transaction, BATCH_SIZE),
     (transaction) => purgeKillSwitchRows(transaction, BATCH_SIZE),
     (transaction) => purgeVirtualServerRows(transaction, BATCH_SIZE),

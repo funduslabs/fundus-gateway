@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedPath } from "@fundusstack/server";
+import { jsonApiMediaType, readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,7 +7,6 @@ import {
   permissionPathSchema,
   permissionsDocumentSchema,
 } from "../../../../../modules/permissions/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -59,7 +58,10 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = orHttpError(await readValidatedPath(event, permissionPathSchema));
-    return getPermission(readRequestContext(event), path.id);
+    const path = await readValidatedPath(event, permissionPathSchema);
+    if (!path.isOk) throw toHttpError(path.error);
+    const result = await getPermission(readRequestContext(event), path.value.id);
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

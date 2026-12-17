@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedQuery } from "@fundusstack/server";
+import { jsonApiMediaType, readValidatedQuery, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,7 +7,6 @@ import {
   listKillSwitches,
   listKillSwitchesQuerySchema,
 } from "../../../../../modules/kill_switches/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -94,7 +93,10 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonApiMediaType, schema: killSwitchesListDocumentSchema } }),
   ],
   handler: async (event) => {
-    const query = orHttpError(await readValidatedQuery(event, { schema: listKillSwitchesQuerySchema }));
-    return listKillSwitches(readRequestContext(event), query);
+    const query = await readValidatedQuery(event, { schema: listKillSwitchesQuerySchema });
+    if (!query.isOk) throw toHttpError(query.error);
+    const result = await listKillSwitches(readRequestContext(event), query.value);
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

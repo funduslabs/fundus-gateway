@@ -1,13 +1,13 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findVirtualServer } from "../repositories/findVirtualServer.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `getVirtualServer`: one virtual server of the tenant with its tools and
@@ -18,13 +18,15 @@ import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 export async function getVirtualServer(
   context: RequestContext,
   virtualServerId: string,
-): Promise<OperationResult> {
-  if (!(await canManageVirtualServers(context)))
-    throw fundusErrorOf(permissionMissingError([permissions.manageServers]));
-  const resource = await withTenantTransactionThrowing(context, async (transaction) => {
+): Promise<IResult<OperationResult, RequestError>> {
+  const manages = await canManageVirtualServers(context);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(permissionMissingError([permissions.manageServers]));
+  const resource = await withTenantTransaction(context, async (transaction) => {
     const row = await findVirtualServer(transaction, { virtualServerId });
-    return row === undefined ? undefined : (await virtualServerResourcesOf(transaction, [row]))[0];
+    const [found] = row === undefined ? [] : await virtualServerResourcesOf(transaction, [row]);
+    return found === undefined ? err(notFoundError("The virtual server")) : ok(found);
   });
-  if (resource === undefined) throw fundusErrorOf(notFoundError("The virtual server"));
-  return createResourceResult({ status: 200, resource });
+  if (!resource.isOk) return resource;
+  return ok(createResourceResult({ status: 200, resource: resource.value }));
 }

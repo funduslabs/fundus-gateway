@@ -1,7 +1,9 @@
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /**
  * The actor of a person's connection event:
@@ -11,13 +13,11 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 export async function connectionActorOf(
   context: Pick<RequestContext, "caller" | "pseudonymizer">,
   transaction: TenantTransaction,
-): Promise<{ readonly type: "user"; readonly id: string }> {
-  const id = valueOf(
-    await context.pseudonymizer.assign({
-      sql: pseudonymSqlOf(transaction),
-      tenantId: transaction.tenantId,
-      userId: context.caller.principal.id,
-    }),
-  );
-  return { type: "user", id };
+): Promise<IResult<{ readonly type: "user"; readonly id: string }, RequestError>> {
+  const id = await context.pseudonymizer.assign({
+    sql: pseudonymSqlOf(transaction),
+    tenantId: transaction.tenantId,
+    userId: context.caller.principal.id,
+  });
+  return id.isOk ? ok({ type: "user", id: id.value }) : err(requestErrorOfStack(id.error));
 }

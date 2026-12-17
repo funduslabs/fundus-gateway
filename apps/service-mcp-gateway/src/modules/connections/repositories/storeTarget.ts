@@ -1,4 +1,5 @@
-import { FundusError } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { findServer } from "../../servers/index.ts";
@@ -17,7 +18,7 @@ import { findTarget } from "./findTarget.ts";
 export async function storeTarget(
   transaction: TenantTransaction,
   input: { readonly server: ConnectionServer; readonly found: ConnectionTarget },
-): Promise<ConnectionTarget> {
+): Promise<IResult<ConnectionTarget, RequestError>> {
   const { server, found } = input;
   const configuredAt = server.configuredAt;
   // A discovery that ran for an older URL or configuration never replaces the target of the current one.
@@ -27,8 +28,9 @@ export async function storeTarget(
     current.url !== server.url ||
     current.credentialUpdatedAt?.getTime() !== configuredAt?.getTime()
   ) {
-    throw new FundusError("server_changed", "The server changed while its target was found; start again.", {
-      status: 409,
+    return err({
+      code: "server_changed",
+      detail: "The server changed while its target was found; start again.",
     });
   }
   await transaction.database.delete(connectionsTarget).where(
@@ -59,5 +61,5 @@ export async function storeTarget(
     .onConflictDoNothing();
   const stored = await findTarget(transaction, server);
   if (stored === undefined) throw new Error(`The target of the server ${server.id} was not stored.`);
-  return stored;
+  return ok(stored);
 }

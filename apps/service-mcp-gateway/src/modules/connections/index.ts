@@ -17,3 +17,4 @@ export { createConnectionAuthorization } from "./services/createConnectionAuthor
 export { purgeConnectionRows } from "./services/purgeConnectionRows.ts";
 export { revokeConnectionsOfPerson } from "./services/revokeConnectionsOfPerson.ts";
 export { moveConnectionsToDataKeys } from "./services/moveConnectionsToDataKeys.ts";
+export type { PersonalCredential } from "./interfaces/PersonalCredential.ts";

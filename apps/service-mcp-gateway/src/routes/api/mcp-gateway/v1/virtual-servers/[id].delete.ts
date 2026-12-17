@@ -1,4 +1,4 @@
-import { readValidatedHeaders, readValidatedPath } from "@fundusstack/server";
+import { readValidatedHeaders, readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,7 +7,6 @@ import {
   deleteVirtualServer,
   virtualServerPathSchema,
 } from "../../../../../modules/virtual_servers/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -41,11 +40,15 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("deleteVirtualServer"), operationResponses({ "204": {} })],
   handler: async (event) => {
-    const path = orHttpError(await readValidatedPath(event, virtualServerPathSchema));
-    const headers = orHttpError(readValidatedHeaders(event, ifMatchHeadersSchema));
-    return deleteVirtualServer(readRequestContext(event), {
-      virtualServerId: path.id,
-      ifMatch: headers["if-match"],
+    const path = await readValidatedPath(event, virtualServerPathSchema);
+    if (!path.isOk) throw toHttpError(path.error);
+    const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
+    if (!headers.isOk) throw toHttpError(headers.error);
+    const result = await deleteVirtualServer(readRequestContext(event), {
+      virtualServerId: path.value.id,
+      ifMatch: headers.value["if-match"],
     });
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

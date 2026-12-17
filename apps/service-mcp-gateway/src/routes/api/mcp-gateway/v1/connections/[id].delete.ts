@@ -1,9 +1,8 @@
-import { readValidatedPath } from "@fundusstack/server";
+import { readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
 import { connectionPathSchema, deleteConnection } from "../../../../../modules/connections/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -37,9 +36,15 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("deleteConnection"), operationResponses({ "204": {} })],
   handler: async (event) => {
-    const path = orHttpError(await readValidatedPath(event, connectionPathSchema));
+    const path = await readValidatedPath(event, connectionPathSchema);
+    if (!path.isOk) throw toHttpError(path.error);
     // The service requires `If-Match` after its permission check, so a caller without `mcp-gateway.use` gets `403`.
     const ifMatch = event.req.headers.get("if-match") ?? undefined;
-    return deleteConnection(readRequestContext(event), { connectionId: path.id, ifMatch });
+    const result = await deleteConnection(readRequestContext(event), {
+      connectionId: path.value.id,
+      ifMatch,
+    });
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });
