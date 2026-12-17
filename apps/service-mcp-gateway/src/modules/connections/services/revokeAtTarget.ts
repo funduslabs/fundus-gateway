@@ -1,4 +1,4 @@
-import { attempt, err, type IResult, isFundusError, ok } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
@@ -34,24 +34,25 @@ export async function revokeAtTarget(
   }
   // Not the request's signal: the tokens are deleted even if the caller left.
   const signal = AbortSignal.timeout(refreshTimeoutMs);
-  const result = await attempt(async () => {
-    const oauth = await context.oauthConnections.clientOf(transaction.tenantId);
-    return oauth.revokeGrant({
-      target: found.target,
-      client: found.client,
-      grant: grantOf(row),
-      owner: { tenantId: transaction.tenantId, principalId: row.principalId },
-      associatedData: connectionRowOf(row.id),
-      signal,
-    });
-  });
-  if (result.isOk) return ok(result.value.revoked);
-  const { error } = result;
-  // The deadline ends the request with the signal's own reason, not a `FundusError`.
-  if (!isFundusError(error) && !signal.aborted) return err(requestErrorOf(error));
+  const oauth = await context.oauthConnections.clientOf(transaction.tenantId);
+  const result = !oauth.isOk
+    ? ok(oauth)
+    : await attempt(() =>
+        oauth.value.revokeGrant({
+          target: found.target,
+          client: found.client,
+          grant: grantOf(row),
+          owner: { tenantId: transaction.tenantId, principalId: row.principalId },
+          associatedData: connectionRowOf(row.id),
+          signal,
+        }),
+      );
+  // The deadline ends the request with the signal's own reason, not an error with a code.
+  if (!result.isOk && !signal.aborted) return err(requestErrorOf(result.error));
+  if (result.isOk && result.value.isOk) return ok(result.value.value.revoked);
   context.logger.warn("connection not revoked at the target", {
     serverId: row.serverId,
-    reason: isFundusError(error) ? error.code : "oauth_target_timeout",
+    reason: result.isOk && !result.value.isOk ? result.value.error.code : "oauth_target_timeout",
   });
   return ok(false);
 }

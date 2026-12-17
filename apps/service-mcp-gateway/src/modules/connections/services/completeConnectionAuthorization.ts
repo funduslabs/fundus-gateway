@@ -1,9 +1,9 @@
-import { attempt, attemptSync, ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
+import { ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -19,7 +19,7 @@ import { saveConnection } from "../repositories/saveConnection.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { sessionBindingOf } from "./sessionBindingOf.ts";
 import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /** The console page the person returns to, with the outcome for a server. */
 function pageOf(
@@ -88,8 +88,8 @@ async function complete(
   const fail = (code: string) => ok(pageOf(serverId, { error: code }));
   // Until FUN-272: people-only permissions in the platform.
   if (caller.principal.type !== "user") return fail("connection_needs_user");
-  const client = await attempt(() => context.oauthConnections.clientOf(caller.tenantId));
-  if (!client.isOk) return err(requestErrorOf(client.error));
+  const client = await context.oauthConnections.clientOf(caller.tenantId);
+  if (!client.isOk) return client;
   const oauth = client.value;
   const principalId = caller.principal.id;
   const found = await withTenantTransaction(context, async (transaction) => {
@@ -110,24 +110,24 @@ async function complete(
   const connectionId = createUuidV7();
   const owner = { tenantId: caller.tenantId, principalId };
   const associatedData = connectionRowOf(connectionId);
-  const completed = await attempt(() =>
-    oauth.completeAuthorization({
-      target: target.target,
-      client: target.client,
-      owner,
-      sessionBinding: sessionBindingOf({ ...owner, serverId }),
-      redirectUri: target.redirectUri,
-      parameters,
-      associatedData,
-      // The secrets package takes a callback that rejects on failure.
-      consumeState: (stateId) =>
-        withTenantTransactionThrowing(context, (transaction) =>
-          consumeAuthorization(transaction, { stateId, principalId, server: identityOf(server) }),
+  const completed = await oauth.completeAuthorization({
+    target: target.target,
+    client: target.client,
+    owner,
+    sessionBinding: sessionBindingOf({ ...owner, serverId }),
+    redirectUri: target.redirectUri,
+    parameters,
+    associatedData,
+    // The secrets package takes a callback that rejects on failure.
+    consumeState: async (stateId) =>
+      rethrownValueOf(
+        await withTenantTransaction(context, async (transaction) =>
+          ok(await consumeAuthorization(transaction, { stateId, principalId, server: identityOf(server) })),
         ),
-      signal: context.request.signal,
-    }),
-  );
-  if (!completed.isOk) return err(requestErrorOf(completed.error));
+      ),
+    signal: context.request.signal,
+  });
+  if (!completed.isOk) return err(requestErrorOfStack(completed.error));
   const grant = completed.value;
   const saved = await withTenantTransaction(context, async (transaction) => {
     // The server must still be reached at the URL and with the configuration the grant was made for.
@@ -152,8 +152,8 @@ async function complete(
   if (!saved.isOk) return saved;
   if (!saved.value) return fail("oauth_state_invalid");
   if (server.status === "discovery_pending" && server.registeredById === principalId) {
-    const token = attemptSync(() => oauth.accessTokenOf({ grant, owner, associatedData }));
-    if (!token.isOk) return err(requestErrorOf(token.error));
+    const token = oauth.accessTokenOf({ grant, owner, associatedData });
+    if (!token.isOk) return err(requestErrorOfStack(token.error));
     const discovered = await discoverConnectedServer(context, {
       serverId,
       url: server.url,

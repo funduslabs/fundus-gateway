@@ -1,5 +1,4 @@
-import { type IError, type IResult, ok } from "@fundusstack/core";
-import { rethrownValueOf } from "../results/rethrownValueOf.ts";
+import { err, type IError, type IResult, ok } from "@fundusstack/core";
 import {
   createDataKeys,
   createKeyManagement,
@@ -9,7 +8,7 @@ import {
 } from "@fundusstack/secrets";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import type { DatabaseContext } from "../database/interfaces/DatabaseContext.ts";
-import { valueOf } from "../results/valueOf.ts";
+import { requestErrorOfStack } from "../results/requestErrorOfStack.ts";
 import { withDataKeyRewrapTransaction } from "../database/withDataKeyRewrapTransaction.ts";
 import { createDataKeyStore } from "./createDataKeyStore.ts";
 import type { StoredSecretInput } from "./interfaces/StoredSecretInput.ts";
@@ -39,32 +38,39 @@ export function createStoredSecrets(
   return ok({
     dataKeys,
     encrypt: async (input) => {
-      const keyRing = valueOf(await dataKeys.keyRingOf(input.tenantId));
-      return valueOf(
-        await encryptSecret({ keyRing, plaintext: input.plaintext, associatedData: associatedDataOf(input) }),
-      );
+      const keyRing = await dataKeys.keyRingOf(input.tenantId);
+      if (!keyRing.isOk) return err(requestErrorOfStack(keyRing.error));
+      const encrypted = await encryptSecret({
+        keyRing: keyRing.value,
+        plaintext: input.plaintext,
+        associatedData: associatedDataOf(input),
+      });
+      return encrypted.isOk ? encrypted : err(requestErrorOfStack(encrypted.error));
     },
     decrypt: async (input) => {
-      const keyRing = valueOf(await dataKeys.keyRingOf(input.tenantId));
-      return valueOf(
-        await decryptSecret({
-          keyRing,
-          ciphertext: input.ciphertext,
-          associatedData: associatedDataOf(input),
-        }),
-      );
+      const keyRing = await dataKeys.keyRingOf(input.tenantId);
+      if (!keyRing.isOk) return err(requestErrorOfStack(keyRing.error));
+      const decrypted = await decryptSecret({
+        keyRing: keyRing.value,
+        ciphertext: input.ciphertext,
+        associatedData: associatedDataOf(input),
+      });
+      return decrypted.isOk ? decrypted : err(requestErrorOfStack(decrypted.error));
     },
-    keyRingOf: async (tenantId) => valueOf(await dataKeys.keyRingOf(tenantId)),
+    keyRingOf: async (tenantId) => {
+      const keyRing = await dataKeys.keyRingOf(tenantId);
+      return keyRing.isOk ? keyRing : err(requestErrorOfStack(keyRing.error));
+    },
     rewrap: async () => {
-      const owners = rethrownValueOf(
-        await withDataKeyRewrapTransaction(context, async (database) => {
-          const rows = await database
-            .selectDistinct({ tenantId: secretsDataKey.tenantId })
-            .from(secretsDataKey);
-          return ok(rows.map((row) => row.tenantId));
-        }),
-      );
-      return valueOf(await dataKeys.rewrap(owners));
+      const owners = await withDataKeyRewrapTransaction(context, async (database) => {
+        const rows = await database
+          .selectDistinct({ tenantId: secretsDataKey.tenantId })
+          .from(secretsDataKey);
+        return ok(rows.map((row) => row.tenantId));
+      });
+      if (!owners.isOk) return owners;
+      const rewrapped = await dataKeys.rewrap(owners.value);
+      return rewrapped.isOk ? rewrapped : err(requestErrorOfStack(rewrapped.error));
     },
   });
 }

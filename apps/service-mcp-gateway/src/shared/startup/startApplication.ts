@@ -101,14 +101,17 @@ async function rewrapDataKeys(context: ApplicationContext, signal: AbortSignal):
   const { storedSecrets } = context;
   let pauseMs = FIRST_RETRY_MS;
   while (!signal.aborted) {
-    const rewrapped = await attempt(() => storedSecrets.rewrap());
+    const rewrapped = await storedSecrets.rewrap();
     if (rewrapped.isOk) {
       if (rewrapped.value > 0) {
         context.logger.info("data keys wrapped with the active master key", { rewrapped: rewrapped.value });
       }
       return;
     }
-    context.logger.warn("data key rewrap failed", { ...errorFieldsOf(rewrapped.error), retryInMs: pauseMs });
+    context.logger.warn("data key rewrap failed", {
+      ...errorFieldsOf(rewrapped.error.cause ?? rewrapped.error),
+      retryInMs: pauseMs,
+    });
     await pause(pauseMs, signal);
     pauseMs = Math.min(pauseMs * 2, MAX_RETRY_MS);
   }

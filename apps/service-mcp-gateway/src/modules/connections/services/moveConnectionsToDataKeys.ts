@@ -1,6 +1,6 @@
-import { attemptSync, err, type IResult, isFundusError, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { GatewayOAuthClient } from "../../../shared/secrets/interfaces/GatewayOAuthClient.ts";
+import type { OAuthConnectionClient } from "@fundusstack/secrets";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
@@ -13,7 +13,6 @@ import { findTargetsOf } from "../repositories/findTargetsOf.ts";
 import { updateConnectionTokens } from "../repositories/updateConnectionTokens.ts";
 import { updateTargetClient } from "../repositories/updateTargetClient.ts";
 import { withConnectionKeyMoveTransaction } from "../repositories/withConnectionKeyMoveTransaction.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 
 /** At most this many connections of one tenant are moved in one go; the next start moves the rest. */
 const TENANT_LIMIT = 100_000;
@@ -37,7 +36,9 @@ export async function moveConnectionsToDataKeys(
   let moved = 0;
   for (const tenantId of tenants) {
     // Before the transaction: the data key may be read with a connection of its own.
-    const oauth = await connections.clientOf(tenantId);
+    const oauthRead = await connections.clientOf(tenantId);
+    if (!oauthRead.isOk) return oauthRead;
+    const oauth = oauthRead.value;
     const movedOfTenant = await withBackgroundTenantTransaction(context, {
       tenantId,
       work: (transaction) => moveTenant(context, { oauth, transaction }),
@@ -51,7 +52,7 @@ export async function moveConnectionsToDataKeys(
 /** Moves the rows of the transaction's tenant; returns how many changed. */
 async function moveTenant(
   context: Pick<ApplicationContext, "logger">,
-  input: { readonly oauth: GatewayOAuthClient; readonly transaction: TenantTransaction },
+  input: { readonly oauth: OAuthConnectionClient; readonly transaction: TenantTransaction },
 ): Promise<IResult<number, RequestError>> {
   const { oauth, transaction } = input;
   const { tenantId } = transaction;
@@ -59,11 +60,8 @@ async function moveTenant(
   for (const row of await findConnectionsOf(transaction, { limit: TENANT_LIMIT })) {
     const grant = grantOf(row);
     const owner = { tenantId, principalId: row.principalId };
-    const next = attemptSync(() =>
-      oauth.reEncryptGrant({ grant, owner, associatedData: connectionRowOf(row.id) }),
-    );
+    const next = oauth.reEncryptGrant({ grant, owner, associatedData: connectionRowOf(row.id) });
     if (!next.isOk) {
-      if (!isFundusError(next.error)) return err(requestErrorOf(next.error));
       context.logger.warn("not moved to the data key", {
         serverId: row.serverId,
         record: "connection",
@@ -76,13 +74,12 @@ async function moveTenant(
     moved += 1;
   }
   for (const row of await findTargetsOf(transaction)) {
-    const next = attemptSync(() => {
-      const { client } = connectionTargetOf(row);
-      const reEncrypted = oauth.reEncryptClientSecret({ client, tenantId });
-      return reEncrypted === client ? undefined : reEncrypted;
-    });
+    const { client } = connectionTargetOf(row);
+    const reEncrypted = oauth.reEncryptClientSecret({ client, tenantId });
+    const next = reEncrypted.isOk
+      ? ok(reEncrypted.value === client ? undefined : reEncrypted.value)
+      : reEncrypted;
     if (!next.isOk) {
-      if (!isFundusError(next.error)) return err(requestErrorOf(next.error));
       context.logger.warn("not moved to the data key", {
         serverId: row.serverId,
         record: "target",

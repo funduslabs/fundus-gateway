@@ -26,7 +26,7 @@ import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck
 import { updateServerOAuthRow } from "../repositories/updateServerOAuthRow.ts";
 import type { serverOAuthUpdateSchema } from "../schemas/serverOAuthUpdateSchema.ts";
 import { secretProviderMissing } from "../secretProviderMissing.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /**
  * The configuration a document asks for, with its client secret as
@@ -65,11 +65,10 @@ async function storedClientSecretOf(
   input: { readonly issuer: string; readonly clientId: string; readonly clientSecret: string },
 ): Promise<IResult<string, RequestError>> {
   const tenantId = context.caller.tenantId;
-  const encrypted = await attempt(async () => {
-    const oauth = await context.oauthConnections.clientOf(tenantId);
-    return oauth.encryptClientSecret({ ...input, tenantId }).ciphertext;
-  });
-  return encrypted.isOk ? encrypted : err(requestErrorOf(encrypted.error));
+  const oauth = await context.oauthConnections.clientOf(tenantId);
+  if (!oauth.isOk) return oauth;
+  const encrypted = oauth.value.encryptClientSecret({ ...input, tenantId });
+  return encrypted.isOk ? ok(encrypted.value.ciphertext) : err(requestErrorOfStack(encrypted.error));
 }
 
 /** Whether a row holds this configuration already, so nothing is written. */

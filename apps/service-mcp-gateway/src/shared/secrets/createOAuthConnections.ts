@@ -1,9 +1,9 @@
-import { createOAuthConnectionClient, type OAuthConnectionClient } from "@fundusstack/secrets";
+import { err } from "@fundusstack/core";
+import { createOAuthConnectionClient } from "@fundusstack/secrets";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { protectedHostsOf } from "../upstream/protectedHostsOf.ts";
-import type { GatewayOAuthClient } from "./interfaces/GatewayOAuthClient.ts";
 import type { OAuthConnections } from "./interfaces/OAuthConnections.ts";
-import { valueOf } from "../results/valueOf.ts";
+import { requestErrorOfStack } from "../results/requestErrorOfStack.ts";
 
 /** Host names of loopback, which `upstream.allowLoopback` admits even where the gateway's own hosts are. */
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1"]);
@@ -35,39 +35,21 @@ export function createOAuthConnections(
     hasPreviousKeyRing: previousKeyRing !== undefined,
     clientOf: async (tenantId) => {
       const keyRing = await storedSecrets.keyRingOf(tenantId);
-      const client = valueOf(
-        createOAuthConnectionClient({
-          keyRing,
-          ...(previousKeyRing === undefined ? {} : { previousKeyRings: [previousKeyRing] }),
-          secretResolver: context.secretResolver,
-          authorizationTtl: config.connections.authorizationTtl,
-          allowLoopback,
-          isAllowedUrl: (url) => {
-            const host = url.hostname.replace(/^\[(.*)\]$/u, "$1").toLowerCase();
-            if (allowedHosts !== undefined && !allowedHosts.has(host)) return false;
-            // Loopback is the one exception `allowLoopback` makes, as for upstream servers.
-            return !protectedHosts.has(host) || (allowLoopback && LOOPBACK.has(host));
-          },
-        }),
-      );
-      return withGatewayErrors(client);
+      if (!keyRing.isOk) return keyRing;
+      const client = createOAuthConnectionClient({
+        keyRing: keyRing.value,
+        ...(previousKeyRing === undefined ? {} : { previousKeyRings: [previousKeyRing] }),
+        secretResolver: context.secretResolver,
+        authorizationTtl: config.connections.authorizationTtl,
+        allowLoopback,
+        isAllowedUrl: (url) => {
+          const host = url.hostname.replace(/^\[(.*)\]$/u, "$1").toLowerCase();
+          if (allowedHosts !== undefined && !allowedHosts.has(host)) return false;
+          // Loopback is the one exception `allowLoopback` makes, as for upstream servers.
+          return !protectedHosts.has(host) || (allowLoopback && LOOPBACK.has(host));
+        },
+      });
+      return client.isOk ? client : err(requestErrorOfStack(client.error));
     },
-  };
-}
-
-/** The client with the value of every result, its error thrown as the gateway's `FundusError`. */
-function withGatewayErrors(client: OAuthConnectionClient): GatewayOAuthClient {
-  return {
-    discoverOAuthTarget: async (input) => valueOf(await client.discoverOAuthTarget(input)),
-    registerClient: async (input) => valueOf(await client.registerClient(input)),
-    startAuthorization: (input) => valueOf(client.startAuthorization(input)),
-    readAuthorizationState: (input) => valueOf(client.readAuthorizationState(input)),
-    completeAuthorization: async (input) => valueOf(await client.completeAuthorization(input)),
-    refreshGrant: async (input) => valueOf(await client.refreshGrant(input)),
-    revokeGrant: async (input) => valueOf(await client.revokeGrant(input)),
-    accessTokenOf: (input) => valueOf(client.accessTokenOf(input)),
-    encryptClientSecret: (input) => valueOf(client.encryptClientSecret(input)),
-    reEncryptGrant: (input) => valueOf(client.reEncryptGrant(input)),
-    reEncryptClientSecret: (input) => valueOf(client.reEncryptClientSecret(input)),
   };
 }

@@ -1,4 +1,4 @@
-import type { Logger } from "@fundusstack/core";
+import { attempt, type Logger } from "@fundusstack/core";
 import type { VaultLease, VaultSecretProvider } from "@fundusstack/secrets-vault";
 import { errorFieldsOf } from "../telemetry/errorFieldsOf.ts";
 
@@ -45,15 +45,19 @@ export function holdLease(input: {
     timer.unref();
   };
   const renew = async (): Promise<void> => {
-    try {
-      const renewed = await vault.renewLease(
+    const renewed = await attempt(() =>
+      vault.renewLease(
         { leaseId: lease.id, ...(lifetimeMs > 0 ? { increment: lifetimeMs } : {}) },
         { tenantId },
-      );
-      schedule(renewed.expiresAt, renewed.renewable);
-    } catch (error) {
-      logger.warn("dynamic secret lease not renewed", { tenantId, reference, ...errorFieldsOf(error) });
-    }
+      ),
+    );
+    if (renewed.isOk) schedule(renewed.value.expiresAt, renewed.value.renewable);
+    else
+      logger.warn("dynamic secret lease not renewed", {
+        tenantId,
+        reference,
+        ...errorFieldsOf(renewed.error),
+      });
   };
   schedule(lease.expiresAt, lease.renewable);
   return async () => {
@@ -62,10 +66,13 @@ export function holdLease(input: {
     clearTimeout(timer);
     // A renewal in flight finishes first, so it cannot outlive the revocation.
     await renewing;
-    try {
-      await vault.revokeLease({ leaseId: lease.id }, { tenantId });
-    } catch (error) {
-      logger.warn("dynamic secret lease not revoked", { tenantId, reference, ...errorFieldsOf(error) });
+    const revoked = await attempt(() => vault.revokeLease({ leaseId: lease.id }, { tenantId }));
+    if (!revoked.isOk) {
+      logger.warn("dynamic secret lease not revoked", {
+        tenantId,
+        reference,
+        ...errorFieldsOf(revoked.error),
+      });
     }
   };
 }

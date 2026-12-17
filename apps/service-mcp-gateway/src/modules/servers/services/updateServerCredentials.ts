@@ -1,4 +1,4 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { parseSecretReference } from "@fundusstack/secrets";
 import {
@@ -38,7 +38,6 @@ import { discoverTools } from "./discoverTools.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { storeDiscoveredTools } from "./storeDiscoveredTools.ts";
 import { updateServerOAuthConfiguration } from "./updateServerOAuthConfiguration.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 
 /** Why a server waiting for its credential gets an approval request once it is configured. */
 const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
@@ -279,14 +278,12 @@ async function requestedCredentialOf(
     }
     const { secret } = attributes;
     if (secret === null) return ok(null);
-    const ciphertext = await attempt(() =>
-      context.storedSecrets.encrypt({
-        tenantId: context.caller.tenantId,
-        plaintext: secret,
-        associatedData: storedSecretBindingOf(current),
-      }),
-    );
-    if (!ciphertext.isOk) return err(requestErrorOf(ciphertext.error));
+    const ciphertext = await context.storedSecrets.encrypt({
+      tenantId: context.caller.tenantId,
+      plaintext: secret,
+      associatedData: storedSecretBindingOf(current),
+    });
+    if (!ciphertext.isOk) return ciphertext;
     return ok({ reference: null, ciphertext: ciphertext.value, injection, headerName });
   }
   if (!referencedCredentialModes.includes(current.credentialMode)) {
