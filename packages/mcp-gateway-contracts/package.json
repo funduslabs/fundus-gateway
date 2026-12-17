@@ -1,6 +1,6 @@
 {
   "name": "@fundusstack/mcp-gateway-contracts",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Contracts of the Fundus MCP Gateway: its events in the plain envelope, its tenant-wide permissions, its slug and the extension points of the console.",
   "license": "Apache-2.0",
   "repository": {
