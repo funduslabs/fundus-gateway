@@ -32,15 +32,17 @@ runs both:
 
 | Part                   | Image                                   | What it does                                                                                                                                      |
 | ---------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platform               | `ghcr.io/funduslabs/fundus-platform`    | Sign-in, users, teams, roles, tokens, OAuth for MCP clients, authorisation (SpiceDB), webhooks, the console shell; the one entry point            |
+| Platform               | `ghcr.io/funduslabs/service-platform`   | Sign-in, users, teams, roles, tokens, OAuth for MCP clients, authorisation (SpiceDB), webhooks                                                    |
+| Platform's gateway     | `ghcr.io/funduslabs/service-gateway`    | The one entry point: every request of a client passes it; the way out of the platform's webhook deliveries                                        |
+| Host page              | `ghcr.io/funduslabs/app-platform`       | The console shell (sign-in, administration), which the platform serves from a copy of this image's build                                          |
 | Gateway                | `ghcr.io/funduslabs/fundus-mcp-gateway` | The gateway's API, the MCP proxy (`/api/mcp-gateway/v1/mcp/<virtual server>`) and its console module; reached only through the platform           |
 | PostgreSQL 18          |                                         | Database `fundus` (schemas `platform` and `mcp_gateway`), database `spicedb`, and the gateway's erasure journal in database `mcp_gateway_journal` |
 | SpiceDB                | `authzed/spicedb`                       | Relationships and permission checks; the platform writes its schema, the gateway's fragment included                                              |
 | Valkey (two instances) | `valkey/valkey`                         | The platform's realtime fan-out; the gateway's `Idempotency-Key` records (with a password)                                                        |
 | Mail (SMTP)            |                                         | Sign-in codes and invitations; the compose bundle catches them in Mailpit                                                                         |
 
-Every request, MCP clients included, goes to the platform. The platform
-authenticates it and forwards `/api/mcp-gateway/…` to a gateway replica
+Every request, MCP clients included, goes to the platform's gateway. It
+has the platform authenticate it and forwards `/api/mcp-gateway/…` to a gateway replica
 with a short-lived JWT; the gateway's API and MCP endpoint accept nothing
 else (only its health, version and manifest endpoints are open). The
 gateway asks for permission checks and writes relationships through the
@@ -57,9 +59,12 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run `fundus-platform` 0.15.0, whose
-`@fundusstack/module-sdk` 0.15.0 and `@fundusstack/ui` 2.0.2 the console is
-built with.
+The compose bundle and the Helm chart run the platform 0.23.0, from its
+published images pinned by version and digest: `service-platform` 0.23.0,
+`service-gateway` 0.23.0 and `app-platform` 0.13.0 (the Helm chart through
+the platform chart `fundus-platform` 0.23.0). `app-platform` 0.13.0 shares
+`@fundusstack/module-sdk` 0.23.0 and `@fundusstack/ui` 3.1.1 with its
+modules, the versions the console is built with.
 
 ## 2. Before you start
 
@@ -69,12 +74,9 @@ the platform image and the Helm charts are private on GitHub, and the
 
 - a classic GitHub personal access token with `read:packages` for the
   `funduslabs` organisation: `docker login ghcr.io -u <github-user>` (the
-  token as password) pulls `fundus-platform`; `helm registry login ghcr.io`
+  token as password) pulls the platform's images `service-platform`,
+  `service-gateway` and `app-platform`; `helm registry login ghcr.io`
   and an image pull secret for Kubernetes;
-- read access to `funduslabs/fundusstack`: fundusstack publishes no image of
-  the platform's gateway, `service-gateway`, yet, which runs in front of the
-  platform; [`deploy/build-platform-gateway.sh`](../deploy/build-platform-gateway.sh)
-  builds `fundus-gateway:0.15.0` from the commit of `fundus-platform` 0.15.0;
 - `NPM_READ_TOKEN=<npm-token>`, a read-only token of the npm organisation
   `fundusstack`, lets the image build install the `@fundusstack/*` packages.
 
@@ -105,7 +107,8 @@ bridge of your own if you need one.
 
 The compose bundle in [`deploy/`](../deploy/README.md) runs everything on
 one machine: a Caddy proxy in front of the platform's gateway
-(`service-gateway`), two platform replicas, two gateway replicas,
+(`service-gateway`), two platform replicas with the host page of
+`app-platform`, two gateway replicas,
 PostgreSQL, SpiceDB, two Valkeys and Mailpit, one tenant on
 `http://fundus.localhost:3000`, created at the platform's first start, and
 mutual TLS between the services with the bundle's own authority. It is meant for
@@ -117,8 +120,7 @@ git clone https://github.com/funduslabs/fundus-mcp-gateway.git
 cd fundus-mcp-gateway/deploy
 docker compose version                   # must be 2.20 or later
 ./generate-env.sh                        # writes .env, the master key files and the certificates of mutual TLS
-docker login ghcr.io -u <github-user>    # password: the token
-./build-platform-gateway.sh              # builds fundus-gateway:0.15.0 (once; needs read access to fundusstack)
+docker login ghcr.io -u <github-user>    # password: the token; pulls the platform's images
 export NPM_READ_TOKEN=<npm-token>        # read-only npm token of the organisation fundusstack; for the image build only, never stored in the image
 docker compose up -d --build             # builds fundus-mcp-gateway:dev, starts everything
 ./check-health.sh                        # waits until every replica is healthy and the gateway is registered
@@ -170,7 +172,8 @@ and variable of the bundle.
 
 The chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the gateway with several replicas and depends on the platform
-chart `fundus-platform`, so one release installs both. Its README is the
+chart `fundus-platform` 0.23.0 (with `service-platform`, `service-gateway`
+and `app-platform`), so one release installs both. Its README is the
 reference for every value; the short path:
 
 1. **Evaluation** (everything in the cluster, random secrets): follow
@@ -183,17 +186,16 @@ reference for every value; the short path:
      push it where the cluster can pull it (or `kind load docker-image`),
      and set `image.repository` and `image.tag`; the chart's default tag is
      the unreleased version.
-   - **CI fixtures.** It lists `first-run-webhook-receiver` and
-     `fundus-gateway` in `upstream.protectedHosts` and allows plain HTTP for
-     CI's stub servers. The gateway refuses upstream calls while a protected
-     host does not resolve, so either apply `scripts/smoke-test/fixtures.yaml`
-     and `scripts/smoke-test/platform-gateway.yaml` as CI does, or remove
-     those entries (and `allowHttp`) in a copy of the file.
-   - **cert-manager and the platform's gateway.** Mutual TLS needs
-     cert-manager, and `fundus-platform` does not include `service-gateway`
-     yet: run it in front of the platform as
-     [Evaluation](../deploy/charts/fundus-mcp-gateway/README.md#evaluation)
-     shows.
+   - **CI fixtures.** It lists `first-run-webhook-receiver` in
+     `upstream.protectedHosts`, allows plain HTTP for CI's stub servers and
+     names kind's networks in `global.fundus.clusterNetworks`. The gateway
+     refuses upstream calls while a protected host does not resolve, so
+     either apply `scripts/smoke-test/fixtures.yaml` as CI does, or remove
+     that entry (and `allowHttp`) in a copy of the file, and set your
+     cluster's networks.
+   - **cert-manager.** Mutual TLS, on by default, needs cert-manager.
+     Clients reach the installation at the platform's gateway, the Service
+     `<release>-service-gateway`.
 2. **Production:** bring PostgreSQL (with the roles of
    [`deploy/postgres/init/`](../deploy/postgres/init)), Valkey, SpiceDB and
    SMTP, create the platform's and the gateway's Secrets
@@ -201,11 +203,9 @@ reference for every value; the short path:
    install with your values
    ([Production](../deploy/charts/fundus-mcp-gateway/README.md#production),
    [`ci/production-values.yaml`](../deploy/charts/fundus-mcp-gateway/ci/production-values.yaml)).
-3. Check: every pod ready, then the first run (below). `helm test <release>
-   --filter name=<release>-fundus-mcp-gateway-test` checks that the
-   gateway's Service is ready and refuses a caller without a credential
-   (the platform chart's own test probes over plain HTTP, which a platform
-   with mutual TLS no longer serves).
+3. Check: every pod ready, then the first run (below). `helm test <release>`
+   checks that the platform's gateway is ready, and that the gateway's
+   Service is ready and refuses a caller without a credential.
 
 Three things trip up most installations:
 
@@ -213,11 +213,16 @@ Three things trip up most installations:
   `fundus`; for another name set `origin`, `module`, `secretRef`, the
   internal subscriber, `internalUrl` and `upstream.protectedHosts` for yours
   (the chart refuses to render otherwise).
-- **Mutual TLS.** With `tls.enabled` the gateway calls the platform at its
-  internal address (`platform.internalUrl`) with its certificate, and the
-  platform must trust the internal authority for its deliveries to the
-  gateway (`NODE_EXTRA_CA_CERTS`,
+- **Mutual TLS.** On by default (`tls.enabled`, which must match the
+  platform's `global.fundus.mtls.enabled`): the gateway calls the platform
+  at its internal address (`platform.internalUrl`,
+  `https://<release>-service-platform:3000`) with its certificate, and the
+  platform trusts the internal authority for its deliveries to the
+  gateway (`NODE_EXTRA_CA_CERTS` in the defaults,
   [Mutual TLS](../deploy/charts/fundus-mcp-gateway/README.md#mutual-tls)).
+- **Cluster networks.** `global.fundus.clusterNetworks` is required: the
+  pod, service and node networks, which the way out of the platform's
+  gateway never reaches with a tenant's webhook.
 - **Protected hosts.** `upstream.protectedHosts` must name every Service
   of the release and your SpiceDB; the gateway refuses upstream calls until
   each resolves.
@@ -475,7 +480,7 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.15`: `fundus-platform` 0.15.x,
+   manifest's `requiredPlatformVersion`, `^0.23`: the platform 0.23.x,
    which the bundle and the chart run).
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the
@@ -589,7 +594,7 @@ docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgre
 
 Then `docker compose up -d` and `./check-health.sh`. With Helm the same
 applies to your PostgreSQL service; the setting is
-`fundus-platform.config.sections.products.mcp-gateway.audit.reidentification.restoredAt`
+`fundus-platform.service-platform.config.sections.products.mcp-gateway.audit.reidentification.restoredAt`
 in the chart's values.
 
 **Retention of backups** bounds how long deleted data survives: a deleted
@@ -652,6 +657,7 @@ audit access ([data protection guide](./data-protection.md#5-what-remains-linkab
 | Every console page of the gateway or every MCP request answers `503`                                                                                                                      | The gateway cannot reach the platform's JWKS at its internal address (`platform.internalUrl`, the certificates of `http.tls`); or the platform has not registered the gateway yet (wait a minute after start)                                                               |
 | The gateway answers `403` `forbidden` to every request                                                                                                                                    | It serves mutual TLS (`http.tls`) and the caller presented no client certificate of the internal authority: requests must come through the platform's gateway                                                                                                               |
 | The platform answers `404` for `/mcp-gateway` or `/api/mcp-gateway/…`                                                                                                                     | No tenant yet, or the MCP Gateway is not enabled for it (it is not in `platform.products`)                                                                                                                                                                                  |
+| The tenant's address shows no sign-in page, but the API answers                                                                                                                           | The platform has no host page: the build of `app-platform` is missing at `/app/app-platform` (Compose: the service `host-page` must complete first; Helm: the init container `host-page` of `service-platform`)                                                             |
 | A server registration fails with an address error                                                                                                                                         | The URL is `http` (set `upstream.allowHttp` only for tests), on loopback, link-local, or a protected host                                                                                                                                                                   |
 | A call answers `-31004` `credential_unavailable`                                                                                                                                          | The gateway could not resolve the server's secret reference; the message names the provider's code (Vault policy, login, missing secret) and `/health/ready` the provider's connection                                                                                      |
 | A call answers `-31004` `connection_missing` with "cannot store yet"                                                                                                                      | `keyManagement` is not configured                                                                                                                                                                                                                                           |
