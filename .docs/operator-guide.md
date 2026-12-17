@@ -503,6 +503,11 @@ of each.
    database that still holds them: install the new release on a new
    database (and a new SpiceDB), as the platform's move to UUIDv7 requires
    too.
+   **Permissions named `mcp_gateway.<name>`** (releases before
+   `mcp-gateway.<name>`): nobody loses a permission. The platform's
+   migration 0016 rewrites the roles and the direct assignments stored
+   under the earlier ids to `mcp-gateway.<name>`, and the SpiceDB names
+   (`mcp_gateway_<name>`) do not change, so there is nothing to do.
 5. `./check-health.sh` (compose) or the readiness of every pod.
 
 The platform re-reads the gateway's manifest at start and every minute; a
