@@ -1,4 +1,5 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/core";
+import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { KillSwitch } from "./KillSwitch.ts";
 import type { KillSwitchFilter } from "./KillSwitchFilter.ts";
 import type { KillSwitchTrigger } from "./KillSwitchTrigger.ts";
@@ -22,14 +23,18 @@ export interface KillSwitchesResource extends ListOperations<SortedListInput<Kil
   readonly create: (
     trigger: KillSwitchTrigger,
     options?: CreateKillSwitchOptions,
-  ) => Promise<VersionedKillSwitch>;
+  ) => Promise<IResult<VersionedKillSwitch, ApiError>>;
   /** `GET /v1/kill-switches/{id}`: one kill switch with its `ETag`. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<VersionedKillSwitch>;
+  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<VersionedKillSwitch, ApiError>>;
   /**
    * `POST /v1/kill-switches/{id}/release`: lifts it with a reason; resolves
    * once it no longer stops its target. `503` leaves it `releasing`;
    * releasing it again queues the deletion again. `409`
    * `kill_switch_released` for one released already.
    */
-  readonly release: (id: string, reason: string, options?: RequestOptions) => Promise<VersionedKillSwitch>;
+  readonly release: (
+    id: string,
+    reason: string,
+    options?: RequestOptions,
+  ) => Promise<IResult<VersionedKillSwitch, ApiError>>;
 }

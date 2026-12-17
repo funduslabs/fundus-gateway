@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { Connection } from "../interfaces/Connection.ts";
 
@@ -14,9 +16,14 @@ function isTimestamp(value: unknown): value is string {
  * server. Every attribute a caller decides on is checked; anything else is
  * a malformed answer of `operation`.
  */
-export function toConnection(value: unknown, operation: string): Connection {
+export function toConnection(value: unknown, operation: string): IResult<Connection, ApiError> {
   const relationships = (value as { relationships?: Record<string, unknown> } | null)?.relationships ?? {};
-  const connection = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "connections" });
+  const connectionResource = jsonApi.toResource<Record<string, unknown>>(value, {
+    operation,
+    type: "connections",
+  });
+  if (!connectionResource.isOk) return connectionResource;
+  const connection = connectionResource.value;
   const server = (relationships["server"] as { data?: { type?: unknown; id?: unknown } } | undefined)?.data;
   const { scopes } = connection;
   if (
@@ -28,8 +35,8 @@ export function toConnection(value: unknown, operation: string): Connection {
     server?.type !== "servers" ||
     typeof server.id !== "string"
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
   const { relationships: _relationships, ...flat } = connection;
-  return { ...flat, serverId: server.id } as unknown as Connection;
+  return ok({ ...flat, serverId: server.id } as unknown as Connection);
 }

@@ -13,7 +13,7 @@ import {
 } from "@fundusstack/ui";
 import { useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { useDeleteVirtualServer } from "../hooks/useDeleteVirtualServer.ts";
 import { mcpUrlOf } from "../services/mcpUrlOf.ts";
 
@@ -77,7 +77,7 @@ function DeleteVirtualServerContent({
       {remove.isError ? (
         <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.deleteFailedTitle`)}>
           {i18n.t(
-            isFundusError(remove.error) && remove.error.status === 412
+            apiErrorOf(remove.error)?.status === 412
               ? "pages.virtualServers.form.errorChanged"
               : "pages.virtualServers.form.errorUnknown",
           )}

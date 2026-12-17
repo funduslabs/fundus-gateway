@@ -1,6 +1,20 @@
-/** Every item of an async iteration, in order (`Array.fromAsync` for the SDK's ES2023 target). */
-export async function collect<TItem>(items: AsyncIterable<TItem>): Promise<TItem[]> {
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
+
+/**
+ * Every item of an iteration of results, in order, or the first failure
+ * (`Array.fromAsync` for the SDK's ES2023 target).
+ *
+ * @param items - The iteration, such as `list()` of a resource.
+ * @returns Every item, or the error that ended the iteration.
+ */
+export async function collect<TItem>(
+  items: AsyncIterable<IResult<TItem, ApiError>>,
+): Promise<IResult<TItem[], ApiError>> {
   const collected: TItem[] = [];
-  for await (const item of items) collected.push(item);
-  return collected;
+  for await (const item of items) {
+    if (!item.isOk) return err(item.error);
+    collected.push(item.value);
+  }
+  return ok(collected);
 }

@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { AuditRecord } from "../interfaces/AuditRecord.ts";
 
@@ -39,9 +41,14 @@ function isExplanation(value: unknown): boolean {
  * explanation, the principal and the client's label are checked; anything else is a malformed
  * answer of `operation`.
  */
-export function toAuditRecord(value: unknown, operation: string): AuditRecord {
+export function toAuditRecord(value: unknown, operation: string): IResult<AuditRecord, ApiError> {
   const relationships = (value as { relationships?: Record<string, unknown> } | null)?.relationships ?? {};
-  const record = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "audit-records" });
+  const recordResource = jsonApi.toResource<Record<string, unknown>>(value, {
+    operation,
+    type: "audit-records",
+  });
+  if (!recordResource.isOk) return recordResource;
+  const record = recordResource.value;
   const virtualServerId = relatedId(relationships["virtualServer"], "virtual-servers");
   const serverId = relatedId(relationships["server"], "servers");
   const toolId = relatedId(relationships["tool"], "tools");
@@ -56,8 +63,8 @@ export function toAuditRecord(value: unknown, operation: string): AuditRecord {
     toolId === undefined ||
     promptId === undefined
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
   const { relationships: _relationships, ...flat } = record;
-  return { ...flat, virtualServerId, serverId, toolId, promptId } as unknown as AuditRecord;
+  return ok({ ...flat, virtualServerId, serverId, toolId, promptId } as unknown as AuditRecord);
 }

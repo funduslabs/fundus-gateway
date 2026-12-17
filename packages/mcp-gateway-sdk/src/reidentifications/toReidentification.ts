@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { Reidentification } from "../interfaces/Reidentification.ts";
 
@@ -39,11 +41,13 @@ function isDecision(value: unknown): boolean {
  * the ids of the audit records it cites. Every attribute a caller decides
  * on is checked; anything else is a malformed answer of `operation`.
  */
-export function toReidentification(value: unknown, operation: string): Reidentification {
-  const reidentification = jsonApi.toResource<Record<string, unknown>>(value, {
+export function toReidentification(value: unknown, operation: string): IResult<Reidentification, ApiError> {
+  const reidentificationResource = jsonApi.toResource<Record<string, unknown>>(value, {
     operation,
     type: "reidentifications",
   });
+  if (!reidentificationResource.isOk) return reidentificationResource;
+  const reidentification = reidentificationResource.value;
   // `toResource` keeps attributes and id only; the cited records are a relationship of the resource object.
   const { relationships } = value as {
     relationships?: { auditRecords?: { data?: readonly { type?: unknown; id?: unknown }[] } };
@@ -69,10 +73,10 @@ export function toReidentification(value: unknown, operation: string): Reidentif
     !isOptionalTime(reidentification.closedAt) ||
     !isOptionalTime(reidentification.expiresAt)
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return {
+  return ok({
     ...reidentification,
     auditRecordIds: records.map((record) => record.id as string),
-  } as unknown as Reidentification;
+  } as unknown as Reidentification);
 }

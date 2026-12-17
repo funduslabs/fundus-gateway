@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { ConnectionAuthorization } from "../interfaces/ConnectionAuthorization.ts";
 
@@ -13,11 +15,13 @@ function isNavigable(text: string): boolean {
 }
 
 /** The authorization of a `connection-authorizations` resource object; anything else is a malformed answer. */
-export function toConnectionAuthorization(value: unknown): ConnectionAuthorization {
-  const authorization = jsonApi.toResource<Record<string, unknown>>(value, {
+export function toConnectionAuthorization(value: unknown): IResult<ConnectionAuthorization, ApiError> {
+  const authorizationResource = jsonApi.toResource<Record<string, unknown>>(value, {
     operation,
     type: "connection-authorizations",
   });
+  if (!authorizationResource.isOk) return authorizationResource;
+  const authorization = authorizationResource.value;
   const { serverId, authorizationUrl, expiresAt } = authorization;
   if (
     typeof serverId !== "string" ||
@@ -26,7 +30,7 @@ export function toConnectionAuthorization(value: unknown): ConnectionAuthorizati
     typeof expiresAt !== "string" ||
     Number.isNaN(Date.parse(expiresAt))
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return { id: authorization.id as string, serverId, authorizationUrl, expiresAt };
+  return ok({ id: authorization.id as string, serverId, authorizationUrl, expiresAt });
 }

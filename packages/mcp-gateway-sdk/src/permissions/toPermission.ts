@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { Permission } from "../interfaces/Permission.ts";
 
@@ -24,9 +26,14 @@ function relatedId(relationship: unknown, type: string): string | null | undefin
  * and tool. Every attribute a caller decides on is checked; anything else
  * is a malformed answer of `operation`.
  */
-export function toPermission(value: unknown, operation: string): Permission {
+export function toPermission(value: unknown, operation: string): IResult<Permission, ApiError> {
   const relationships = (value as { relationships?: Record<string, unknown> } | null)?.relationships ?? {};
-  const permission = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "permissions" });
+  const permissionResource = jsonApi.toResource<Record<string, unknown>>(value, {
+    operation,
+    type: "permissions",
+  });
+  if (!permissionResource.isOk) return permissionResource;
+  const permission = permissionResource.value;
   const subject = permission.subject as Record<string, unknown> | null | undefined;
   const serverId = relatedId(relationships["server"], "servers");
   const toolId = relatedId(relationships["tool"], "tools");
@@ -43,8 +50,8 @@ export function toPermission(value: unknown, operation: string): Permission {
     typeof serverId !== "string" ||
     toolId === undefined
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
   const { relationships: _relationships, ...flat } = permission;
-  return { ...flat, serverId, toolId } as unknown as Permission;
+  return ok({ ...flat, serverId, toolId } as unknown as Permission);
 }

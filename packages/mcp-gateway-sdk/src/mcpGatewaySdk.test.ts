@@ -1,16 +1,29 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FundusError } from "@fundusstack/core";
+import { FundusError, ok } from "@fundusstack/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
 import {
-  bearerToken,
-  createMcpGatewayClient,
+  bearerToken as bearerTokenResult,
+  createMcpGatewayClient as createClientOfResults,
+  type McpGatewayClientInput,
   moduleFetch,
   type ServerChanges,
   type ServerCredentialsChanges,
   type ServerRegistration,
 } from "./index.ts";
+import { unwrapped } from "./testing/unwrapped.ts";
+import { valueOfResult } from "./testing/valueOfResult.ts";
+
+/** `bearerToken` for the tests: the transport, or its error thrown. */
+function bearerToken(token: Parameters<typeof bearerTokenResult>[0]) {
+  return valueOfResult(bearerTokenResult(token));
+}
+
+/** `createMcpGatewayClient` for the tests: each method gives its value and throws its error. */
+function createMcpGatewayClient(input: McpGatewayClientInput) {
+  return unwrapped(createClientOfResults(input));
+}
 
 /** A request the stub gateway received. */
 interface StubRequest {
@@ -172,7 +185,21 @@ describe("createMcpGatewayClient with a bearer token", () => {
 
     expect(error.code).toBe("unauthenticated");
     expect(gateway.requests).toHaveLength(0);
-    expect(() => bearerToken("")).toThrow(FundusError);
+    expect(bearerTokenResult("")).toMatchObject({ isOk: false, error: { code: "bad_request", status: 400 } });
+  });
+
+  it("fails a request whose token function throws, sending nothing", async () => {
+    const client = createMcpGatewayClient({
+      tenantUrl: gateway.url,
+      transport: bearerToken(async () => {
+        throw new Error("The secret store is sealed.");
+      }),
+    });
+
+    const error = await rejectionOf(client.me.get());
+
+    expect([error.code, error.status]).toEqual(["unauthenticated", 401]);
+    expect(gateway.requests).toHaveLength(0);
   });
 
   it("maps a JSON:API error document to FundusError with every error and Retry-After", async () => {
@@ -265,7 +292,9 @@ describe("createMcpGatewayClient with a bearer token", () => {
     gateway.answer(ME, () => ({ status: 200, body: CALLER_DOCUMENT }));
     const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
-    await expect(client.me.get({ signal: AbortSignal.abort() })).rejects.toThrow(/abort/iu);
+    const error = await rejectionOf(client.me.get({ signal: AbortSignal.abort() }));
+
+    expect([error.code, error.status]).toEqual(["client_closed_request", 499]);
   });
 
   it.each([
@@ -275,32 +304,41 @@ describe("createMcpGatewayClient with a bearer token", () => {
     ["no URL", "acme.example.com"],
     ["another scheme", "ftp://acme.example.com"],
     ["plain HTTP to another host", "http://acme.example.com"],
-  ])("refuses a tenant URL with %s", (_, tenantUrl) => {
-    expect(() => createMcpGatewayClient({ tenantUrl, transport: bearerToken("fcat_secret") })).toThrow(
-      expect.objectContaining({ code: "bad_request" }),
-    );
+  ])("refuses a tenant URL with %s on every request, sending nothing", async (_, tenantUrl) => {
+    const sent: Request[] = [];
+    const client = createMcpGatewayClient({
+      tenantUrl,
+      transport: bearerToken("fcat_secret"),
+      fetch: async (request) => {
+        sent.push(request);
+        return Response.json(CALLER_DOCUMENT);
+      },
+    });
+
+    const error = await rejectionOf(client.me.get());
+
+    expect([error.code, error.status]).toEqual(["bad_request", 400]);
+    expect(sent).toHaveLength(0);
   });
 
-  it("does not repeat a refused tenant URL, which may hold a secret", () => {
-    let message = "";
-    try {
-      createMcpGatewayClient({
-        tenantUrl: "https://user:hunter2@acme.example.com/?token=abc",
-        transport: bearerToken("fcat_secret"),
-      });
-    } catch (error) {
-      message = String(error);
-    }
+  it("does not repeat a refused tenant URL, which may hold a secret", async () => {
+    const client = createMcpGatewayClient({
+      tenantUrl: "https://user:hunter2@acme.example.com/?token=abc",
+      transport: bearerToken("fcat_secret"),
+    });
 
-    expect(message).not.toMatch(/hunter2|token=abc/u);
+    const error = await rejectionOf(client.me.get());
+
+    expect(error.message).not.toMatch(/hunter2|token=abc/u);
   });
 
   it("refuses a request for another origin than the client's", async () => {
-    const send = createTransportFetch({ origin: gateway.url, transport: bearerToken("fcat_secret") });
+    const send = createTransportFetch({ origin: ok(gateway.url), transport: bearerToken("fcat_secret") });
 
-    const error = await rejectionOf(send(new Request("https://elsewhere.example/api/mcp-gateway/v1/me")));
+    const response = await send(new Request("https://elsewhere.example/api/mcp-gateway/v1/me"));
 
-    expect(error.code).toBe("forbidden");
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ errors: [{ code: "forbidden" }] });
     expect(gateway.requests).toHaveLength(0);
   });
 });

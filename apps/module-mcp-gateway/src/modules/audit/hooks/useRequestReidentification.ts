@@ -1,4 +1,4 @@
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -26,11 +26,13 @@ export function useRequestReidentification(auditRecordIds: readonly string[]) {
   const path = useConsolePath();
   const keys = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: (text: string) => {
+    mutationFn: async (text: string) => {
       const payload = JSON.stringify({ auditRecordIds, reason: text });
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);
-      return client.reidentifications.create({ auditRecordIds, reason: text }, { idempotencyKey });
+      return valueOrThrow(
+        await client.reidentifications.create({ auditRecordIds, reason: text }, { idempotencyKey }),
+      );
     },
     onSuccess: async (requested) => {
       // A retry of a failed request repeats its key; the next request after a success is a new one.

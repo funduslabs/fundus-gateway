@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { Tool } from "../interfaces/Tool.ts";
 
@@ -18,8 +20,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
 const STATUSES: readonly unknown[] = ["pending_approval", "approved", "changed", "rejected"];
 
 /** The tool of a `tools` resource object; one without its names, input schema or pin is a malformed answer. */
-export function toTool(value: unknown): Tool {
-  const tool = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "tools" });
+export function toTool(value: unknown): IResult<Tool, ApiError> {
+  const toolResource = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "tools" });
+  if (!toolResource.isOk) return toolResource;
+  const tool = toolResource.value;
   if (
     typeof tool.name !== "string" ||
     typeof tool.exposedName !== "string" ||
@@ -35,8 +39,8 @@ export function toTool(value: unknown): Tool {
     !isTime(tool.createdAt) ||
     !isTime(tool.updatedAt)
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
   const { relationships: _relationships, ...flat } = tool;
-  return flat as unknown as Tool;
+  return ok(flat as unknown as Tool);
 }

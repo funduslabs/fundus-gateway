@@ -1,4 +1,4 @@
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.approvals.detail`. */
 const DETAIL = "pages.approvals.detail";
@@ -9,16 +9,17 @@ const DETAIL = "pages.approvals.detail";
  * @returns The key of the message.
  */
 export function approvalRefusalKeyOf(error: unknown): string {
-  if (!isFundusError(error)) return `${DETAIL}.errorUnknown`;
+  const refusal = apiErrorOf(error);
+  if (refusal === undefined) return `${DETAIL}.errorUnknown`;
   if (
-    error.code === "approval_closed" ||
-    error.code === "approval_already_decided" ||
-    error.code === "approval_expired" ||
-    error.code === "approver_is_requester" ||
-    error.code === "tool_schema_too_large"
+    refusal.code === "approval_closed" ||
+    refusal.code === "approval_already_decided" ||
+    refusal.code === "approval_expired" ||
+    refusal.code === "approver_is_requester" ||
+    refusal.code === "tool_schema_too_large"
   )
-    return `${DETAIL}.error.${error.code}`;
-  if (error.status === 400) return `${DETAIL}.errorReason`;
-  if (error.status === 403 || error.status === 404) return `${DETAIL}.errorForbidden`;
+    return `${DETAIL}.error.${refusal.code}`;
+  if (refusal.status === 400) return `${DETAIL}.errorReason`;
+  if (refusal.status === 403 || refusal.status === 404) return `${DETAIL}.errorForbidden`;
   return `${DETAIL}.errorUnknown`;
 }

@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 
 /** A value as an object's members; `undefined` for anything but a non-null object. */
@@ -27,7 +29,7 @@ export function toOverview<TOverview>(
     readonly lists?: readonly string[];
     readonly parts?: readonly string[];
   },
-): TOverview {
+): IResult<TOverview, ApiError> {
   const data = membersOf(membersOf(body)?.["data"]);
   const attributes = membersOf(data?.["attributes"]);
   if (
@@ -43,7 +45,7 @@ export function toOverview<TOverview>(
       (member) => attributes[member] !== null && membersOf(attributes[member]) === undefined,
     )
   ) {
-    throw jsonApi.malformedAnswer(input.operation);
+    return err(jsonApi.malformedAnswer(input.operation));
   }
-  return attributes as TOverview;
+  return ok(attributes as TOverview);
 }

@@ -1,4 +1,4 @@
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.access.recommended`. */
 const RECOMMENDED = "pages.access.recommended";
@@ -9,11 +9,9 @@ const RECOMMENDED = "pages.access.recommended";
  * @returns The key of the message in `pages.access.recommended`.
  */
 export function recommendationRefusalKeyOf(error: unknown): string {
-  if (isFundusError(error) && error.status === 412) return `${RECOMMENDED}.errorChanged`;
-  if (isFundusError(error) && error.code === "grantee_unknown") return `${RECOMMENDED}.errorGrantee`;
-  if (isFundusError(error) && error.code === "server_without_template")
-    return `${RECOMMENDED}.errorNoTemplate`;
-  if (isFundusError(error) && error.code === "server_tools_not_discovered")
-    return `${RECOMMENDED}.errorNotDiscovered`;
+  if (apiErrorOf(error)?.status === 412) return `${RECOMMENDED}.errorChanged`;
+  if (apiErrorOf(error)?.code === "grantee_unknown") return `${RECOMMENDED}.errorGrantee`;
+  if (apiErrorOf(error)?.code === "server_without_template") return `${RECOMMENDED}.errorNoTemplate`;
+  if (apiErrorOf(error)?.code === "server_tools_not_discovered") return `${RECOMMENDED}.errorNotDiscovered`;
   return `${RECOMMENDED}.errorUnknown`;
 }

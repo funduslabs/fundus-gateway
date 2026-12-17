@@ -1,5 +1,5 @@
 import type { VersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -24,8 +24,8 @@ export function useDeleteVirtualServer(onDeleted: () => void) {
   const navigate = useNavigate();
   const path = useConsolePath();
   return useMutation({
-    mutationFn: (target: VersionedVirtualServer) =>
-      client.virtualServers.delete(target.id, { ifMatch: target.etag }),
+    mutationFn: async (target: VersionedVirtualServer) =>
+      valueOrThrow(await client.virtualServers.delete(target.id, { ifMatch: target.etag })),
     onSuccess: async (_, target) => {
       onDeleted();
       queryClient.removeQueries({

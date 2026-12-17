@@ -4,6 +4,7 @@ import type { KillSwitch } from "../interfaces/KillSwitch.ts";
 import type { KillSwitchFilter } from "../interfaces/KillSwitchFilter.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /** One page of the tenant's kill switches (`GET /v1/kill-switches`); pass the page's `after` for the next one. */
 export function useKillSwitches(
@@ -12,6 +13,6 @@ export function useKillSwitches(
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "killSwitches", "page", input),
-    queryFn: ({ signal }) => client.killSwitches.page({ ...input, signal }),
+    queryFn: async ({ signal }) => valueOrThrow(await client.killSwitches.page({ ...input, signal })),
   });
 }

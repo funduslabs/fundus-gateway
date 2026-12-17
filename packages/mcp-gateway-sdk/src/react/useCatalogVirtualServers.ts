@@ -4,6 +4,7 @@ import type { CatalogFilter } from "../interfaces/CatalogFilter.ts";
 import type { CatalogVirtualServer } from "../interfaces/CatalogVirtualServer.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /** One page of the catalog's virtual servers (`GET /v1/catalog/virtual-servers`); pass the page's `after` for the next one. */
 export function useCatalogVirtualServers(
@@ -12,6 +13,6 @@ export function useCatalogVirtualServers(
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "catalog-virtual-servers", "page", input),
-    queryFn: ({ signal }) => client.catalog.page({ ...input, signal }),
+    queryFn: async ({ signal }) => valueOrThrow(await client.catalog.page({ ...input, signal })),
   });
 }

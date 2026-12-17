@@ -1,4 +1,4 @@
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -20,15 +20,17 @@ export function useUpdateVirtualServer({ virtualServer, detailPath }: IUseUpdate
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   return useMutation({
-    mutationFn: (values: VirtualServerFormValues) =>
-      client.virtualServers.update(
-        virtualServer.id,
-        {
-          name: values.name,
-          description: values.description,
-          tools: values.toolIds.map((toolId) => ({ toolId })),
-        },
-        { ifMatch: virtualServer.etag },
+    mutationFn: async (values: VirtualServerFormValues) =>
+      valueOrThrow(
+        await client.virtualServers.update(
+          virtualServer.id,
+          {
+            name: values.name,
+            description: values.description,
+            tools: values.toolIds.map((toolId) => ({ toolId })),
+          },
+          { ifMatch: virtualServer.etag },
+        ),
       ),
     onSuccess: async (changed) => {
       queryClient.setQueryData(mcpGatewayQueryKey(scope, "virtual-servers", "get", changed.id), changed);

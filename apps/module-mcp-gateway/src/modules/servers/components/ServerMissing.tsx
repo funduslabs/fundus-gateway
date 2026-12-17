@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { IServerMissingProps } from "../interfaces/IServerMissingProps.ts";
 
 /** Texts of `pages.servers.detail`. */
@@ -23,7 +23,8 @@ export function ServerMissing({ error }: IServerMissingProps) {
       <Link to={path(consoleAreas.servers)}>{i18n.t(`${DETAIL}.back`)}</Link>
     </Button>
   );
-  if (isFundusError(error) && (error.status === 404 || error.code === "bad_request")) {
+  const refusal = apiErrorOf(error);
+  if (refusal?.status === 404 || refusal?.code === "bad_request") {
     return (
       <EmptyState
         icon={<NavigationIcon name="server" />}

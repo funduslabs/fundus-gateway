@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { Template } from "../interfaces/Template.ts";
 
@@ -22,8 +24,13 @@ function isLocalized(value: unknown): boolean {
  * registration from is checked (version, names, URL, credential mode,
  * recommendations); anything else is a malformed answer of `operation`.
  */
-export function toTemplate(value: unknown, operation: string): Template {
-  const template = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "templates" });
+export function toTemplate(value: unknown, operation: string): IResult<Template, ApiError> {
+  const templateResource = jsonApi.toResource<Record<string, unknown>>(value, {
+    operation,
+    type: "templates",
+  });
+  if (!templateResource.isOk) return templateResource;
+  const template = templateResource.value;
   const url = template.url as Record<string, unknown> | null | undefined;
   if (
     typeof template.version !== "number" ||
@@ -56,7 +63,7 @@ export function toTemplate(value: unknown, operation: string): Template {
         isLocalized((recommendation as Record<string, unknown>).description),
     )
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
   // A gateway before `toolDescriptions` answers without them: none.
   const toolDescriptions = template.toolDescriptions === undefined ? {} : template.toolDescriptions;
@@ -66,7 +73,7 @@ export function toTemplate(value: unknown, operation: string): Template {
     Array.isArray(toolDescriptions) ||
     !Object.values(toolDescriptions).every(isLocalized)
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return { ...template, toolDescriptions } as unknown as Template;
+  return ok({ ...template, toolDescriptions } as unknown as Template);
 }

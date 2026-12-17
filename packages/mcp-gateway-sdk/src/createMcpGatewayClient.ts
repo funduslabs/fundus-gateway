@@ -1,29 +1,24 @@
 import createClient from "openapi-fetch";
-import { createAuditResource } from "./audit/createAuditResource.ts";
-import { createApprovalsResource } from "./approvals/createApprovalsResource.ts";
-import { createAuditRecordsResource } from "./auditRecords/createAuditRecordsResource.ts";
-import { createCatalogResource } from "./catalog/createCatalogResource.ts";
-import { createConnectionsResource } from "./connections/createConnectionsResource.ts";
-import { createGatewayResource } from "./gateway/createGatewayResource.ts";
+import { createGatewayResources } from "./http/createGatewayResources.ts";
 import { createTransportFetch } from "./http/createTransportFetch.ts";
 import { gatewayOrigin } from "./http/gatewayOrigin.ts";
-import { createKillSwitchesResource } from "./killSwitches/createKillSwitchesResource.ts";
 import type { McpGatewayClient } from "./interfaces/McpGatewayClient.ts";
 import type { McpGatewayClientInput } from "./interfaces/McpGatewayClientInput.ts";
 import type { paths } from "./openapi/v1.ts";
-import { createOverviewResource } from "./overview/createOverviewResource.ts";
-import { createMeResource } from "./me/createMeResource.ts";
-import { createPermissionsResource } from "./permissions/createPermissionsResource.ts";
-import { createReidentificationsResource } from "./reidentifications/createReidentificationsResource.ts";
-import { createServersResource } from "./servers/createServersResource.ts";
-import { createTemplatesResource } from "./templates/createTemplatesResource.ts";
-import { createVirtualServersResource } from "./virtualServers/createVirtualServersResource.ts";
+
+/** The base URL of a client whose tenant URL was refused; its `fetch` answers every request with the refusal. */
+const REFUSED_BASE_URL = "https://tenant.invalid";
 
 /**
  * Creates a client of the gateway API with the transport chosen here: `moduleFetch(usePlatform().fetch)` in the browser or
  * `bearerToken(token)` for automation. Requests go to
- * `<tenantUrl>/api/mcp-gateway/v1`, through the platform proxy; errors are
- * `FundusError`s.
+ * `<tenantUrl>/api/mcp-gateway/v1`, through the platform proxy. Every
+ * method returns an `IResult` whose error is an `ApiError`; a tenant URL
+ * that is refused (`bad_request`, or `forbidden` for another origin than a
+ * module's page) fails every request with that error.
+ *
+ * @param input - The tenant URL, the transport and the `fetch`.
+ * @returns The client.
  */
 export function createMcpGatewayClient(input: McpGatewayClientInput): McpGatewayClient {
   const origin = gatewayOrigin(input.tenantUrl, input.transport);
@@ -32,21 +27,6 @@ export function createMcpGatewayClient(input: McpGatewayClientInput): McpGateway
     transport: input.transport,
     ...(input.fetch === undefined ? {} : { fetch: input.fetch }),
   });
-  const api = createClient<paths>({ baseUrl: origin, fetch });
-  return {
-    me: createMeResource(api),
-    gateway: createGatewayResource(api),
-    servers: createServersResource(api),
-    approvals: createApprovalsResource(api),
-    templates: createTemplatesResource(api),
-    permissions: createPermissionsResource(api),
-    virtualServers: createVirtualServersResource(api),
-    killSwitches: createKillSwitchesResource(api),
-    catalog: createCatalogResource(api, origin),
-    connections: createConnectionsResource(api),
-    audit: createAuditResource(api),
-    reidentifications: createReidentificationsResource(api),
-    auditRecords: createAuditRecordsResource(api),
-    overview: createOverviewResource(api),
-  };
+  const api = createClient<paths>({ baseUrl: origin.isOk ? origin.value : REFUSED_BASE_URL, fetch });
+  return createGatewayResources(api, origin);
 }

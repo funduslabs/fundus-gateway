@@ -1,4 +1,5 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/core";
+import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { Approval } from "./Approval.ts";
 import type { ApprovalDecisionOptions } from "./ApprovalDecisionOptions.ts";
 import type { ApprovalFilter } from "./ApprovalFilter.ts";
@@ -12,9 +13,9 @@ import type { ApprovalRejectionOptions } from "./ApprovalRejectionOptions.ts";
  */
 export interface ApprovalsResource extends ListOperations<SortedListInput<ApprovalFilter>, Approval> {
   /** `GET /v1/approvals/{id}`: one request with its snapshot and decisions; `404` when it is missing or not readable. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<Approval>;
+  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<Approval, ApiError>>;
   /** `POST /v1/approvals/{id}/approve`: approves it, which approves its server; `409` once it is closed. */
-  readonly approve: (id: string, options?: ApprovalDecisionOptions) => Promise<Approval>;
+  readonly approve: (id: string, options?: ApprovalDecisionOptions) => Promise<IResult<Approval, ApiError>>;
   /** `POST /v1/approvals/{id}/reject`: rejects it with a reason, which rejects its server; `409` once it is closed. */
-  readonly reject: (id: string, options: ApprovalRejectionOptions) => Promise<Approval>;
+  readonly reject: (id: string, options: ApprovalRejectionOptions) => Promise<IResult<Approval, ApiError>>;
 }

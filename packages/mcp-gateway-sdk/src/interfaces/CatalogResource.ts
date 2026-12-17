@@ -1,4 +1,5 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/core";
+import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { CatalogFilter } from "./CatalogFilter.ts";
 import type { CatalogVirtualServer } from "./CatalogVirtualServer.ts";
 import type { ClientSetup } from "./ClientSetup.ts";
@@ -14,7 +15,7 @@ export interface CatalogResource extends ListOperations<
   CatalogVirtualServer
 > {
   /** `GET /v1/catalog/virtual-servers/{id}`: one virtual server of the catalog; `404` when it is missing or offers no tool. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<CatalogVirtualServer>;
+  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<CatalogVirtualServer, ApiError>>;
   /** `GET /v1/catalog/virtual-servers/{id}/client-setup`: the MCP URL and the configuration of Claude, Cursor, VS Code and other clients; no secret. */
-  readonly clientSetup: (id: string, options?: RequestOptions) => Promise<ClientSetup>;
+  readonly clientSetup: (id: string, options?: RequestOptions) => Promise<IResult<ClientSetup, ApiError>>;
 }

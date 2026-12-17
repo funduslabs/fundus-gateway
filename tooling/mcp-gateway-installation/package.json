@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fundusstack/core": "catalog:",
     "@fundusstack/testing": "catalog:"
   },
   "devDependencies": {

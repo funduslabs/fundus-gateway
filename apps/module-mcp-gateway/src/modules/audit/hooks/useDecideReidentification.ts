@@ -1,4 +1,4 @@
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -26,10 +26,12 @@ export function useDecideReidentification({ reidentificationId, onDecided }: IUs
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ kind, reason }: { kind: "approve" | "reject"; reason: string }) =>
-      kind === "approve"
-        ? client.reidentifications.approve(reidentificationId, { reason })
-        : client.reidentifications.reject(reidentificationId, { reason }),
+    mutationFn: async ({ kind, reason }: { kind: "approve" | "reject"; reason: string }) =>
+      valueOrThrow(
+        kind === "approve"
+          ? await client.reidentifications.approve(reidentificationId, { reason })
+          : await client.reidentifications.reject(reidentificationId, { reason }),
+      ),
     onSuccess: async (decided) => {
       onDecided();
       queryClient.setQueryData(mcpGatewayQueryKey(scope, "reidentifications", "get", decided.id), decided);

@@ -1,4 +1,5 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/core";
+import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { ApplyRecommendedPermissionsOptions } from "./ApplyRecommendedPermissionsOptions.ts";
 import type { RecommendedPermissions } from "./RecommendedPermissions.ts";
 import type { RecommendedPermissionGrant } from "./RecommendedPermissionGrant.ts";
@@ -28,9 +29,9 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
   readonly create: (
     registration: ServerRegistration,
     options?: CreateServerOptions,
-  ) => Promise<VersionedServer>;
+  ) => Promise<IResult<VersionedServer, ApiError>>;
   /** `GET /v1/servers/{id}`: one server with its `ETag`; `404` when it is missing or not readable. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<VersionedServer>;
+  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<VersionedServer, ApiError>>;
   /**
    * `PATCH /v1/servers/{id}`: changes it with `If-Match`; a new URL discovers
    * the tools again. `{ status: "blocked" }` blocks an approved server and
@@ -44,15 +45,18 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
     id: string,
     changes: ServerChanges,
     options: ServerWriteOptions,
-  ) => Promise<VersionedServer>;
+  ) => Promise<IResult<VersionedServer, ApiError>>;
   /** `DELETE /v1/servers/{id}`: removes it with its tools, with `If-Match`. */
-  readonly delete: (id: string, options: ServerWriteOptions) => Promise<void>;
+  readonly delete: (id: string, options: ServerWriteOptions) => Promise<IResult<void, ApiError>>;
   /**
    * `GET /v1/servers/{id}/credentials`: its credential configuration with its
    * `ETag` (`mcp_gateway/server#manage`): the mode and, where it has one, the
    * secret reference and how the credential is sent. Never a value.
    */
-  readonly credentials: (id: string, options?: RequestOptions) => Promise<VersionedServerCredentials>;
+  readonly credentials: (
+    id: string,
+    options?: RequestOptions,
+  ) => Promise<IResult<VersionedServerCredentials, ApiError>>;
   /**
    * `PATCH /v1/servers/{id}/credentials`: sets or removes the secret
    * reference of a `secret_reference` or `dynamic_secret` server, or the
@@ -65,14 +69,17 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
     id: string,
     changes: ServerCredentialsChanges,
     options: ServerWriteOptions,
-  ) => Promise<VersionedServerCredentials>;
+  ) => Promise<IResult<VersionedServerCredentials, ApiError>>;
   /** `GET /v1/servers/{id}/tools`: its tools as the last discovery found them, by name; sort field `name`. */
   readonly tools: (id: string) => ListOperations<ToolListInput, Tool>;
   /**
    * `GET /v1/servers/{id}/recommended-permissions`: the recommendations of
    * the server's catalog template, resolved against its tools; empty without a template.
    */
-  readonly recommendedPermissions: (id: string, options?: RequestOptions) => Promise<RecommendedPermissions>;
+  readonly recommendedPermissions: (
+    id: string,
+    options?: RequestOptions,
+  ) => Promise<IResult<RecommendedPermissions, ApiError>>;
   /**
    * `POST /v1/servers/{id}/apply-recommended-permissions`: grants the
    * accepted recommendations to the users and teams chosen for each, with
@@ -83,5 +90,5 @@ export interface ServersResource extends ListOperations<SortedListInput<ServerFi
     id: string,
     grants: readonly RecommendedPermissionGrant[],
     options: ApplyRecommendedPermissionsOptions,
-  ) => Promise<VersionedServer>;
+  ) => Promise<IResult<VersionedServer, ApiError>>;
 }

@@ -1,4 +1,4 @@
-import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "./useI18n.ts";
@@ -29,8 +29,8 @@ export function useRevokeGrant({ grantId, onRevoked }: IUseRevokeGrantArgs) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const current = await client.permissions.get(grantId);
-      await client.permissions.delete(grantId, { ifMatch: current.etag });
+      const current = valueOrThrow(await client.permissions.get(grantId));
+      valueOrThrow(await client.permissions.delete(grantId, { ifMatch: current.etag }));
     },
     onSuccess: async () => {
       onRevoked();

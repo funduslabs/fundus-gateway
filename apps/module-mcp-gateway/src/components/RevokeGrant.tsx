@@ -14,7 +14,7 @@ import { useState } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import { useRevokeGrant } from "../hooks/useRevokeGrant.ts";
 import type { IRevokeGrantProps } from "../interfaces/IRevokeGrantProps.ts";
-import { isFundusError } from "../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { PrincipalName } from "./PrincipalName.tsx";
 
 /** Texts of `pages.access.grants`. */
@@ -22,9 +22,9 @@ const GRANTS = "pages.access.grants";
 
 /** The message of a refused revocation, naming the next step. */
 function refusalKeyOf(error: unknown): string {
-  if (isFundusError(error) && error.code === "relationships_not_applied") return `${GRANTS}.errorNotApplied`;
-  if (isFundusError(error) && error.status === 412) return `${GRANTS}.errorChanged`;
-  if (isFundusError(error) && error.status === 404) return `${GRANTS}.errorGone`;
+  if (apiErrorOf(error)?.code === "relationships_not_applied") return `${GRANTS}.errorNotApplied`;
+  if (apiErrorOf(error)?.status === 412) return `${GRANTS}.errorChanged`;
+  if (apiErrorOf(error)?.status === 404) return `${GRANTS}.errorGone`;
   return `${GRANTS}.errorUnknown`;
 }
 

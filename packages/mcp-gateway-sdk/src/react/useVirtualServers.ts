@@ -4,6 +4,7 @@ import type { VirtualServer } from "../interfaces/VirtualServer.ts";
 import type { VirtualServerFilter } from "../interfaces/VirtualServerFilter.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /** One page of the tenant's virtual servers (`GET /v1/virtual-servers`); pass the page's `after` for the next one. */
 export function useVirtualServers(
@@ -12,6 +13,6 @@ export function useVirtualServers(
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "page", input),
-    queryFn: ({ signal }) => client.virtualServers.page({ ...input, signal }),
+    queryFn: async ({ signal }) => valueOrThrow(await client.virtualServers.page({ ...input, signal })),
   });
 }

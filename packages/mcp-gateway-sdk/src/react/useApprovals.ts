@@ -4,6 +4,7 @@ import type { Approval } from "../interfaces/Approval.ts";
 import type { ApprovalFilter } from "../interfaces/ApprovalFilter.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /** One page of the tenant's approval requests (`GET /v1/approvals`); pass the page's `after` for the next one. */
 export function useApprovals(
@@ -12,6 +13,6 @@ export function useApprovals(
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "approvals", "page", input),
-    queryFn: ({ signal }) => client.approvals.page({ ...input, signal }),
+    queryFn: async ({ signal }) => valueOrThrow(await client.approvals.page({ ...input, signal })),
   });
 }

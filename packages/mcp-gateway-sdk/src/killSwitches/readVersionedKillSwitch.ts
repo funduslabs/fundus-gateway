@@ -1,4 +1,5 @@
-import type { JsonApiAnswer } from "@fundusstack/api-client";
+import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { VersionedKillSwitch } from "../interfaces/VersionedKillSwitch.ts";
 import { toKillSwitch } from "./toKillSwitch.ts";
@@ -7,7 +8,7 @@ import { toKillSwitch } from "./toKillSwitch.ts";
 export async function readVersionedKillSwitch(
   request: () => Promise<JsonApiAnswer>,
   operation: string,
-): Promise<VersionedKillSwitch> {
+): Promise<IResult<VersionedKillSwitch, ApiError>> {
   let etag: string | null = null;
   const killSwitch = await jsonApi.readDocument(
     async () => {
@@ -18,6 +19,7 @@ export async function readVersionedKillSwitch(
     operation,
     (value) => toKillSwitch(value, operation),
   );
-  if (etag === null || etag === "") throw jsonApi.malformedAnswer(operation);
-  return { ...killSwitch, etag };
+  if (!killSwitch.isOk) return killSwitch;
+  if (etag === null || etag === "") return err(jsonApi.malformedAnswer(operation));
+  return ok({ ...killSwitch.value, etag });
 }

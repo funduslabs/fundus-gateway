@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { RecommendedPermission } from "../interfaces/RecommendedPermission.ts";
 
@@ -21,11 +23,13 @@ function isLocalized(value: unknown): boolean {
 }
 
 /** The recommendation of a `recommended-permissions` resource object; one without its tools is a malformed answer. */
-export function toRecommendedPermission(value: unknown): RecommendedPermission {
-  const recommendation = jsonApi.toResource<Record<string, unknown>>(value, {
+export function toRecommendedPermission(value: unknown): IResult<RecommendedPermission, ApiError> {
+  const recommendationResource = jsonApi.toResource<Record<string, unknown>>(value, {
     operation,
     type: "recommended-permissions",
   });
+  if (!recommendationResource.isOk) return recommendationResource;
+  const recommendation = recommendationResource.value;
   if (
     typeof recommendation.recommendation !== "string" ||
     typeof recommendation.templateId !== "string" ||
@@ -44,7 +48,7 @@ export function toRecommendedPermission(value: unknown): RecommendedPermission {
     !Array.isArray(recommendation.missingTools) ||
     !recommendation.missingTools.every((name: unknown) => typeof name === "string")
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return recommendation as unknown as RecommendedPermission;
+  return ok(recommendation as unknown as RecommendedPermission);
 }

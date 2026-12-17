@@ -14,24 +14,28 @@ const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+
 /** The approval requests of the caller's tenant (`/v1/approvals`). */
 export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
   return {
-    ...jsonApi.listOperations((input, after, signal) =>
-      jsonApi.readResourcePage(
+    ...jsonApi.listOperations(async (input, after, signal) => {
+      const query = listQuery(input, after);
+      if (!query.isOk) return query;
+      return jsonApi.readResourcePage(
         () =>
           api.GET("/api/mcp-gateway/v1/approvals", {
-            params: { query: listQuery(input, after) },
+            params: { query: query.value },
             headers: jsonApiAccept,
             ...signalOption(signal),
           }),
         LIST,
         (value) => toApproval(value, LIST),
-      ),
-    ),
-    get: (id, options) => {
+      );
+    }),
+    get: async (id, options) => {
       const operation = "GET /v1/approvals/{id}";
+      const checkedId = requireResourceId(id, "an approval");
+      if (!checkedId.isOk) return checkedId;
       return jsonApi.readDocument(
         () =>
           api.GET("/api/mcp-gateway/v1/approvals/{id}", {
-            params: { path: { id: requireResourceId(id, "an approval") } },
+            params: { path: { id: checkedId.value } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -39,12 +43,14 @@ export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
         (value) => toApproval(value, operation),
       );
     },
-    approve: (id, options) => {
+    approve: async (id, options) => {
       const operation = "POST /v1/approvals/{id}/approve";
+      const checkedId = requireResourceId(id, "an approval");
+      if (!checkedId.isOk) return checkedId;
       return jsonApi.readDocument(
         () =>
           api.POST("/api/mcp-gateway/v1/approvals/{id}/approve", {
-            params: { path: { id: requireResourceId(id, "an approval") } },
+            params: { path: { id: checkedId.value } },
             headers: JSON_API_WRITE,
             body: { meta: options?.reason === undefined ? {} : { reason: options.reason } },
             ...signalOption(options?.signal),
@@ -53,12 +59,14 @@ export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
         (value) => toApproval(value, operation),
       );
     },
-    reject: (id, options) => {
+    reject: async (id, options) => {
       const operation = "POST /v1/approvals/{id}/reject";
+      const checkedId = requireResourceId(id, "an approval");
+      if (!checkedId.isOk) return checkedId;
       return jsonApi.readDocument(
         () =>
           api.POST("/api/mcp-gateway/v1/approvals/{id}/reject", {
-            params: { path: { id: requireResourceId(id, "an approval") } },
+            params: { path: { id: checkedId.value } },
             headers: JSON_API_WRITE,
             body: { meta: { reason: options.reason } },
             ...signalOption(options.signal),

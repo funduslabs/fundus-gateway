@@ -1,4 +1,4 @@
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.servers.credentials`. */
 const CREDENTIALS = "pages.servers.credentials";
@@ -9,8 +9,10 @@ const CREDENTIALS = "pages.servers.credentials";
  * @returns The key of the message.
  */
 export function credentialsRefusalKeyOf(error: unknown): string {
-  if (!isFundusError(error)) return `${CREDENTIALS}.errorUnknown`;
-  switch (error.code) {
+  const refusal = apiErrorOf(error);
+  if (refusal === undefined) return `${CREDENTIALS}.errorUnknown`;
+  // The code as the gateway sent it: `ApiError.code` holds registry codes only.
+  switch (refusal.errors[0]?.code ?? refusal.code) {
     case "secret_provider_missing":
       return `${CREDENTIALS}.errorProviderMissing`;
     case "credential_unavailable":
@@ -26,7 +28,7 @@ export function credentialsRefusalKeyOf(error: unknown): string {
       return `${CREDENTIALS}.errorStorageUnavailable`;
     default:
   }
-  if (error.status === 412) return `${CREDENTIALS}.errorChanged`;
-  if (error.status === 400) return `${CREDENTIALS}.errorInvalid`;
+  if (refusal.status === 412) return `${CREDENTIALS}.errorChanged`;
+  if (refusal.status === 400) return `${CREDENTIALS}.errorInvalid`;
   return `${CREDENTIALS}.errorUnknown`;
 }

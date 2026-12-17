@@ -1,4 +1,4 @@
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -30,8 +30,8 @@ export function useRevokeConnection({ connectionId, serverName, onRevoked }: IUs
   return useMutation({
     mutationFn: async () => {
       // The revocation names the version it confirms; a connection renewed meanwhile is read again.
-      const current = await client.connections.get(connectionId);
-      await client.connections.delete(connectionId, { ifMatch: current.etag });
+      const current = valueOrThrow(await client.connections.get(connectionId));
+      valueOrThrow(await client.connections.delete(connectionId, { ifMatch: current.etag }));
     },
     onSuccess: async () => {
       onRevoked();

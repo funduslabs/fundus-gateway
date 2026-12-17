@@ -1,4 +1,4 @@
-import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 
 /** The key of every connection attempt, so only one at a time sends the browser away. */
@@ -18,7 +18,7 @@ export function useConnectAccount(serverId: string) {
   const { client } = useMcpGatewayClient();
   const mutation = useMutation({
     mutationKey: CONNECT_ACCOUNT,
-    mutationFn: () => client.connections.create(serverId),
+    mutationFn: async () => valueOrThrow(await client.connections.create(serverId)),
   });
   const busy = useIsMutating({ mutationKey: CONNECT_ACCOUNT }) > 0;
   const connect = () => {

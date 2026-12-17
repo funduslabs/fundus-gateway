@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { ClientSetup } from "../interfaces/ClientSetup.ts";
 
@@ -74,8 +76,17 @@ function sameJson(left: unknown, right: unknown): boolean {
  * (rebuilt here and compared whole), since a person installs or runs
  * them; anything else is a malformed answer of `operation`.
  */
-export function toClientSetup(value: unknown, operation: string, origin: string): ClientSetup {
-  const setup = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "client-setups" });
+export function toClientSetup(
+  value: unknown,
+  operation: string,
+  origin: string,
+): IResult<ClientSetup, ApiError> {
+  const setupResource = jsonApi.toResource<Record<string, unknown>>(value, {
+    operation,
+    type: "client-setups",
+  });
+  if (!setupResource.isOk) return setupResource;
+  const setup = setupResource.value;
   if (
     typeof setup.name !== "string" ||
     typeof setup.slug !== "string" ||
@@ -83,7 +94,7 @@ export function toClientSetup(value: unknown, operation: string, origin: string)
     setup.mcpUrl !== new URL(`/api/mcp-gateway/v1/mcp/${setup.slug}`, origin).href ||
     !sameJson(setup.clients, clientsOf(setup.slug, setup.mcpUrl))
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return setup as unknown as ClientSetup;
+  return ok(setup as unknown as ClientSetup);
 }

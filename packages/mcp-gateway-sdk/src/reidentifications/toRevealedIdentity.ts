@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { RevealedIdentity } from "../interfaces/RevealedIdentity.ts";
 
@@ -23,7 +25,7 @@ function isClient(value: unknown): boolean {
 }
 
 /** The identity in `meta.identity` of a reveal's answer; anything else is a malformed answer of `operation`. */
-export function toRevealedIdentity(meta: unknown, operation: string): RevealedIdentity {
+export function toRevealedIdentity(meta: unknown, operation: string): IResult<RevealedIdentity, ApiError> {
   const identity = isObject(meta) ? meta.identity : undefined;
   if (
     !isObject(identity) ||
@@ -32,7 +34,7 @@ export function toRevealedIdentity(meta: unknown, operation: string): RevealedId
     !Array.isArray(identity.clients) ||
     !identity.clients.every(isClient)
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return identity as unknown as RevealedIdentity;
+  return ok(identity as unknown as RevealedIdentity);
 }

@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { KillSwitch } from "../interfaces/KillSwitch.ts";
 
@@ -36,9 +38,14 @@ function isTimestamp(value: unknown): boolean {
  * its server and tool. Every attribute a caller decides on is checked;
  * anything else is a malformed answer of `operation`.
  */
-export function toKillSwitch(value: unknown, operation: string): KillSwitch {
+export function toKillSwitch(value: unknown, operation: string): IResult<KillSwitch, ApiError> {
   const relationships = (value as { relationships?: Record<string, unknown> } | null)?.relationships ?? {};
-  const killSwitch = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "kill-switches" });
+  const killSwitchResource = jsonApi.toResource<Record<string, unknown>>(value, {
+    operation,
+    type: "kill-switches",
+  });
+  if (!killSwitchResource.isOk) return killSwitchResource;
+  const killSwitch = killSwitchResource.value;
   const serverId = relatedId(relationships["server"], "servers");
   const toolId = relatedId(relationships["tool"], "tools");
   const released = killSwitch.status !== "active";
@@ -62,8 +69,8 @@ export function toKillSwitch(value: unknown, operation: string): KillSwitch {
     (killSwitch.scope === "person") !== (serverId === null) ||
     (killSwitch.scope === "tool") !== (toolId !== null)
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
   const { relationships: _relationships, ...flat } = killSwitch;
-  return { ...flat, serverId, toolId } as unknown as KillSwitch;
+  return ok({ ...flat, serverId, toolId } as unknown as KillSwitch);
 }

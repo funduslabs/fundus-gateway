@@ -1,5 +1,5 @@
 import { errorPointerOf } from "../../../services/errorPointerOf.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { RegistrationRefusal } from "../interfaces/RegistrationRefusal.ts";
 
 /** Texts of `pages.servers.registration`. */
@@ -11,9 +11,10 @@ const REGISTER = "pages.servers.registration";
  * @returns The message's key and the field.
  */
 export function registrationRefusalOf(error: unknown): RegistrationRefusal {
-  if (!isFundusError(error)) return { key: `${REGISTER}.errorUnknown` };
+  const refusal = apiErrorOf(error);
+  if (refusal === undefined) return { key: `${REGISTER}.errorUnknown` };
   const pointer = errorPointerOf(error);
-  switch (error.code) {
+  switch (refusal.code) {
     case "server_prefix_taken":
       return { key: `${REGISTER}.errorPrefixTaken`, field: "prefix" };
     case "server_url_refused":
@@ -28,9 +29,9 @@ export function registrationRefusalOf(error: unknown): RegistrationRefusal {
       return { key: `${REGISTER}.errorNotProvisioned` };
     default:
   }
-  if (error.status === 400 && pointer.startsWith("/data/attributes/template/variables/"))
+  if (refusal.status === 400 && pointer.startsWith("/data/attributes/template/variables/"))
     return { key: `${REGISTER}.errorVariable`, field: `variable:${pointer.split("/").at(-1)}` };
-  if (error.status === 400) return { key: `${REGISTER}.errorInvalid` };
-  if (error.status === 403 || error.status === 404) return { key: `${REGISTER}.errorForbidden` };
+  if (refusal.status === 400) return { key: `${REGISTER}.errorInvalid` };
+  if (refusal.status === 403 || refusal.status === 404) return { key: `${REGISTER}.errorForbidden` };
   return { key: `${REGISTER}.errorUnknown` };
 }

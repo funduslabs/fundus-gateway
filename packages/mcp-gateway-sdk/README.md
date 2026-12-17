@@ -6,15 +6,18 @@ hand-written and domain-shaped, on types generated with `openapi-typescript`
 from the service's OpenAPI snapshot
 ([`apps/service-mcp-gateway/openapi/v1.json`](../../apps/service-mcp-gateway/openapi/v1.json)),
 requests made with `openapi-fetch`, answers read by the JSON:API client
-core of [`@fundusstack/api-client`](https://github.com/funduslabs/fundusstack/tree/main/packages/api-client), as in `@fundusstack/platform-sdk`. Errors are
-`FundusError`s. This package holds only what is the gateway's: its origin,
+core of [`@fundusstack/api-client`](https://github.com/funduslabs/fundusstack/tree/main/packages/api-client), as in `@fundusstack/platform-sdk`. Every
+method returns an `IResult` of `@fundusstack/core` whose error is an
+`ApiError` (see [Errors](#errors)); nothing throws. This package holds only what is the gateway's: its origin,
 transports, resources and hooks.
 
 | Export                              | Purpose                                                                                                                                                                                                             |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates, permissions, killSwitches, virtualServers, catalog, audit, reidentifications, auditRecords, overview }` |
 | `moduleFetch`                       | Transport of the console in the browser (from `@fundusstack/api-client`)                                                                                                                                            |
-| `bearerToken`                       | Transport of automation: an access token the platform issued to a service account or an OAuth client                                                                                                                |
+| `bearerToken`                       | Transport of automation: an access token the platform issued to a service account or an OAuth client, as a result (`bad_request` for an empty token)                                                                |
+| `collect`                           | Every item of `list(input?)` in an array, or the error that ended the list                                                                                                                                          |
+| `ApiError`, `ApiErrorObject`        | The error of every result, from `@fundusstack/api-client`                                                                                                                                                           |
 | `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`                                                                                                                                        |
 | `paths`, `components`, `operations` | The generated OpenAPI types                                                                                                                                                                                         |
 | `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                                                                                                                                    |
@@ -41,25 +44,30 @@ const gateway = createMcpGatewayClient({
 });
 
 // Automation: an access token of a service account or an OAuth client.
-const gateway = createMcpGatewayClient({
-  tenantUrl: "https://acme.example.com",
-  transport: bearerToken(process.env.FUNDUS_TOKEN ?? ""),
-});
+const transport = bearerToken(process.env.FUNDUS_TOKEN ?? "");
+if (!transport.isOk) throw new Error(transport.error.detail);
+const gateway = createMcpGatewayClient({ tenantUrl: "https://acme.example.com", transport: transport.value });
+
+const me = await gateway.me.get();
+if (me.isOk) console.log(me.value.tenantId);
+else console.error(me.error.code, me.error.status, me.error.detail);
 ```
 
 - **Module in the browser:** `moduleFetch(usePlatform().fetch)` (the one of
   `@fundusstack/api-client`, which the platform SDK uses too) sends the requests through the
   platform's `fetch`, which carries the session; the module never sees a
   token. `tenantUrl` must be the origin the page runs on;
-  another origin is refused when the client is created.
+  every request of a client for another origin fails with `forbidden`.
 - **Bearer token:** sent as `Authorization: Bearer` with every request,
   never with the browser's cookies (`credentials: "omit"`), so in a page
   the token, not a session of the same origin, decides who calls.
   `bearerToken(() => token)` reads a token that changes before every
-  request. A token is sent over HTTPS only, or over HTTP to `localhost`,
+  request; a function that throws or rejects fails the request with
+  `unauthenticated`, or with the code of the error it threw. A token is sent over HTTPS only, or over HTTP to `localhost`,
   `127.0.0.1` and `[::1]` for local development; a token that is empty or
   holds whitespace or control characters is refused before anything is sent.
-- **Always:** `tenantUrl` is an origin without path, query or user info.
+- **Always:** `tenantUrl` is an origin without path, query or user info;
+  every request of a client with another one fails with `bad_request`.
   Every request must go to it, and redirects are not followed, so neither a
   token nor a request body ever leaves the tenant origin.
 
@@ -124,8 +132,9 @@ status and times, a grant's access, subject and server, every answer of a
 check); an answer without them is a malformed answer.
 
 Lists use `listOperations` of `@fundusstack/api-client`, as in the platform
-SDK: `list(input?)` iterates over every page, `page(input?)` reads one page
-and returns `{ items, after }`; `input` is `{ filter?, sort?, pageSize? }`
+SDK: `list(input?)` iterates over every page and yields one result per
+item, a failure as its last result (`collect(list(input))` gives them all
+or the error); `page(input?)` reads one page and returns `{ items, after }`; `input` is `{ filter?, sort?, pageSize? }`
 (and `after` for `page`).
 
 Changes use optimistic concurrency: `get`, `register` and `update` return
@@ -135,17 +144,21 @@ malformed server id is refused (`bad_request`) before anything is sent.
 
 ## Errors
 
-A JSON:API error document, of the gateway or of the platform proxy in front
-of it, becomes `FundusError` with the `code` and `detail` of its first
-error and the HTTP status; `details.errors` holds every error in the shape
-`@fundusstack/server` writes, `details.retryAfter` the seconds of
-`Retry-After`. An error answer without a document gets its code from the
-status (`401` `unauthenticated`, `404` `not_found`, …). In the browser the
-platform's `fetch` throws error answers as `FundusError` itself; they pass
-through unchanged, with `details.retryAfter` when the host supplies it
-(`usePlatform().fetch` does from `@fundusstack/module-sdk` 0.2.1). A gateway that cannot be reached or answers with a
-redirect is `unavailable` (`503`); a success answer that is not the
-documented body is `internal` (`502`).
+Every method returns `{ isOk: true, value }` or `{ isOk: false, error }`.
+The error is an `ApiError` of `@fundusstack/api-client`: a JSON:API error
+document, of the gateway or of the platform proxy in front of it, gives its
+`code` and `detail` from its first error and its HTTP `status`; `errors`
+holds every error object in the shape `@fundusstack/server` writes (a
+`source.pointer` names the invalid member), `retryAfter` the seconds of
+`Retry-After`. `code` is a code of the error code registry of
+`@fundusstack/core`; an error answer without one gets its code from the
+status (`401` `unauthenticated`, `404` `not_found`, …), and the code as the
+gateway sent it stays in `errors[0].code`. In the browser an error the
+platform's `fetch` throws keeps its code and status. A gateway that cannot
+be reached or answers with a redirect is `unavailable` (`503`), a cancelled
+request `client_closed_request` (`499`); a success answer that is not the
+documented body is `internal` (`502`). What the SDK refuses before sending
+(a malformed id, a refused tenant URL or token) has the status of its code.
 
 ## Types
 
@@ -219,4 +232,26 @@ principal (and remove the old principal's queries,
 principal or tenant than the provider's (the session changed while the
 request ran), so that answer never enters the cache under the old key.
 Queries pass TanStack's `signal`, so a cancelled query aborts its request.
-Errors are the `FundusError`s of the client.
+A hook without a `McpGatewayClientProvider` above it fails its query with
+`internal` instead of throwing while it renders.
+
+TanStack Query takes a failure only as a thrown error, so the hooks unwrap
+the results in their query functions with `valueOrThrow`, which throws an
+`Error` whose `cause` is the `ApiError`; `apiErrorOf(query.error)` reads it
+back (and returns an `ApiError` it is given as it is). Use both for the
+`queryFn` and `mutationFn` of your own queries and mutations:
+
+```ts
+import { apiErrorOf, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
+
+const { client } = useMcpGatewayClient();
+const approve = useMutation({
+  mutationFn: async (id: string) => valueOrThrow(await client.approvals.approve(id)),
+});
+const closed = apiErrorOf(approve.error)?.code === "approval_closed";
+```
+
+| Export         | Purpose                                                                      |
+| -------------- | ---------------------------------------------------------------------------- |
+| `valueOrThrow` | The value of a result, or its `ApiError` thrown as the `cause` of an `Error` |
+| `apiErrorOf`   | The `ApiError` of a query's or mutation's error; `undefined` for any other   |

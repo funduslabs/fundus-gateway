@@ -1,4 +1,5 @@
 import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
+import { ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { ReidentificationsResource } from "../interfaces/ReidentificationsResource.ts";
@@ -15,18 +16,20 @@ const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+
 /** The re-identifications of the caller's tenant (`/v1/reidentifications`). */
 export function createReidentificationsResource(api: GatewayApi): ReidentificationsResource {
   return {
-    ...jsonApi.listOperations((input, after, signal) =>
-      jsonApi.readResourcePage(
+    ...jsonApi.listOperations(async (input, after, signal) => {
+      const query = listQuery(input, after);
+      if (!query.isOk) return query;
+      return jsonApi.readResourcePage(
         () =>
           api.GET("/api/mcp-gateway/v1/reidentifications", {
-            params: { query: listQuery(input, after) },
+            params: { query: query.value },
             headers: jsonApiAccept,
             ...signalOption(signal),
           }),
         LIST,
         (value) => toReidentification(value, LIST),
-      ),
-    ),
+      );
+    }),
     create: (request, options) => {
       const operation = "POST /v1/reidentifications";
       return jsonApi.readDocument(
@@ -53,12 +56,14 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
         (value) => toReidentification(value, operation),
       );
     },
-    get: (id, options) => {
+    get: async (id, options) => {
       const operation = "GET /v1/reidentifications/{id}";
+      const checkedId = requireResourceId(id, "a re-identification");
+      if (!checkedId.isOk) return checkedId;
       return jsonApi.readDocument(
         () =>
           api.GET("/api/mcp-gateway/v1/reidentifications/{id}", {
-            params: { path: { id: requireResourceId(id, "a re-identification") } },
+            params: { path: { id: checkedId.value } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
@@ -66,12 +71,14 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
         (value) => toReidentification(value, operation),
       );
     },
-    approve: (id, options) => {
+    approve: async (id, options) => {
       const operation = "POST /v1/reidentifications/{id}/approve";
+      const checkedId = requireResourceId(id, "a re-identification");
+      if (!checkedId.isOk) return checkedId;
       return jsonApi.readDocument(
         () =>
           api.POST("/api/mcp-gateway/v1/reidentifications/{id}/approve", {
-            params: { path: { id: requireResourceId(id, "a re-identification") } },
+            params: { path: { id: checkedId.value } },
             headers: JSON_API_WRITE,
             body: { meta: { reason: options.reason } },
             ...signalOption(options.signal),
@@ -80,12 +87,14 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
         (value) => toReidentification(value, operation),
       );
     },
-    reject: (id, options) => {
+    reject: async (id, options) => {
       const operation = "POST /v1/reidentifications/{id}/reject";
+      const checkedId = requireResourceId(id, "a re-identification");
+      if (!checkedId.isOk) return checkedId;
       return jsonApi.readDocument(
         () =>
           api.POST("/api/mcp-gateway/v1/reidentifications/{id}/reject", {
-            params: { path: { id: requireResourceId(id, "a re-identification") } },
+            params: { path: { id: checkedId.value } },
             headers: JSON_API_WRITE,
             body: { meta: { reason: options.reason } },
             ...signalOption(options.signal),
@@ -96,11 +105,13 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
     },
     reveal: async (id, options) => {
       const operation = "POST /v1/reidentifications/{id}/reveal";
+      const checkedId = requireResourceId(id, "a re-identification");
+      if (!checkedId.isOk) return checkedId;
       let meta: unknown;
       const reidentification = await jsonApi.readDocument(
         async () => {
           const answer = await api.POST("/api/mcp-gateway/v1/reidentifications/{id}/reveal", {
-            params: { path: { id: requireResourceId(id, "a re-identification") } },
+            params: { path: { id: checkedId.value } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           });
@@ -110,7 +121,10 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
         operation,
         (value) => toReidentification(value, operation),
       );
-      return { reidentification, identity: toRevealedIdentity(meta, operation) };
+      if (!reidentification.isOk) return reidentification;
+      const identity = toRevealedIdentity(meta, operation);
+      if (!identity.isOk) return identity;
+      return ok({ reidentification: reidentification.value, identity: identity.value });
     },
   };
 }

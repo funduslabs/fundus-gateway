@@ -5,6 +5,7 @@ import type { VirtualServersResource } from "../interfaces/VirtualServersResourc
 import { readVersionedVirtualServer } from "./readVersionedVirtualServer.ts";
 import { toVirtualServer } from "./toVirtualServer.ts";
 import { requireResourceId } from "../http/requireResourceId.ts";
+import { sendWithoutContent } from "../http/sendWithoutContent.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/virtual-servers";
@@ -15,18 +16,20 @@ const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+
 /** The virtual servers of the caller's tenant (`/v1/virtual-servers`). */
 export function createVirtualServersResource(api: GatewayApi): VirtualServersResource {
   return {
-    ...jsonApi.listOperations((input, after, signal) =>
-      jsonApi.readResourcePage(
+    ...jsonApi.listOperations(async (input, after, signal) => {
+      const query = listQuery(input, after);
+      if (!query.isOk) return query;
+      return jsonApi.readResourcePage(
         () =>
           api.GET("/api/mcp-gateway/v1/virtual-servers", {
-            params: { query: listQuery(input, after) },
+            params: { query: query.value },
             headers: jsonApiAccept,
             ...signalOption(signal),
           }),
         LIST,
         (value) => toVirtualServer(value, LIST),
-      ),
-    ),
+      );
+    }),
     create: (creation, options) =>
       readVersionedVirtualServer(
         () =>
@@ -40,22 +43,27 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
           }),
         "POST /v1/virtual-servers",
       ),
-    get: (id, options) =>
-      readVersionedVirtualServer(
+    get: async (id, options) => {
+      const checkedId = requireResourceId(id, "a virtual server");
+      if (!checkedId.isOk) return checkedId;
+      return readVersionedVirtualServer(
         () =>
           api.GET("/api/mcp-gateway/v1/virtual-servers/{id}", {
-            params: { path: { id: requireResourceId(id, "a virtual server") } },
+            params: { path: { id: checkedId.value } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
         "GET /v1/virtual-servers/{id}",
-      ),
-    update: (id, changes, options) =>
-      readVersionedVirtualServer(
+      );
+    },
+    update: async (id, changes, options) => {
+      const checkedId = requireResourceId(id, "a virtual server");
+      if (!checkedId.isOk) return checkedId;
+      return readVersionedVirtualServer(
         () =>
           api.PATCH("/api/mcp-gateway/v1/virtual-servers/{id}", {
             params: {
-              path: { id: requireResourceId(id, "a virtual server") },
+              path: { id: checkedId.value },
               header: { "If-Match": options.ifMatch },
             },
             headers: JSON_API_WRITE,
@@ -63,18 +71,20 @@ export function createVirtualServersResource(api: GatewayApi): VirtualServersRes
             ...signalOption(options.signal),
           }),
         "PATCH /v1/virtual-servers/{id}",
-      ),
+      );
+    },
     delete: async (id, options) => {
-      const { error, response } = await jsonApi.answerOf(
+      const checkedId = requireResourceId(id, "a virtual server");
+      if (!checkedId.isOk) return checkedId;
+      return sendWithoutContent(
         api.DELETE("/api/mcp-gateway/v1/virtual-servers/{id}", {
           params: {
-            path: { id: requireResourceId(id, "a virtual server") },
+            path: { id: checkedId.value },
             header: { "If-Match": options.ifMatch },
           },
           ...signalOption(options.signal),
         }),
       );
-      if (!response.ok) throw jsonApi.toError(response, error);
     },
   };
 }

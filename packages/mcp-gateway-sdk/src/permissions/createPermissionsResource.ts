@@ -6,6 +6,7 @@ import { readVersionedPermission } from "./readVersionedPermission.ts";
 import { toPermission } from "./toPermission.ts";
 import { toToolPermissionCheck } from "./toToolPermissionCheck.ts";
 import { requireResourceId } from "../http/requireResourceId.ts";
+import { sendWithoutContent } from "../http/sendWithoutContent.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/permissions";
@@ -16,32 +17,31 @@ const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+
 /** The grants of the caller's tenant (`/v1/permissions`) and the tool check. */
 export function createPermissionsResource(api: GatewayApi): PermissionsResource {
   return {
-    ...jsonApi.listOperations((input, after, signal) =>
-      jsonApi.readResourcePage(
+    ...jsonApi.listOperations(async (input, after, signal) => {
+      const query = listQuery(input, after);
+      if (!query.isOk) return query;
+      return jsonApi.readResourcePage(
         () =>
           api.GET("/api/mcp-gateway/v1/permissions", {
-            params: { query: listQuery(input, after) },
+            params: { query: query.value },
             headers: jsonApiAccept,
             ...signalOption(signal),
           }),
         LIST,
         (value) => toPermission(value, LIST),
-      ),
-    ),
+      );
+    }),
     create: async (grant, options) => {
       const subject = { ...grant.subject, includeSubteams: grant.subject.includeSubteams ?? false };
+      const target =
+        grant.toolId === undefined
+          ? requireResourceId(grant.serverId, "a server")
+          : requireResourceId(grant.toolId, "a tool");
+      if (!target.isOk) return target;
       const relationships =
         grant.toolId === undefined
-          ? {
-              server: {
-                data: { type: "servers" as const, id: requireResourceId(grant.serverId, "a server") },
-              },
-            }
-          : {
-              tool: {
-                data: { type: "tools" as const, id: requireResourceId(grant.toolId, "a tool") },
-              },
-            };
+          ? { server: { data: { type: "servers" as const, id: target.value } } }
+          : { tool: { data: { type: "tools" as const, id: target.value } } };
       return readVersionedPermission(
         () =>
           api.POST("/api/mcp-gateway/v1/permissions", {
@@ -57,34 +57,40 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
         "POST /v1/permissions",
       );
     },
-    get: (id, options) =>
-      readVersionedPermission(
+    get: async (id, options) => {
+      const checkedId = requireResourceId(id, "a permission");
+      if (!checkedId.isOk) return checkedId;
+      return readVersionedPermission(
         () =>
           api.GET("/api/mcp-gateway/v1/permissions/{id}", {
-            params: { path: { id: requireResourceId(id, "a permission") } },
+            params: { path: { id: checkedId.value } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
         "GET /v1/permissions/{id}",
-      ),
+      );
+    },
     delete: async (id, options) => {
-      const { error, response } = await jsonApi.answerOf(
+      const checkedId = requireResourceId(id, "a permission");
+      if (!checkedId.isOk) return checkedId;
+      return sendWithoutContent(
         api.DELETE("/api/mcp-gateway/v1/permissions/{id}", {
           params: {
-            path: { id: requireResourceId(id, "a permission") },
+            path: { id: checkedId.value },
             header: { "If-Match": options.ifMatch },
           },
           ...signalOption(options.signal),
         }),
       );
-      if (!response.ok) throw jsonApi.toError(response, error);
     },
-    checkTool: (toolId, subject, options) =>
-      jsonApi.readDocument(
+    checkTool: async (toolId, subject, options) => {
+      const checkedToolId = requireResourceId(toolId, "a tool");
+      if (!checkedToolId.isOk) return checkedToolId;
+      return jsonApi.readDocument(
         () =>
           api.GET("/api/mcp-gateway/v1/tools/{id}/permission-check", {
             params: {
-              path: { id: requireResourceId(toolId, "a tool") },
+              path: { id: checkedToolId.value },
               query: { subjectType: subject.type, subjectId: subject.id },
             },
             headers: jsonApiAccept,
@@ -92,6 +98,7 @@ export function createPermissionsResource(api: GatewayApi): PermissionsResource 
           }),
         "GET /v1/tools/{id}/permission-check",
         (value) => toToolPermissionCheck(value, toolId),
-      ),
+      );
+    },
   };
 }

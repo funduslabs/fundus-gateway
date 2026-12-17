@@ -1,5 +1,5 @@
 import type { ServerRegistration } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -27,11 +27,11 @@ export function useRegisterServer() {
   // answer was lost answers like the first time instead of `server_prefix_taken`.
   const keys = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: (registration: ServerRegistration) => {
+    mutationFn: async (registration: ServerRegistration) => {
       const payload = JSON.stringify(registration);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);
-      return client.servers.create(registration, { idempotencyKey });
+      return valueOrThrow(await client.servers.create(registration, { idempotencyKey }));
     },
     onSuccess: async (server) => {
       queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "get", server.id), server);

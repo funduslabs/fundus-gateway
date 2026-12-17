@@ -45,23 +45,20 @@ export function useRevealReidentification({
   const reveal = async () => {
     setPending(true);
     setError(undefined);
-    try {
-      const answer = await client.reidentifications.reveal(reidentificationId);
-      onAnswered();
-      onRevealed(answer);
+    const answer = await client.reidentifications.reveal(reidentificationId);
+    onAnswered();
+    if (answer.isOk) {
+      onRevealed(answer.value);
       // Only the request, never the identity, goes into the query cache.
       queryClient.setQueryData(
-        mcpGatewayQueryKey(scope, "reidentifications", "get", answer.reidentification.id),
-        answer.reidentification,
+        mcpGatewayQueryKey(scope, "reidentifications", "get", answer.value.reidentification.id),
+        answer.value.reidentification,
       );
-      refresh();
-    } catch (refused) {
-      onAnswered();
-      setError(refused);
-      refresh();
-    } finally {
-      setPending(false);
+    } else {
+      setError(answer.error);
     }
+    refresh();
+    setPending(false);
   };
   return { pending, error, reveal };
 }

@@ -4,6 +4,7 @@ import type { Permission } from "../interfaces/Permission.ts";
 import type { PermissionFilter } from "../interfaces/PermissionFilter.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /** One page of the tenant's grants (`GET /v1/permissions`); pass the page's `after` for the next one. */
 export function usePermissions(
@@ -12,6 +13,6 @@ export function usePermissions(
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "permissions", "page", input),
-    queryFn: ({ signal }) => client.permissions.page({ ...input, signal }),
+    queryFn: async ({ signal }) => valueOrThrow(await client.permissions.page({ ...input, signal })),
   });
 }

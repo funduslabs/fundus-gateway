@@ -1,8 +1,10 @@
-import { FundusError } from "@fundusstack/core";
+import { err } from "@fundusstack/core";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { gatewayError } from "../http/gatewayError.ts";
 import type { Caller } from "../interfaces/Caller.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /**
  * The caller as the gateway sees it (`GET /v1/me`). An answer for another
@@ -15,14 +17,12 @@ export function useMe(): UseQueryResult<Caller> {
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "me", "get"),
     queryFn: async ({ signal }) => {
-      const caller = await client.me.get({ signal });
+      const caller = valueOrThrow(await client.me.get({ signal }));
       if (caller.id !== scope.principalId || caller.tenantId !== scope.tenantId) {
-        throw new FundusError(
-          "unauthenticated",
-          "The gateway answered for another session than the provider's.",
-          {
-            status: 401,
-          },
+        return valueOrThrow(
+          err(
+            gatewayError("unauthenticated", "The gateway answered for another session than the provider's."),
+          ),
         );
       }
       return caller;

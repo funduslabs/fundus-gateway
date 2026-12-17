@@ -4,6 +4,7 @@ import type { Reidentification } from "../interfaces/Reidentification.ts";
 import type { ReidentificationFilter } from "../interfaces/ReidentificationFilter.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /** One page of the tenant's re-identifications (`GET /v1/reidentifications`); pass the page's `after` for the next one. */
 export function useReidentifications(
@@ -12,6 +13,6 @@ export function useReidentifications(
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "reidentifications", "page", input),
-    queryFn: ({ signal }) => client.reidentifications.page({ ...input, signal }),
+    queryFn: async ({ signal }) => valueOrThrow(await client.reidentifications.page({ ...input, signal })),
   });
 }

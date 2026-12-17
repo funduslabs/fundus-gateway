@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { ServerCredentials } from "../interfaces/ServerCredentials.ts";
 
@@ -39,11 +41,13 @@ function isOAuth(value: unknown): boolean {
  * A gateway before stored secrets answers no `secretStored` or
  * `oauth.clientSecretStored`: it stores none.
  */
-export function toServerCredentials(value: unknown, operation: string): ServerCredentials {
-  const credentials = jsonApi.toResource<Record<string, unknown>>(value, {
+export function toServerCredentials(value: unknown, operation: string): IResult<ServerCredentials, ApiError> {
+  const credentialsResource = jsonApi.toResource<Record<string, unknown>>(value, {
     operation,
     type: "server-credentials",
   });
+  if (!credentialsResource.isOk) return credentialsResource;
+  const credentials = credentialsResource.value;
   if (
     !MODES.includes(credentials.mode) ||
     (credentials.reference !== null && typeof credentials.reference !== "string") ||
@@ -54,12 +58,12 @@ export function toServerCredentials(value: unknown, operation: string): ServerCr
     (credentials.updatedAt !== null &&
       (typeof credentials.updatedAt !== "string" || Number.isNaN(Date.parse(credentials.updatedAt))))
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
   const oauth = credentials.oauth as Record<string, unknown> | null;
-  return {
+  return ok({
     ...credentials,
     secretStored: credentials.secretStored ?? false,
     oauth: oauth === null ? null : { ...oauth, clientSecretStored: oauth["clientSecretStored"] ?? false },
-  } as unknown as ServerCredentials;
+  } as unknown as ServerCredentials);
 }

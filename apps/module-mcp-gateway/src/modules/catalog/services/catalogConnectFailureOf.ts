@@ -1,4 +1,4 @@
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.catalog.detail`. */
 const DETAIL = "pages.catalog.detail";
@@ -9,9 +9,10 @@ const DETAIL = "pages.catalog.detail";
  * @returns The key of the text.
  */
 export function catalogConnectFailureOf(error: unknown): string {
-  if (!isFundusError(error)) return `${DETAIL}.connectFailed`;
-  if (error.status === 404) return `${DETAIL}.connectNotFound`;
-  if (error.code === "connection_not_required") return `${DETAIL}.connectNotRequired`;
-  if (error.code === "connections_unavailable") return `${DETAIL}.connectUnavailable`;
+  const refusal = apiErrorOf(error);
+  if (refusal === undefined) return `${DETAIL}.connectFailed`;
+  if (refusal.status === 404) return `${DETAIL}.connectNotFound`;
+  if (refusal.code === "connection_not_required") return `${DETAIL}.connectNotRequired`;
+  if (refusal.code === "connections_unavailable") return `${DETAIL}.connectUnavailable`;
   return `${DETAIL}.connectFailed`;
 }

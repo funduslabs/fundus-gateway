@@ -4,7 +4,7 @@ import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { IApprovalDetailProps } from "../interfaces/IApprovalDetailProps.ts";
 import { ApprovalDecision } from "./ApprovalDecision.tsx";
 import { ApprovalHistorySection } from "./ApprovalHistorySection.tsx";
@@ -52,7 +52,7 @@ function ApprovalLoadProblem({ error }: { readonly error: unknown }) {
       <RouterLink to={path(consoleAreas.approvals)}>{i18n.t(`${DETAIL}.back`)}</RouterLink>
     </Button>
   );
-  return isFundusError(error) && error.status === 404 ? (
+  return apiErrorOf(error)?.status === 404 ? (
     <EmptyState
       icon={<NavigationIcon name="inbox" />}
       title={i18n.t(`${DETAIL}.notFoundTitle`)}
