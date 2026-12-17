@@ -40,6 +40,7 @@ function ocsfOf(record: AuditRecord): unknown {
     action: action[1],
     message: record.explanation.summary,
     actor: { user: { uid: record.principal } },
+    src_endpoint: { name: record.client ?? "none" },
     api: { operation: record.method, request: { uid: record.id } },
     metadata: { version: "1.10.0", profiles: ["security_control"], uid: record.id },
   };
@@ -55,6 +56,7 @@ function selectRecords(state: IFakeGatewayState, query: URLSearchParams): AuditR
     server: fakeFilterOf(query, "server"),
     tool: fakeFilterOf(query, "tool"),
     principal: fakeFilterOf(query, "principal"),
+    client: fakeFilterOf(query, "client"),
   };
   const valueOf = {
     decision: (record: AuditRecord) => record.decision,
@@ -62,6 +64,7 @@ function selectRecords(state: IFakeGatewayState, query: URLSearchParams): AuditR
     server: (record: AuditRecord) => record.serverId,
     tool: (record: AuditRecord) => record.toolId,
     principal: (record: AuditRecord) => record.principal,
+    client: (record: AuditRecord) => record.client,
   };
   return state.auditRecords
     .filter((record) => from === null || record.startedAt >= new Date(from).toISOString())

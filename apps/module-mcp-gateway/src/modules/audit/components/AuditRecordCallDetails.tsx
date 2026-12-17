@@ -1,5 +1,5 @@
 import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
-import { Badge, Code, DescriptionList, type IDescriptionListItem, PageSection } from "@fundusstack/ui";
+import { Badge, Code, DescriptionList, type IDescriptionListItem, PageSection, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
 import { decisionTone } from "../constants/decisionTone.ts";
@@ -33,7 +33,7 @@ function optional(i18n: ConsoleI18n, key: string, term: string, value: string | 
     : [{ key, term: i18n.t(`${DETAIL}.${term}`), details: <Code>{String(value)}</Code> }];
 }
 
-/** When, by whom and what was called. */
+/** When, by whom, through which client and what was called. */
 function whatItems(i18n: ConsoleI18n, record: AuditRecord): IDescriptionListItem[] {
   return [
     {
@@ -46,6 +46,11 @@ function whatItems(i18n: ConsoleI18n, record: AuditRecord): IDescriptionListItem
       ),
     },
     { key: "caller", term: i18n.t(`${DETAIL}.caller`), details: <Caller record={record} /> },
+    {
+      key: "client",
+      term: i18n.t(`${DETAIL}.client`),
+      details: record.client ?? <Text tone="muted">{i18n.t(`${DETAIL}.noClient`)}</Text>,
+    },
     {
       key: "item",
       term: i18n.t(`${DETAIL}.item_${record.itemType}`),

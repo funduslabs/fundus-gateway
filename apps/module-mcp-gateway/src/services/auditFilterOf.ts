@@ -40,6 +40,7 @@ export function auditFilterOf(
     server: listOf(search.server),
     tool: listOf(search.tool),
     principal: listOf(search.principal),
+    client: listOf(search.client),
   };
   return Object.assign(
     filter,

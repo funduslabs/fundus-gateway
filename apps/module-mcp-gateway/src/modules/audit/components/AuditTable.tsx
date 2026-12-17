@@ -16,7 +16,7 @@ import { Caller } from "./Caller.tsx";
 const AUDIT = "pages.audit";
 
 /**
- * The table of the audit log: when (opens the explanation), who, what, where, the decision and the outcome.
+ * The table of the audit log: when (opens the explanation), who, through which client, what, where, the decision and the outcome.
  * @param props The records of a page of the audit log.
  * @returns The table.
  */
@@ -35,7 +35,7 @@ export function AuditTable({ rows, isLoading, search, names }: IAuditTableProps)
 }
 
 /**
- * The columns: when (opens the explanation), who, what, where, the decision and the outcome.
+ * The columns: when (opens the explanation), who, through which client, what, where, the decision and the outcome.
  * Identifiers break anywhere, so long tool names and pseudonyms do not push
  * the decision out of view.
  */
@@ -47,6 +47,7 @@ function columns(i18n: ConsoleI18n, search: AuditSearch, names: AuditNames): IDa
       cell: (row) => <TimeLink record={row} search={search} />,
     },
     { id: "caller", header: i18n.t(`${AUDIT}.columnCaller`), cell: (row) => <Caller record={row} /> },
+    clientColumn(i18n),
     {
       id: "item",
       header: i18n.t(`${AUDIT}.columnItem`),
@@ -77,6 +78,15 @@ function columns(i18n: ConsoleI18n, search: AuditSearch, names: AuditNames): IDa
         ),
     },
   ];
+}
+
+/** The client of the call by its label, never by its id or name. */
+function clientColumn(i18n: ConsoleI18n): IDataTableColumn<AuditRecord> {
+  return {
+    id: "client",
+    header: i18n.t(`${AUDIT}.columnClient`),
+    cell: (row) => row.client ?? <Text tone="muted">{i18n.t(`${AUDIT}.noClient`)}</Text>,
+  };
 }
 
 /** When the call started, as the link that opens its explanation. */

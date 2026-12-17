@@ -7,6 +7,7 @@ import type { IAuditFiltersProps } from "../interfaces/IAuditFiltersProps.ts";
 import { auditSearchWith } from "../services/auditSearchWith.ts";
 import { auditSearchWithout } from "../services/auditSearchWithout.ts";
 import { AuditCallerFilter } from "./AuditCallerFilter.tsx";
+import { AuditClientFilter } from "./AuditClientFilter.tsx";
 import { AuditRangeFilter } from "./AuditRangeFilter.tsx";
 import { AuditScopeFilters } from "./AuditScopeFilters.tsx";
 
@@ -15,9 +16,9 @@ const FILTERS = "pages.audit.filters";
 
 /**
  * The filters of the explorer: time range, decision, virtual server,
- * server, tool and caller (a pseudonym or a service account). There is no
- * filter by MCP client: the audit API keeps the client out, since a client
- * with a single user names that user.
+ * server, tool, caller (a pseudonym or a service account) and MCP client,
+ * by the label the log names it by (`Client 2`): a client's id or name can
+ * name its single user, so the audit API keeps both out.
  * @param props The explorer's state and the names of the servers to filter by.
  * @returns The filters.
  */
@@ -42,19 +43,30 @@ export function AuditFilters({ search, setSearch, names }: IAuditFiltersProps) {
         principal={search.principal}
         onChange={(value) => setSearch(auditSearchWith(search, "principal", value))}
       />
-      {isFiltered(search) ? (
-        <Button
-          variant="secondary"
-          onClick={() =>
-            setSearch({
-              ...auditSearchWithout(search, "virtualServer", "server", "tool", "principal"),
-              decision: "all",
-            })
-          }
-        >
-          {i18n.t(`${FILTERS}.clear`)}
-        </Button>
-      ) : null}
+      <AuditClientFilter
+        client={search.client}
+        onChange={(value) => setSearch(auditSearchWith(search, "client", value))}
+      />
+      <ClearFilters search={search} setSearch={setSearch} />
     </>
+  );
+}
+
+/** "Clear filters", while the explorer filters anything besides the range. */
+function ClearFilters({ search, setSearch }: Pick<IAuditFiltersProps, "search" | "setSearch">) {
+  const i18n = useI18n();
+  if (!isFiltered(search)) return null;
+  return (
+    <Button
+      variant="secondary"
+      onClick={() =>
+        setSearch({
+          ...auditSearchWithout(search, "virtualServer", "server", "tool", "principal", "client"),
+          decision: "all",
+        })
+      }
+    >
+      {i18n.t(`${FILTERS}.clear`)}
+    </Button>
   );
 }

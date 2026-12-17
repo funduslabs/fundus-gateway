@@ -23,6 +23,8 @@ export interface AuditSearch {
   readonly tool?: string;
   /** A pseudonym `psn_…` or a service account id, a UUID. */
   readonly principal?: string;
+  /** The label of an MCP client, `Client 2`. */
+  readonly client?: string;
   /** The record whose details are open. */
   readonly record?: string;
 }

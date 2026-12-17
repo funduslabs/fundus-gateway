@@ -51,7 +51,7 @@ function auditRecord(
   number: number,
   minutes: number,
   of: FixtureTool,
-  caller: { readonly principalType: AuditRecord["principalType"]; readonly principal: string },
+  caller: Pick<AuditRecord, "principalType" | "principal" | "client">,
   decision: AuditRecord["decision"],
   rule: AuditRecord["explanation"]["rule"],
   virtualServerId: string,
@@ -87,9 +87,13 @@ function auditRecord(
   };
 }
 
-/** A person of the audit log, by pseudonym. */
+/** A person of the audit log, by pseudonym, through the client of its label. */
 function person(index: 0 | 1 | 2) {
-  return { principalType: "user", principal: pseudonyms[index] } as const;
+  return {
+    principalType: "user",
+    principal: pseudonyms[index],
+    client: `Client ${(index % 2) + 1}`,
+  } as const;
 }
 
 const supportDesk = fixtureId("vsr", 1);
@@ -105,7 +109,7 @@ export const fixtureAuditRecords: AuditRecord[] = [
     5,
     120,
     tools[0],
-    { principalType: "service_account", principal: fixtureId("sac", 1) },
+    { principalType: "service_account", principal: fixtureId("sac", 1), client: null },
     "allowed",
     "granted",
     supportDesk,

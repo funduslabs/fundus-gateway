@@ -1211,6 +1211,8 @@
       },
       "columnTime": "When",
       "columnCaller": "Caller",
+      "columnClient": "Client",
+      "noClient": "None",
       "columnItem": "What",
       "columnVirtualServer": "Virtual server",
       "columnDecision": "Decision",
@@ -1306,6 +1308,9 @@
         "caller": "Caller",
         "callerDescription": "A pseudonym (psn_…) or the id of a service account. Names are never shown here.",
         "callerInvalid": "Enter a pseudonym starting with psn_ or the id of a service account, a UUID.",
+        "client": "MCP client",
+        "clientDescription": "A label such as Client 2. The log never names a client by its id or name.",
+        "clientInvalid": "Enter a label such as Client 2.",
         "clear": "Clear filters"
       },
       "export": {
@@ -1337,6 +1342,8 @@
         "callTitle": "The call",
         "startedAt": "When",
         "caller": "Caller",
+        "client": "MCP client",
+        "noClient": "None",
         "item_tool": "Tool",
         "item_prompt": "Prompt",
         "item_resource": "Resource",
@@ -1360,6 +1367,7 @@
         "callerTitle": "The caller",
         "callerDescription": "The log names people by pseudonym only. Who is behind a pseudonym is revealed only with the approval of a second person, and every step is recorded.",
         "filterCaller": "Show only this caller's calls",
+        "filterClient": "Show only this client's calls",
         "requestReidentification": "Request re-identification",
         "similarTitle": "Calls like this one",
         "similar": {
@@ -1522,6 +1530,7 @@
         "identityNameUnknown": "The platform does not show this person's name to you",
         "identityUserId": "User id",
         "identityClient": "Client of",
+        "identityClientLabel": "({{label}})",
         "identityClientUnknown": "Not recorded"
       }
     }

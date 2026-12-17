@@ -8,6 +8,8 @@ import type { AuditSearch } from "../interfaces/AuditSearch.ts";
 export function isFiltered(search: AuditSearch): boolean {
   return (
     search.decision !== "all" ||
-    [search.virtualServer, search.server, search.tool, search.principal].some((value) => value !== undefined)
+    [search.virtualServer, search.server, search.tool, search.principal, search.client].some(
+      (value) => value !== undefined,
+    )
   );
 }

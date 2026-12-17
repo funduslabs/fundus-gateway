@@ -10,7 +10,7 @@ import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
 const DETAIL = "pages.audit.detail";
 
 /**
- * The caller's other calls, and for a person, the request to learn who is
+ * The caller's other calls, those of the client, and for a person, the request to learn who is
  * behind the pseudonym (`mcp-gateway.reidentify_audit`, four eyes).
  * @param props The record whose caller the actions concern, and the explorer's state.
  * @returns The section.
@@ -31,6 +31,7 @@ export function AuditRecordCallerActions({ record, search, setSearch }: IAuditRe
         >
           {i18n.t(`${DETAIL}.filterCaller`)}
         </Button>{" "}
+        <ClientButton record={record} search={search} setSearch={setSearch} />
         {mayRequest && !requesting ? (
           <Button variant="secondary" onClick={() => setRequesting(true)}>
             {i18n.t(`${DETAIL}.requestReidentification`)}
@@ -45,5 +46,24 @@ export function AuditRecordCallerActions({ record, search, setSearch }: IAuditRe
         />
       ) : null}
     </PageSection>
+  );
+}
+
+/** "Show only this client's calls", for a call through a client. */
+function ClientButton({ record, search, setSearch }: IAuditRecordCallerActionsProps) {
+  const i18n = useI18n();
+  const { record: _open, ...listed } = search;
+  const { client } = record;
+  if (client === null) return null;
+  return (
+    <>
+      <Button
+        variant="secondary"
+        disabled={search.client === client}
+        onClick={() => setSearch({ ...listed, client })}
+      >
+        {i18n.t(`${DETAIL}.filterClient`)}
+      </Button>{" "}
+    </>
   );
 }
