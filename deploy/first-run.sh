@@ -257,19 +257,23 @@ if [ -n "$webhook_url" ]; then
   webhook_secret=$(jq -er .meta.secret "$tmp/body")
 fi
 
-# Every platform replica must have registered the gateway and enabled it for
-# the tenant before the console uses it; the proxy spreads calls over them
-# (a port-forward to a Service reaches one replica only, so there the wait
-# proves less).
+# Every platform replica must have read the gateway's manifest before the
+# console and an MCP client use it: its API and its OAuth resources (the
+# metadata of the MCP endpoint, which the client's sign-in needs). A replica
+# whose first reading came before the gateway was up reads it again within a
+# minute. The platform's gateway spreads calls over the replicas.
 step "Waiting until every platform replica serves the gateway"
 successes=0
 seconds=90
 while [ "$successes" -lt 8 ]; do
+  call GET "$base/.well-known/oauth-protected-resource/api/mcp-gateway/v1/mcp/first-run" none
+  metadata_status=$status
   call GET "$gateway/me" console
-  if [ "$status" = 200 ]; then successes=$((successes + 1)); else successes=0; fi
+  if [ "$status" = 200 ] && [ "$metadata_status" = 200 ]; then successes=$((successes + 1)); else successes=0; fi
   seconds=$((seconds - 1))
-  [ "$seconds" -gt 0 ] || fail "The gateway did not become usable on every platform replica: $status $(errors)"
-  [ "$status" = 200 ] || sleep 1
+  [ "$seconds" -gt 0 ] ||
+    fail "The gateway did not become usable on every platform replica: $status $(errors), metadata $metadata_status"
+  [ "$successes" -gt 0 ] || sleep 1
 done
 [ "$(jq -r .data.id "$tmp/body")" = "$owner_id" ] || fail "The gateway sees another caller."
 tenant_id=$(jq -er .data.attributes.tenantId "$tmp/body")
