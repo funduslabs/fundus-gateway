@@ -174,7 +174,9 @@ The chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the gateway with several replicas and depends on the platform
 chart `fundus-platform` 0.23.0 (with `service-platform`, `service-gateway`
 and `app-platform`), so one release installs both. Its README is the
-reference for every value; the short path:
+reference for every value; the short path. Before you install a released
+version, verify the signatures of its image and chart
+([Verify the signatures](../deploy/charts/fundus-mcp-gateway/README.md#verify-the-signatures)).
 
 1. **Evaluation** (everything in the cluster, random secrets): follow
    [Evaluation](../deploy/charts/fundus-mcp-gateway/README.md#evaluation).
