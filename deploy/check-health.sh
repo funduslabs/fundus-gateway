@@ -1,8 +1,9 @@
 #!/bin/sh
 # Checks a running bundle (CI runs it after `docker compose up`): every
 # platform and gateway replica is healthy, the gateway's networks hold only
-# what it may reach, the platform is ready through its gateway and the proxy
-# and has registered the gateway, and every gateway replica serves its
+# what it may reach, the platform is ready through its gateway and the proxy,
+# serves the tenant's sign-in page (the host page of app-platform) and has
+# registered the gateway, and every gateway replica serves its
 # console module over mutual TLS and reaches the platform's JWKS at its
 # internal address with its client certificate. Ports and replica counts
 # come from the Compose configuration (.env included). The first run up to a
@@ -84,6 +85,21 @@ done
 
 echo "Waiting for $base/health/ready"
 retry 180 curl -sf "$base/health/ready" || { echo "The platform did not become ready." >&2; exit 1; }
+
+# The host page, the build of app-platform that the service host-page copied
+# from its image: the tenant's sign-in page through the proxy and the
+# platform's gateway, with its Content Security Policy and the nonce filled in.
+port=${base##*:}
+page=$(curl -sf -D - --connect-to "fundus.localhost:$port:${base#http://}" "http://fundus.localhost:$port/sign-in") || {
+  echo "No sign-in page at http://fundus.localhost:$port/sign-in." >&2
+  exit 1
+}
+echo "$page" | grep -qi '^content-security-policy: .*nonce-' || { echo "The sign-in page has no Content Security Policy." >&2; exit 1; }
+if echo "$page" | grep -q '__FUNDUS_CSP_NONCE__'; then
+  echo "The sign-in page still holds the nonce placeholder." >&2
+  exit 1
+fi
+echo "The sign-in page is served through the platform's gateway."
 
 # The platform reads the gateway's manifest at start and every minute; a
 # manifest it cannot use keeps the gateway unavailable to tenants.
