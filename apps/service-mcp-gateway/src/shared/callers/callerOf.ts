@@ -10,7 +10,7 @@ const SESSION_CLIENT_ID = "platform";
  * its token: `sub` is its own `client_id` and nobody acts for it. Everything
  * else counts as a person and is pseudonymised (fail closed).
  * @param caller - The caller `authenticateProductRequest` verified.
- * @param token - The received JWT.
+ * @param token - The received JWT, already verified.
  * @returns The caller.
  */
 export function callerOf(caller: PlatformCaller, token: string): Caller {
@@ -21,5 +21,14 @@ export function callerOf(caller: PlatformCaller, token: string): Caller {
     principal: { type: isServiceAccount ? "service_account" : "user", id: caller.sub },
     ...(acting ? { actingClientId: caller.clientId } : {}),
     token,
+    tokenExpiresAt: expiryOf(token),
+    identity: JSON.stringify([caller.tenantId, caller.sub, caller.act?.sub ?? null, caller.clientId]),
   };
+}
+
+/** `exp` of a verified JWT in milliseconds; `0` when it has none, so it is never reused. */
+function expiryOf(token: string): number {
+  const payload = token.split(".")[1] ?? "";
+  const { exp } = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { exp?: unknown };
+  return typeof exp === "number" ? exp * 1000 : 0;
 }

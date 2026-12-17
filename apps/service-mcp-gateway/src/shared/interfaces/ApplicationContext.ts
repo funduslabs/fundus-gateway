@@ -1,5 +1,5 @@
 import type { UpstreamClient } from "@fundusstack/mcp-gateway-upstream";
-import type { ProductCredentials, ServiceCredentials } from "@fundusstack/platform-sdk";
+import type { ServiceCredentials } from "@fundusstack/platform-sdk";
 import type { SecretResolver, SecretScheme } from "@fundusstack/secrets";
 import type { Pseudonymizer } from "@fundusstack/pseudonymization";
 import type {
@@ -20,6 +20,7 @@ import type { StoredSecrets } from "../secrets/interfaces/StoredSecrets.ts";
 import type { OAuthConnections } from "../secrets/interfaces/OAuthConnections.ts";
 import type { ZedTokenStores } from "../outbox/interfaces/ZedTokenStores.ts";
 import type { StartState } from "../startup/interfaces/StartState.ts";
+import type { CallerCredentials } from "../clients/platform/interfaces/CallerCredentials.ts";
 import type { PlatformConnection } from "../clients/platform/interfaces/PlatformConnection.ts";
 
 /**
@@ -39,10 +40,14 @@ export interface ApplicationContext
   readonly platform: PlatformConnection;
   /** Verifies the platform JWT of every request to an operation that is not public. */
   readonly verifyPlatformJwt: PlatformJwtVerifier;
-  /** The gateway's credentials at the platform, for work outside a request (events, relationships). */
-  readonly platformCredentials: ProductCredentials;
-  /** The gateway's own credentials (client credentials per tenant), for confirming deletions. */
+  /**
+   * The gateway's own service account at the platform (client credentials,
+   * one JWT per tenant), for its own work: events, relationships, deletions
+   * and questions about other subjects of the tenant.
+   */
   readonly serviceCredentials: ServiceCredentials;
+  /** The JWTs for calls to the platform for the caller of a request, by token exchange. */
+  readonly callerCredentials: CallerCredentials;
   /** The Drizzle database on the connection pool of the application role. */
   readonly database: GatewayDatabase;
   /** The pool of audit exports' snapshots (`database.exportPoolSize`), apart from `database`. */

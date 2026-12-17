@@ -12,7 +12,6 @@ import { testVaultSecrets } from "./testVaultSecrets.ts";
 export function providerSecretsOf(
   environment: TestEnvironment,
   changes: {
-    readonly tenancy?: string;
     readonly static?: readonly unknown[];
     readonly vault?: Readonly<Record<string, unknown>>;
     readonly azureKeyVault?: Readonly<Record<string, unknown>>;
@@ -20,7 +19,6 @@ export function providerSecretsOf(
 ) {
   const { vault, azureKeyVault } = environment;
   return {
-    ...(changes.tenancy === undefined ? {} : { tenancy: changes.tenancy }),
     static: changes.static ?? [],
     vault: {
       address: vault.url,

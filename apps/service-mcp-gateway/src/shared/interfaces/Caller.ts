@@ -8,6 +8,16 @@ export interface Caller {
   readonly principal: CallerPrincipal;
   /** The OAuth client that calls for a person, such as an MCP client; absent for the platform's own session client. */
   readonly actingClientId?: string;
-  /** The received platform JWT, which the gateway forwards to the platform until FUN-185. */
+  /**
+   * The received platform JWT, only ever the `subject_token` of a token
+   * exchange (`CallerCredentials`); it is sent to no other service.
+   */
   readonly token: string;
+  /** When the received JWT expires (`exp`), in milliseconds since the epoch. */
+  readonly tokenExpiresAt: number;
+  /**
+   * What the received JWT says about the caller: tenant, `sub`, `act` and
+   * `client_id`. Two JWTs with the same identity are exchanged for the same token.
+   */
+  readonly identity: string;
 }

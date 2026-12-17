@@ -12,7 +12,7 @@ import { callerResourceOf } from "../mappers/callerResourceOf.ts";
  * caller's credential.
  */
 export async function getMe(
-  context: Pick<RequestContext, "config" | "platform" | "caller">,
+  context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
 ): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.use);
   return {

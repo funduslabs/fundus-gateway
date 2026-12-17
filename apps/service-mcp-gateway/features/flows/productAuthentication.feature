@@ -1,7 +1,9 @@
 Feature: Only the platform's product JWT reaches the gateway
   Every operation under /v1 and /mcp accepts exactly one credential: the
   JWT the platform signs for the audience "mcp-gateway". Callers at the tenant origin are authenticated by the platform
-  proxy; a credential sent to the service directly is refused.
+  proxy; a credential sent to the service directly is refused. There is no tenancy mode: the same configuration
+  serves every tenant, and a JWT is accepted only when its issuer is that of the tenant origin the request came
+  through.
 
   Background:
     Given the product "mcp-gateway" is enabled for the organization "acme"
@@ -14,6 +16,24 @@ Feature: Only the platform's product JWT reaches the gateway
     Then the response status is 200
     And the response value "/data/id" is "{alice}"
     And the response value "/data/attributes/tenantId" is "{acme}"
+
+  @operation:getMe:200
+  Scenario: One configuration serves several tenants
+    Given the product "mcp-gateway" is enabled for the organization "globex"
+    And "bob" is a user of "globex"
+    And "bob" holds the permission "mcp-gateway.use"
+    When "bob" calls GET "/v1/me" on the gateway directly
+    Then the response status is 200
+    And the response value "/data/attributes/tenantId" is "{globex}"
+    When "alice" calls GET "/v1/me" on the gateway directly
+    Then the response status is 200
+    And the response value "/data/attributes/tenantId" is "{acme}"
+
+  @operation:getMe:401
+  Scenario: A JWT whose issuer is another tenant's is refused
+    When "alice" calls GET "/v1/me" on the gateway directly through the tenant origin "http://globex.example.com"
+    Then the response status is 401
+    And the response value "/errors/0/code" is "unauthenticated"
 
   @operation:getMe:401
   Scenario: A platform credential sent directly is refused

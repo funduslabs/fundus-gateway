@@ -124,9 +124,10 @@ documents its `400` and proves it.
 name the credentials callers present at the tenant origin, with the
 platform's scheme names:
 
-- `bearerToken` (`http`, `bearer`): a personal access token, a service
-  account token or an OAuth access token issued by the platform for the
-  gateway (the MCP sign-in of the README);
+- `bearerToken` (`http`, `bearer`): an access token the platform issued
+  for the gateway to a service account (client credentials) or an OAuth
+  client acting for a person (the MCP sign-in of the README); the platform
+  has no personal access tokens;
 - `sessionCookie` (`apiKey` in the cookie `fundus_session`): the session
   of a person signed in to the console on the tenant origin;
 - `oauth` (`oauth2`, authorization code with PKCE): the platform's
@@ -281,8 +282,8 @@ Rules that hold across the table:
    `person_required`), so the requester cannot approve their own request
    through an account they control. A client acting for a person (`act`)
    may, when that person holds the permissions. Four eyes means two accountable user
-   accounts: a personal access token acts as its user, since the product
-   JWT does not say which credential was used. The rest of the workflow is in
+   accounts; automation runs as a service account, which can do none of
+   the steps. The rest of the workflow is in
    [Data and pseudonymisation](./data-protection.md).
 9. **Deferred decisions.** Operation-level details (filters, attributes,
    commands, the exact events of updates and removals) belong to the

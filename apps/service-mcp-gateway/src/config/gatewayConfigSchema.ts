@@ -39,8 +39,6 @@ const gatewayConfigFieldsSchema = z.object({
   logLevel: z.enum(["debug", "info", "warn", "error"]).default("info"),
   /** The platform the gateway is a product of. */
   platform: z.object({
-    /** Whether several tenants share the installation (`multi`): static secrets and shared vaults then name their tenants. */
-    tenancy: z.enum(["single", "multi"]).default("single"),
     /** The tenant's public address (or the base domain's, whose subdomains are tenants); the SDK's `platformUrl`. */
     baseUrl: z.url(),
     /**
@@ -281,9 +279,9 @@ const gatewayConfigFieldsSchema = z.object({
        * and installations without a vault: each maps a reference
        * (`vault://…`, `azkv://…`) of a scheme no provider above serves to
        * its value, itself a reference such as `${env:NAME}`. `tenantIds`
-       * limits an entry to those tenants and is required with
-       * `platform.tenancy: multi`; another tenant's reference resolves to
-       * nothing.
+       * limits an entry to those tenants, and another tenant's reference
+       * resolves to nothing; without it every tenant of the installation
+       * resolves the entry.
        */
       static: z
         .array(
@@ -404,18 +402,24 @@ const gatewayConfigFieldsSchema = z.object({
 /** The `{tenantId}` placeholder of a Vault path prefix or an Azure Key Vault secret prefix. */
 const TENANT_PLACEHOLDER = "{tenantId}";
 
-/** Whether several tenants use a vault: every tenant (`*`) or more than one named. */
-function sharesProvider(tenants: "*" | readonly string[]): boolean {
-  return tenants === "*" || tenants.length > 1;
+/**
+ * Whether a vault names several tenants without sharing it with every
+ * tenant: such tenants are meant to be kept apart, and `*` says that every
+ * tenant reads the same secrets on purpose.
+ */
+function separatesTenants(tenants: "*" | readonly string[]): boolean {
+  return tenants !== "*" && tenants.length > 1;
 }
 
 /**
  * zod schema of the gateway's own section with the rules across its parts:
  * a scheme is resolved by one provider, so a `static` entry never shadows
- * a secret in Vault or Azure Key Vault; with several tenants, every static
- * secret names its tenants, and a vault several tenants use (`*` or more
- * than one named) keeps each tenant to its own paths or secret names with
- * `{tenantId}`, so one tenant's secret is never handed to another.
+ * a secret in Vault or Azure Key Vault; and a vault that names several
+ * tenants keeps each of them to its own paths or secret names with
+ * `{tenantId}`, so one tenant's secret is never handed to another. There is
+ * no tenancy mode: the same configuration serves one tenant or many, and
+ * which tenants read a secret is said by each vault's `tenants` and each
+ * static entry's `tenantIds`.
  */
 export const gatewayConfigSchema = gatewayConfigFieldsSchema.superRefine((config, context) => {
   const { secrets } = config;
@@ -441,32 +445,22 @@ export const gatewayConfigSchema = gatewayConfigFieldsSchema.superRefine((config
       message: "Needs http.tls: the platform answers its internal address over mutual TLS only.",
     });
   }
-  if (config.platform.tenancy !== "multi") return;
-  secrets.static.forEach((entry, index) => {
-    if (entry.tenantIds === undefined) {
-      context.addIssue({
-        code: "custom",
-        path: ["secrets", "static", index, "tenantIds"],
-        message: "Is required with platform.tenancy multi.",
-      });
-    }
-  });
-  if (secrets.vault !== undefined && sharesProvider(secrets.vault.tenants)) {
+  if (secrets.vault !== undefined && separatesTenants(secrets.vault.tenants)) {
     for (const [mount, { pathPrefix }] of Object.entries(secrets.vault.mounts)) {
       if (pathPrefix?.includes(TENANT_PLACEHOLDER) === true) continue;
       context.addIssue({
         code: "custom",
         path: ["secrets", "vault", "mounts", mount, "pathPrefix"],
-        message: `Must contain ${TENANT_PLACEHOLDER} with platform.tenancy multi while several tenants use this Vault, or name one tenant.`,
+        message: `Must contain ${TENANT_PLACEHOLDER} while this Vault names several tenants, or name one tenant or every tenant (*).`,
       });
     }
   }
   for (const [vault, { tenants, secretPrefix }] of Object.entries(secrets.azureKeyVault?.vaults ?? {})) {
-    if (!sharesProvider(tenants) || secretPrefix?.includes(TENANT_PLACEHOLDER) === true) continue;
+    if (!separatesTenants(tenants) || secretPrefix?.includes(TENANT_PLACEHOLDER) === true) continue;
     context.addIssue({
       code: "custom",
       path: ["secrets", "azureKeyVault", "vaults", vault, "secretPrefix"],
-      message: `Must contain ${TENANT_PLACEHOLDER} with platform.tenancy multi while several tenants read this vault, or name one tenant.`,
+      message: `Must contain ${TENANT_PLACEHOLDER} while this vault names several tenants, or name one tenant or every tenant (*).`,
     });
   }
 });

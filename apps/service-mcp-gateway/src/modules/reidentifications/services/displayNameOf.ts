@@ -4,7 +4,7 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * The display name of a user as the platform shows it to the caller, read
- * with the caller's forwarded product JWT, so the platform's own access
+ * with a JWT exchanged for the caller's, so the platform's own access
  * rules apply; `null` when the platform does not show the
  * user to them or cannot be reached. The user id goes into the query
  * (`filter[id]`), not the path, so the platform's access log, which records
