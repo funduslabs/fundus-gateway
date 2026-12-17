@@ -93,12 +93,16 @@ afterEach(async () => {
   await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
 });
 
-/** The error a promise rejects with. */
+/**
+ * The error a promise rejects with: a `FundusError`, recognised by its name,
+ * as the console does, since `@fundusstack/api-client` throws the class of
+ * the `@fundusstack/core` version it depends on.
+ */
 async function rejectionOf(promise: Promise<unknown>): Promise<FundusError> {
   try {
     await promise;
   } catch (error) {
-    if (error instanceof FundusError) return error;
+    if (error instanceof Error && error.name === "FundusError") return error as FundusError;
     throw error;
   }
   throw new Error("The promise resolved.");
