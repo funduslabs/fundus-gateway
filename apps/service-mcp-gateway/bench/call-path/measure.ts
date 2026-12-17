@@ -1,4 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
+import { attempt } from "@fundusstack/core";
 import type { Sql } from "postgres";
 import {
   type BacklogSample,
@@ -66,7 +67,8 @@ async function sampleBacklog(
   const samples: BacklogSample[] = [];
   while (!signal.aborted) {
     samples.push(await backlogOf(database, Math.round((Date.now() - startedAt) / 1000)));
-    await delay(1000, undefined, { signal }).catch(() => {});
+    // An abort ends the wait early, and with it the sampling.
+    await attempt(() => delay(1000, undefined, { signal }));
   }
   return samples;
 }

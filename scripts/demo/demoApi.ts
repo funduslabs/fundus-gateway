@@ -15,7 +15,7 @@ import {
   type HttpResponse,
   sendRequest,
   totpOf,
-} from "@fundusstack/mcp-gateway-installation";
+} from "./installation.ts";
 
 /** A JSON:API resource. */
 export interface Resource {

@@ -9,6 +9,7 @@
  * for the baseline.
  */
 import { createServer } from "node:http";
+import { attemptSync } from "@fundusstack/core";
 
 const PROTOCOL_VERSION = "2026-07-28";
 
@@ -30,13 +31,12 @@ const server = createServer((request, response) => {
   const chunks: Buffer[] = [];
   request.on("data", (chunk: Buffer) => chunks.push(chunk));
   request.on("end", () => {
-    let message: Request;
-    try {
-      message = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Request;
-    } catch {
+    const parsed = attemptSync(() => JSON.parse(Buffer.concat(chunks).toString("utf8")) as Request);
+    if (!parsed.isOk) {
       response.writeHead(400).end();
       return;
     }
+    const message = parsed.value;
     const headersMatch =
       request.headers["mcp-protocol-version"] === PROTOCOL_VERSION &&
       request.headers["mcp-method"] === message.method &&

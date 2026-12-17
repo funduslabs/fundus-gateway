@@ -19,6 +19,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
 
 /** Directory of the service (`apps/service-mcp-gateway`). */
 const serviceDirectory = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -55,13 +56,13 @@ interface OpenApiDocument {
 }
 
 /** Returns a free TCP port on the loopback interface. */
-async function findFreePort(): Promise<number> {
+async function findFreePort(): Promise<IResult<number, string>> {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   await new Promise((resolve) => server.close(resolve));
-  if (address === null || typeof address === "string") throw new Error("No free port found.");
-  return address.port;
+  if (address === null || typeof address === "string") return err("No free port found.");
+  return ok(address.port);
 }
 
 /** Writes the configuration the service starts with and returns its path. */
@@ -90,24 +91,25 @@ function writeConfig(directory: string): string {
 }
 
 /** Fetches `/_openapi.json` until the service answers it or the time is up. */
-async function fetchDocument(port: number): Promise<OpenApiDocument> {
+async function fetchDocument(port: number): Promise<IResult<OpenApiDocument, string>> {
   const deadline = Date.now() + START_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    try {
+    // `fetch` rejects while the service is not listening yet.
+    const read = await attempt(async () => {
       const response = await fetch(`http://127.0.0.1:${port}/_openapi.json`);
-      if (response.ok) return (await response.json()) as OpenApiDocument;
-    } catch {
-      // Not listening yet.
-    }
+      return response.ok ? ((await response.json()) as OpenApiDocument) : undefined;
+    });
+    if (read.isOk && read.value !== undefined) return ok(read.value);
     await delay(200);
   }
-  throw new Error(`The service did not answer /_openapi.json within ${START_TIMEOUT_MS} ms.`);
+  return err(`The service did not answer /_openapi.json within ${START_TIMEOUT_MS} ms.`);
 }
 
 /** Starts the built service, fetches its document and stops it again. */
-async function readServiceDocument(): Promise<OpenApiDocument> {
-  const directory = mkdtempSync(join(tmpdir(), "fundus-openapi-export-"));
+async function readServiceDocument(): Promise<IResult<OpenApiDocument, string>> {
   const port = await findFreePort();
+  if (!port.isOk) return port;
+  const directory = mkdtempSync(join(tmpdir(), "fundus-openapi-export-"));
   const child = spawn(process.execPath, [join(serviceDirectory, ".output", "server", "index.mjs")], {
     cwd: serviceDirectory,
     stdio: "ignore",
@@ -117,20 +119,18 @@ async function readServiceDocument(): Promise<OpenApiDocument> {
       EXPORT_DATABASE_URL: `postgres://export@${UNREACHABLE}/export`,
       EXPORT_CLIENT_SECRET: "unused",
       HOST: "127.0.0.1",
-      PORT: String(port),
+      PORT: String(port.value),
     },
   });
-  try {
-    return await Promise.race([
-      fetchDocument(port),
-      new Promise<never>((_, reject) => {
-        child.once("exit", (code) => reject(new Error(`The service exited early (code ${code}).`)));
-      }),
-    ]);
-  } finally {
-    child.kill("SIGKILL");
-    rmSync(directory, { recursive: true, force: true });
-  }
+  const document = await Promise.race([
+    fetchDocument(port.value),
+    new Promise<IResult<never, string>>((resolve) => {
+      child.once("exit", (code) => resolve(err(`The service exited early (code ${code}).`)));
+    }),
+  ]);
+  child.kill("SIGKILL");
+  rmSync(directory, { recursive: true, force: true });
+  return document;
 }
 
 /** Orders two keys by code unit, independent of the locale. */
@@ -183,7 +183,12 @@ function toSnapshot(document: OpenApiDocument): OpenApiDocument {
   };
 }
 
-const snapshot = toSnapshot(await readServiceDocument());
+const served = await readServiceDocument();
+if (!served.isOk) {
+  console.error(`exportOpenApi: ${served.error}`);
+  process.exit(1);
+}
+const snapshot = toSnapshot(served.value);
 const problems = findProblems(snapshot.paths);
 if (problems.length > 0) {
   console.error(["exportOpenApi: the route metadata is incomplete:", ...problems].join("\n  "));
