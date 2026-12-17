@@ -1,9 +1,10 @@
-import { attempt, type IResult } from "@fundusstack/core";
+import { attempt, err, type IResult } from "@fundusstack/core";
 import { type PollingWorker, startPollingWorker } from "@fundusstack/events-server";
 import type { RequestError } from "@fundusstack/server";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
 import { runInSpan } from "./runInSpan.ts";
+import { requestErrorOf } from "../results/requestErrorOf.ts";
 
 /**
  * Starts a polling worker whose every round runs in a span of its own
@@ -24,18 +25,16 @@ export function startTracedPollingWorker(
   },
 ): PollingWorker {
   return startPollingWorker({
-    runRound: () =>
-      runInSpan(context, { name: input.spanName }, async (logger) => {
-        const round = await attempt(() => input.runRound({ ...context, logger }));
-        if (!round.isOk) {
-          logger.warn(input.failureMessage, errorFieldsOf(round.error));
-          return "idle" as const;
-        }
-        if (round.value.isOk) return round.value.value;
-        const failure = round.value.error.cause ?? round.value.error;
-        logger.warn(input.failureMessage, errorFieldsOf(failure));
-        return "idle" as const;
-      }),
+    runRound: async () => {
+      const round = await runInSpan(context, { name: input.spanName }, async (logger) => {
+        const ran = await attempt(() => input.runRound({ ...context, logger }));
+        const result = ran.isOk ? ran.value : err(requestErrorOf(ran.error));
+        if (!result.isOk)
+          logger.warn(input.failureMessage, errorFieldsOf(result.error.cause ?? result.error));
+        return result;
+      });
+      return round.isOk ? round.value : ("idle" as const);
+    },
     intervalMs: input.intervalMs,
     logger: context.logger,
     name: input.name,

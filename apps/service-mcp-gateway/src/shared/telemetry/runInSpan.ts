@@ -1,3 +1,6 @@
+import { attempt, err, type IResult } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { requestErrorOf } from "../results/requestErrorOf.ts";
 import type { Logger } from "@fundusstack/core";
 import type { Telemetry, TraceContext } from "@fundusstack/server";
 import { type Attributes, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
@@ -7,10 +10,11 @@ import { type Attributes, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "
  * handling of an event, in a span of its own: the root of a new trace, or
  * a child of `parent` (the span of the request that delivered an event).
  * `work` gets a logger that adds `traceId` and `spanId` to every entry. A
- * failure marks the span as an error with `error.type` (the error's name)
- * and is passed on; the span never carries a message.
+ * failed result marks the span as an error with `error.type` (the error's
+ * code) and is passed on; what the work throws in a library it calls is the
+ * cause of a `500` `internal`. The span never carries a message.
  */
-export async function runInSpan<TResult>(
+export async function runInSpan<TValue, TError extends RequestError>(
   context: { readonly telemetry: Telemetry; readonly logger: Logger },
   input: {
     readonly name: string;
@@ -18,8 +22,8 @@ export async function runInSpan<TResult>(
     readonly parent?: TraceContext;
     readonly attributes?: Attributes;
   },
-  work: (logger: Logger) => Promise<TResult>,
-): Promise<TResult> {
+  work: (logger: Logger) => Promise<IResult<TValue, TError>>,
+): Promise<IResult<TValue, TError | RequestError>> {
   const parentContext =
     input.parent === undefined
       ? ROOT_CONTEXT
@@ -37,13 +41,12 @@ export async function runInSpan<TResult>(
     parentContext,
   );
   const { traceId, spanId } = span.spanContext();
-  try {
-    return await work(context.logger.child({ traceId, spanId }));
-  } catch (error) {
-    span.setAttribute("error.type", error instanceof Error ? error.name : "_OTHER");
+  const ran = await attempt(() => work(context.logger.child({ traceId, spanId })));
+  const result = ran.isOk ? ran.value : err(requestErrorOf(ran.error));
+  if (!result.isOk) {
+    span.setAttribute("error.type", result.error.code);
     span.setStatus({ code: SpanStatusCode.ERROR });
-    throw error;
-  } finally {
-    span.end();
   }
+  span.end();
+  return result;
 }
