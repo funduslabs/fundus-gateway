@@ -6,6 +6,8 @@ import type { UnreachableDependency } from "./UnreachableDependency.ts";
 export interface TestConfigInput {
   /** Mutual TLS: the gateway's files (`http.tls`) and the platform's internal address (`platform.internalUrl`). */
   readonly tls?: { readonly files: TlsFiles; readonly internalUrl?: string };
+  /** `platform.callerTokenCacheSize`, else the default. */
+  readonly callerTokenCacheSize?: number;
   /** PostgreSQL with the gateway's database and roles. */
   readonly postgres: PostgresEndpoint;
   /** The erasure journal's database and roles, in the same PostgreSQL. */

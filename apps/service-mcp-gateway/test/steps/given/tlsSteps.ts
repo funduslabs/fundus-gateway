@@ -13,44 +13,61 @@ Given(
   "a gateway that serves mutual TLS and reaches the platform at its internal address",
   { timeout: 90_000 },
   async function (this: GatewayWorld) {
-    const { environment } = this;
-    const name = `mutual-tls-${this.replicas.length + 1}`;
-    const tls = await createTlsSetup(join(environment.runDirectory, `${name}-${Date.now()}`));
-    this.tls = tls;
-    this.internalPlatform = await startInternalPlatform(tls.platform, this.fakePlatform.url);
-    const configFile = writeTestConfig({
-      postgres: environment.postgres,
-      journal: environment.journal,
-      valkey: environment.valkey,
-      fakePlatform: environment.fakePlatform,
-      directory: environment.runDirectory,
-      name,
-      tls: { files: tls.gateway, internalUrl: this.internalPlatform.url },
-    });
-    const gateway = await startGateway({
-      configFile,
-      runDirectory: environment.runDirectory,
-      name,
-      isTls: true,
-    });
-    this.replicas.push(gateway);
-    this.target = gateway;
-    this.tlsClient = { authority: tls.authority };
-    // Ready once migrated, so a scenario does not race the migrations; not recorded, it is setup.
-    await waitUntil(
-      async () => {
-        const ready = await sendToService(this, {
-          port: gateway.port,
-          host: "127.0.0.1",
-          method: "GET",
-          path: "/health/ready",
-        });
-        return ready.status === 200 ? true : undefined;
-      },
-      { timeoutMs: 60_000, description: "the TLS gateway to be ready", intervalMs: 250 },
-    );
+    await startMutualTlsGateway(this, {});
   },
 );
+
+Given(
+  "a gateway that serves mutual TLS, reaches the platform at its internal address and keeps the tokens of at most {int} callers",
+  { timeout: 90_000 },
+  async function (this: GatewayWorld, callerTokenCacheSize: number) {
+    await startMutualTlsGateway(this, { callerTokenCacheSize });
+  },
+);
+
+/** Starts a gateway that serves mutual TLS and reaches the platform at a recording internal address. */
+async function startMutualTlsGateway(
+  world: GatewayWorld,
+  input: { readonly callerTokenCacheSize?: number },
+): Promise<void> {
+  const { environment } = world;
+  const name = `mutual-tls-${world.replicas.length + 1}`;
+  const tls = await createTlsSetup(join(environment.runDirectory, `${name}-${Date.now()}`));
+  world.tls = tls;
+  world.internalPlatform = await startInternalPlatform(tls.platform, world.fakePlatform.url);
+  const configFile = writeTestConfig({
+    postgres: environment.postgres,
+    journal: environment.journal,
+    valkey: environment.valkey,
+    fakePlatform: environment.fakePlatform,
+    directory: environment.runDirectory,
+    name,
+    tls: { files: tls.gateway, internalUrl: world.internalPlatform.url },
+    ...input,
+  });
+  const gateway = await startGateway({
+    configFile,
+    runDirectory: environment.runDirectory,
+    name,
+    isTls: true,
+  });
+  world.replicas.push(gateway);
+  world.target = gateway;
+  world.tlsClient = { authority: tls.authority };
+  // Ready once migrated, so a scenario does not race the migrations; not recorded, it is setup.
+  await waitUntil(
+    async () => {
+      const ready = await sendToService(world, {
+        port: gateway.port,
+        host: "127.0.0.1",
+        method: "GET",
+        path: "/health/ready",
+      });
+      return ready.status === 200 ? true : undefined;
+    },
+    { timeoutMs: 60_000, description: "the TLS gateway to be ready", intervalMs: 250 },
+  );
+}
 
 Given(
   /^requests to the gateway present (no client certificate|a client certificate of the internal authority|a client certificate of another authority)$/,
@@ -71,3 +88,12 @@ function requireTls(world: GatewayWorld): TlsSetup {
   if (world.tls === undefined) throw new Error("No gateway of the scenario serves mutual TLS.");
   return world.tls;
 }
+
+Given(
+  "the platform's internal address answers the next call with a bearer token with 401",
+  function (this: GatewayWorld) {
+    if (this.internalPlatform === undefined)
+      throw new Error("No gateway of the scenario reaches an internal address.");
+    this.internalPlatform.refuseNextBearerCall();
+  },
+);

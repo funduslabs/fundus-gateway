@@ -18,5 +18,7 @@ export interface InternalPlatform {
   readonly url: string;
   /** Every call it received, oldest first. */
   readonly calls: readonly InternalPlatformCall[];
+  /** Answers the next call with a bearer token `401` itself instead of passing it on. */
+  readonly refuseNextBearerCall: () => void;
   readonly close: () => Promise<void>;
 }

@@ -62,6 +62,9 @@ export function writeTestConfig(input: TestConfigInput): string {
           clientSecret: `\${env:${clientSecretVariable}}`,
           webhookSecret: testWebhookSecret,
           ...(input.tls?.internalUrl === undefined ? {} : { internalUrl: input.tls.internalUrl }),
+          ...(input.callerTokenCacheSize === undefined
+            ? {}
+            : { callerTokenCacheSize: input.callerTokenCacheSize }),
         },
         database: { url: databaseUrlOf(input), ownerUrl: ownerUrlOf(input) },
         valkey: { url: valkeyUrlOf(input) },
