@@ -1,7 +1,8 @@
-import { isFundusError } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import {
   type CallDecision,
   type CallEnding,
@@ -10,12 +11,14 @@ import {
   openCallRecord,
 } from "../../audit/index.ts";
 import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
-import { upstreamValueOf } from "../mappers/upstreamValueOf.ts";
+import { requestErrorOfUpstream } from "../../../shared/upstream/requestErrorOfUpstream.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpForward } from "../interfaces/McpForward.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
+import type { McpStream } from "../interfaces/McpStream.ts";
 import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
 import { auditedToolCallOf } from "../mappers/auditedToolCallOf.ts";
@@ -37,7 +40,6 @@ import { notRecorded, recordToolCall } from "./recordToolCall.ts";
 import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
 import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
-import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 
 /**
  * `tools/call`: the exposed name is looked up
@@ -65,7 +67,7 @@ import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
  */
 export async function callTool(
   context: McpRequestContext,
-): Promise<McpOutcome | { readonly forward: McpForward }> {
+): Promise<IResult<McpOutcome | { readonly forward: McpForward }, RequestError>> {
   const params = toolCallParamsSchema.safeParse(context.message.params);
   if (!params.success) {
     return admittedOr(context, {
@@ -75,11 +77,10 @@ export async function callTool(
     });
   }
   const { name: exposedName, arguments: args = {}, _meta: meta } = params.data;
-  const found = await withTenantTransactionThrowing(context, (transaction) =>
-    findSelectedTool(transaction, { virtualServerId: context.virtualServer.id, exposedName }),
-  );
-  if (found === undefined) return admittedOr(context, unknownTool(exposedName));
-  const { selected, tool } = found;
+  const found = await selectedToolOf(context, exposedName);
+  if (!found.isOk) return found;
+  if (found.value === undefined) return admittedOr(context, unknownTool(exposedName));
+  const { selected, tool } = found.value;
   if (tool === undefined) return admittedOr(context, toolUnavailable(exposedName));
   const audited = auditedToolCallOf(context, { exposedName, selected, tool });
   const call: ToolCallRequest = {
@@ -88,36 +89,42 @@ export async function callTool(
     arguments: args,
     ...(meta.progressToken === undefined ? {} : { progressToken: meta.progressToken }),
   };
+  const recorded = (decision: ToolCallDecision, error: JsonRpcErrorObject) =>
+    recordToolCall(context, { call: audited, decision, error }).then(ok);
 
   // 1. Authorisation. A server's tools are served while its last full listing is at most two check intervals old.
   const checkedBefore = new Date(Date.now() - 2 * context.config.definitionChecks.interval);
-  const { decision, error: denied } = await authorizeToolCall(
+  const authorized = await authorizeToolCall(
     context,
     call,
     toolRefusalOf(exposedName, selected, tool, checkedBefore),
   );
-  if (denied !== undefined) return recordToolCall(context, { call: audited, decision, error: denied });
+  if (!authorized.isOk) return authorized;
+  const { decision, error: denied } = authorized.value;
+  if (denied !== undefined) return recorded(decision, denied);
   const inputSchema = tool.approvedDefinition?.["inputSchema"];
-  let paramHeaders: Record<string, string>;
-  try {
-    paramHeaders = paramHeadersOf(inputSchema, args, context.paramHeaders);
-  } catch (error) {
-    if (!isFundusError(error) || error.code !== "tool_header_annotation_invalid") throw error;
+  const paramHeaders = paramHeadersOf(inputSchema, args, context.paramHeaders);
+  if (!paramHeaders.isOk) {
+    if (paramHeaders.error.code !== "tool_header_annotation_invalid") return paramHeaders;
     // Nobody refused the call: the gateway cannot check it, a failure under its decision.
-    return recordToolCall(context, { call: audited, decision, error: schemaUnusable(exposedName) });
+    return recorded(decision, schemaUnusable(exposedName));
   }
-  let checked: Awaited<ReturnType<typeof argumentErrorsOf>>;
-  try {
-    checked = await argumentErrorsOf({ hash: tool.approvedDefinitionHash ?? "", inputSchema }, args);
-  } catch (cause) {
-    context.logger.error("argument check failed", { toolId: tool.toolId, ...errorFieldsOf(cause) });
-    return recordToolCall(context, { call: audited, decision, error: internalFailure() });
+  const checked = await argumentErrorsOf({ hash: tool.approvedDefinitionHash ?? "", inputSchema }, args);
+  if (!checked.isOk) {
+    context.logger.error("argument check failed", {
+      toolId: tool.toolId,
+      ...errorFieldsOf(checked.error.cause ?? checked.error),
+    });
+    return recorded(decision, internalFailure());
   }
-  if ("unusable" in checked) {
-    context.logger.warn("pinned input schema unusable", { toolId: tool.toolId, reason: checked.unusable });
-    return recordToolCall(context, { call: audited, decision, error: schemaUnusable(exposedName) });
+  if ("unusable" in checked.value) {
+    context.logger.warn("pinned input schema unusable", {
+      toolId: tool.toolId,
+      reason: checked.value.unusable,
+    });
+    return recorded(decision, schemaUnusable(exposedName));
   }
-  const invalid = "timedOut" in checked ? undefined : checked.paths;
+  const invalid = "timedOut" in checked.value ? undefined : checked.value.paths;
   if (invalid === undefined || invalid.length > 0) {
     const error =
       invalid === undefined
@@ -131,76 +138,77 @@ export async function callTool(
             message: `The arguments of ${exposedName} do not match its input schema at ${invalid.map((path) => (path === "" ? "/" : path)).join(", ")}.`,
             data: { reason: "invalid_arguments", paths: invalid },
           };
-    return recordToolCall(context, { call: audited, decision: refused(decision, "invalid_request"), error });
+    return recorded(refused(decision, "invalid_request"), error);
   }
   // 2. Credential injection (FUN-77, FUN-82).
   const credential = await credentialHeadersOf(context, call);
-  if ("error" in credential) {
-    return recordToolCall(context, {
-      call: audited,
-      decision: refused(decision, "connection_missing"),
-      error: credential.error,
-    });
-  }
+  if ("error" in credential) return recorded(refused(decision, "connection_missing"), credential.error);
 
   // The `in_flight` record, before the first upstream request.
-  let record: OpenCallRecord;
-  try {
-    record = rethrownValueOf(await openCallRecord(context, { call: audited, decision }));
-  } catch (cause) {
-    context.logger.error("tool call not recorded", errorFieldsOf(cause));
+  const opened = await openCallRecord(context, { call: audited, decision });
+  if (!opened.isOk) {
+    context.logger.error("tool call not recorded", errorFieldsOf(opened.error.cause ?? opened.error));
     // No upstream request follows: a dynamic secret's lease ends here.
     await credential.release();
-    return { error: notRecorded(false) };
+    return ok({ error: notRecorded(false) });
   }
+  const record = opened.value;
 
   // 3. Forward, while the answer streams; nothing of the answer that repeats the credential reaches the client.
   const echoes = echoesOf(credential.headers);
-  return {
+  return ok({
     forward: async (stream) => {
       const started = performance.now();
       let upstreamDurationMs: number | undefined;
-      try {
+      const forwarded = await attempt(async (): Promise<IResult<McpOutcome, RequestError>> => {
+        // A dynamic secret's lease ends with the upstream call.
+        const answered = await attempt(() =>
+          measureUpstream(context.telemetry, { method: "tools/call" }, () =>
+            context.upstream.callTool(
+              { url: tool.serverUrl, connectionScope: context.caller.tenantId },
+              {
+                name: tool.name,
+                arguments: args,
+                paramHeaders: paramHeaders.value,
+                // The gateway relays no input requests yet, so it declares no capability upstream.
+                clientCapabilities: {},
+                ...(call.progressToken === undefined
+                  ? {}
+                  : {
+                      progressToken: call.progressToken,
+                      onProgress: (progress) => {
+                        // A progress message that repeats the credential is dropped, never relayed.
+                        if (!repeatsCredential(progress, echoes))
+                          stream.notify("notifications/progress", progress);
+                      },
+                    }),
+              },
+              { headers: credential.headers, trace: context.trace, signal: stream.signal },
+            ),
+          ),
+        );
+        // The secret sources still throw (FUN-261).
+        const released = await attempt(() => credential.release());
+        upstreamDurationMs = Math.round(performance.now() - started);
+        if (!answered.isOk) return err(requestErrorOf(answered.error));
+        if (!released.isOk) return err(requestErrorOf(released.error));
+        const answer = answered.value;
         let outcome: McpOutcome;
-        try {
-          // A dynamic secret's lease ends with the upstream call.
-          const answer = upstreamValueOf(
-            await measureUpstream(context.telemetry, { method: "tools/call" }, () =>
-              context.upstream.callTool(
-                { url: tool.serverUrl, connectionScope: context.caller.tenantId },
-                {
-                  name: tool.name,
-                  arguments: args,
-                  paramHeaders,
-                  // The gateway relays no input requests yet, so it declares no capability upstream.
-                  clientCapabilities: {},
-                  ...(call.progressToken === undefined
-                    ? {}
-                    : {
-                        progressToken: call.progressToken,
-                        onProgress: (progress) => {
-                          // A progress message that repeats the credential is dropped, never relayed.
-                          if (!repeatsCredential(progress, echoes))
-                            stream.notify("notifications/progress", progress);
-                        },
-                      }),
-                },
-                { headers: credential.headers, trace: context.trace, signal: stream.signal },
-              ),
-            ).finally(() => credential.release()),
-          );
-          upstreamDurationMs = Math.round(performance.now() - started);
+        if (answer.isOk) {
           outcome =
-            answer.result !== undefined && nestingExceeds(answer.result, MAX_RESULT_NESTING)
+            answer.value.result !== undefined && nestingExceeds(answer.value.result, MAX_RESULT_NESTING)
               ? { error: unusableAnswer(exposedName) }
-              : upstreamOutcomeOf(answer, exposedName);
-        } catch (error) {
-          upstreamDurationMs = Math.round(performance.now() - started);
-          if (stream.signal.aborted) return await cancelled(context, record, upstreamDurationMs);
-          outcome = { error: upstreamFailureOf(error, exposedName) };
+              : upstreamOutcomeOf(answer.value, exposedName);
+        } else {
+          if (stream.signal.aborted) return ok(await cancelled(context, record, upstreamDurationMs));
+          const failure = answer.error;
+          // A request the upstream client could not build is a failure of the gateway.
+          if (failure.code === "internal") return err(requestErrorOfUpstream(failure));
+          outcome = { error: upstreamFailureOf({ ...failure, code: failure.code }, exposedName) };
           // The target refused the person's token: renewed on the next call, and the person learns how to reconnect.
           if (outcome.error.data?.["reason"] === upstreamErrorCodes.unauthorized && credential.rejected) {
-            await credential.rejected();
+            const marked = await credential.rejected();
+            if (!marked.isOk) return marked;
             outcome = { error: connectionMissing(context, call, "connection_rejected") };
           }
           context.logger.warn("tool call failed upstream", {
@@ -208,44 +216,82 @@ export async function callTool(
             reason: String(outcome.error.data?.["reason"]),
           });
         }
-        outcome = withoutEchoedCredential(await finalOutcomeOf(context, call, outcome), echoes, exposedName);
-        if ("error" in outcome && outcome.error.data?.["reason"] === "credential_echoed") {
-          context.logger.warn("tool call answer repeated its credential", { toolId: tool.toolId });
-        }
-        // A client that went away while the result was checked never gets it: the call is `cancelled`.
-        if (stream.signal.aborted) return await cancelled(context, record, upstreamDurationMs);
-        // 5. Audit record and event (FUN-78), before the outcome reaches the client: an outcome the
-        // gateway refused (input request, a tool changed or stopped meanwhile) is a denied call.
-        const reason = "error" in outcome ? refusalReasonOf(outcome.error) : undefined;
-        const recorded = await finishToolCall(
-          context,
-          record,
-          reason === undefined
-            ? callEndingOf(outcome, upstreamDurationMs)
-            : {
-                outcome: "denied",
-                errorCode: "error" in outcome ? outcome.error.code : 0,
-                upstreamDurationMs,
-              },
-          reason === undefined ? decision : refused(decision, reason),
-        );
-        return recorded ? outcome : { error: notRecorded(true) };
-      } catch (cause) {
-        if (stream.signal.aborted) return await cancelled(context, record, upstreamDurationMs);
-        // The upstream request may have run: the call is `unknown`, and the client must check before repeating it.
-        context.logger.error("tool call failed after its forward", {
-          toolId: tool.toolId,
-          ...errorFieldsOf(cause),
-        });
-        const recorded = await finishToolCall(context, record, {
-          outcome: "unknown",
-          errorCode: mcpErrorCodes.internalError,
-          ...(upstreamDurationMs === undefined ? {} : { upstreamDurationMs }),
-        });
-        return { error: recorded ? mayHaveRun() : notRecorded(true) };
-      }
+        return passedOn(context, { call, record, decision, echoes, stream }, outcome, upstreamDurationMs);
+      });
+      const failure = forwarded.isOk
+        ? forwarded.value.isOk
+          ? undefined
+          : forwarded.value.error
+        : requestErrorOf(forwarded.error);
+      if (failure === undefined && forwarded.isOk && forwarded.value.isOk) return forwarded.value.value;
+      if (stream.signal.aborted) return cancelled(context, record, upstreamDurationMs);
+      // The upstream request may have run: the call is `unknown`, and the client must check before repeating it.
+      context.logger.error("tool call failed after its forward", {
+        toolId: tool.toolId,
+        ...errorFieldsOf(failure?.cause ?? failure),
+      });
+      const finished = await finishToolCall(context, record, {
+        outcome: "unknown",
+        errorCode: mcpErrorCodes.internalError,
+        ...(upstreamDurationMs === undefined ? {} : { upstreamDurationMs }),
+      });
+      return { error: finished ? mayHaveRun() : notRecorded(true) };
     },
-  };
+  });
+}
+
+/**
+ * The outcome of a forwarded call that reaches the client: checked again
+ * (`finalOutcomeOf`), without a repeated credential, and recorded before it
+ * is passed on; an outcome the gateway refused (input request, a tool
+ * changed or stopped meanwhile) is a denied call.
+ */
+async function passedOn(
+  context: McpRequestContext,
+  input: {
+    readonly call: ToolCallRequest;
+    readonly record: OpenCallRecord;
+    readonly decision: ToolCallDecision;
+    readonly echoes: ReturnType<typeof echoesOf>;
+    readonly stream: McpStream;
+  },
+  answer: McpOutcome,
+  upstreamDurationMs: number,
+): Promise<IResult<McpOutcome, RequestError>> {
+  const { call, record, decision } = input;
+  const final = await finalOutcomeOf(context, call, answer);
+  if (!final.isOk) return final;
+  const outcome = withoutEchoedCredential(final.value, input.echoes, call.exposedName);
+  if ("error" in outcome && outcome.error.data?.["reason"] === "credential_echoed") {
+    context.logger.warn("tool call answer repeated its credential", { toolId: call.tool.toolId });
+  }
+  // A client that went away while the result was checked never gets it: the call is `cancelled`.
+  if (input.stream.signal.aborted) return ok(await cancelled(context, record, upstreamDurationMs));
+  // 5. Audit record and event (FUN-78), before the outcome reaches the client.
+  const reason = "error" in outcome ? refusalReasonOf(outcome.error) : undefined;
+  const finished = await finishToolCall(
+    context,
+    record,
+    reason === undefined
+      ? callEndingOf(outcome, upstreamDurationMs)
+      : {
+          outcome: "denied",
+          errorCode: "error" in outcome ? outcome.error.code : 0,
+          upstreamDurationMs,
+        },
+    reason === undefined ? decision : refused(decision, reason),
+  );
+  return ok(finished ? outcome : { error: notRecorded(true) });
+}
+
+/** The tool selected under an exposed name with the tool and its server, read in a transaction of its own. */
+function selectedToolOf(
+  context: McpRequestContext,
+  exposedName: string,
+): Promise<IResult<Awaited<ReturnType<typeof findSelectedTool>>, RequestError>> {
+  return withTenantTransaction(context, async (transaction) =>
+    ok(await findSelectedTool(transaction, { virtualServerId: context.virtualServer.id, exposedName })),
+  );
 }
 
 /** Finalises the record of a call whose client went away; the answer reaches nobody. */
@@ -275,13 +321,10 @@ async function finishToolCall(
   ending: CallEnding,
   decision: CallDecision = record.decision,
 ): Promise<boolean> {
-  try {
-    rethrownValueOf(await finishCallRecord(context, { record, decision, ending }));
-    return true;
-  } catch (cause) {
-    context.logger.error("tool call not recorded", errorFieldsOf(cause));
-    return false;
-  }
+  const finished = await finishCallRecord(context, { record, decision, ending });
+  if (finished.isOk) return true;
+  context.logger.error("tool call not recorded", errorFieldsOf(finished.error.cause ?? finished.error));
+  return false;
 }
 
 /**
@@ -297,28 +340,26 @@ async function finalOutcomeOf(
   context: McpRequestContext,
   call: ToolCallRequest,
   outcome: McpOutcome,
-): Promise<McpOutcome> {
-  const now = await withTenantTransactionThrowing(context, (transaction) =>
-    findSelectedTool(transaction, {
-      virtualServerId: context.virtualServer.id,
-      exposedName: call.exposedName,
-    }),
-  );
+): Promise<IResult<McpOutcome, RequestError>> {
+  const found = await selectedToolOf(context, call.exposedName);
+  if (!found.isOk) return found;
+  const now = found.value;
   if (now === undefined || now.selected.toolId !== call.tool.toolId)
-    return { error: unknownTool(call.exposedName) };
-  if (now.tool === undefined) return { error: toolUnavailable(call.exposedName) };
+    return ok({ error: unknownTool(call.exposedName) });
+  if (now.tool === undefined) return ok({ error: toolUnavailable(call.exposedName) });
   const refusal = toolRefusalOf(
     call.exposedName,
     now.selected,
     samePin(call.tool, now.tool) ? now.tool : { ...now.tool, status: "changed" },
   );
-  if (refusal !== undefined) return { error: refusal };
+  if (refusal !== undefined) return ok({ error: refusal });
   const withdrawn = await readmissionRefusalOf(context, now.tool);
-  if (withdrawn !== undefined) return { error: withdrawn };
+  if (!withdrawn.isOk) return withdrawn;
+  if (withdrawn.value !== undefined) return ok({ error: withdrawn.value });
   if ("result" in outcome && outcome.result["resultType"] === "input_required") {
-    return { error: inputRefused(call.exposedName) };
+    return ok({ error: inputRefused(call.exposedName) });
   }
-  return outcome;
+  return ok(outcome);
 }
 
 /** Whether a tool is still approved under the pin, the approval and the URL a call was admitted under. */
@@ -340,8 +381,12 @@ function refused(decision: ToolCallDecision, reason: ToolCallDecision["reason"])
 }
 
 /** `error`, unless the caller is not admitted to the gateway at all: then that refusal (`admitCaller`). */
-async function admittedOr(context: McpRequestContext, error: JsonRpcErrorObject): Promise<McpOutcome> {
-  return { error: (await admitCaller(context, context.message.method)) ?? error };
+async function admittedOr(
+  context: McpRequestContext,
+  error: JsonRpcErrorObject,
+): Promise<IResult<McpOutcome, RequestError>> {
+  const refusal = await admitCaller(context, context.message.method);
+  return refusal.isOk ? ok({ error: refusal.value ?? error }) : refusal;
 }
 
 /** Deepest nesting of a tool result the gateway passes on; JSON.stringify fails far deeper. */

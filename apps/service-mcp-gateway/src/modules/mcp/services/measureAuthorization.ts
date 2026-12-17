@@ -1,5 +1,5 @@
-import { isFundusError } from "@fundusstack/core";
-import type { Telemetry } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/core";
+import type { RequestError, Telemetry } from "@fundusstack/server";
 
 type Histogram = ReturnType<Telemetry["meter"]["createHistogram"]>;
 
@@ -9,18 +9,17 @@ const histograms = new WeakMap<Telemetry["meter"], Histogram>();
 /**
  * Runs one request to the platform's authorisation API on the call path
  * and records its duration in `fundus.mcp-gateway.authz.duration` (seconds), by
- * `mcp.method.name` and, when it fails, `error.type`: the `FundusError`
- * code, or `_OTHER`. Every such request of an MCP request goes through
+ * `mcp.method.name` and, when it fails, `error.type`: the error's code. Every such request of an MCP request goes through
  * here, the admission check and the question why a caller is not
  * admitted included, so one record is one request, the count per method
  * is the number of requests the call path sent, and the histogram is
  * the authorisation's share of the added latency the benchmark measures.
  */
-export async function measureAuthorization<TResult>(
+export async function measureAuthorization<TValue>(
   telemetry: Telemetry,
   method: string,
-  work: () => Promise<TResult>,
-): Promise<TResult> {
+  work: () => Promise<IResult<TValue, RequestError>>,
+): Promise<IResult<TValue, RequestError>> {
   let histogram = histograms.get(telemetry.meter);
   if (histogram === undefined) {
     histogram = telemetry.meter.createHistogram("fundus.mcp-gateway.authz.duration", {
@@ -37,15 +36,10 @@ export async function measureAuthorization<TResult>(
   }
   const attributes = { "mcp.method.name": method };
   const started = performance.now();
-  try {
-    const result = await work();
-    histogram.record((performance.now() - started) / 1000, attributes);
-    return result;
-  } catch (error) {
-    histogram.record((performance.now() - started) / 1000, {
-      ...attributes,
-      "error.type": isFundusError(error) ? error.code : "_OTHER",
-    });
-    throw error;
-  }
+  const result = await work();
+  histogram.record(
+    (performance.now() - started) / 1000,
+    result.isOk ? attributes : { ...attributes, "error.type": result.error.code },
+  );
+  return result;
 }

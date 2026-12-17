@@ -1,9 +1,11 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import type { RequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { maxChecksPerEvaluation } from "../mcpConstants.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /**
  * Evaluates `checks` for the caller together with `gateway#admitted`, in one `POST /authz/evaluations` with the caller's own token,
@@ -20,21 +22,24 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 export async function evaluateForCaller(
   context: McpRequestContext,
   checks: readonly { readonly resource: string; readonly permission: string }[],
-): Promise<{ readonly admitted: boolean; readonly results: readonly boolean[] }> {
+): Promise<IResult<{ readonly admitted: boolean; readonly results: readonly boolean[] }, RequestError>> {
   const authz = callerPlatformClientOf(context).authz;
   const evaluate = (batch: readonly { readonly resource: string; readonly permission: string }[]) =>
-    measureAuthorization(context.telemetry, context.message.method, async () =>
-      valueOf(await authz.evaluate({ checks: batch, consistency: { kind: "full" } })),
-    );
+    measureAuthorization(context.telemetry, context.message.method, async () => {
+      const evaluated = await authz.evaluate({ checks: batch, consistency: { kind: "full" } });
+      return evaluated.isOk ? evaluated : err(requestErrorOfStack(evaluated.error));
+    });
   const admission = { resource: `${schemaTypes.gateway}:${context.caller.tenantId}`, permission: "admitted" };
   const perEvaluation = maxChecksPerEvaluation - 1;
   const results: boolean[] = [];
   let start = 0;
   do {
-    const [admitted, ...answers] = await evaluate([admission, ...checks.slice(start, start + perEvaluation)]);
-    if (admitted !== true) return { admitted: false, results: [] };
+    const evaluated = await evaluate([admission, ...checks.slice(start, start + perEvaluation)]);
+    if (!evaluated.isOk) return evaluated;
+    const [admitted, ...answers] = evaluated.value;
+    if (admitted !== true) return ok({ admitted: false, results: [] });
     results.push(...answers.map((answer) => answer === true));
     start += perEvaluation;
   } while (start < checks.length);
-  return { admitted: true, results };
+  return ok({ admitted: true, results });
 }

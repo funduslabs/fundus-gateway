@@ -1,4 +1,6 @@
-import { withPlatformEventTransactionThrowing } from "../../../shared/database/withPlatformEventTransactionThrowing.ts";
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -14,8 +16,7 @@ import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
 import { applyQueuedRelationships } from "./applyQueuedRelationships.ts";
 import { pseudonymOfErasedUser } from "./pseudonymOfErasedUser.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
-import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /**
  * `user.deleted`: erases a person the
@@ -34,43 +35,44 @@ import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 export async function erasePerson(
   context: ApplicationContext,
   input: { readonly event: PlatformEvent; readonly userId: string },
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   const { event, userId } = input;
   // First, in a transaction of its own, so the erasure below takes its locks in the order of a
   // reveal and of a person's own revocation: the mapping row or connection, then the subject lock.
-  const pseudonym = await withPlatformEventTransactionThrowing(context, {
+  const found = await withPlatformEventTransaction(context, {
     tenantId: event.tenantId,
-    work: async (transaction) =>
+    work: async (transaction): Promise<IResult<string | undefined, RequestError>> =>
       (await isDeliveryHandled(transaction, event.id))
-        ? undefined
+        ? ok(undefined)
         : pseudonymOfErasedUser(context, transaction, userId),
   });
-  const messageIds = await withPlatformEventTransactionThrowing(context, {
+  if (!found.isOk) return found;
+  const pseudonym = found.value;
+  const erased = await withPlatformEventTransaction(context, {
     tenantId: event.tenantId,
-    work: async (transaction) => {
-      if (await isDeliveryHandled(transaction, event.id)) return [];
+    work: async (transaction): Promise<IResult<readonly string[], RequestError>> => {
+      if (await isDeliveryHandled(transaction, event.id)) return ok([]);
       let reidentificationCount = 0;
       if (pseudonym !== undefined && (await lockPseudonymMapping(transaction, pseudonym, "update"))) {
-        reidentificationCount = rethrownValueOf(
-          await closeReidentificationsOfPseudonym(transaction, pseudonym),
-        );
+        const closed = await closeReidentificationsOfPseudonym(transaction, pseudonym);
+        if (!closed.isOk) return closed;
+        reidentificationCount = closed.value;
       }
-      const connectionCount = rethrownValueOf(
-        await revokeConnectionsOfPerson(context, transaction, { userId }),
-      );
+      const revoked = await revokeConnectionsOfPerson(context, transaction, { userId });
+      if (!revoked.isOk) return revoked;
+      const connectionCount = revoked.value;
       // Every row before the first queued relationship change, whose outbox lock a revocation or
       // release takes after its row too.
       await lockGrantsOfPerson(transaction, { userId });
       const killSwitches = await endKillSwitchesOfPerson(transaction, { userId });
       const grants = rethrownValueOf(await revokeGrantsOfPerson(transaction, { userId }));
       // Last: the journal entry is written outside this transaction and fences the person for good.
-      valueOf(
-        await context.pseudonymizer.forget({
-          sql: pseudonymSqlOf(transaction),
-          tenantId: transaction.tenantId,
-          userId,
-        }),
-      );
+      const forgotten = await context.pseudonymizer.forget({
+        sql: pseudonymSqlOf(transaction),
+        tenantId: transaction.tenantId,
+        userId,
+      });
+      if (!forgotten.isOk) return err(requestErrorOfStack(forgotten.error));
       await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
         type: "mcp-gateway.person.erased",
         actor: gatewayActor,
@@ -82,9 +84,11 @@ export async function erasePerson(
         },
       });
       await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
-      return [...grants.messageIds, ...killSwitches.messageIds];
+      return ok([...grants.messageIds, ...killSwitches.messageIds]);
     },
   });
+  if (!erased.isOk) return erased;
   context.logger.info("person erased", { tenantId: event.tenantId, eventId: event.id });
-  await applyQueuedRelationships(context, { tenantId: event.tenantId, messageIds });
+  await applyQueuedRelationships(context, { tenantId: event.tenantId, messageIds: erased.value });
+  return ok(undefined);
 }

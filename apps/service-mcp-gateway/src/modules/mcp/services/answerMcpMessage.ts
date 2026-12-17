@@ -1,3 +1,5 @@
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { resolveVirtualServer } from "../../virtual_servers/index.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -17,8 +19,6 @@ import { admitCaller } from "./admitCaller.ts";
 import { checkMcpHeaders } from "./checkMcpHeaders.ts";
 import { mcpMethods } from "./mcpMethods.ts";
 import { readRequestMeta } from "./readRequestMeta.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 
 /**
  * Answers one MCP message to a virtual server, after the product JWT and
@@ -32,7 +32,7 @@ import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
  * answered on an event stream whose last message is its response. A notification is accepted (`202`) once the
  * virtual server is known and the caller admitted; a refused one has no
  * id to answer, so it is `403` with the refusal. The principal and the client (`act`) come from
- * the JWT only.
+ * the JWT only. A refusal before the method runs is an `McpError`.
  */
 export async function answerMcpMessage(
   context: RequestContext,
@@ -42,29 +42,38 @@ export async function answerMcpMessage(
     readonly message: McpMessage;
     readonly requestBytes: number;
   },
-): Promise<McpReply> {
+): Promise<IResult<McpReply, RequestError>> {
   const { headers, message } = input;
-  checkMcpHeaders(headers, message);
+  const checked = checkMcpHeaders(headers, message);
+  if (!checked.isOk) return checked;
   if (message.id === undefined) {
-    if (!acceptedNotifications.includes(message.method)) throw methodNotFound();
-    if (rethrownValueOf(await resolveVirtualServer(context, input.slug)) === undefined)
-      throw fundusErrorOf(notFoundError("The virtual server"));
+    if (!acceptedNotifications.includes(message.method)) return err(methodNotFound());
+    const resolved = await resolveVirtualServer(context, input.slug);
+    if (!resolved.isOk) return resolved;
+    if (resolved.value === undefined) return err(notFoundError("The virtual server"));
     const refusal = await admitCaller(context, message.method);
-    if (refusal !== undefined) throw notificationRefused(refusal);
-    return { kind: "accepted" };
+    if (!refusal.isOk) return refusal;
+    if (refusal.value !== undefined) return err(notificationRefused(refusal.value));
+    return ok({ kind: "accepted" });
   }
-  const meta = readRequestMeta(headers, message);
+  const read = readRequestMeta(headers, message);
+  if (!read.isOk) return read;
+  const meta = read.value;
   const handler = Object.hasOwn(mcpMethods, message.method) ? mcpMethods[message.method] : undefined;
-  if (handler === undefined) throw methodNotFound();
-  const virtualServer = rethrownValueOf(await resolveVirtualServer(context, input.slug));
-  if (virtualServer === undefined) throw fundusErrorOf(notFoundError("The virtual server"));
+  if (handler === undefined) return err(methodNotFound());
+  const resolved = await resolveVirtualServer(context, input.slug);
+  if (!resolved.isOk) return resolved;
+  const virtualServer = resolved.value;
+  if (virtualServer === undefined) return err(notFoundError("The virtual server"));
   const { id } = message;
   if (!methodsAdmittingInTheirEvaluation.includes(message.method)) {
     const refusal = await admitCaller(context, message.method);
-    if (refusal !== undefined) return { kind: "response", response: { jsonrpc: "2.0", id, error: refusal } };
+    if (!refusal.isOk) return refusal;
+    if (refusal.value !== undefined)
+      return ok({ kind: "response", response: { jsonrpc: "2.0", id, error: refusal.value } });
   }
   const clientInfo = meta[metaKeys.clientInfo];
-  const answer = await handler({
+  const answered = await handler({
     ...context,
     virtualServer,
     message: { id, method: message.method, params: message.params },
@@ -79,6 +88,8 @@ export async function answerMcpMessage(
     paramHeaders: headers.params,
     requestBytes: input.requestBytes,
   });
+  if (!answered.isOk) return answered;
+  const answer = answered.value;
   const serverInfo = {
     name: serverName,
     title: virtualServer.attributes.name,
@@ -100,7 +111,7 @@ export async function answerMcpMessage(
   };
   if ("forward" in answer) {
     const { forward } = answer;
-    return { kind: "stream", id, run: async (stream) => responseOf(await forward(stream)) };
+    return ok({ kind: "stream", id, run: async (stream) => responseOf(await forward(stream)) });
   }
-  return { kind: "response", response: responseOf(answer) };
+  return ok({ kind: "response", response: responseOf(answer) });
 }

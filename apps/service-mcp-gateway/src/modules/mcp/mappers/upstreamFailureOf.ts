@@ -1,6 +1,9 @@
-import { isFundusError } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
-import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
+import {
+  type UpstreamError,
+  type UpstreamErrorCode,
+  upstreamErrorCodes,
+} from "@fundusstack/mcp-gateway-upstream";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 
 /**
@@ -8,11 +11,13 @@ import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
  * the size limit is `-31006`, a target system that rejects the credential
  * `-31004`, and everything else, a timeout included, `-31005`, a target
  * system that did not answer. The messages say what to do next and never
- * repeat what the upstream server sent. Anything but an upstream error is
- * rethrown.
+ * repeat what the upstream server sent. A request the client could not
+ * build (`internal`) is a failure of the gateway, which the caller handles.
  */
-export function upstreamFailureOf(error: unknown, exposedName: string): JsonRpcErrorObject {
-  if (!isFundusError(error) || !error.code.startsWith("upstream_")) throw error;
+export function upstreamFailureOf(
+  error: UpstreamError & { readonly code: UpstreamErrorCode },
+  exposedName: string,
+): JsonRpcErrorObject {
   const reason = error.code;
   if (reason === upstreamErrorCodes.responseTooLarge) {
     return {

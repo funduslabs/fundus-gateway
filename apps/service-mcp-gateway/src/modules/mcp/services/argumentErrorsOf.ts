@@ -1,5 +1,8 @@
 import { createRequire } from "node:module";
 import { Worker } from "node:worker_threads";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import { argumentValidatorSource } from "../argumentValidatorSource.ts";
 
 /** Workers that validate side by side. */
@@ -52,31 +55,43 @@ export async function argumentErrorsOf(
   pin: { readonly hash: string; readonly inputSchema: unknown },
   args: Readonly<Record<string, unknown>>,
 ): Promise<
-  { readonly paths: readonly string[] } | { readonly timedOut: true } | { readonly unusable: string }
+  IResult<
+    { readonly paths: readonly string[] } | { readonly timedOut: true } | { readonly unusable: string },
+    RequestError
+  >
 > {
+  // A worker that cannot start, fails or exits rejects its validations.
+  const answered = await attempt(() => validate(pin, args));
+  if (!answered.isOk) return err(requestErrorOf(answered.error));
+  const answer = answered.value;
+  if (answer === undefined) return ok({ timedOut: true });
+  if (answer.unusable !== undefined) return ok({ unusable: answer.unusable });
+  return ok({ paths: answer.paths ?? [] });
+}
+
+/** The answer of a worker to one validation; `undefined` when it took too long. */
+async function validate(
+  pin: { readonly hash: string; readonly inputSchema: unknown },
+  args: Readonly<Record<string, unknown>>,
+): Promise<{ readonly paths?: string[]; readonly unusable?: string } | undefined> {
   const id = nextId++;
   const slot = id % POOL_SIZE;
   const entry = workers[slot] ?? startWorker(slot);
   // Starting a worker is not part of the deadline: a busy host may take longer than one validation may.
   if (!(await entry.ready)) {
     stopWorker(slot, entry);
-    return { timedOut: true };
+    return undefined;
   }
-  const answer = await new Promise<{ readonly paths?: string[]; readonly unusable?: string } | undefined>(
-    (resolve, reject) => {
-      const timer = setTimeout(() => {
-        // A runaway validation cannot be interrupted otherwise; its worker's other validations end with it.
-        stopWorker(slot, entry);
-        resolve(undefined);
-      }, DEADLINE_MS);
-      entry.pending.set(id, { resolve, reject, timer });
-      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker thread, not a window
-      entry.worker.postMessage({ id, hash: pin.hash, schema: schemaOf(pin.inputSchema), args });
-    },
-  );
-  if (answer === undefined) return { timedOut: true };
-  if (answer.unusable !== undefined) return { unusable: answer.unusable };
-  return { paths: answer.paths ?? [] };
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      // A runaway validation cannot be interrupted otherwise; its worker's other validations end with it.
+      stopWorker(slot, entry);
+      resolve(undefined);
+    }, DEADLINE_MS);
+    entry.pending.set(id, { resolve, reject, timer });
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker thread, not a window
+    entry.worker.postMessage({ id, hash: pin.hash, schema: schemaOf(pin.inputSchema), args });
+  });
 }
 
 /** Ends every worker of the pool, at shutdown; a later validation starts new ones. */
