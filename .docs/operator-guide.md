@@ -611,7 +611,7 @@ expires. State your backup retention in your records of processing
 | `GET /health/live`                 | each replica, port 3000 | `{"status":"pass"}` while the process runs                                                                                                                                                     |
 | `GET /health/ready`                | each replica, port 3000 | `pass` once migrated and connected: `postgres:connection`, `postgres:migrations`, `valkey:connection`, and `vault:connection` or `azure-key-vault:connection` when configured; `503` otherwise |
 | `GET /version`                     | each replica            | name, version and API versions                                                                                                                                                                 |
-| `GET /.well-known/fundus-manifest` | each replica            | the manifest the platform reads; `GET /fundus-manifest.json` serves it in the earlier format for platforms from before that path                                                               |
+| `GET /.well-known/fundus-manifest` | each replica            | the manifest the platform reads                                                                                                                                                                |
 | `GET /metrics`                     | each replica, port 9464 | Prometheus metrics, no authentication; keep the port inside the network (`telemetry.prometheus`)                                                                                               |
 
 These endpoints are reached at the replica directly (the images' health
