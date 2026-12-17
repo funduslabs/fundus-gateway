@@ -1,4 +1,6 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { headerMismatch } from "../headerMismatch.ts";
+import type { McpError } from "../interfaces/McpError.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
 import { namedMethods } from "../mcpConstants.ts";
@@ -11,13 +13,14 @@ import { namedMethods } from "../mcpConstants.ts";
  * header is `400` `-32020`. `Mcp-Param-*` headers are compared by the
  * methods that know the tool's pinned input schema.
  */
-export function checkMcpHeaders(headers: McpHeaders, message: McpMessage): void {
+export function checkMcpHeaders(headers: McpHeaders, message: McpMessage): IResult<void, McpError> {
   const isRequest = message.id !== undefined;
   if (headers.method === undefined ? isRequest : headers.method !== message.method) {
-    throw headerMismatch("Mcp-Method", "Mcp-Method must repeat the method of the body.");
+    return err(headerMismatch("Mcp-Method", "Mcp-Method must repeat the method of the body."));
   }
   const field = Object.hasOwn(namedMethods, message.method) ? namedMethods[message.method] : undefined;
   if (field !== undefined && (headers.name === undefined || headers.name !== message.params[field])) {
-    throw headerMismatch("Mcp-Name", `Mcp-Name must repeat params.${field} of the body.`);
+    return err(headerMismatch("Mcp-Name", `Mcp-Name must repeat params.${field} of the body.`));
   }
+  return ok(undefined);
 }

@@ -1,8 +1,9 @@
-import { isFundusError } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /**
  * The pseudonym of a user being erased, found in a transaction before the
@@ -16,22 +17,14 @@ export async function pseudonymOfErasedUser(
   context: Pick<ApplicationContext, "pseudonymizer">,
   transaction: TenantTransaction,
   userId: string,
-): Promise<string | undefined> {
-  try {
-    return valueOf(
-      await context.pseudonymizer.assign({
-        sql: pseudonymSqlOf(transaction),
-        tenantId: transaction.tenantId,
-        userId,
-      }),
-    );
-  } catch (error) {
-    if (
-      isFundusError(error) &&
-      (error.code === "pseudonym_subject_erased" || error.code === "tenant_purged")
-    ) {
-      return undefined;
-    }
-    throw error;
-  }
+): Promise<IResult<string | undefined, RequestError>> {
+  const assigned = await context.pseudonymizer.assign({
+    sql: pseudonymSqlOf(transaction),
+    tenantId: transaction.tenantId,
+    userId,
+  });
+  if (assigned.isOk) return assigned;
+  const { code } = assigned.error;
+  if (code === "pseudonym_subject_erased" || code === "tenant_purged") return ok(undefined);
+  return err(requestErrorOfStack(assigned.error));
 }

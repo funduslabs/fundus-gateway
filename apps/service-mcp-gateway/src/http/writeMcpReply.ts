@@ -1,4 +1,4 @@
-import type { Logger } from "@fundusstack/core";
+import { attempt, attemptSync, type Logger } from "@fundusstack/core";
 import type { OperationResult } from "@fundusstack/server";
 import { jsonRpcErrorOf, type McpReply } from "../modules/mcp/index.ts";
 import { errorFieldsOf } from "../shared/telemetry/errorFieldsOf.ts";
@@ -46,11 +46,8 @@ function streamOf(
     start(controller) {
       const write = (text: string): void => {
         if (signal.aborted) return;
-        try {
-          controller.enqueue(encoder.encode(text));
-        } catch {
-          // The stream was closed in between; the abort reaches the work.
-        }
+        // A stream closed in between refuses it; the abort reaches the work.
+        attemptSync(() => controller.enqueue(encoder.encode(text)));
       };
       write(": stream open\n\n");
       heartbeat = setInterval(() => write(": keep-alive\n\n"), options.heartbeatMs);
@@ -60,23 +57,18 @@ function streamOf(
         return eventOf({ jsonrpc: "2.0", id: reply.id, error: jsonRpcErrorOf(error, 500) });
       };
       const finish = async (): Promise<void> => {
-        let last: string;
-        try {
-          // Serialised here, so an answer that cannot be written (too deeply nested) still ends the stream.
-          last = eventOf(
+        // Serialised here, so an answer that cannot be written (too deeply nested) still ends the stream.
+        const answered = await attempt(async () =>
+          eventOf(
             await reply.run({ signal, notify: (method, params) => write(notification(method, params)) }),
-          );
-        } catch (error) {
-          last = fail(error);
-        }
+          ),
+        );
+        const last = answered.isOk ? answered.value : fail(answered.error);
         clearInterval(heartbeat);
         if (signal.aborted) return;
         write(last);
-        try {
-          controller.close();
-        } catch {
-          // Cancelled in between.
-        }
+        // A stream cancelled in between cannot be closed.
+        attemptSync(() => controller.close());
       };
       void finish();
     },
@@ -90,11 +82,8 @@ function streamOf(
 
 /** The event of a notification; one that cannot be serialised is dropped. */
 function notification(method: string, params: Readonly<Record<string, unknown>>): string {
-  try {
-    return eventOf({ jsonrpc: "2.0", method, params });
-  } catch {
-    return "";
-  }
+  const event = attemptSync(() => eventOf({ jsonrpc: "2.0", method, params }));
+  return event.isOk ? event.value : "";
 }
 
 /** One server-sent event carrying a JSON-RPC message. */

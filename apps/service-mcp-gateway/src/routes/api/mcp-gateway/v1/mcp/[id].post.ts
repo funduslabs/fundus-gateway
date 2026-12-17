@@ -1,4 +1,4 @@
-import { readValidatedPath } from "@fundusstack/server";
+import { readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { z } from "zod";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
@@ -14,7 +14,6 @@ import {
   parseMcpMessage,
   readMcpHeaders,
 } from "../../../../../modules/mcp/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -143,21 +142,27 @@ export default defineHandler({
     const context = readRequestContext(event);
     const { headers } = event.req;
     const format = negotiateMcpResponse(headers.get("accept"));
+    if (!format.isOk) throw toHttpError(format.error);
     const body = await readLimitedBody(event.req, {
       contentType: "application/json",
       limit: context.config.mcp.requestBodyLimit,
     });
-    const message = parseMcpMessage(body);
-    rememberJsonRpcId(event, message.id);
-    const mcpHeaders = readMcpHeaders(headers, message);
-    const { id } = orHttpError(await readValidatedPath(event, pathSchema));
+    if (!body.isOk) throw toHttpError(body.error);
+    const message = parseMcpMessage(body.value);
+    if (!message.isOk) throw toHttpError(message.error);
+    rememberJsonRpcId(event, message.value.id);
+    const mcpHeaders = readMcpHeaders(headers, message.value);
+    if (!mcpHeaders.isOk) throw toHttpError(mcpHeaders.error);
+    const path = await readValidatedPath(event, pathSchema);
+    if (!path.isOk) throw toHttpError(path.error);
     const reply = await answerMcpMessage(context, {
-      slug: id,
-      headers: mcpHeaders,
-      message,
-      requestBytes: body.byteLength,
+      slug: path.value.id,
+      headers: mcpHeaders.value,
+      message: message.value,
+      requestBytes: body.value.byteLength,
     });
-    return writeMcpReply(reply, format, {
+    if (!reply.isOk) throw toHttpError(reply.error);
+    return writeMcpReply(reply.value, format.value, {
       signal: event.req.signal,
       heartbeatMs: context.config.mcp.streamHeartbeat,
       logger: context.logger,

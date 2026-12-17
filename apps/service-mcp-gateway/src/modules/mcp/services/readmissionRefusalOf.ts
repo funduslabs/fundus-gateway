@@ -1,4 +1,6 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions, schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
@@ -7,7 +9,7 @@ import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { isToolStopped, toolStopped } from "../mappers/toolRefusalOf.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /**
  * The second look before a tool's outcome is passed on,
@@ -25,27 +27,28 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 export async function readmissionRefusalOf(
   context: McpRequestContext,
   tool: CallableTool,
-): Promise<JsonRpcErrorObject | undefined> {
+): Promise<IResult<JsonRpcErrorObject | undefined, RequestError>> {
   const { method } = context.message;
   const resource = `${schemaTypes.tool}:${tool.toolId}`;
-  const [admit, call] = await measureAuthorization(context.telemetry, method, async () =>
-    valueOf(
-      await callerPlatformClientOf(context).authz.evaluate({
-        checks: [
-          { resource, permission: "admit" },
-          { resource, permission: "call" },
-        ],
-        consistency: { kind: "full" },
-      }),
-    ),
-  );
-  if (admit === true && (call === true || tool.serverObserved)) return undefined;
-  if (isToolStopped(tool)) return toolStopped;
+  const evaluated = await measureAuthorization(context.telemetry, method, async () => {
+    const answers = await callerPlatformClientOf(context).authz.evaluate({
+      checks: [
+        { resource, permission: "admit" },
+        { resource, permission: "call" },
+      ],
+      consistency: { kind: "full" },
+    });
+    return answers.isOk ? answers : err(requestErrorOfStack(answers.error));
+  });
+  if (!evaluated.isOk) return evaluated;
+  const [admit, call] = evaluated.value;
+  if (admit === true && (call === true || tool.serverObserved)) return ok(undefined);
+  if (isToolStopped(tool)) return ok(toolStopped);
   const admission = await admitCaller(context, method);
-  if (admission !== undefined) return admission;
-  return {
+  if (!admission.isOk || admission.value !== undefined) return admission;
+  return ok({
     code: mcpErrorCodes.permissionMissing,
     message: `The permission ${objectPermissions.toolCall} was withdrawn while the call ran.`,
     data: { reason: "permission_missing", permission: objectPermissions.toolCall },
-  };
+  });
 }

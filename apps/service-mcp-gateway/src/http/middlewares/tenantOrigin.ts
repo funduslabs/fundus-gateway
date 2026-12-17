@@ -1,14 +1,17 @@
+import { toHttpError } from "@fundusstack/server";
 import type { Middleware } from "nitro/h3";
 import { checkTenantOrigin } from "../../modules/mcp/index.ts";
 
 /**
  * Route middleware of the MCP endpoint right after the product
  * authentication: an `Origin` other than the tenant origin is `403`
- * before anything else about the request is looked at.
+ * before anything else about the request is looked at. It returns the
+ * error, which h3 answers like a thrown one.
  */
 export function tenantOrigin(): Middleware {
   return (event, next) => {
-    checkTenantOrigin(event.req.headers);
+    const checked = checkTenantOrigin(event.req.headers);
+    if (!checked.isOk) return toHttpError(checked.error);
     return next();
   };
 }

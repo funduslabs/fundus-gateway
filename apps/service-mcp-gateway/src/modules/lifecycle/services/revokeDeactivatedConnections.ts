@@ -1,10 +1,11 @@
-import { withPlatformEventTransactionThrowing } from "../../../shared/database/withPlatformEventTransactionThrowing.ts";
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { revokeConnectionsOfPerson } from "../../connections/index.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
-import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 
 /**
  * `user.deactivated`: revokes the person's connections to
@@ -16,14 +17,16 @@ import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 export async function revokeDeactivatedConnections(
   context: ApplicationContext,
   input: { readonly event: PlatformEvent; readonly userId: string },
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   const { event, userId } = input;
-  await withPlatformEventTransactionThrowing(context, {
+  return withPlatformEventTransaction(context, {
     tenantId: event.tenantId,
-    work: async (transaction) => {
-      if (await isDeliveryHandled(transaction, event.id)) return;
-      rethrownValueOf(await revokeConnectionsOfPerson(context, transaction, { userId }));
+    work: async (transaction): Promise<IResult<void, RequestError>> => {
+      if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
+      const revoked = await revokeConnectionsOfPerson(context, transaction, { userId });
+      if (!revoked.isOk) return revoked;
       await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
+      return ok(undefined);
     },
   });
 }

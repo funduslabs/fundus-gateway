@@ -1,5 +1,5 @@
-import { type EventEnvelope, FundusError, ok } from "@fundusstack/core";
-import type { TraceContext } from "@fundusstack/server";
+import { attemptSync, err, type EventEnvelope, type IResult, ok } from "@fundusstack/core";
+import type { RequestError, TraceContext } from "@fundusstack/server";
 import { verifyWebhookSignature } from "@fundusstack/events-server";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import type { z } from "zod";
@@ -11,7 +11,7 @@ import { platformEventSchema, userEventDataSchema } from "../schemas/platformEve
 import { erasePerson } from "./erasePerson.ts";
 import { purgeTenantData } from "./purgeTenantData.ts";
 import { revokeDeactivatedConnections } from "./revokeDeactivatedConnections.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /** The platform events the gateway acts on; every other one is accepted and ignored. */
 const HANDLED: ReadonlySet<string> = new Set([
@@ -22,22 +22,22 @@ const HANDLED: ReadonlySet<string> = new Set([
 ]);
 
 /** `401` `unauthenticated`: the delivery is not signed with the configured secret, or not within five minutes. */
-function unsigned(): FundusError {
-  return new FundusError("unauthenticated", "The delivery carries no valid Standard Webhooks signature.", {
-    status: 401,
-  });
+function unsigned(): RequestError {
+  return { code: "unauthenticated", detail: "The delivery carries no valid Standard Webhooks signature." };
 }
 
 /** `400` `bad_request`: a signed body that is not a platform event of its `webhook-id`. */
-function invalidEvent(detail: string): FundusError {
-  return new FundusError("bad_request", `The delivery is not a platform event: ${detail}.`, { status: 400 });
+function invalidEvent(detail: string): RequestError {
+  return { code: "bad_request", detail: `The delivery is not a platform event: ${detail}.` };
 }
 
 /** The event's `data` as `schema` reads it; `400` otherwise. */
-function dataOf<TSchema extends z.ZodType>(event: PlatformEvent, schema: TSchema): z.infer<TSchema> {
+function dataOf<TSchema extends z.ZodType>(
+  event: PlatformEvent,
+  schema: TSchema,
+): IResult<z.infer<TSchema>, RequestError> {
   const parsed = schema.safeParse(event.data);
-  if (!parsed.success) throw invalidEvent(`data of ${event.type}`);
-  return parsed.data;
+  return parsed.success ? ok(parsed.data) : err(invalidEvent(`data of ${event.type}`));
 }
 
 /**
@@ -61,23 +61,19 @@ export async function receivePlatformEvent(
     readonly body: string;
     readonly trace?: TraceContext;
   },
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   const secret = context.config.platform.webhookSecret;
   if (secret === undefined || !verifyWebhookSignature({ secret, headers: input.headers, body: input.body })) {
-    throw unsigned();
+    return err(unsigned());
   }
-  let json: unknown;
-  try {
-    json = JSON.parse(input.body);
-  } catch {
-    throw invalidEvent("not JSON");
-  }
-  const parsed = platformEventSchema.safeParse(json);
-  if (!parsed.success) throw invalidEvent("not an event of the platform");
+  const json = attemptSync((): unknown => JSON.parse(input.body));
+  if (!json.isOk) return err(invalidEvent("not JSON"));
+  const parsed = platformEventSchema.safeParse(json.value);
+  if (!parsed.success) return err(invalidEvent("not an event of the platform"));
   const event = parsed.data;
-  if (input.headers["webhook-id"] !== event.id) throw invalidEvent("webhook-id is not the event's id");
-  if (!HANDLED.has(event.type)) return;
-  await runInSpan(
+  if (input.headers["webhook-id"] !== event.id) return err(invalidEvent("webhook-id is not the event's id"));
+  if (!HANDLED.has(event.type)) return ok(undefined);
+  return runInSpan(
     context,
     {
       name: "fundus.mcp-gateway.platform_event.process",
@@ -96,14 +92,17 @@ export async function receivePlatformEvent(
  * gateway, confirmed to the platform by `handleDeletionEvent`. A failed
  * deletion fails the delivery, so the platform delivers it again.
  */
-async function handleEvent(context: ApplicationContext, event: PlatformEvent): Promise<void> {
-  if (event.type === "platform.user.deleted") {
-    await erasePerson(context, { event, userId: dataOf(event, userEventDataSchema).userId });
-    return;
-  }
-  if (event.type === "platform.user.deactivated") {
-    await revokeDeactivatedConnections(context, { event, userId: dataOf(event, userEventDataSchema).userId });
-    return;
+async function handleEvent(
+  context: ApplicationContext,
+  event: PlatformEvent,
+): Promise<IResult<void, RequestError>> {
+  if (event.type === "platform.user.deleted" || event.type === "platform.user.deactivated") {
+    const data = dataOf(event, userEventDataSchema);
+    if (!data.isOk) return data;
+    const { userId } = data.value;
+    return event.type === "platform.user.deleted"
+      ? erasePerson(context, { event, userId })
+      : revokeDeactivatedConnections(context, { event, userId });
   }
   const outcome = await handleDeletionEvent({
     // The parsed envelope; zod types an optional member as `T | undefined`.
@@ -112,10 +111,10 @@ async function handleEvent(context: ApplicationContext, event: PlatformEvent): P
     ...(context.platform.fetch === undefined ? {} : { fetch: context.platform.fetch }),
     serviceSlug: slug,
     credentials: context.serviceCredentials,
-    deleteData: async (tenantId) => {
-      await purgeTenantData(context, { event, tenantId });
-      return ok(undefined);
-    },
+    // A failed deletion is `500` `internal`, with the failure as its cause.
+    deleteData: (tenantId) => purgeTenantData(context, { event, tenantId }),
   });
-  context.logger.info("deletion event handled", { eventId: event.id, outcome: valueOf(outcome) });
+  if (!outcome.isOk) return err(requestErrorOfStack(outcome.error));
+  context.logger.info("deletion event handled", { eventId: event.id, outcome: outcome.value });
+  return ok(undefined);
 }

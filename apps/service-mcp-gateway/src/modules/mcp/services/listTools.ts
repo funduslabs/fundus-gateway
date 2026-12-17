@@ -1,7 +1,10 @@
+import { type IResult, ok } from "@fundusstack/core";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { discoveryTtlMs, metaKeys, toolsPageBytes } from "../mcpConstants.ts";
@@ -46,17 +49,24 @@ const INVALID_CURSOR: JsonRpcErrorObject = {
  * later than the check interval or the time its servers still vouch for
  * the listed tools (§4.5).
  */
-export async function listTools(
-  context: McpRequestContext,
-): Promise<{ readonly result: Readonly<Record<string, unknown>> } | { readonly error: JsonRpcErrorObject }> {
+export async function listTools(context: McpRequestContext): Promise<IResult<McpOutcome, RequestError>> {
   const cursor = context.message.params["cursor"];
   const after = cursor === undefined ? undefined : toolsCursorPosition(cursor);
-  if (after === null)
-    return { error: (await admitCaller(context, context.message.method)) ?? INVALID_CURSOR };
+  if (after === null) {
+    const refusal = await admitCaller(context, context.message.method);
+    return refusal.isOk ? ok({ error: refusal.value ?? INVALID_CURSOR }) : refusal;
+  }
   const intervalMs = context.config.definitionChecks.interval;
-  const rows = await withTenantTransactionThrowing(context, (transaction) =>
-    findListedTools(transaction, { virtualServerId: context.virtualServer.id, staleAfterMs: 2 * intervalMs }),
+  const found = await withTenantTransaction(context, async (transaction) =>
+    ok(
+      await findListedTools(transaction, {
+        virtualServerId: context.virtualServer.id,
+        staleAfterMs: 2 * intervalMs,
+      }),
+    ),
   );
+  if (!found.isOk) return found;
+  const rows = found.value;
   const unavailable = new Map<string, { readonly prefix: string; readonly name: string }>();
   for (const row of rows) {
     if (row.servingForMs === 0)
@@ -76,10 +86,13 @@ export async function listTools(
       permission: row.serverObserved ? "admit" : "call",
     })),
   );
-  if (!evaluation.admitted) return { error: await admissionRefusalOf(context, context.message.method) };
-  const admitted = new Set(
-    evaluated.filter((_, index) => evaluation.results[index] === true).map((row) => row.toolId),
-  );
+  if (!evaluation.isOk) return evaluation;
+  if (!evaluation.value.admitted) {
+    const refusal = await admissionRefusalOf(context, context.message.method);
+    return refusal.isOk ? ok({ error: refusal.value }) : refusal;
+  }
+  const { results } = evaluation.value;
+  const admitted = new Set(evaluated.filter((_, index) => results[index] === true).map((row) => row.toolId));
   const page: ListedToolRow[] = [];
   let bytes = 0;
   let more = false;
@@ -94,14 +107,18 @@ export async function listTools(
   }
   // Read again for the page: a tool deselected, changed, of a server blocked (its status) or no longer
   // checked in time since the first read is withheld, and its time left counts from now.
-  const listed = await withTenantTransactionThrowing(context, (transaction) =>
-    findListedTools(transaction, {
-      virtualServerId: context.virtualServer.id,
-      staleAfterMs: 2 * intervalMs,
-      toolIds: page.map((row) => row.toolId),
-      definitions: true,
-    }),
+  const reread = await withTenantTransaction(context, async (transaction) =>
+    ok(
+      await findListedTools(transaction, {
+        virtualServerId: context.virtualServer.id,
+        staleAfterMs: 2 * intervalMs,
+        toolIds: page.map((row) => row.toolId),
+        definitions: true,
+      }),
+    ),
   );
+  if (!reread.isOk) return reread;
+  const listed = reread.value;
   const tools: Record<string, unknown>[] = [];
   let ttlMs = Math.min(discoveryTtlMs, intervalMs);
   for (const row of listed.toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1))) {
@@ -115,7 +132,7 @@ export async function listTools(
   // The last tool of the planned page, which the caller is admitted to, never a withheld one.
   const last = page.at(-1);
   const nextCursor = more && last !== undefined ? toolsCursorOf(last.exposedName) : undefined;
-  return {
+  return ok({
     result: {
       resultType: "complete",
       tools,
@@ -133,5 +150,5 @@ export async function listTools(
             },
           }),
     },
-  };
+  });
 }

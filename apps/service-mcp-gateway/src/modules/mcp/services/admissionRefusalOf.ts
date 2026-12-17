@@ -1,10 +1,11 @@
+import { type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * The refusal of a caller `gateway#admitted` denied, chosen by asking
@@ -15,20 +16,21 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 export async function admissionRefusalOf(
   context: Pick<RequestContext, "config" | "platform" | "caller" | "telemetry" | "callerCredentials">,
   method: string,
-): Promise<JsonRpcErrorObject> {
+): Promise<IResult<JsonRpcErrorObject, RequestError>> {
   const holdsUse = await measureAuthorization(context.telemetry, method, () =>
-    holdsAnyTenantPermission(context, [permissions.use]).then(valueOf),
+    holdsAnyTenantPermission(context, [permissions.use]),
   );
-  if (!holdsUse) {
-    return {
+  if (!holdsUse.isOk) return holdsUse;
+  if (!holdsUse.value) {
+    return ok({
       code: mcpErrorCodes.permissionMissing,
       message: `Using the MCP gateway needs the permission ${permissions.use}; an administrator of your organization can give it to you.`,
       data: { reason: "permission_missing", permission: permissions.use },
-    };
+    });
   }
-  return {
+  return ok({
     code: mcpErrorCodes.stopped,
     message: "An administrator has stopped your access to the MCP gateway.",
     data: { reason: "stopped" },
-  };
+  });
 }

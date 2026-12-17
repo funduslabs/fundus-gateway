@@ -1,4 +1,6 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
+import type { McpError } from "../interfaces/McpError.ts";
 import type { z } from "zod";
 import { headerMismatch } from "../headerMismatch.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
@@ -13,21 +15,27 @@ import { requestMetaSchema } from "../schemas/requestMetaSchema.ts";
  * (`400` `-32602`, as the protocol prescribes); a version that differs from
  * `MCP-Protocol-Version` is `400` `-32020`.
  */
-export function readRequestMeta(headers: McpHeaders, message: McpMessage): z.infer<typeof requestMetaSchema> {
+export function readRequestMeta(
+  headers: McpHeaders,
+  message: McpMessage,
+): IResult<z.infer<typeof requestMetaSchema>, McpError> {
   const meta = requestMetaSchema.safeParse(message.params["_meta"]);
   if (!meta.success) {
-    throw mcpError({
-      status: 400,
-      code: mcpErrorCodes.invalidParams,
-      reason: "invalid_params",
-      message: `params._meta must hold "${metaKeys.protocolVersion}" and "${metaKeys.clientCapabilities}" as an object.`,
-    });
-  }
-  if (meta.data[metaKeys.protocolVersion] !== headers.protocolVersion) {
-    throw headerMismatch(
-      "MCP-Protocol-Version",
-      `MCP-Protocol-Version must repeat params._meta["${metaKeys.protocolVersion}"].`,
+    return err(
+      mcpError({
+        code: mcpErrorCodes.invalidParams,
+        reason: "invalid_params",
+        message: `params._meta must hold "${metaKeys.protocolVersion}" and "${metaKeys.clientCapabilities}" as an object.`,
+      }),
     );
   }
-  return meta.data;
+  if (meta.data[metaKeys.protocolVersion] !== headers.protocolVersion) {
+    return err(
+      headerMismatch(
+        "MCP-Protocol-Version",
+        `MCP-Protocol-Version must repeat params._meta["${metaKeys.protocolVersion}"].`,
+      ),
+    );
+  }
+  return ok(meta.data);
 }

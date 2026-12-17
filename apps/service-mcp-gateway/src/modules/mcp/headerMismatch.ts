@@ -1,11 +1,10 @@
 import { mcpErrorCodes } from "./mcpErrorCodes.ts";
-import type { FundusError } from "@fundusstack/core";
+import type { McpError } from "./interfaces/McpError.ts";
 import { mcpError } from "./mcpError.ts";
 
 /** `400` `-32020`: a protocol header is missing or does not repeat the body (MCP 2026-07-28). */
-export function headerMismatch(header: string, message: string): FundusError {
+export function headerMismatch(header: string, message: string): McpError {
   return mcpError({
-    status: 400,
     code: mcpErrorCodes.headerMismatch,
     reason: "header_mismatch",
     message,

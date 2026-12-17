@@ -1,5 +1,7 @@
 import { decodeHeaderValue } from "@fundusstack/mcp-gateway-upstream";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
+import type { McpError } from "../interfaces/McpError.ts";
 import { headerMismatch } from "../headerMismatch.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
@@ -18,28 +20,31 @@ const PARAM_PREFIX = "mcp-param-";
  * `checkMcpHeaders` compares `Mcp-Method` and `Mcp-Name` with it before
  * the method is looked up.
  */
-export function readMcpHeaders(headers: Headers, message: McpMessage): McpHeaders {
+export function readMcpHeaders(headers: Headers, message: McpMessage): IResult<McpHeaders, McpError> {
   const protocolVersion = headers.get("mcp-protocol-version");
   if (protocolVersion === null) {
-    throw headerMismatch("MCP-Protocol-Version", "MCP-Protocol-Version is required.");
+    return err(headerMismatch("MCP-Protocol-Version", "MCP-Protocol-Version is required."));
   }
   if (!supportedProtocolVersions.includes(protocolVersion)) {
     // A body that states another version makes it a mismatch, not a negotiation.
     const meta = message.params["_meta"] as Readonly<Record<string, unknown>> | undefined;
     const stated = meta?.[metaKeys.protocolVersion];
     if (typeof stated === "string" && stated !== protocolVersion) {
-      throw headerMismatch(
-        "MCP-Protocol-Version",
-        `MCP-Protocol-Version must repeat params._meta["${metaKeys.protocolVersion}"].`,
+      return err(
+        headerMismatch(
+          "MCP-Protocol-Version",
+          `MCP-Protocol-Version must repeat params._meta["${metaKeys.protocolVersion}"].`,
+        ),
       );
     }
-    throw mcpError({
-      status: 400,
-      code: mcpErrorCodes.unsupportedProtocolVersion,
-      reason: "unsupported_protocol_version",
-      message: `Unsupported protocol version; the MCP gateway supports ${supportedProtocolVersions.join(", ")}.`,
-      data: { supported: [...supportedProtocolVersions], requested: protocolVersion },
-    });
+    return err(
+      mcpError({
+        code: mcpErrorCodes.unsupportedProtocolVersion,
+        reason: "unsupported_protocol_version",
+        message: `Unsupported protocol version; the MCP gateway supports ${supportedProtocolVersions.join(", ")}.`,
+        data: { supported: [...supportedProtocolVersions], requested: protocolVersion },
+      }),
+    );
   }
   const method = headers.get("mcp-method");
   const name = headers.get("mcp-name");
@@ -49,10 +54,10 @@ export function readMcpHeaders(headers: Headers, message: McpMessage): McpHeader
     if (header.startsWith(PARAM_PREFIX))
       params[header.slice(PARAM_PREFIX.length)] = decodeHeaderValue(value) ?? null;
   });
-  return {
+  return ok({
     protocolVersion,
     ...(method === null ? {} : { method }),
     ...(name === null ? {} : { name: decodeHeaderValue(name) ?? null }),
     params,
-  };
+  });
 }

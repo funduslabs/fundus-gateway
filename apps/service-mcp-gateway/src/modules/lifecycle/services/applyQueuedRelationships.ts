@@ -1,3 +1,4 @@
+import { attempt } from "@fundusstack/core";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 
@@ -11,10 +12,10 @@ export async function applyQueuedRelationships(
   input: { readonly tenantId: string; readonly messageIds: readonly string[] },
 ): Promise<void> {
   if (input.messageIds.length === 0) return;
-  try {
-    const { applied } = await context.outboxDispatcher.applyQueuedRelationships(input);
-    if (!applied) context.logger.warn("relationships left to the outbox dispatcher");
-  } catch (error) {
-    context.logger.warn("relationships left to the outbox dispatcher", errorFieldsOf(error));
+  const outcome = await attempt(() => context.outboxDispatcher.applyQueuedRelationships(input));
+  if (!outcome.isOk) {
+    context.logger.warn("relationships left to the outbox dispatcher", errorFieldsOf(outcome.error));
+  } else if (!outcome.value.applied) {
+    context.logger.warn("relationships left to the outbox dispatcher");
   }
 }

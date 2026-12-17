@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { FundusError } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { withPlatformEventTransactionThrowing } from "../../../shared/database/withPlatformEventTransactionThrowing.ts";
+import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -29,8 +30,7 @@ import {
   leaseTenantPurge,
   renewTenantPurge,
 } from "../repositories/tenantPurgeRecord.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
-import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
+import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /** Rows one transaction of the purge deletes. */
 const BATCH_SIZE = 500;
@@ -42,21 +42,16 @@ const CONNECTION_BATCH_SIZE = 5;
 const LEASE_MS = 2 * 60_000;
 
 /** `503` `purge_running`: another delivery runs the tenant's purge now; the platform delivers this one again. */
-function purgeRunning(): FundusError {
-  return new FundusError("purge_running", "The data of this organization is being deleted already.", {
-    status: 503,
-  });
+function purgeRunning(): RequestError {
+  return { code: "purge_running", detail: "The data of this organization is being deleted already." };
 }
 
 /** `503` `purge_lease_lost`: another delivery took the purge over; it continues there. */
-function purgeLeaseLost(): FundusError {
-  return new FundusError(
-    "purge_lease_lost",
-    "Another delivery continues deleting this organization's data.",
-    {
-      status: 503,
-    },
-  );
+function purgeLeaseLost(): RequestError {
+  return {
+    code: "purge_lease_lost",
+    detail: "Another delivery continues deleting this organization's data.",
+  };
 }
 
 /**
@@ -80,22 +75,26 @@ function purgeLeaseLost(): FundusError {
 export async function purgeTenantData(
   context: ApplicationContext,
   input: { readonly event: PlatformEvent; readonly tenantId: string },
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   const { event, tenantId } = input;
   const leaseToken = randomUUID();
-  const inTenant = <TResult>(work: (transaction: TenantTransaction) => Promise<TResult>) =>
-    withPlatformEventTransactionThrowing(context, { tenantId, work, purge: true });
+  const inTenant = <TValue>(
+    work: (transaction: TenantTransaction) => Promise<IResult<TValue, RequestError>>,
+  ) => withPlatformEventTransaction(context, { tenantId, work, purge: true });
   // Every later step runs only while this delivery still holds the purge.
-  const inLease = <TResult>(work: (transaction: TenantTransaction) => Promise<TResult>) =>
-    inTenant(async (transaction) => {
-      if (!(await renewTenantPurge(transaction, { leaseToken, leaseMs: LEASE_MS }))) throw purgeLeaseLost();
+  const inLease = <TValue>(
+    work: (transaction: TenantTransaction) => Promise<IResult<TValue, RequestError>>,
+  ) =>
+    inTenant(async (transaction): Promise<IResult<TValue, RequestError>> => {
+      if (!(await renewTenantPurge(transaction, { leaseToken, leaseMs: LEASE_MS })))
+        return err(purgeLeaseLost());
       return work(transaction);
     });
-  const retainedUntil = await inTenant(async (transaction) => {
+  const leased = await inTenant(async (transaction): Promise<IResult<Date | undefined, RequestError>> => {
     await lockTenantPurge(transaction);
-    if (await isDeliveryHandled(transaction, event.id)) return undefined;
+    if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
     const started = await findTenantPurge(transaction);
-    if (started?.leased === true) throw purgeRunning();
+    if (started?.leased === true) return err(purgeRunning());
     let until = started?.dataRetainedUntil;
     if (until === undefined) {
       until = new Date();
@@ -103,29 +102,35 @@ export async function purgeTenantData(
       await lockTenantWriters(transaction);
     }
     await leaseTenantPurge(transaction, { dataRetainedUntil: until, leaseToken, leaseMs: LEASE_MS });
-    valueOf(await context.pseudonymizer.purgeTenant({ sql: pseudonymSqlOf(transaction), tenantId }));
-    return until;
+    const fenced = await context.pseudonymizer.purgeTenant({ sql: pseudonymSqlOf(transaction), tenantId });
+    if (!fenced.isOk) return err(requestErrorOfStack(fenced.error));
+    return ok(until);
   });
-  if (retainedUntil === undefined) return;
+  if (!leased.isOk) return leased;
+  const retainedUntil = leased.value;
+  if (retainedUntil === undefined) return ok(undefined);
   context.logger.info("tenant data purge started", { tenantId });
-  const purgers: readonly ((transaction: TenantTransaction) => Promise<number>)[] = [
-    (transaction) => purgeReidentificationRows(transaction, BATCH_SIZE),
-    (transaction) => purgeApprovalRows(transaction, BATCH_SIZE),
-    (transaction) => purgeAuditRows(transaction, BATCH_SIZE),
-    async (transaction) =>
-      rethrownValueOf(await purgeConnectionRows(context, transaction, CONNECTION_BATCH_SIZE)),
-    (transaction) => purgePermissionRows(transaction, BATCH_SIZE),
-    (transaction) => purgeKillSwitchRows(transaction, BATCH_SIZE),
-    (transaction) => purgeVirtualServerRows(transaction, BATCH_SIZE),
-    (transaction) => purgeServerRows(transaction, BATCH_SIZE),
-    (transaction) => purgeDataKeyRows(transaction, BATCH_SIZE),
-    (transaction) => purgeGatewayRows(transaction, BATCH_SIZE),
-    (transaction) => purgeLifecycleRows(transaction, BATCH_SIZE),
+  const purgers: readonly ((transaction: TenantTransaction) => Promise<IResult<number, RequestError>>)[] = [
+    async (transaction) => ok(await purgeReidentificationRows(transaction, BATCH_SIZE)),
+    async (transaction) => ok(await purgeApprovalRows(transaction, BATCH_SIZE)),
+    async (transaction) => ok(await purgeAuditRows(transaction, BATCH_SIZE)),
+    (transaction) => purgeConnectionRows(context, transaction, CONNECTION_BATCH_SIZE),
+    async (transaction) => ok(await purgePermissionRows(transaction, BATCH_SIZE)),
+    async (transaction) => ok(await purgeKillSwitchRows(transaction, BATCH_SIZE)),
+    async (transaction) => ok(await purgeVirtualServerRows(transaction, BATCH_SIZE)),
+    async (transaction) => ok(await purgeServerRows(transaction, BATCH_SIZE)),
+    async (transaction) => ok(await purgeDataKeyRows(transaction, BATCH_SIZE)),
+    async (transaction) => ok(await purgeGatewayRows(transaction, BATCH_SIZE)),
+    async (transaction) => ok(await purgeLifecycleRows(transaction, BATCH_SIZE)),
   ];
   for (const purge of purgers) {
-    while ((await inLease(purge)) > 0);
+    for (;;) {
+      const purged = await inLease(purge);
+      if (!purged.isOk) return purged;
+      if (purged.value === 0) break;
+    }
   }
-  await inLease(async (transaction) => {
+  const finished = await inLease(async (transaction): Promise<IResult<void, RequestError>> => {
     await lockTenantPurge(transaction);
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
@@ -135,9 +140,17 @@ export async function purgeTenantData(
     });
     await deleteTenantPurge(transaction);
     await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
+    return ok(undefined);
   });
-  await inTenant(async (transaction) =>
-    valueOf(await context.pseudonymizer.finishTenantPurge({ sql: pseudonymSqlOf(transaction), tenantId })),
-  );
+  if (!finished.isOk) return finished;
+  const journalPurged = await inTenant(async (transaction): Promise<IResult<void, RequestError>> => {
+    const purged = await context.pseudonymizer.finishTenantPurge({
+      sql: pseudonymSqlOf(transaction),
+      tenantId,
+    });
+    return purged.isOk ? ok(undefined) : err(requestErrorOfStack(purged.error));
+  });
+  if (!journalPurged.isOk) return journalPurged;
   context.logger.info("tenant data purged", { tenantId });
+  return ok(undefined);
 }

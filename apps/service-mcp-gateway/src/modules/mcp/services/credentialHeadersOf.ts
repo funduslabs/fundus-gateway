@@ -1,7 +1,8 @@
-import { isFundusError } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
+import type { RequestError } from "@fundusstack/server";
+import { attempt, err, type IResult } from "@fundusstack/core";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
 import {
   connectionsPagePath,
@@ -102,31 +103,29 @@ export async function credentialHeadersOf(
   | {
       readonly headers: Readonly<Record<string, string>>;
       readonly release: () => Promise<void>;
-      readonly rejected?: () => Promise<void>;
+      readonly rejected?: () => Promise<IResult<void, RequestError>>;
     }
   | { readonly error: JsonRpcErrorObject }
 > {
   const { tool } = call;
   if (tool.credentialMode === "none") return { headers: {}, release: keep };
   if (tool.credentialMode === "oauth_per_person") {
-    let credential: PersonalCredential & { readonly rejected?: () => Promise<void> };
-    try {
-      const personal = rethrownValueOf(
-        await personalCredentialOf(context, {
-          tenantId: context.caller.tenantId,
-          principalId: context.caller.principal.id,
-          server: { id: tool.serverId, url: tool.serverUrl, configuredAt: tool.credentialUpdatedAt },
-          transact: (work) => withTenantTransaction(context, work),
-        }),
-      );
-      const { rejected, ...offered } = personal;
-      credential =
-        rejected === undefined
-          ? offered
-          : { ...offered, rejected: async () => rethrownValueOf(await rejected()) };
-    } catch (error) {
+    let credential: PersonalCredential & { readonly rejected?: () => Promise<IResult<void, RequestError>> };
+    // The OAuth connections client still throws (FUN-261).
+    const attempted = await attempt(() =>
+      personalCredentialOf(context, {
+        tenantId: context.caller.tenantId,
+        principalId: context.caller.principal.id,
+        server: { id: tool.serverId, url: tool.serverUrl, configuredAt: tool.credentialUpdatedAt },
+        transact: (work) => withTenantTransaction(context, work),
+      }),
+    );
+    const personal = attempted.isOk ? attempted.value : err(requestErrorOf(attempted.error));
+    if (personal.isOk) {
+      credential = personal.value;
+    } else {
       // Never past the audit: a grant the key ring cannot read wants a new connection, anything else is a failure.
-      const reason = isFundusError(error) ? error.code : "connection_failed";
+      const reason = personal.error.code === "internal" ? "connection_failed" : personal.error.code;
       context.logger.warn("tool call connection unusable", { toolId: tool.toolId, reason });
       credential = UNREADABLE.includes(reason)
         ? { missing: "connection_unreadable" }

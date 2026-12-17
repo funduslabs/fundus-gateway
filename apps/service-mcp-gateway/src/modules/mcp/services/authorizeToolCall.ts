@@ -1,4 +1,6 @@
+import { type IResult, ok } from "@fundusstack/core";
 import { objectPermissions, schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
@@ -35,45 +37,53 @@ export async function authorizeToolCall(
   context: McpRequestContext,
   call: ToolCallRequest,
   refusal: JsonRpcErrorObject | undefined,
-): Promise<{ readonly decision: ToolCallDecision; readonly error?: JsonRpcErrorObject }> {
+): Promise<
+  IResult<{ readonly decision: ToolCallDecision; readonly error?: JsonRpcErrorObject }, RequestError>
+> {
   const { method } = context.message;
   const permission = objectPermissions.toolCall;
   if (refusal !== undefined) {
     const admission = await admitCaller(context, method);
-    if (admission !== undefined) return admissionDenied(admission);
+    if (!admission.isOk) return admission;
+    if (admission.value !== undefined) return ok(admissionDenied(admission.value));
     const reason = refusalReasonOf(refusal) ?? "invalid_request";
-    return { decision: { decision: "denied", reason, permission }, error: refusal };
+    return ok({ decision: { decision: "denied", reason, permission }, error: refusal });
   }
   const tool = `${schemaTypes.tool}:${call.tool.toolId}`;
-  const { admitted, results } = await evaluateForCaller(context, [
+  const evaluated = await evaluateForCaller(context, [
     { resource: tool, permission: "admit" },
     { resource: tool, permission: "call" },
   ]);
-  if (!admitted) return admissionDenied(await admissionRefusalOf(context, method));
+  if (!evaluated.isOk) return evaluated;
+  const { admitted, results } = evaluated.value;
+  if (!admitted) {
+    const refused = await admissionRefusalOf(context, method);
+    return refused.isOk ? ok(admissionDenied(refused.value)) : refused;
+  }
   // `tool#admit` is what is enforced; `tool#call` only tells allowed from observed, so an answer
   // where `call` held but `admit` did not is a refusal, failing closed. Observe mode admits a call
   // without `call` only while PostgreSQL says so too: switching it off enforces the next call even
   // before SpiceDB applied the deletion of `server#observed`.
   const [admit, granted] = results;
   if (admit === true && granted === true) {
-    return { decision: { decision: "allowed", reason: "granted", permission } };
+    return ok({ decision: { decision: "allowed", reason: "granted", permission } });
   }
   if (admit === true && call.tool.serverObserved) {
-    return { decision: { decision: "observed", reason: "permission_missing", permission } };
+    return ok({ decision: { decision: "observed", reason: "permission_missing", permission } });
   }
   if (isToolStopped(call.tool)) {
-    return { decision: { decision: "denied", reason: "stopped", permission }, error: toolStopped };
+    return ok({ decision: { decision: "denied", reason: "stopped", permission }, error: toolStopped });
   }
   const origin = forwardedOriginOf(context.request.headers);
   const url = origin === undefined ? undefined : `${origin}${catalogPath}`;
-  return {
+  return ok({
     decision: { decision: "denied", reason: "permission_missing", permission },
     error: {
       code: mcpErrorCodes.permissionMissing,
       message: `Calling the tool ${call.exposedName} needs the permission ${permission}; ask an administrator of the MCP gateway to grant it to you${url === undefined ? "" : `. The catalog shows the tools you can use: ${url}`}.`,
       data: { reason: "permission_missing", permission, ...(url === undefined ? {} : { url }) },
     },
-  };
+  });
 }
 
 /** The decision on a caller `gateway#admitted` refused, with that refusal (`admissionRefusalOf`). */

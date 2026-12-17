@@ -1,9 +1,8 @@
-import { describeOperation, readRequestFields } from "@fundusstack/server";
+import { describeOperation, readRequestFields, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { readLimitedBody } from "../../../../../http/readLimitedBody.ts";
 import { receivePlatformEvent } from "../../../../../modules/lifecycle/index.ts";
 import { readApplicationContext } from "../../../../../readApplicationContext.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 /** The largest platform event the gateway reads: events carry ids and a short summary. */
 const BODY_LIMIT = 65_536;
@@ -98,13 +97,17 @@ export default defineHandler({
   middleware: [describeOperation({ operationId: "receivePlatformEvent" })],
   handler: async (event) => {
     const body = await readLimitedBody(event.req, { contentType: "application/json", limit: BODY_LIMIT });
+    if (!body.isOk) throw toHttpError(body.error);
     const headers: Record<string, string> = {};
     for (const [name, value] of event.req.headers) headers[name.toLowerCase()] = value;
-    await receivePlatformEvent(readApplicationContext(event), {
+    const fields = readRequestFields(event);
+    if (!fields.isOk) throw toHttpError(fields.error);
+    const received = await receivePlatformEvent(readApplicationContext(event), {
       headers,
-      body: new TextDecoder().decode(body),
-      trace: orHttpError(readRequestFields(event)).trace,
+      body: new TextDecoder().decode(body.value),
+      trace: fields.value.trace,
     });
+    if (!received.isOk) throw toHttpError(received.error);
     return new Response(null, { status: 204 });
   },
 });

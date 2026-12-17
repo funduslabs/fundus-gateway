@@ -1,15 +1,21 @@
-import { type FundusError, isErrorCode } from "@fundusstack/core";
+import { ERROR_CODES, isErrorCode } from "@fundusstack/core";
 import type { JsonRpcErrorObject } from "./interfaces/JsonRpcErrorObject.ts";
+import type { McpError } from "./interfaces/McpError.ts";
 import { mcpError } from "./mcpError.ts";
 
-/** `403`: a notification of a caller `gateway#admitted` refuses, with the refusal's code and message. */
-export function notificationRefused(refusal: JsonRpcErrorObject): FundusError {
+/**
+ * `403`: a notification of a caller `gateway#admitted` refuses, with the
+ * refusal's code, message and reason. The error's code is the reason when
+ * it is a `403` code (`permission_missing`), else `forbidden`; a reason that
+ * is a code of another status stays in `data.reason`.
+ */
+export function notificationRefused(refusal: JsonRpcErrorObject): McpError {
   const { reason, ...data } = refusal.data ?? {};
+  const forbidding = isErrorCode(reason) && ERROR_CODES[reason].status === 403;
   return mcpError({
-    status: 403,
     code: refusal.code,
-    reason: isErrorCode(reason) ? reason : "forbidden",
+    reason: forbidding ? reason : "forbidden",
     message: refusal.message,
-    data,
+    data: isErrorCode(reason) && !forbidding ? { ...data, reason } : data,
   });
 }

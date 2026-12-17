@@ -1,3 +1,4 @@
+import { type IResult, ok } from "@fundusstack/core";
 import { discoveryTtlMs, supportedProtocolVersions } from "../mcpConstants.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
@@ -15,13 +16,13 @@ import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 export async function discoverServer(
   context: McpRequestContext,
   servedMethods: readonly string[],
-): Promise<McpOutcome> {
+): Promise<IResult<McpOutcome, never>> {
   const { attributes } = context.virtualServer;
   const capabilities: Record<string, unknown> = {};
   if (servedMethods.includes("tools/list") && attributes.tools.some((tool) => tool.available)) {
     capabilities["tools"] = {};
   }
-  return {
+  return ok({
     result: {
       resultType: "complete",
       supportedVersions: [...supportedProtocolVersions],
@@ -30,5 +31,5 @@ export async function discoverServer(
       ttlMs: Math.min(discoveryTtlMs, context.config.definitionChecks.interval),
       cacheScope: "private",
     },
-  };
+  });
 }
