@@ -3,6 +3,7 @@ import {
   authenticateProductRequest,
   describeOperation,
   readBearerToken,
+  readRequestFields,
   toHttpError,
 } from "@fundusstack/server";
 import type { H3Event } from "nitro";
@@ -13,7 +14,6 @@ import { verifierOfOrigin } from "../../shared/http/tenantIssuers.ts";
 import { tenantOriginOf } from "../../shared/http/tenantOriginOf.ts";
 import type { Caller } from "../../shared/interfaces/Caller.ts";
 import { setRequestLogger } from "../requestLogger.ts";
-import { requestFieldsOf } from "../requestFieldsOf.ts";
 
 /** Where `authenticateCaller` keeps the caller of the request. */
 const callerKey = "mcpGatewayCaller";
@@ -34,7 +34,9 @@ const authenticateCaller: Middleware = async (event, next) => {
   if (!verified.isOk) return toHttpError(verified.error);
   const caller = callerOf(verified.value, readBearerToken(event.req) ?? "");
   event.context[callerKey] = caller;
-  setRequestLogger(event, requestFieldsOf(event).logger.child(callerFieldsOf(caller)));
+  const fields = readRequestFields(event);
+  if (!fields.isOk) return toHttpError(fields.error);
+  setRequestLogger(event, fields.value.logger.child(callerFieldsOf(caller)));
   return next();
 };
 

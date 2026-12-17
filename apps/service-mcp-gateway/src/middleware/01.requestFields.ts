@@ -1,6 +1,5 @@
-import { createRequestFieldsMiddleware } from "@fundusstack/server";
+import { createRequestFieldsMiddleware, readRequestFields, toHttpError } from "@fundusstack/server";
 import { defineMiddleware } from "nitro";
-import { requestFieldsOf } from "../http/requestFieldsOf.ts";
 import { setRequestLogger } from "../http/requestLogger.ts";
 import { readApplicationContext } from "../readApplicationContext.ts";
 
@@ -18,7 +17,9 @@ const createRequestFields = createRequestFieldsMiddleware({ applicationOf: readA
  */
 export default defineMiddleware(async (event, next) => {
   const result = await createRequestFields(event, () => {
-    const { trace } = requestFieldsOf(event);
+    const fields = readRequestFields(event);
+    if (!fields.isOk) throw toHttpError(fields.error);
+    const { trace } = fields.value;
     setRequestLogger(
       event,
       readApplicationContext(event).logger.child({ traceId: trace.traceId, spanId: trace.spanId }),
