@@ -1,6 +1,7 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/core";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -21,8 +22,11 @@ import { insertGateway } from "../repositories/insertGateway.ts";
  * After the commit it applies the relationship write right away, so the
  * next request is authorised with it; what fails stays for the dispatcher.
  */
-export async function createGateway(context: RequestContext): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.manageServers);
+export async function createGateway(
+  context: RequestContext,
+): Promise<IResult<OperationResult, RequestError>> {
+  const permitted = await requireTenantPermission(context, permissions.manageServers);
+  if (!permitted.isOk) return permitted;
   const { caller } = context;
   const gateway = `${schemaTypes.gateway}:${caller.tenantId}`;
   const provisioned = await withTenantTransaction(context, async (transaction) => {
@@ -41,14 +45,15 @@ export async function createGateway(context: RequestContext): Promise<OperationR
       ],
       resource: gateway,
     });
-    return { row: await insertGateway(transaction), messageId };
-  }).catch((error: unknown) => {
-    throw isUniqueViolation(error) ? gatewayExists() : error;
+    return ok({ row: await insertGateway(transaction), messageId });
   });
+  if (!provisioned.isOk) {
+    return isUniqueViolation(provisioned.error.cause) ? err(gatewayExists()) : provisioned;
+  }
   const { applied } = await context.outboxDispatcher.applyQueuedRelationships({
     tenantId: caller.tenantId,
-    messageIds: provisioned.messageId === undefined ? [] : [provisioned.messageId],
+    messageIds: provisioned.value.messageId === undefined ? [] : [provisioned.value.messageId],
   });
   if (!applied) context.logger.warn("gateway relationships left to the outbox dispatcher");
-  return createResourceResult({ status: 201, resource: gatewayResourceOf(provisioned.row) });
+  return ok(createResourceResult({ status: 201, resource: gatewayResourceOf(provisioned.value.row) }));
 }

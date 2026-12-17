@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedQuery } from "@fundusstack/server";
+import { jsonApiMediaType, readValidatedQuery, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,7 +7,6 @@ import {
   getDenialsOverview,
   denialsOverviewQuerySchema,
 } from "../../../../../modules/overview/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -68,9 +67,11 @@ export default defineHandler({
       "200": { contentType: jsonApiMediaType, schema: denialsOverviewsDocumentSchema },
     }),
   ],
-  handler: async (event) =>
-    getDenialsOverview(
-      readRequestContext(event),
-      orHttpError(await readValidatedQuery(event, { schema: denialsOverviewQuerySchema })),
-    ),
+  handler: async (event) => {
+    const query = await readValidatedQuery(event, { schema: denialsOverviewQuerySchema });
+    if (!query.isOk) throw toHttpError(query.error);
+    const overview = await getDenialsOverview(readRequestContext(event), query.value);
+    if (!overview.isOk) throw toHttpError(overview.error);
+    return overview.value;
+  },
 });

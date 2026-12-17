@@ -6,7 +6,7 @@ import {
   readListPage,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { permissionResourceOf } from "../mappers/permissionResourceOf.ts";
@@ -18,6 +18,7 @@ import { canReadPermissions } from "./canReadPermissions.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
 import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * Fails with `400` `invalid_request` for the first value of a filter that the
@@ -38,8 +39,9 @@ export async function listPermissions(
   const filters = parseFilters(query);
   const accessFilter = filters["access"] ?? [];
   orHttpError(rejectUndeclared("filter[access]", accessFilter, accesses));
-  if (!(await canReadPermissions(context))) throw permissionMissingError([permissions.manageServers]);
-  const page = await withTenantTransaction(context, async (transaction) =>
+  if (!(await canReadPermissions(context)))
+    throw fundusErrorOf(permissionMissingError([permissions.manageServers]));
+  const page = await withTenantTransactionThrowing(context, async (transaction) =>
     orHttpError(
       await readListPage({
         query,

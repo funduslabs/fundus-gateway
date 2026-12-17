@@ -1,5 +1,7 @@
+import { err, type IResult } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { requestErrorOfStack } from "../results/requestErrorOfStack.ts";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
-import { valueOf } from "../results/valueOf.ts";
 import { callerPlatformClientOf } from "../clients/platform/callerPlatformClientOf.ts";
 
 /**
@@ -12,13 +14,12 @@ export async function holdsObjectPermission(
   context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   objectPermission: string,
   objectId: string,
-): Promise<boolean> {
+): Promise<IResult<boolean, RequestError>> {
   const [type, permission] = objectPermission.split("#");
-  return valueOf(
-    await callerPlatformClientOf(context).authz.check({
-      resource: `${type}:${objectId}`,
-      permission: permission ?? "",
-      consistency: { kind: "full" },
-    }),
-  );
+  const allowed = await callerPlatformClientOf(context).authz.check({
+    resource: `${type}:${objectId}`,
+    permission: permission ?? "",
+    consistency: { kind: "full" },
+  });
+  return allowed.isOk ? allowed : err(requestErrorOfStack(allowed.error));
 }

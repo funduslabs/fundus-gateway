@@ -2,8 +2,9 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { type OperationResult, toHttpError } from "@fundusstack/server";
 import type { z } from "zod";
 import type { TenantSnapshot } from "../../../shared/database/interfaces/TenantSnapshot.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import { openTenantSnapshot } from "../../../shared/database/openTenantSnapshot.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -20,6 +21,7 @@ import { auditRecordFiltersOf } from "./auditRecordFiltersOf.ts";
 import { canReadAudit } from "./canReadAudit.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 type ExportQuery = z.output<typeof exportAuditRecordsQuerySchema>;
 
@@ -50,13 +52,15 @@ function streamRecords(
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
-        const rows = await snapshot.read((transaction) =>
-          listAuditRecordRows(transaction, {
-            ...input.filters,
-            sort: EXPORT_ORDER,
-            ...(cursor === undefined ? {} : { cursor }),
-            limit: exportBatchSize,
-          }),
+        const rows = valueOf(
+          await snapshot.read((transaction) =>
+            listAuditRecordRows(transaction, {
+              ...input.filters,
+              sort: EXPORT_ORDER,
+              ...(cursor === undefined ? {} : { cursor }),
+              limit: exportBatchSize,
+            }),
+          ),
         );
         const last = rows.at(-1);
         if (last !== undefined) {
@@ -96,7 +100,7 @@ export async function exportAuditRecords(
   context: RequestContext,
   query: ExportQuery,
 ): Promise<OperationResult> {
-  if (!(await canReadAudit(context))) throw permissionMissingError([permissions.readAudit]);
+  if (!(await canReadAudit(context))) throw fundusErrorOf(permissionMissingError([permissions.readAudit]));
   const requested = auditRecordFiltersOf(query);
   const exportedAt = new Date();
   const from = requested.from as Date;
@@ -113,11 +117,13 @@ export async function exportAuditRecords(
   };
   // A record belongs to the export once it reached its final state by the end of the range.
   const filters: AuditRecordFilters = { ...requested, from, to, finishedBy: to };
-  const snapshot = await openTenantSnapshot(context);
+  const snapshot = valueOf(await openTenantSnapshot(context));
   const { caller } = context;
   try {
-    const recordCount = await snapshot.read((transaction) => countAuditRecords(transaction, filters));
-    await withTenantTransaction(context, (transaction) =>
+    const recordCount = valueOf(
+      await snapshot.read((transaction) => countAuditRecords(transaction, filters)),
+    );
+    await withTenantTransactionThrowing(context, (transaction) =>
       gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
         type: "mcp-gateway.audit_records.exported",
         actor: { type: caller.principal.type, id: caller.principal.id },

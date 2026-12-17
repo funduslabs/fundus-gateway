@@ -3,7 +3,7 @@ import { createCollectionDocument, type OperationResult } from "@fundusstack/ser
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../shared/http/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -12,6 +12,8 @@ import { findServerTools } from "../repositories/findServerTools.ts";
 import type { listRecommendedPermissionsQuerySchema } from "../schemas/listRecommendedPermissionsQuerySchema.ts";
 import { recommendationsEtagOf } from "./recommendationsEtagOf.ts";
 import { recommendationsOfServer } from "./recommendationsOfServer.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `listRecommendedPermissions`: the recommended permissions of the
@@ -31,10 +33,10 @@ export async function listRecommendedPermissions(
   },
 ): Promise<OperationResult> {
   const { serverId } = input;
-  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw notFoundError("The server");
+  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw fundusErrorOf(notFoundError("The server"));
   }
-  const resolved = await withTenantTransaction(context, async (transaction) => {
+  const resolved = await withTenantTransactionThrowing(context, async (transaction) => {
     const server = await findServer(transaction, { serverId });
     if (server === undefined) return undefined;
     const resources = recommendationsOfServer(
@@ -44,7 +46,7 @@ export async function listRecommendedPermissions(
     );
     return { resources, etag: recommendationsEtagOf(server, resources) };
   });
-  if (resolved === undefined) throw notFoundError("The server");
+  if (resolved === undefined) throw fundusErrorOf(notFoundError("The server"));
   const page = await readInMemoryListPage({
     query: input.query,
     rows: resolved.resources.map((resource, position) => ({ resource, position })),

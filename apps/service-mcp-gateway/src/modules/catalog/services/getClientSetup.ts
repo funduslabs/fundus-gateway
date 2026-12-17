@@ -1,12 +1,13 @@
 import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { clientSetupResourceOf } from "../mappers/clientSetupResourceOf.ts";
 import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServer.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `getClientSetup`: how MCP clients connect to a virtual server of the
@@ -20,10 +21,10 @@ export async function getClientSetup(
   virtualServerId: string,
 ): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.use);
-  const row = await withTenantTransaction(context, (transaction) =>
+  const row = await withTenantTransactionThrowing(context, (transaction) =>
     findCatalogVirtualServer(transaction, virtualServerId),
   );
-  if (row === undefined) throw notFoundError("The virtual server");
+  if (row === undefined) throw fundusErrorOf(notFoundError("The virtual server"));
   const origin = tenantOriginOf(headers);
   // The platform proxy always forwards the tenant origin; without it the gateway was reached around it.
   if (origin === undefined)

@@ -2,7 +2,7 @@ import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { checkIfMatch, computeEtag, createResourceResult, type OperationResult } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -13,6 +13,8 @@ import { applyRelationships } from "./applyRelationships.ts";
 import { observeModeUpdatesOf } from "./observeModeUpdatesOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * Switches a server's observe mode on (`observed: true`) or off with
@@ -30,11 +32,11 @@ export async function changeObserveMode(
   input: { readonly serverId: string; readonly ifMatch: string; readonly observed: boolean },
 ): Promise<OperationResult> {
   const { serverId, observed } = input;
-  if (!(await holdsObjectPermission(context, objectPermissions.serverApprove, serverId))) {
-    throw notFoundError("The server");
+  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverApprove, serverId))) {
+    throw fundusErrorOf(notFoundError("The server"));
   }
   const { caller } = context;
-  const changed = await withTenantTransaction(context, async (transaction) => {
+  const changed = await withTenantTransactionThrowing(context, async (transaction) => {
     const current = await findServer(transaction, { serverId, lock: true });
     if (current === undefined) return undefined;
     orHttpError(
@@ -60,7 +62,7 @@ export async function changeObserveMode(
     });
     return { row, messageIds };
   });
-  if (changed === undefined) throw notFoundError("The server");
+  if (changed === undefined) throw fundusErrorOf(notFoundError("The server"));
   await applyRelationships(context, changed.messageIds);
   return createResourceResult({ status: 200, resource: serverResourceOf(changed.row) });
 }

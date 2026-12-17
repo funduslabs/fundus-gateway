@@ -2,7 +2,7 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
 import type { z } from "zod";
 import { likePatternOf } from "../../../shared/database/likePatternOf.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -35,7 +35,7 @@ export async function listCatalogVirtualServers(
     text === undefined || text === ""
       ? undefined
       : { pattern: likePatternOf(text), templateTools: templateToolsMatching(context.templates, text) };
-  const { page, entries } = await withTenantTransaction(context, async (transaction) => {
+  const { page, entries } = await withTenantTransactionThrowing(context, async (transaction) => {
     const listed = orHttpError(
       await readListPage({
         query,

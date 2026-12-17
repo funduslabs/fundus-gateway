@@ -1,8 +1,9 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /** `409` `gateway_exists`: the tenant's gateway is provisioned already. */
-export function gatewayExists(): FundusError {
-  return new FundusError("gateway_exists", "The gateway of this tenant is provisioned already.", {
-    status: 409,
-  });
+export function gatewayExists(): RequestError {
+  return {
+    code: "gateway_exists",
+    detail: "The gateway of this tenant is provisioned already.",
+  };
 }

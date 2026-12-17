@@ -4,7 +4,7 @@ import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { isForeignKeyViolation } from "../../../shared/database/isForeignKeyViolation.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -21,6 +21,8 @@ import { mayStop } from "./mayStop.ts";
 import { queueKillSwitchWrite } from "./queueKillSwitchChange.ts";
 import { resolveKillSwitchTarget } from "./resolveKillSwitchTarget.ts";
 import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /** What a `404` of a trigger says is missing, by scope. */
 const MISSING = { server: "The server", tool: "The tool", person: "The person" } as const;
@@ -48,18 +50,19 @@ export async function createKillSwitch(
   const missing = MISSING[attributes.scope];
   if (attributes.scope === "person") {
     // Who may not stop anyone learns nothing, not even whether the gateway is provisioned.
-    if (!(await canReadKillSwitches(context))) throw notFoundError(missing);
+    if (!(await canReadKillSwitches(context))) throw fundusErrorOf(notFoundError(missing));
     // A person is stopped on the gateway object, which exists only once the gateway is provisioned.
-    await withTenantTransaction(context, requireProvisionedGateway);
+    await withTenantTransactionThrowing(context, requireProvisionedGateway);
   }
   const target = await resolveKillSwitchTarget(context, document.data);
   const serverId = target === undefined || target.scope === "person" ? null : target.serverId;
-  if (target === undefined || !(await mayStop(context, { serverId }))) throw notFoundError(missing);
-  if (target.scope === "person" && !(await isSubjectInTenant(context, target.person))) {
+  if (target === undefined || !(await mayStop(context, { serverId })))
+    throw fundusErrorOf(notFoundError(missing));
+  if (target.scope === "person" && !valueOf(await isSubjectInTenant(context, target.person))) {
     throw personNotFound();
   }
   const { caller } = context;
-  const triggered = await withTenantTransaction(context, async (transaction) => {
+  const triggered = await withTenantTransactionThrowing(context, async (transaction) => {
     const row = await insertKillSwitch(transaction, {
       id: createUuidV7(),
       scope: target.scope,
@@ -81,8 +84,8 @@ export async function createKillSwitch(
   }).catch((error: unknown) => {
     if (isUniqueViolation(error, "kill_switches_switch_target")) throw killSwitchExists();
     // The server or tool was removed meanwhile.
-    throw isForeignKeyViolation(error) ? notFoundError(missing) : error;
+    throw isForeignKeyViolation(error) ? fundusErrorOf(notFoundError(missing)) : error;
   });
-  await applyRelationshipsInEffect(context, triggered.messageIds);
+  valueOf(await applyRelationshipsInEffect(context, triggered.messageIds));
   return createResourceResult({ status: 201, resource: killSwitchResourceOf(triggered.row) });
 }

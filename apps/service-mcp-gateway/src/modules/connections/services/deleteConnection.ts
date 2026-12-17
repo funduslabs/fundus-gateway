@@ -2,8 +2,9 @@ import { FundusError } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -14,6 +15,7 @@ import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { revokeAtTarget } from "./revokeAtTarget.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `deleteConnection`: the caller revokes one of their own connections
@@ -35,7 +37,7 @@ export async function deleteConnection(
   context: RequestContext,
   input: { readonly connectionId: string; readonly ifMatch: string | undefined },
 ): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.use);
+  valueOf(await requireTenantPermission(context, permissions.use));
   const { connectionId } = input;
   const ifMatch = input.ifMatch?.trim();
   if (ifMatch === undefined || ifMatch === "") {
@@ -45,7 +47,7 @@ export async function deleteConnection(
     });
   }
   const principalId = context.caller.principal.id;
-  const revoked = await withTenantTransaction(context, async (transaction) => {
+  const revoked = await withTenantTransactionThrowing(context, async (transaction) => {
     const row = await findOwnConnection(transaction, { connectionId, principalId, lock: true });
     if (row === undefined) return false;
     const current = await findOwnConnectionListRow(transaction, { connectionId, principalId });
@@ -61,6 +63,6 @@ export async function deleteConnection(
     });
     return true;
   });
-  if (!revoked) throw notFoundError("The connection");
+  if (!revoked) throw fundusErrorOf(notFoundError("The connection"));
   return { status: 204 };
 }

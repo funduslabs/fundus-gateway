@@ -1,3 +1,5 @@
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
@@ -22,31 +24,34 @@ import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySche
 export async function getDenialsOverview(
   context: RequestContext,
   query: z.output<typeof overviewRangeQuerySchema>,
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const range = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxDenialsRangeDays });
-  await requireTenantPermission(context, permissions.readAudit);
+  const permitted = await requireTenantPermission(context, permissions.readAudit);
+  if (!permitted.isOk) return permitted;
   const named = await canReadServers(context);
-  const { counted, serverNames, toolNames } = await withTenantTransaction(context, async (transaction) => {
+  const read = await withTenantTransaction(context, async (transaction) => {
     const counts = await countDenials(transaction, { ...range, limit: overviewTopCount + 1 });
     if (!named)
-      return {
+      return ok({
         counted: counts,
         serverNames: new Map<string, string>(),
         toolNames: new Map<string, string>(),
-      };
+      });
     const tools = counts.byTool.slice(0, overviewTopCount);
     const serverIds = [...counts.byServer.slice(0, overviewTopCount), ...tools].map(
       (group) => group.serverId,
     );
-    return {
+    return ok({
       counted: counts,
       serverNames: await findServerNames(transaction, [...new Set(serverIds)]),
       toolNames: await findToolNames(
         transaction,
         tools.map((group) => group.toolId),
       ),
-    };
+    });
   });
+  if (!read.isOk) return read;
+  const { counted, serverNames, toolNames } = read.value;
   const { totals } = counted;
   const document: z.input<typeof denialsOverviewsDocumentSchema> = {
     data: {
@@ -81,5 +86,5 @@ export async function getDenialsOverview(
       },
     },
   };
-  return { status: 200, document };
+  return ok({ status: 200, document });
 }

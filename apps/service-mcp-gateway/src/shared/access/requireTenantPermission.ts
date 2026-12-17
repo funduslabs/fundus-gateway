@@ -1,8 +1,9 @@
 import { spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
-import { FundusError } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
 import { callerPlatformClientOf } from "../clients/platform/callerPlatformClientOf.ts";
-import { valueOf } from "../results/valueOf.ts";
+import { requestErrorOfStack } from "../results/requestErrorOfStack.ts";
 
 /**
  * Fails with `403` `permission_missing` unless the caller holds a
@@ -15,16 +16,16 @@ import { valueOf } from "../results/valueOf.ts";
 export async function requireTenantPermission(
   context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   permission: string,
-): Promise<void> {
-  const allowed = valueOf(
-    await callerPlatformClientOf(context).authz.check({
-      resource: `tenant:${context.caller.tenantId}`,
-      permission: spiceDbPermissionNameOf(permission),
-      // Fully consistent: a permission revoked a moment ago must not let a state change through.
-      consistency: { kind: "full" },
-    }),
-  );
-  if (!allowed) {
-    throw new FundusError("permission_missing", `The permission ${permission} is missing.`, { status: 403 });
+): Promise<IResult<void, RequestError>> {
+  const allowed = await callerPlatformClientOf(context).authz.check({
+    resource: `tenant:${context.caller.tenantId}`,
+    permission: spiceDbPermissionNameOf(permission),
+    // Fully consistent: a permission revoked a moment ago must not let a state change through.
+    consistency: { kind: "full" },
+  });
+  if (!allowed.isOk) return err(requestErrorOfStack(allowed.error));
+  if (!allowed.value) {
+    return err({ code: "permission_missing", detail: `The permission ${permission} is missing.` });
   }
+  return ok(undefined);
 }

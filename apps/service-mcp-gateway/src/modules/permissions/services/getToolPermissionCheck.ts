@@ -4,7 +4,7 @@ import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { productPlatformClientOf } from "../../../shared/clients/platform/productPlatformClientOf.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findServer, findTool } from "../../servers/index.ts";
 import { serverGrantRelations, toolGrantRelation } from "../permissionConstants.ts";
@@ -12,6 +12,7 @@ import type { getToolPermissionCheckQuerySchema } from "../schemas/getToolPermis
 import { canReadPermissions } from "./canReadPermissions.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 import { valueOf } from "../../../shared/results/valueOf.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `getToolPermissionCheck`: whether a person or agent may call a tool now, and
@@ -29,13 +30,14 @@ export async function getToolPermissionCheck(
   context: RequestContext,
   input: { readonly toolId: string; readonly query: z.output<typeof getToolPermissionCheckQuerySchema> },
 ): Promise<OperationResult> {
-  if (!(await canReadPermissions(context))) throw permissionMissingError([permissions.manageServers]);
-  const found = await withTenantTransaction(context, async (transaction) => {
+  if (!(await canReadPermissions(context)))
+    throw fundusErrorOf(permissionMissingError([permissions.manageServers]));
+  const found = await withTenantTransactionThrowing(context, async (transaction) => {
     const tool = await findTool(transaction, input.toolId);
     if (tool === undefined) return undefined;
     return { tool, server: await findServer(transaction, { serverId: tool.serverId }) };
   });
-  if (found === undefined) throw notFoundError("The tool");
+  if (found === undefined) throw fundusErrorOf(notFoundError("The tool"));
   const { tool } = found;
   const { subjectType, subjectId } = input.query;
   const subject = `${subjectType}:${subjectId}`;

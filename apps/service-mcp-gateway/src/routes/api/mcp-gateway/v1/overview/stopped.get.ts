@@ -1,4 +1,4 @@
-import { jsonApiMediaType } from "@fundusstack/server";
+import { jsonApiMediaType, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -50,5 +50,9 @@ export default defineHandler({
       "200": { contentType: jsonApiMediaType, schema: stoppedOverviewsDocumentSchema },
     }),
   ],
-  handler: (event) => getStoppedOverview(readRequestContext(event)),
+  handler: async (event) => {
+    const overview = await getStoppedOverview(readRequestContext(event));
+    if (!overview.isOk) throw toHttpError(overview.error);
+    return overview.value;
+  },
 });

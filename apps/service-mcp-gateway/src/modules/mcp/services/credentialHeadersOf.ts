@@ -1,6 +1,6 @@
 import { isFundusError } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
 import { connectionsPagePath, personalCredentialOf } from "../../connections/index.ts";
 import { serverCredentialHeadersOf } from "../../servers/index.ts";
@@ -110,7 +110,7 @@ export async function credentialHeadersOf(
         tenantId: context.caller.tenantId,
         principalId: context.caller.principal.id,
         server: { id: tool.serverId, url: tool.serverUrl, configuredAt: tool.credentialUpdatedAt },
-        transact: (work) => withTenantTransaction(context, work),
+        transact: (work) => withTenantTransactionThrowing(context, work),
       });
     } catch (error) {
       // Never past the audit: a grant the key ring cannot read wants a new connection, anything else is a failure.

@@ -1,9 +1,11 @@
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import {
   permissions as gatewayPermissions,
   spiceDbPermissionNameOf,
 } from "@fundusstack/mcp-gateway-contracts";
+import { requestErrorOfStack } from "../results/requestErrorOfStack.ts";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
-import { valueOf } from "../results/valueOf.ts";
 import { callerPlatformClientOf } from "../clients/platform/callerPlatformClientOf.ts";
 
 /**
@@ -16,7 +18,7 @@ import { callerPlatformClientOf } from "../clients/platform/callerPlatformClient
 export async function holdsUseAndAnyTenantPermission(
   context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   permissions: readonly string[],
-): Promise<boolean> {
+): Promise<IResult<boolean, RequestError>> {
   const resource = `tenant:${context.caller.tenantId}`;
   const allowed = await callerPlatformClientOf(context).authz.evaluate({
     checks: [gatewayPermissions.use, ...permissions].map((permission) => ({
@@ -25,6 +27,7 @@ export async function holdsUseAndAnyTenantPermission(
     })),
     consistency: { kind: "full" },
   });
-  const [use, ...any] = valueOf(allowed);
-  return use === true && any.includes(true);
+  if (!allowed.isOk) return err(requestErrorOfStack(allowed.error));
+  const [use, ...any] = allowed.value;
+  return ok(use === true && any.includes(true));
 }

@@ -1,3 +1,5 @@
+import type { IResult } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { BackgroundTenantTransactionInput } from "./interfaces/BackgroundTenantTransactionInput.ts";
 import type { DatabaseContext } from "./interfaces/DatabaseContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
@@ -12,9 +14,9 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * `tenant_purging`), so a background job writes nothing behind
  * the purge; the job fails and is retried or dropped with its rows.
  */
-export function withBackgroundTenantTransaction<TResult>(
+export function withBackgroundTenantTransaction<TValue, TError extends RequestError>(
   context: DatabaseContext,
-  input: BackgroundTenantTransactionInput<TResult>,
-): Promise<TResult> {
+  input: BackgroundTenantTransactionInput<TValue, TError>,
+): Promise<IResult<TValue, TError | RequestError>> {
   return runTenantTransaction(context, { ...input, refusePurging: true });
 }

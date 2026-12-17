@@ -5,7 +5,7 @@ import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts
 /**
  * Claims up to `limit` due definition checks of every tenant for this
  * replica, in a transaction of the definition checker
- * (`withDefinitionCheckerTransaction`): their lease is set, so no other
+ * (`withDefinitionCheckerTransactionThrowing`): their lease is set, so no other
  * replica takes them until it ends, and a fresh lease token replaces any
  * earlier claim's; rows another replica is claiming are skipped, and so
  * are paused ones (see `serversDefinitionCheck.paused`). Returns

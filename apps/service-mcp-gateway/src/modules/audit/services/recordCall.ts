@@ -1,4 +1,4 @@
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { AuditContext } from "../interfaces/AuditContext.ts";
 import type { AuditedCall } from "../interfaces/AuditedCall.ts";
 import type { CallDecision } from "../interfaces/CallDecision.ts";
@@ -21,7 +21,7 @@ export async function recordCall(
   input: { readonly call: AuditedCall; readonly decision: CallDecision; readonly ending: CallEnding },
 ): Promise<void> {
   const { call, decision, ending } = input;
-  await withTenantTransaction(context, async (transaction) => {
+  await withTenantTransactionThrowing(context, async (transaction) => {
     const principal = await principalOf(context, transaction);
     await insertAuditRecord(transaction, {
       ...recordValuesOf(context, { principal, call, decision }),

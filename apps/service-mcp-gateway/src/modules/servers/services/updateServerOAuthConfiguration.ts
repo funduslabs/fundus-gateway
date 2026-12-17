@@ -5,7 +5,7 @@ import { checkIfMatch, computeEtag, createResourceResult, type OperationResult }
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -21,6 +21,8 @@ import { updateServerOAuthRow } from "../repositories/updateServerOAuthRow.ts";
 import type { serverOAuthUpdateSchema } from "../schemas/serverOAuthUpdateSchema.ts";
 import { secretProviderMissing } from "../secretProviderMissing.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * The configuration a document asks for, with its client secret as
@@ -125,10 +127,10 @@ export async function updateServerOAuthConfiguration(
     if (!resolved.isOk) throw credentialUnavailable(resolved.error.code);
   }
   // Resolving may take long; a permission revoked meanwhile must not let the change through.
-  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw notFoundError("The server");
+  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw fundusErrorOf(notFoundError("The server"));
   }
-  const row = await withTenantTransaction(context, async (transaction) => {
+  const row = await withTenantTransactionThrowing(context, async (transaction) => {
     const locked = await findServer(transaction, { serverId, lock: true });
     if (locked === undefined) return undefined;
     orHttpError(
@@ -148,6 +150,6 @@ export async function updateServerOAuthConfiguration(
     });
     return updated;
   });
-  if (row === undefined) throw notFoundError("The server");
+  if (row === undefined) throw fundusErrorOf(notFoundError("The server"));
   return createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row, redirectUri) });
 }

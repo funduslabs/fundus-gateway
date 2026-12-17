@@ -2,8 +2,9 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -31,10 +32,10 @@ export async function createVirtualServer(
   context: RequestContext,
   document: z.output<typeof virtualServersCreateDocumentSchema>,
 ): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.manageServers);
+  valueOf(await requireTenantPermission(context, permissions.manageServers));
   const { attributes } = document.data;
   const { caller } = context;
-  const resource = await withTenantTransaction(context, async (transaction) => {
+  const resource = await withTenantTransactionThrowing(context, async (transaction) => {
     if (await slugInUse(transaction, attributes.slug)) throw virtualServerSlugTaken();
     const selection = await toolSelectionOf(transaction, { stored: [], requested: attributes.tools });
     const row = await insertVirtualServer(transaction, {

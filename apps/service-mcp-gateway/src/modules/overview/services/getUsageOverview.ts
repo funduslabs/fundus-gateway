@@ -1,3 +1,5 @@
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
@@ -23,30 +25,30 @@ import type { usageOverviewsDocumentSchema } from "../schemas/usageOverviewsDocu
 export async function getUsageOverview(
   context: RequestContext,
   query: z.output<typeof overviewRangeQuerySchema>,
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const range = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxUsageRangeDays });
-  await requireTenantPermission(context, permissions.readAudit);
+  const permitted = await requireTenantPermission(context, permissions.readAudit);
+  if (!permitted.isOk) return permitted;
   const [serversNamed, virtualServersNamed] = await Promise.all([
     canReadServers(context),
     canManageVirtualServers(context),
   ]);
-  const { counted, serverNames, virtualServerNames } = await withTenantTransaction(
-    context,
-    async (transaction) => {
-      const counts = await countUsage(transaction, { ...range, limit: overviewTopCount + 1 });
-      const servers = counts.byServer.slice(0, overviewTopCount).map((group) => group.serverId);
-      const virtualServers = counts.byVirtualServer
-        .slice(0, overviewTopCount)
-        .map((group) => group.virtualServerId);
-      return {
-        counted: counts,
-        serverNames: serversNamed ? await findServerNames(transaction, servers) : new Map<string, string>(),
-        virtualServerNames: virtualServersNamed
-          ? await findVirtualServerNames(transaction, virtualServers)
-          : new Map<string, string>(),
-      };
-    },
-  );
+  const read = await withTenantTransaction(context, async (transaction) => {
+    const counts = await countUsage(transaction, { ...range, limit: overviewTopCount + 1 });
+    const servers = counts.byServer.slice(0, overviewTopCount).map((group) => group.serverId);
+    const virtualServers = counts.byVirtualServer
+      .slice(0, overviewTopCount)
+      .map((group) => group.virtualServerId);
+    return ok({
+      counted: counts,
+      serverNames: serversNamed ? await findServerNames(transaction, servers) : new Map<string, string>(),
+      virtualServerNames: virtualServersNamed
+        ? await findVirtualServerNames(transaction, virtualServers)
+        : new Map<string, string>(),
+    });
+  });
+  if (!read.isOk) return read;
+  const { counted, serverNames, virtualServerNames } = read.value;
   const { totals } = counted;
   const document: z.input<typeof usageOverviewsDocumentSchema> = {
     data: {
@@ -80,5 +82,5 @@ export async function getUsageOverview(
       },
     },
   };
-  return { status: 200, document };
+  return ok({ status: 200, document });
 }

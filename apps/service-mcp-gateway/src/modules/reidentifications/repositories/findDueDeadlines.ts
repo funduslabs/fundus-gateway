@@ -7,7 +7,7 @@ import type { ReidentificationDeadline } from "../interfaces/ReidentificationDea
  * belong to a request older than `restoredAt`, oldest first, leaving out
  * the re-identifications in `skipped` (closings that failed and wait for
  * their retry), in a transaction of the sweeper
- * (`withReidentificationSweeperTransaction`). Nothing is claimed: each one
+ * (`withReidentificationSweeperTransactionThrowing`). Nothing is claimed: each one
  * is closed under a lock in its tenant's transaction, so two replicas that
  * find the same deadline close it once.
  */

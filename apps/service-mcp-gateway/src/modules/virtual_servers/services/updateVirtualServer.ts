@@ -8,7 +8,7 @@ import {
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -24,6 +24,7 @@ import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { toolSelectionOf } from "./toolSelectionOf.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `updateVirtualServer`: changes the name, description or selected tools
@@ -45,10 +46,10 @@ export async function updateVirtualServer(
 ): Promise<OperationResult> {
   const { virtualServerId } = input;
   orHttpError(checkDocumentId({ documentId: input.document.data.id, resourceId: virtualServerId }));
-  if (!(await canManageVirtualServers(context))) throw notFoundError("The virtual server");
+  if (!(await canManageVirtualServers(context))) throw fundusErrorOf(notFoundError("The virtual server"));
   const { attributes } = input.document.data;
   const { caller } = context;
-  const resource = await withTenantTransaction(context, async (transaction) => {
+  const resource = await withTenantTransactionThrowing(context, async (transaction) => {
     const row = await findVirtualServer(transaction, { virtualServerId, lock: true });
     if (row === undefined) return undefined;
     const [current] = await virtualServerResourcesOf(transaction, [row], { lock: true });
@@ -85,6 +86,6 @@ export async function updateVirtualServer(
   }).catch((error: unknown) => {
     throw isUniqueViolation(error, "virtual_servers_tool_exposed_name") ? exposedNameTaken() : error;
   });
-  if (resource === undefined) throw notFoundError("The virtual server");
+  if (resource === undefined) throw fundusErrorOf(notFoundError("The virtual server"));
   return createResourceResult({ status: 200, resource });
 }

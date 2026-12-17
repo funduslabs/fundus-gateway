@@ -17,6 +17,7 @@ import { admitCaller } from "./admitCaller.ts";
 import { checkMcpHeaders } from "./checkMcpHeaders.ts";
 import { mcpMethods } from "./mcpMethods.ts";
 import { readRequestMeta } from "./readRequestMeta.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * Answers one MCP message to a virtual server, after the product JWT and
@@ -46,7 +47,7 @@ export async function answerMcpMessage(
   if (message.id === undefined) {
     if (!acceptedNotifications.includes(message.method)) throw methodNotFound();
     if ((await resolveVirtualServer(context, input.slug)) === undefined)
-      throw notFoundError("The virtual server");
+      throw fundusErrorOf(notFoundError("The virtual server"));
     const refusal = await admitCaller(context, message.method);
     if (refusal !== undefined) throw notificationRefused(refusal);
     return { kind: "accepted" };
@@ -55,7 +56,7 @@ export async function answerMcpMessage(
   const handler = Object.hasOwn(mcpMethods, message.method) ? mcpMethods[message.method] : undefined;
   if (handler === undefined) throw methodNotFound();
   const virtualServer = await resolveVirtualServer(context, input.slug);
-  if (virtualServer === undefined) throw notFoundError("The virtual server");
+  if (virtualServer === undefined) throw fundusErrorOf(notFoundError("The virtual server"));
   const { id } = message;
   if (!methodsAdmittingInTheirEvaluation.includes(message.method)) {
     const refusal = await admitCaller(context, message.method);

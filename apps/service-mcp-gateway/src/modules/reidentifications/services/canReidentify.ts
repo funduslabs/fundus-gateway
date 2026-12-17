@@ -3,6 +3,8 @@ import { holdsAllTenantPermissions } from "../../../shared/access/holdsAllTenant
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { personRequired } from "../personRequired.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * Whether the caller takes part in re-identifications: a person, also through a client acting for them, holding both
@@ -12,7 +14,7 @@ import { personRequired } from "../personRequired.ts";
 export async function canReidentify(context: RequestContext): Promise<boolean> {
   return (
     isPerson(context) &&
-    holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit])
+    holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit]).then(valueOf)
   );
 }
 
@@ -32,6 +34,6 @@ export async function requireReidentificationAccess(context: RequestContext): Pr
   // Until FUN-272: people-only permissions in the platform.
   if (!isPerson(context)) throw personRequired();
   if (!(await canReidentify(context))) {
-    throw permissionMissingError([permissions.reidentifyAudit, permissions.readAudit]);
+    throw fundusErrorOf(permissionMissingError([permissions.reidentifyAudit, permissions.readAudit]));
   }
 }

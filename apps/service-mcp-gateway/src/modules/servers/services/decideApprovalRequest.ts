@@ -1,5 +1,5 @@
 import type { OperationResult } from "@fundusstack/server";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { type ApprovalDecisionInput, findApproval } from "../../approvals/index.ts";
 import { decideServerApproval } from "./decideServerApproval.ts";
@@ -15,7 +15,7 @@ export async function decideApprovalRequest(
   context: RequestContext,
   input: ApprovalDecisionInput,
 ): Promise<OperationResult> {
-  const found = await withTenantTransaction(context, (transaction) =>
+  const found = await withTenantTransactionThrowing(context, (transaction) =>
     findApproval(transaction, { approvalId: input.approvalId }),
   );
   return found?.subjectType === "tools"

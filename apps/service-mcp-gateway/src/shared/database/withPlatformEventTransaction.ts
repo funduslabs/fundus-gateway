@@ -1,3 +1,5 @@
+import type { IResult } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { BackgroundTenantTransactionInput } from "./interfaces/BackgroundTenantTransactionInput.ts";
 import type { DatabaseContext } from "./interfaces/DatabaseContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
@@ -10,9 +12,9 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * request it is refused while the tenant's data is being purged (`503`, so
  * the platform delivers it again later), except the purge's own (`purge`).
  */
-export function withPlatformEventTransaction<TResult>(
+export function withPlatformEventTransaction<TValue, TError extends RequestError>(
   context: DatabaseContext,
-  input: BackgroundTenantTransactionInput<TResult> & { readonly purge?: boolean },
-): Promise<TResult> {
+  input: BackgroundTenantTransactionInput<TValue, TError> & { readonly purge?: boolean },
+): Promise<IResult<TValue, TError | RequestError>> {
   return runTenantTransaction(context, { ...input, refusePurging: input.purge !== true });
 }

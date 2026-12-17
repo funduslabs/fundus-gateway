@@ -1,7 +1,7 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { auditRecordResourceOf } from "../mappers/auditRecordResourceOf.ts";
@@ -12,6 +12,7 @@ import { auditRecordFiltersOf } from "./auditRecordFiltersOf.ts";
 import { canReadAudit } from "./canReadAudit.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `listAuditRecords`: a page of the tenant's audit records, each with the
@@ -25,8 +26,8 @@ export async function listAuditRecords(
   query: z.output<typeof listAuditRecordsQuerySchema>,
 ): Promise<OperationResult> {
   const filters = auditRecordFiltersOf(query);
-  if (!(await canReadAudit(context))) throw permissionMissingError([permissions.readAudit]);
-  const page = await withTenantTransaction(context, async (transaction) =>
+  if (!(await canReadAudit(context))) throw fundusErrorOf(permissionMissingError([permissions.readAudit]));
+  const page = await withTenantTransactionThrowing(context, async (transaction) =>
     orHttpError(
       await readListPage({
         query,

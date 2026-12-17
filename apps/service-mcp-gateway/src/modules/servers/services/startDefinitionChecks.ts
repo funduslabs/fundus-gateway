@@ -1,5 +1,5 @@
 import type { PollingWorker } from "@fundusstack/events-server";
-import { withDefinitionCheckerTransaction } from "../../../shared/database/withDefinitionCheckerTransaction.ts";
+import { withDefinitionCheckerTransactionThrowing } from "../../../shared/database/withDefinitionCheckerTransactionThrowing.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
@@ -25,7 +25,7 @@ export function startDefinitionChecks(
   return startTracedPollingWorker(context, {
     spanName: "fundus.mcp-gateway.definition_checks.round",
     runRound: async (round) => {
-      const claimed = await withDefinitionCheckerTransaction(round, (database) =>
+      const claimed = await withDefinitionCheckerTransactionThrowing(round, (database) =>
         claimDueDefinitionChecks(database, { limit: batchSize, leaseMs: lease }),
       );
       const results = await Promise.allSettled(

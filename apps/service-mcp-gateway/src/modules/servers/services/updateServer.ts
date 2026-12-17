@@ -12,7 +12,8 @@ import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -43,6 +44,7 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { requestedChangesOf } from "./requestedChangesOf.ts";
 import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /** The status, next step and discovery time a new discovery gives a server. */
 function discoveredStateOf(discovery: Discovery): ServerChanges {
@@ -80,7 +82,7 @@ export async function updateServer(
     readonly document: z.output<typeof serversUpdateDocumentSchema>;
   },
 ): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.use);
+  valueOf(await requireTenantPermission(context, permissions.use));
   const { serverId } = input;
   orHttpError(checkDocumentId({ documentId: input.document.data.id, resourceId: serverId }));
   const { status, reason, observed } = input.document.data.attributes;
@@ -89,13 +91,13 @@ export async function updateServer(
   if (observed !== undefined) {
     return changeObserveMode(context, { serverId, ifMatch: input.ifMatch, observed });
   }
-  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw notFoundError("The server");
+  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw fundusErrorOf(notFoundError("The server"));
   }
-  const current = await withTenantTransaction(context, (transaction) =>
+  const current = await withTenantTransactionThrowing(context, (transaction) =>
     findServer(transaction, { serverId }),
   );
-  if (current === undefined) throw notFoundError("The server");
+  if (current === undefined) throw fundusErrorOf(notFoundError("The server"));
   orHttpError(checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(serverResourceOf(current)) }));
   const requested = requestedChangesOf(current, input.document.data.attributes);
   if (requested.changedFields.length === 0) {
@@ -113,12 +115,12 @@ export async function updateServer(
   // The discovery may take long; a permission revoked meanwhile must not let the change through.
   if (
     discovery !== undefined &&
-    !(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))
+    !valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))
   ) {
-    throw notFoundError("The server");
+    throw fundusErrorOf(notFoundError("The server"));
   }
   const { caller } = context;
-  const updated = await withTenantTransaction(context, async (transaction) => {
+  const updated = await withTenantTransactionThrowing(context, async (transaction) => {
     const locked = await findServer(transaction, { serverId, lock: true });
     if (locked === undefined) return undefined;
     // Another change committed while the tools were discovered: this one is based on an old version.
@@ -234,7 +236,7 @@ export async function updateServer(
     });
     return { row, messageIds };
   });
-  if (updated === undefined) throw notFoundError("The server");
+  if (updated === undefined) throw fundusErrorOf(notFoundError("The server"));
   await applyRelationships(context, updated.messageIds);
   return createResourceResult({ status: 200, resource: serverResourceOf(updated.row) });
 }

@@ -4,6 +4,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import { admissionRefusalOf } from "./admissionRefusalOf.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `gateway#admitted` on its own, checked without a cache: the caller holds `mcp-gateway.use` and no kill switch
@@ -18,7 +19,7 @@ export async function admitCaller(
   method: string,
 ): Promise<JsonRpcErrorObject | undefined> {
   const admitted = await measureAuthorization(context.telemetry, method, () =>
-    holdsObjectPermission(context, objectPermissions.gatewayAdmitted, context.caller.tenantId),
+    holdsObjectPermission(context, objectPermissions.gatewayAdmitted, context.caller.tenantId).then(valueOf),
   );
   if (admitted) return undefined;
   return admissionRefusalOf(context, method);

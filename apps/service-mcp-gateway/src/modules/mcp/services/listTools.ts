@@ -1,6 +1,6 @@
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
@@ -54,7 +54,7 @@ export async function listTools(
   if (after === null)
     return { error: (await admitCaller(context, context.message.method)) ?? INVALID_CURSOR };
   const intervalMs = context.config.definitionChecks.interval;
-  const rows = await withTenantTransaction(context, (transaction) =>
+  const rows = await withTenantTransactionThrowing(context, (transaction) =>
     findListedTools(transaction, { virtualServerId: context.virtualServer.id, staleAfterMs: 2 * intervalMs }),
   );
   const unavailable = new Map<string, { readonly prefix: string; readonly name: string }>();
@@ -94,7 +94,7 @@ export async function listTools(
   }
   // Read again for the page: a tool deselected, changed, of a server blocked (its status) or no longer
   // checked in time since the first read is withheld, and its time left counts from now.
-  const listed = await withTenantTransaction(context, (transaction) =>
+  const listed = await withTenantTransactionThrowing(context, (transaction) =>
     findListedTools(transaction, {
       virtualServerId: context.virtualServer.id,
       staleAfterMs: 2 * intervalMs,

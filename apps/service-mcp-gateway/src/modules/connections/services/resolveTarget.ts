@@ -1,7 +1,7 @@
 import { FundusError } from "@fundusstack/core";
 import type { OAuthClientCredentials } from "@fundusstack/secrets";
 import type { GatewayOAuthClient } from "../../../shared/secrets/interfaces/GatewayOAuthClient.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { type ServerRow, serverOAuthConfigurationOf } from "../../servers/index.ts";
@@ -29,7 +29,9 @@ export async function resolveTarget(
   const server = { id: row.id, url: row.url, configuredAt: row.credentialUpdatedAt };
   const redirectUri = oauthRedirectUriOf(context, row.id);
   if (redirectUri === undefined) throw connectionsUnavailable("tenant_origin_unknown");
-  const known = await withTenantTransaction(context, (transaction) => findTarget(transaction, server));
+  const known = await withTenantTransactionThrowing(context, (transaction) =>
+    findTarget(transaction, server),
+  );
   // A client registered for another callback URL (the tenant's origin changed) is not used.
   if (known !== undefined && known.redirectUri === redirectUri) return known;
   const configuration = serverOAuthConfigurationOf(row);
@@ -67,7 +69,7 @@ export async function resolveTarget(
             ? {}
             : { clientSecret: { ciphertext: configured.clientSecret } }),
         };
-  return withTenantTransaction(context, (transaction) =>
+  return withTenantTransactionThrowing(context, (transaction) =>
     storeTarget(transaction, { server, found: { target, client, redirectUri } }),
   );
 }

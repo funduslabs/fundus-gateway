@@ -1,4 +1,4 @@
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findServer, findTool } from "../../servers/index.ts";
 import type { GrantTarget } from "../interfaces/GrantTarget.ts";
@@ -13,7 +13,7 @@ export function resolveGrantTarget(
   context: RequestContext,
   input: { readonly serverId?: string | undefined; readonly toolId?: string | undefined },
 ): Promise<GrantTarget | undefined> {
-  return withTenantTransaction(context, async (transaction) => {
+  return withTenantTransactionThrowing(context, async (transaction) => {
     if (input.toolId !== undefined) {
       const tool = await findTool(transaction, input.toolId);
       return tool === undefined ? undefined : { serverId: tool.serverId, toolId: tool.id };

@@ -1,7 +1,7 @@
 import { isFundusError } from "@fundusstack/core";
 import type { GatewayOAuthClient } from "../../../shared/secrets/interfaces/GatewayOAuthClient.ts";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
+import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { connectionRowOf } from "../mappers/connectionRowOf.ts";
 import { connectionTargetOf } from "../mappers/connectionTargetOf.ts";
@@ -37,7 +37,7 @@ export async function moveConnectionsToDataKeys(
     // Before the transaction: the data key may be read with a connection of its own.
     const oauth = await connections.clientOf(tenantId);
     try {
-      moved += await withBackgroundTenantTransaction(context, {
+      moved += await withBackgroundTenantTransactionThrowing(context, {
         tenantId,
         work: (transaction) => moveTenant(context, { oauth, transaction }),
       });

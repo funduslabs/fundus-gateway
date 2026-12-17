@@ -1,5 +1,5 @@
 import { slug } from "@fundusstack/mcp-gateway-contracts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findConnectedServerIds } from "../../connections/index.ts";
 import type { VirtualServerRow } from "../../virtual_servers/index.ts";
@@ -41,7 +41,7 @@ export async function catalogResourcesOf(
   const connectedServerIds =
     personal.size === 0
       ? new Set<string>()
-      : await withTenantTransaction(context, (transaction) =>
+      : await withTenantTransactionThrowing(context, (transaction) =>
           findConnectedServerIds(transaction, {
             principalId: context.caller.principal.id,
             serverIds: [...personal],

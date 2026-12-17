@@ -1,3 +1,4 @@
+import { ok } from "@fundusstack/core";
 import {
   createOutboxDispatcher as createDispatcher,
   type OutboxDispatcher,
@@ -34,8 +35,13 @@ export function createOutboxDispatcher(
   });
   const dispatcher = createDispatcher({
     outbox: gatewayOutbox.definition,
-    execute: (statement) =>
-      withOutboxDispatcherTransaction(context, (database) => executeStatement(database, statement)),
+    // The dispatcher's `execute` rejects on a failure, so a failed statement is thrown.
+    execute: async (statement) =>
+      valueOf(
+        await withOutboxDispatcherTransaction(context, async (database) =>
+          ok(await executeStatement(database, statement)),
+        ),
+      ),
     targets: {
       events: {
         [platformTargetName]: platformEvents,

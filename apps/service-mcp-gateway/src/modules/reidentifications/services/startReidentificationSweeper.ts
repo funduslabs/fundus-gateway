@@ -1,5 +1,5 @@
 import type { PollingWorker } from "@fundusstack/events-server";
-import { withReidentificationSweeperTransaction } from "../../../shared/database/withReidentificationSweeperTransaction.ts";
+import { withReidentificationSweeperTransactionThrowing } from "../../../shared/database/withReidentificationSweeperTransactionThrowing.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
@@ -31,7 +31,7 @@ export function startReidentificationSweeper(context: ApplicationContext): Polli
     runRound: async (round) => {
       const now = Date.now();
       for (const [id, at] of retryAt) if (at <= now) retryAt.delete(id);
-      const due = await withReidentificationSweeperTransaction(round, (database) =>
+      const due = await withReidentificationSweeperTransactionThrowing(round, (database) =>
         findDueDeadlines(database, { limit: BATCH_SIZE, restoredAt, skipped: [...retryAt.keys()] }),
       );
       for (const deadline of due) {

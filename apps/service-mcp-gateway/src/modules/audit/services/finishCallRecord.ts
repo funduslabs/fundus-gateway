@@ -1,4 +1,4 @@
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { AuditContext } from "../interfaces/AuditContext.ts";
 import type { CallDecision } from "../interfaces/CallDecision.ts";
 import type { CallEnding } from "../interfaces/CallEnding.ts";
@@ -20,7 +20,7 @@ export async function finishCallRecord(
   input: { readonly record: OpenCallRecord; readonly decision: CallDecision; readonly ending: CallEnding },
 ): Promise<void> {
   const { record, decision, ending } = input;
-  await withTenantTransaction(context, async (transaction) => {
+  await withTenantTransactionThrowing(context, async (transaction) => {
     const row = await finishAuditRecord(transaction, record.id, finalValuesOf(record.call, decision, ending));
     if (row === undefined) throw new Error("The audit record is no longer in flight.");
     await deleteInFlight(transaction, record.id);

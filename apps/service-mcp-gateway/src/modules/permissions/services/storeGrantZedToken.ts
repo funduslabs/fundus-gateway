@@ -1,4 +1,4 @@
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
+import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
 import type { ZedTokenStore } from "../../../shared/outbox/interfaces/ZedTokenStore.ts";
 import { recordGatewayZedToken } from "../../gateway/index.ts";
 import { recordServerZedToken } from "../../servers/index.ts";
@@ -14,7 +14,7 @@ import { findGrant } from "../repositories/findGrant.ts";
  * token to the gateway alone.
  */
 export const storeGrantZedToken: ZedTokenStore = (context, input) =>
-  withBackgroundTenantTransaction(context, {
+  withBackgroundTenantTransactionThrowing(context, {
     tenantId: input.tenantId,
     work: async (transaction) => {
       const grant = await findGrant(transaction, { permissionId: input.resourceId });

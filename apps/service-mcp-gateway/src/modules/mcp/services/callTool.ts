@@ -1,7 +1,7 @@
 import { isFundusError } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import {
   type CallDecision,
   type CallEnding,
@@ -73,7 +73,7 @@ export async function callTool(
     });
   }
   const { name: exposedName, arguments: args = {}, _meta: meta } = params.data;
-  const found = await withTenantTransaction(context, (transaction) =>
+  const found = await withTenantTransactionThrowing(context, (transaction) =>
     findSelectedTool(transaction, { virtualServerId: context.virtualServer.id, exposedName }),
   );
   if (found === undefined) return admittedOr(context, unknownTool(exposedName));
@@ -294,7 +294,7 @@ async function finalOutcomeOf(
   call: ToolCallRequest,
   outcome: McpOutcome,
 ): Promise<McpOutcome> {
-  const now = await withTenantTransaction(context, (transaction) =>
+  const now = await withTenantTransactionThrowing(context, (transaction) =>
     findSelectedTool(transaction, {
       virtualServerId: context.virtualServer.id,
       exposedName: call.exposedName,

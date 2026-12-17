@@ -1,7 +1,7 @@
 import type { PollingWorker } from "@fundusstack/events-server";
 import { sql } from "drizzle-orm";
-import { withAuditSweeperTransaction } from "../../../shared/database/withAuditSweeperTransaction.ts";
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
+import { withAuditSweeperTransactionThrowing } from "../../../shared/database/withAuditSweeperTransactionThrowing.ts";
+import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
@@ -26,13 +26,13 @@ export function startAuditSweeper(context: ApplicationContext): PollingWorker {
   return startTracedPollingWorker(context, {
     spanName: "fundus.mcp-gateway.audit_sweep.round",
     runRound: async (round) => {
-      const stale = await withAuditSweeperTransaction(round, (database) =>
+      const stale = await withAuditSweeperTransactionThrowing(round, (database) =>
         findStaleCallRecords(database, { limit: batchSize }),
       );
       let failed = 0;
       for (const record of stale) {
         try {
-          await withBackgroundTenantTransaction(round, {
+          await withBackgroundTenantTransactionThrowing(round, {
             tenantId: record.tenantId,
             work: async (transaction) => {
               const row = await finishAuditRecord(transaction, record.id, {

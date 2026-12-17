@@ -2,7 +2,7 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { toolResourceOf } from "../mappers/toolResourceOf.ts";
@@ -13,6 +13,7 @@ import type { listServerToolsQuerySchema } from "../schemas/listServerToolsQuery
 import { canReadServers } from "./canReadServers.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `listServerTools`: a page of the tools of one server as its last
@@ -25,12 +26,14 @@ export async function listServerTools(
   input: { readonly serverId: string; readonly query: z.output<typeof listServerToolsQuerySchema> },
 ): Promise<OperationResult> {
   if (!(await canReadServers(context)))
-    throw permissionMissingError([
-      permissions.manageServers,
-      permissions.approveServers,
-      permissions.useKillSwitch,
-    ]);
-  const page = await withTenantTransaction(context, async (transaction) => {
+    throw fundusErrorOf(
+      permissionMissingError([
+        permissions.manageServers,
+        permissions.approveServers,
+        permissions.useKillSwitch,
+      ]),
+    );
+  const page = await withTenantTransactionThrowing(context, async (transaction) => {
     if ((await findServer(transaction, { serverId: input.serverId })) === undefined) return undefined;
     return orHttpError(
       await readListPage({
@@ -43,7 +46,7 @@ export async function listServerTools(
       }),
     );
   });
-  if (page === undefined) throw notFoundError("The server");
+  if (page === undefined) throw fundusErrorOf(notFoundError("The server"));
   return {
     status: 200,
     document: createCollectionDocument({
