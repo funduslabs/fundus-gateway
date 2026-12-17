@@ -690,6 +690,7 @@ describe("audit hooks", () => {
       finishedAt: "2026-12-02T08:00:00.040Z",
       principalType: "service_account",
       principal: "sac_01kbx2b7a0q9m4ngr5y8h3c6zt",
+      client: null,
       method: "tools/call",
       itemType: "tool",
       exposedName: "jira__search",

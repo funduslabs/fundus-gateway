@@ -36,7 +36,7 @@ function isExplanation(value: unknown): boolean {
 /**
  * The audit record of an `audit-records` resource object, with the ids of
  * its virtual server, server, tool and prompt. The decision, the
- * explanation and the principal are checked; anything else is a malformed
+ * explanation, the principal and the client's label are checked; anything else is a malformed
  * answer of `operation`.
  */
 export function toAuditRecord(value: unknown, operation: string): AuditRecord {
@@ -50,6 +50,7 @@ export function toAuditRecord(value: unknown, operation: string): AuditRecord {
     !DECISIONS.includes(record.decision) ||
     !isExplanation(record.explanation) ||
     typeof record.principal !== "string" ||
+    (record.client !== null && typeof record.client !== "string") ||
     typeof virtualServerId !== "string" ||
     serverId === undefined ||
     toolId === undefined ||

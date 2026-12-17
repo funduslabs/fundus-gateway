@@ -1946,7 +1946,7 @@ describe("reidentifications", () => {
     const identity = {
       userId: "usr_01kbx2b7a0q9m4ngr5y8h3c6zx",
       displayName: null,
-      clients: [{ auditRecordId: RECORD_ID, clientId: null, clientName: null }],
+      clients: [{ auditRecordId: RECORD_ID, client: "Client 1", clientId: "app_1", clientName: null }],
     };
     gateway.answer(`${REIDENTIFICATION}/reveal`, () => ({
       status: 200,
@@ -3241,6 +3241,7 @@ describe("auditRecords", () => {
       finishedAt: "2026-12-02T08:00:00.012Z",
       principalType: "user",
       principal: PSEUDONYM,
+      client: "Client 2",
       method: "tools/call",
       itemType: "tool",
       exposedName: "jira__search",
@@ -3289,6 +3290,7 @@ describe("auditRecords", () => {
         decision: ["denied", "observed"],
         tool: [TOOL_ID],
         principal: [PSEUDONYM],
+        client: ["Client 2"],
       },
       sort: "startedAt",
     });
@@ -3296,6 +3298,7 @@ describe("auditRecords", () => {
     expect(page.items[0]).toMatchObject({
       id: RECORD_ID,
       principal: PSEUDONYM,
+      client: "Client 2",
       decision: "denied",
       virtualServerId: VIRTUAL_SERVER_ID,
       serverId: SERVER_ID,
@@ -3309,6 +3312,7 @@ describe("auditRecords", () => {
     expect(query?.get("filter[decision]")).toBe("denied,observed");
     expect(query?.get("filter[tool]")).toBe(TOOL_ID);
     expect(query?.get("filter[principal]")).toBe(PSEUDONYM);
+    expect(query?.get("filter[client]")).toBe("Client 2");
     expect(query?.get("sort")).toBe("startedAt");
   });
 
@@ -3328,6 +3332,17 @@ describe("auditRecords", () => {
 
     expect(error.code).toBe("bad_request");
     expect(gateway.requests).toHaveLength(0);
+  });
+
+  it("refuses a record whose client is not a label", async () => {
+    gateway.answer(`${AUDIT_RECORDS}/${RECORD_ID}`, () => ({
+      status: 200,
+      body: { data: { ...RECORD_RESOURCE, attributes: { ...RECORD_RESOURCE.attributes, client: 2 } } },
+    }));
+
+    const error = await rejectionOf(serversClient().auditRecords.get(RECORD_ID));
+
+    expect(error.code).toBe("internal");
   });
 
   it("refuses a record whose decision it does not know", async () => {
