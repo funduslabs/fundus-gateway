@@ -16,5 +16,3 @@ storybook-static/
 .output/
 # Chart dependencies, fetched by `helm dependency build` (Chart.lock pins them).
 deploy/charts/*/charts/
-# fundusstack, checked out by CI to build the platform gateway image (deploy/build-platform-gateway.sh).
-.fundusstack/
