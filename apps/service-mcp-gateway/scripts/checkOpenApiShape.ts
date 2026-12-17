@@ -30,10 +30,9 @@ const API_PREFIX = `/api/${SLUG}/v1/`;
 /**
  * Paths the stack's shared contract tests (`@fundusstack/testing`) and the
  * platform still fix outside the prefix: health and version move with
- * FUN-250; the earlier manifest goes once no supported platform reads it
- * (FUN-130 part B).
+ * FUN-250.
  */
-const CONTRACT_PATHS = new Set(["/health/live", "/health/ready", "/version", "/fundus-manifest.json"]);
+const CONTRACT_PATHS = new Set(["/health/live", "/health/ready", "/version"]);
 
 /** A path parameter: `{id}` for the addressed resource, `{<type>Id}` for a parent (§ 8.6 (4)). */
 const PATH_PARAMETER = /^(?:id|[a-z][A-Za-z0-9]*Id)$/;

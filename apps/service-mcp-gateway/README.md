@@ -14,8 +14,7 @@ is built to is [`.docs/api.md`](../../.docs/api.md).
 Every request reaches the service through the platform proxy, which strips
 `/api/mcp-gateway`, so the service serves `/v1/…` and `/mcp/…` (.docs/api.md
 §1). Probes and the platform call `/health/*`, `/version` and
-`/.well-known/fundus-manifest` (and, an earlier platform,
-`/fundus-manifest.json`) at the service address directly, and the platform
+`/.well-known/fundus-manifest` at the service address directly, and the platform
 delivers its events to `/api/mcp-gateway/v1/webhooks/platform` there; Nitro serves the
 OpenAPI document at `/_openapi.json`.
 
