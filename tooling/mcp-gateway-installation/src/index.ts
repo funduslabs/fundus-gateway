@@ -19,3 +19,4 @@ export type { AuthorizationServerMetadata } from "./interfaces/AuthorizationServ
 export type { ConnectedClient } from "./interfaces/ConnectedClient.ts";
 export type { HttpRequest } from "./interfaces/HttpRequest.ts";
 export type { HttpResponse } from "./interfaces/HttpResponse.ts";
+export type { InstallationError } from "./interfaces/InstallationError.ts";

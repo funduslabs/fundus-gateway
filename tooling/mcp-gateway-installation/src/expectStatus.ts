@@ -1,15 +1,22 @@
+import { attemptSync, err, type IResult, ok } from "@fundusstack/core";
+import { installationError } from "./installationError.ts";
 import type { HttpResponse } from "./interfaces/HttpResponse.ts";
+import type { InstallationError } from "./interfaces/InstallationError.ts";
 
-/** The response's JSON body when its status is `status`; otherwise fails with what the response was. */
+/** The response's JSON body when its status is `status`; otherwise what the response was. */
 export function expectStatus<Body = Record<string, unknown>>(
   response: HttpResponse,
   status: number,
   what: string,
-): Body {
+): IResult<Body, InstallationError> {
   if (response.status !== status) {
-    throw new Error(
-      `${what} answered ${response.status} instead of ${status}: ${response.text.slice(0, 2000)}`,
+    return err(
+      installationError(
+        `${what} answered ${response.status} instead of ${status}: ${response.text.slice(0, 2000)}`,
+      ),
     );
   }
-  return (response.text === "" ? {} : JSON.parse(response.text)) as Body;
+  if (response.text === "") return ok({} as Body);
+  const body = attemptSync(() => JSON.parse(response.text) as Body);
+  return body.isOk ? body : err(installationError(`${what} answered a body that is not JSON.`, body.error));
 }

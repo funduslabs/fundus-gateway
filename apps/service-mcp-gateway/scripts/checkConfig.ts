@@ -15,7 +15,10 @@ import { join } from "node:path";
 import { loadGatewayConfig } from "../src/config/loadGatewayConfig.ts";
 
 const [file, provided] = process.argv.slice(2);
-if (file === undefined) throw new Error("Usage: node scripts/checkConfig.ts <fundus.config.yaml> [NAME,…]");
+if (file === undefined) {
+  console.error("Usage: node scripts/checkConfig.ts <fundus.config.yaml> [NAME,…]");
+  process.exit(1);
+}
 const providedNames = provided === undefined ? undefined : new Set(provided.split(",").filter(Boolean));
 
 /** A value of the shape the reference's name suggests. */
@@ -40,7 +43,8 @@ const references = new Set(
 );
 const unprovided = [...references].filter((name) => providedNames !== undefined && !providedNames.has(name));
 if (unprovided.length > 0) {
-  throw new Error(`${file} references variables the deployment does not set: ${unprovided.join(", ")}.`);
+  console.error(`${file} references variables the deployment does not set: ${unprovided.join(", ")}.`);
+  process.exit(1);
 }
 for (const name of references) environment[name] = process.env[name] ?? placeholderFor(name);
 

@@ -1,9 +1,12 @@
 import { lookup as dnsLookup } from "node:dns";
 import { request } from "node:http";
 import type { LookupFunction } from "node:net";
+import { attempt, err, type IResult } from "@fundusstack/core";
 import { environment } from "./environment.ts";
+import { installationError } from "./installationError.ts";
 import type { HttpRequest } from "./interfaces/HttpRequest.ts";
 import type { HttpResponse } from "./interfaces/HttpResponse.ts";
+import type { InstallationError } from "./interfaces/InstallationError.ts";
 
 /**
  * The address of `*.localhost`: the loopback address, as browsers resolve
@@ -37,12 +40,20 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
  * Redirects are returned, never followed, so the caller sees every hop of
  * the OAuth flow as a client and its browser would.
  */
-export function sendRequest(input: HttpRequest): Promise<HttpResponse> {
+export async function sendRequest(input: HttpRequest): Promise<IResult<HttpResponse, InstallationError>> {
   const url = new URL(input.url);
   // Cookies, codes, verifiers and tokens go to the bundle only, wherever a server's metadata points.
   if (url.origin !== new URL(environment.baseUrl).origin) {
-    return Promise.reject(new Error(`${url.origin} is not the bundle's origin; the request was not sent.`));
+    return err(installationError(`${url.origin} is not the bundle's origin; the request was not sent.`));
   }
+  const sent = await attempt(() => exchange(url, input));
+  return sent.isOk
+    ? sent
+    : err(installationError(`${url.origin}${url.pathname} could not be reached.`, sent.error));
+}
+
+/** Sends the request over `node:http`; rejects when the connection fails. */
+function exchange(url: URL, input: HttpRequest): Promise<HttpResponse> {
   const headers: Record<string, string> = { ...input.headers };
   const cookie = input.jar?.header();
   if (cookie !== undefined) headers["cookie"] = cookie;

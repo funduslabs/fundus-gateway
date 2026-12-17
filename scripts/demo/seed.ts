@@ -11,13 +11,7 @@
  * the team "Customer Support".
  */
 import { writeFileSync } from "node:fs";
-import {
-  connectClient,
-  CookieJar,
-  environment,
-  expectStatus,
-  sendRequest,
-} from "@fundusstack/mcp-gateway-installation";
+import { connectClient, CookieJar, environment, expectStatus, sendRequest } from "./installation.ts";
 import { changedUpdateContact, demoServers } from "./demoServers.ts";
 import {
   api,

@@ -2,7 +2,7 @@
  * @file Prints the current authenticator code (RFC 6238) of a person whose
  * authenticator the seed enrolled, from `deploy/demo/.generated/seed-state.json`.
  */
-import { totpOf } from "@fundusstack/mcp-gateway-installation";
+import { totpOf } from "./installation.ts";
 import { readState } from "./demoApi.ts";
 
 const email = process.argv[2] ?? "owner@example.com";

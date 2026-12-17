@@ -1,6 +1,8 @@
 import type { CookieJar } from "./CookieJar.ts";
 import { environment } from "./environment.ts";
+import type { IResult } from "@fundusstack/core";
 import type { HttpResponse } from "./interfaces/HttpResponse.ts";
+import type { InstallationError } from "./interfaces/InstallationError.ts";
 import { sendRequest } from "./sendRequest.ts";
 
 /** The media type of the platform's and the gateway's resources. */
@@ -20,7 +22,7 @@ export function callApi(input: {
   readonly contentType?: string;
   /** Further request headers, such as `if-match`. */
   readonly headers?: Readonly<Record<string, string>>;
-}): Promise<HttpResponse> {
+}): Promise<IResult<HttpResponse, InstallationError>> {
   return sendRequest({
     method: input.method ?? "GET",
     url: `${environment.baseUrl}${input.path}`,

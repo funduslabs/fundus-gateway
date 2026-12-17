@@ -1,4 +1,6 @@
+import type { IResult } from "@fundusstack/core";
 import type { HttpResponse } from "./interfaces/HttpResponse.ts";
+import type { InstallationError } from "./interfaces/InstallationError.ts";
 import { sendRequest } from "./sendRequest.ts";
 
 /** The MCP version the gateway speaks. */
@@ -14,7 +16,7 @@ export function sendMcpRequest(
   method: string,
   accessToken?: string,
   params: Readonly<Record<string, unknown>> = {},
-): Promise<HttpResponse> {
+): Promise<IResult<HttpResponse, InstallationError>> {
   return sendRequest({
     method: "POST",
     url,

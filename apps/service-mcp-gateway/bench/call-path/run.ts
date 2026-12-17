@@ -14,7 +14,14 @@ import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import postgres from "postgres";
-import { callApi, connectClient, expectStatus, sendRequest } from "@fundusstack/mcp-gateway-installation";
+import { attempt, attemptSync, err, type IResult, ok } from "@fundusstack/core";
+import {
+  callApi,
+  connectClient,
+  expectStatus,
+  type InstallationError,
+  sendRequest,
+} from "@fundusstack/mcp-gateway-installation";
 import { compose } from "./collectors.ts";
 import { mcpRequestOf } from "./loadTest.ts";
 import { measure, type ScenarioResult } from "./measure.ts";
@@ -36,14 +43,16 @@ async function callOnce(
   url: string,
   method: "tools/list" | "tools/call",
   accessToken: string,
-): Promise<{ status: number; result?: Record<string, unknown>; error?: unknown; body?: string }> {
+): Promise<IResult<{ status: number; result?: Record<string, unknown>; body?: string }, InstallationError>> {
   const { headers, body } = mcpRequestOf(method, accessToken);
-  const response = await sendRequest({
+  const sent = await sendRequest({
     method: "POST",
     url,
     headers: Object.fromEntries(headers.map((header) => header.split(": ") as [string, string])),
     body,
   });
+  if (!sent.isOk) return sent;
+  const response = sent.value;
   const message = response.headers["content-type"]?.startsWith("text/event-stream")
     ? response.text
         .split("\n")
@@ -51,73 +60,92 @@ async function callOnce(
         .map((line) => line.slice("data:".length).trim())
         .findLast((data) => data.includes('"id"'))
     : response.text;
-  try {
-    return { status: response.status, ...(JSON.parse(message ?? "") as object) };
-  } catch {
-    return { status: response.status, body: response.text.slice(0, 500) };
-  }
+  const parsed = attemptSync(() => JSON.parse(message ?? "") as object);
+  return ok(
+    parsed.isOk
+      ? { status: response.status, ...parsed.value }
+      : { status: response.status, body: response.text.slice(0, 500) },
+  );
 }
 
 /** Waits until `tools/call` succeeds through the gateway several times in a row, e.g. after a restart. */
-async function awaitCallPath(url: string, accessToken: string): Promise<void> {
+async function awaitCallPath(url: string, accessToken: string): Promise<IResult<void, InstallationError>> {
   const deadline = Date.now() + 120_000;
   for (let successes = 0; successes < CONSECUTIVE_SUCCESSES;) {
-    const answer = await callOnce(url, "tools/call", accessToken).catch((error: unknown) => ({
-      status: 0,
-      error: String(error),
-    }));
+    const called = await callOnce(url, "tools/call", accessToken);
+    const answer = called.isOk ? called.value : { status: 0, error: called.error.detail };
     successes =
       answer.status === 200 && "result" in answer && answer.result !== undefined ? successes + 1 : 0;
-    if (Date.now() > deadline) throw new Error(`tools/call does not succeed: ${JSON.stringify(answer)}`);
+    if (Date.now() > deadline)
+      return err({ detail: `tools/call does not succeed: ${JSON.stringify(answer)}` });
     if (successes === 0) await delay(1000);
   }
+  return ok(undefined);
 }
 
 /** Waits until `count` replicas of `service` are healthy. */
-async function awaitHealthy(service: string, count: number): Promise<void> {
+async function awaitHealthy(service: string, count: number): Promise<IResult<void, InstallationError>> {
   const deadline = Date.now() + 180_000;
   for (;;) {
-    const health = (await compose("ps", "--format", "{{.Health}}", service)).trim().split("\n");
-    if (health.length === count && health.every((state) => state === "healthy")) return;
+    // `docker compose` rejects when it fails.
+    const listed = await attempt(() => compose("ps", "--format", "{{.Health}}", service));
+    if (!listed.isOk) return err({ detail: `docker compose ps ${service} failed.`, cause: listed.error });
+    const health = listed.value.trim().split("\n");
+    if (health.length === count && health.every((state) => state === "healthy")) return ok(undefined);
     if (Date.now() > deadline)
-      throw new Error(`${service} has no ${count} healthy replicas: ${health.join(", ")}`);
+      return err({ detail: `${service} has no ${count} healthy replicas: ${health.join(", ")}` });
     await delay(2000);
   }
+}
+
+/** Ends the run before any scenario: the setup failed. */
+function exitWith(error: InstallationError): never {
+  console.error(`The setup failed: ${error.detail}`);
+  process.exit(1);
 }
 
 await database`create extension if not exists pg_stat_statements`;
 await spiceDbDatabase`create extension if not exists pg_stat_statements`;
 
 console.log("Setting up the installation");
-const installation = await setUpInstallation();
+const setUp = await setUpInstallation();
+if (!setUp.isOk) exitWith(setUp.error);
+const installation = setUp.value;
 const { consoleSession } = installation;
-expectStatus(
-  await callApi({
-    method: "POST",
-    path: "/api/mcp-gateway/v1/permissions",
-    jar: consoleSession,
-    body: {
-      data: {
-        type: "permissions",
-        attributes: { access: "tools", subject: { type: "user", id: installation.ownerId } },
-        relationships: { server: { data: { type: "servers", id: installation.serverId } } },
-      },
+const granted = await callApi({
+  method: "POST",
+  path: "/api/mcp-gateway/v1/permissions",
+  jar: consoleSession,
+  body: {
+    data: {
+      type: "permissions",
+      attributes: { access: "tools", subject: { type: "user", id: installation.ownerId } },
+      relationships: { server: { data: { type: "servers", id: installation.serverId } } },
     },
-  }),
-  201,
-  "Granting the stub's tools to the owner",
-);
+  },
+});
+if (!granted.isOk) exitWith(granted.error);
+const grant = expectStatus(granted.value, 201, "Granting the stub's tools to the owner");
+if (!grant.isOk) exitWith(grant.error);
+const setupAnswer = await callApi({
+  path: `/api/mcp-gateway/v1/catalog/virtual-servers/${installation.virtualServerId}/client-setup`,
+  jar: consoleSession,
+});
+if (!setupAnswer.isOk) exitWith(setupAnswer.error);
 const setup = expectStatus<{ data: { attributes: { mcpUrl: string } } }>(
-  await callApi({
-    path: `/api/mcp-gateway/v1/catalog/virtual-servers/${installation.virtualServerId}/client-setup`,
-    jar: consoleSession,
-  }),
+  setupAnswer.value,
   200,
   "The client setup",
 );
-const mcpUrl = setup.data.attributes.mcpUrl;
-const client = await connectClient(mcpUrl, consoleSession);
-await awaitCallPath(mcpUrl, await client.accessToken());
+if (!setup.isOk) exitWith(setup.error);
+const mcpUrl = setup.value.data.attributes.mcpUrl;
+const connected = await connectClient(mcpUrl, consoleSession);
+if (!connected.isOk) exitWith(connected.error);
+const client = connected.value;
+const firstToken = await client.accessToken();
+if (!firstToken.isOk) exitWith(firstToken.error);
+const callPath = await awaitCallPath(mcpUrl, firstToken.value);
+if (!callPath.isOk) exitWith(callPath.error);
 // The baseline goes straight to the stub (`sendRequest` only reaches the bundle's origin).
 const stubRequest = mcpRequestOf("tools/call");
 const direct = (await (
@@ -128,7 +156,7 @@ const direct = (await (
   })
 ).json()) as { result?: unknown };
 if (direct.result === undefined)
-  throw new Error(`The stub refuses the benchmark's call: ${JSON.stringify(direct)}`);
+  exitWith({ detail: `The stub refuses the benchmark's call: ${JSON.stringify(direct)}` });
 
 /**
  * Reads `/version` of the gateway instance it runs in, over mutual TLS with
@@ -156,8 +184,9 @@ async function scenario(
   path: "direct" | "gateway",
   instances: number,
   rate: number,
-): Promise<void> {
-  const token = path === "gateway" ? await client.accessToken() : undefined;
+): Promise<IResult<void, InstallationError>> {
+  const token = path === "gateway" ? await client.accessToken() : ok(undefined);
+  if (!token.isOk) return token;
   const result = await measure({
     name,
     method,
@@ -165,7 +194,7 @@ async function scenario(
     instances,
     rate,
     url: path === "gateway" ? mcpUrl : settings.stubUrl,
-    request: mcpRequestOf(method, token),
+    request: mcpRequestOf(method, token.value),
     database,
     spiceDbDatabase,
     virtualServerId: installation.virtualServerId,
@@ -173,15 +202,20 @@ async function scenario(
   const { p50, p95, p99 } = result.load.latencyMs;
   console.log(`  ${result.load.statuses["200"] ?? 0} answered 200, p50 ${p50} p95 ${p95} p99 ${p99} ms`);
   results.push(result);
+  return ok(undefined);
 }
 
-/** A failure that ended the run early; the scenarios before it are still reported. */
-let aborted: string | undefined;
-try {
-  await scenario("direct", "tools/call", "direct", 1, settings.rate);
-  await scenario("direct tools/list", "tools/list", "direct", 1, settings.rate);
-  await scenario("tools/list", "tools/list", "gateway", 1, settings.rate);
-  await scenario("tools/call", "tools/call", "gateway", 1, settings.rate);
+/** Runs every scenario in turn; the first failure ends the run, the scenarios before it are still reported. */
+async function runScenarios(): Promise<IResult<void, InstallationError>> {
+  for (const [name, method, path] of [
+    ["direct", "tools/call", "direct"],
+    ["direct tools/list", "tools/list", "direct"],
+    ["tools/list", "tools/list", "gateway"],
+    ["tools/call", "tools/call", "gateway"],
+  ] as const) {
+    const ran = await scenario(name, method, path, 1, settings.rate);
+    if (!ran.isOk) return ran;
+  }
 
   // Two instances: the platform's connections to the gateway are opened again, so both get calls.
   console.log("Scaling the gateway to two instances");
@@ -195,21 +229,35 @@ try {
     "mcp-gateway=2",
     "mcp-gateway",
   );
-  await awaitHealthy("mcp-gateway", 2);
+  const scaled = await awaitHealthy("mcp-gateway", 2);
+  if (!scaled.isOk) return scaled;
   // The platform's gateway forwards to the MCP gateway's instances on the connections it keeps: restarted,
   // it spreads the calls over both.
   await compose("restart", "gateway");
-  await awaitHealthy("gateway", 1);
-  await awaitCallPath(mcpUrl, await client.accessToken());
-  await scenario("direct x2", "tools/call", "direct", 2, settings.rate * 2);
-  await scenario("tools/call x2", "tools/call", "gateway", 2, settings.rate * 2);
-} catch (error) {
-  aborted = error instanceof Error ? error.message : String(error);
-  console.error(`The run ended early: ${aborted}`);
-} finally {
-  await database.end();
-  await spiceDbDatabase.end();
+  const restarted = await awaitHealthy("gateway", 1);
+  if (!restarted.isOk) return restarted;
+  const token = await client.accessToken();
+  if (!token.isOk) return token;
+  const ready = await awaitCallPath(mcpUrl, token.value);
+  if (!ready.isOk) return ready;
+  const directTwice = await scenario("direct x2", "tools/call", "direct", 2, settings.rate * 2);
+  if (!directTwice.isOk) return directTwice;
+  return scenario("tools/call x2", "tools/call", "gateway", 2, settings.rate * 2);
 }
+
+// `measure` and `docker compose` reject when a query, a container or the load generator fails.
+const ran = await attempt(runScenarios);
+/** A failure that ended the run early; the scenarios before it are still reported. */
+const aborted = !ran.isOk
+  ? ran.error instanceof Error
+    ? ran.error.message
+    : String(ran.error)
+  : ran.value.isOk
+    ? undefined
+    : ran.value.error.detail;
+if (aborted !== undefined) console.error(`The run ended early: ${aborted}`);
+await database.end();
+await spiceDbDatabase.end();
 
 const verdicts = verdictsOf(results, settings);
 const environment = {

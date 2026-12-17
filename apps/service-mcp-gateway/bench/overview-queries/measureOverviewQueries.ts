@@ -16,7 +16,10 @@ import { countDenials } from "../../src/modules/audit/repositories/countDenials.
 import { countUsage } from "../../src/modules/audit/repositories/countUsage.ts";
 
 const url = process.env["DATABASE_URL"];
-if (url === undefined) throw new Error("Set DATABASE_URL to an empty database and its superuser.");
+if (url === undefined) {
+  console.error("Set DATABASE_URL to an empty database and its superuser.");
+  process.exit(1);
+}
 const migrations = join(import.meta.dirname, "../../migrations");
 const owner = postgres(url, { max: 1, onnotice: () => {} });
 for (const file of readdirSync(migrations)
