@@ -176,8 +176,8 @@ occasion, such as a security incident. It is done through the API today
 
 - Requester and approver are two different user accounts; service
   accounts and AI agents (any request made through an OAuth application)
-  can do none of the steps. A personal access token counts as its user,
-  so "four eyes" means two accountable user accounts.
+  can do none of the steps, so "four eyes" means two accountable user
+  accounts.
 - The answer covers **every** record of that pseudonym, not only the cited
   ones: the pseudonym is stable. The approver judges the request knowing
   this.

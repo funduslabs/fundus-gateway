@@ -18,7 +18,10 @@ export async function sendToGateway(world: GatewayWorld, input: GatewayRequestIn
   const headers = {
     ...(input.bearerToken === undefined
       ? {}
-      : { authorization: `Bearer ${input.bearerToken}`, ...forwardedHeadersOf(world.fakePlatform) }),
+      : {
+          authorization: `Bearer ${input.bearerToken}`,
+          ...forwardedHeadersOf(world.fakePlatform, input.forwardedOrigin),
+        }),
     ...(body === undefined ? {} : { "content-type": "application/vnd.api+json" }),
   };
   const request = {

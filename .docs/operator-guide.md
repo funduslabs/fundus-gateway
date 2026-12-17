@@ -360,7 +360,6 @@ the whole section as one YAML example.
 | Key                                                   | Default                               | Meaning                                                                                                                                                                                                                                                                                             |
 | ----------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `logLevel`                                            | `info`                                | `debug`, `info`, `warn` or `error`                                                                                                                                                                                                                                                                  |
-| `platform.tenancy`                                    | `single`                              | `multi` when several tenants share the installation: then static secrets and shared vaults must name their tenants (below)                                                                                                                                                                          |
 | **`platform.baseUrl`**                                |                                       | The tenant's public address (or the base domain's, whose subdomains are tenants); the gateway accepts JWTs of the issuer `<tenant origin>/` that the platform's gateway forwards                                                                                                                    |
 | `platform.internalUrl`                                | unset                                 | The platform's internal address, `https://<platform.internalAddress>`: every call to the platform goes there over mutual TLS with `http.tls` as client certificate. Needs `http.tls`                                                                                                                |
 | `platform.url`                                        | `baseUrl`                             | Without `internalUrl`: where the gateway reaches the platform's JWKS and API, if not at `baseUrl`                                                                                                                                                                                                   |
@@ -411,11 +410,17 @@ the whole section as one YAML example.
 | `telemetry.prometheus`                                | `127.0.0.1`, `9464`                   | `host` and `port` of `/metrics`, without authentication; `0.0.0.0` to scrape from outside the container                                                                                                                                                                                             |
 | `telemetry.otlp`                                      | unset (off)                           | `endpoint`, `headers` (secrets by reference), `exportInterval` (`10s`), `sampleRatio` (`1`): traces and metrics over OTLP/HTTP                                                                                                                                                                      |
 
-**Several tenants (`platform.tenancy: multi`).** Every `secrets.static` entry needs
-`tenantIds`, and a Vault mount or Key Vault that several tenants share
-needs `{tenantId}` in its `pathPrefix` or `secretPrefix`, so one tenant's
-secret is never resolved for another; the gateway refuses to start
-otherwise. The provider packages' READMEs (`@fundusstack/secrets-vault`,
+**One tenant or many.** There is no tenancy mode: the same configuration
+serves one tenant or several, and the gateway accepts a JWT only from the
+issuer of the tenant whose origin the request came through. Which tenants
+read a secret is said by the configuration: a `secrets.static` entry with
+`tenantIds` serves only those tenants, one without serves every tenant;
+a Vault or Key Vault serves the tenants of its `tenants`. One that names
+several tenants needs `{tenantId}` in its `pathPrefix` or `secretPrefix`,
+so one tenant's secret is never resolved for another, and the gateway
+refuses to start otherwise; `tenants: "*"` shares the same secrets with
+every tenant on purpose. Name the tenants once a second one shares the
+installation. The provider packages' READMEs (`@fundusstack/secrets-vault`,
 `@fundusstack/secrets-azure-key-vault`) describe every provider setting.
 
 **Providers and the upstream allow-list.** The gateway has no list of

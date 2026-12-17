@@ -1,3 +1,4 @@
+import type { IncomingMessage } from "node:http";
 import { createServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { createMtlsServerOptions, loadTlsIdentity, peerCommonNameOf } from "@fundusstack/mtls";
@@ -12,7 +13,8 @@ const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "ho
  * The platform's internal address, as `platform.internalAddress` serves it:
  * HTTPS with the files of `files`, refusing in the handshake every client
  * without a certificate of their authority. It records every call with the
- * common name of the client certificate and passes it on to the fake
+ * common name of the client certificate, its `Authorization` and, at the
+ * token endpoint, its grant and subject token, and passes it on to the fake
  * platform at `platformUrl`. Reachable for the gateway containers at the
  * same address (`exposeHostPort`).
  */
@@ -24,10 +26,10 @@ export async function startInternalPlatform(files: TlsFiles, platformUrl: string
   const calls: InternalPlatformCall[] = [];
   const server = createServer({ ...options, ca: [...options.ca] }, (request, response) => {
     const path = request.url ?? "/";
-    calls.push({ method: request.method ?? "GET", path, peer: peerCommonNameOf(request.socket) });
     const chunks: Buffer[] = [];
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
     request.on("end", () => {
+      calls.push(callOf(request, path, Buffer.concat(chunks)));
       const headers = new Headers();
       for (const [name, value] of Object.entries(request.headers)) {
         if (HOP_BY_HOP.has(name) || value === undefined) continue;
@@ -65,5 +67,22 @@ export async function startInternalPlatform(files: TlsFiles, platformUrl: string
         server.closeAllConnections();
         server.close(() => resolve());
       }),
+  };
+}
+
+/** What a call to the internal address shows: who called, with which credential. */
+function callOf(request: IncomingMessage, path: string, body: Buffer): InternalPlatformCall {
+  const form = request.headers["content-type"]?.startsWith("application/x-www-form-urlencoded")
+    ? new URLSearchParams(body.toString("utf8"))
+    : undefined;
+  const grantType = form?.get("grant_type") ?? undefined;
+  const subjectToken = form?.get("subject_token") ?? undefined;
+  return {
+    method: request.method ?? "GET",
+    path,
+    peer: peerCommonNameOf(request.socket),
+    ...(request.headers.authorization === undefined ? {} : { authorization: request.headers.authorization }),
+    ...(grantType === undefined ? {} : { grantType }),
+    ...(subjectToken === undefined ? {} : { subjectToken }),
   };
 }

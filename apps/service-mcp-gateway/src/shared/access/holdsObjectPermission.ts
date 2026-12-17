@@ -9,7 +9,7 @@ import { callerPlatformClientOf } from "../clients/platform/callerPlatformClient
  * object that does not exist in SpiceDB grants nothing.
  */
 export async function holdsObjectPermission(
-  context: Pick<RequestContext, "config" | "platform" | "caller">,
+  context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   objectPermission: string,
   objectId: string,
 ): Promise<boolean> {

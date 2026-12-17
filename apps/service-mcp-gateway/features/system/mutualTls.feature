@@ -5,7 +5,9 @@ Feature: Mutual TLS inside the installation
   client certificate of that authority, except its health checks, which the
   kubelet probes without one, and the platform's deliveries of its events,
   which are signed. With `platform.internalUrl` it calls the platform at its
-  internal address and presents the same certificate there.
+  internal address and presents the same certificate there. For the caller
+  of a request it calls with a JWT from the token exchange, never with the
+  JWT it received.
 
   Background:
     Given the product "mcp-gateway" is enabled for the organization "acme"
@@ -39,6 +41,13 @@ Feature: Mutual TLS inside the installation
     Then the response status is 200
     And the response value "/data/id" is "{alice}"
     And the platform's internal address was called for "/api/platform/v1/auth/oauth/jwks" with the client certificate "mcp-gateway"
+
+  @operation:listCatalogVirtualServers:200
+  Scenario: The gateway calls the platform for the caller with an exchanged JWT, never with the one it received
+    Given requests to the gateway present a client certificate of the internal authority
+    When "alice" calls GET "/api/mcp-gateway/v1/catalog/virtual-servers" on the gateway directly
+    Then the response status is 200
+    And the platform's internal address exchanged the JWT the gateway received and never got it as a bearer token
 
   @operation:receivePlatformEvent:204 @event:platform.user.deactivated
   Scenario: The platform's signed deliveries need no client certificate

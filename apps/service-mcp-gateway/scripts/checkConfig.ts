@@ -51,7 +51,7 @@ try {
   Object.assign(process.env, environment, { FUNDUS_CONFIG: copy });
   const config = loadGatewayConfig();
   console.log(
-    `${file}: products.mcp-gateway is valid, ${config.platform.tenancy} mode, ${config.upstream.protectedHosts.length} protected hosts.`,
+    `${file}: products.mcp-gateway is valid, ${config.upstream.protectedHosts.length} protected hosts.`,
   );
 } finally {
   rmSync(directory, { recursive: true, force: true });

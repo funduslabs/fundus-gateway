@@ -111,7 +111,7 @@ const HASH_B = "b".repeat(64);
 describe("createMcpGatewayClient with a bearer token", () => {
   it("reads the caller through the platform proxy's path with the token", async () => {
     gateway.answer(ME, () => ({ status: 200, body: CALLER_DOCUMENT }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const caller = await client.me.get();
 
@@ -119,7 +119,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
     const [request] = gateway.requests;
     expect(request?.method).toBe("GET");
     expect(request?.url.pathname).toBe(ME);
-    expect(request?.headers.authorization).toBe("Bearer fpat_secret");
+    expect(request?.headers.authorization).toBe("Bearer fcat_secret");
     expect(request?.headers.accept).toBe("application/vnd.api+json");
   });
 
@@ -127,7 +127,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
     const sent: Request[] = [];
     const client = createMcpGatewayClient({
       tenantUrl: "https://acme.example.com",
-      transport: bearerToken("fpat_secret"),
+      transport: bearerToken("fcat_secret"),
       fetch: async (request) => {
         sent.push(request);
         return Response.json(CALLER_DOCUMENT);
@@ -138,12 +138,12 @@ describe("createMcpGatewayClient with a bearer token", () => {
 
     expect(sent[0]?.credentials).toBe("omit");
     expect(sent[0]?.redirect).toBe("error");
-    expect(sent[0]?.headers.get("authorization")).toBe("Bearer fpat_secret");
+    expect(sent[0]?.headers.get("authorization")).toBe("Bearer fcat_secret");
   });
 
   it("reads a token function before every request", async () => {
     gateway.answer(ME, () => ({ status: 200, body: CALLER_DOCUMENT }));
-    const tokens = ["fpat_one", "fpat_two"];
+    const tokens = ["fcat_one", "fcat_two"];
     const client = createMcpGatewayClient({
       tenantUrl: gateway.url,
       transport: bearerToken(async () => tokens.shift() ?? ""),
@@ -153,15 +153,15 @@ describe("createMcpGatewayClient with a bearer token", () => {
     await client.me.get();
 
     expect(gateway.requests.map((request) => request.headers.authorization)).toEqual([
-      "Bearer fpat_one",
-      "Bearer fpat_two",
+      "Bearer fcat_one",
+      "Bearer fcat_two",
     ]);
   });
 
   it("refuses a token that cannot stand in a header before anything is sent", async () => {
     const client = createMcpGatewayClient({
       tenantUrl: gateway.url,
-      transport: bearerToken(() => "fpat_one\r\nx-injected: yes"),
+      transport: bearerToken(() => "fcat_one\r\nx-injected: yes"),
     });
 
     const error = await rejectionOf(client.me.get());
@@ -182,7 +182,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
         ],
       },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(client.me.get());
 
@@ -200,7 +200,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
 
   it("maps an error answer without a document by its status", async () => {
     gateway.answer(ME, () => ({ status: 401, body: "" }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(client.me.get());
 
@@ -209,7 +209,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
   });
 
   it("refuses a success answer that is not the documented body", async () => {
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
     gateway.answer(ME, () => ({ status: 200, body: { data: { ...CALLER_DOCUMENT.data, type: "users" } } }));
     const wrongType = await rejectionOf(client.me.get());
     gateway.answer(ME, () => ({ status: 200, body: { data: { ...CALLER_DOCUMENT.data, attributes: {} } } }));
@@ -237,7 +237,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
     ["the same origin", (): string => "/api/mcp-gateway/v1/elsewhere"],
   ])("does not follow a redirect to %s, which would carry the token along", async (_, location) => {
     gateway.answer(ME, () => ({ status: 302, headers: { location: location() } }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(client.me.get());
 
@@ -249,7 +249,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
   it("fails with unavailable when the tenant origin cannot be reached", async () => {
     const client = createMcpGatewayClient({
       tenantUrl: "http://127.0.0.1:1",
-      transport: bearerToken("fpat_secret"),
+      transport: bearerToken("fcat_secret"),
     });
 
     const error = await rejectionOf(client.me.get());
@@ -259,7 +259,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
 
   it("aborts a request with its signal", async () => {
     gateway.answer(ME, () => ({ status: 200, body: CALLER_DOCUMENT }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     await expect(client.me.get({ signal: AbortSignal.abort() })).rejects.toThrow(/abort/iu);
   });
@@ -272,7 +272,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
     ["another scheme", "ftp://acme.example.com"],
     ["plain HTTP to another host", "http://acme.example.com"],
   ])("refuses a tenant URL with %s", (_, tenantUrl) => {
-    expect(() => createMcpGatewayClient({ tenantUrl, transport: bearerToken("fpat_secret") })).toThrow(
+    expect(() => createMcpGatewayClient({ tenantUrl, transport: bearerToken("fcat_secret") })).toThrow(
       expect.objectContaining({ code: "bad_request" }),
     );
   });
@@ -282,7 +282,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
     try {
       createMcpGatewayClient({
         tenantUrl: "https://user:hunter2@acme.example.com/?token=abc",
-        transport: bearerToken("fpat_secret"),
+        transport: bearerToken("fcat_secret"),
       });
     } catch (error) {
       message = String(error);
@@ -292,7 +292,7 @@ describe("createMcpGatewayClient with a bearer token", () => {
   });
 
   it("refuses a request for another origin than the client's", async () => {
-    const send = createTransportFetch({ origin: gateway.url, transport: bearerToken("fpat_secret") });
+    const send = createTransportFetch({ origin: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(send(new Request("https://elsewhere.example/api/mcp-gateway/v1/me")));
 
@@ -355,7 +355,7 @@ describe("gateway", () => {
         data: { type: "gateways", id: "ten_A1", attributes: { createdAt: "2026-12-02T08:00:00.000Z" } },
       },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const provisioned = await client.gateway.create({ idempotencyKey: "key-1" });
 
@@ -371,7 +371,7 @@ describe("gateway", () => {
       status: 409,
       body: { errors: [{ status: "409", code: "gateway_exists", title: "Conflict" }] },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(client.gateway.create());
 
@@ -383,7 +383,7 @@ describe("gateway", () => {
       status: 201,
       body: { data: { type: "gateways", id: "ten_A1", attributes: { createdAt: "yesterday" } } },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(client.gateway.create());
 
@@ -411,7 +411,7 @@ describe("connections", () => {
         },
       },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const authorization = await client.connections.create(SERVER_ID, { idempotencyKey: "key-2" });
 
@@ -444,7 +444,7 @@ describe("connections", () => {
       }));
       const client = createMcpGatewayClient({
         tenantUrl: gateway.url,
-        transport: bearerToken("fpat_secret"),
+        transport: bearerToken("fcat_secret"),
       });
 
       const error = await rejectionOf(client.connections.create(SERVER_ID));
@@ -468,7 +468,7 @@ describe("connections", () => {
         },
       },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(client.connections.create(SERVER_ID));
 
@@ -501,7 +501,7 @@ describe("my connections", () => {
       status: 200,
       body: { data: [CONNECTION], links: { self: CONNECTIONS } },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const page = await client.connections.page({ filter: { server: [SERVER_ID] } });
 
@@ -517,7 +517,7 @@ describe("my connections", () => {
         links: {},
       },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(client.connections.page());
 
@@ -530,7 +530,7 @@ describe("my connections", () => {
       headers: { etag: '"v1"' },
       body: { data: CONNECTION },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const connection = await client.connections.get(CONNECTION_ID);
 
@@ -544,7 +544,7 @@ describe("my connections", () => {
 
   it("revokes a connection with the ETag it was read with", async () => {
     gateway.answer(`${CONNECTIONS}/${CONNECTION_ID}`, () => ({ status: 204 }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     await client.connections.delete(CONNECTION_ID, { ifMatch: '"v1"' });
 
@@ -558,7 +558,7 @@ describe("my connections", () => {
       status: 404,
       body: { errors: [{ status: "404", code: "not_found", title: "Not Found" }] },
     }));
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(client.connections.delete(CONNECTION_ID, { ifMatch: '"v1"' }));
 
@@ -566,7 +566,7 @@ describe("my connections", () => {
   });
 
   it("refuses an id that is no id of the gateway before sending a request", async () => {
-    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+    const client = createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 
     const error = await rejectionOf(
       client.connections.delete("mcn_01kbx2b7a0q9m4ngr5y8h3c6zw", { ifMatch: '"v1"' }),
@@ -579,7 +579,7 @@ describe("my connections", () => {
 
 /** A client of the stub gateway with a bearer token. */
 function serversClient(): ReturnType<typeof createMcpGatewayClient> {
-  return createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fpat_secret") });
+  return createMcpGatewayClient({ tenantUrl: gateway.url, transport: bearerToken("fcat_secret") });
 }
 
 describe("servers", () => {
@@ -1361,7 +1361,7 @@ describe("servers", () => {
     }));
     const client = createMcpGatewayClient({
       tenantUrl: gateway.url,
-      transport: bearerToken("fpat_secret"),
+      transport: bearerToken("fcat_secret"),
       fetch: async (request: Request) => {
         body = await request.clone().text();
         return fetch(request);
@@ -2070,7 +2070,7 @@ describe("permissions", () => {
     }));
     const client = createMcpGatewayClient({
       tenantUrl: gateway.url,
-      transport: bearerToken("fpat_secret"),
+      transport: bearerToken("fcat_secret"),
       fetch: async (request: Request) => {
         body = await request.clone().json();
         return fetch(request);
@@ -2354,7 +2354,7 @@ describe("killSwitches", () => {
     }));
     const client = createMcpGatewayClient({
       tenantUrl: gateway.url,
-      transport: bearerToken("fpat_secret"),
+      transport: bearerToken("fcat_secret"),
       fetch: async (request: Request) => {
         body = await request.clone().json();
         return fetch(request);

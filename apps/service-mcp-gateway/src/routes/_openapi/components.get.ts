@@ -21,7 +21,7 @@ defineRouteMeta({
             type: "http",
             scheme: "bearer",
             description:
-              "At the tenant origin: a personal access token, a service account token or an OAuth access token the platform issued for the gateway. The platform proxy authenticates it and forwards the request with a product JWT (`aud: mcp-gateway`), the only credential the service itself accepts.",
+              "At the tenant origin: an access token the platform issued for the gateway to a service account or to an OAuth client acting for a person. The platform proxy authenticates it and forwards the request with a product JWT (`aud: mcp-gateway`), the only credential the service itself accepts.",
           },
           sessionCookie: {
             type: "apiKey",

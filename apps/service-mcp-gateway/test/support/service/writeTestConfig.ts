@@ -24,7 +24,7 @@ const optInTemplateFiles = [
 
 /**
  * Writes the `fundus.config.yaml` of a gateway container: the fake platform
- * as its platform (mode `single`), the application and migration roles of
+ * as its platform, the application and migration roles of
  * the test PostgreSQL, the test Valkey, response validation on, a short
  * readiness timeout, an outbox dispatcher that polls every 100 ms, a
  * definition check of every approved server each second, upstream MCP servers on loopback over `http`
@@ -57,7 +57,6 @@ export function writeTestConfig(input: TestConfigInput): string {
       "mcp-gateway": {
         logLevel: "debug",
         platform: {
-          tenancy: input.secrets?.tenancy ?? "single",
           baseUrl: input.fakePlatform.url,
           ...(input.unreachable === "platform" ? { url: `http://${unreachableAddress}` } : {}),
           clientSecret: `\${env:${clientSecretVariable}}`,

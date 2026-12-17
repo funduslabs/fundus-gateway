@@ -27,12 +27,11 @@ export interface TestConfigInput {
   /** Settings of `definitionChecks`, next to the test's interval, poll and lease, e.g. a longer poll. */
   readonly definitionChecks?: Readonly<Record<string, unknown>>;
   /**
-   * Settings of `secrets` and `platform.tenancy`, replacing the test
+   * Settings of `secrets`, replacing the test
    * secrets: `static` entries (e.g. an invalid one) and the `vault` and
    * `azureKeyVault` providers.
    */
   readonly secrets?: {
-    readonly tenancy?: string;
     readonly static: readonly unknown[];
     readonly vault?: unknown;
     readonly azureKeyVault?: unknown;

@@ -41,9 +41,23 @@ first).
 The service accepts exactly one credential: the JWT the platform signs for
 the audience `mcp-gateway`, verified against
 the platform's JWKS by `@fundusstack/server`. Tenant and principal come only
-from it (`readRequestContext(event).caller`). Public operations (health,
+from it (`readRequestContext(event).caller`). Its `iss` must be the issuer
+of the tenant origin the platform proxy forwarded the request from
+(`tenantIssuers`), so there is no tenancy mode: the same configuration
+serves one tenant or many. Public operations (health,
 version, manifest) authenticate nothing. Permissions are checked in the
 services through the platform's authorisation API, never in middleware.
+
+The gateway never sends the JWT it received to another service (policy
+§ 9.7). For the caller it calls the platform with a JWT from the token
+exchange (`callerCredentials`, `serviceCredentials.exchange` of
+`@fundusstack/platform-sdk`), which keeps `sub` and `tenantId` and names the
+gateway in `act`; the first received JWT of a caller (same tenant, `sub`,
+`act` and `client_id`) is kept until shortly before it expires, so later
+requests reuse the exchanged token instead of exchanging again. Decisions
+are never cached. For its own work (events, relationships, deletions,
+questions about other subjects of the tenant) it uses client credentials of
+its service account, one JWT per tenant (`serviceCredentials.forTenant`).
 
 ## The MCP endpoint
 
@@ -136,7 +150,6 @@ when it is invalid. Secrets are references (`${env:NAME}`, `${file:/path}`).
 products:
   mcp-gateway:
     platform:
-      tenancy: multi # single (default), or multi when several tenants share the installation (static secrets and shared vaults then name their tenants)
       baseUrl: https://fundus.example.com # the issuer of product JWTs
       url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
       internalUrl: https://fundus-platform:3000 # optional: the platform's internal address (https://<platform.internalAddress>); every call goes there over mutual TLS with http.tls as client certificate; needs http.tls
@@ -201,10 +214,11 @@ products:
           } # or token, kubernetes
         tenants: "*" # or a list of tenant ids
         mounts:
-          secret: { kind: kv, pathPrefix: "fundus/{tenantId}/" } # secret_reference servers; {tenantId} required with tenants "*" in multi
+          secret: { kind: kv, pathPrefix: "fundus/{tenantId}/" } # secret_reference servers; {tenantId} keeps each tenant to its own paths
           database: { kind: dynamic } # dynamic_secret servers: a new secret per upstream request, revoked after it
-          # With platform.tenancy multi and several tenants on this Vault, every mount needs a {tenantId} pathPrefix,
-          # which a database engine's creds/<role> paths cannot carry: dynamic secrets then need tenants: [<one tenant>].
+          # A Vault that names several tenants needs a {tenantId} pathPrefix on every mount, which a database
+          # engine's creds/<role> paths cannot carry: dynamic secrets then need tenants: [<one tenant>].
+          # tenants: "*" shares every path with every tenant of the installation on purpose.
         cacheTtl: 30s
       azureKeyVault: # Azure Key Vault for azkv:// (@fundusstack/secrets-azure-key-vault)
         auth:
@@ -218,7 +232,7 @@ products:
       static: [] # development, tests and installations without a vault, only for a scheme no provider above serves; e.g. without vault:
       # - reference: vault://secret/mcp/jira#token # what a server's credential configuration names
       #   value: "${env:JIRA_MCP_TOKEN}"
-      #   tenantIds: [ten_…] # required with platform.tenancy multi
+      #   tenantIds: [ten_…] # the tenants that may resolve it; without it every tenant may
     audit: # required: the audit log of calls
       erasureJournal: # a database of its own, kept out of the backups of `database`
         url: "${env:MCP_GATEWAY_JOURNAL_URL}" # application role
@@ -419,7 +433,7 @@ The data layer:
   (`gatewayOutbox.emitEvent` of `src/shared/outbox/`). Each replica's dispatcher
   delivers events to the platform (`POST /events`; for fundus-platform 0.2
   under the earlier type, `earlierPlatformEventOf`) and relationship changes
-  to `/authz/relationships`, with the product credential of the tenant; the
+  to `/authz/relationships`, with the service account's JWT of the tenant; the
   service also applies a change's relationships right after its commit.
 - The audit module keeps one `audit_record` per call, the deadline of each
   `in_flight` one in `audit_in_flight` (read by the sweeper), and the mapping tables

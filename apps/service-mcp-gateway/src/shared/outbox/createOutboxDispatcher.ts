@@ -17,14 +17,14 @@ import { valueOf } from "../results/valueOf.ts";
  * transaction under the `outbox_dispatcher` policy; events go to the
  * platform (`POST /events`) in the form fundus-platform 0.2 accepts
  * (`earlierPlatformEventOf`), and relationship changes to its authorisation
- * API (`/authz/relationships`), both with the product credential of the
- * message's tenant; the ZedToken of a change is stored with its resource.
+ * API (`/authz/relationships`), both with the gateway's service account
+ * credential of the message's tenant; the ZedToken of a change is stored with its resource.
  * Settings from `outbox` of the configuration.
  */
 export function createOutboxDispatcher(
   context: Omit<ApplicationContext, "outboxDispatcher">,
 ): OutboxDispatcher {
-  const { config, platformCredentials: credentials } = context;
+  const { config, serviceCredentials: credentials } = context;
   // The targets take no internal address: `fetch` sends their requests there.
   const { platformUrl, fetch } = context.platform;
   const platformEvents = platformEventTarget({

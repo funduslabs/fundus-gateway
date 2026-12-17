@@ -14,7 +14,7 @@ transports, resources and hooks.
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `createMcpGatewayClient`            | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates, permissions, killSwitches, virtualServers, catalog, audit, reidentifications, auditRecords, overview }` |
 | `moduleFetch`                       | Transport of the console in the browser (from `@fundusstack/api-client`)                                                                                                                                            |
-| `bearerToken`                       | Transport of automation: a personal access token or service account token of the platform                                                                                                                           |
+| `bearerToken`                       | Transport of automation: an access token the platform issued to a service account or an OAuth client                                                                                                                |
 | `GatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or a `BearerTokenTransport`                                                                                                                                        |
 | `paths`, `components`, `operations` | The generated OpenAPI types                                                                                                                                                                                         |
 | `Caller`, `Server`, `Approval`, …   | Domain types of the resources: the `id` and the attributes, flat                                                                                                                                                    |
@@ -40,7 +40,7 @@ const gateway = createMcpGatewayClient({
   transport: moduleFetch(platform.fetch),
 });
 
-// Automation: a personal access token or a service account token.
+// Automation: an access token of a service account or an OAuth client.
 const gateway = createMcpGatewayClient({
   tenantUrl: "https://acme.example.com",
   transport: bearerToken(process.env.FUNDUS_TOKEN ?? ""),

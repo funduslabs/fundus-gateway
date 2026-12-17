@@ -40,10 +40,10 @@ When(
 );
 
 When(
-  "a gateway starts in {word} tenancy with the static secrets {string}",
+  "a gateway starts with the static secrets {string}",
   { timeout: 60_000 },
-  async function (this: GatewayWorld, tenancy: string, entries: string) {
-    await startWithConfig(this, { secrets: { tenancy, static: JSON.parse(entries) as unknown[] } });
+  async function (this: GatewayWorld, entries: string) {
+    await startWithConfig(this, { secrets: { static: JSON.parse(entries) as unknown[] } });
   },
 );
 

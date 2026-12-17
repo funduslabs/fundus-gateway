@@ -1,6 +1,7 @@
 import { createLogger } from "@fundusstack/core";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
-import { createProductCredentials, createServiceCredentials } from "@fundusstack/platform-sdk";
+import { createServiceCredentials } from "@fundusstack/platform-sdk";
+import { createCallerCredentials } from "./clients/platform/createCallerCredentials.ts";
 import { createPlatformConnection } from "./clients/platform/createPlatformConnection.ts";
 import { platformAccessOf } from "./clients/platform/platformAccessOf.ts";
 import {
@@ -37,8 +38,8 @@ const SERVICE_NAME = "service-mcp-gateway";
  * Creates the application context once at start: loads the configuration
  * (failing fast when it is invalid), the logger, the telemetry, the
  * verifier of the platform JWT (JWKS of the configured platform, audience
- * `mcp-gateway`), the product credentials for background calls to the
- * platform, the database pool, the Valkey connection with the shared
+ * `mcp-gateway`), the gateway's service account credentials for its own
+ * calls to the platform and the token exchange for calls for the caller, the database pool, the Valkey connection with the shared
  * `Idempotency-Key` store, the outbox dispatcher with the modules' ZedToken
  * stores, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey, and the client for upstream MCP servers with its address
@@ -59,7 +60,11 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
     service: { name: build.name, version: build.version },
   });
   const platform = createPlatformConnection(config, logger);
-  const { platformUrl, fetch } = platform;
+  const serviceCredentials = createServiceCredentials({
+    ...platformAccessOf(platform),
+    serviceSlug: slug,
+    authentication: { clientSecret: config.platform.clientSecret },
+  });
   const database = createDatabase(config);
   const exportDatabase = createDatabase(config, {
     size: config.database.exportPoolSize,
@@ -89,19 +94,8 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
       platformUrl: platform.jwksUrl,
       ...(platform.fetchJson === undefined ? {} : { fetchJson: platform.fetchJson }),
     }),
-    // The deprecated product credentials take no internal address: their
-    // token requests go through `fetch`, which sends them there.
-    platformCredentials: createProductCredentials({
-      platformUrl,
-      productSlug: slug,
-      clientSecret: config.platform.clientSecret,
-      ...(fetch === undefined ? {} : { fetch }),
-    }),
-    serviceCredentials: createServiceCredentials({
-      ...platformAccessOf(platform),
-      serviceSlug: slug,
-      authentication: { clientSecret: config.platform.clientSecret },
-    }),
+    serviceCredentials,
+    callerCredentials: createCallerCredentials(serviceCredentials),
     database,
     exportDatabase,
     valkey,

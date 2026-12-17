@@ -104,17 +104,16 @@ Feature: The gateway refuses an invalid configuration
     Then that gateway starts
 
   Scenario Outline: An invalid static secret stops the start without showing its value
-    When a gateway starts in <tenancy> tenancy with the static secrets '<entries>'
+    When a gateway starts with the static secrets '<entries>'
     Then that gateway does not start
     And its log names the problem "products.mcp-gateway.secrets.static"
     And its log names the problem "<problem>"
     And its log does not contain "not-to-be-logged"
 
     Examples:
-      | tenancy | entries                                                                                                                                 | problem                       |
-      | single  | [{"reference": "env:TOKEN", "value": "not-to-be-logged"}]                                                                               | Must be a secret reference    |
-      | single  | [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}, {"reference": "vault://secret/a#token", "value": "not-to-be-logged"}] | Must name each reference once |
-      | multi   | [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}]                                                                  | tenantIds                     |
+      | entries                                                                                                                                 | problem                       |
+      | [{"reference": "env:TOKEN", "value": "not-to-be-logged"}]                                                                               | Must be a secret reference    |
+      | [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}, {"reference": "vault://secret/a#token", "value": "not-to-be-logged"}] | Must name each reference once |
 
   Scenario Outline: A secret provider configuration that could hand a secret to the wrong owner stops the start
     When a gateway starts with the secret providers changed by '<changes>'
@@ -127,9 +126,8 @@ Feature: The gateway refuses an invalid configuration
       | changes                                                                                     | key                                 | problem                                   |
       | {"static": [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}]}          | static.0.reference                  | while secrets.vault resolves them         |
       | {"static": [{"reference": "azkv://fundus-test/a", "value": "not-to-be-logged"}]}            | static.0.reference                  | while secrets.azureKeyVault resolves them |
-      | {"tenancy": "multi"}                                                                        | vault.mounts.secret.pathPrefix      | Must contain {tenantId}                   |
-      | {"tenancy": "multi", "vault": {"tenants": ["ten_a"]}}                                       | azureKeyVault.vaults.fundus-test.secretPrefix | Must contain {tenantId}         |
-      | {"tenancy": "multi", "vault": {"tenants": ["ten_a", "ten_b"]}}                              | vault.mounts.secret.pathPrefix      | Must contain {tenantId}                   |
+      | {"vault": {"tenants": ["ten_a", "ten_b"]}}                                                  | vault.mounts.secret.pathPrefix      | Must contain {tenantId}                   |
+      | {"azureKeyVault": {"vaults": {"fundus-test": {"url": "https://fundus-test.vault.azure.net", "tenants": ["ten_a", "ten_b"]}}}} | azureKeyVault.vaults.fundus-test.secretPrefix | Must contain {tenantId} |
       | {"vault": {"address": "http://vault.example.com:8200"}}                                     | vault.address                       | vault.address                             |
 
   Scenario: A configuration without key management stops the start
