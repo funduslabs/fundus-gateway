@@ -1,5 +1,12 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.10.0
+
+### Minor Changes
+
+- 8999bca: **Breaking (chart):** the chart fundus-mcp-gateway depends on fundus-platform 0.23.0, which runs the platform's published images `service-platform` 0.23.0, `service-gateway` 0.23.0 and `app-platform` 0.13.0, pinned by version and digest in the chart's values. The platform's values move under `fundus-platform.service-platform` (`products.mcp-gateway`, `internalSubscribers.mcp-gateway`, `config.sections.products.mcp-gateway`, `extraEnv`, …), `global.fundus.clusterNetworks` is required, and `fundus-platform.secrets.existingSecret` and `mtls.*` are `global.fundus.secretName` and `global.fundus.mtls.*`. `tls.enabled` is on by default and must match `global.fundus.mtls.enabled`; the section's defaults set `platform.internalUrl` (`https://<release>-service-platform:3000`) and `http.tls`, `upstream.protectedHosts` names the Services of `service-platform`, `service-gateway` and `app-platform`, and the gateway's pods carry `app.kubernetes.io/part-of: fundus`, which the platform's NetworkPolicy admits. `networkPolicy.gatewayPodLabels` defaults to the release's `service-gateway`, and `helm test` checks the platform's gateway too.
+- b54493c: **Breaking:** the manifest requires platform `^0.23`. The platform reads the range as npm reads a caret range, so `^0.15` made `service-platform` 0.23.0 mark the gateway incompatible; the gateway's deployments run and are tested with the platform 0.23.0 (`service-platform`, `service-gateway` and `app-platform` 0.13.0).
+
 ## 0.9.0
 
 ### Minor Changes
