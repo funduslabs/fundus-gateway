@@ -128,6 +128,27 @@ Feature: Create a virtual server
       | {snowCreate}                   |
       | 0193a000-0000-7003-8000-000000000000 |
 
+  @operation:createVirtualServer:422
+  Scenario: A refused tool rolls back the virtual server written before it
+    The virtual server is inserted before its tools are checked; the refusal
+    rolls the transaction back, so no virtual server is left and its slug is free.
+    When "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Support", "slug": "support",
+        "tools": [ { "toolId": "0193a000-0000-7003-8000-000000000000" } ] } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "tool_not_selectable"
+    When "alice" calls GET "/v1/virtual-servers" on "mcp-gateway"
+    Then the response status is 200
+    And the response has no value "/data/0"
+    When "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": { "name": "Support", "slug": "support" } } }
+      """
+    Then the response status is 201
+    And the outbox holds 1 event "mcp-gateway.virtual_server.created" of "acme"
+
   @operation:createVirtualServer:403
   Scenario: Without mcp-gateway.manage_servers nothing is created
     Given "dave" is a user of "acme"
