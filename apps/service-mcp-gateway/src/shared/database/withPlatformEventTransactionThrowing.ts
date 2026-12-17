@@ -1,5 +1,5 @@
 import { ok } from "@fundusstack/core";
-import { valueOf } from "../results/valueOf.ts";
+import { rethrownValueOf } from "../results/rethrownValueOf.ts";
 import type { DatabaseContext } from "./interfaces/DatabaseContext.ts";
 import type { TenantTransaction } from "./interfaces/TenantTransaction.ts";
 import { withPlatformEventTransaction } from "./withPlatformEventTransaction.ts";
@@ -17,7 +17,7 @@ export async function withPlatformEventTransactionThrowing<TResult>(
     readonly purge?: boolean;
   },
 ): Promise<TResult> {
-  return valueOf(
+  return rethrownValueOf(
     await withPlatformEventTransaction(context, {
       tenantId: input.tenantId,
       work: async (transaction) => ok(await input.work(transaction)),

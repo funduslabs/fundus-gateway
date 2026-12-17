@@ -1,8 +1,8 @@
+import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { type OperationResult, toHttpError } from "@fundusstack/server";
 import type { z } from "zod";
 import type { TenantSnapshot } from "../../../shared/database/interfaces/TenantSnapshot.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 import { openTenantSnapshot } from "../../../shared/database/openTenantSnapshot.ts";
 import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -52,7 +52,7 @@ function streamRecords(
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
-        const rows = valueOf(
+        const rows = rethrownValueOf(
           await snapshot.read((transaction) =>
             listAuditRecordRows(transaction, {
               ...input.filters,
@@ -117,10 +117,10 @@ export async function exportAuditRecords(
   };
   // A record belongs to the export once it reached its final state by the end of the range.
   const filters: AuditRecordFilters = { ...requested, from, to, finishedBy: to };
-  const snapshot = valueOf(await openTenantSnapshot(context));
+  const snapshot = rethrownValueOf(await openTenantSnapshot(context));
   const { caller } = context;
   try {
-    const recordCount = valueOf(
+    const recordCount = rethrownValueOf(
       await snapshot.read((transaction) => countAuditRecords(transaction, filters)),
     );
     await withTenantTransactionThrowing(context, (transaction) =>

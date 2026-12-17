@@ -1,5 +1,5 @@
 import { ok } from "@fundusstack/core";
-import { valueOf } from "../results/valueOf.ts";
+import { rethrownValueOf } from "../results/rethrownValueOf.ts";
 import type { DatabaseContext } from "./interfaces/DatabaseContext.ts";
 import type { GatewayTransaction } from "./interfaces/GatewayTransaction.ts";
 import { withAuditSweeperTransaction } from "./withAuditSweeperTransaction.ts";
@@ -13,5 +13,7 @@ export async function withAuditSweeperTransactionThrowing<TResult>(
   context: DatabaseContext,
   work: (database: GatewayTransaction) => Promise<TResult>,
 ): Promise<TResult> {
-  return valueOf(await withAuditSweeperTransaction(context, async (database) => ok(await work(database))));
+  return rethrownValueOf(
+    await withAuditSweeperTransaction(context, async (database) => ok(await work(database))),
+  );
 }

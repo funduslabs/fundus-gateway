@@ -1,3 +1,4 @@
+import { rethrownValueOf } from "../results/rethrownValueOf.ts";
 import { ok } from "@fundusstack/core";
 import {
   createDataKeys,
@@ -50,7 +51,7 @@ export function createStoredSecrets(config: GatewayConfig, context: DatabaseCont
     },
     keyRingOf: async (tenantId) => valueOf(await dataKeys.keyRingOf(tenantId)),
     rewrap: async () => {
-      const owners = valueOf(
+      const owners = rethrownValueOf(
         await withDataKeyRewrapTransaction(context, async (database) => {
           const rows = await database
             .selectDistinct({ tenantId: secretsDataKey.tenantId })

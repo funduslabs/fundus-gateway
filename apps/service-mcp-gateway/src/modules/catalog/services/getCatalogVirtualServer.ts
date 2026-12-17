@@ -3,6 +3,7 @@ import { createResourceResult, type OperationResult } from "@fundusstack/server"
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findCatalogTools } from "../repositories/findCatalogTools.ts";
 import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServer.ts";
@@ -18,7 +19,7 @@ export async function getCatalogVirtualServer(
   context: RequestContext,
   virtualServerId: string,
 ): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.use);
+  valueOf(await requireTenantPermission(context, permissions.use));
   const entry = await withTenantTransactionThrowing(context, async (transaction) => {
     const row = await findCatalogVirtualServer(transaction, virtualServerId);
     if (row === undefined) return undefined;

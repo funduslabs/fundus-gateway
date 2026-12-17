@@ -1,4 +1,4 @@
-import { FundusError, type IError, type IResult, isFundusError } from "@fundusstack/core";
+import { FundusError, type IError, type IResult } from "@fundusstack/core";
 
 /** What the stack packages fail with: `IError`, and the `ApiError` and `RequestError` that extend it. */
 type StackError = Omit<IError, "source"> & {
@@ -13,17 +13,13 @@ type StackError = Omit<IError, "source"> & {
  * `FundusError` with the same code and detail, the status of the answer or of
  * the error code registry, and the source, error objects and headers in
  * `details`.
- * What `requestErrorOf` caught is thrown as it was, so code that still
- * throws sees the error it threw. The service throws until it returns
- * results itself (FUN-261).
+ * The service throws until it returns results itself (FUN-261).
  * @param result - The result.
  * @returns Its value.
  */
 export function valueOf<TValue>(result: IResult<TValue, StackError>): TValue {
   if (result.isOk) return result.value;
   const { code, detail, status, source, errors, headers, cause } = result.error;
-  // What `requestErrorOf` caught (a FundusError, a failed query) is thrown as it was.
-  if (isFundusError(cause) || (code === "internal" && cause instanceof Error)) throw cause;
   const details = {
     ...(source === undefined ? {} : { source }),
     ...(errors === undefined || errors.length === 0 ? {} : { errors }),

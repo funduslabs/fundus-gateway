@@ -1,3 +1,4 @@
+import { rethrownValueOf } from "../results/rethrownValueOf.ts";
 import { ok } from "@fundusstack/core";
 import {
   createOutboxDispatcher as createDispatcher,
@@ -37,7 +38,7 @@ export function createOutboxDispatcher(
     outbox: gatewayOutbox.definition,
     // The dispatcher's `execute` rejects on a failure, so a failed statement is thrown.
     execute: async (statement) =>
-      valueOf(
+      rethrownValueOf(
         await withOutboxDispatcherTransaction(context, async (database) =>
           ok(await executeStatement(database, statement)),
         ),
