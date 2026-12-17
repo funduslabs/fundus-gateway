@@ -26,6 +26,10 @@ You need:
   `NPM_READ_TOKEN`, or else the `registry.npmjs.org` token of `~/.npmrc`,
   to build the gateway image: the `@fundusstack` packages are restricted
   on npm.
+- Read access to `funduslabs/fundusstack` (or a checkout of it in
+  `FUNDUSSTACK_DIR`): fundusstack publishes no image of the platform's
+  gateway yet, so `pnpm demo:up` builds `fundus-gateway:0.15.0` once
+  ([bundle](../deploy/README.md#start)).
 
 Docker Desktop ships a current Compose and Buildx. With colima or another
 engine on macOS, install both with Homebrew (`brew install docker-compose
@@ -87,9 +91,9 @@ email of the demo lands in Mailpit.
    code", is addressed to that person.
 3. Enter its 6-digit code on the sign-in page.
 
-The operator is also asked for an authenticator code after the email
-code; `pnpm demo:code operator@example.com` prints the
-current one.
+Nobody is asked for an authenticator app: the demo's tenant does not
+require one. Where a tenant does, `pnpm demo:code <email>` prints the
+current code of an authenticator the seed enrolled.
 
 ## Accounts
 
@@ -99,16 +103,15 @@ current one.
 | `sam.schneider@example.com` | Sam Schneider, role "Gateway administrator": registers servers, grants and stops tools, reads the audit log; cannot approve |
 | `maria.keller@example.com`  | Maria Keller, sales, role "Gateway user", team Customer Support                                                             |
 | `jonas.weber@example.com`   | Jonas Weber, support, role "Gateway user", team Customer Support                                                            |
-| `operator@example.com`      | the installation's operator; also asks for an authenticator code: `pnpm demo:code operator@example.com`                     |
 
 Use a private window per person to be signed in as several at once.
 
 ## What the seed creates
 
-- **Tenant** "Example Corp" (single mode) with the MCP Gateway licensed, the
-  roles "Gateway administrator" and "Gateway user", the team Customer
-  Support, and a webhook subscription to `mcp_gateway.*` at the demo
-  receiver.
+- **Tenant** "Example", created by the platform's first start (`setup` of
+  the bundle), with the MCP Gateway enabled, the roles "Gateway
+  administrator" and "Gateway user", the team Customer Support, and a
+  webhook subscription to `mcp-gateway.*` at the demo receiver.
 - **Servers in every state:**
   - CRM, registered by Sam and approved by Olivia. Its tool
     `update_contact` later changed upstream and **waits for re-approval**,
@@ -172,7 +175,7 @@ http://fundus.localhost:3000/mcp-gateway.
    account name and allow. "My connections" then lists the connection;
    revoke it there.
 10. **Organisation settings** (platform console, as Olivia): people, roles,
-    the team, the license and the webhook subscription with its
+    the team, the products and the webhook subscription with its
     deliveries. The receiver shows what arrived:
     `curl -s http://127.0.0.1:4100/deliveries | jq '.[-1].body | fromjson'`.
 

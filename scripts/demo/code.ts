@@ -5,7 +5,7 @@
 import { totpOf } from "@fundusstack/mcp-gateway-installation";
 import { readState } from "./demoApi.ts";
 
-const email = process.argv[2] ?? "operator@example.com";
+const email = process.argv[2] ?? "owner@example.com";
 const secret = readState().authenticators[email];
 if (secret === undefined) {
   console.error(`The seed enrolled no authenticator for ${email}.`);

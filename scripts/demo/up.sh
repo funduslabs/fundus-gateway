@@ -52,7 +52,7 @@ printf '%s\n' "$engine_version" | awk -F. '{ exit !($1 >= 28) }' || {
   echo "The demo needs Docker Engine 28 or later; this is $engine_version." >&2
   exit 1
 }
-# The gateway reaches the platform at fundus.localhost:3000 inside the bundle.
+# The tenant's address is fundus.localhost:3000 (FUNDUS_SETUP_ADDRESS).
 [ "${FUNDUS_PORT:-3000}" = 3000 ] || {
   echo "The demo runs on port 3000; unset FUNDUS_PORT." >&2
   exit 1
@@ -66,23 +66,21 @@ set -a
 # shellcheck source=/dev/null # generated above
 . "./$generated/.env"
 set +a
-# A .env from before stored secrets names no master key file: the demo gets its own.
-if [ -z "${MCP_GATEWAY_MASTER_KEY_FILE:-}" ]; then
-  export MCP_GATEWAY_MASTER_KEY_FILE="$generated/secrets/mcp-gateway-master-key"
-  [ -e "$MCP_GATEWAY_MASTER_KEY_FILE" ] || {
-    mkdir -p "$generated/secrets"
-    chmod 700 "$generated/secrets"
-    (umask 022 && openssl rand -base64 32 > "$MCP_GATEWAY_MASTER_KEY_FILE")
-  }
-fi
+# A .env from before the platform 0.15 bundle lacks the platform's master key file: start over.
+[ -n "${PLATFORM_MASTER_KEY_FILE:-}" ] || {
+  echo "$generated/.env is from an earlier bundle; start over with pnpm demo:reset." >&2
+  exit 1
+}
+# fundusstack publishes no image of the platform's gateway: built once (deploy/README.md, "Start").
+./build-platform-gateway.sh
 
 # The installation's configuration with what the demo's stubs need, only
 # here: plain HTTP and loopback upstreams (the OAuth target is on the
-# gateway's loopback), the webhook receiver's address, the demo templates
-# and the opt-in ones of .docs/templates, definition checks every 10
-# seconds, and request limits one seed from one address does not hit.
+# gateway's loopback), plain HTTP for the webhook receiver, the demo
+# templates and the opt-in ones of .docs/templates, definition checks every
+# 10 seconds, and request limits one seed from one address does not hit.
 # shellcheck disable=SC2016 # ${env:...} is literal text of the file
-for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    upstream:$' '^  webhooks:$' '^  mcp-gateway:$'; do
+for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    upstream:$' '^  mcp-gateway:$'; do
   grep -q "$line" fundus.config.yaml || {
     echo "fundus.config.yaml has no line matching $line." >&2
     exit 1
@@ -91,7 +89,9 @@ done
 # shellcheck disable=SC2016 # ${env:...} is literal text of the file
 sed -e 's/^platform:$/platform:\
   rateLimits:\
-    requestsPerClient: 100000/' \
+    requestsPerClient: 100000\
+  webhooks:\
+    allowHttp: true/' \
   -e 's/^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$/&\
       rateLimits:\
         perTenant: 100000\
@@ -99,9 +99,6 @@ sed -e 's/^platform:$/platform:\
   -e 's/^    upstream:$/    upstream:\
       allowHttp: true\
       allowLoopback: true/' \
-  -e 's/^  webhooks:$/  webhooks:\
-    allowHttp: true\
-    allowedPrivateAddresses: [10.89.252.10]/' \
   -e 's|^  mcp-gateway:$|  mcp-gateway:\
     templates:\
       files:\
@@ -151,11 +148,12 @@ docker compose up -d --no-build --force-recreate oauth-target
 mailpit_url="http://$(docker compose port mailpit 8025)"
 receiver_url="http://$(docker compose port webhook-receiver 4100)/deliveries"
 
-# The installation says whether it was seeded: no tenant is a fresh one
-# (an earlier seed's state is then stale), a tenant without the seed's
-# summary is a seed that stopped half-way.
-tenants=$(docker compose exec -T postgres psql -U postgres -d fundus -tAc "select count(*) from platform.tenancy_tenant")
-if [ "$tenants" = 0 ]; then
+# The installation says whether it was seeded: no user yet (the owner has
+# not accepted the invitation of the first start) is a fresh one (an
+# earlier seed's state is then stale), users without the seed's summary
+# are a seed that stopped half-way.
+users=$(docker compose exec -T postgres psql -U postgres -d fundus -tAc "select count(*) from platform.directory_user")
+if [ "$users" = 0 ]; then
   rm -f "$generated/summary.txt" "$generated/seed-state.json"
   echo "Seeding the demo through the APIs"
   INSTALLATION_URL=http://fundus.localhost:3000 INSTALLATION_MAILPIT_URL="$mailpit_url" \
@@ -182,7 +180,6 @@ Sign in with an email below; the code arrives in Mailpit.
   sam.schneider@example.com  Sam Schneider, gateway administrator (cannot approve)
   maria.keller@example.com   Maria Keller, sales (uses tools)
   jonas.weber@example.com    Jonas Weber, support (uses tools)
-  operator@example.com       the installation's operator; authenticator code: pnpm demo:code operator@example.com
 
 $(cat "$generated/summary.txt")
 

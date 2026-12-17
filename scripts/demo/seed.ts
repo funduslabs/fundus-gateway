@@ -5,8 +5,8 @@
  * is written to a database. `up.sh` runs it once, on a fresh bundle;
  * it ends with `deploy/demo/.generated/summary.txt`.
  *
- * People (all `@example.com`, codes in Mailpit): the operator, the owner
- * Olivia, the administrator Sam (registers servers, cannot approve them),
+ * People (all `@example.com`, codes in Mailpit): the owner Olivia, whom the
+ * platform's first start invited to the tenant of `setup`, the administrator Sam (registers servers, cannot approve them),
  * and two people who use tools: Maria (sales) and Jonas (support), both in
  * the team "Customer Support".
  */
@@ -29,13 +29,11 @@ import {
   readMail,
   type Resource,
   signIn,
-  skipMails,
   waitFor,
 } from "./demoApi.ts";
 
 const PLATFORM = "/api/platform/v1";
 const GATEWAY = "/api/mcp-gateway/v1";
-const OPERATOR = environment.operatorEmail;
 const OWNER = environment.ownerEmail;
 const SAM = "sam.schneider@example.com";
 const MARIA = "maria.keller@example.com";
@@ -49,43 +47,38 @@ const OAUTH_TARGET = "http://127.0.0.1:4202";
 
 const step = (text: string): void => console.log(`==> ${text}`);
 
-// 1. The operator creates the tenant; its owner accepts and acquires the gateway.
-step(`The operator ${OPERATOR} creates the tenant`);
-const operator = await signIn(OPERATOR, "operator");
-await skipMails(OWNER);
-const tenant = await expectApi(operator, "POST", `${PLATFORM}/tenants`, 201, "Creating the tenant", {
-  data: { type: "tenants", attributes: { name: "Example Corp", slug: "example", ownerEmail: OWNER } },
-});
-
-step(`The owner ${OWNER} accepts the invitation and acquires the MCP Gateway`);
+// 1. The owner accepts the invitation of the platform's first start; the gateway is enabled for the tenant.
+step(`The owner ${OWNER} accepts the invitation`);
 const token = /#token=([A-Za-z0-9_-]+)/u.exec(await readMail(OWNER, "invited"))?.[1];
 if (token === undefined) throw new Error("The invitation holds no token.");
 const owner = new CookieJar();
 const accepted = await sendRequest({
   method: "POST",
   url: `${environment.baseUrl}${PLATFORM}/auth/invitations/accept`,
-  headers: { accept: "application/vnd.api+json", "content-type": "application/json" },
-  body: JSON.stringify({ token, displayName: "Olivia Owner" }),
+  headers: { accept: "application/vnd.api+json", "content-type": "application/vnd.api+json" },
+  body: JSON.stringify({
+    data: { type: "invitation-acceptances", attributes: { token, displayName: "Olivia Owner" } },
+  }),
   jar: owner,
 });
 if (accepted.status >= 300)
   throw new Error(`Accepting the invitation answered ${accepted.status}: ${accepted.text}`);
 const ownerId = (await expectApi(owner, "GET", `${PLATFORM}/auth/me`, 200, "The owner's identity")).id;
-await expectApi(owner, "POST", `${PLATFORM}/organization/licenses`, 201, "Acquiring the MCP Gateway", {
-  data: { type: "licenses", relationships: { product: { data: { type: "products", id: "mcp-gateway" } } } },
-});
 await waitFor("the gateway to serve the tenant", 120, async () =>
   (await api(owner, "GET", `${GATEWAY}/me`)).status === 200 ? true : undefined,
 );
+const tenantId = String(
+  (await expectApi(owner, "GET", `${GATEWAY}/me`, 200, "The owner at the gateway")).attributes["tenantId"],
+);
 
-step("The owner subscribes the tenant's webhook to mcp_gateway.*");
+step("The owner subscribes the tenant's webhook to mcp-gateway.*");
 await expectApi(owner, "POST", `${PLATFORM}/webhook/subscriptions`, 201, "Subscribing the webhook", {
   data: {
     type: "webhook-subscriptions",
     attributes: {
       url: "http://webhook-receiver:4100/webhook",
       description: "SIEM forwarder (demo receiver)",
-      eventTypes: ["mcp_gateway.*"],
+      eventTypes: ["mcp-gateway.*"],
     },
   },
 });
@@ -95,13 +88,9 @@ step("The owner creates the roles, the team Customer Support and the people");
 const permissionIds = new Set(
   (await listAll(owner, `${PLATFORM}/organization/permissions?page[size]=100`)).map(({ id }) => id),
 );
-// fundus-platform 0.2 names the gateway's permissions `mcp_gateway.<name>`, later ones `mcp-gateway.<name>`.
 const permissions = (names: readonly string[]) => ({
-  data: names.map((name) => {
-    const id = [name, name.replace(/^mcp-gateway\./u, "mcp_gateway.")].find((candidate) =>
-      permissionIds.has(candidate),
-    );
-    if (id === undefined) throw new Error(`The platform has no permission ${name}.`);
+  data: names.map((id) => {
+    if (!permissionIds.has(id)) throw new Error(`The platform has no permission ${id}.`);
     return { type: "permissions", id };
   }),
 });
@@ -605,7 +594,7 @@ const deliveries = await waitFor("webhook deliveries", 60, async () => {
 });
 
 const summary = [
-  `Tenant ${String(tenant.attributes["name"])} (${tenant.id})`,
+  `Tenant ${tenantId}`,
   `Tool calls by outcome: ${[...outcomes].map(([result, count]) => `${result} ${count}`).join(", ")}; ${wouldBeDenials.length} would-be denials of observe mode`,
   `Webhook deliveries so far: ${deliveries}`,
   `Virtual servers: ${mcpUrlOf(String(sales.attributes["slug"]))}, ${mcpUrlOf(String(desk.attributes["slug"]))}`,
