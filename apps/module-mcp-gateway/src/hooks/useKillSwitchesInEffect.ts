@@ -1,10 +1,9 @@
-import type { KillSwitch, KillSwitchFilter } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { collect, type KillSwitch, type KillSwitchFilter } from "@fundusstack/mcp-gateway-sdk";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { PAGE_SIZE } from "../constants/PAGE_SIZE.ts";
 import { stopPermission } from "../constants/stopPermission.ts";
-import { collect } from "../services/collect.ts";
 
 /**
  * The kill switches matching `filter` that still stop their target
@@ -22,13 +21,15 @@ export function useKillSwitchesInEffect(
   const mayRead = granted.has(stopPermission);
   const query = useQuery({
     queryKey: mcpGatewayQueryKey(scope, "killSwitches", "inEffect", filter),
-    queryFn: () =>
-      collect(
-        client.killSwitches.list({
-          filter: { ...filter, status: ["active", "releasing"] },
-          sort: "-triggeredAt",
-          pageSize: PAGE_SIZE,
-        }),
+    queryFn: async () =>
+      valueOrThrow(
+        await collect(
+          client.killSwitches.list({
+            filter: { ...filter, status: ["active", "releasing"] },
+            sort: "-triggeredAt",
+            pageSize: PAGE_SIZE,
+          }),
+        ),
       ),
     enabled: mayRead,
   });

@@ -10,7 +10,7 @@ import { stopPermission } from "../../../constants/stopPermission.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { IServerAccessPageProps } from "../interfaces/IServerAccessPageProps.ts";
 import { AccessBreadcrumb } from "./AccessBreadcrumb.tsx";
 import { ServerAccessDetail } from "./ServerAccessDetail.tsx";
@@ -100,7 +100,8 @@ function ServerMissing({ error }: { readonly error: unknown }) {
       <RouterLink to={path(consoleAreas.access)}>{i18n.t("pages.access.back")}</RouterLink>
     </Button>
   );
-  if (isFundusError(error) && (error.status === 404 || error.code === "bad_request")) {
+  const refusal = apiErrorOf(error);
+  if (refusal?.status === 404 || refusal?.code === "bad_request") {
     return (
       <EmptyState
         icon={<NavigationIcon name="server" />}

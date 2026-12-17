@@ -4,6 +4,7 @@ import type { Connection } from "../interfaces/Connection.ts";
 import type { ConnectionFilter } from "../interfaces/ConnectionFilter.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /** One page of the caller's connections (`GET /v1/connections`); pass the page's `after` for the next one. */
 export function useConnections(
@@ -12,6 +13,6 @@ export function useConnections(
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "connections", "page", input),
-    queryFn: ({ signal }) => client.connections.page({ ...input, signal }),
+    queryFn: async ({ signal }) => valueOrThrow(await client.connections.page({ ...input, signal })),
   });
 }

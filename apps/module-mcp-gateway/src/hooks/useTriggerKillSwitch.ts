@@ -1,5 +1,5 @@
 import type { KillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
-import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
@@ -23,11 +23,11 @@ export function useTriggerKillSwitch(onDone: () => void) {
   const queryClient = useQueryClient();
   const keys = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: (trigger: KillSwitchTrigger) => {
+    mutationFn: async (trigger: KillSwitchTrigger) => {
       const payload = JSON.stringify(trigger);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);
-      return client.killSwitches.create(trigger, { idempotencyKey });
+      return valueOrThrow(await client.killSwitches.create(trigger, { idempotencyKey }));
     },
     onSuccess: async () => {
       // A retry of a failed request repeats its key; the next request after a success is a new one.

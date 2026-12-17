@@ -1,5 +1,7 @@
-import { FundusError } from "@fundusstack/core";
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import type { GatewayTransport } from "../interfaces/GatewayTransport.ts";
+import { gatewayError } from "./gatewayError.ts";
 
 /** Hosts a token may be sent to over plain HTTP: the local machine only. */
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -10,8 +12,12 @@ const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
  * A module reaches only the origin of its own page, so the session's
  * `fetch` is never handed a request for another site; a token is sent over
  * HTTPS only, or over HTTP to the local machine.
+ *
+ * @param tenantUrl - The tenant URL of the client's input.
+ * @param transport - The transport of the client.
+ * @returns The origin, or `bad_request` (`400`) or `forbidden` (`403`).
  */
-export function gatewayOrigin(tenantUrl: string, transport: GatewayTransport): string {
+export function gatewayOrigin(tenantUrl: string, transport: GatewayTransport): IResult<string, ApiError> {
   const url = URL.canParse(tenantUrl) ? new URL(tenantUrl) : undefined;
   if (
     url === undefined ||
@@ -23,23 +29,24 @@ export function gatewayOrigin(tenantUrl: string, transport: GatewayTransport): s
     url.hash !== ""
   ) {
     // The input is not repeated: it may hold user info or a token in its query.
-    throw new FundusError(
-      "bad_request",
-      "The tenant URL is not an origin without path, query or user info, such as https://acme.example.com.",
+    return err(
+      gatewayError(
+        "bad_request",
+        "The tenant URL is not an origin without path, query or user info, such as https://acme.example.com.",
+      ),
     );
   }
   if ("fetch" in transport) {
     const page = globalThis.location?.origin;
     if (page !== undefined && url.origin !== page) {
-      throw new FundusError(
-        "forbidden",
-        `A module on ${page} reaches only its own origin, not ${url.origin}.`,
+      return err(
+        gatewayError("forbidden", `A module on ${page} reaches only its own origin, not ${url.origin}.`),
       );
     }
-    return url.origin;
+    return ok(url.origin);
   }
   if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname)) {
-    throw new FundusError("bad_request", `A token is sent over HTTPS only, not to ${url.origin}.`);
+    return err(gatewayError("bad_request", `A token is sent over HTTPS only, not to ${url.origin}.`));
   }
-  return url.origin;
+  return ok(url.origin);
 }

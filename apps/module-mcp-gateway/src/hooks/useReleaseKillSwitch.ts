@@ -1,4 +1,4 @@
-import { useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "./useI18n.ts";
@@ -30,7 +30,7 @@ export function useReleaseKillSwitch({ killSwitchId, reason, onReleased }: IUseR
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => client.killSwitches.release(killSwitchId, reason.trim()),
+    mutationFn: async () => valueOrThrow(await client.killSwitches.release(killSwitchId, reason.trim())),
     onSuccess: async () => {
       onReleased();
       notifications.toast({ title: i18n.t(`${RELEASE}.released`), tone: "success" });

@@ -1,4 +1,5 @@
-import type { JsonApiAnswer } from "@fundusstack/api-client";
+import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { VersionedServerCredentials } from "../interfaces/VersionedServerCredentials.ts";
 import { toServerCredentials } from "./toServerCredentials.ts";
@@ -7,7 +8,7 @@ import { toServerCredentials } from "./toServerCredentials.ts";
 export async function readVersionedServerCredentials(
   request: () => Promise<JsonApiAnswer>,
   operation: string,
-): Promise<VersionedServerCredentials> {
+): Promise<IResult<VersionedServerCredentials, ApiError>> {
   let etag: string | null = null;
   const credentials = await jsonApi.readDocument(
     async () => {
@@ -18,6 +19,7 @@ export async function readVersionedServerCredentials(
     operation,
     (value) => toServerCredentials(value, operation),
   );
-  if (etag === null || etag === "") throw jsonApi.malformedAnswer(operation);
-  return { ...credentials, etag };
+  if (!credentials.isOk) return credentials;
+  if (etag === null || etag === "") return err(jsonApi.malformedAnswer(operation));
+  return ok({ ...credentials.value, etag });
 }

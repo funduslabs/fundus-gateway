@@ -8,6 +8,8 @@
  */
 export { moduleFetch } from "@fundusstack/api-client";
 export type {
+  ApiError,
+  ApiErrorObject,
   FetchFunction,
   ListOperations,
   ModuleFetchTransport,
@@ -15,6 +17,7 @@ export type {
   ResourcePage,
   SortedListInput,
 } from "@fundusstack/api-client";
+export { collect } from "./http/collect.ts";
 export { createMcpGatewayClient } from "./createMcpGatewayClient.ts";
 export type { ApplyRecommendedPermissionsOptions } from "./interfaces/ApplyRecommendedPermissionsOptions.ts";
 export type { Approval } from "./interfaces/Approval.ts";

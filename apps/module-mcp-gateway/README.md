@@ -273,7 +273,10 @@ revealed.
    brings its own texts and follows the language of `useLanguage()`.
 4. Data only through hooks: those of `@fundusstack/mcp-gateway-sdk/react`,
    or a TanStack Query hook of the console's own in `hooks/` (no component
-   calls `useQuery`, `useMutation` or the client itself);
+   calls `useQuery`, `useMutation` or the client itself); the client returns
+   results, so a console hook unwraps them with `valueOrThrow` in its
+   `queryFn` or `mutationFn`, and the refusal helpers (`services/*RefusalKeyOf`,
+   `saveErrorOf`, `errorPointerOf`) read the `ApiError` with `apiErrorOf`;
    `ConsolePage` gives them a client on `usePlatform().fetch`, so the
    module never sees a token. Loaders use `context.platform` and
    `context.queryClient`. Server events of the gateway refetch the

@@ -1,4 +1,5 @@
-import type { ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/core";
+import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
 import type { CreateReidentificationOptions } from "./CreateReidentificationOptions.ts";
 import type { Reidentification } from "./Reidentification.ts";
 import type { ReidentificationDecisionOptions } from "./ReidentificationDecisionOptions.ts";
@@ -26,13 +27,22 @@ export interface ReidentificationsResource extends ListOperations<
   readonly create: (
     request: ReidentificationRequest,
     options?: CreateReidentificationOptions,
-  ) => Promise<Reidentification>;
+  ) => Promise<IResult<Reidentification, ApiError>>;
   /** `GET /v1/reidentifications/{id}`: one request, without the identity; `404` when it is missing or not readable. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<Reidentification>;
+  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<Reidentification, ApiError>>;
   /** `POST /v1/reidentifications/{id}/approve`: approves it as the second person, with a comment. */
-  readonly approve: (id: string, options: ReidentificationDecisionOptions) => Promise<Reidentification>;
+  readonly approve: (
+    id: string,
+    options: ReidentificationDecisionOptions,
+  ) => Promise<IResult<Reidentification, ApiError>>;
   /** `POST /v1/reidentifications/{id}/reject`: rejects it as the second person, with a comment. */
-  readonly reject: (id: string, options: ReidentificationDecisionOptions) => Promise<Reidentification>;
+  readonly reject: (
+    id: string,
+    options: ReidentificationDecisionOptions,
+  ) => Promise<IResult<Reidentification, ApiError>>;
   /** `POST /v1/reidentifications/{id}/reveal`: the requester sees the identity, once; `409` after that. */
-  readonly reveal: (id: string, options?: RequestOptions) => Promise<RevealedReidentification>;
+  readonly reveal: (
+    id: string,
+    options?: RequestOptions,
+  ) => Promise<IResult<RevealedReidentification, ApiError>>;
 }

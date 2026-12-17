@@ -1,6 +1,6 @@
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { collect } from "@fundusstack/mcp-gateway-sdk";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { useQuery } from "@tanstack/react-query";
-import { collect } from "../../../services/collect.ts";
 import { PAGE_SIZE } from "../../../constants/PAGE_SIZE.ts";
 
 /**
@@ -11,6 +11,7 @@ export function useAllVirtualServers() {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "all"),
-    queryFn: () => collect(client.virtualServers.list({ sort: "name", pageSize: PAGE_SIZE })),
+    queryFn: async () =>
+      valueOrThrow(await collect(client.virtualServers.list({ sort: "name", pageSize: PAGE_SIZE }))),
   });
 }

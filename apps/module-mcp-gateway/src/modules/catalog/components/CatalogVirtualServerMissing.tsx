@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { ICatalogVirtualServerMissingProps } from "../interfaces/ICatalogVirtualServerMissingProps.ts";
 
 /** Texts of `pages.catalog.detail`. */
@@ -24,7 +24,8 @@ export function CatalogVirtualServerMissing({ error, retry }: ICatalogVirtualSer
       <Link to={path(consoleAreas.catalog)}>{i18n.t(`${DETAIL}.back`)}</Link>
     </Button>
   );
-  if (isFundusError(error) && (error.status === 404 || error.code === "bad_request")) {
+  const refusal = apiErrorOf(error);
+  if (refusal?.status === 404 || refusal?.code === "bad_request") {
     return (
       <EmptyState
         icon={<NavigationIcon name="book-open" />}

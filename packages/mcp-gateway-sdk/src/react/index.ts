@@ -6,6 +6,7 @@
 export type { McpGatewayClientProviderProps } from "./interfaces/McpGatewayClientProviderProps.ts";
 export type { McpGatewayClientScope } from "./interfaces/McpGatewayClientScope.ts";
 export type { McpGatewayQueryScope } from "./interfaces/McpGatewayQueryScope.ts";
+export { apiErrorOf } from "./apiErrorOf.ts";
 export { McpGatewayClientProvider } from "./McpGatewayClientProvider.ts";
 export { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 export { useApproval } from "./useApproval.ts";
@@ -39,3 +40,4 @@ export { useUsageOverview } from "./useUsageOverview.ts";
 export { useVirtualServer } from "./useVirtualServer.ts";
 export { useVirtualServers } from "./useVirtualServers.ts";
 export { useWouldBeDenials } from "./useWouldBeDenials.ts";
+export { valueOrThrow } from "./valueOrThrow.ts";

@@ -1,4 +1,4 @@
-import { isFundusError } from "./isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /**
  * The JSON pointer of the first error of a refused request (`source.pointer`), or `""`.
@@ -6,8 +6,6 @@ import { isFundusError } from "./isFundusError.ts";
  * @returns The pointer, or `""`.
  */
 export function errorPointerOf(error: unknown): string {
-  if (!isFundusError(error)) return "";
-  const errors = (error.details as { errors?: { source?: { pointer?: unknown } }[] } | undefined)?.errors;
-  const pointer = errors?.[0]?.source?.pointer;
-  return typeof pointer === "string" ? pointer : "";
+  const source = apiErrorOf(error)?.errors[0]?.source as { pointer?: unknown } | undefined;
+  return typeof source?.pointer === "string" ? source.pointer : "";
 }

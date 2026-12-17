@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { WouldBeDenials } from "../interfaces/WouldBeDenials.ts";
 import type { WouldBeDenialsSummary } from "../interfaces/WouldBeDenialsSummary.ts";
@@ -29,7 +31,7 @@ function relatedId(relationship: unknown, type: string): string | null | undefin
 }
 
 /** One group of a `would-be-denials` document; anything malformed is a malformed answer of `operation`. */
-function toWouldBeDenials(value: unknown, operation: string): WouldBeDenials {
+function toWouldBeDenials(value: unknown, operation: string): IResult<WouldBeDenials, ApiError> {
   const resource = membersOf(value);
   const attributes = membersOf(resource?.["attributes"]);
   const relationships = membersOf(resource?.["relationships"]);
@@ -48,18 +50,21 @@ function toWouldBeDenials(value: unknown, operation: string): WouldBeDenials {
     typeof serverId !== "string" ||
     toolId === undefined
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return {
+  return ok({
     ...(attributes as Omit<WouldBeDenials, "id" | "serverId" | "toolId">),
     id: resource["id"],
     serverId,
     toolId,
-  };
+  });
 }
 
 /** The summary of a `WouldBeDenialsListDocument`: its groups and the totals of its `meta`. */
-export function toWouldBeDenialsSummary(body: unknown, operation: string): WouldBeDenialsSummary {
+export function toWouldBeDenialsSummary(
+  body: unknown,
+  operation: string,
+): IResult<WouldBeDenialsSummary, ApiError> {
   const document = membersOf(body);
   const data = document?.["data"];
   const meta = membersOf(document?.["meta"]);
@@ -75,10 +80,13 @@ export function toWouldBeDenialsSummary(body: unknown, operation: string): Would
     !isCount(meta["servers"]) ||
     typeof meta["truncated"] !== "boolean"
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return {
-    ...(meta as Omit<WouldBeDenialsSummary, "groups">),
-    groups: data.map((value) => toWouldBeDenials(value, operation)),
-  };
+  const groups: WouldBeDenials[] = [];
+  for (const value of data) {
+    const group = toWouldBeDenials(value, operation);
+    if (!group.isOk) return group;
+    groups.push(group.value);
+  }
+  return ok({ ...(meta as Omit<WouldBeDenialsSummary, "groups">), groups });
 }

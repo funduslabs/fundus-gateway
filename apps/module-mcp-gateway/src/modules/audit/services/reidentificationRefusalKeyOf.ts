@@ -1,4 +1,4 @@
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -19,10 +19,11 @@ export function reidentificationRefusalKeyOf(error: unknown): string {
     "reveal_window_closed",
     "subject_erased",
   ];
-  if (!isFundusError(error)) return `${DETAIL}.error.unknown`;
-  if (known.includes(error.code)) return `${DETAIL}.error.${error.code}`;
-  if (error.status === 400) return `${DETAIL}.error.comment`;
-  if (error.status === 403 || error.status === 404) return `${DETAIL}.error.forbidden`;
-  if (error.status === 409) return `${DETAIL}.error.closed`;
+  const refusal = apiErrorOf(error);
+  if (refusal === undefined) return `${DETAIL}.error.unknown`;
+  if (known.includes(refusal.code)) return `${DETAIL}.error.${refusal.code}`;
+  if (refusal.status === 400) return `${DETAIL}.error.comment`;
+  if (refusal.status === 403 || refusal.status === 404) return `${DETAIL}.error.forbidden`;
+  if (refusal.status === 409) return `${DETAIL}.error.closed`;
   return `${DETAIL}.error.unknown`;
 }

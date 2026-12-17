@@ -1,4 +1,5 @@
 import { jsonApiAccept, signalOption } from "@fundusstack/api-client";
+import { err } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { GatewayApi } from "../interfaces/GatewayApi.ts";
 import type { OverviewRange } from "../interfaces/OverviewRange.ts";
@@ -23,14 +24,16 @@ function rangeQuery(range: OverviewRange | undefined) {
 export function createOverviewResource(api: GatewayApi): OverviewResource {
   return {
     denials: async (range, options) => {
-      const { data, error, response } = await jsonApi.answerOf(
+      const answer = await jsonApi.answerOf(
         api.GET("/api/mcp-gateway/v1/overview/denials", {
           params: { query: rangeQuery(range) },
           headers: jsonApiAccept,
           ...signalOption(options?.signal),
         }),
       );
-      if (!response.ok) throw jsonApi.toError(response, error);
+      if (!answer.isOk) return answer;
+      const { data, error, response } = answer.value;
+      if (!response.ok) return err(jsonApi.toError(response, error));
       return toOverview<DenialsOverview>(data, {
         operation: "GET /v1/overview/denials",
         type: "denials-overviews",
@@ -40,14 +43,16 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       });
     },
     usage: async (range, options) => {
-      const { data, error, response } = await jsonApi.answerOf(
+      const answer = await jsonApi.answerOf(
         api.GET("/api/mcp-gateway/v1/overview/usage", {
           params: { query: rangeQuery(range) },
           headers: jsonApiAccept,
           ...signalOption(options?.signal),
         }),
       );
-      if (!response.ok) throw jsonApi.toError(response, error);
+      if (!answer.isOk) return answer;
+      const { data, error, response } = answer.value;
+      if (!response.ok) return err(jsonApi.toError(response, error));
       return toOverview<UsageOverview>(data, {
         operation: "GET /v1/overview/usage",
         type: "usage-overviews",
@@ -57,13 +62,15 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       });
     },
     pending: async (options) => {
-      const { data, error, response } = await jsonApi.answerOf(
+      const answer = await jsonApi.answerOf(
         api.GET("/api/mcp-gateway/v1/overview/pending", {
           headers: jsonApiAccept,
           ...signalOption(options?.signal),
         }),
       );
-      if (!response.ok) throw jsonApi.toError(response, error);
+      if (!answer.isOk) return answer;
+      const { data, error, response } = answer.value;
+      if (!response.ok) return err(jsonApi.toError(response, error));
       return toOverview<PendingOverview>(data, {
         operation: "GET /v1/overview/pending",
         type: "pending-overviews",
@@ -71,13 +78,15 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       });
     },
     stopped: async (options) => {
-      const { data, error, response } = await jsonApi.answerOf(
+      const answer = await jsonApi.answerOf(
         api.GET("/api/mcp-gateway/v1/overview/stopped", {
           headers: jsonApiAccept,
           ...signalOption(options?.signal),
         }),
       );
-      if (!response.ok) throw jsonApi.toError(response, error);
+      if (!answer.isOk) return answer;
+      const { data, error, response } = answer.value;
+      if (!response.ok) return err(jsonApi.toError(response, error));
       return toOverview<StoppedOverview>(data, {
         operation: "GET /v1/overview/stopped",
         type: "stopped-overviews",

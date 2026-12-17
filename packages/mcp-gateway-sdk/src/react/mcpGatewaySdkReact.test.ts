@@ -5,6 +5,7 @@ import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { createMcpGatewayClient, moduleFetch } from "../index.ts";
 import {
+  apiErrorOf,
   McpGatewayClientProvider,
   mcpGatewayQueryKey,
   useApproval,
@@ -18,7 +19,6 @@ import {
   useDenialsOverview,
   useKillSwitch,
   useKillSwitches,
-  useMcpGatewayClient,
   useMe,
   usePendingOverview,
   useStoppedOverview,
@@ -139,7 +139,7 @@ describe("@fundusstack/mcp-gateway-sdk/react", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
 
-    expect(result.current.error).toMatchObject({ code: "unauthenticated" });
+    expect(apiErrorOf(result.current.error)).toMatchObject({ code: "unauthenticated", status: 401 });
     expect(
       queryClient.getQueryData(mcpGatewayQueryKey({ tenantId: "ten_A1", principalId: "usr_1" }, "me", "get")),
     ).toBeUndefined();
@@ -151,23 +151,33 @@ describe("@fundusstack/mcp-gateway-sdk/react", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
 
-    expect(result.current.error).toMatchObject({ code: "unauthenticated" });
+    expect(apiErrorOf(result.current.error)).toMatchObject({ code: "unauthenticated", status: 401 });
     expect(
       queryClient.getQueryData(mcpGatewayQueryKey({ tenantId: "ten_A1", principalId: "usr_1" }, "me", "get")),
     ).toBeUndefined();
   });
 
-  it("needs a provider", () => {
-    expect(() => renderHook(() => useMcpGatewayClient())).toThrow(/McpGatewayClientProvider/u);
+  it("fails every query without a provider instead of throwing while it renders", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    const { result } = renderHook(() => useMe(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(apiErrorOf(result.current.error)).toMatchObject({ code: "internal" });
+    expect(result.current.error?.message).toMatch(/McpGatewayClientProvider/u);
   });
 
-  it("refuses a module client for another origin than the page's", () => {
-    expect(() =>
-      createMcpGatewayClient({
-        tenantUrl: "https://elsewhere.example",
-        transport: moduleFetch(async () => new Response()),
-      }),
-    ).toThrow(expect.objectContaining({ code: "forbidden" }));
+  it("refuses a module client for another origin than the page's on every request", async () => {
+    const client = createMcpGatewayClient({
+      tenantUrl: "https://elsewhere.example",
+      transport: moduleFetch(async () => new Response()),
+    });
+
+    const caller = await client.me.get();
+
+    expect(caller.isOk ? undefined : caller.error.code).toBe("forbidden");
   });
 });
 

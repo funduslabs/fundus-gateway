@@ -1,5 +1,5 @@
 import type { RecommendedPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
@@ -31,7 +31,7 @@ export function useApplyRecommendedPermissions({ serverId, onApplied }: IUseAppl
   const queryClient = useQueryClient();
   const keys = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       grant,
       etag: ifMatch,
     }: {
@@ -41,10 +41,12 @@ export function useApplyRecommendedPermissions({ serverId, onApplied }: IUseAppl
       const payload = JSON.stringify(grant);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);
-      return client.servers.applyRecommendedPermissions(serverId, [grant], {
-        ifMatch,
-        idempotencyKey,
-      });
+      return valueOrThrow(
+        await client.servers.applyRecommendedPermissions(serverId, [grant], {
+          ifMatch,
+          idempotencyKey,
+        }),
+      );
     },
     onSuccess: async () => {
       // A retry of a failed request repeats its key; the next request after a success is a new one.

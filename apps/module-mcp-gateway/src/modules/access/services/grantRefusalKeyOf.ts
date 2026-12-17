@@ -1,4 +1,4 @@
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.access.grant`. */
 const GRANT = "pages.access.grant";
@@ -9,9 +9,9 @@ const GRANT = "pages.access.grant";
  * @returns The key of the message in `pages.access.grant`.
  */
 export function grantRefusalKeyOf(error: unknown): string {
-  if (isFundusError(error) && error.code === "permission_exists") return `${GRANT}.errorExists`;
-  if (isFundusError(error) && error.code === "subject_not_found") return `${GRANT}.errorSubject`;
-  if (isFundusError(error) && error.code === "relationships_not_applied") return `${GRANT}.errorNotApplied`;
-  if (isFundusError(error) && error.status === 404) return `${GRANT}.errorForbidden`;
+  if (apiErrorOf(error)?.code === "permission_exists") return `${GRANT}.errorExists`;
+  if (apiErrorOf(error)?.code === "subject_not_found") return `${GRANT}.errorSubject`;
+  if (apiErrorOf(error)?.code === "relationships_not_applied") return `${GRANT}.errorNotApplied`;
+  if (apiErrorOf(error)?.status === 404) return `${GRANT}.errorForbidden`;
   return `${GRANT}.errorUnknown`;
 }

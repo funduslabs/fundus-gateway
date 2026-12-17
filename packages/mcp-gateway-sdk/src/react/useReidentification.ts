@@ -2,6 +2,7 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { Reidentification } from "../interfaces/Reidentification.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /**
  * One re-identification with its reason and decision, never the identity
@@ -12,6 +13,6 @@ export function useReidentification(id: string): UseQueryResult<Reidentification
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "reidentifications", "get", id),
-    queryFn: ({ signal }) => client.reidentifications.get(id, { signal }),
+    queryFn: async ({ signal }) => valueOrThrow(await client.reidentifications.get(id, { signal })),
   });
 }

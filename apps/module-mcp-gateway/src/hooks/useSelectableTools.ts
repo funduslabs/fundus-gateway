@@ -1,9 +1,8 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { collect, type Server } from "@fundusstack/mcp-gateway-sdk";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { useQueries } from "@tanstack/react-query";
 import { PAGE_SIZE } from "../constants/PAGE_SIZE.ts";
 import type { SelectableTools } from "../interfaces/SelectableTools.ts";
-import { collect } from "../services/collect.ts";
 
 /**
  * The tools a virtual server may newly select: those of the approved
@@ -17,7 +16,10 @@ export function useSelectableTools(servers: readonly Server[]): SelectableTools 
   const results = useQueries({
     queries: approved.map((server) => ({
       queryKey: mcpGatewayQueryKey(scope, "servers", "tools", server.id, "all"),
-      queryFn: () => collect(client.servers.tools(server.id).list({ sort: "name", pageSize: PAGE_SIZE })),
+      queryFn: async () =>
+        valueOrThrow(
+          await collect(client.servers.tools(server.id).list({ sort: "name", pageSize: PAGE_SIZE })),
+        ),
     })),
   });
   return {

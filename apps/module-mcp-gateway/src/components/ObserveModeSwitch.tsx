@@ -18,15 +18,15 @@ import {
 import { type RefObject, useRef, useState } from "react";
 import { useChangeObserveMode } from "../hooks/useChangeObserveMode.ts";
 import { useI18n } from "../hooks/useI18n.ts";
-import { isFundusError } from "../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.access.observe`. */
 const OBSERVE = "pages.access.observe";
 
 /** The message of a refused switch, naming the next step. */
 function refusalKeyOf(error: unknown): string {
-  if (isFundusError(error) && error.status === 412) return `${OBSERVE}.errorChanged`;
-  if (isFundusError(error) && error.status === 404) return `${OBSERVE}.errorForbidden`;
+  if (apiErrorOf(error)?.status === 412) return `${OBSERVE}.errorChanged`;
+  if (apiErrorOf(error)?.status === 404) return `${OBSERVE}.errorForbidden`;
   return `${OBSERVE}.errorUnknown`;
 }
 

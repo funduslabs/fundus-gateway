@@ -5,8 +5,7 @@ packages:
 
 # One version per dependency across this repository, aligned with fundusstack.
 # Packages reference these with "catalog:". Add an entry together with its first user.
-# The stack packages are the @fundusstack/* ones from npmjs.com. @fundusstack/api-client
-# stays on 0.2 until the SDK returns results instead of throwing (FUN-261).
+# The stack packages are the @fundusstack/* ones from npmjs.com.
 # The singletons the platform host shares with the console (react, react-dom,
 # TanStack Router and Query, @fundusstack/ui, @fundusstack/module-sdk) are exact
 # versions (05 Dependencies § 5.1 (5)): the build preset of the module SDK makes
@@ -17,7 +16,7 @@ catalog:
   "@commitlint/cli": ^21.2.4
   "@commitlint/config-conventional": ^21.2.4
   "@cucumber/cucumber": ^13.3.0
-  "@fundusstack/api-client": ^0.2.2
+  "@fundusstack/api-client": ^0.3.0
   "@fundusstack/authz": ^0.5.0
   "@fundusstack/approvals": ^0.4.1
   "@fundusstack/config": ^0.3.1

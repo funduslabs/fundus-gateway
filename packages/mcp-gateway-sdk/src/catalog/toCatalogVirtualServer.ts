@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { CatalogVirtualServer } from "../interfaces/CatalogVirtualServer.ts";
 
@@ -51,11 +53,13 @@ export function toCatalogVirtualServer(
   value: unknown,
   operation: string,
   origin: string,
-): CatalogVirtualServer {
-  const virtualServer = jsonApi.toResource<Record<string, unknown>>(value, {
+): IResult<CatalogVirtualServer, ApiError> {
+  const virtualServerResource = jsonApi.toResource<Record<string, unknown>>(value, {
     operation,
     type: "catalog-virtual-servers",
   });
+  if (!virtualServerResource.isOk) return virtualServerResource;
+  const virtualServer = virtualServerResource.value;
   if (
     typeof virtualServer.name !== "string" ||
     typeof virtualServer.slug !== "string" ||
@@ -65,10 +69,10 @@ export function toCatalogVirtualServer(
     !Array.isArray(virtualServer.tools) ||
     !virtualServer.tools.every(isCatalogTool)
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return {
+  return ok({
     ...(virtualServer as unknown as Omit<CatalogVirtualServer, "mcpUrl">),
     mcpUrl: new URL(virtualServer.mcpPath, origin).href,
-  };
+  });
 }

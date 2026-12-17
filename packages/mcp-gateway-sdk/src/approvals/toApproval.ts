@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { Approval } from "../interfaces/Approval.ts";
 
@@ -92,8 +94,10 @@ function isActor(value: unknown): boolean {
  * attribute a caller decides on is checked (status, subject, requester,
  * decisions, times); anything else is a malformed answer of `operation`.
  */
-export function toApproval(value: unknown, operation: string): Approval {
-  const approval = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "approvals" });
+export function toApproval(value: unknown, operation: string): IResult<Approval, ApiError> {
+  const resource = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "approvals" });
+  if (!resource.isOk) return resource;
+  const approval = resource.value;
   // `toResource` keeps attributes and id only; the subject is a relationship of the resource object.
   const { relationships } = value as {
     relationships?: { subject?: { data?: { type?: unknown; id?: unknown } } };
@@ -116,7 +120,7 @@ export function toApproval(value: unknown, operation: string): Approval {
     !isTime(approval.createdAt) ||
     (approval.closedAt !== null && !isTime(approval.closedAt))
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return { ...approval, subject: { type: subject.type, id: subject.id } } as unknown as Approval;
+  return ok({ ...approval, subject: { type: subject.type, id: subject.id } } as unknown as Approval);
 }

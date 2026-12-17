@@ -1,8 +1,8 @@
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { collect } from "@fundusstack/mcp-gateway-sdk";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { useQuery } from "@tanstack/react-query";
 import { PAGE_SIZE } from "../../../constants/PAGE_SIZE.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
-import { collect } from "../../../services/collect.ts";
 import type { AuditNames } from "../interfaces/AuditNames.ts";
 
 /**
@@ -16,7 +16,8 @@ export function useAuditNames(): AuditNames {
   const servers = useAllServers();
   const virtualServers = useQuery({
     queryKey: mcpGatewayQueryKey(scope, "virtualServers", "all"),
-    queryFn: () => collect(client.virtualServers.list({ sort: "name", pageSize: PAGE_SIZE })),
+    queryFn: async () =>
+      valueOrThrow(await collect(client.virtualServers.list({ sort: "name", pageSize: PAGE_SIZE }))),
   });
   const serverList = servers.data ?? [];
   const virtualServerList = virtualServers.data ?? [];

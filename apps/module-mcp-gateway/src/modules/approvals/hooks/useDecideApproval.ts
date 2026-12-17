@@ -1,4 +1,4 @@
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -27,10 +27,12 @@ export function useDecideApproval({ approvalId, onDecided }: IUseDecideApprovalA
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ kind, text }: { kind: "approve" | "reject"; text: string }) =>
-      kind === "approve"
-        ? client.approvals.approve(approvalId, text === "" ? {} : { reason: text })
-        : client.approvals.reject(approvalId, { reason: text }),
+    mutationFn: async ({ kind, text }: { kind: "approve" | "reject"; text: string }) =>
+      valueOrThrow(
+        kind === "approve"
+          ? await client.approvals.approve(approvalId, text === "" ? {} : { reason: text })
+          : await client.approvals.reject(approvalId, { reason: text }),
+      ),
     onSuccess: async (decided) => {
       onDecided();
       queryClient.setQueryData(mcpGatewayQueryKey(scope, "approvals", "get", decided.id), decided);

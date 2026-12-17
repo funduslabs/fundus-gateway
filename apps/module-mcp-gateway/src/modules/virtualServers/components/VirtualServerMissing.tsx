@@ -1,4 +1,4 @@
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -19,7 +19,8 @@ export function VirtualServerMissing({ error }: { readonly error: unknown }) {
       <Link to={path(consoleAreas.virtualServers)}>{i18n.t("pages.virtualServers.detail.back")}</Link>
     </Button>
   );
-  if (isFundusError(error) && (error.status === 404 || error.code === "bad_request")) {
+  const refusal = apiErrorOf(error);
+  if (refusal?.status === 404 || refusal?.code === "bad_request") {
     return (
       <EmptyState
         icon={<NavigationIcon name="layers" />}

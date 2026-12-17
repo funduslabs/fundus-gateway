@@ -1,4 +1,4 @@
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -25,7 +25,7 @@ export function useCreateVirtualServer() {
   // `virtual_server_slug_taken`, also after other values were tried in between.
   const keys = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: (values: VirtualServerFormValues) => {
+    mutationFn: async (values: VirtualServerFormValues) => {
       const creation = {
         name: values.name,
         slug: values.slug,
@@ -35,7 +35,7 @@ export function useCreateVirtualServer() {
       const payload = JSON.stringify(creation);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);
-      return client.virtualServers.create(creation, { idempotencyKey });
+      return valueOrThrow(await client.virtualServers.create(creation, { idempotencyKey }));
     },
     onSuccess: async (virtualServer) => {
       queryClient.setQueryData(

@@ -1,9 +1,9 @@
 import type { ServerCredentialsChanges } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.servers.credentials`. */
 const CREDENTIALS = "pages.servers.credentials";
@@ -28,8 +28,8 @@ export function useSaveServerCredentials({ serverId, etag }: IUseSaveServerCrede
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (changes: ServerCredentialsChanges) =>
-      client.servers.updateCredentials(serverId, changes, { ifMatch: etag }),
+    mutationFn: async (changes: ServerCredentialsChanges) =>
+      valueOrThrow(await client.servers.updateCredentials(serverId, changes, { ifMatch: etag })),
     onSuccess: async (saved) => {
       queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "credentials", serverId), saved);
       await queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
@@ -38,7 +38,7 @@ export function useSaveServerCredentials({ serverId, etag }: IUseSaveServerCrede
     },
     // Another change won: read the configuration again.
     onError: (error) => {
-      if (isFundusError(error) && error.status === 412)
+      if (apiErrorOf(error)?.status === 412)
         void queryClient.invalidateQueries({
           queryKey: mcpGatewayQueryKey(scope, "servers", "credentials", serverId),
         });

@@ -4,6 +4,7 @@ import type { Server } from "../interfaces/Server.ts";
 import type { ServerFilter } from "../interfaces/ServerFilter.ts";
 import { mcpGatewayQueryKey } from "./mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
+import { valueOrThrow } from "./valueOrThrow.ts";
 
 /** One page of the tenant's servers (`GET /v1/servers`); pass the page's `after` for the next one. */
 export function useServers(
@@ -12,6 +13,6 @@ export function useServers(
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "servers", "page", input),
-    queryFn: ({ signal }) => client.servers.page({ ...input, signal }),
+    queryFn: async ({ signal }) => valueOrThrow(await client.servers.page({ ...input, signal })),
   });
 }

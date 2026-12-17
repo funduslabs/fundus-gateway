@@ -1,9 +1,9 @@
 import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.servers.statusChange`. */
 const CHANGE = "pages.servers.statusChange";
@@ -29,11 +29,13 @@ export function useChangeServerStatus({ reason, onChanged }: IUseChangeServerSta
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (target: VersionedServer) =>
-      client.servers.update(
-        target.id,
-        { status: target.status === "approved" ? "blocked" : "approved", reason: reason.trim() },
-        { ifMatch: target.etag },
+    mutationFn: async (target: VersionedServer) =>
+      valueOrThrow(
+        await client.servers.update(
+          target.id,
+          { status: target.status === "approved" ? "blocked" : "approved", reason: reason.trim() },
+          { ifMatch: target.etag },
+        ),
       ),
     onSuccess: async (changed) => {
       onChanged();
@@ -49,7 +51,7 @@ export function useChangeServerStatus({ reason, onChanged }: IUseChangeServerSta
     },
     // Another change won: read the server again, so the dialog opened next is for its new version.
     onError: (error) => {
-      if (isFundusError(error) && (error.status === 412 || error.status === 409))
+      if (apiErrorOf(error)?.status === 412 || apiErrorOf(error)?.status === 409)
         void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
     },
   });

@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { Server } from "../interfaces/Server.ts";
 
@@ -41,8 +43,10 @@ function isTemplateReference(value: unknown): boolean {
  * decides on is checked (owner, status, times); anything else is a
  * malformed answer of `operation`.
  */
-export function toServer(value: unknown, operation: string): Server {
-  const server = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "servers" });
+export function toServer(value: unknown, operation: string): IResult<Server, ApiError> {
+  const serverResource = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "servers" });
+  if (!serverResource.isOk) return serverResource;
+  const server = serverResource.value;
   const owner = server.owner as Record<string, unknown> | null | undefined;
   if (
     typeof server.name !== "string" ||
@@ -62,12 +66,12 @@ export function toServer(value: unknown, operation: string): Server {
     !isTime(server.createdAt) ||
     !isTime(server.updatedAt)
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
   // A gateway before observe mode does not send `observed`: it enforces every server.
-  return {
+  return ok({
     ...server,
     template: server.template ?? null,
     observed: server.observed ?? false,
-  } as unknown as Server;
+  } as unknown as Server);
 }

@@ -1,9 +1,9 @@
 import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
-import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "./useI18n.ts";
-import { isFundusError } from "../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { refetchAccess } from "../services/refetchAccess.ts";
 
 /** Texts of `pages.access.observe`. */
@@ -21,8 +21,10 @@ export function useChangeObserveMode(onChanged: () => void) {
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (target: VersionedServer) =>
-      client.servers.update(target.id, { observed: !target.observed }, { ifMatch: target.etag }),
+    mutationFn: async (target: VersionedServer) =>
+      valueOrThrow(
+        await client.servers.update(target.id, { observed: !target.observed }, { ifMatch: target.etag }),
+      ),
     onSuccess: async (changed) => {
       onChanged();
       queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "get", changed.id), changed);
@@ -35,7 +37,7 @@ export function useChangeObserveMode(onChanged: () => void) {
       await refetchAccess(queryClient, scope);
     },
     onError: (error) => {
-      if (isFundusError(error) && error.status === 412)
+      if (apiErrorOf(error)?.status === 412)
         void queryClient.invalidateQueries({ queryKey: mcpGatewayQueryKey(scope, "servers") });
     },
   });

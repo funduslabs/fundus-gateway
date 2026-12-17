@@ -6,6 +6,7 @@ import { toConnection } from "./toConnection.ts";
 import { readVersionedConnection } from "./readVersionedConnection.ts";
 import { toConnectionAuthorization } from "./toConnectionAuthorization.ts";
 import { requireResourceId } from "../http/requireResourceId.ts";
+import { sendWithoutContent } from "../http/sendWithoutContent.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/connections";
@@ -16,18 +17,20 @@ const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+
 /** The caller's connections to target systems (`/v1/connections`, `/v1/connection-authorizations`). */
 export function createConnectionsResource(api: GatewayApi): ConnectionsResource {
   return {
-    ...jsonApi.listOperations((input, after, signal) =>
-      jsonApi.readResourcePage(
+    ...jsonApi.listOperations(async (input, after, signal) => {
+      const query = listQuery(input, after);
+      if (!query.isOk) return query;
+      return jsonApi.readResourcePage(
         () =>
           api.GET("/api/mcp-gateway/v1/connections", {
-            params: { query: listQuery(input, after) },
+            params: { query: query.value },
             headers: jsonApiAccept,
             ...signalOption(signal),
           }),
         LIST,
         (value) => toConnection(value, LIST),
-      ),
-    ),
+      );
+    }),
     create: (serverId, options) =>
       jsonApi.readDocument(
         () =>
@@ -42,27 +45,31 @@ export function createConnectionsResource(api: GatewayApi): ConnectionsResource 
         "POST /v1/connection-authorizations",
         toConnectionAuthorization,
       ),
-    get: (id, options) =>
-      readVersionedConnection(
+    get: async (id, options) => {
+      const checkedId = requireResourceId(id, "a connection");
+      if (!checkedId.isOk) return checkedId;
+      return readVersionedConnection(
         () =>
           api.GET("/api/mcp-gateway/v1/connections/{id}", {
-            params: { path: { id: requireResourceId(id, "a connection") } },
+            params: { path: { id: checkedId.value } },
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           }),
         "GET /v1/connections/{id}",
-      ),
+      );
+    },
     delete: async (id, options) => {
-      const { error, response } = await jsonApi.answerOf(
+      const checkedId = requireResourceId(id, "a connection");
+      if (!checkedId.isOk) return checkedId;
+      return sendWithoutContent(
         api.DELETE("/api/mcp-gateway/v1/connections/{id}", {
           params: {
-            path: { id: requireResourceId(id, "a connection") },
+            path: { id: checkedId.value },
             header: { "If-Match": options.ifMatch },
           },
           ...signalOption(options.signal),
         }),
       );
-      if (!response.ok) throw jsonApi.toError(response, error);
     },
   };
 }

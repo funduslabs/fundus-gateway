@@ -1,4 +1,5 @@
-import type { JsonApiAnswer } from "@fundusstack/api-client";
+import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { VersionedPermission } from "../interfaces/VersionedPermission.ts";
 import { toPermission } from "./toPermission.ts";
@@ -7,7 +8,7 @@ import { toPermission } from "./toPermission.ts";
 export async function readVersionedPermission(
   request: () => Promise<JsonApiAnswer>,
   operation: string,
-): Promise<VersionedPermission> {
+): Promise<IResult<VersionedPermission, ApiError>> {
   let etag: string | null = null;
   const permission = await jsonApi.readDocument(
     async () => {
@@ -18,6 +19,7 @@ export async function readVersionedPermission(
     operation,
     (value) => toPermission(value, operation),
   );
-  if (etag === null || etag === "") throw jsonApi.malformedAnswer(operation);
-  return { ...permission, etag };
+  if (!permission.isOk) return permission;
+  if (etag === null || etag === "") return err(jsonApi.malformedAnswer(operation));
+  return ok({ ...permission.value, etag });
 }

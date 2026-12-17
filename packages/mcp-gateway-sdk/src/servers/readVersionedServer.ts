@@ -1,4 +1,5 @@
-import type { JsonApiAnswer } from "@fundusstack/api-client";
+import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { VersionedServer } from "../interfaces/VersionedServer.ts";
 import { toServer } from "./toServer.ts";
@@ -7,7 +8,7 @@ import { toServer } from "./toServer.ts";
 export async function readVersionedServer(
   request: () => Promise<JsonApiAnswer>,
   operation: string,
-): Promise<VersionedServer> {
+): Promise<IResult<VersionedServer, ApiError>> {
   let etag: string | null = null;
   const server = await jsonApi.readDocument(
     async () => {
@@ -18,6 +19,7 @@ export async function readVersionedServer(
     operation,
     (value) => toServer(value, operation),
   );
-  if (etag === null || etag === "") throw jsonApi.malformedAnswer(operation);
-  return { ...server, etag };
+  if (!server.isOk) return server;
+  if (etag === null || etag === "") return err(jsonApi.malformedAnswer(operation));
+  return ok({ ...server.value, etag });
 }

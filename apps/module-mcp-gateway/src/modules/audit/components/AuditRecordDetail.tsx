@@ -1,7 +1,7 @@
 import { useAuditRecord } from "@fundusstack/mcp-gateway-sdk/react";
 import { Alert, SheetBody, SheetDescription, SheetHeader, SheetTitle, Spinner } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { IAuditRecordDetailProps } from "../interfaces/IAuditRecordDetailProps.ts";
 import { AuditRecordCallDetails } from "./AuditRecordCallDetails.tsx";
 import { AuditRecordCallerActions } from "./AuditRecordCallerActions.tsx";
@@ -56,9 +56,7 @@ function Loading({ error }: { readonly error: unknown }) {
         ) : (
           <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.loadFailedTitle`)}>
             {i18n.t(
-              isFundusError(error) && error.status === 404
-                ? `${DETAIL}.notFound`
-                : "pages.audit.loadFailedDescription",
+              apiErrorOf(error)?.status === 404 ? `${DETAIL}.notFound` : "pages.audit.loadFailedDescription",
             )}
           </Alert>
         )}

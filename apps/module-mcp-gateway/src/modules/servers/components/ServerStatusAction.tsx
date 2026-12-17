@@ -17,7 +17,7 @@ import {
 } from "@fundusstack/ui";
 import { type FormEvent, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { isFundusError } from "../../../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { useChangeServerStatus } from "../hooks/useChangeServerStatus.ts";
 import type { IServerStatusActionProps } from "../interfaces/IServerStatusActionProps.ts";
 
@@ -26,10 +26,9 @@ const CHANGE = "pages.servers.statusChange";
 
 /** The message of a refused status change, naming the next step. */
 function refusalKeyOf(error: unknown): string {
-  if (isFundusError(error) && error.status === 412) return `${CHANGE}.errorChanged`;
-  if (isFundusError(error) && error.code === "server_status_transition_forbidden")
-    return `${CHANGE}.errorTransition`;
-  if (isFundusError(error) && error.status === 404) return `${CHANGE}.errorForbidden`;
+  if (apiErrorOf(error)?.status === 412) return `${CHANGE}.errorChanged`;
+  if (apiErrorOf(error)?.code === "server_status_transition_forbidden") return `${CHANGE}.errorTransition`;
+  if (apiErrorOf(error)?.status === 404) return `${CHANGE}.errorForbidden`;
   return `${CHANGE}.errorUnknown`;
 }
 

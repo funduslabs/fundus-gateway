@@ -6,7 +6,7 @@ import { stopPermission } from "../constants/stopPermission.ts";
 import { useI18n } from "../hooks/useI18n.ts";
 import { useReasonDialog } from "../hooks/useReasonDialog.ts";
 import { useReleaseKillSwitch } from "../hooks/useReleaseKillSwitch.ts";
-import { isFundusError } from "../services/isFundusError.ts";
+import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { KillSwitchDialog } from "./KillSwitchDialog.tsx";
 
 /** Texts of `pages.killSwitches.release`. */
@@ -14,9 +14,9 @@ const RELEASE = "pages.killSwitches.release";
 
 /** The message of a refused release, naming the next step. */
 function releaseRefusalKeyOf(error: unknown): string {
-  if (isFundusError(error) && error.code === "kill_switch_released") return `${RELEASE}.errorReleased`;
-  if (isFundusError(error) && error.code === "relationships_not_applied") return `${RELEASE}.errorNotApplied`;
-  if (isFundusError(error) && error.status === 404) return `${RELEASE}.errorForbidden`;
+  if (apiErrorOf(error)?.code === "kill_switch_released") return `${RELEASE}.errorReleased`;
+  if (apiErrorOf(error)?.code === "relationships_not_applied") return `${RELEASE}.errorNotApplied`;
+  if (apiErrorOf(error)?.status === 404) return `${RELEASE}.errorForbidden`;
   return `${RELEASE}.errorUnknown`;
 }
 

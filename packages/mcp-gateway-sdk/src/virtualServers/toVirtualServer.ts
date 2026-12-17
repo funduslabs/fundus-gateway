@@ -1,3 +1,5 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "../http/jsonApi.ts";
 import type { VirtualServer } from "../interfaces/VirtualServer.ts";
 
@@ -24,11 +26,13 @@ function isSelectedTool(value: unknown): boolean {
  * attribute a caller decides on is checked (slug, tools, times); anything
  * else is a malformed answer of `operation`.
  */
-export function toVirtualServer(value: unknown, operation: string): VirtualServer {
-  const virtualServer = jsonApi.toResource<Record<string, unknown>>(value, {
+export function toVirtualServer(value: unknown, operation: string): IResult<VirtualServer, ApiError> {
+  const virtualServerResource = jsonApi.toResource<Record<string, unknown>>(value, {
     operation,
     type: "virtual-servers",
   });
+  if (!virtualServerResource.isOk) return virtualServerResource;
+  const virtualServer = virtualServerResource.value;
   if (
     typeof virtualServer.name !== "string" ||
     typeof virtualServer.slug !== "string" ||
@@ -38,7 +42,7 @@ export function toVirtualServer(value: unknown, operation: string): VirtualServe
     !isTime(virtualServer.createdAt) ||
     !isTime(virtualServer.updatedAt)
   ) {
-    throw jsonApi.malformedAnswer(operation);
+    return err(jsonApi.malformedAnswer(operation));
   }
-  return virtualServer as unknown as VirtualServer;
+  return ok(virtualServer as unknown as VirtualServer);
 }
