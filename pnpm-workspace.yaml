@@ -30,7 +30,7 @@ catalog:
   "@fundusstack/server": ^0.11.0
   "@fundusstack/core": ^0.5.0
   "@fundusstack/secrets": ^0.8.0
-  "@fundusstack/module-sdk": 0.13.0
+  "@fundusstack/module-sdk": 0.15.0
   "@fundusstack/platform-sdk": ^0.12.0
   "@fundusstack/storybook": ^0.5.0
   "@fundusstack/testing": ^0.12.0

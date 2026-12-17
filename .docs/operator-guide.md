@@ -57,11 +57,9 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-> [!WARNING]
-> The compose bundle and the Helm chart run `fundus-platform` 0.15.0. The
-> console is built with `@fundusstack/module-sdk` 0.13, while platform
-> 0.15.0 shares 0.15 with its modules; the API and the MCP endpoint are
-> tested with it, the console's pages are not yet.
+The compose bundle and the Helm chart run `fundus-platform` 0.15.0, whose
+`@fundusstack/module-sdk` 0.15.0 and `@fundusstack/ui` 2.0.2 the console is
+built with.
 
 ## 2. Before you start
 
