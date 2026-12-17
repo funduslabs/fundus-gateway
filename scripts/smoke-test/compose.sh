@@ -5,9 +5,9 @@
 # starts the bundle with both (compose.yaml next to this script) from empty
 # volumes unless `SMOKE_KEEP_RUNNING` names a running one, waits until it is
 # healthy and runs the scripted first run (deploy/first-run.sh): from the
-# operator's sign-in to a tool called through the platform proxy and the
-# events at the tenant's webhook. `--no-build` and other arguments go to
-# `docker compose up`.
+# owner's invitation of the first start to a tool called through the
+# platform's gateway and the events at the tenant's webhook. `--no-build`
+# and other arguments go to `docker compose up`.
 set -eu
 
 smoke=$(cd "$(dirname "$0")" && pwd)
@@ -18,19 +18,18 @@ export COMPOSE_FILE=compose.yaml:../scripts/smoke-test/compose.yaml
 export COMPOSE_PROJECT_NAME=fundus-mcp-gateway-smoke-test
 
 # The bundle's configuration, with plain HTTP allowed for the stub and the
-# webhook receiver (its fixed address in compose.yaml), only here.
+# webhook receiver, only here.
 mkdir -p "$smoke/.generated"
-for section in '^    upstream:$' '^  webhooks:$'; do
+for section in '^    upstream:$' '^platform:$'; do
   grep -q "$section" fundus.config.yaml || {
     echo "fundus.config.yaml has no section matching $section." >&2
     exit 1
   }
 done
 sed -e 's/^    upstream:$/    upstream:\
-      allowHttp: true/' -e 's/^  webhooks:$/  webhooks:\
-    allowHttp: true\
-    allowedPrivateAddresses:\
-      - 10.89.252.10/' fundus.config.yaml > "$smoke/.generated/fundus.config.yaml"
+      allowHttp: true/' -e 's/^platform:$/platform:\
+  webhooks:\
+    allowHttp: true/' fundus.config.yaml > "$smoke/.generated/fundus.config.yaml"
 
 [ -e .env ] || ./generate-env.sh
 if [ -z "${SMOKE_KEEP_RUNNING:-}" ]; then

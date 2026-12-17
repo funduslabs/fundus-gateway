@@ -60,8 +60,9 @@ jobs:
 
   # The image fundus-mcp-gateway and every Compose file of deploy/ from
   # empty volumes (§ 4.5): the image is built from this checkout and scanned,
-  # then the platform and two gateway replicas must become healthy, the
-  # scripted first run must pass, and the local demo must start and seed.
+  # then the platform 0.15.0 with its gateway and two gateway replicas must
+  # become healthy, the scripted first run must pass, and the local demo
+  # must start and seed.
   bundle:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     defaults:
@@ -99,6 +100,24 @@ jobs:
       # § 4.5 (3): every HIGH or CRITICAL finding that has a fix.
       - name: Scan the image with Trivy
         run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-mcp-gateway:dev
+      # fundusstack publishes no image of service-gateway yet, which the
+      # current platform runs in front of it: it is built from the commit
+      # fundus-platform of the bundle was built from (build-platform-gateway.sh),
+      # with the read-only token, which reads funduslabs/fundusstack.
+      - name: Platform gateway revision
+        id: platform-gateway
+        run: echo "revision=$(sed -n 's/^revision=//p' build-platform-gateway.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: funduslabs/fundusstack
+          ref: ${{ steps.platform-gateway.outputs.revision }}
+          path: .fundusstack
+          token: ${{ secrets.PACKAGES_READ_TOKEN }}
+          persist-credentials: false
+      - name: Build the platform gateway image
+        run: ./build-platform-gateway.sh
+        env:
+          FUNDUSSTACK_DIR: ${{ github.workspace }}/.fundusstack
       - run: docker compose up -d --no-build
       - run: ./check-health.sh
       - name: Logs
@@ -108,9 +127,9 @@ jobs:
         run: docker compose down -v
       # The smoke test of the bundle (scripts/smoke-test/compose.sh): the
       # scripted first run of README.md on the same image, in a fresh bundle
-      # with a stub MCP server and a webhook receiver: from the operator's
-      # sign-in to a tool called through the platform proxy and the events
-      # at the tenant's webhook (first-run.sh).
+      # with a stub MCP server and a webhook receiver: from the owner's
+      # invitation to a tool called through the platform's gateway and the
+      # events at the tenant's webhook (first-run.sh).
       - name: First run
         run: ../scripts/smoke-test/compose.sh --no-build
       - name: First run logs

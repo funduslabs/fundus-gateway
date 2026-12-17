@@ -8,9 +8,13 @@ coverage/
 !.env.example
 # The gateway's master key file of the bundle (deploy/generate-env.sh).
 deploy/secrets/
+# The certificates of mutual TLS of the bundle (deploy/generate-certificates.sh).
+deploy/certificates/
 .DS_Store
 *.log
 storybook-static/
 .output/
 # Chart dependencies, fetched by `helm dependency build` (Chart.lock pins them).
 deploy/charts/*/charts/
+# fundusstack, checked out by CI to build the platform gateway image (deploy/build-platform-gateway.sh).
+.fundusstack/
