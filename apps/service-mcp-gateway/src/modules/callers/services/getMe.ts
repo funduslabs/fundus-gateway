@@ -1,6 +1,7 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { callerResourceOf } from "../mappers/callerResourceOf.ts";
 
@@ -14,7 +15,7 @@ import { callerResourceOf } from "../mappers/callerResourceOf.ts";
 export async function getMe(
   context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
 ): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.use);
+  valueOf(await requireTenantPermission(context, permissions.use));
   return {
     ...createResourceResult({ status: 200, resource: callerResourceOf(context.caller) }),
     headers: { "Cache-Control": "no-store" },

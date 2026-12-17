@@ -2,6 +2,7 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../shared/http/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -17,7 +18,7 @@ export async function listTemplates(
   context: RequestContext,
   query: z.output<typeof listTemplatesQuerySchema>,
 ): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.manageServers);
+  valueOf(await requireTenantPermission(context, permissions.manageServers));
   // Ordered as people read names; the cursor pages by the position in that order.
   const templates = [...context.templates.values()]
     .toSorted(

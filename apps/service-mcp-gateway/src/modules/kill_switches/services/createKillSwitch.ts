@@ -52,7 +52,9 @@ export async function createKillSwitch(
     // Who may not stop anyone learns nothing, not even whether the gateway is provisioned.
     if (!(await canReadKillSwitches(context))) throw fundusErrorOf(notFoundError(missing));
     // A person is stopped on the gateway object, which exists only once the gateway is provisioned.
-    await withTenantTransactionThrowing(context, requireProvisionedGateway);
+    await withTenantTransactionThrowing(context, async (transaction) =>
+      valueOf(await requireProvisionedGateway(transaction)),
+    );
   }
   const target = await resolveKillSwitchTarget(context, document.data);
   const serverId = target === undefined || target.scope === "person" ? null : target.serverId;

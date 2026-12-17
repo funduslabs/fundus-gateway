@@ -4,6 +4,7 @@ import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { clientSetupResourceOf } from "../mappers/clientSetupResourceOf.ts";
 import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServer.ts";
@@ -20,7 +21,7 @@ export async function getClientSetup(
   headers: Headers,
   virtualServerId: string,
 ): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.use);
+  valueOf(await requireTenantPermission(context, permissions.use));
   const row = await withTenantTransactionThrowing(context, (transaction) =>
     findCatalogVirtualServer(transaction, virtualServerId),
   );

@@ -1,5 +1,5 @@
 import { ok } from "@fundusstack/core";
-import { valueOf } from "../results/valueOf.ts";
+import { rethrownValueOf } from "../results/rethrownValueOf.ts";
 import type { DatabaseContext } from "./interfaces/DatabaseContext.ts";
 import type { TenantTransaction } from "./interfaces/TenantTransaction.ts";
 import { withBackgroundTenantTransaction } from "./withBackgroundTenantTransaction.ts";
@@ -13,7 +13,7 @@ export async function withBackgroundTenantTransactionThrowing<TResult>(
   context: DatabaseContext,
   input: { readonly tenantId: string; readonly work: (transaction: TenantTransaction) => Promise<TResult> },
 ): Promise<TResult> {
-  return valueOf(
+  return rethrownValueOf(
     await withBackgroundTenantTransaction(context, {
       tenantId: input.tenantId,
       work: async (transaction) => ok(await input.work(transaction)),

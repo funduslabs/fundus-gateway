@@ -5,6 +5,7 @@ import { likePatternOf } from "../../../shared/database/likePatternOf.ts";
 import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
 import { catalogSortValueOf } from "../mappers/catalogSortValueOf.ts";
@@ -29,7 +30,7 @@ export async function listCatalogVirtualServers(
   context: RequestContext,
   query: z.output<typeof listCatalogVirtualServersQuerySchema>,
 ): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.use);
+  valueOf(await requireTenantPermission(context, permissions.use));
   const text = query["filter[search]"]?.trim();
   const search: CatalogSearch | undefined =
     text === undefined || text === ""
