@@ -26,10 +26,10 @@ You need:
   `NPM_READ_TOKEN`, or else the `registry.npmjs.org` token of `~/.npmrc`,
   to build the gateway image: the `@fundusstack` packages are restricted
   on npm.
-- Read access to `funduslabs/fundusstack` (or a checkout of it in
-  `FUNDUSSTACK_DIR`): fundusstack publishes no image of the platform's
-  gateway yet, so `pnpm demo:up` builds `fundus-gateway:0.15.0` once
-  ([bundle](../deploy/README.md#start)).
+- `docker login ghcr.io` with a GitHub token that may read the
+  `funduslabs` packages: the platform's images (`service-platform`,
+  `service-gateway`, `app-platform`) are private on ghcr.io until the move
+  to public registries ([bundle](../deploy/README.md#start)).
 
 Docker Desktop ships a current Compose and Buildx. With colima or another
 engine on macOS, install both with Homebrew (`brew install docker-compose
@@ -56,8 +56,9 @@ commit builds its own; `pnpm demo:up --build` rebuilds it after an
 uncommitted change. To
 run a published image instead, set
 `DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/fundus-mcp-gateway:<version>`
-(`docker login ghcr.io` first). The platform image is pulled from ghcr.io
-either way.
+(`docker login ghcr.io` first). The platform's images are pulled from
+ghcr.io either way, pinned by version and digest in
+`deploy/compose.yaml`.
 
 The demo runs as the Compose project `fundus-mcp-gateway-demo`, with one
 platform and one gateway replica. Its secrets are random and go to
