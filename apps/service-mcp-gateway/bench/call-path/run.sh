@@ -43,8 +43,6 @@ sed -e 's/^platform:$/platform:\
   fundus.config.yaml > "$bench/.generated/fundus.config.yaml"
 
 [ -e .env ] || ./generate-env.sh
-# fundusstack publishes no image of the platform's gateway: built once (deploy/README.md, "Start").
-./build-platform-gateway.sh
 if [ -z "${BENCH_KEEP_RUNNING:-}" ]; then
   docker compose down -v --remove-orphans
   docker compose up -d "$@"

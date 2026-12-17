@@ -98,26 +98,6 @@ jobs:
           password: ${{ secrets.PACKAGES_READ_TOKEN }}
       - if: steps.changed.outputs.run == 'true'
         run: ./generate-env.sh
-      # fundusstack publishes no image of the platform's gateway, which the
-      # call path passes: built from the commit of fundus-platform
-      # (build-platform-gateway.sh), with the read-only token.
-      - name: Platform gateway revision
-        if: steps.changed.outputs.run == 'true'
-        id: platform-gateway
-        run: echo "revision=$(sed -n 's/^revision=//p' build-platform-gateway.sh)" >> "$GITHUB_OUTPUT"
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: funduslabs/fundusstack
-          ref: ${{ steps.platform-gateway.outputs.revision }}
-          path: .fundusstack
-          token: ${{ secrets.PACKAGES_READ_TOKEN }}
-          persist-credentials: false
-      - name: Build the platform gateway image
-        if: steps.changed.outputs.run == 'true'
-        run: ./build-platform-gateway.sh
-        env:
-          FUNDUSSTACK_DIR: ${{ github.workspace }}/.fundusstack
       # The token reaches the image build as a secret only (deploy/compose.yaml).
       - name: Build the image
         if: steps.changed.outputs.run == 'true'
