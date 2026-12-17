@@ -229,7 +229,7 @@ audit log.
 | `mcp-gateway.approve_servers`                       | approvals and observe mode                                                                                                                                                                                                                                      |
 | `mcp-gateway.use_kill_switch`                       | kill switches, with the person stopped                                                                                                                                                                                                                          |
 | Webhook administrators (`platform.manage_webhooks`) | can forward every event type to a system of their choice: pseudonymised connection events, and administrative events with the user ids of administrators and grantees. Calls are no events. Webhooks filter by event type only, not by the audience of an event |
-| Operators of the installation                       | the database, backups, `.env` with the pseudonym key, and the logs of every service                                                                                                                                                                             |
+| Operators of the installation                       | the database, backups, the master key that protects every tenant's pseudonym key, and the logs of every service                                                                                                                                                 |
 
 A person cannot read their own audit records in this release; "why was my
 call blocked?" is answered by the error the person's client shows at call
@@ -239,18 +239,19 @@ time. See [8](#8-requests-of-data-subjects) for access requests.
 
 **As designed**:
 
-| Trigger                                                                            | What happens                                                                                                                                                                                                                                                                         |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A person is deleted in the platform                                                | Their pseudonym mapping is deleted and noted in the erasure journal; their open re-identifications are closed, their grants and connections removed. Their past audit records and events keep the pseudonym, which no longer leads to anyone, and no new mapping is created for them |
-| Retention period passes (planned `audit.retentionDays`, proposed default 180 days) | Audit records older than the period are deleted daily, with closed re-identifications and unused mappings, and one `audit_records_expired` event per batch                                                                                                                           |
-| The organisation's license ends and its data retention passes                      | All the organisation's audit records, re-identifications, mappings and its pseudonym key are deleted (`tenant_data_purged`)                                                                                                                                                          |
-| A person revokes a connection                                                      | Its tokens are deleted at once                                                                                                                                                                                                                                                       |
-| A server is removed                                                                | Its connections are removed                                                                                                                                                                                                                                                          |
+| Trigger                                                                                        | What happens                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A person is deleted in the platform                                                            | Their pseudonym mapping is deleted and noted in the erasure journal; their open re-identifications are closed, their grants and connections removed. Their past audit records and events keep the pseudonym, which no longer leads to anyone, and no new mapping is created for them |
+| Retention period passes (planned `audit.retentionDays`, proposed default 180 days)             | Audit records older than the period are deleted daily, with closed re-identifications and unused mappings, and one `audit_records_expired` event per batch                                                                                                                           |
+| The organisation is deleted, or the gateway's data of it after the gateway was disabled for it | All the organisation's audit records, re-identifications, mappings and its pseudonym key are deleted (`tenant_data.purged`)                                                                                                                                                          |
+| A person revokes a connection                                                                  | Its tokens are deleted at once                                                                                                                                                                                                                                                       |
+| A server is removed                                                                            | Its connections are removed                                                                                                                                                                                                                                                          |
 
 **Built today:** connection revocation, server removal, the handling of a
-deleted person and the license purge, when the operator has set
-`platform.webhookSecret` and registered the gateway's `webhooks` at the
-platform ([operator guide](./operator-guide.md)). In detail:
+deleted person and the deletion of an organisation's data, when the operator
+has set `platform.webhookSecret` and subscribed the gateway to the
+platform's events (`platform.internalSubscribers`,
+[operator guide](./operator-guide.md)). In detail:
 
 - a person deleted in the platform loses their grants, the kill switches
   naming them, their connections (revoked at the target where it supports

@@ -39,9 +39,9 @@ const gatewayConfigFieldsSchema = z.object({
   logLevel: z.enum(["debug", "info", "warn", "error"]).default("info"),
   /** The platform the gateway is a product of. */
   platform: z.object({
-    /** How the platform reaches tenants: one tenant on `baseUrl`, or one subdomain of it per tenant. */
+    /** Whether several tenants share the installation (`multi`): static secrets and shared vaults then name their tenants. */
     tenancy: z.enum(["single", "multi"]).default("single"),
-    /** Public URL of the installation (`single`) or of its base host (`multi`); the issuer of every product JWT. */
+    /** The tenant's public address (or the base domain's, whose subdomains are tenants); the SDK's `platformUrl`. */
     baseUrl: z.url(),
     /**
      * Where the gateway reaches the platform's JWKS and API, when not at
@@ -66,7 +66,7 @@ const gatewayConfigFieldsSchema = z.object({
     clientSecret: z.string().min(1),
     /**
      * Signing secret of the platform's deliveries to `/api/mcp-gateway/v1/webhooks/platform`
-     * (`whsec_<base64>`, the platform's `products[].webhooks[].secret`), a
+     * (`whsec_<base64>`, the secret of the platform's `internalSubscribers` entry), a
      * reference such as `${env:NAME}`. Without it every delivery is refused
      * and no platform event (`platform.user.*`, `platform.tenant.purge_due`,
      * `platform.product.purge_due`) is handled.

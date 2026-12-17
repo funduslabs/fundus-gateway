@@ -136,12 +136,12 @@ when it is invalid. Secrets are references (`${env:NAME}`, `${file:/path}`).
 products:
   mcp-gateway:
     platform:
-      tenancy: multi # single (default) or multi, as the platform's tenancy.mode
+      tenancy: multi # single (default), or multi when several tenants share the installation (static secrets and shared vaults then name their tenants)
       baseUrl: https://fundus.example.com # the issuer of product JWTs
       url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
       internalUrl: https://fundus-platform:3000 # optional: the platform's internal address (https://<platform.internalAddress>); every call goes there over mutual TLS with http.tls as client certificate; needs http.tls
       clientSecret: "${env:MCP_GATEWAY_PLATFORM_SECRET}"
-      webhookSecret: "${env:MCP_GATEWAY_WEBHOOK_SECRET}" # whsec_…, the platform's products[].webhooks[].secret; without it no platform event is handled
+      webhookSecret: "${env:MCP_GATEWAY_WEBHOOK_SECRET}" # whsec_…, the secret of the platform's internalSubscribers entry; without it no platform event is handled
     database:
       url: "${env:MCP_GATEWAY_DATABASE_URL}" # application role: owns no table, no BYPASSRLS
       ownerUrl: "${env:MCP_GATEWAY_DATABASE_OWNER_URL}" # migration role: creates mcp_gateway, owns its tables
@@ -385,11 +385,11 @@ on the connection that dials it (`@fundusstack/server`'s address guard).
 Private networks are reachable: restricting them is the job of the
 installation's firewalls.
 
-The platform serves its JWKS only on its base host and its tenant hosts, so
-`platform.url` must reach it under the name of `baseUrl` (for example
-through split-horizon DNS inside the cluster); an address such as
-`http://platform:3000` gets `404` from the platform, and every
-authenticated request answers `503`.
+The platform serves its JWKS on its tenant hosts, its operator address and
+its internal address. With `platform.internalUrl` the gateway reads it
+there over mutual TLS; without it `platform.url` must reach the platform
+under the name of `baseUrl`, and an address such as `http://platform:3000`
+gets `404` from the platform, so every authenticated request answers `503`.
 
 `@fundusstack/config` reads only top-level sections, so the service reads
 `products` and validates its own key; the secret references of other
