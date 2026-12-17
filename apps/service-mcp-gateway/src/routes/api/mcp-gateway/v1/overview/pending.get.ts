@@ -51,7 +51,9 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const overview = await getPendingOverview(readRequestContext(event));
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
+    const overview = await getPendingOverview(context.value);
     if (!overview.isOk) throw toHttpError(overview.error);
     return overview.value;
   },

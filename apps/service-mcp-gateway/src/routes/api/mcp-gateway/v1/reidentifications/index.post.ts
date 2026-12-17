@@ -84,7 +84,9 @@ export default defineHandler({
     ...authenticatedOperation("createReidentification"),
     // The caller is checked before a replay, which answers the stored reason and pseudonym.
     async (event) => {
-      const permitted = await requireReidentificationRequester(readRequestContext(event));
+      const context = readRequestContext(event);
+      if (!context.isOk) throw toHttpError(context.error);
+      const permitted = await requireReidentificationRequester(context.value);
       if (!permitted.isOk) throw toHttpError(permitted.error);
     },
     idempotency(),
@@ -93,12 +95,14 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const document = await readValidatedRequestBody(event, {
       contentType: jsonApiMediaType,
       schema: reidentificationsCreateDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);
-    const result = await createReidentification(readRequestContext(event), document.value);
+    const result = await createReidentification(context.value, document.value);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

@@ -86,7 +86,9 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const result = await getMe(readRequestContext(event));
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
+    const result = await getMe(context.value);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

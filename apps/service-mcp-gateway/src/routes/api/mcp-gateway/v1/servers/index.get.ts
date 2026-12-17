@@ -82,9 +82,11 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonApiMediaType, schema: serversListDocumentSchema } }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const query = await readValidatedQuery(event, { schema: listServersQuerySchema });
     if (!query.isOk) throw toHttpError(query.error);
-    const result = await listServers(readRequestContext(event), query.value);
+    const result = await listServers(context.value, query.value);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

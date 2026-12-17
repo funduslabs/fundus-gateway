@@ -83,9 +83,11 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const query = await readValidatedQuery(event, { schema: listWouldBeDenialsQuerySchema });
     if (!query.isOk) throw toHttpError(query.error);
-    const result = await listWouldBeDenials(readRequestContext(event), query.value);
+    const result = await listWouldBeDenials(context.value, query.value);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

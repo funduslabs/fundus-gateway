@@ -67,9 +67,11 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, catalogVirtualServerPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
-    const result = await getClientSetup(readRequestContext(event), event.req.headers, path.value.id);
+    const result = await getClientSetup(context.value, event.req.headers, path.value.id);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

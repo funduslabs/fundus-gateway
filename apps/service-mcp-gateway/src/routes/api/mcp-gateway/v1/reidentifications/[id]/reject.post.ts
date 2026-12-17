@@ -65,6 +65,8 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, reidentificationPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const document = await readValidatedRequestBody(event, {
@@ -72,7 +74,7 @@ export default defineHandler({
       schema: reidentificationDecisionDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);
-    const result = await decideReidentification(readRequestContext(event), {
+    const result = await decideReidentification(context.value, {
       reidentificationId: path.value.id,
       outcome: "rejected",
       reason: document.value.meta.reason,

@@ -1,9 +1,10 @@
-import type { LogFields } from "@fundusstack/core";
+import { err, type IResult, type LogFields, ok } from "@fundusstack/core";
 import {
   authenticateProductRequest,
   describeOperation,
   readBearerToken,
   readRequestFields,
+  type RequestError,
   toHttpError,
 } from "@fundusstack/server";
 import type { H3Event } from "nitro";
@@ -52,12 +53,17 @@ function callerFieldsOf(caller: Caller): LogFields {
 /**
  * The caller of an authenticated operation.
  * @param event - The event of the request.
- * @returns The caller, which `authenticatedOperation(...)` verified.
+ * @returns The caller, which `authenticatedOperation(...)` verified, or a
+ *   `500` when it did not run for the request.
  */
-export function readCaller(event: H3Event): Caller {
+export function readCaller(event: H3Event): IResult<Caller, RequestError> {
   const caller = event.context[callerKey] as Caller | undefined;
-  if (caller === undefined) throw new Error("authenticatedOperation(...) did not run for this request.");
-  return caller;
+  if (caller !== undefined) return ok(caller);
+  return err({
+    code: "internal",
+    detail: "The request could not be completed.",
+    cause: new Error("authenticatedOperation(...) did not run for this request."),
+  });
 }
 
 /**

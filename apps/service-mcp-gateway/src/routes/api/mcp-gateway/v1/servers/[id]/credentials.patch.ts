@@ -81,6 +81,8 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, serverPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
@@ -90,7 +92,7 @@ export default defineHandler({
       schema: serverCredentialsUpdateDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);
-    const result = await updateServerCredentials(readRequestContext(event), {
+    const result = await updateServerCredentials(context.value, {
       serverId: path.value.id,
       ifMatch: headers.value["if-match"],
       document: document.value,

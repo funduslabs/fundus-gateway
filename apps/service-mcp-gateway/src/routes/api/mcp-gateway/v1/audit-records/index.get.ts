@@ -73,9 +73,11 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonApiMediaType, schema: auditRecordsListDocumentSchema } }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const query = await readValidatedQuery(event, { schema: listAuditRecordsQuerySchema });
     if (!query.isOk) throw toHttpError(query.error);
-    const result = await listAuditRecords(readRequestContext(event), query.value);
+    const result = await listAuditRecords(context.value, query.value);
     if (!result.isOk) throw toHttpError(result.error);
     return result.value;
   },

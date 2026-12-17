@@ -66,11 +66,13 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonApiMediaType, schema: toolsListDocumentSchema } }),
   ],
   handler: async (event) => {
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
     const path = await readValidatedPath(event, serverPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const query = await readValidatedQuery(event, { schema: listServerToolsQuerySchema });
     if (!query.isOk) throw toHttpError(query.error);
-    const result = await listServerTools(readRequestContext(event), {
+    const result = await listServerTools(context.value, {
       serverId: path.value.id,
       query: query.value,
     });

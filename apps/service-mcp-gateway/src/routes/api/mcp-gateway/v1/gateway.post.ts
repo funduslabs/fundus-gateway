@@ -75,7 +75,9 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const created = await createGateway(readRequestContext(event));
+    const context = readRequestContext(event);
+    if (!context.isOk) throw toHttpError(context.error);
+    const created = await createGateway(context.value);
     if (!created.isOk) throw toHttpError(created.error);
     return created.value;
   },
