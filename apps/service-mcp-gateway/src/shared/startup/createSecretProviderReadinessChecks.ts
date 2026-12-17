@@ -1,5 +1,6 @@
-import { FundusError } from "@fundusstack/core";
-import type { ReadinessCheck } from "@fundusstack/server";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import type { ReadinessCheck, RequestError } from "@fundusstack/server";
+import { readinessCheckOf } from "./readinessCheckOf.ts";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 
 /**
@@ -7,8 +8,13 @@ import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
  * returns the status; `unavailable` naming only the service when nothing
  * answers.
  */
-async function statusOf(url: string, timeoutMs: number, headers: Record<string, string>, service: string) {
-  try {
+async function statusOf(
+  url: string,
+  timeoutMs: number,
+  headers: Record<string, string>,
+  service: string,
+): Promise<IResult<number, RequestError>> {
+  const answered = await attempt(async () => {
     const response = await fetch(url, {
       headers,
       redirect: "manual",
@@ -16,9 +22,10 @@ async function statusOf(url: string, timeoutMs: number, headers: Record<string, 
     });
     await response.body?.cancel();
     return response.status;
-  } catch {
-    throw new FundusError("unavailable", `${service} did not answer within ${timeoutMs} ms.`);
-  }
+  });
+  return answered.isOk
+    ? answered
+    : err({ code: "unavailable", detail: `${service} did not answer within ${timeoutMs} ms.` });
 }
 
 /**
@@ -38,9 +45,8 @@ export function createSecretProviderReadinessChecks(
   const timeoutMs = context.config.durations.readinessTimeout;
   const checks: ReadinessCheck[] = [];
   /** Vault, or OpenBao, answers its health endpoint as initialised and unsealed. */
-  const vaultHealthCheck = (name: string, address: string, service: string): ReadinessCheck => ({
-    name,
-    check: async () => {
+  const vaultHealthCheck = (name: string, address: string, service: string): ReadinessCheck =>
+    readinessCheckOf(name, async () => {
       const status = await statusOf(
         `${address.replace(/\/+$/u, "")}/v1/sys/health?standbyok=true&perfstandbyok=true`,
         timeoutMs,
@@ -49,39 +55,36 @@ export function createSecretProviderReadinessChecks(
         { "X-Vault-Request": "true" },
         service,
       );
-      if (status !== 200) {
-        throw new FundusError(
-          "unavailable",
-          `${service} answered ${status}: sealed, uninitialised or failing.`,
-        );
+      if (!status.isOk) return status;
+      if (status.value !== 200) {
+        return err({
+          code: "unavailable",
+          detail: `${service} answered ${status.value}: sealed, uninitialised or failing.`,
+        });
       }
-    },
-  });
+      return ok(undefined);
+    });
   if (vault !== undefined) checks.push(vaultHealthCheck("vault:connection", vault.address, "Vault"));
   if (keyManagement?.type === "transit") {
     checks.push(vaultHealthCheck("key-management:connection", keyManagement.address, "The transit server"));
   }
   if (azureKeyVault !== undefined) {
-    checks.push({
-      name: "azure-key-vault:connection",
-      check: async () => {
+    checks.push(
+      readinessCheckOf("azure-key-vault:connection", async () => {
         const failing: string[] = [];
         await Promise.all(
           Object.entries(azureKeyVault.vaults).map(async ([name, { url }]) => {
-            const status = await statusOf(`${url.replace(/\/+$/u, "")}/`, timeoutMs, {}, name).catch(
-              () => undefined,
-            );
-            if (status === undefined || status >= 500) failing.push(name);
+            const status = await statusOf(`${url.replace(/\/+$/u, "")}/`, timeoutMs, {}, name);
+            if (!status.isOk || status.value >= 500) failing.push(name);
           }),
         );
-        if (failing.length > 0) {
-          throw new FundusError(
-            "unavailable",
-            `Azure Key Vault ${failing.toSorted().join(", ")} did not answer.`,
-          );
-        }
-      },
-    });
+        if (failing.length === 0) return ok(undefined);
+        return err({
+          code: "unavailable",
+          detail: `Azure Key Vault ${failing.toSorted().join(", ")} did not answer.`,
+        });
+      }),
+    );
   }
   return checks;
 }

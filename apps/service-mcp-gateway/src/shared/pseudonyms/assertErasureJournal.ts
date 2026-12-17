@@ -1,3 +1,4 @@
+import { attempt, err, type IError, type IResult, ok } from "@fundusstack/core";
 import type postgres from "postgres";
 import { mcpGatewaySchema } from "../database/mcpGatewaySchema.ts";
 import { erasureJournalSchema } from "./erasureJournalSchema.ts";
@@ -18,24 +19,29 @@ const TENANT_POLICY = "(tenant_id = current_setting('app.tenant_id'::text, true)
  * policy binds rows to the transaction's tenant. Runs at start, after the
  * journal's migration; the service is not ready until it passed.
  */
-export async function assertErasureJournal(journal: postgres.Sql, migrated: JournalIdentity): Promise<void> {
+export async function assertErasureJournal(
+  journal: postgres.Sql,
+  migrated: JournalIdentity,
+): Promise<IResult<void, IError>> {
   const table = `${erasureJournalSchema}.${pseudonymTablePrefix}_erasure`;
-  const [found] = await journal<
-    {
-      name: string;
-      database: string;
-      table: string | null;
-      privileged: boolean;
-      inGatewayDatabase: boolean;
-      ownsTable: boolean;
-      canSelect: boolean;
-      canInsert: boolean;
-      canDelete: boolean;
-      enabled: boolean;
-      forced: boolean;
-      policies: string[];
-    }[]
-  >`
+  const read = await attempt(
+    () =>
+      journal<
+        {
+          name: string;
+          database: string;
+          table: string | null;
+          privileged: boolean;
+          inGatewayDatabase: boolean;
+          ownsTable: boolean;
+          canSelect: boolean;
+          canInsert: boolean;
+          canDelete: boolean;
+          enabled: boolean;
+          forced: boolean;
+          policies: string[];
+        }[]
+      >`
     select current_user as "name", current_database() as "database",
       to_regclass(${table})::oid::int8::text as "table",
       exists (select 1 from pg_roles where pg_has_role(current_user, oid, 'MEMBER') and (rolsuper or rolbypassrls)) as "privileged",
@@ -47,29 +53,47 @@ export async function assertErasureJournal(journal: postgres.Sql, migrated: Jour
       coalesce((select relrowsecurity from pg_class where oid = to_regclass(${table})), false) as "enabled",
       coalesce((select relforcerowsecurity from pg_class where oid = to_regclass(${table})), false) as "forced",
       array(select pg_get_expr(polqual, polrelid) || ' / ' || coalesce(pg_get_expr(polwithcheck, polrelid), '')
-        from pg_policy where polrelid = to_regclass(${table})) as "policies"`;
-  if (found === undefined) throw new Error("The erasure journal's role could not be read.");
+        from pg_policy where polrelid = to_regclass(${table})) as "policies"`,
+  );
+  const [found] = read.isOk ? read.value : [];
+  if (found === undefined) {
+    return err({
+      code: "internal",
+      detail: "The erasure journal's role could not be read.",
+      cause: read.isOk ? undefined : read.error,
+    });
+  }
   if (found.inGatewayDatabase) {
-    throw new Error(
-      "The erasure journal must be a database of its own, not the gateway's: set products.mcp-gateway.audit.erasureJournal to another database, kept out of the gateway's backups.",
-    );
+    return err({
+      code: "invalid_config",
+      detail:
+        "The erasure journal must be a database of its own, not the gateway's: set products.mcp-gateway.audit.erasureJournal to another database, kept out of the gateway's backups.",
+    });
   }
   if (found.database !== migrated.database || found.table !== migrated.table) {
-    throw new Error(
-      "products.mcp-gateway.audit.erasureJournal.url and ownerUrl must name the same database: the application role does not reach the journal the migration role created.",
-    );
+    return err({
+      code: "invalid_config",
+      detail:
+        "products.mcp-gateway.audit.erasureJournal.url and ownerUrl must name the same database: the application role does not reach the journal the migration role created.",
+    });
   }
   if (found.privileged || found.ownsTable) {
-    throw new Error(
-      `The erasure journal's application role ${found.name} must not be or belong to a superuser or a role with BYPASSRLS, nor own the journal; use a separate role in audit.erasureJournal.ownerUrl.`,
-    );
+    return err({
+      code: "invalid_config",
+      detail: `The erasure journal's application role ${found.name} must not be or belong to a superuser or a role with BYPASSRLS, nor own the journal; use a separate role in audit.erasureJournal.ownerUrl.`,
+    });
   }
   if (!found.canSelect || !found.canInsert || !found.canDelete) {
-    throw new Error(
-      `The erasure journal's application role ${found.name} cannot read, add and delete entries of ${table}.`,
-    );
+    return err({
+      code: "invalid_config",
+      detail: `The erasure journal's application role ${found.name} cannot read, add and delete entries of ${table}.`,
+    });
   }
   if (!found.enabled || !found.forced || found.policies.join(",") !== `${TENANT_POLICY} / ${TENANT_POLICY}`) {
-    throw new Error(`${table} must enable and force row-level security with only its tenant policy.`);
+    return err({
+      code: "invalid_config",
+      detail: `${table} must enable and force row-level security with only its tenant policy.`,
+    });
   }
+  return ok(undefined);
 }

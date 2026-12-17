@@ -1,3 +1,4 @@
+import { attempt, attemptSync, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
@@ -21,13 +22,15 @@ import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
  * connection fails the step in flight, and the attempt is retried. Stopping
  * the service closes the connection, which also ends a wait for the lock.
  */
-export async function migrateDatabase(input: MigrationInput): Promise<void> {
-  const owner = ownerConnectionOf(input.config);
+export async function migrateDatabase(input: MigrationInput): Promise<IResult<void, IError>> {
+  const connected = ownerConnectionOf(input.config);
+  if (!connected.isOk) return connected;
+  const owner = connected.value;
   const stop = (): void => {
     void owner.end({ timeout: 0 });
   };
   input.signal.addEventListener("abort", stop, { once: true });
-  try {
+  const migrated = await attempt(async () => {
     await owner`select pg_advisory_lock(${migrationLockKey})`;
     await migrate(drizzle({ client: owner }), {
       migrationsFolder: migrationsDirectory,
@@ -36,21 +39,22 @@ export async function migrateDatabase(input: MigrationInput): Promise<void> {
     });
     await grantApplicationRole({ owner, applicationRole: readRoleName(input.config.database.url) });
     await owner`select pg_advisory_unlock(${migrationLockKey})`;
-  } finally {
-    input.signal.removeEventListener("abort", stop);
-    await owner.end({ timeout: 5 });
-  }
+  });
+  input.signal.removeEventListener("abort", stop);
+  await attempt(() => owner.end({ timeout: 5 }));
+  return migrated.isOk
+    ? ok(undefined)
+    : err({ code: "internal", detail: "The database could not be migrated.", cause: migrated.error });
 }
 
 /** The pool of the migration role; a URL the driver cannot parse fails without repeating it. */
-function ownerConnectionOf(config: Pick<GatewayConfig, "database">): postgres.Sql {
-  try {
-    return postgres(config.database.ownerUrl, {
+function ownerConnectionOf(config: Pick<GatewayConfig, "database">): IResult<postgres.Sql, IError> {
+  const connected = attemptSync(() =>
+    postgres(config.database.ownerUrl, {
       max: 1,
       onnotice: () => {},
       connection: { application_name: "service-mcp-gateway-migrations" },
-    });
-  } catch {
-    throw invalidConnectionUrl("products.mcp-gateway.database.ownerUrl");
-  }
+    }),
+  );
+  return connected.isOk ? connected : err(invalidConnectionUrl("products.mcp-gateway.database.ownerUrl"));
 }

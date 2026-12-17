@@ -1,3 +1,4 @@
+import { attempt, type IError, type IResult } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
 import { setTimeout as sleep } from "node:timers/promises";
 import { assertApplicationRole } from "../database/assertApplicationRole.ts";
@@ -58,23 +59,35 @@ export function startApplication(
 async function migrateUntilDone(context: ApplicationContext, signal: AbortSignal): Promise<void> {
   let pauseMs = FIRST_RETRY_MS;
   while (!signal.aborted) {
-    try {
-      await migrateDatabase({ config: context.config, signal });
-      const journal = await migrateErasureJournal({ config: context.config, signal });
-      await assertErasureJournal(context.erasureJournalDatabase, journal);
-      await assertApplicationRole(context);
+    const migrated = await migrateOnce(context, signal);
+    if (migrated.isOk) {
       context.start.databaseReady = true;
       context.logger.info("database migrated");
       return;
-    } catch (error) {
-      context.logger.warn("database migrations failed", {
-        ...errorFieldsOf(error),
-        retryInMs: pauseMs,
-      });
     }
-    await sleep(pauseMs, undefined, { signal }).catch(() => {});
+    context.logger.warn("database migrations failed", {
+      ...errorFieldsOf(migrated.error.cause ?? migrated.error),
+      retryInMs: pauseMs,
+    });
+    await pause(pauseMs, signal);
     pauseMs = Math.min(pauseMs * 2, MAX_RETRY_MS);
   }
+}
+
+/** Runs the migrations of both databases and checks both application roles. */
+async function migrateOnce(context: ApplicationContext, signal: AbortSignal): Promise<IResult<void, IError>> {
+  const migrated = await migrateDatabase({ config: context.config, signal });
+  if (!migrated.isOk) return migrated;
+  const journal = await migrateErasureJournal({ config: context.config, signal });
+  if (!journal.isOk) return journal;
+  const asserted = await assertErasureJournal(context.erasureJournalDatabase, journal.value);
+  if (!asserted.isOk) return asserted;
+  return assertApplicationRole(context);
+}
+
+/** Waits `ms`, or less when the service stops. */
+async function pause(ms: number, signal: AbortSignal): Promise<void> {
+  await attempt(() => sleep(ms, undefined, { signal }));
 }
 
 /**
@@ -88,14 +101,15 @@ async function rewrapDataKeys(context: ApplicationContext, signal: AbortSignal):
   const { storedSecrets } = context;
   let pauseMs = FIRST_RETRY_MS;
   while (!signal.aborted) {
-    try {
-      const rewrapped = await storedSecrets.rewrap();
-      if (rewrapped > 0) context.logger.info("data keys wrapped with the active master key", { rewrapped });
+    const rewrapped = await attempt(() => storedSecrets.rewrap());
+    if (rewrapped.isOk) {
+      if (rewrapped.value > 0) {
+        context.logger.info("data keys wrapped with the active master key", { rewrapped: rewrapped.value });
+      }
       return;
-    } catch (error) {
-      context.logger.warn("data key rewrap failed", { ...errorFieldsOf(error), retryInMs: pauseMs });
     }
-    await sleep(pauseMs, undefined, { signal }).catch(() => {});
+    context.logger.warn("data key rewrap failed", { ...errorFieldsOf(rewrapped.error), retryInMs: pauseMs });
+    await pause(pauseMs, signal);
     pauseMs = Math.min(pauseMs * 2, MAX_RETRY_MS);
   }
 }
@@ -109,17 +123,14 @@ async function runTasks(
   for (const task of tasks) {
     let pauseMs = FIRST_RETRY_MS;
     while (!signal.aborted) {
-      try {
-        await task.run(context);
-        break;
-      } catch (error) {
-        context.logger.warn("start task failed", {
-          task: task.name,
-          ...errorFieldsOf(error),
-          retryInMs: pauseMs,
-        });
-      }
-      await sleep(pauseMs, undefined, { signal }).catch(() => {});
+      const ran = await attempt(() => task.run(context));
+      if (ran.isOk) break;
+      context.logger.warn("start task failed", {
+        task: task.name,
+        ...errorFieldsOf(ran.error),
+        retryInMs: pauseMs,
+      });
+      await pause(pauseMs, signal);
       pauseMs = Math.min(pauseMs * 2, MAX_RETRY_MS);
     }
   }

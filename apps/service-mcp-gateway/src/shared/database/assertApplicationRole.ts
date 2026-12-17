@@ -1,3 +1,4 @@
+import { attempt, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { sql } from "drizzle-orm";
 import type { DatabaseContext } from "./interfaces/DatabaseContext.ts";
 import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
@@ -12,26 +13,40 @@ const OUTBOX_TABLE = "mcp_gateway.outbox_message";
  * migrated outbox, e.g. because `url` and `ownerUrl` name different
  * databases.
  */
-export async function assertApplicationRole(context: Pick<DatabaseContext, "database">): Promise<void> {
-  const [role] = await context.database.execute<{
-    readonly name: string;
-    readonly privileged: boolean;
-    readonly ownedTables: number;
-    readonly reachesOutbox: boolean;
-  }>(sql`
+export async function assertApplicationRole(
+  context: Pick<DatabaseContext, "database">,
+): Promise<IResult<void, IError>> {
+  const read = await attempt(() =>
+    context.database.execute<{
+      readonly name: string;
+      readonly privileged: boolean;
+      readonly ownedTables: number;
+      readonly reachesOutbox: boolean;
+    }>(sql`
     select current_user as "name",
       exists (select 1 from pg_roles where pg_has_role(current_user, oid, 'MEMBER') and (rolsuper or rolbypassrls)) as "privileged",
       (select count(*)::int from pg_tables where schemaname = ${mcpGatewaySchema.schemaName} and pg_has_role(current_user, tableowner, 'MEMBER')) as "ownedTables",
-      (to_regclass(${OUTBOX_TABLE}) is not null and has_table_privilege(${OUTBOX_TABLE}, 'select, insert, update, delete')) as "reachesOutbox"`);
-  if (role === undefined) throw new Error("The application role could not be read.");
+      (to_regclass(${OUTBOX_TABLE}) is not null and has_table_privilege(${OUTBOX_TABLE}, 'select, insert, update, delete')) as "reachesOutbox"`),
+  );
+  const [role] = read.isOk ? read.value : [];
+  if (role === undefined) {
+    return err({
+      code: "internal",
+      detail: "The application role could not be read.",
+      cause: read.isOk ? undefined : read.error,
+    });
+  }
   if (role.privileged || role.ownedTables > 0) {
-    throw new Error(
-      `The application role ${role.name} must not be or belong to a superuser or a role with BYPASSRLS, nor own tables of the mcp_gateway schema; migrate with a separate role in products.mcp-gateway.database.ownerUrl.`,
-    );
+    return err({
+      code: "invalid_config",
+      detail: `The application role ${role.name} must not be or belong to a superuser or a role with BYPASSRLS, nor own tables of the mcp_gateway schema; migrate with a separate role in products.mcp-gateway.database.ownerUrl.`,
+    });
   }
   if (!role.reachesOutbox) {
-    throw new Error(
-      `The application role ${role.name} cannot use ${OUTBOX_TABLE}; database.url and database.ownerUrl must name the same database.`,
-    );
+    return err({
+      code: "invalid_config",
+      detail: `The application role ${role.name} cannot use ${OUTBOX_TABLE}; database.url and database.ownerUrl must name the same database.`,
+    });
   }
+  return ok(undefined);
 }
