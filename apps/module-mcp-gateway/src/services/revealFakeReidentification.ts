@@ -39,6 +39,7 @@ export function revealFakeReidentification(state: IFakeGatewayState, item: Reide
         ...identity,
         clients: item.auditRecordIds.map((auditRecordId) => ({
           auditRecordId,
+          client: state.auditRecords.find((record) => record.id === auditRecordId)?.client ?? null,
           clientId: "app_claude",
           clientName: "Claude",
         })),

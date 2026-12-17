@@ -55,12 +55,15 @@ export function ReidentificationRevealedIdentity({ revealed }: IReidentification
   );
 }
 
-/** "Client of <call>". */
+/** "Client of <call>", with the label the log names the client by. */
 function ClientTerm({ client }: { readonly client: RevealedClient }) {
   const i18n = useI18n();
   return (
     <>
       {i18n.t(`${DETAIL}.identityClient`)} <Code>{client.auditRecordId}</Code>
+      {client.client === null
+        ? null
+        : ` ${i18n.t(`${DETAIL}.identityClientLabel`, { label: client.client })}`}
     </>
   );
 }

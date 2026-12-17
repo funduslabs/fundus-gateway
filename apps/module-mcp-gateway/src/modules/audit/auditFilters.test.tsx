@@ -70,3 +70,36 @@ describe("the audit explorer's range in the URL", () => {
     expect(screen.getByRole("radio", { name: "Last 24 hours" }).getAttribute("aria-checked")).toBe("true");
   });
 });
+
+describe("the audit explorer's MCP clients", () => {
+  it("names each call's client by its label and filters by it from a call's details", async () => {
+    const { router } = await openConsole(`/audit?record=${fixtureId("aud", 2)}`, {
+      permissions: auditAnalyst,
+      fetch: fakeGateway(),
+    });
+    const panel = await screen.findByRole("dialog", { name: "Call details" });
+    expect(within(panel).getByText("Client 2")).toBeDefined();
+    fireEvent.click(within(panel).getByRole("button", { name: "Show only this client's calls" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ client: "Client 2" }));
+    // The calls of the second person, the only one using Client 2; one is still running.
+    await waitFor(async () => expect(await auditRows()).toHaveLength(3));
+    expect((screen.getByRole("searchbox", { name: "MCP client" }) as HTMLInputElement).value).toBe(
+      "Client 2",
+    );
+  });
+
+  it("filters by a label typed into the client field, and ignores anything else", async () => {
+    const { router } = await openConsole("/audit", { permissions: auditAnalyst, fetch: fakeGateway() });
+    expect(await auditRows()).toHaveLength(7);
+    const field = screen.getByRole("searchbox", { name: "MCP client" });
+
+    fireEvent.change(field, { target: { value: "app_claude" } });
+    expect(await screen.findByText("Enter a label such as Client 2.")).toBeDefined();
+    expect(router.state.location.search).toEqual({});
+
+    fireEvent.change(field, { target: { value: "Client 1" } });
+    await waitFor(() => expect(router.state.location.search).toEqual({ client: "Client 1" }));
+    await waitFor(async () => expect(await auditRows()).toHaveLength(3));
+  });
+});

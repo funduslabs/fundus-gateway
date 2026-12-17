@@ -1,6 +1,7 @@
 import { auditDecisionFilters } from "../constants/auditDecisionFilters.ts";
 import { auditRanges } from "../constants/auditRanges.ts";
 import { defaultAuditRange } from "../constants/defaultAuditRange.ts";
+import { CLIENT_LABEL } from "../constants/CLIENT_LABEL.ts";
 import { PRINCIPAL } from "../constants/PRINCIPAL.ts";
 import type { AuditRange } from "../interfaces/AuditRange.ts";
 import type { AuditSearch } from "../interfaces/AuditSearch.ts";
@@ -15,6 +16,7 @@ const idParameters = {
   server: RESOURCE_ID,
   tool: RESOURCE_ID,
   principal: PRINCIPAL,
+  client: CLIENT_LABEL,
   record: RESOURCE_ID,
 } as const;
 

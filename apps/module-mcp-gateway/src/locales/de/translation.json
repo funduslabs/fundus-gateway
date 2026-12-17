@@ -1211,6 +1211,8 @@
       },
       "columnTime": "Wann",
       "columnCaller": "Aufrufer",
+      "columnClient": "Client",
+      "noClient": "Keiner",
       "columnItem": "Was",
       "columnVirtualServer": "Virtueller Server",
       "columnDecision": "Entscheidung",
@@ -1306,6 +1308,9 @@
         "caller": "Aufrufer",
         "callerDescription": "Ein Pseudonym (psn_…) oder die ID eines Dienstkontos. Namen werden hier nie angezeigt.",
         "callerInvalid": "Geben Sie ein Pseudonym mit psn_ oder die ID eines Dienstkontos ein, eine UUID.",
+        "client": "MCP-Client",
+        "clientDescription": "Ein Label wie Client 2. Das Protokoll nennt einen Client nie mit ID oder Namen.",
+        "clientInvalid": "Geben Sie ein Label wie Client 2 ein.",
         "clear": "Filter zurücksetzen"
       },
       "export": {
@@ -1337,6 +1342,8 @@
         "callTitle": "Der Aufruf",
         "startedAt": "Wann",
         "caller": "Aufrufer",
+        "client": "MCP-Client",
+        "noClient": "Keiner",
         "item_tool": "Tool",
         "item_prompt": "Prompt",
         "item_resource": "Ressource",
@@ -1360,6 +1367,7 @@
         "callerTitle": "Der Aufrufer",
         "callerDescription": "Das Log nennt Personen nur per Pseudonym. Wer dahinter steht, wird nur mit Zustimmung einer zweiten Person offengelegt, und jeder Schritt wird aufgezeichnet.",
         "filterCaller": "Nur Aufrufe dieses Aufrufers zeigen",
+        "filterClient": "Nur Aufrufe dieses Clients zeigen",
         "requestReidentification": "Re-Identifizierung beantragen",
         "similarTitle": "Ähnliche Aufrufe",
         "similar": {
@@ -1522,6 +1530,7 @@
         "identityNameUnknown": "Die Plattform zeigt Ihnen den Namen dieser Person nicht",
         "identityUserId": "Benutzer-ID",
         "identityClient": "Client von",
+        "identityClientLabel": "({{label}})",
         "identityClientUnknown": "Nicht aufgezeichnet"
       }
     }
