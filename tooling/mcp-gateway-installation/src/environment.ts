@@ -8,7 +8,6 @@ export const environment = {
     process.env["INSTALLATION_URL"] ?? `http://fundus.localhost:${process.env["FUNDUS_PORT"] ?? "3000"}`,
   mailpitUrl:
     process.env["INSTALLATION_MAILPIT_URL"] ?? `http://127.0.0.1:${process.env["MAILPIT_PORT"] ?? "8025"}`,
-  /** The operator of `fundus.config.yaml` (`platform.operators`). */
-  operatorEmail: "operator@example.com",
+  /** The owner of the tenant of `setup` in `fundus.config.yaml` (`setup.ownerEmail`). */
   ownerEmail: "owner@example.com",
 } as const;

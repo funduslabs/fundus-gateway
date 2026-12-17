@@ -130,20 +130,20 @@ const direct = (await (
 if (direct.result === undefined)
   throw new Error(`The stub refuses the benchmark's call: ${JSON.stringify(direct)}`);
 
+/**
+ * Reads `/version` of the gateway instance it runs in, over mutual TLS with
+ * the instance's own certificate (`http.tls` of the bundle).
+ */
+const VERSION_OVER_MTLS = `const https = require("node:https"), tls = require("node:tls"), fs = require("node:fs");
+const file = (name) => fs.readFileSync("/run/fundus/tls/" + name);
+https.get("https://127.0.0.1:3000/version", { cert: file("tls.crt"), key: file("tls.key"), ca: file("ca.crt"),
+  checkServerIdentity: (_, certificate) => tls.checkServerIdentity("mcp-gateway", certificate) }, (response) => {
+  let body = ""; response.on("data", (chunk) => (body += chunk)); response.on("end", () => process.stdout.write(body));
+}).on("error", () => process.exit(1));`;
+
 const versions = {
   gateway: (
-    await compose(
-      "exec",
-      "-T",
-      "--index",
-      "1",
-      "mcp-gateway",
-      "wget",
-      "-q",
-      "-O",
-      "-",
-      "http://127.0.0.1:3000/version",
-    )
+    await compose("exec", "-T", "--index", "1", "mcp-gateway", "node", "-e", VERSION_OVER_MTLS)
   ).trim(),
   images: (await compose("images", "--format", "json")).trim(),
 };
@@ -196,7 +196,10 @@ try {
     "mcp-gateway",
   );
   await awaitHealthy("mcp-gateway", 2);
-  await compose("restart", "platform");
+  // The platform's gateway forwards to the MCP gateway's instances on the connections it keeps: restarted,
+  // it spreads the calls over both.
+  await compose("restart", "gateway");
+  await awaitHealthy("gateway", 1);
   await awaitCallPath(mcpUrl, await client.accessToken());
   await scenario("direct x2", "tools/call", "direct", 2, settings.rate * 2);
   await scenario("tools/call x2", "tools/call", "gateway", 2, settings.rate * 2);
