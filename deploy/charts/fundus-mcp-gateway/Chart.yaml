@@ -3,7 +3,8 @@ name: fundus-mcp-gateway
 description: >-
   The Fundus MCP Gateway on Kubernetes: the image
   fundus-mcp-gateway with several replicas, registered as a product and an
-  internal subscriber of the fundus-platform chart it depends on, with its
+  internal subscriber of the fundus-platform chart it depends on (the
+  platform's service-platform, service-gateway and app-platform), with its
   certificate of the internal authority for mutual TLS, and an optional
   Valkey for evaluation.
 type: application
@@ -27,8 +28,11 @@ annotations:
 dependencies:
   # One platform per installation: a bundle of
   # several products depends on it once and sets fundus-platform.enabled
-  # to false here. An exact version: the gateway is tested with it.
+  # to false here. An exact version: the gateway is tested with it. Helm
+  # takes no digest here; CI and the release check that `helm dependency
+  # build` pulls this one:
+  # digest: sha256:3a2315a147ce0910716459acf6af8767f09760945814f7791e9e5be1c8f11523
   - name: fundus-platform
-    version: 0.15.0
+    version: 0.23.0
     repository: oci://ghcr.io/funduslabs/charts
     condition: fundus-platform.enabled

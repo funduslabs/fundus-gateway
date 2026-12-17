@@ -1,11 +1,19 @@
 # A production-like install: external PostgreSQL, SpiceDB and Valkey, the
 # operator's Secrets, many tenants created by operators, mutual TLS with
 # the installation's own authority (a cert-manager ClusterIssuer), three
-# replicas spread over nodes, Prometheus allowed to scrape, and a secret
-# file from a CSI driver. The platform's gateway, service-gateway, runs in
-# front of the platform and is not part of these charts yet (README: Mutual
-# TLS). CI lints it and validates its manifests against the kind cluster's
-# API server (`kubectl apply --dry-run=server`); it is not installed.
+# replicas of the gateway spread over nodes and of each deployable of the
+# platform, an Ingress to the platform's gateway, Prometheus allowed to
+# scrape, and a secret file from a CSI driver. CI lints it and validates its
+# manifests against the kind cluster's API server
+# (`kubectl apply --dry-run=server`); it is not installed.
+global:
+  fundus:
+    secretName: fundus-platform
+    clusterNetworks: [10.0.0.0/16, 10.96.0.0/12, 192.168.0.0/24]
+    mtls:
+      issuerRef:
+        kind: ClusterIssuer
+        name: fundus-internal
 replicaCount: 3
 podAntiAffinity: hard
 imagePullSecrets:
@@ -40,73 +48,74 @@ extraVolumeMounts:
     mountPath: /etc/fundus-secrets
     readOnly: true
 fundus-platform:
-  replicaCount: 3
-  imagePullSecrets:
-    - name: ghcr
-  secrets:
-    existingSecret: fundus-platform
   mtls:
+    # The installation's own authority (global.fundus.mtls.issuerRef).
+    createAuthority: false
+  ingress:
     enabled: true
-    issuerRef:
-      kind: ClusterIssuer
-      name: fundus-internal
-  extraEnv:
-    - name: NODE_EXTRA_CA_CERTS
-      value: /etc/fundus-tls/ca.crt
-  products:
-    mcp-gateway:
-      origin: https://fundus-fundus-mcp-gateway:3000
-      module:
-        url: https://fundus-fundus-mcp-gateway:3000/module
-  internalSubscribers:
-    mcp-gateway:
-      url: https://fundus-fundus-mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
-      eventTypes: [platform.user.*, platform.tenant.purge_due, platform.product.*]
-      secretRef:
-        name: fundus-mcp-gateway
-        key: webhook-secret
-  config:
-    platform:
-      operatorAddress: operator.fundus-ops.example.com
-      baseDomain: fundus.example.com
-      operators:
-        - operator@example.com
-      spiceDb:
-        url: http://spicedb.authz.svc:8443
-      mail:
-        from: Fundus <no-reply@example.com>
-        smtp:
-          host: smtp.example.com
-    sections:
-      products:
-        mcp-gateway:
-          platform:
-            baseUrl: https://fundus.example.com
-            internalUrl: https://fundus-fundus-platform:3000
-          http:
-            tls:
-              certificateFile: /etc/fundus-tls/tls.crt
-              privateKeyFile: /etc/fundus-tls/tls.key
-              authorityFile: /etc/fundus-tls/ca.crt
-          database:
-            # From Vault, through the CSI driver's volume.
-            ownerUrl: ${file:/etc/fundus-secrets/database-owner-url}
-            poolSize: 20
-          durations:
-            idempotencyRetention: 12h
-          telemetry:
-            otlp:
-              endpoint: https://otel.example.com
-              headers:
-                authorization: ${env:MCP_GATEWAY_OTLP_AUTHORIZATION}
-          upstream:
-            timeout: 30s
-            protectedHosts:
-              - kubernetes.default.svc
-              - spicedb.authz.svc
-              - fundus-fundus-platform
-              - fundus-fundus-platform-metrics
-              - fundus-fundus-mcp-gateway
-              - fundus-fundus-mcp-gateway-replicas
-              - fundus-fundus-mcp-gateway-platform-replicas
-              - fundus-fundus-mcp-gateway-metrics
+    className: nginx
+    hosts: ["*.fundus.example.com"]
+    annotations:
+      nginx.ingress.kubernetes.io/proxy-buffering: "off"
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    tls:
+      enabled: true
+      secretName: fundus-tls
+  service-gateway:
+    replicaCount: 3
+    imagePullSecrets:
+      - name: ghcr
+  app-platform:
+    imagePullSecrets:
+      - name: ghcr
+  service-platform:
+    replicaCount: 3
+    imagePullSecrets:
+      - name: ghcr
+    internalSubscribers:
+      mcp-gateway:
+        secretRef:
+          name: fundus-mcp-gateway
+          key: webhook-secret
+    config:
+      platform:
+        operatorAddress: operator.fundus-ops.example.com
+        baseDomain: fundus.example.com
+        operators:
+          - operator@example.com
+        spiceDb:
+          url: http://spicedb.authz.svc:8443
+        mail:
+          from: Fundus <no-reply@example.com>
+          smtp:
+            host: smtp.example.com
+      sections:
+        products:
+          mcp-gateway:
+            platform:
+              baseUrl: https://fundus.example.com
+            database:
+              # From Vault, through the CSI driver's volume.
+              ownerUrl: ${file:/etc/fundus-secrets/database-owner-url}
+              poolSize: 20
+            durations:
+              idempotencyRetention: 12h
+            telemetry:
+              otlp:
+                endpoint: https://otel.example.com
+                headers:
+                  authorization: ${env:MCP_GATEWAY_OTLP_AUTHORIZATION}
+            upstream:
+              timeout: 30s
+              protectedHosts:
+                - kubernetes.default.svc
+                - spicedb.authz.svc
+                - fundus-service-platform
+                - fundus-service-platform-metrics
+                - fundus-service-gateway
+                - fundus-service-gateway-way-out
+                - fundus-app-platform
+                - fundus-fundus-mcp-gateway
+                - fundus-fundus-mcp-gateway-replicas
+                - fundus-fundus-mcp-gateway-platform-replicas
+                - fundus-fundus-mcp-gateway-metrics

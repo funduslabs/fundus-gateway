@@ -169,13 +169,15 @@ jobs:
           COMPOSE_PROJECT_NAME: fundus-mcp-gateway-demo
 
   # The Helm chart fundus-mcp-gateway (§ 4.5 (2)): its version follows the
-  # service, it lints and renders a valid gateway section with every values
-  # file in ci/, its production-like manifests pass the API server, and an
-  # evaluation install with fundus-platform 0.15.0 on kind, with mutual TLS
-  # through cert-manager, the image built from this checkout and the
-  # platform's gateway in front, passes scripts/smoke-test/chart.sh, with
-  # the scripted first run (deploy/first-run.sh) inside, before and after an
-  # upgrade to three replicas.
+  # service, the platform chart it pulls is the pinned one, it lints and
+  # renders a valid gateway section with every values file in ci/, its
+  # production-like manifests pass the API server, and an evaluation install
+  # with the published fundus-platform 0.23.0 on kind (service-platform,
+  # service-gateway and app-platform), with mutual TLS through cert-manager
+  # and the image built from this checkout, passes
+  # scripts/smoke-test/chart.sh, with the scripted first run
+  # (deploy/first-run.sh) inside, before and after an upgrade to three
+  # replicas.
   chart:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     env:
@@ -199,13 +201,19 @@ jobs:
       - name: Chart version follows service-mcp-gateway
         run: node scripts/syncChartVersion.ts --check
       # The chart fundus-platform is private on ghcr.io: the
-      # read-only token pulls it.
+      # read-only token pulls it. Helm pins it by version only, so the
+      # digest it pulled must be the one Chart.yaml names.
       - name: Fetch fundus-platform
         env:
           TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: |
           echo "$TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
-          helm dependency build "$CHART"
+          pinned=$(sed -n 's/^ *# digest: \(sha256:[0-9a-f]\{64\}\)$/\1/p' "$CHART/Chart.yaml")
+          helm dependency build "$CHART" 2>&1 | tee "$RUNNER_TEMP/dependency.log"
+          grep -qx "Digest: $pinned" "$RUNNER_TEMP/dependency.log" || {
+            echo "fundus-platform is not the chart of digest ${pinned:-?} that Chart.yaml pins." >&2
+            exit 1
+          }
       # Lints the chart and checks the gateway's section of the
       # fundus.config.yaml it renders against the gateway's schema, with the
       # variables its Deployment sets, for every values file in ci/.
@@ -214,7 +222,7 @@ jobs:
           for values in "$CHART"/ci/*-values.yaml; do
             helm lint --strict "$CHART" --values "$values"
             config="$RUNNER_TEMP/$(basename "$values" -values.yaml).config.yaml"
-            helm template fundus "$CHART" --values "$values" --show-only charts/fundus-platform/templates/configmap.yaml |
+            helm template fundus "$CHART" --values "$values" --show-only charts/fundus-platform/charts/service-platform/templates/configmap.yaml |
               yq '.data["fundus.config.yaml"] | from_yaml | {"products": .products}' > "$config"
             env=$(helm template fundus "$CHART" --values "$values" --show-only templates/deployment.yaml |
               yq '[.spec.template.spec.containers[0].env[].name] | join(",")')
@@ -226,29 +234,12 @@ jobs:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # The stub MCP server and the webhook receiver of the first run.
       - run: docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .
-      # The platform's gateway in front of the platform
-      # (scripts/smoke-test/platform-gateway.yaml): fundusstack publishes no
-      # image of it yet (deploy/build-platform-gateway.sh).
-      - name: Platform gateway revision
-        id: platform-gateway
-        run: echo "revision=$(sed -n 's/^revision=//p' deploy/build-platform-gateway.sh)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: funduslabs/fundusstack
-          ref: ${{ steps.platform-gateway.outputs.revision }}
-          path: .fundusstack
-          token: ${{ secrets.PACKAGES_READ_TOKEN }}
-          persist-credentials: false
-      - name: Build the platform gateway image
-        run: deploy/build-platform-gateway.sh
-        env:
-          FUNDUSSTACK_DIR: ${{ github.workspace }}/.fundusstack
       # § 4.5 (3): every HIGH or CRITICAL finding that has a fix. The image
       # fundus-mcp-gateway is scanned in the job bundle.
       - name: Scan the image with Trivy
         run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-first-run-fixtures:ci
       - run: kind create cluster --name fundus --wait 2m
-      - run: kind load docker-image fundus-mcp-gateway:ci fundus-first-run-fixtures:ci fundus-gateway:0.15.0 --name fundus
+      - run: kind load docker-image fundus-mcp-gateway:ci fundus-first-run-fixtures:ci --name fundus
       # Mutual TLS: the platform's internal authority and every certificate
       # of it are cert-manager's.
       - name: cert-manager
@@ -257,9 +248,10 @@ jobs:
             --namespace cert-manager --create-namespace --set crds.enabled=true --wait --timeout 5m
       - name: First run fixtures
         run: kubectl apply -f scripts/smoke-test/fixtures.yaml
-      # The cluster pulls the platform image itself, with the read-only
-      # token: `kind load` cannot import a multi-platform image pulled into
-      # Docker's containerd store.
+      # The cluster pulls the platform's images (service-platform,
+      # service-gateway, app-platform) itself, by the digests of the chart's
+      # values, with the read-only token: `kind load` cannot import a
+      # multi-platform image pulled into Docker's containerd store.
       - name: Pull secret for ghcr.io
         env:
           TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
@@ -272,15 +264,9 @@ jobs:
         run: |
           helm install fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
             --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
-            --set 'fundus-platform.imagePullSecrets[0].name=ghcr' --wait --timeout 8m
-      # The platform's gateway in front, and the platform trusting its pods
-      # as proxies (their addresses, scripts/smoke-test/trust-platform-gateway.sh).
-      - name: Platform gateway
-        run: |
-          kubectl apply -f scripts/smoke-test/platform-gateway.yaml
-          kubectl rollout status deployment/fundus-gateway --timeout 3m
-          scripts/smoke-test/trust-platform-gateway.sh "$RUNNER_TEMP/platform-gateway-values.yaml"
-          helm upgrade fundus "$CHART" --reuse-values --values "$RUNNER_TEMP/platform-gateway-values.yaml" --wait --timeout 6m
+            --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
+            --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
+            --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --wait --timeout 8m
       # The first run (deploy/first-run.sh) runs inside the smoke test, with
       # the fixtures of scripts/smoke-test/fixtures.yaml; the webhook receiver's
       # deliveries are read through a port-forward of its own.
@@ -305,9 +291,10 @@ jobs:
       - name: Upgrade to three replicas
         run: |
           helm upgrade fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
-            --values "$RUNNER_TEMP/platform-gateway-values.yaml" \
             --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
-            --set 'fundus-platform.imagePullSecrets[0].name=ghcr' --set replicaCount=3 --wait --timeout 6m
+            --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
+            --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
+            --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --set replicaCount=3 --wait --timeout 6m
       - run: scripts/smoke-test/chart.sh fundus
       - name: State and logs
         if: failure()

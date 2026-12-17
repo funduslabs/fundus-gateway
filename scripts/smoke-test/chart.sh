@@ -1,17 +1,18 @@
 #!/bin/sh
 # Checks an evaluation install of the chart with fundus-platform (CI runs it
 # on kind after `helm install -f
-# deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml` and
-# scripts/smoke-test/platform-gateway.yaml): every replica of the platform,
-# its gateway and the MCP gateway is ready; every MCP gateway replica serves
+# deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml`): every replica
+# of the platform, its gateway, its host app and the MCP gateway is ready;
+# the tenant's sign-in page (the host page of app-platform) is served through
+# the platform's gateway; every MCP gateway replica serves
 # its console module over mutual TLS, reaches the platform's JWKS at its
 # internal address with its client certificate and serves /metrics; only
 # the platform and its gateway reach the MCP gateway (NetworkPolicy, where
 # enforced); and the platform has registered the gateway. The gateway's MCP
 # endpoint must answer 401 with its sign-in challenge through the platform's
 # gateway, again and again, as each platform replica reads the manifests on
-# its own; `helm test` checks the gateway's Service (this chart's test only:
-# fundus-platform's own probes the platform over plain HTTP).
+# its own; `helm test` checks the platform's gateway and the MCP gateway's
+# Service.
 #
 # The tenant is the one of the platform's `setup`, created at its first
 # start. When FIRST_RUN_SCRIPT names an executable, it runs with the
@@ -29,7 +30,11 @@ set -eu
 
 release=${1:-fundus}
 namespace=${KUBECTL_NAMESPACE:-default}
-platform="$release-fundus-platform"
+# The platform chart's shared resources (the bundled services) and its deployables.
+shared="$release-fundus-platform"
+platform="$release-service-platform"
+platform_gateway="$release-service-gateway"
+host_app="$release-app-platform"
 gateway="$release-fundus-mcp-gateway"
 base="http://fundus.localhost:3000"
 platform_port=${PLATFORM_PORT:-3000}
@@ -58,7 +63,7 @@ all_ready() {
   ready=$(k get deployment "$1" -o jsonpath='{.status.readyReplicas}')
   [ "$replicas" -ge 2 ] && [ "${ready:-0}" = "$replicas" ]
 }
-for deployment in "$platform" fundus-gateway "$gateway"; do
+for deployment in "$platform" "$platform_gateway" "$host_app" "$gateway"; do
   echo "Waiting for every replica of $deployment"
   retry 180 all_ready "$deployment" || {
     echo "Not every replica of $deployment is ready (at least 2 expected)." >&2
@@ -68,7 +73,7 @@ done
 
 echo "Waiting for the platform to register the gateway"
 registered() {
-  [ "$(k exec "$platform-postgresql-0" -- psql -U postgres -d fundus -tAc \
+  [ "$(k exec "$shared-postgresql-0" -- psql -U postgres -d fundus -tAc \
     "select status from platform.registry_product where slug = 'mcp-gateway'")" = available ]
 }
 retry 150 registered || { echo "The platform did not register the gateway as available." >&2; exit 1; }
@@ -104,9 +109,9 @@ done
 
 tmp=$(mktemp -d)
 # kubectl itself in the background, so that the trap stops it.
-kubectl --namespace "$namespace" port-forward service/fundus-gateway "$platform_port:3000" > "$tmp/forward.log" 2>&1 &
+kubectl --namespace "$namespace" port-forward "service/$platform_gateway" "$platform_port:3000" > "$tmp/forward.log" 2>&1 &
 forwards=$!
-kubectl --namespace "$namespace" port-forward "deployment/$platform-mailpit" "$mailpit_port:8025" >> "$tmp/forward.log" 2>&1 &
+kubectl --namespace "$namespace" port-forward "deployment/$shared-mailpit" "$mailpit_port:8025" >> "$tmp/forward.log" 2>&1 &
 forwards="$forwards $!"
 # shellcheck disable=SC2086
 trap 'kill $forwards 2> /dev/null || true; rm -r "$tmp"' EXIT
@@ -116,6 +121,16 @@ retry 60 fcurl -sf "$base/health/ready" || {
   cat "$tmp/forward.log" >&2
   exit 1
 }
+# The host page, which service-platform serves from the build an init
+# container copied from the image of app-platform: the tenant's sign-in page
+# with its Content Security Policy and the nonce filled in.
+page=$(fcurl -sf -D - "$base/sign-in") || { echo "No sign-in page at $base/sign-in." >&2; exit 1; }
+echo "$page" | grep -qi '^content-security-policy: .*nonce-' || { echo "The sign-in page has no Content Security Policy." >&2; exit 1; }
+if echo "$page" | grep -q '__FUNDUS_CSP_NONCE__'; then
+  echo "The sign-in page still holds the nonce placeholder." >&2
+  exit 1
+fi
+echo "The sign-in page is served through the platform's gateway."
 retry 30 curl -sf --max-time 10 "$mailpit/livez" || {
   echo "Mailpit is not reachable at $mailpit." >&2
   cat "$tmp/forward.log" >&2
@@ -123,13 +138,14 @@ retry 30 curl -sf --max-time 10 "$mailpit/livez" || {
 }
 
 # Only the pods of the platform and its gateway reach the MCP gateway: a
-# probe pod that reaches the platform's health check (so its network and DNS
-# work) times out on the MCP gateway where the network plugin enforces
-# NetworkPolicy (kind's does). Exit 3: the platform was not reached; 4: the
-# gateway was.
+# probe pod of the installation (`app.kubernetes.io/part-of: fundus`, which
+# the platform's NetworkPolicy lets in) that reaches the platform's health
+# check (so its network and DNS work) times out on the MCP gateway where the
+# network plugin enforces NetworkPolicy (kind's does). Exit 3: the platform
+# was not reached; 4: the gateway was.
 probe="$release-smoke-probe"
 k delete pod "$probe" --ignore-not-found > /dev/null
-k run "$probe" --restart=Never --image=busybox:1.37.0 --command -- sh -c "
+k run "$probe" --restart=Never --image=busybox:1.37.0 --labels=app.kubernetes.io/part-of=fundus --command -- sh -c "
   wget -q -T 10 --no-check-certificate -O /dev/null https://$platform:3000/health/live || exit 3
   if wget -q -T 5 --no-check-certificate -O /dev/null https://$gateway:3000/health/live; then exit 4; fi" > /dev/null
 probe_done() { k get pod "$probe" -o jsonpath='{.status.phase}' | grep -qE '^(Succeeded|Failed)$'; }
@@ -184,6 +200,4 @@ if [ -n "${FIRST_RUN_SCRIPT:-}" ]; then
   echo "Running $FIRST_RUN_SCRIPT"
   FUNDUS_BASE_URL=$base FUNDUS_CONNECT_TO=$connect_to MAILPIT_URL=$mailpit "$FIRST_RUN_SCRIPT"
 fi
-# Only this chart's test: the test of fundus-platform 0.15.0 probes the
-# platform over plain HTTP, which it no longer serves with mtls.enabled.
-helm test "$release" --namespace "$namespace" --filter "name=$gateway-test"
+helm test "$release" --namespace "$namespace"

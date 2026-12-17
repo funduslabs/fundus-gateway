@@ -4,7 +4,9 @@
 # which CI loads into the cluster. The receiver's Service has a fixed
 # address, the one `webhooks.allowedPrivateAddresses` of
 # deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml lets the
-# platform post to.
+# platform post to, in a /24 its `global.fundus.clusterNetworks` leave out,
+# so that the way out of the platform's gateway delivers there as it would
+# to a tenant's endpoint.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
