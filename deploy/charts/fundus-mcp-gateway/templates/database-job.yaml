@@ -1,7 +1,7 @@
 {{- if include "fundus-mcp-gateway.bundledDatabase" . }}
 {{- $secret := include "fundus-mcp-gateway.secretName" . }}
 {{- $postgres := include "fundus-mcp-gateway.platformName" (dict "root" . "suffix" "postgresql" "max" 52) }}
-{{- $platformSecret := include "fundus-mcp-gateway.platformName" (dict "root" . "suffix" "secrets") }}
+{{- $platformSecret := (include "fundus-mcp-gateway.globalFundus" . | fromJson).secretName }}
 {{- $ctx := dict "root" . "component" "database" }}
 {{- $script := include "fundus-mcp-gateway.databaseScript" . }}
 {{- $image := printf "%s:%s" .Values.databaseInit.image.repository .Values.databaseInit.image.tag }}

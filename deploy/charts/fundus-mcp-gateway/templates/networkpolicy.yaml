@@ -22,11 +22,9 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "fundus-mcp-gateway.componentSelectorLabels" (dict "root" . "component" "test") | nindent 14 }}
-        {{- with .Values.networkPolicy.gatewayPodLabels }}
         - podSelector:
             matchLabels:
-              {{- toYaml . | nindent 14 }}
-        {{- end }}
+              {{- include "fundus-mcp-gateway.gatewayPodLabels" . | nindent 14 }}
       ports:
         - port: http
     {{- if and .Values.metrics.enabled .Values.networkPolicy.metricsFrom }}

@@ -5,13 +5,14 @@ behind the Service {{ include "fundus-mcp-gateway.fullname" . }}, which only the
 {{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
 {{- if dig "enabled" false $platform }}
 
-Through the platform's gateway (service-gateway, not part of these charts yet; README: Mutual TLS):
+Through the platform's gateway, the Service {{ include "fundus-mcp-gateway.deployableName" (dict "root" . "name" "service-gateway") }}:
   console   <tenant origin>/mcp-gateway
   API       <tenant origin>/api/mcp-gateway/v1/…
   MCP       <tenant origin>/api/mcp-gateway/v1/mcp/<virtual server>
 
 The platform registers the gateway once it has read its manifest; `helm test {{ .Release.Name }}`
-checks that the gateway is ready and refuses a caller without a credential.
+checks that the platform's gateway is ready, and that the MCP gateway is ready and refuses a
+caller without a credential.
 {{- end }}
 {{- if .Values.secrets.generate }}
 

@@ -37,11 +37,11 @@ spec:
   template:
     metadata:
       annotations:
-        # A changed configuration rolls the replicas (fundus-platform rolls
+        # A changed configuration rolls the replicas (service-platform rolls
         # its own on the same change). A bundle that has the platform once
         # passes its checksum as configChecksum.
         {{- if dig "enabled" false $platform }}
-        checksum/config: {{ dig "config" dict $platform | toJson | sha256sum }}
+        checksum/config: {{ pick (get $platform "service-platform" | default dict) "config" "products" "internalSubscribers" | toJson | sha256sum }}
         {{- else if .Values.configChecksum }}
         checksum/config: {{ .Values.configChecksum | quote }}
         {{- end }}
@@ -50,6 +50,9 @@ spec:
         {{- end }}
       labels:
         {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 8 }}
+        # A pod of the installation, which the NetworkPolicies of the
+        # platform and of its gateway's way out let in.
+        app.kubernetes.io/part-of: fundus
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

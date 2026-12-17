@@ -2,7 +2,7 @@
 {{- $fullname := include "fundus-mcp-gateway.fullname" . }}
 {{- $issuerRef := .Values.tls.issuerRef }}
 {{- if not $issuerRef.name }}
-{{- $issuerRef = dict "kind" "Issuer" "name" (include "fundus-mcp-gateway.platformName" (dict "root" . "suffix" "internal")) }}
+{{- $issuerRef = (include "fundus-mcp-gateway.globalFundus" . | fromJson).mtls.issuerRef }}
 {{- end }}
 # The gateway's certificate of the internal authority, for its server (the
 # platform and its gateway reach it at the product's origin) and for its
