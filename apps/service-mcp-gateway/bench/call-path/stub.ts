@@ -6,10 +6,10 @@
  * only what a strict server must (the protocol headers match the body), so
  * its own cost stays flat at any rate. Port 4000 of its container; the
  * gateway reaches it at `http://mcp-stub:4000/mcp`, the benchmark directly
- * for the baseline.
+ * for the baseline. It imports nothing but Node: the smoke tests run it on a
+ * plain Node image without `node_modules`.
  */
 import { createServer } from "node:http";
-import { attemptSync } from "@fundusstack/core";
 
 const PROTOCOL_VERSION = "2026-07-28";
 
@@ -31,12 +31,13 @@ const server = createServer((request, response) => {
   const chunks: Buffer[] = [];
   request.on("data", (chunk: Buffer) => chunks.push(chunk));
   request.on("end", () => {
-    const parsed = attemptSync(() => JSON.parse(Buffer.concat(chunks).toString("utf8")) as Request);
-    if (!parsed.isOk) {
+    let message: Request;
+    try {
+      message = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Request;
+    } catch {
       response.writeHead(400).end();
       return;
     }
-    const message = parsed.value;
     const headersMatch =
       request.headers["mcp-protocol-version"] === PROTOCOL_VERSION &&
       request.headers["mcp-method"] === message.method &&
