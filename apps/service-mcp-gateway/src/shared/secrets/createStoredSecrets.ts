@@ -1,3 +1,4 @@
+import { ok } from "@fundusstack/core";
 import {
   createDataKeys,
   createKeyManagement,
@@ -49,12 +50,14 @@ export function createStoredSecrets(config: GatewayConfig, context: DatabaseCont
     },
     keyRingOf: async (tenantId) => valueOf(await dataKeys.keyRingOf(tenantId)),
     rewrap: async () => {
-      const owners = await withDataKeyRewrapTransaction(context, async (database) => {
-        const rows = await database
-          .selectDistinct({ tenantId: secretsDataKey.tenantId })
-          .from(secretsDataKey);
-        return rows.map((row) => row.tenantId);
-      });
+      const owners = valueOf(
+        await withDataKeyRewrapTransaction(context, async (database) => {
+          const rows = await database
+            .selectDistinct({ tenantId: secretsDataKey.tenantId })
+            .from(secretsDataKey);
+          return ok(rows.map((row) => row.tenantId));
+        }),
+      );
       return valueOf(await dataKeys.rewrap(owners));
     },
   };

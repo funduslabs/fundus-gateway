@@ -1,4 +1,4 @@
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -44,7 +44,7 @@ export async function discoverConnectedServer(
 ): Promise<void> {
   const { serverId } = input;
   const principalId = context.caller.principal.id;
-  const current = await withTenantTransaction(context, (transaction) =>
+  const current = await withTenantTransactionThrowing(context, (transaction) =>
     findServer(transaction, { serverId }),
   );
   // The token was made for this URL; it never goes to another one.
@@ -57,7 +57,7 @@ export async function discoverConnectedServer(
   if (discovery.kind !== "discovered") return;
   const { caller } = context;
   const actor = { type: caller.principal.type, id: principalId };
-  const messageIds = await withTenantTransaction(context, async (transaction) => {
+  const messageIds = await withTenantTransactionThrowing(context, async (transaction) => {
     const locked = await findServer(transaction, { serverId, lock: true });
     // The list says nothing about a server that changed meanwhile.
     if (locked === undefined || !waitsFor(locked, principalId) || locked.url !== current.url) return [];

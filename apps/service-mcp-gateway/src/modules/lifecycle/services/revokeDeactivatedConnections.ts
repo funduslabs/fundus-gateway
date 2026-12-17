@@ -1,4 +1,4 @@
-import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
+import { withPlatformEventTransactionThrowing } from "../../../shared/database/withPlatformEventTransactionThrowing.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { revokeConnectionsOfPerson } from "../../connections/index.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
@@ -17,7 +17,7 @@ export async function revokeDeactivatedConnections(
   input: { readonly event: PlatformEvent; readonly userId: string },
 ): Promise<void> {
   const { event, userId } = input;
-  await withPlatformEventTransaction(context, {
+  await withPlatformEventTransactionThrowing(context, {
     tenantId: event.tenantId,
     work: async (transaction) => {
       if (await isDeliveryHandled(transaction, event.id)) return;

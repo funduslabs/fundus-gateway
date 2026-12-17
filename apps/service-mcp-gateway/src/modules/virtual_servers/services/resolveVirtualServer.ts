@@ -1,5 +1,5 @@
 import { isGatewayProvisioned } from "../../gateway/index.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { VirtualServerResource } from "../interfaces/VirtualServerResource.ts";
 import { findVirtualServerBySlug } from "../repositories/findVirtualServerBySlug.ts";
@@ -18,7 +18,7 @@ export async function resolveVirtualServer(
   slug: string,
 ): Promise<VirtualServerResource | undefined> {
   if (!virtualServerSlugSchema.safeParse(slug).success) return undefined;
-  return withTenantTransaction(context, async (transaction) => {
+  return withTenantTransactionThrowing(context, async (transaction) => {
     if (!(await isGatewayProvisioned(transaction))) return undefined;
     const row = await findVirtualServerBySlug(transaction, slug);
     return row === undefined ? undefined : (await virtualServerResourcesOf(transaction, [row]))[0];

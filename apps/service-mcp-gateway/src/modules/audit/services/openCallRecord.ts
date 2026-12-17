@@ -1,4 +1,4 @@
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { AuditContext } from "../interfaces/AuditContext.ts";
 import type { AuditedCall } from "../interfaces/AuditedCall.ts";
 import type { CallDecision } from "../interfaces/CallDecision.ts";
@@ -21,7 +21,7 @@ export async function openCallRecord(
   input: { readonly call: AuditedCall; readonly decision: CallDecision },
 ): Promise<OpenCallRecord> {
   const { call, decision } = input;
-  return withTenantTransaction(context, async (transaction) => {
+  return withTenantTransactionThrowing(context, async (transaction) => {
     const principal = await principalOf(context, transaction);
     const row = await insertAuditRecord(transaction, recordValuesOf(context, { principal, call, decision }));
     // The longest the upstream request may take, plus the sweeper's grace.

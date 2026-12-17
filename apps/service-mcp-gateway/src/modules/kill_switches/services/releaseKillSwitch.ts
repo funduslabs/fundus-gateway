@@ -1,6 +1,6 @@
 import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -13,6 +13,8 @@ import { findKillSwitch } from "../repositories/findKillSwitch.ts";
 import { markKillSwitchReleasing } from "../repositories/markKillSwitchReleasing.ts";
 import { mayStop } from "./mayStop.ts";
 import { queueKillSwitchDeletion } from "./queueKillSwitchChange.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `releaseKillSwitch`: lifts a kill switch with a reason. Needs the
@@ -31,12 +33,13 @@ export async function releaseKillSwitch(
   input: { readonly killSwitchId: string; readonly reason: string },
 ): Promise<OperationResult> {
   const { killSwitchId } = input;
-  const found = await withTenantTransaction(context, (transaction) =>
+  const found = await withTenantTransactionThrowing(context, (transaction) =>
     findKillSwitch(transaction, { killSwitchId }),
   );
-  if (found === undefined || !(await mayStop(context, found))) throw notFoundError("The kill switch");
+  if (found === undefined || !(await mayStop(context, found)))
+    throw fundusErrorOf(notFoundError("The kill switch"));
   const { caller } = context;
-  const messageIds = await withTenantTransaction(context, async (transaction) => {
+  const messageIds = await withTenantTransactionThrowing(context, async (transaction) => {
     const current = await findKillSwitch(transaction, { killSwitchId, lock: true });
     if (current === undefined) return undefined;
     const status = killSwitchStatusOf(current);
@@ -56,12 +59,12 @@ export async function releaseKillSwitch(
     });
     return queueKillSwitchDeletion(outbox, releasing);
   });
-  if (messageIds === undefined) throw notFoundError("The kill switch");
-  await applyRelationshipsInEffect(context, messageIds);
-  const released = await withTenantTransaction(context, (transaction) =>
+  if (messageIds === undefined) throw fundusErrorOf(notFoundError("The kill switch"));
+  valueOf(await applyRelationshipsInEffect(context, messageIds));
+  const released = await withTenantTransactionThrowing(context, (transaction) =>
     findKillSwitch(transaction, { killSwitchId }),
   );
   // Gone with its server once the deletion was applied.
-  if (released === undefined) throw notFoundError("The kill switch");
+  if (released === undefined) throw fundusErrorOf(notFoundError("The kill switch"));
   return createResourceResult({ status: 200, resource: killSwitchResourceOf(released) });
 }

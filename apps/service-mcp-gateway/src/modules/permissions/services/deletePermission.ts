@@ -2,7 +2,7 @@ import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -13,6 +13,8 @@ import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
 import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
 import { queueGrantDeletion } from "./queueGrantChange.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `deletePermission`: revokes a grant with `If-Match`. Needs
@@ -30,17 +32,17 @@ export async function deletePermission(
   input: { readonly permissionId: string; readonly ifMatch: string },
 ): Promise<OperationResult> {
   const { permissionId } = input;
-  const grant = await withTenantTransaction(context, (transaction) =>
+  const grant = await withTenantTransactionThrowing(context, (transaction) =>
     findGrant(transaction, { permissionId }),
   );
   if (
     grant === undefined ||
-    !(await holdsObjectPermission(context, objectPermissions.serverManage, grant.serverId))
+    !valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, grant.serverId))
   ) {
-    throw notFoundError("The permission");
+    throw fundusErrorOf(notFoundError("The permission"));
   }
   const { caller } = context;
-  const messageIds = await withTenantTransaction(context, async (transaction) => {
+  const messageIds = await withTenantTransactionThrowing(context, async (transaction) => {
     const current = await findGrant(transaction, { permissionId, lock: true });
     if (current === undefined) return undefined;
     orHttpError(
@@ -56,7 +58,7 @@ export async function deletePermission(
     });
     return queueGrantDeletion(outbox, revoked);
   });
-  if (messageIds === undefined) throw notFoundError("The permission");
-  await applyRelationshipsInEffect(context, messageIds);
+  if (messageIds === undefined) throw fundusErrorOf(notFoundError("The permission"));
+  valueOf(await applyRelationshipsInEffect(context, messageIds));
   return { status: 204 };
 }

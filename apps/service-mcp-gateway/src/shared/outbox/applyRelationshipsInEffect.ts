@@ -1,3 +1,5 @@
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
 import { relationshipsNotApplied } from "./relationshipsNotApplied.ts";
 
@@ -14,19 +16,18 @@ const APPLY_ATTEMPTS = 3;
  * and stores its ZedToken, for changes that answer only once they are in
  * effect (.docs/api.md rule 7): grants, revocations and kill switches. When
  * it could not be applied, the outbox dispatcher keeps it and the request
- * fails with `503`.
+ * fails with `503` `relationships_not_applied`, which the error handler logs.
  */
 export async function applyRelationshipsInEffect(
   context: RequestContext,
   messageIds: readonly string[],
-): Promise<void> {
+): Promise<IResult<void, RequestError>> {
   for (let attempt = 1; attempt <= APPLY_ATTEMPTS; attempt += 1) {
     const { applied } = await context.outboxDispatcher.applyQueuedRelationships({
       tenantId: context.caller.tenantId,
       messageIds,
     });
-    if (applied) return;
+    if (applied) return ok(undefined);
   }
-  context.logger.warn("relationships left to the outbox dispatcher");
-  throw relationshipsNotApplied();
+  return err(relationshipsNotApplied());
 }

@@ -1,7 +1,7 @@
 import { FundusError } from "@fundusstack/core";
 import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -22,6 +22,7 @@ import { displayNameOf } from "./displayNameOf.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
 import { revealRefusalOf } from "./revealRefusalOf.ts";
 import { valueOf } from "../../../shared/results/valueOf.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /** What the reveal's transaction found: the identity, or that the person was deleted. */
 type Revealed =
@@ -64,7 +65,7 @@ export async function revealReidentification(
 ): Promise<OperationResult> {
   await requireReidentificationAccess(context);
   const requester = { type: "user", id: context.caller.principal.id } as const;
-  const revealed = await withTenantTransaction(
+  const revealed = await withTenantTransactionThrowing(
     context,
     async (transaction): Promise<Revealed | undefined> => {
       const view = await readReidentification(transaction, { reidentificationId });
@@ -113,9 +114,9 @@ export async function revealReidentification(
       // a reveal that waited past its window, behind a sweep or a revocation discloses nothing.
       // Every refusal throws, which rolls back the approval's use; the deadline is read last,
       // after the slow permission check, and its time is the one the reveal records.
-      if (!(await canReidentify(context))) throw notFoundError("The re-identification");
+      if (!(await canReidentify(context))) throw fundusErrorOf(notFoundError("The re-identification"));
       const locked = await readReidentification(transaction, { reidentificationId, lock: "update" });
-      if (locked === undefined) throw notFoundError("The re-identification");
+      if (locked === undefined) throw fundusErrorOf(notFoundError("The re-identification"));
       const now = new Date();
       const lateRefusal = revealRefusalOf(locked, { requesterId: requester.id, now: now.getTime() });
       if (lateRefusal !== undefined) throw lateRefusal;
@@ -144,7 +145,7 @@ export async function revealReidentification(
       return { view: { ...view, reidentification: row, dueAt: null }, userId, clients };
     },
   );
-  if (revealed === undefined) throw notFoundError("The re-identification");
+  if (revealed === undefined) throw fundusErrorOf(notFoundError("The re-identification"));
   if (revealed === "erased") throw subjectErased();
   if (revealed === "restored") throw reidentificationRestored();
   const displayName = await displayNameOf(context, revealed.userId);

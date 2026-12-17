@@ -2,7 +2,7 @@ import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -14,6 +14,8 @@ import { findServerTools } from "../repositories/findServerTools.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `deleteServer`: removes a server and its tools with `If-Match`. Needs
@@ -29,11 +31,11 @@ export async function deleteServer(
   input: { readonly serverId: string; readonly ifMatch: string },
 ): Promise<OperationResult> {
   const { serverId } = input;
-  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw notFoundError("The server");
+  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw fundusErrorOf(notFoundError("The server"));
   }
   const { caller } = context;
-  const messageIds = await withTenantTransaction(context, async (transaction) => {
+  const messageIds = await withTenantTransactionThrowing(context, async (transaction) => {
     const current = await findServer(transaction, { serverId, lock: true });
     if (current === undefined) return undefined;
     orHttpError(
@@ -70,7 +72,7 @@ export async function deleteServer(
       approvalWithdrawn: false,
     });
   });
-  if (messageIds === undefined) throw notFoundError("The server");
+  if (messageIds === undefined) throw fundusErrorOf(notFoundError("The server"));
   await applyRelationships(context, messageIds);
   return { status: 204 };
 }

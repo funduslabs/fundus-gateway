@@ -1,6 +1,7 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { holdsUseAndAnyTenantPermission } from "../../../shared/access/holdsUseAndAnyTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * Whether the caller may read servers and their tools: `mcp-gateway.use`,
@@ -13,5 +14,5 @@ export function canReadServers(context: RequestContext): Promise<boolean> {
     permissions.manageServers,
     permissions.approveServers,
     permissions.useKillSwitch,
-  ]);
+  ]).then(valueOf);
 }

@@ -4,7 +4,7 @@ import { createResourceResult, type OperationResult, toHttpError } from "@fundus
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { Grantee } from "../interfaces/Grantee.ts";
 import type { GrantTools } from "../interfaces/GrantTools.ts";
@@ -17,6 +17,8 @@ import { applyRelationships } from "./applyRelationships.ts";
 import { assertGranteesInTenant } from "./assertGranteesInTenant.ts";
 import { recommendationsEtagOf } from "./recommendationsEtagOf.ts";
 import { recommendationsOfServer } from "./recommendationsOfServer.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /** The most grants one application writes: one atomic relationship write of the outbox. */
 const MAX_GRANTS = 500;
@@ -64,8 +66,8 @@ export async function applyRecommendedPermissions(
   },
 ): Promise<OperationResult> {
   const { serverId } = input;
-  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw notFoundError("The server");
+  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw fundusErrorOf(notFoundError("The server"));
   }
   const grantees = new Map<string, { readonly grantee: Grantee; readonly pointer: string }>();
   for (const [index, accepted] of input.document.data.attributes.grants.entries()) {
@@ -78,7 +80,7 @@ export async function applyRecommendedPermissions(
   }
   await assertGranteesInTenant(context, [...grantees.values()]);
   const { caller } = context;
-  const applied = await withTenantTransaction(context, async (transaction) => {
+  const applied = await withTenantTransactionThrowing(context, async (transaction) => {
     const server = await findServer(transaction, { serverId, lock: true });
     if (server === undefined) return undefined;
     if (server.status === "discovery_pending") {
@@ -134,7 +136,7 @@ export async function applyRecommendedPermissions(
     });
     return { server, messageIds: ids };
   });
-  if (applied === undefined) throw notFoundError("The server");
+  if (applied === undefined) throw fundusErrorOf(notFoundError("The server"));
   await applyRelationships(context, applied.messageIds);
   return createResourceResult({ status: 200, resource: serverResourceOf(applied.server) });
 }

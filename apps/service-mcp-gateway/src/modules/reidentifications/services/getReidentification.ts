@@ -1,10 +1,11 @@
 import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { requireReidentificationAccess } from "./canReidentify.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `getReidentification`: one re-identification of the tenant, without the
@@ -18,9 +19,9 @@ export async function getReidentification(
   reidentificationId: string,
 ): Promise<OperationResult> {
   await requireReidentificationAccess(context);
-  const view = await withTenantTransaction(context, (transaction) =>
+  const view = await withTenantTransactionThrowing(context, (transaction) =>
     readReidentification(transaction, { reidentificationId, lock: "share" }),
   );
-  if (view === undefined) throw notFoundError("The re-identification");
+  if (view === undefined) throw fundusErrorOf(notFoundError("The re-identification"));
   return createResourceResult({ status: 200, resource: reidentificationResourceOf(view) });
 }

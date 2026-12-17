@@ -5,7 +5,7 @@ import { createResourceResult, type OperationResult } from "@fundusstack/server"
 import type { z } from "zod";
 import { holdsAllTenantPermissions } from "../../../shared/access/holdsAllTenantPermissions.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
 import { openApproval } from "../../approvals/index.ts";
@@ -22,6 +22,7 @@ import { subjectErased } from "../subjectErased.ts";
 import { isPerson } from "./canReidentify.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /** Milliseconds a request waits for its decision. */
 const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
@@ -36,7 +37,9 @@ const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
 export async function requireReidentificationRequester(context: RequestContext): Promise<void> {
   // Until FUN-272: people-only permissions in the platform.
   if (!isPerson(context)) throw personRequired();
-  if (!(await holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit]))) {
+  if (
+    !valueOf(await holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit]))
+  ) {
     throw new FundusError(
       "permission_missing",
       `The permissions ${permissions.reidentifyAudit} and ${permissions.readAudit} are both needed.`,
@@ -66,7 +69,7 @@ export async function createReidentification(
   const { reason } = document.data.attributes;
   const auditRecordIds = document.data.relationships.auditRecords.data.map((record) => record.id);
   const requester = { type: "user", id: context.caller.principal.id } as const;
-  const view = await withTenantTransaction(context, async (transaction) => {
+  const view = await withTenantTransactionThrowing(context, async (transaction) => {
     const records = await findCitedAuditRecords(transaction, auditRecordIds);
     if (records.length !== auditRecordIds.length) {
       throw new FundusError("not_found", "An audit record of the request does not exist.", { status: 404 });

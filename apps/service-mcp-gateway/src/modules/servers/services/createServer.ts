@@ -3,8 +3,9 @@ import { createResourceResult, type OperationResult } from "@fundusstack/server"
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -91,25 +92,25 @@ export async function createServer(
   context: RequestContext,
   document: z.output<typeof serversCreateDocumentSchema>,
 ): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.manageServers);
+  valueOf(await requireTenantPermission(context, permissions.manageServers));
   const attributes = registrationOf(context, document.data.attributes);
   const { caller } = context;
   // Checked before the upstream server is called; the insert checks the prefix again.
-  await withTenantTransaction(context, async (transaction) => {
-    await requireProvisionedGateway(transaction);
+  await withTenantTransactionThrowing(context, async (transaction) => {
+    valueOf(await requireProvisionedGateway(transaction));
     if (await prefixInUse(transaction, attributes.prefix)) throw serverPrefixTaken();
   });
   const discovery = await discoverTools(context, attributes);
   // The discovery may take long; a permission revoked meanwhile must not let the registration through.
-  await requireTenantPermission(context, permissions.manageServers);
+  valueOf(await requireTenantPermission(context, permissions.manageServers));
   // A schema the gateway cannot pin leaves the server waiting for an approver, who rejects it.
   const mayApprove =
     discovery.kind === "discovered" &&
     discovery.tools.every(isPinnableDefinition) &&
-    (await holdsAnyTenantPermission(context, [permissions.approveServers]));
+    valueOf(await holdsAnyTenantPermission(context, [permissions.approveServers]));
   const serverId = createUuidV7();
   const actor = { type: caller.principal.type, id: caller.principal.id };
-  const registered = await withTenantTransaction(context, async (transaction) => {
+  const registered = await withTenantTransactionThrowing(context, async (transaction) => {
     let row = await insertServer(transaction, {
       id: serverId,
       name: attributes.name,

@@ -1,3 +1,5 @@
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
@@ -25,21 +27,30 @@ function pendingOf(count: PendingApprovalCount) {
  * part the caller may not decide is `null`; a caller who may decide
  * neither is refused with `403`. Who requested is never shown.
  */
-export async function getPendingOverview(context: RequestContext): Promise<OperationResult> {
-  await requireTenantPermission(context, permissions.use);
-  const [approves, reidentifies] = await Promise.all([
+export async function getPendingOverview(
+  context: RequestContext,
+): Promise<IResult<OperationResult, RequestError>> {
+  const permitted = await requireTenantPermission(context, permissions.use);
+  if (!permitted.isOk) return permitted;
+  const [approving, reidentifies] = await Promise.all([
     holdsAnyTenantPermission(context, [permissions.approveServers]),
     canReidentify(context),
   ]);
+  if (!approving.isOk) return approving;
+  const approves = approving.value;
   if (!approves && !reidentifies) {
-    throw permissionMissingError([permissions.approveServers, permissions.reidentifyAudit]);
+    return err(permissionMissingError([permissions.approveServers, permissions.reidentifyAudit]));
   }
-  const { approvals, reidentifications } = await withTenantSnapshot(context, async (transaction) => ({
-    approvals: approves ? await countPendingApprovals(transaction) : null,
-    reidentifications: reidentifies
-      ? await countDecidableReidentifications(transaction, { userId: context.caller.principal.id })
-      : null,
-  }));
+  const read = await withTenantSnapshot(context, async (transaction) =>
+    ok({
+      approvals: approves ? await countPendingApprovals(transaction) : null,
+      reidentifications: reidentifies
+        ? await countDecidableReidentifications(transaction, { userId: context.caller.principal.id })
+        : null,
+    }),
+  );
+  if (!read.isOk) return read;
+  const { approvals, reidentifications } = read.value;
   const document: z.input<typeof pendingOverviewsDocumentSchema> = {
     data: {
       type: "pending-overviews",
@@ -53,5 +64,5 @@ export async function getPendingOverview(context: RequestContext): Promise<Opera
       },
     },
   };
-  return { status: 200, document };
+  return ok({ status: 200, document });
 }

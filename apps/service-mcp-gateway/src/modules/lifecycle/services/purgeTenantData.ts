@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { FundusError } from "@fundusstack/core";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
+import { withPlatformEventTransactionThrowing } from "../../../shared/database/withPlatformEventTransactionThrowing.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -83,7 +83,7 @@ export async function purgeTenantData(
   const { event, tenantId } = input;
   const leaseToken = randomUUID();
   const inTenant = <TResult>(work: (transaction: TenantTransaction) => Promise<TResult>) =>
-    withPlatformEventTransaction(context, { tenantId, work, purge: true });
+    withPlatformEventTransactionThrowing(context, { tenantId, work, purge: true });
   // Every later step runs only while this delivery still holds the purge.
   const inLease = <TResult>(work: (transaction: TenantTransaction) => Promise<TResult>) =>
     inTenant(async (transaction) => {

@@ -1,7 +1,7 @@
 import type { ApprovalOutcome } from "@fundusstack/approvals";
 import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
 import { decideApproval } from "../../approvals/index.ts";
@@ -14,6 +14,7 @@ import { canReidentify, requireReidentificationAccess } from "./canReidentify.ts
 import { closeReidentification } from "./closeReidentification.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `approveReidentification` and `rejectReidentification`:
@@ -43,7 +44,7 @@ export async function decideReidentification(
   await requireReidentificationAccess(context);
   const approver = { type: "user", id: context.caller.principal.id } as const;
   const revealWindowMs = context.config.audit.reidentification.revealWindowHours * 3_600_000;
-  const decided = await withTenantTransaction(context, async (transaction) => {
+  const decided = await withTenantTransactionThrowing(context, async (transaction) => {
     const found = await readReidentification(transaction, { reidentificationId });
     if (found === undefined) return undefined;
     const mapped = await lockPseudonymMapping(transaction, found.reidentification.pseudonym);
@@ -84,7 +85,7 @@ export async function decideReidentification(
     });
     return { reidentification: row, approval, dueAt };
   });
-  if (decided === undefined) throw notFoundError("The re-identification");
+  if (decided === undefined) throw fundusErrorOf(notFoundError("The re-identification"));
   if (decided === "erased") throw subjectErased();
   if (decided === "restored") throw reidentificationRestored();
   return createResourceResult({ status: 200, resource: reidentificationResourceOf(decided) });

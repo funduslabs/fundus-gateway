@@ -4,6 +4,7 @@ import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantP
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * The refusal of a caller `gateway#admitted` denied, chosen by asking
@@ -16,7 +17,7 @@ export async function admissionRefusalOf(
   method: string,
 ): Promise<JsonRpcErrorObject> {
   const holdsUse = await measureAuthorization(context.telemetry, method, () =>
-    holdsAnyTenantPermission(context, [permissions.use]),
+    holdsAnyTenantPermission(context, [permissions.use]).then(valueOf),
   );
   if (!holdsUse) {
     return {

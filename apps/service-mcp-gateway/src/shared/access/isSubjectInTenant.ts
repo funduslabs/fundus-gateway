@@ -1,6 +1,8 @@
+import { err, type IResult } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { productPlatformClientOf } from "../clients/platform/productPlatformClientOf.ts";
+import { requestErrorOfStack } from "../results/requestErrorOfStack.ts";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
-import { valueOf } from "../results/valueOf.ts";
 
 /**
  * Whether a user, service account or team belongs to the caller's
@@ -12,12 +14,12 @@ import { valueOf } from "../results/valueOf.ts";
 export async function isSubjectInTenant(
   context: RequestContext,
   subject: { readonly type: string; readonly id: string },
-): Promise<boolean> {
+): Promise<IResult<boolean, RequestError>> {
   const inTenant = await productPlatformClientOf(context).authz.check({
     resource: `${subject.type}:${subject.id}`,
     permission: "tenant",
     subject: `tenant:${context.caller.tenantId}`,
     consistency: { kind: "full" },
   });
-  return valueOf(inTenant);
+  return inTenant.isOk ? inTenant : err(requestErrorOfStack(inTenant.error));
 }

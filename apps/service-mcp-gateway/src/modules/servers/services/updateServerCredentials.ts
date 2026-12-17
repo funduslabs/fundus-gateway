@@ -11,7 +11,7 @@ import {
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -38,6 +38,8 @@ import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { storeDiscoveredTools } from "./storeDiscoveredTools.ts";
 import { updateServerOAuthConfiguration } from "./updateServerOAuthConfiguration.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /** Why a server waiting for its credential gets an approval request once it is configured. */
 const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
@@ -122,13 +124,13 @@ export async function updateServerCredentials(
 ): Promise<OperationResult> {
   const { serverId } = input;
   orHttpError(checkDocumentId({ documentId: input.document.data.id, resourceId: serverId }));
-  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw notFoundError("The server");
+  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw fundusErrorOf(notFoundError("The server"));
   }
-  const current = await withTenantTransaction(context, (transaction) =>
+  const current = await withTenantTransactionThrowing(context, (transaction) =>
     findServer(transaction, { serverId }),
   );
-  if (current === undefined) throw notFoundError("The server");
+  if (current === undefined) throw fundusErrorOf(notFoundError("The server"));
   const redirectUri = oauthRedirectUriOf(context, serverId);
   orHttpError(
     checkIfMatch({
@@ -176,11 +178,11 @@ export async function updateServerCredentials(
     }
   }
   // Resolving and discovering may take long; a permission revoked meanwhile must not let the change through.
-  if (!(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
-    throw notFoundError("The server");
+  if (!valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, serverId))) {
+    throw fundusErrorOf(notFoundError("The server"));
   }
   const actor = { type: caller.principal.type, id: caller.principal.id };
-  const updated = await withTenantTransaction(context, async (transaction) => {
+  const updated = await withTenantTransactionThrowing(context, async (transaction) => {
     const locked = await findServer(transaction, { serverId, lock: true });
     if (locked === undefined) return undefined;
     // Another change committed meanwhile: this one is based on an old version.
@@ -229,7 +231,7 @@ export async function updateServerCredentials(
     });
     return { row, messageIds };
   });
-  if (updated === undefined) throw notFoundError("The server");
+  if (updated === undefined) throw fundusErrorOf(notFoundError("The server"));
   await applyRelationships(context, updated.messageIds);
   return createResourceResult({
     status: 200,

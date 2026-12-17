@@ -5,17 +5,19 @@ import type { AuthorizationRequest } from "@fundusstack/secrets";
 import type { GatewayOAuthClient } from "../../../shared/secrets/interfaces/GatewayOAuthClient.ts";
 import type { z } from "zod";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findServer, type ServerRow } from "../../servers/index.ts";
 import { connectionNeedsUser } from "../connectionNeedsUser.ts";
 import { connectionNotRequired } from "../connectionNotRequired.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import { insertAuthorization } from "../repositories/insertAuthorization.ts";
 import type { connectionAuthorizationsCreateDocumentSchema } from "../schemas/connectionAuthorizationsCreateDocumentSchema.ts";
 import { resolveTarget } from "./resolveTarget.ts";
 import { sessionBindingOf } from "./sessionBindingOf.ts";
 import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * Whether a person may connect to a server: anyone with
@@ -72,10 +74,13 @@ export async function createConnectionAuthorization(
   const { caller } = context;
   // Until FUN-272: people-only permissions in the platform.
   if (caller.principal.type !== "user") throw connectionNeedsUser();
-  await requireTenantPermission(context, permissions.use);
+  valueOf(await requireTenantPermission(context, permissions.use));
   const { serverId } = document.data.attributes;
-  const server = await withTenantTransaction(context, (transaction) => findServer(transaction, { serverId }));
-  if (server === undefined || !mayConnect(server, caller.principal.id)) throw notFoundError("The server");
+  const server = await withTenantTransactionThrowing(context, (transaction) =>
+    findServer(transaction, { serverId }),
+  );
+  if (server === undefined || !mayConnect(server, caller.principal.id))
+    throw fundusErrorOf(notFoundError("The server"));
   if (server.credentialMode !== "oauth_per_person") throw connectionNotRequired(server.credentialMode);
   const oauth = await context.oauthConnections.clientOf(caller.tenantId);
   const owner = { tenantId: caller.tenantId, principalId: caller.principal.id };
@@ -87,7 +92,7 @@ export async function createConnectionAuthorization(
     throw error;
   });
   const id = createUuidV7();
-  await withTenantTransaction(context, (transaction) =>
+  await withTenantTransactionThrowing(context, (transaction) =>
     insertAuthorization(transaction, {
       id,
       stateId: authorization.id,

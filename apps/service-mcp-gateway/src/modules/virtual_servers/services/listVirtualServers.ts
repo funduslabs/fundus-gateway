@@ -1,7 +1,7 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { virtualServerSortValueOf } from "../mappers/virtualServerSortValueOf.ts";
@@ -11,6 +11,7 @@ import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
 import { orHttpError } from "../../../http/orHttpError.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `listVirtualServers`: a page of the tenant's virtual servers with their
@@ -23,8 +24,9 @@ export async function listVirtualServers(
   query: z.output<typeof listVirtualServersQuerySchema>,
 ): Promise<OperationResult> {
   const search = query["filter[search]"]?.trim();
-  if (!(await canManageVirtualServers(context))) throw permissionMissingError([permissions.manageServers]);
-  const { page, resources } = await withTenantTransaction(context, async (transaction) => {
+  if (!(await canManageVirtualServers(context)))
+    throw fundusErrorOf(permissionMissingError([permissions.manageServers]));
+  const { page, resources } = await withTenantTransactionThrowing(context, async (transaction) => {
     const listed = orHttpError(
       await readListPage({
         query,

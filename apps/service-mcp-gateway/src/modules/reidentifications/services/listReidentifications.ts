@@ -5,7 +5,7 @@ import {
   readListPage,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
@@ -39,7 +39,7 @@ export async function listReidentifications(
   const statuses = filters["status"] ?? [];
   orHttpError(rejectUndeclared("filter[status]", statuses, reidentificationStatuses));
   await requireReidentificationAccess(context);
-  const page = await withTenantTransaction(context, async (transaction) =>
+  const page = await withTenantTransactionThrowing(context, async (transaction) =>
     orHttpError(
       await readListPage({
         query,

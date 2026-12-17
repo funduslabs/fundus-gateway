@@ -1,12 +1,13 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findCatalogTools } from "../repositories/findCatalogTools.ts";
 import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServer.ts";
 import { catalogResourcesOf } from "./catalogResourcesOf.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `getCatalogVirtualServer`: one virtual server of the catalog with all
@@ -18,7 +19,7 @@ export async function getCatalogVirtualServer(
   virtualServerId: string,
 ): Promise<OperationResult> {
   await requireTenantPermission(context, permissions.use);
-  const entry = await withTenantTransaction(context, async (transaction) => {
+  const entry = await withTenantTransactionThrowing(context, async (transaction) => {
     const row = await findCatalogVirtualServer(transaction, virtualServerId);
     if (row === undefined) return undefined;
     return {
@@ -31,7 +32,7 @@ export async function getCatalogVirtualServer(
     };
   });
   const [resource] = entry === undefined ? [] : await catalogResourcesOf(context, [entry]);
-  if (resource === undefined) throw notFoundError("The virtual server");
+  if (resource === undefined) throw fundusErrorOf(notFoundError("The virtual server"));
   const result = createResourceResult({ status: 200, resource });
   return { ...result, headers: { ...result.headers, "Cache-Control": "no-store" } };
 }

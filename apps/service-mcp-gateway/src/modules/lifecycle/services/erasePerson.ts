@@ -1,4 +1,4 @@
-import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
+import { withPlatformEventTransactionThrowing } from "../../../shared/database/withPlatformEventTransactionThrowing.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
@@ -37,14 +37,14 @@ export async function erasePerson(
   const { event, userId } = input;
   // First, in a transaction of its own, so the erasure below takes its locks in the order of a
   // reveal and of a person's own revocation: the mapping row or connection, then the subject lock.
-  const pseudonym = await withPlatformEventTransaction(context, {
+  const pseudonym = await withPlatformEventTransactionThrowing(context, {
     tenantId: event.tenantId,
     work: async (transaction) =>
       (await isDeliveryHandled(transaction, event.id))
         ? undefined
         : pseudonymOfErasedUser(context, transaction, userId),
   });
-  const messageIds = await withPlatformEventTransaction(context, {
+  const messageIds = await withPlatformEventTransactionThrowing(context, {
     tenantId: event.tenantId,
     work: async (transaction) => {
       if (await isDeliveryHandled(transaction, event.id)) return [];

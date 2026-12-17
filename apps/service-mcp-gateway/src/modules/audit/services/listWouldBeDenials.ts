@@ -2,7 +2,8 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, parseFilters } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../shared/http/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
@@ -33,9 +34,9 @@ export async function listWouldBeDenials(
     defaultMs: defaultWouldBeDenialRangeMs,
     maxDays: maxWouldBeDenialRangeDays,
   });
-  await requireTenantPermission(context, permissions.readAudit);
+  valueOf(await requireTenantPermission(context, permissions.readAudit));
   const { groupBy } = query;
-  const counted = await withTenantTransaction(context, (transaction) =>
+  const counted = await withTenantTransactionThrowing(context, (transaction) =>
     countWouldBeDenials(transaction, {
       from,
       to,

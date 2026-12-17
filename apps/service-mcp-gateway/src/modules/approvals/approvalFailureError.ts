@@ -1,6 +1,7 @@
 import type { ApprovalFailure } from "@fundusstack/approvals";
 import { FundusError, type IErrorCode } from "@fundusstack/core";
 import { notFoundError } from "../../shared/access/notFoundError.ts";
+import { fundusErrorOf } from "../../shared/results/fundusErrorOf.ts";
 
 /** The `409` codes of the refusals that depend on where the request stands. */
 const CONFLICTS: Readonly<Partial<Record<ApprovalFailure["code"], IErrorCode>>> = {
@@ -16,7 +17,7 @@ const CONFLICTS: Readonly<Partial<Record<ApprovalFailure["code"], IErrorCode>>> 
  * request that can no longer be decided by this principal `409`.
  */
 export function approvalFailureError(failure: ApprovalFailure): FundusError {
-  if (failure.code === "tenant_mismatch") return notFoundError("The approval");
+  if (failure.code === "tenant_mismatch") return fundusErrorOf(notFoundError("The approval"));
   const conflict = CONFLICTS[failure.code];
   if (conflict !== undefined) return new FundusError(conflict, failure.message, { status: 409 });
   if (failure.code === "reason_required") {

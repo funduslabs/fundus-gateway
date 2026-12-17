@@ -1,4 +1,4 @@
-import { jsonApiMediaType } from "@fundusstack/server";
+import { jsonApiMediaType, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import {
   authenticatedOperation,
@@ -74,5 +74,9 @@ export default defineHandler({
       "201": { contentType: jsonApiMediaType, schema: gatewaysDocumentSchema, headers: ["ETag"] },
     }),
   ],
-  handler: (event) => createGateway(readRequestContext(event)),
+  handler: async (event) => {
+    const created = await createGateway(readRequestContext(event));
+    if (!created.isOk) throw toHttpError(created.error);
+    return created.value;
+  },
 });

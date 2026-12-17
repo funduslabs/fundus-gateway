@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
+import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import type { ReidentificationDeadline } from "../interfaces/ReidentificationDeadline.ts";
 import { readReidentification } from "./readReidentification.ts";
@@ -18,7 +18,7 @@ export function closeDueReidentification(
   context: ApplicationContext,
   deadline: ReidentificationDeadline,
 ): Promise<void> {
-  return withBackgroundTenantTransaction(context, {
+  return withBackgroundTenantTransactionThrowing(context, {
     tenantId: deadline.tenantId,
     work: async (transaction) => {
       // A request a reveal or a decision holds is left for a later round, not waited for, so

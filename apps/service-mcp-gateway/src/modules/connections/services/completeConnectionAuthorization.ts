@@ -1,7 +1,7 @@
 import { isFundusError } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -10,6 +10,7 @@ import { discoverConnectedServer, findServer, type ServerRow } from "../../serve
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import { connectionsPagePath } from "../connectionConstants.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { valueOf } from "../../../shared/results/valueOf.ts";
 import { connectionRowOf } from "../mappers/connectionRowOf.ts";
 import { consumeAuthorization } from "../repositories/consumeAuthorization.ts";
 import { findTarget } from "../repositories/findTarget.ts";
@@ -17,6 +18,7 @@ import { saveConnection } from "../repositories/saveConnection.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { sessionBindingOf } from "./sessionBindingOf.ts";
 import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /** The console page the person returns to, with the outcome for a server. */
 function pageOf(
@@ -53,7 +55,7 @@ export async function completeConnectionAuthorization(
   input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
 ): Promise<string> {
   const { serverId } = input;
-  await requireTenantPermission(context, permissions.use);
+  valueOf(await requireTenantPermission(context, permissions.use));
   try {
     return await complete(context, input);
   } catch (error) {
@@ -86,13 +88,13 @@ async function complete(
   if (caller.principal.type !== "user") return fail("connection_needs_user");
   const oauth = await context.oauthConnections.clientOf(caller.tenantId);
   const principalId = caller.principal.id;
-  const found = await withTenantTransaction(context, async (transaction) => {
+  const found = await withTenantTransactionThrowing(context, async (transaction) => {
     const server = await findServer(transaction, { serverId });
     if (server === undefined || server.credentialMode !== "oauth_per_person") return undefined;
     const target = await findTarget(transaction, identityOf(server));
     return { server, target };
   });
-  if (found === undefined) throw notFoundError("The server");
+  if (found === undefined) throw fundusErrorOf(notFoundError("The server"));
   // The target changed since the authorization started: its state names another client or issuer.
   if (found.target === undefined) return fail("oauth_state_invalid");
   const { server, target } = found;
@@ -111,12 +113,12 @@ async function complete(
     parameters,
     associatedData,
     consumeState: (stateId) =>
-      withTenantTransaction(context, (transaction) =>
+      withTenantTransactionThrowing(context, (transaction) =>
         consumeAuthorization(transaction, { stateId, principalId, server: identityOf(server) }),
       ),
     signal: context.request.signal,
   });
-  const saved = await withTenantTransaction(context, async (transaction) => {
+  const saved = await withTenantTransactionThrowing(context, async (transaction) => {
     // The server must still be reached at the URL and with the configuration the grant was made for.
     const locked = await findServer(transaction, { serverId, lock: true });
     if (locked === undefined || !sameIdentity(identityOf(locked), identityOf(server))) return false;

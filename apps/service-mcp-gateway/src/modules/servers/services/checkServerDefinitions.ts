@@ -1,5 +1,5 @@
 import { FundusError } from "@fundusstack/core";
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
+import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
@@ -48,12 +48,12 @@ export async function checkServerDefinitions(
   const intervalMs = context.config.definitionChecks.interval;
   // Only while this claim still holds the check: a newer claim or a new URL took it over otherwise.
   const reschedule = async (): Promise<void> => {
-    await withBackgroundTenantTransaction(context, {
+    await withBackgroundTenantTransactionThrowing(context, {
       tenantId,
       work: (transaction) => scheduleDefinitionCheck(transaction, { serverId, intervalMs, leaseToken }),
     });
   };
-  const server = await withBackgroundTenantTransaction(context, {
+  const server = await withBackgroundTenantTransactionThrowing(context, {
     tenantId,
     work: (transaction) => findServer(transaction, { serverId }),
   });
@@ -88,7 +88,7 @@ export async function checkServerDefinitions(
     await credential?.release();
   }
   const listed = tools;
-  const messageIds = await withBackgroundTenantTransaction(context, {
+  const messageIds = await withBackgroundTenantTransactionThrowing(context, {
     tenantId,
     work: async (transaction) => {
       // The server first, then its schedule row, as every change of a server locks them.

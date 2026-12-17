@@ -5,7 +5,7 @@ import { auditInFlight } from "../tables/auditInFlight.ts";
 /**
  * The `in_flight` records of every tenant whose deadline passed, oldest
  * first: their tenant and id only. Runs in a transaction of the audit
- * sweeper (`withAuditSweeperTransaction`), which reads `audit_in_flight`
+ * sweeper (`withAuditSweeperTransactionThrowing`), which reads `audit_in_flight`
  * and nothing else.
  */
 export function findStaleCallRecords(
