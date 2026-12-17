@@ -14,6 +14,7 @@ export type { JsonRpcError } from "./interfaces/JsonRpcError.ts";
 export type { ToolCall } from "./interfaces/ToolCall.ts";
 export type { UpstreamClient } from "./interfaces/UpstreamClient.ts";
 export type { UpstreamClientInput } from "./interfaces/UpstreamClientInput.ts";
+export type { UpstreamError } from "./interfaces/UpstreamError.ts";
 export type { UpstreamErrorCode } from "./interfaces/UpstreamErrorCode.ts";
 export type { UpstreamLimits } from "./interfaces/UpstreamLimits.ts";
 export type { UpstreamOutcome } from "./interfaces/UpstreamOutcome.ts";

@@ -10,6 +10,7 @@ import {
   openCallRecord,
 } from "../../audit/index.ts";
 import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
+import { upstreamValueOf } from "../mappers/upstreamValueOf.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpForward } from "../interfaces/McpForward.ts";
@@ -163,29 +164,31 @@ export async function callTool(
         let outcome: McpOutcome;
         try {
           // A dynamic secret's lease ends with the upstream call.
-          const answer = await measureUpstream(context.telemetry, { method: "tools/call" }, () =>
-            context.upstream.callTool(
-              { url: tool.serverUrl, connectionScope: context.caller.tenantId },
-              {
-                name: tool.name,
-                arguments: args,
-                paramHeaders,
-                // The gateway relays no input requests yet, so it declares no capability upstream.
-                clientCapabilities: {},
-                ...(call.progressToken === undefined
-                  ? {}
-                  : {
-                      progressToken: call.progressToken,
-                      onProgress: (progress) => {
-                        // A progress message that repeats the credential is dropped, never relayed.
-                        if (!repeatsCredential(progress, echoes))
-                          stream.notify("notifications/progress", progress);
-                      },
-                    }),
-              },
-              { headers: credential.headers, trace: context.trace, signal: stream.signal },
-            ),
-          ).finally(() => credential.release());
+          const answer = upstreamValueOf(
+            await measureUpstream(context.telemetry, { method: "tools/call" }, () =>
+              context.upstream.callTool(
+                { url: tool.serverUrl, connectionScope: context.caller.tenantId },
+                {
+                  name: tool.name,
+                  arguments: args,
+                  paramHeaders,
+                  // The gateway relays no input requests yet, so it declares no capability upstream.
+                  clientCapabilities: {},
+                  ...(call.progressToken === undefined
+                    ? {}
+                    : {
+                        progressToken: call.progressToken,
+                        onProgress: (progress) => {
+                          // A progress message that repeats the credential is dropped, never relayed.
+                          if (!repeatsCredential(progress, echoes))
+                            stream.notify("notifications/progress", progress);
+                        },
+                      }),
+                },
+                { headers: credential.headers, trace: context.trace, signal: stream.signal },
+              ),
+            ).finally(() => credential.release()),
+          );
           upstreamDurationMs = Math.round(performance.now() - started);
           outcome =
             answer.result !== undefined && nestingExceeds(answer.result, MAX_RESULT_NESTING)

@@ -1,5 +1,7 @@
+import type { IResult } from "@fundusstack/core";
 import type { ExchangeBudget } from "./ExchangeBudget.ts";
 import type { UpstreamConnection } from "./UpstreamConnection.ts";
+import type { UpstreamError } from "./UpstreamError.ts";
 import type { UpstreamLimits } from "./UpstreamLimits.ts";
 
 /** One JSON-RPC request to an upstream server (`exchangeJsonRpc`). */
@@ -7,7 +9,10 @@ export interface ExchangeInput {
   /** The checked URL of the server; redirects stay on its origin. */
   readonly url: URL;
   /** The current guard and agent for a hop; asked again before every hop. */
-  readonly connectionOf: (protocol: string, signal: AbortSignal) => Promise<UpstreamConnection>;
+  readonly connectionOf: (
+    protocol: string,
+    signal: AbortSignal,
+  ) => Promise<IResult<UpstreamConnection, UpstreamError>>;
   /** The request's headers. */
   readonly headers: Readonly<Record<string, string>>;
   /** The JSON-RPC request. */

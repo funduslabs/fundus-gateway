@@ -1,4 +1,4 @@
-import { type IResult, isFundusError, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/core";
 import {
   type AddressGuard,
   createAddressGuard,
@@ -12,8 +12,11 @@ import {
   resourceMetadataOf,
   type UpstreamClient,
   type UpstreamClientInput,
+  type UpstreamError,
   upstreamErrorCodes,
+  type UpstreamOutcome,
   type UpstreamServer,
+  type UpstreamTool,
 } from "./index.ts";
 import { type StubAnswer, type StubMcpServer, type StubTool, startStubMcpServer } from "./testing/index.ts";
 
@@ -45,17 +48,23 @@ function at(url: string, rest: Partial<UpstreamServer> = {}): UpstreamServer {
   return { url, connectionScope: "tenant-a", ...rest };
 }
 
-/** The upstream error code and details a promise fails with. */
+/** The upstream error code and details a request fails with. */
 async function failureOf(
-  promise: Promise<unknown>,
-): Promise<{ code: string; details: Record<string, unknown> }> {
-  try {
-    await promise;
-  } catch (error) {
-    if (isFundusError(error)) return { code: error.code, details: error.details ?? {} };
-    throw error;
-  }
-  throw new Error("The promise did not fail.");
+  promise: Promise<IResult<unknown, UpstreamError>>,
+): Promise<{ code: string; details: Readonly<Record<string, unknown>> }> {
+  const failed = await promise;
+  if (failed.isOk) throw new Error("The request did not fail.");
+  return { code: failed.error.code, details: failed.error.details ?? {} };
+}
+
+/** A client whose requests give their values; a failed request rejects with its `UpstreamError` as the cause. */
+interface TestClient {
+  readonly listTools: (...args: Parameters<UpstreamClient["listTools"]>) => Promise<UpstreamTool[]>;
+  readonly callTool: (...args: Parameters<UpstreamClient["callTool"]>) => Promise<UpstreamOutcome>;
+  readonly refreshConnections: () => Promise<void>;
+  readonly close: () => void;
+  /** The client itself, for checks of its results. */
+  readonly results: UpstreamClient;
 }
 
 /** Lets the stub see connections the client closed. */
@@ -64,16 +73,38 @@ function settle(): Promise<void> {
 }
 
 /** The value of a result that must succeed in this test. */
-function valueOf<TValue>(result: IResult<TValue, unknown>): TValue {
-  if (!result.isOk) throw new Error("expected a successful result");
-  return result.value;
+function valueOf<TValue>(outcome: IResult<TValue, unknown>): TValue {
+  if (!outcome.isOk) throw new Error("expected a successful result");
+  return outcome.value;
+}
+
+/** The value of a request that must succeed in this test; a failure rejects. */
+async function valueOrReject<TValue>(request: Promise<IResult<TValue, UpstreamError>>): Promise<TValue> {
+  const settled = await request;
+  return settled.isOk
+    ? settled.value
+    : Promise.reject(new Error(settled.error.detail, { cause: settled.error }));
 }
 
 const loopbackGuard = valueOf(createProtectedAddressGuard({ protectedHosts: [], allowLoopback: true }));
 const strictGuard = valueOf(createProtectedAddressGuard({ protectedHosts: [] }));
 
 /** A client against loopback over `http`, with short limits. */
-function clientWith(overrides: Partial<UpstreamClientInput> = {}): UpstreamClient {
+function clientWith(overrides: Partial<UpstreamClientInput> = {}): TestClient {
+  const client = valueOf(clientResultWith(overrides));
+  return {
+    listTools: (...args) => valueOrReject(client.listTools(...args)),
+    callTool: (...args) => valueOrReject(client.callTool(...args)),
+    refreshConnections: () => valueOrReject(client.refreshConnections()),
+    close: () => client.close(),
+    results: client,
+  };
+}
+
+/** `createUpstreamClient` against loopback over `http`, with short limits. */
+function clientResultWith(
+  overrides: Partial<UpstreamClientInput> = {},
+): IResult<UpstreamClient, UpstreamError> {
   return createUpstreamClient({
     guard: (signal) => loopbackGuard.current(signal),
     allowHttp: true,
@@ -181,13 +212,24 @@ describe("the upstream client", () => {
 
   it("refuses headers that would replace protocol headers or collide", async () => {
     for (const name of ["Mcp-Method", "traceparent", "Content-Type", "Host"]) {
-      await expect(
-        client.callTool(at(stub.url), { name: "search" }, { headers: { [name]: "x" } }),
-      ).rejects.toThrow(TypeError);
+      expect(
+        (
+          await failureOf(
+            client.results.callTool(at(stub.url), { name: "search" }, { headers: { [name]: "x" } }),
+          )
+        ).code,
+      ).toBe("internal");
     }
-    await expect(
-      client.callTool(at(stub.url), { name: "search", paramHeaders: { Region: "eu", region: "us" } }),
-    ).rejects.toThrow(TypeError);
+    expect(
+      (
+        await failureOf(
+          client.results.callTool(at(stub.url), {
+            name: "search",
+            paramHeaders: { Region: "eu", region: "us" },
+          }),
+        )
+      ).code,
+    ).toBe("internal");
   });
 
   it("encodes a name that is not printable ASCII in Base64", async () => {
@@ -228,7 +270,7 @@ describe("the upstream client", () => {
     const refusing = await startStubMcpServer({
       listError: { code: -32603, message: "Bearer leaked-token rejected" },
     });
-    expect(await failureOf(clientWith().listTools(at(refusing.url)))).toEqual({
+    expect(await failureOf(clientWith().results.listTools(at(refusing.url)))).toEqual({
       code: upstreamErrorCodes.rpcError,
       details: { code: -32603 },
     });
@@ -312,14 +354,14 @@ describe("event streams", () => {
   });
 
   it("discards an event the stream ends without a blank line", async () => {
-    expect((await failureOf(client.callTool(at(stub.url), { name: "truncated" }))).code).toBe(
+    expect((await failureOf(client.results.callTool(at(stub.url), { name: "truncated" }))).code).toBe(
       upstreamErrorCodes.unreachable,
     );
   });
 
   it("refuses responses with both result and error, a null id or another id", async () => {
     for (const name of ["both", "null_id", "other_id"]) {
-      expect((await failureOf(client.callTool(at(stub.url), { name }))).code).toBe(
+      expect((await failureOf(client.results.callTool(at(stub.url), { name }))).code).toBe(
         upstreamErrorCodes.protocolError,
       );
     }
@@ -327,7 +369,7 @@ describe("event streams", () => {
 
   it("returns no answer once the caller cancelled, even when it arrived in the same chunk", async () => {
     const controller = new AbortController();
-    const call = client.callTool(
+    const call = client.results.callTool(
       at(stub.url),
       { name: "progress_then_result", progressToken: "t", onProgress: () => controller.abort() },
       { signal: controller.signal },
@@ -356,10 +398,10 @@ describe("limits", () => {
   it("times out and closes the connection", async () => {
     const client = clientWith({ defaults: { timeoutMs: 100, maxResponseBytes: 64_000 } });
     const before = stub.closedEarly();
-    expect((await failureOf(client.callTool(at(stub.url), { name: "slow" }))).code).toBe(
+    expect((await failureOf(client.results.callTool(at(stub.url), { name: "slow" }))).code).toBe(
       upstreamErrorCodes.timedOut,
     );
-    expect((await failureOf(client.callTool(at(stub.url), { name: "slow_stream" }))).code).toBe(
+    expect((await failureOf(client.results.callTool(at(stub.url), { name: "slow_stream" }))).code).toBe(
       upstreamErrorCodes.timedOut,
     );
     await settle();
@@ -370,7 +412,7 @@ describe("limits", () => {
   it("times out a tool list that answers too late", async () => {
     const slow = await startStubMcpServer({ tools: [tool("search")], listDelayMs: 1_000 });
     const client = clientWith({ defaults: { timeoutMs: 100, maxResponseBytes: 64_000 } });
-    expect((await failureOf(client.listTools(at(slow.url)))).code).toBe(upstreamErrorCodes.timedOut);
+    expect((await failureOf(client.results.listTools(at(slow.url)))).code).toBe(upstreamErrorCodes.timedOut);
     client.close();
     await slow.close();
   });
@@ -378,7 +420,7 @@ describe("limits", () => {
   it("caps a server's own limits at the operator's maximum", async () => {
     const client = clientWith({ maxima: { timeoutMs: 100, maxResponseBytes: 128_000 } });
     const failure = await failureOf(
-      client.callTool(at(stub.url, { limits: { timeoutMs: 60_000 } }), { name: "slow" }),
+      client.results.callTool(at(stub.url, { limits: { timeoutMs: 60_000 } }), { name: "slow" }),
     );
     expect(failure).toEqual({ code: upstreamErrorCodes.timedOut, details: { timeoutMs: 100 } });
     await settle();
@@ -387,25 +429,33 @@ describe("limits", () => {
 
   it("refuses a server's limits that are no valid numbers", async () => {
     const client = clientWith();
-    await expect(
-      client.callTool(at(stub.url, { limits: { maxResponseBytes: Number.NaN } }), { name: "large" }),
-    ).rejects.toThrow(RangeError);
-    await expect(
-      client.callTool(at(stub.url, { limits: { timeoutMs: Number.NaN } }), { name: "large" }),
-    ).rejects.toThrow(RangeError);
+    const tooLarge = client.results.callTool(at(stub.url, { limits: { maxResponseBytes: Number.NaN } }), {
+      name: "large",
+    });
+    expect((await failureOf(tooLarge)).code).toBe("internal");
+    const tooLong = client.results.callTool(at(stub.url, { limits: { timeoutMs: Number.NaN } }), {
+      name: "large",
+    });
+    expect((await failureOf(tooLong)).code).toBe("internal");
     client.close();
   });
 
   it("refuses limits a timer cannot hold", () => {
-    expect(() => clientWith({ defaults: { timeoutMs: 0, maxResponseBytes: 1 } })).toThrow(RangeError);
-    expect(() => clientWith({ maxima: { timeoutMs: 2 ** 31, maxResponseBytes: 1 } })).toThrow(RangeError);
+    expect(clientResultWith({ defaults: { timeoutMs: 0, maxResponseBytes: 1 } })).toMatchObject({
+      isOk: false,
+      error: { code: "internal" },
+    });
+    expect(clientResultWith({ maxima: { timeoutMs: 2 ** 31, maxResponseBytes: 1 } })).toMatchObject({
+      isOk: false,
+      error: { code: "internal" },
+    });
   });
 
   it("cancels on the caller's signal", async () => {
     const client = clientWith();
     const controller = new AbortController();
     const before = stub.closedEarly();
-    const call = client.callTool(
+    const call = client.results.callTool(
       at(stub.url),
       { name: "slow_stream", progressToken: 7, onProgress: () => controller.abort() },
       { signal: controller.signal },
@@ -419,7 +469,7 @@ describe("limits", () => {
   it("refuses answers above the size limit, received or decoded", async () => {
     const client = clientWith({ defaults: { timeoutMs: 2_000, maxResponseBytes: 1_000 } });
     for (const name of ["large", "large_stream", "compressed"]) {
-      const failure = await failureOf(client.callTool(at(stub.url), { name }));
+      const failure = await failureOf(client.results.callTool(at(stub.url), { name }));
       expect(failure).toEqual({
         code: upstreamErrorCodes.responseTooLarge,
         details: { maxResponseBytes: 1_000 },
@@ -435,7 +485,7 @@ describe("limits", () => {
 
   it("reports an HTTP error without a JSON-RPC answer", async () => {
     const client = clientWith();
-    expect(await failureOf(client.callTool(at(stub.url), { name: "broken" }))).toEqual({
+    expect(await failureOf(client.results.callTool(at(stub.url), { name: "broken" }))).toEqual({
       code: upstreamErrorCodes.httpError,
       details: { status: 500 },
     });
@@ -449,7 +499,7 @@ describe("tool lists", () => {
 
   it("stops after the most pages", async () => {
     stub = await startStubMcpServer({ pageSize: 1, tools: [tool("a"), tool("b"), tool("c")] });
-    expect((await failureOf(clientWith({ maxPages: 2 }).listTools(at(stub.url)))).code).toBe(
+    expect((await failureOf(clientWith({ maxPages: 2 }).results.listTools(at(stub.url)))).code).toBe(
       upstreamErrorCodes.protocolError,
     );
     expect(await clientWith({ maxPages: 3 }).listTools(at(stub.url))).toHaveLength(3);
@@ -458,17 +508,19 @@ describe("tool lists", () => {
   it("counts every page against one response size limit", async () => {
     stub = await startStubMcpServer({ pageSize: 1, tools: [padded("a"), padded("b"), padded("c")] });
     const small = clientWith({ defaults: { timeoutMs: 2_000, maxResponseBytes: 1_000 } });
-    expect((await failureOf(small.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.responseTooLarge);
+    expect((await failureOf(small.results.listTools(at(stub.url)))).code).toBe(
+      upstreamErrorCodes.responseTooLarge,
+    );
     expect(await clientWith().listTools(at(stub.url))).toHaveLength(3);
   });
 
   it("refuses a list that names a tool twice or lacks an input schema", async () => {
     stub = await startStubMcpServer({ tools: [tool("a"), tool("a")] });
-    expect((await failureOf(clientWith().listTools(at(stub.url)))).code).toBe(
+    expect((await failureOf(clientWith().results.listTools(at(stub.url)))).code).toBe(
       upstreamErrorCodes.protocolError,
     );
     stub.setTools([{ definition: { name: "b" } }]);
-    expect((await failureOf(clientWith().listTools(at(stub.url)))).code).toBe(
+    expect((await failureOf(clientWith().results.listTools(at(stub.url)))).code).toBe(
       upstreamErrorCodes.protocolError,
     );
   });
@@ -482,12 +534,10 @@ describe("credentials", () => {
   afterAll(() => stub.close());
 
   it("names the Protected Resource Metadata of a server that asks for a credential", async () => {
-    const failure = await failureOf(clientWith().listTools(at(stub.url)));
+    const failure = await failureOf(clientWith().results.listTools(at(stub.url)));
     expect(failure).toEqual({ code: upstreamErrorCodes.unauthorized, details: {} });
-    const error = await clientWith()
-      .listTools(at(stub.url))
-      .catch((caught: unknown) => caught);
-    expect(resourceMetadataOf(error)).toBe(stub.resourceMetadataUrl);
+    const listed = await clientWith().results.listTools(at(stub.url));
+    expect(resourceMetadataOf(listed.isOk ? undefined : listed.error)).toBe(stub.resourceMetadataUrl);
     expect(resourceMetadataOf(new Error("other"))).toBeUndefined();
     const metadata = (await (await fetch(stub.resourceMetadataUrl)).json()) as Record<string, unknown>;
     expect(metadata["resource"]).toBe(stub.url);
@@ -519,11 +569,11 @@ describe("closing and guard changes", () => {
   it("cancels running requests on close and refuses later ones", async () => {
     const stub = await startStubMcpServer({ tools: [tool("slow", { delayMs: 1_000 })] });
     const client = clientWith();
-    const running = client.callTool(at(stub.url), { name: "slow" });
+    const running = client.results.callTool(at(stub.url), { name: "slow" });
     await settle();
     client.close();
     expect((await failureOf(running)).code).toBe(upstreamErrorCodes.cancelled);
-    expect((await failureOf(client.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.cancelled);
+    expect((await failureOf(client.results.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.cancelled);
     await stub.close();
   });
 
@@ -536,7 +586,9 @@ describe("closing and guard changes", () => {
     await client.listTools(at(stub.url));
     current = closed;
     await client.refreshConnections();
-    expect((await failureOf(client.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.addressForbidden);
+    expect((await failureOf(client.results.listTools(at(stub.url)))).code).toBe(
+      upstreamErrorCodes.addressForbidden,
+    );
     current = open;
     await client.listTools(at(stub.url));
     const ports = stub.requests.map((request) => request.remotePort);
@@ -580,7 +632,7 @@ describe("redirects", () => {
     ];
     for (const redirect of cases) {
       stub.setRedirect(redirect);
-      expect((await failureOf(clientWith().listTools(at(stub.url)))).code).toBe(
+      expect((await failureOf(clientWith().results.listTools(at(stub.url)))).code).toBe(
         upstreamErrorCodes.redirectRefused,
       );
     }
@@ -604,7 +656,9 @@ describe("reachability", () => {
       "http://[fd00:ec2::254]/mcp",
       "http://[::ffff:127.0.0.1]:1/mcp",
     ]) {
-      expect((await failureOf(client.listTools(at(url)))).code).toBe(upstreamErrorCodes.addressForbidden);
+      expect((await failureOf(client.results.listTools(at(url)))).code).toBe(
+        upstreamErrorCodes.addressForbidden,
+      );
     }
     client.close();
   });
@@ -612,7 +666,7 @@ describe("reachability", () => {
   it("refuses the gateway's own infrastructure", async () => {
     const guard = valueOf(createProtectedAddressGuard({ protectedHosts: ["10.20.30.40"] }));
     const client = clientWith({ guard: (signal) => guard.current(signal) });
-    expect((await failureOf(client.listTools(at("http://10.20.30.40/mcp")))).code).toBe(
+    expect((await failureOf(client.results.listTools(at("http://10.20.30.40/mcp")))).code).toBe(
       upstreamErrorCodes.addressForbidden,
     );
     guard.close();
@@ -622,13 +676,15 @@ describe("reachability", () => {
   it("refuses every request while a protected host was never resolved", async () => {
     const guard = valueOf(createProtectedAddressGuard({ protectedHosts: ["no-such-host.invalid"] }));
     const client = clientWith({ guard: (signal) => guard.current(signal) });
-    expect((await failureOf(client.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.guardUnavailable);
+    expect((await failureOf(client.results.listTools(at(stub.url)))).code).toBe(
+      upstreamErrorCodes.guardUnavailable,
+    );
     guard.close();
   });
 
   it("counts the wait for the guard against the timeout", async () => {
     const client = clientWith({ guard: never, defaults: { timeoutMs: 100, maxResponseBytes: 1_000 } });
-    expect((await failureOf(client.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.timedOut);
+    expect((await failureOf(client.results.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.timedOut);
   });
 
   it("refuses URLs that are not https without the operator's consent, or carry user info", async () => {
@@ -639,14 +695,14 @@ describe("reachability", () => {
       "ftp://mcp.example.com",
       "not a url",
     ]) {
-      expect((await failureOf(strict.listTools(at(url)))).code).toBe(upstreamErrorCodes.urlRefused);
+      expect((await failureOf(strict.results.listTools(at(url)))).code).toBe(upstreamErrorCodes.urlRefused);
     }
   });
 
   it("reports a server that does not answer as unreachable", async () => {
     const closed = await startStubMcpServer();
     await closed.close();
-    expect((await failureOf(clientWith().listTools(at(closed.url)))).code).toBe(
+    expect((await failureOf(clientWith().results.listTools(at(closed.url)))).code).toBe(
       upstreamErrorCodes.unreachable,
     );
   });

@@ -1,3 +1,5 @@
+import { attemptSync } from "@fundusstack/core";
+
 /** The shape of an encoded value, `=?base64?…?=`. */
 const SENTINEL = /^=\?base64\?(.*)\?=$/su;
 
@@ -20,9 +22,8 @@ export function decodeHeaderValue(value: string): string | undefined {
   const payload = SENTINEL.exec(value)?.[1];
   if (payload === undefined) return PLAIN.test(value) ? value : undefined;
   if (!BASE64.test(payload)) return undefined;
-  try {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.from(payload, "base64"));
-  } catch {
-    return undefined;
-  }
+  const decoded = attemptSync(() =>
+    new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.from(payload, "base64")),
+  );
+  return decoded.isOk ? decoded.value : undefined;
 }

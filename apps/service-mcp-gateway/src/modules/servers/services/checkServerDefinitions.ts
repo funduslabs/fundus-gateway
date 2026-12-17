@@ -1,11 +1,11 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
+import { requestErrorOfUpstream } from "../../../shared/upstream/requestErrorOfUpstream.ts";
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
 import type { CredentialHeaders } from "../interfaces/CredentialHeaders.ts";
 import type { PersonalCredentialHeadersOf } from "../interfaces/PersonalCredentialHeadersOf.ts";
@@ -130,17 +130,15 @@ async function listedToolsOf(
   const credential = await checkHeadersOf(context, { ...input, signal });
   if (!credential.isOk) return credential;
   const headers = credential.value?.headers;
-  const listed = await attempt(() =>
-    measureUpstream(context.telemetry, { method: "tools/list" }, () =>
-      context.upstream.listTools(
-        { url: server.url, connectionScope: server.tenantId },
-        { signal, ...(headers === undefined ? {} : { headers }) },
-      ),
+  const listed = await measureUpstream(context.telemetry, { method: "tools/list" }, () =>
+    context.upstream.listTools(
+      { url: server.url, connectionScope: server.tenantId },
+      { signal, ...(headers === undefined ? {} : { headers }) },
     ),
   );
   // A dynamic secret lives only as long as the listing.
   await credential.value?.release();
-  if (!listed.isOk) return err(requestErrorOf(listed.error));
+  if (!listed.isOk) return err(requestErrorOfUpstream(listed.error));
   const tools = listed.value;
   const storable = assertStorableTools(tools);
   if (!storable.isOk) return storable;
