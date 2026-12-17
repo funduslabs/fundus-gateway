@@ -9,7 +9,7 @@ MCP client reach it. The benchmark of the call path
 | Export           | Purpose                                                                                       |
 | ---------------- | --------------------------------------------------------------------------------------------- |
 | `environment`    | The installation's URL, Mailpit's and the e-mail addresses of the operator and the owner      |
-| `sendRequest`    | One HTTP request to the installation, and only there; redirects are returned, never followed  |
+| `sendRequest`    | One HTTP request to the installation, and only there, with `Origin` on a browser's writes     |
 | `callApi`        | A JSON call of an API through the installation's origin, with a console session (`CookieJar`) |
 | `signIn`         | Signs a person in with the mailed code (and the operator's authenticator code)                |
 | `readMail`       | The text of the next mail to an address in Mailpit; `skipMails` marks older ones as read      |
