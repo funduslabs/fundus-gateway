@@ -89,7 +89,8 @@ export async function decideServerApproval(
     const unpinnable = covered.find((tool) => !isPinnableDefinition(tool.definition));
     if (unpinnable !== undefined) return err(toolSchemaTooLarge(unpinnable.name));
     const toolIds = covered.map((tool) => tool.id);
-    await updateServerRow(transaction, { serverId, changes: { status: change.kind } });
+    const decided = await updateServerRow(transaction, { serverId, changes: { status: change.kind } });
+    if (!decided.isOk) return decided;
     const outbox = outboxTransactionOf(transaction);
     await gatewayOutbox.emitEvent(outbox, {
       type: approved ? "mcp-gateway.server.approved" : "mcp-gateway.server.rejected",

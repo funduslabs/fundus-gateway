@@ -26,11 +26,12 @@ export async function recordCall(
   return withTenantTransaction(context, async (transaction) => {
     const principal = await principalOf(context, transaction);
     if (!principal.isOk) return principal;
-    await insertAuditRecord(transaction, {
+    const inserted = await insertAuditRecord(transaction, {
       ...recordValuesOf(context, { principal: principal.value, call, decision }),
       ...finalValuesOf(call, decision, ending),
       state: "final",
     });
+    if (!inserted.isOk) return inserted;
     return ok(undefined);
   });
 }

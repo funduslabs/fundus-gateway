@@ -189,7 +189,8 @@ export async function updateServer(
     }
     if (discovery !== undefined) {
       // Also without a credential: the configuration's `ETag` changes, so one read for the old URL cannot set a credential for the new one.
-      await updateServerCredentialRow(transaction, { serverId, credential: null });
+      const cleared = await updateServerCredentialRow(transaction, { serverId, credential: null });
+      if (!cleared.isOk) return cleared;
     }
     if (discovery !== undefined && serverCredentialOf(locked) !== undefined) {
       await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
