@@ -1,6 +1,5 @@
 # The entry point of the bundle: http://fundus.localhost:3000 to the
-# platform replicas. The platform's proxy forwards /api/mcp-gateway/… and
-# the console module to the gateway replicas itself.
+# platform's gateway, which forwards to the platform and the MCP gateway.
 {
 	admin off
 	auto_https off
@@ -8,9 +7,9 @@
 
 :3000 {
 	reverse_proxy {
-		# Every address of the service `platform`, looked up again every
-		# few seconds, so scaled replicas join and leave by themselves.
-		dynamic a platform 3000 {
+		# Every address of the service `gateway`, looked up again every
+		# few seconds, so scaled gateways join and leave by themselves.
+		dynamic a gateway 3000 {
 			refresh 5s
 		}
 		lb_policy round_robin
@@ -18,5 +17,8 @@
 		# never reached a replica are retried.
 		lb_try_duration 10s
 		fail_duration 10s
+		# No flush_interval: Caddy flushes event streams and answers of unknown
+		# length at once by itself, and still cancels the request upstream when
+		# the client goes away.
 	}
 }

@@ -1,11 +1,12 @@
 #!/bin/sh
 # Checks a running bundle (CI runs it after `docker compose up`): every
 # platform and gateway replica is healthy, the gateway's networks hold only
-# what it may reach, the platform is ready through the proxy and has
-# registered the gateway, and every gateway replica serves its manifest and
-# console module and reaches the platform's JWKS on its base host. Ports and
-# replica counts come from the Compose configuration (.env included). The
-# first run up to a protected tool call is a separate smoke test.
+# what it may reach, the platform is ready through its gateway and the proxy
+# and has registered the gateway, and every gateway replica serves its
+# console module over mutual TLS and reaches the platform's JWKS at its
+# internal address with its client certificate. Ports and replica counts
+# come from the Compose configuration (.env included). The first run up to a
+# protected tool call is a separate smoke test.
 set -eu
 
 cd "$(dirname "$0")"
@@ -61,7 +62,8 @@ for service in platform mcp-gateway; do
 done
 
 # The gateway's networks must not hold Mailpit, SpiceDB or the platform's
-# Valkey; the gateway must not be in the platform's network.
+# Valkey; the gateway must not be in the platform's network nor in the one
+# of the platform's gateway and Valkey (the cached JWTs).
 for network in fundus database gateway; do
   members=" $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_$network")"
   case "$members" in
@@ -71,12 +73,14 @@ for network in fundus database gateway; do
       ;;
   esac
 done
-case " $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_platform")" in
-  *" ${project}-mcp-gateway-"*)
-    echo "The gateway is in ${project}_platform." >&2
-    exit 1
-    ;;
-esac
+for network in platform exchange; do
+  case " $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_$network")" in
+    *" ${project}-mcp-gateway-"[0-9]*)
+      echo "The gateway is in ${project}_$network." >&2
+      exit 1
+      ;;
+  esac
+done
 
 echo "Waiting for $base/health/ready"
 retry 180 curl -sf "$base/health/ready" || { echo "The platform did not become ready." >&2; exit 1; }
@@ -93,18 +97,30 @@ retry 150 registered || {
   exit 1
 }
 
+# An HTTPS request from inside a gateway replica with its own certificate
+# of the internal authority as client certificate (http.tls): `get URL
+# [NAME]` prints the body of a 200 and fails on anything else; the server's
+# certificate must name NAME (the URL's host when absent).
+get='const https = require("node:https"), tls = require("node:tls"), fs = require("node:fs");
+const url = new URL(process.argv[1]), name = process.argv[2] ?? url.hostname;
+const file = (base) => fs.readFileSync("/run/fundus/tls/" + base);
+const checkServerIdentity = (_, certificate) => tls.checkServerIdentity(name, certificate);
+https.get(url, { cert: file("tls.crt"), key: file("tls.key"), ca: file("ca.crt"), checkServerIdentity, timeout: 5000 }, (response) => {
+  let body = ""; response.on("data", (chunk) => (body += chunk));
+  response.on("end", () => { if (response.statusCode !== 200) process.exit(1); process.stdout.write(body); });
+}).on("error", () => process.exit(1)).on("timeout", function () { this.destroy(); });'
 replicas=$(docker compose ps --quiet mcp-gateway | wc -l)
 index=1
 while [ "$index" -le "$replicas" ]; do
   run() { docker compose exec -T --index "$index" mcp-gateway "$@"; }
-  run wget -q -O /dev/null http://127.0.0.1:3000/module/mf-manifest.json || {
-    echo "Replica $index does not serve the console module." >&2
+  run node -e "$get" https://127.0.0.1:3000/module/mf-manifest.json mcp-gateway > /dev/null || {
+    echo "Replica $index does not serve the console module over mutual TLS." >&2
     exit 1
   }
-  run wget -q -O /dev/null http://fundus.localhost:3000/api/platform/v1/auth/oauth/jwks || {
-    echo "Replica $index does not reach the platform's JWKS." >&2
+  run node -e "$get" https://platform:3000/api/platform/v1/auth/oauth/jwks > /dev/null || {
+    echo "Replica $index does not reach the platform's JWKS at its internal address." >&2
     exit 1
   }
-  echo "Replica $index serves $(run wget -q -O - http://127.0.0.1:3000/version)"
+  echo "Replica $index serves $(run node -e "$get" https://127.0.0.1:3000/version mcp-gateway)"
   index=$((index + 1))
 done

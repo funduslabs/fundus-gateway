@@ -1,95 +1,123 @@
-# fundus.config.yaml of the bundle: the platform with one
-# tenant on http://fundus.localhost:3000 (`single` mode) and
-# the MCP Gateway as its product. Mounted read-only into every platform and
-# gateway replica; each reads its own section (`platform`, `products`).
+# fundus.config.yaml of the bundle: the platform with one tenant on
+# http://fundus.localhost:3000, which the first start creates from the
+# section `setup`, and the MCP Gateway as its product. Mounted read-only into
+# every platform and MCP gateway replica; each reads its own section
+# (`platform`, `products`). The platform's gateway has gateway.config.yaml.
 # Secrets are never written here: every `${env:NAME}` comes from the
 # container's environment (compose.yaml, .env).
 platform:
   logLevel: info
-  tenancy:
-    mode: single
-  # The address of the proxy (FUNDUS_PORT in compose.yaml); invitation links
-  # and the token issuer use it.
-  baseUrl: ${env:FUNDUS_BASE_URL}
+  # The one tenant of the installation. The first start creates it and
+  # invites the owner by mail (README: First run); `organisation` and
+  # `ownerEmail` are used only then. `address` (the proxy, FUNDUS_PORT in
+  # compose.yaml) is applied at every start.
+  setup:
+    address: ${env:FUNDUS_SETUP_ADDRESS}
+    organisation: Example
+    ownerEmail: owner@example.com
   database:
     url: ${env:PLATFORM_DATABASE_URL}
     ownerUrl: ${env:PLATFORM_DATABASE_OWNER_URL}
   spiceDb:
     url: http://spicedb:8443
     presharedKey: ${env:SPICEDB_PRESHARED_KEY}
+  # Deliveries to the webhooks of tenants leave through the way out of the
+  # platform's gateway, which decides what they may reach (gateway.config.yaml).
+  wayOut:
+    url: https://gateway:3001
   http:
-    # The proxy service (its fixed address in compose.yaml): its
+    # The platform's gateway (its fixed address in compose.yaml): its
     # X-Forwarded-For names the client for rate limits and logs.
     trustedProxies:
-      - 10.89.251.10
-  # Who may sign in on the base host to create the tenant (README: First run).
-  operators:
-    - operator@example.com
+      - 10.89.250.11
+    # Only the gateway reaches the platform from outside, so it may get the
+    # JWT it sends instead of a session cookie or token.
+    behindGateway: true
+    # Mutual TLS inside the installation (README: Mutual TLS): HTTPS only,
+    # and no request without a client certificate of the internal authority
+    # but the health checks. The files are those of ./generate-certificates.sh.
+    tls:
+      certificateFile: /run/fundus/tls/tls.crt
+      privateKeyFile: /run/fundus/tls/tls.key
+      authorityFile: /run/fundus/tls/ca.crt
+  # Where the services of the installation call the platform, over mutual
+  # TLS (the `platform` service, which its certificate names). There the
+  # tenant comes from the verified JWT, not from Host. The MCP gateway
+  # reaches it at https://platform:3000 (platform.internalUrl below).
+  internalAddress: platform:3000
+  # The tenant is served over plain HTTP (http://fundus.localhost:3000), so
+  # its issuer on the internal address is http:// too.
+  publicScheme: http
   mail:
     from: Fundus <no-reply@example.com>
     smtp:
       host: mailpit
       port: 1025
-  mfa:
-    encryptionKeys:
-      active: k1
-      keys:
-        k1: ${env:PLATFORM_MFA_ENCRYPTION_KEY}
+  # Encrypts the data keys that encrypt stored secrets (envelope
+  # encryption). The file is the Compose secret `platform-master-key`.
+  keyManagement:
+    type: file
+    active: k1
+    keys:
+      k1: /run/secrets/platform-master-key
   valkey:
     url: redis://valkey:6379
-  webhooks:
-    encryptionKeys:
-      active: k1
-      keys:
-        k1: ${env:PLATFORM_WEBHOOK_ENCRYPTION_KEY}
-  signingKeys:
-    encryptionKeys:
-      active: k1
-      keys:
-        k1: ${env:PLATFORM_SIGNING_KEY_ENCRYPTION_KEY}
-  # The products of the installation: the gateway, offered
-  # to the tenant, which acquires a license itself.
+  # The products of the installation. A platform without operators enables
+  # every product listed for the tenant at each start.
   products:
     - slug: mcp-gateway
-      # Every gateway replica: Docker's DNS answers with all of them.
-      origin: http://mcp-gateway:3000
+      # Every MCP gateway replica (Docker's DNS answers with all of them),
+      # over mutual TLS with its certificate for `mcp-gateway`.
+      origin: https://mcp-gateway:3000
+      # The console module, which the gateway serves below /module/.
+      module:
+        url: https://mcp-gateway:3000/module
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
-      # The platform events the gateway handles: signed deliveries
-      # to the gateway's origin, not through the proxy.
-      webhooks:
-        - url: http://mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
-          eventTypes: [user.deleted, user.deactivated, license.*]
-          secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
-      plans:
-        - id: self-hosted
-          name: Self-hosted
+  # The services that react to the events of every tenant. The MCP gateway
+  # erases deleted people, revokes the connections of deactivated ones and
+  # deletes a tenant's data, and the data of a disabled gateway, when the
+  # platform asks. Signed deliveries straight to the gateway's origin.
+  internalSubscribers:
+    - name: mcp-gateway
+      url: https://mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
+      eventTypes: [platform.user.*, platform.tenant.purge_due, platform.product.*]
+      secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
 
-# The gateway's section (apps/service-mcp-gateway/README.md, "Configuration").
+# The MCP gateway's section (apps/service-mcp-gateway/README.md, "Configuration").
 products:
   mcp-gateway:
     logLevel: info
     platform:
-      tenancy: single
-      # The issuer of product JWTs: the platform's baseUrl.
+      # The tenant's public address, whose issuer `<address>/` signs the
+      # JWTs the gateway sends to the platform.
       baseUrl: ${env:FUNDUS_BASE_URL}
-      # The proxy on its fixed port inside the bundle, under the name of
-      # baseUrl, where the platform serves its JWKS and API.
-      url: http://fundus.localhost:3000
+      # The platform's internal address (platform.internalAddress above):
+      # every call goes there over mutual TLS with http.tls.
+      internalUrl: https://platform:3000
       clientSecret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
-      # Verifies the platform's deliveries (platform.products[].webhooks above).
+      # Verifies the platform's deliveries (platform.internalSubscribers above).
       webhookSecret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
     database:
       url: ${env:MCP_GATEWAY_DATABASE_URL}
       ownerUrl: ${env:MCP_GATEWAY_DATABASE_OWNER_URL}
     valkey:
       url: ${env:MCP_GATEWAY_VALKEY_URL}
-    # The audit log: the tenant's pseudonym key and the
-    # erasure journal, in a database of its own outside the backups of
-    # `fundus`.
+    http:
+      # The platform's gateway (its fixed address in compose.yaml): its
+      # X-Forwarded-For names the client.
+      trustedProxies:
+        - 10.89.250.11
+      # Mutual TLS: the platform and its gateway reach the MCP gateway over
+      # HTTPS only, with a client certificate of the internal authority
+      # (./generate-certificates.sh mcp-gateway).
+      tls:
+        certificateFile: /run/fundus/tls/tls.crt
+        privateKeyFile: /run/fundus/tls/tls.key
+        authorityFile: /run/fundus/tls/ca.crt
+    # The audit log's erasure journal, in a database of its own outside the
+    # backups of `fundus`. Each tenant's pseudonym key is generated and
+    # stored under its data key (keyManagement).
     audit:
-      pseudonymKeys:
-        - version: 1
-          key: ${env:MCP_GATEWAY_PSEUDONYM_KEY_V1}
       erasureJournal:
         url: ${env:MCP_GATEWAY_JOURNAL_URL}
         ownerUrl: ${env:MCP_GATEWAY_JOURNAL_OWNER_URL}
@@ -122,6 +150,7 @@ products:
       # reached there.
       protectedHosts:
         - platform
+        - gateway
         - proxy
         # Every replica of the gateway, on each of its networks.
         - mcp-gateway.fundus

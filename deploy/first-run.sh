@@ -1,38 +1,37 @@
 #!/bin/sh
-# The first run of a fresh installation, from the operator's first sign-in
-# to the first protected tool call (README.md, "First run"; FUN-107). Each
-# step is an API call the console makes, so the script is the guide:
+# The first run of a fresh installation, from the owner's invitation to the
+# first protected tool call (README.md, "First run"; FUN-107). Each step is
+# an API call the console makes, so the script is the guide:
 #
-#  1. The operator signs in (code from Mailpit, authenticator app) and
-#     creates the tenant with its owner.
-#  2. The owner accepts the invitation, acquires the MCP Gateway (plan
-#     `self-hosted`) and, if WEBHOOK_URL is set, subscribes the tenant's
-#     webhook to `mcp_gateway.*`. The owner role holds every permission:
+#  1. The platform's first start created the one tenant of `setup` and
+#     invited its owner by mail; the owner accepts the invitation. Every
+#     installed product, the MCP Gateway among them, is enabled for the
+#     tenant. If WEBHOOK_URL is set, the owner subscribes the tenant's
+#     webhook to `mcp-gateway.*`. The owner role holds every permission:
 #     `mcp-gateway.use` and the console permissions.
-#  3. The owner provisions the gateway, registers the MCP server at
+#  2. The owner provisions the gateway, registers the MCP server at
 #     MCP_SERVER_URL (approved on registration: the owner holds
 #     `mcp-gateway.approve_servers`), bundles its tool in a virtual server
 #     and grants that tool to themself.
-#  4. An MCP client signs the owner in with OAuth and PKCE (a new browser,
+#  3. An MCP client signs the owner in with OAuth and PKCE (a new browser,
 #     code from Mailpit, consent), lists the tools and calls the tool
-#     through the platform proxy.
-#  5. The call has its audit record, read through the audit API and, with
+#     through the platform's gateway.
+#  4. The call has its audit record, read through the audit API and, with
 #     FUNDUS_PSQL, in the database. A call is no event: only changes of
 #     state reach the webhook receiver, signed, among them the virtual
-#     server's `mcp_gateway.virtual_server_created`.
+#     server's `mcp-gateway.virtual_server.created`.
 #
-# Run it once, on a fresh installation: the tenant is created here (single
-# mode has one), and the operator's authenticator is enrolled here.
+# Run it once, on a fresh installation: it accepts the owner's invitation of
+# the first start.
 #
 # Environment:
 #   FUNDUS_BASE_URL    the tenant (default http://fundus.localhost:3000)
 #   FUNDUS_CONNECT_TO  curl's --connect-to for that host and port (optional)
 #   MAILPIT_URL        Mailpit (default http://localhost:8025)
-#   OPERATOR_EMAIL     an operator of fundus.config.yaml (default operator@example.com)
-#   OWNER_EMAIL        the tenant's owner (default owner@example.com)
+#   OWNER_EMAIL        the tenant's owner, `setup.ownerEmail` (default owner@example.com)
 #   MCP_SERVER_URL     the MCP server, as the gateway reaches it (required)
 #   MCP_TOOL           the tool to call (default: the server's first tool)
-#   WEBHOOK_URL        the webhook receiver, as the platform reaches it (optional)
+#   WEBHOOK_URL        the webhook receiver, as the platform's way out reaches it (optional)
 #   WEBHOOK_INBOX_URL  where this script reads the deliveries the receiver got
 #                      (`GET` answers them as JSON, scripts/smoke-test/serveWebhookReceiver.ts)
 #   FUNDUS_PSQL        a psql command on the database `fundus` as a superuser,
@@ -44,7 +43,6 @@ set -eu
 base=${FUNDUS_BASE_URL:-http://fundus.localhost:3000}
 base=${base%/}
 mailpit=${MAILPIT_URL:-http://localhost:8025}
-operator=${OPERATOR_EMAIL:-operator@example.com}
 owner=${OWNER_EMAIL:-owner@example.com}
 server_url=${MCP_SERVER_URL:?MCP_SERVER_URL names the MCP server to register, as the gateway reaches it.}
 webhook_url=${WEBHOOK_URL:-}
@@ -97,18 +95,22 @@ retry() {
 # cookies of BROWSER (a name; `none` for none). The answer is in
 # $tmp/body and $tmp/headers, its status in $status. The platform's
 # cookies are Secure, which curl does not keep from http: they are kept
-# and sent by hand.
+# and sent by hand. A browser sends its page's origin, which the platform's
+# gateway requires of every write with a session cookie.
 call() {
   method=$1 url=$2 browser=$3
   touch "$tmp/$browser.cookies"
   cookie="cookie: $(paste -sd ';' "$tmp/$browser.cookies")"
+  origin="origin: $(printf '%s' "$url" | sed -E 's|^([a-z]+://[^/]+).*|\1|')"
+  # `origin:` without a value sends none.
+  [ "$browser" != none ] || origin="origin:"
   if [ $# -ge 4 ]; then
     status=$(fcurl -s -o "$tmp/body" -D "$tmp/headers" -w '%{http_code}' -X "$method" \
-      -H "accept: $jsonapi, application/json" -H "content-type: ${5:-$jsonapi}" -H "$cookie" \
+      -H "accept: $jsonapi, application/json" -H "content-type: ${5:-$jsonapi}" -H "$cookie" -H "$origin" \
       --data-binary "$4" "$url")
   else
     status=$(fcurl -s -o "$tmp/body" -D "$tmp/headers" -w '%{http_code}' -X "$method" \
-      -H "accept: $jsonapi, application/json" -H "$cookie" "$url")
+      -H "accept: $jsonapi, application/json" -H "$cookie" -H "$origin" "$url")
   fi
   if [ "$browser" != none ]; then
     sed -n 's/^[Ss]et-[Cc]ookie: *\([^;]*\).*/\1/p' "$tmp/headers" | tr -d '\r' | while IFS= read -r set_cookie; do
@@ -134,7 +136,7 @@ header() {
   grep -i "^$1:" "$tmp/headers" | tail -1 | sed 's/^[^:]*: *//' | tr -d '\r'
 }
 
-# A call of the gateway's API through the platform proxy. Every platform
+# A call of the gateway's API through the platform's gateway. Every platform
 # replica registers the gateway on its own, so right after a start one may
 # still answer `503` `product_unavailable`; the proxy never reached the
 # gateway then, so the call is sent again.
@@ -187,8 +189,8 @@ print("%06d" % ((struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF)
 }
 
 # sign_in BROWSER EMAIL [PRINCIPAL_TYPE]: signs EMAIL in, in BROWSER, with
-# the code of the mail "Your sign-in code" and, for an operator, an
-# authenticator app enrolled at the first sign-in.
+# the code of the mail "Your sign-in code" and, where the tenant requires
+# one, an authenticator app enrolled at the first sign-in.
 sign_in() {
   attributes=$(jq -cn --arg email "$2" --arg type "${3:-}" '{email: $email} + (if $type == "" then {} else {principalType: $type} end)')
   seen_mails "$2" "Your sign-in code" "$tmp/seen-codes"
@@ -230,47 +232,35 @@ mcp() {
   esac
 }
 
-# 1. The operator creates the tenant and invites its owner.
-step "The operator $operator signs in"
-sign_in operator "$operator" operator
-step "The operator creates the tenant with its owner $owner"
-seen_mails "$owner" "invited" "$tmp/seen-invitations"
-call POST "$platform/tenants" operator \
-  "$(jq -cn --arg owner "$owner" '{data: {type: "tenants", attributes: {name: "Example", slug: "example", ownerEmail: $owner}}}')"
-[ "$status" != 409 ] || fail "The tenant exists already: first-run.sh runs once, on a fresh installation."
-expect 201 "Creating the tenant"
-tenant_id=$(jq -er .data.id "$tmp/body")
-
-# 2. The owner accepts the invitation and acquires the MCP Gateway.
-step "The owner accepts the invitation"
+# 1. The owner accepts the invitation of the first start.
+step "The owner $owner accepts the invitation"
+: > "$tmp/seen-invitations"
 token=$(wait_for_mail "$owner" "invited" "$tmp/seen-invitations" | grep -oE '#token=[A-Za-z0-9_-]+' | head -1)
 [ -n "$token" ] || fail "The invitation to $owner holds no token."
 call POST "$platform/auth/invitations/accept" console \
-  "$(jq -cn --arg token "${token#\#token=}" '{token: $token, displayName: "Olivia Owner"}')" application/json
+  "$(jq -cn --arg token "${token#\#token=}" '{data: {type: "invitation-acceptances", attributes: {token: $token, displayName: "Olivia Owner"}}}')"
 case "$status" in 2??) ;; *) fail "Accepting the invitation answered $status: $(errors)" ;; esac
 call GET "$platform/auth/me" console
 expect 200 "The owner's identity"
 owner_id=$(jq -er .data.id "$tmp/body")
 
-step "The owner acquires the MCP Gateway"
+step "The MCP Gateway is enabled for the tenant"
 call GET "$platform/organization/products" console
-expect 200 "The products offered"
-jq -e '.data | any(.id == "mcp-gateway")' "$tmp/body" > /dev/null || fail "The platform does not offer mcp-gateway."
-call POST "$platform/organization/licenses" console \
-  '{"data":{"type":"licenses","relationships":{"product":{"data":{"type":"products","id":"mcp-gateway"}}}}}'
-expect 201 "Acquiring the MCP Gateway"
+expect 200 "The products of the tenant"
+jq -e '.data | any(.id == "mcp-gateway")' "$tmp/body" > /dev/null || fail "The tenant does not have mcp-gateway."
 
 if [ -n "$webhook_url" ]; then
-  step "The owner subscribes the tenant's webhook $webhook_url to mcp_gateway.*"
+  step "The owner subscribes the tenant's webhook $webhook_url to mcp-gateway.*"
   call POST "$platform/webhook/subscriptions" console \
-    "$(jq -cn --arg url "$webhook_url" '{data: {type: "webhook-subscriptions", attributes: {url: $url, description: "First run", eventTypes: ["mcp_gateway.*"]}}}')"
+    "$(jq -cn --arg url "$webhook_url" '{data: {type: "webhook-subscriptions", attributes: {url: $url, description: "First run", eventTypes: ["mcp-gateway.*"]}}}')"
   expect 201 "Subscribing the webhook"
   webhook_secret=$(jq -er .meta.secret "$tmp/body")
 fi
 
-# Every platform replica must know the gateway and the license before the
-# console uses it; the proxy spreads calls over them (a port-forward to a
-# Service reaches one replica only, so there the wait proves less).
+# Every platform replica must have registered the gateway and enabled it for
+# the tenant before the console uses it; the proxy spreads calls over them
+# (a port-forward to a Service reaches one replica only, so there the wait
+# proves less).
 step "Waiting until every platform replica serves the gateway"
 successes=0
 seconds=90
@@ -282,9 +272,9 @@ while [ "$successes" -lt 8 ]; do
   [ "$status" = 200 ] || sleep 1
 done
 [ "$(jq -r .data.id "$tmp/body")" = "$owner_id" ] || fail "The gateway sees another caller."
-[ "$(jq -r .data.attributes.tenantId "$tmp/body")" = "$tenant_id" ] || fail "The gateway sees another tenant."
+tenant_id=$(jq -er .data.attributes.tenantId "$tmp/body")
 
-# 3. The owner sets the gateway up in the console.
+# 2. The owner sets the gateway up in the console.
 step "The owner provisions the gateway"
 call_gateway POST "$gateway/gateway" console '{}'
 expect 201 "Provisioning the gateway"
@@ -324,7 +314,7 @@ mcp_url=$(jq -er .data.attributes.mcpUrl "$tmp/body")
 [ "$mcp_url" = "$base/api/mcp-gateway/v1/mcp/first-run" ] || fail "The client setup names $mcp_url."
 echo "    MCP URL $mcp_url"
 
-# 4. An MCP client signs the owner in (OAuth 2.1 with PKCE) and calls the tool.
+# 3. An MCP client signs the owner in (OAuth 2.1 with PKCE) and calls the tool.
 step "The MCP client finds the authorization server through the 401"
 mcp tools/list '{}'
 expect 401 "The MCP URL without a token"
@@ -398,14 +388,14 @@ jq -e --arg name "$exposed_name" '.result.tools | any(.name == $name)' "$tmp/rpc
   fail "tools/list does not list $exposed_name."
 decision=allowed reason=granted permission=mcp_gateway/tool#call
 
-step "The MCP client calls $exposed_name through the platform proxy"
+step "The MCP client calls $exposed_name through the platform's gateway"
 mcp tools/call "$(jq -cn --arg name "$exposed_name" '{name: $name, arguments: {}}')" "$access_token" "$exposed_name"
 expect 200 "tools/call"
 # Only codes are logged: a tool's output is the upstream system's data.
 jq -e '.result and (.result.isError | not)' "$tmp/rpc" > /dev/null ||
   fail "tools/call failed: $(jq -c '.error.code // "isError"' "$tmp/rpc")"
 
-# 5. The call's audit record: a call is no event, it goes only
+# 4. The call's audit record: a call is no event, it goes only
 # to the audit log. The owner reads it as the console does.
 # audit_record: the call is the one record of the tool, and it has ended.
 audit_record() {
@@ -429,19 +419,19 @@ if [ -n "${FUNDUS_PSQL:-}" ]; then
   [ "${record#* }" = "final allowed granted $permission succeeded" ] || fail "The audit record is '$record'."
 fi
 
-# 5. The tenant's webhook got the gateway's events of changes of state,
+# 4. The tenant's webhook got the gateway's events of changes of state,
 # signed with its secret.
 if [ -n "$webhook_url" ]; then
   # delivered TYPE DATA: the newest delivery of an event of the tenant
-  # from the gateway, of type TYPE, whose `data` holds every field of the
+  # from the gateway, of type TYPE, that the owner caused and whose `data` holds every field of the
   # JSON object DATA and whose `webhook-id` is the event's id, in
   # $tmp/delivery. Deliveries that are no such event are skipped.
   delivered() {
     curl -q -sf --max-time 10 "$webhook_inbox" |
-      jq -ec --arg type "$1" --arg tenant "$tenant_id" --argjson data "$2" '
+      jq -ec --arg type "$1" --arg tenant "$tenant_id" --arg owner "$owner_id" --argjson data "$2" '
         [.[] | select((.body | try fromjson catch null) as $event
           | ($event | type) == "object" and ($event.data | type) == "object"
-          and $event.type == $type and $event.tenantId == $tenant and $event.source == "fundus-mcp-gateway"
+          and $event.type == $type and $event.tenantId == $tenant and $event.actor == {id: $owner, type: "user"}
           and $event.id == .id and ($data | to_entries | all(.value == $event.data[.key])))]
         | last // empty' > "$tmp/delivery"
   }
@@ -456,10 +446,10 @@ expected = "v1," + base64.b64encode(hmac.new(key, signed.encode(), hashlib.sha25
 sys.exit(0 if expected in (delivery["signature"] or "").split(" ") else 1)
 ' "$tmp/delivery" "$webhook_secret"
   }
-  step "The webhook receiver got mcp_gateway.virtual_server_created"
-  retry 120 delivered mcp_gateway.virtual_server_created \
+  step "The webhook receiver got mcp-gateway.virtual_server.created"
+  retry 120 delivered mcp-gateway.virtual_server.created \
     "$(jq -cn --arg id "$virtual_server_id" '{virtualServerId: $id}')" ||
-    fail "No mcp_gateway.virtual_server_created of $virtual_server_id reached the webhook receiver."
+    fail "No mcp-gateway.virtual_server.created of $virtual_server_id reached the webhook receiver."
   signed || fail "The delivery's signature does not match the subscription's secret."
 fi
 
