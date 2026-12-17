@@ -1,5 +1,11 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.11.1
+
+### Patch Changes
+
+- b769d98: The image `fundus-mcp-gateway` and the chart `fundus-mcp-gateway` are signed keyless with cosign and carry a SLSA build provenance; the chart's README describes how to verify them.
+
 ## 0.11.0
 
 ### Minor Changes
