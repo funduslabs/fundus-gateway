@@ -190,7 +190,11 @@ publishes every package whose version is not in the registry yet
 (`pnpm release`) and opens or updates the "Version packages" pull request.
 Merging it publishes the new versions, and a new version of
 `@fundusstack/service-mcp-gateway` (private, versioned by Changesets too)
-publishes the image `ghcr.io/funduslabs/fundus-mcp-gateway`. A change to
+publishes the image `ghcr.io/funduslabs/fundus-mcp-gateway` and the chart
+`oci://ghcr.io/funduslabs/charts/fundus-mcp-gateway`. It signs both keyless
+with cosign and attaches a SLSA build provenance (`scripts/signArtifact.sh`);
+operators verify them as
+[the chart describes](./deploy/charts/fundus-mcp-gateway/README.md#verify-the-signatures). A change to
 the service or the console adds a changeset for
 `@fundusstack/service-mcp-gateway`, and a change to the console one for
 `@fundusstack/mcp-gateway-contracts` too, whose version names the module's

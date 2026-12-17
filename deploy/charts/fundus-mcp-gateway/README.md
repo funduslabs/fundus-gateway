@@ -41,6 +41,40 @@ kubectl create secret docker-registry ghcr --docker-server=ghcr.io \
   --docker-username=<github-user> --docker-password=<token>
 ```
 
+### Verify the signatures
+
+The image `fundus-mcp-gateway` and this chart are signed by their digests with
+[cosign](https://docs.sigstore.dev/cosign/), keyless: the release workflow of
+this repository signs with its GitHub OIDC token, so there is no key to
+distribute, and the signature is recorded in Sigstore's public transparency
+log. Each also carries a SLSA build provenance
+(`https://slsa.dev/provenance/v1`), signed the same way, that names the
+commit it was built from. Verify both before you install a version, with
+cosign 3 logged in to ghcr.io (`cosign login ghcr.io -u <github-user>`, or
+`docker login`):
+
+```bash
+verify() { # verify <artifact> <version>
+  local identity='https://github.com/funduslabs/fundus-mcp-gateway/.github/workflows/release.yml@refs/heads/main'
+  local issuer='https://token.actions.githubusercontent.com'
+  cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "ghcr.io/funduslabs/$1:$2"
+  cosign verify-attestation --type slsaprovenance1 \
+    --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "ghcr.io/funduslabs/$1:$2" > /dev/null
+}
+verify charts/fundus-mcp-gateway <version>   # the version of service-mcp-gateway
+verify fundus-mcp-gateway <version>
+```
+
+`cosign verify` prints the digest it verified: pin the image to it
+(`image.digest`) so the cluster runs exactly what was verified. The platform
+chart and its images are signed the same way by the release workflow of
+`fundusstack` (identity
+`https://github.com/funduslabs/fundusstack/.github/workflows/release.yml@refs/heads/main`);
+its chart's README describes how to verify them. To enforce the signatures in
+the cluster, give an admission controller such as Sigstore's
+policy-controller or Kyverno these identities and the issuer. Versions
+released before signing began carry no signature.
+
 **Values are not templated.** The defaults name the resources of the
 release `fundus`: the product's `origin`, `module`, `secretRef`, the internal
 subscriber's `url` and `secretRef`, and the `internalUrl` and
