@@ -1,7 +1,7 @@
 import { ok } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
 import { sql } from "drizzle-orm";
-import { withAuditSweeperTransactionThrowing } from "../../../shared/database/withAuditSweeperTransactionThrowing.ts";
+import { withAuditSweeperTransaction } from "../../../shared/database/withAuditSweeperTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
@@ -27,9 +27,11 @@ export function startAuditSweeper(context: ApplicationContext): PollingWorker {
   return startTracedPollingWorker(context, {
     spanName: "fundus.mcp-gateway.audit_sweep.round",
     runRound: async (round) => {
-      const stale = await withAuditSweeperTransactionThrowing(round, (database) =>
-        findStaleCallRecords(database, { limit: batchSize }),
+      const read = await withAuditSweeperTransaction(round, async (database) =>
+        ok(await findStaleCallRecords(database, { limit: batchSize })),
       );
+      if (!read.isOk) return read;
+      const stale = read.value;
       let failed = 0;
       for (const record of stale) {
         const swept = await withBackgroundTenantTransaction(round, {
@@ -56,7 +58,7 @@ export function startAuditSweeper(context: ApplicationContext): PollingWorker {
           });
         }
       }
-      return stale.length === batchSize && failed < stale.length ? "more" : "idle";
+      return ok(stale.length === batchSize && failed < stale.length ? "more" : "idle");
     },
     intervalMs: poll,
     failureMessage: "audit sweep failed",

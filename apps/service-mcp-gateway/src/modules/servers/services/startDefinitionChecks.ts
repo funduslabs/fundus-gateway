@@ -1,5 +1,6 @@
+import { ok } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
-import { withDefinitionCheckerTransactionThrowing } from "../../../shared/database/withDefinitionCheckerTransactionThrowing.ts";
+import { withDefinitionCheckerTransaction } from "../../../shared/database/withDefinitionCheckerTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
@@ -25,9 +26,11 @@ export function startDefinitionChecks(
   return startTracedPollingWorker(context, {
     spanName: "fundus.mcp-gateway.definition_checks.round",
     runRound: async (round) => {
-      const claimed = await withDefinitionCheckerTransactionThrowing(round, (database) =>
-        claimDueDefinitionChecks(database, { limit: batchSize, leaseMs: lease }),
+      const read = await withDefinitionCheckerTransaction(round, async (database) =>
+        ok(await claimDueDefinitionChecks(database, { limit: batchSize, leaseMs: lease })),
       );
+      if (!read.isOk) return read;
+      const claimed = read.value;
       const results = await Promise.allSettled(
         claimed.map((claim) => checkServerDefinitions(round, claim, personalCredentialHeadersOf)),
       );
@@ -40,7 +43,7 @@ export function startDefinitionChecks(
               : (result.value.error.cause ?? result.value.error);
         if (failure !== undefined) round.logger.warn("definition check failed", errorFieldsOf(failure));
       }
-      return claimed.length === batchSize ? "more" : "idle";
+      return ok(claimed.length === batchSize ? "more" : "idle");
     },
     intervalMs: context.config.definitionChecks.poll,
     failureMessage: "definition checks failed",

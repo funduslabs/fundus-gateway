@@ -1,5 +1,6 @@
+import { ok } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
-import { withReidentificationSweeperTransactionThrowing } from "../../../shared/database/withReidentificationSweeperTransactionThrowing.ts";
+import { withReidentificationSweeperTransaction } from "../../../shared/database/withReidentificationSweeperTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
@@ -31,9 +32,11 @@ export function startReidentificationSweeper(context: ApplicationContext): Polli
     runRound: async (round) => {
       const now = Date.now();
       for (const [id, at] of retryAt) if (at <= now) retryAt.delete(id);
-      const due = await withReidentificationSweeperTransactionThrowing(round, (database) =>
-        findDueDeadlines(database, { limit: BATCH_SIZE, restoredAt, skipped: [...retryAt.keys()] }),
+      const read = await withReidentificationSweeperTransaction(round, async (database) =>
+        ok(await findDueDeadlines(database, { limit: BATCH_SIZE, restoredAt, skipped: [...retryAt.keys()] })),
       );
+      if (!read.isOk) return read;
+      const due = read.value;
       for (const deadline of due) {
         const closed = await closeDueReidentification(round, deadline);
         if (!closed.isOk) {
@@ -44,7 +47,7 @@ export function startReidentificationSweeper(context: ApplicationContext): Polli
           });
         }
       }
-      return due.length === BATCH_SIZE ? "more" : "idle";
+      return ok(due.length === BATCH_SIZE ? "more" : "idle");
     },
     intervalMs: sweepInterval,
     failureMessage: "re-identification sweep failed",
