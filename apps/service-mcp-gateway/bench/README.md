@@ -33,7 +33,7 @@ answered too few of the calls, when the queues grew during the window,
 or when a call has no succeeded audit record. `report.ts` holds every check.
 
 ```bash
-pnpm --filter @fundusstack/service-mcp-gateway bench:call-path --build   # oha, Docker and `pnpm install` needed; BENCH_RATE=100 for a smaller machine
+pnpm --filter @fundusstack/service-mcp-gateway bench:call-path --build   # oha, Docker, `docker login ghcr.io` and `pnpm install` needed; BENCH_RATE=100 for a smaller machine
 ```
 
 `call-path/run.sh` writes the bundle's configuration with plain HTTP to
