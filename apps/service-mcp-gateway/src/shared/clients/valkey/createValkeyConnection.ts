@@ -1,3 +1,4 @@
+import { attemptSync, err, type IError, type IResult } from "@fundusstack/core";
 import { Valkey } from "iovalkey";
 import type { GatewayConfig } from "../../../config/interfaces/GatewayConfig.ts";
 import { invalidConnectionUrl } from "../../../config/invalidConnectionUrl.ts";
@@ -8,10 +9,11 @@ import { invalidConnectionUrl } from "../../../config/invalidConnectionUrl.ts";
  * waiting in a queue, so a request never hangs on Valkey. A URL the driver
  * cannot parse fails without repeating it.
  */
-export function createValkeyConnection(config: Pick<GatewayConfig, "valkey">): Valkey {
-  try {
+export function createValkeyConnection(
+  config: Pick<GatewayConfig, "valkey">,
+): IResult<Valkey, IError<"invalid_config">> {
+  const created = attemptSync(() => {
     return new Valkey(config.valkey.url, { enableOfflineQueue: false, maxRetriesPerRequest: 1 });
-  } catch {
-    throw invalidConnectionUrl("products.mcp-gateway.valkey.url");
-  }
+  });
+  return created.isOk ? created : err(invalidConnectionUrl("products.mcp-gateway.valkey.url"));
 }

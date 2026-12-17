@@ -31,7 +31,7 @@ const authenticateCaller: Middleware = async (event, next) => {
         tenantOriginOf(request.req.headers),
       ),
   });
-  if (!verified.isOk) throw toHttpError(verified.error);
+  if (!verified.isOk) return toHttpError(verified.error);
   const caller = callerOf(verified.value, readBearerToken(event.req) ?? "");
   event.context[callerKey] = caller;
   setRequestLogger(event, requestFieldsOf(event).logger.child(callerFieldsOf(caller)));

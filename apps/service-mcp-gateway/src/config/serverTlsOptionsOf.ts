@@ -1,4 +1,4 @@
-import { createLogger } from "@fundusstack/core";
+import { createLogger, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { createMtlsServerOptions, loadTlsIdentity, type IMtlsServerOptions } from "@fundusstack/mtls";
 import packageJson from "../../package.json" with { type: "json" };
 import type { GatewayConfig } from "./interfaces/GatewayConfig.ts";
@@ -12,8 +12,10 @@ import type { GatewayConfig } from "./interfaces/GatewayConfig.ts";
  * other request of such a client. Fails when the files cannot be read: a
  * gateway configured for TLS never serves plain HTTP.
  */
-export function serverTlsOptionsOf(config: GatewayConfig): IMtlsServerOptions | undefined {
-  if (config.http.tls === undefined) return undefined;
+export function serverTlsOptionsOf(
+  config: GatewayConfig,
+): IResult<IMtlsServerOptions | undefined, IError<"invalid_config">> {
+  if (config.http.tls === undefined) return ok(undefined);
   const logger = createLogger({
     level: config.logLevel,
     service: { name: "service-mcp-gateway", version: packageJson.version },
@@ -22,8 +24,15 @@ export function serverTlsOptionsOf(config: GatewayConfig): IMtlsServerOptions | 
     files: config.http.tls,
     onReloadFailure: (error) => logger.warn("tls files cannot be read again", { code: error.code }),
   });
-  if (!identity.isOk) throw new Error(`http.tls: ${identity.error.detail}`, { cause: identity.error.cause });
+  if (!identity.isOk) {
+    return err({
+      code: "invalid_config",
+      detail: `http.tls: ${identity.error.detail}`,
+      cause: identity.error.cause,
+    });
+  }
   const options = createMtlsServerOptions({ identity: identity.value, shouldRejectInHandshake: false });
-  if (options === undefined) throw new Error("http.tls: the files hold no server identity.");
-  return options;
+  if (options === undefined)
+    return err({ code: "invalid_config", detail: "http.tls: the files hold no server identity." });
+  return ok(options);
 }

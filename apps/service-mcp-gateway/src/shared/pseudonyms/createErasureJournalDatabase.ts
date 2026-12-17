@@ -1,3 +1,4 @@
+import { attemptSync, err, type IError, type IResult } from "@fundusstack/core";
 import postgres from "postgres";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
 import { invalidConnectionUrl } from "../../config/invalidConnectionUrl.ts";
@@ -17,8 +18,8 @@ const CONNECT_TIMEOUT_S = 5;
  */
 export function createErasureJournalDatabase(
   config: Pick<GatewayConfig, "audit" | "database">,
-): postgres.Sql {
-  try {
+): IResult<postgres.Sql, IError<"invalid_config">> {
+  const created = attemptSync(() => {
     return postgres(config.audit.erasureJournal.url, {
       max: config.database.poolSize,
       connect_timeout: CONNECT_TIMEOUT_S,
@@ -28,7 +29,6 @@ export function createErasureJournalDatabase(
         statement_timeout: STATEMENT_TIMEOUT_MS,
       },
     });
-  } catch {
-    throw invalidConnectionUrl("products.mcp-gateway.audit.erasureJournal.url");
-  }
+  });
+  return created.isOk ? created : err(invalidConnectionUrl("products.mcp-gateway.audit.erasureJournal.url"));
 }

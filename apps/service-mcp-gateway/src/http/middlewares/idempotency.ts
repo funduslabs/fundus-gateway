@@ -27,7 +27,7 @@ export function idempotency(input: { readonly scopeHeader?: string } = {}): Midd
   };
   return async (event, next) => {
     const result = await runIdempotentRequest(event, next, idempotent);
-    if (!result.isOk) throw toHttpError(result.error);
+    if (!result.isOk) return toHttpError(result.error);
     return result.value;
   };
 }

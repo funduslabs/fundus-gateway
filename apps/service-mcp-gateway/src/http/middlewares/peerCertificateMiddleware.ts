@@ -1,4 +1,4 @@
-import { FundusError } from "@fundusstack/core";
+import { toHttpError } from "@fundusstack/server";
 import { isAuthorizedPeer } from "@fundusstack/mtls";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "../../readApplicationContext.ts";
@@ -23,7 +23,7 @@ const PLATFORM_WEBHOOK_PATH = "/api/mcp-gateway/v1/webhooks/platform";
  * the gateway, and `POST` of the platform's webhook, which is signed. The
  * TLS handshake itself lets such a connection in only for that reason.
  * Without `http.tls` the gateway serves plain HTTP and every request goes
- * on.
+ * on. It returns the error, which h3 answers like a thrown one.
  */
 export const peerCertificateMiddleware: Middleware = async (event, next) => {
   if (readApplicationContext(event).config.http.tls === undefined) return next();
@@ -32,7 +32,5 @@ export const peerCertificateMiddleware: Middleware = async (event, next) => {
   const isProbe = HEALTH_PATHS.has(pathname) && ["GET", "HEAD"].includes(method);
   const isPlatformWebhook = pathname === PLATFORM_WEBHOOK_PATH && method === "POST";
   if (isProbe || isPlatformWebhook || isAuthorizedPeer(event.req.runtime?.node?.req.socket)) return next();
-  throw new FundusError("forbidden", "A client certificate of the installation is required.", {
-    status: 403,
-  });
+  return toHttpError({ code: "forbidden", detail: "A client certificate of the installation is required." });
 };

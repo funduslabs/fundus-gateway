@@ -1,3 +1,4 @@
+import { type IError, type IResult, ok } from "@fundusstack/core";
 import { FundusError, type Logger, err } from "@fundusstack/core";
 import {
   type AnySecretProvider,
@@ -33,11 +34,14 @@ const LEASE_LIMIT_MARGIN_MS = 30_000;
 export function createGatewaySecrets(
   config: GatewayConfig,
   logger: Logger,
-): {
-  readonly secrets: SecretSource;
-  readonly secretResolver: SecretResolver;
-  readonly secretSchemes: readonly SecretScheme[];
-} {
+): IResult<
+  {
+    readonly secrets: SecretSource;
+    readonly secretResolver: SecretResolver;
+    readonly secretSchemes: readonly SecretScheme[];
+  },
+  IError
+> {
   const { vault: vaultConfig, azureKeyVault } = config.secrets;
   const vault = vaultConfig === undefined ? undefined : createVaultSecretProvider(vaultConfig);
   const providers: AnySecretProvider[] = [
@@ -45,7 +49,9 @@ export function createGatewaySecrets(
     ...(azureKeyVault === undefined ? [] : [createAzureKeyVaultSecretProvider(azureKeyVault)]),
     ...createStaticSecretProviders(config),
   ];
-  const resolver = valueOf(createSecretResolver(providers));
+  const created = createSecretResolver(providers);
+  if (!created.isOk) return created;
+  const resolver = created.value;
   const dynamicMounts = new Set(
     Object.entries(vaultConfig?.mounts ?? {})
       .filter(([, mount]) => mount.kind === "dynamic")
@@ -57,7 +63,7 @@ export function createGatewaySecrets(
     const parsed = parseSecretReference(reference);
     return parsed?.scheme === "vault" && dynamicMounts.has(parsed.mount) ? parsed : undefined;
   };
-  return {
+  return ok({
     // Stored secrets only (an OAuth client's secret, for one): resolving a dynamic mount would issue a lease nothing revokes.
     secretResolver: {
       resolve: async (reference, context) => {
@@ -111,5 +117,5 @@ export function createGatewaySecrets(
         return { value, release };
       },
     },
-  };
+  });
 }

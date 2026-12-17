@@ -1,5 +1,5 @@
+import { type IError, type IResult, ok } from "@fundusstack/core";
 import { rethrownValueOf } from "../results/rethrownValueOf.ts";
-import { ok } from "@fundusstack/core";
 import {
   createDataKeys,
   createKeyManagement,
@@ -25,13 +25,18 @@ import { secretsDataKey } from "./tables/secretsDataKey.ts";
  * `@fundusstack/secrets` come back as `FundusError`s of `@fundusstack/core`
  * with the same code and the status of the error code registry.
  */
-export function createStoredSecrets(config: GatewayConfig, context: DatabaseContext): StoredSecrets {
+export function createStoredSecrets(
+  config: GatewayConfig,
+  context: DatabaseContext,
+): IResult<StoredSecrets, IError> {
+  const keyManagement = createKeyManagement(config.keyManagement);
+  if (!keyManagement.isOk) return keyManagement;
   const dataKeys: DataKeys = createDataKeys({
-    keyManagement: valueOf(createKeyManagement(config.keyManagement)),
+    keyManagement: keyManagement.value,
     store: createDataKeyStore(context),
     cacheTtlMs: config.durations.dataKeyCache,
   });
-  return {
+  return ok({
     dataKeys,
     encrypt: async (input) => {
       const keyRing = valueOf(await dataKeys.keyRingOf(input.tenantId));
@@ -61,7 +66,7 @@ export function createStoredSecrets(config: GatewayConfig, context: DatabaseCont
       );
       return valueOf(await dataKeys.rewrap(owners));
     },
-  };
+  });
 }
 
 /** What a stored secret is bound to: the row's entries and its tenant, which a row cannot override. */

@@ -1,4 +1,4 @@
-import { createLogger } from "@fundusstack/core";
+import { createLogger, type IError, type IResult, ok } from "@fundusstack/core";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { createServiceCredentials } from "@fundusstack/platform-sdk";
 import { createCallerCredentials } from "./clients/platform/createCallerCredentials.ts";
@@ -29,7 +29,6 @@ import { createOAuthConnections } from "./secrets/createOAuthConnections.ts";
 import { createStoredSecrets } from "./secrets/createStoredSecrets.ts";
 import { createUpstream } from "./upstream/createUpstream.ts";
 import { tenantIssuers } from "./http/tenantIssuers.ts";
-import { valueOf } from "./results/valueOf.ts";
 import { errorFieldsOf } from "./telemetry/errorFieldsOf.ts";
 
 /** Name of the deployable in `/version`, logs, traces and metrics. */
@@ -54,84 +53,100 @@ const SERVICE_NAME = "service-mcp-gateway";
  * (failing when a key is misconfigured). Nothing connects yet: the pool on its first query, Valkey in the
  * background; the guard starts resolving the gateway's own hosts.
  */
-export function createApplicationContext(zedTokenStores: ZedTokenStores): ApplicationContext {
-  const config = loadGatewayConfig();
+export function createApplicationContext(
+  zedTokenStores: ZedTokenStores,
+): IResult<ApplicationContext, IError> {
+  const loaded = loadGatewayConfig();
+  if (!loaded.isOk) return loaded;
+  const config = loaded.value;
   const build = { name: SERVICE_NAME, version: packageJson.version, apiVersions: ["v1"] };
   const logger = createLogger({
     level: config.logLevel,
     service: { name: build.name, version: build.version },
   });
   const platform = createPlatformConnection(config, logger);
+  if (!platform.isOk) return platform;
   const serviceCredentials = createServiceCredentials({
-    ...platformAccessOf(platform),
+    ...platformAccessOf(platform.value),
     serviceSlug: slug,
     authentication: { clientSecret: config.platform.clientSecret },
   });
   const database = createDatabase(config);
+  if (!database.isOk) return database;
   const exportDatabase = createDatabase(config, {
     size: config.database.exportPoolSize,
     name: "service-mcp-gateway-export",
   });
+  if (!exportDatabase.isOk) return exportDatabase;
   const erasureJournalDatabase = createErasureJournalDatabase(config);
+  if (!erasureJournalDatabase.isOk) return erasureJournalDatabase;
   const valkey = createValkeyConnection(config);
-  valkey.on("error", (error: Error) => {
+  if (!valkey.isOk) return valkey;
+  valkey.value.on("error", (error: Error) => {
     logger.warn("valkey connection failed", errorFieldsOf(error));
   });
   const start = { databaseReady: false };
   const gatewaySecrets = createGatewaySecrets(config, logger);
-  const storedSecrets = createStoredSecrets(config, { database, start });
-  const upstream = createUpstream({ config, logger, build, database, valkey, erasureJournalDatabase });
+  if (!gatewaySecrets.isOk) return gatewaySecrets;
+  const storedSecrets = createStoredSecrets(config, { database: database.value, start });
+  if (!storedSecrets.isOk) return storedSecrets;
+  const idempotencyStore = createValkeyIdempotencyStore({ valkey: valkey.value, service: slug });
+  if (!idempotencyStore.isOk) return idempotencyStore;
   const templates = loadTemplateCatalog(config.templates.files);
-  if (!templates.isOk) throw new Error(templates.error.detail, { cause: templates.error.cause });
-  const context = {
+  if (!templates.isOk) return templates;
+  const connections = {
     config,
     logger,
     build,
+    database: database.value,
+    valkey: valkey.value,
+    erasureJournalDatabase: erasureJournalDatabase.value,
+  };
+  const upstream = createUpstream(connections);
+  if (!upstream.isOk) return upstream;
+  const pseudonymizer = createGatewayPseudonymizer({
+    config,
+    journalDatabase: erasureJournalDatabase.value,
+    dataKeys: storedSecrets.value.dataKeys,
+  });
+  if (!pseudonymizer.isOk) return pseudonymizer;
+  const context = {
+    ...connections,
     telemetry: createTelemetry({ config: config.telemetry, build, logger }),
     server: {
       validateResponses: config.http.validateResponses,
       trustedProxies: config.http.trustedProxies,
     },
-    platform,
+    platform: platform.value,
     verifyPlatformJwt: createPlatformJwtVerifier({
       issuers: tenantIssuers,
       audience: slug,
-      platformUrl: platform.jwksUrl,
-      ...(platform.fetchJson === undefined ? {} : { fetchJson: platform.fetchJson }),
+      platformUrl: platform.value.jwksUrl,
+      ...(platform.value.fetchJson === undefined ? {} : { fetchJson: platform.value.fetchJson }),
     }),
     serviceCredentials,
     callerCredentials: createCallerCredentials(serviceCredentials, config.platform.callerTokenCacheSize),
-    database,
-    exportDatabase,
-    valkey,
-    idempotencyStore: valueOf(createValkeyIdempotencyStore({ valkey, service: slug })),
-    ...upstream,
-    ...gatewaySecrets,
-    storedSecrets,
+    exportDatabase: exportDatabase.value,
+    idempotencyStore: idempotencyStore.value,
+    ...upstream.value,
+    ...gatewaySecrets.value,
+    storedSecrets: storedSecrets.value,
     oauthConnections: createOAuthConnections({
-      config,
-      database,
-      valkey,
-      erasureJournalDatabase,
-      storedSecrets,
-      ...gatewaySecrets,
+      ...connections,
+      storedSecrets: storedSecrets.value,
+      ...gatewaySecrets.value,
     }),
     templates: templates.value,
-    erasureJournalDatabase,
-    pseudonymizer: createGatewayPseudonymizer({
-      config,
-      journalDatabase: erasureJournalDatabase,
-      dataKeys: storedSecrets.dataKeys,
-    }),
+    pseudonymizer: pseudonymizer.value,
     zedTokenStores,
     start,
     readinessChecks: [
-      createDatabaseReadinessCheck({ database, config }),
+      createDatabaseReadinessCheck({ database: database.value, config }),
       createMigrationReadinessCheck({ start }),
-      createValkeyReadinessCheck({ valkey, config }),
-      createUpstreamGuardReadinessCheck({ upstreamGuard: upstream.upstreamGuard, config }),
+      createValkeyReadinessCheck({ valkey: valkey.value, config }),
+      createUpstreamGuardReadinessCheck({ upstreamGuard: upstream.value.upstreamGuard, config }),
       ...createSecretProviderReadinessChecks({ config }),
     ],
   };
-  return { ...context, outboxDispatcher: createOutboxDispatcher(context) };
+  return ok({ ...context, outboxDispatcher: createOutboxDispatcher(context) });
 }

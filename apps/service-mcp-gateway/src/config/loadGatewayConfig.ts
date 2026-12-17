@@ -1,3 +1,4 @@
+import { type IError, type IResult, ok } from "@fundusstack/core";
 import { loadFundusConfig } from "@fundusstack/config";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { z } from "zod";
@@ -16,8 +17,7 @@ const productsSectionSchema = z.looseObject({ [slug]: gatewayConfigSchema });
  * `FUNDUS_CONFIG`, else the one in the working directory) and fails fast
  * when it is invalid.
  */
-export function loadGatewayConfig(): GatewayConfig {
+export function loadGatewayConfig(): IResult<GatewayConfig, IError<"invalid_config">> {
   const config = loadFundusConfig({ schema: productsSectionSchema, section: "products" });
-  if (!config.isOk) throw new Error(config.error.detail, { cause: config.error.cause });
-  return config.value[slug];
+  return config.isOk ? ok(config.value[slug]) : config;
 }

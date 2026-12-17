@@ -1,3 +1,4 @@
+import { attemptSync, err, type IError, type IResult } from "@fundusstack/core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
@@ -17,15 +18,14 @@ export function createDatabase(
     size: config.database.poolSize,
     name: "service-mcp-gateway",
   },
-): GatewayDatabase {
-  try {
+): IResult<GatewayDatabase, IError<"invalid_config">> {
+  const created = attemptSync(() => {
     const client = postgres(config.database.url, {
       max: pool.size,
       onnotice: () => {},
       connection: { application_name: pool.name },
     });
     return drizzle({ client });
-  } catch {
-    throw invalidConnectionUrl("products.mcp-gateway.database.url");
-  }
+  });
+  return created.isOk ? created : err(invalidConnectionUrl("products.mcp-gateway.database.url"));
 }
