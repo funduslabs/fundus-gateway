@@ -64,9 +64,10 @@ services:
         condition: service_started
     restart: unless-stopped
 
-  # The tenant webhook's endpoint, at a fixed address: the platform posts to
-  # private addresses only when `webhooks.allowedPrivateAddresses` lists
-  # them. Its deliveries are at http://127.0.0.1:4100/deliveries.
+  # The tenant webhook's endpoint, in a network outside the way out's
+  # `clusterNetworks` (gateway.config.yaml), as a tenant's endpoint is: the
+  # platform's gateway posts the deliveries there. Its deliveries are at
+  # http://127.0.0.1:4100/deliveries.
   webhook-receiver:
     image: node:24.11.1-alpine
     command: ["node", "/receiver/serveWebhookReceiver.ts"]
@@ -84,13 +85,13 @@ services:
       timeout: 2s
       retries: 30
     restart: unless-stopped
-    networks:
-      webhooks:
-        ipv4_address: 10.89.252.10
+    networks: [webhooks]
 
   platform:
     volumes:
       - ./demo/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
+
+  gateway:
     networks:
       webhooks: {}
 
@@ -112,8 +113,7 @@ networks:
   webhooks:
     ipam:
       config:
-        - subnet: 10.89.252.0/24
-          ip_range: 10.89.252.128/25
+        - subnet: 10.89.249.0/24
 
 volumes:
   demo-stubs-state:
