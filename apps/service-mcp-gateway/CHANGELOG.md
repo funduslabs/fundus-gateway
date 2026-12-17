@@ -1,5 +1,11 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.11.2
+
+### Patch Changes
+
+- 8578dd9: The gateway's transactions roll back when their work returns an error instead of throwing one (FUN-261 part A). The base layer (permission checks, the relationship outbox, tenant snapshots) and the gateway and overview operations report failures as results. Every answer keeps its status and code.
+
 ## 0.11.1
 
 ### Patch Changes
