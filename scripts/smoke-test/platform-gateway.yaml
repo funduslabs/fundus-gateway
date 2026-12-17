@@ -1,0 +1,105 @@
+# The platform's gateway, service-gateway of fundusstack, in the chart's
+# smoke test (chart.sh) on kind for the release `fundus`: the single entry
+# point of the installation, which forwards /api/mcp-gateway/… to the MCP
+# gateway and everything else to the platform, both over mutual TLS with its
+# certificate of the platform's internal authority. fundus-platform does not
+# include it yet (deploy/charts/fundus-mcp-gateway/README.md, "Mutual TLS"),
+# and fundusstack publishes no image of it: CI builds fundus-gateway:0.15.0
+# (deploy/build-platform-gateway.sh) and loads it into the cluster. Applied
+# after `helm install`, which creates the Issuer.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: fundus-gateway-tls
+spec:
+  secretName: fundus-gateway-tls
+  commonName: service-gateway
+  dnsNames:
+    - fundus-gateway
+  usages:
+    - digital signature
+    - server auth
+    - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    kind: Issuer
+    name: fundus-fundus-platform-internal
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fundus-gateway-config
+data:
+  fundus.config.yaml: |
+    gateway:
+      platformUrl: https://fundus-fundus-platform:3000
+      tls:
+        certificateFile: /etc/fundus-tls/tls.crt
+        privateKeyFile: /etc/fundus-tls/tls.key
+        authorityFile: /etc/fundus-tls/ca.crt
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fundus-gateway
+  labels: &gateway
+    app.kubernetes.io/name: fundus-gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels: *gateway
+  template:
+    metadata:
+      labels: *gateway
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: gateway
+          image: fundus-gateway:0.15.0
+          imagePullPolicy: Never
+          env:
+            - name: FUNDUS_CONFIG
+              value: /etc/fundus/fundus.config.yaml
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /etc/fundus
+              readOnly: true
+            - name: tls
+              mountPath: /etc/fundus-tls
+              readOnly: true
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: config
+          configMap:
+            name: fundus-gateway-config
+        - name: tls
+          secret:
+            secretName: fundus-gateway-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fundus-gateway
+spec:
+  selector:
+    app.kubernetes.io/name: fundus-gateway
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

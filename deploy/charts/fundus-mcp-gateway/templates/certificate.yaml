@@ -1,0 +1,37 @@
+{{- if and .Values.tls.enabled (not .Values.tls.existingSecret) }}
+{{- $fullname := include "fundus-mcp-gateway.fullname" . }}
+{{- $issuerRef := .Values.tls.issuerRef }}
+{{- if not $issuerRef.name }}
+{{- $issuerRef = dict "kind" "Issuer" "name" (include "fundus-mcp-gateway.platformName" (dict "root" . "suffix" "internal")) }}
+{{- end }}
+# The gateway's certificate of the internal authority, for its server (the
+# platform and its gateway reach it at the product's origin) and for its
+# calls to the platform's internal address. cert-manager renews it
+# `renewBefore` its end with a new key; the gateway reads the files again
+# without a restart.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "fundus-mcp-gateway.tlsSecretName" . }}
+  labels:
+    {{- include "fundus-mcp-gateway.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "fundus-mcp-gateway.tlsSecretName" . }}
+  commonName: mcp-gateway
+  dnsNames:
+    - {{ $fullname }}
+    - {{ $fullname }}.{{ .Release.Namespace }}.svc
+    - {{ $fullname }}.{{ .Release.Namespace }}.svc.cluster.local
+  duration: {{ .Values.tls.duration }}
+  renewBefore: {{ .Values.tls.renewBefore }}
+  usages:
+    - digital signature
+    - server auth
+    - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    {{- toYaml $issuerRef | nindent 4 }}
+{{- end }}

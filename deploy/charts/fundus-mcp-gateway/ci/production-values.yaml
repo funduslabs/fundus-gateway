@@ -1,15 +1,22 @@
 # A production-like install: external PostgreSQL, SpiceDB and Valkey, the
-# operator's Secrets, `multi` mode behind an Ingress with TLS, three
+# operator's Secrets, many tenants created by operators, mutual TLS with
+# the installation's own authority (a cert-manager ClusterIssuer), three
 # replicas spread over nodes, Prometheus allowed to scrape, and a secret
-# file from a CSI driver. CI lints it and validates its manifests against
-# the kind cluster's API server (`kubectl apply --dry-run=server`); it is
-# not installed.
+# file from a CSI driver. The platform's gateway, service-gateway, runs in
+# front of the platform and is not part of these charts yet (README: Mutual
+# TLS). CI lints it and validates its manifests against the kind cluster's
+# API server (`kubectl apply --dry-run=server`); it is not installed.
 replicaCount: 3
 podAntiAffinity: hard
 imagePullSecrets:
   - name: ghcr
 secrets:
   existingSecret: fundus-mcp-gateway
+tls:
+  enabled: true
+  issuerRef:
+    kind: ClusterIssuer
+    name: fundus-internal
 networkPolicy:
   metricsFrom:
     - namespaceSelector:
@@ -38,16 +45,29 @@ fundus-platform:
     - name: ghcr
   secrets:
     existingSecret: fundus-platform
-  ingress:
+  mtls:
     enabled: true
-    className: nginx
-    tls:
-      enabled: true
-      secretName: fundus-tls
+    issuerRef:
+      kind: ClusterIssuer
+      name: fundus-internal
+  extraEnv:
+    - name: NODE_EXTRA_CA_CERTS
+      value: /etc/fundus-tls/ca.crt
+  products:
+    mcp-gateway:
+      origin: https://fundus-fundus-mcp-gateway:3000
+      module:
+        url: https://fundus-fundus-mcp-gateway:3000/module
+  internalSubscribers:
+    mcp-gateway:
+      url: https://fundus-fundus-mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
+      eventTypes: [platform.user.*, platform.tenant.purge_due, platform.product.*]
+      secretRef:
+        name: fundus-mcp-gateway
+        key: webhook-secret
   config:
     platform:
-      tenancy:
-        mode: multi
+      operatorAddress: operator.fundus-ops.example.com
       baseDomain: fundus.example.com
       operators:
         - operator@example.com
@@ -61,19 +81,17 @@ fundus-platform:
       products:
         mcp-gateway:
           platform:
-            tenancy: multi
             baseUrl: https://fundus.example.com
+            internalUrl: https://fundus-fundus-platform:3000
+          http:
+            tls:
+              certificateFile: /etc/fundus-tls/tls.crt
+              privateKeyFile: /etc/fundus-tls/tls.key
+              authorityFile: /etc/fundus-tls/ca.crt
           database:
             # From Vault, through the CSI driver's volume.
             ownerUrl: ${file:/etc/fundus-secrets/database-owner-url}
             poolSize: 20
-          # With tenancy multi, one pseudonym key per tenant;
-          # each further tenant adds an entry and a variable in extraEnv.
-          audit:
-            pseudonymKeys:
-              - version: 1
-                key: ${env:MCP_GATEWAY_PSEUDONYM_KEY_V1}
-                tenantIds: [ten_00000000000000000000000000]
           durations:
             idempotencyRetention: 12h
           telemetry:

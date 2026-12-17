@@ -171,10 +171,11 @@ jobs:
   # The Helm chart fundus-mcp-gateway (§ 4.5 (2)): its version follows the
   # service, it lints and renders a valid gateway section with every values
   # file in ci/, its production-like manifests pass the API server, and an
-  # evaluation install with fundus-platform on kind, with the image built
-  # from this checkout, passes scripts/smoke-test/chart.sh, with the scripted first run
-  # (deploy/first-run.sh) inside, before and after an upgrade to three
-  # replicas.
+  # evaluation install with fundus-platform 0.15.0 on kind, with mutual TLS
+  # through cert-manager, the image built from this checkout and the
+  # platform's gateway in front, passes scripts/smoke-test/chart.sh, with
+  # the scripted first run (deploy/first-run.sh) inside, before and after an
+  # upgrade to three replicas.
   chart:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     env:
@@ -225,12 +226,35 @@ jobs:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # The stub MCP server and the webhook receiver of the first run.
       - run: docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .
+      # The platform's gateway in front of the platform
+      # (scripts/smoke-test/platform-gateway.yaml): fundusstack publishes no
+      # image of it yet (deploy/build-platform-gateway.sh).
+      - name: Platform gateway revision
+        id: platform-gateway
+        run: echo "revision=$(sed -n 's/^revision=//p' deploy/build-platform-gateway.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: funduslabs/fundusstack
+          ref: ${{ steps.platform-gateway.outputs.revision }}
+          path: .fundusstack
+          token: ${{ secrets.PACKAGES_READ_TOKEN }}
+          persist-credentials: false
+      - name: Build the platform gateway image
+        run: deploy/build-platform-gateway.sh
+        env:
+          FUNDUSSTACK_DIR: ${{ github.workspace }}/.fundusstack
       # § 4.5 (3): every HIGH or CRITICAL finding that has a fix. The image
       # fundus-mcp-gateway is scanned in the job bundle.
       - name: Scan the image with Trivy
         run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-first-run-fixtures:ci
       - run: kind create cluster --name fundus --wait 2m
-      - run: kind load docker-image fundus-mcp-gateway:ci fundus-first-run-fixtures:ci --name fundus
+      - run: kind load docker-image fundus-mcp-gateway:ci fundus-first-run-fixtures:ci fundus-gateway:0.15.0 --name fundus
+      # Mutual TLS: the platform's internal authority and every certificate
+      # of it are cert-manager's.
+      - name: cert-manager
+        run: |
+          helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --version v1.21.3 \
+            --namespace cert-manager --create-namespace --set crds.enabled=true --wait --timeout 5m
       - name: First run fixtures
         run: kubectl apply -f scripts/smoke-test/fixtures.yaml
       # The cluster pulls the platform image itself, with the read-only
@@ -244,12 +268,19 @@ jobs:
             --docker-username="${{ github.actor }}" --docker-password="$TOKEN"
       - name: Validate the production-like manifests
         run: helm template fundus "$CHART" --values "$CHART/ci/production-values.yaml" | kubectl apply --dry-run=server -f -
-      - run: scripts/smoke-test/split-horizon-dns.sh fundus.localhost fundus-fundus-platform
       - name: Install
         run: |
           helm install fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
             --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
             --set 'fundus-platform.imagePullSecrets[0].name=ghcr' --wait --timeout 8m
+      # The platform's gateway in front, and the platform trusting its pods
+      # as proxies (their addresses, scripts/smoke-test/trust-platform-gateway.sh).
+      - name: Platform gateway
+        run: |
+          kubectl apply -f scripts/smoke-test/platform-gateway.yaml
+          kubectl rollout status deployment/fundus-gateway --timeout 3m
+          scripts/smoke-test/trust-platform-gateway.sh "$RUNNER_TEMP/platform-gateway-values.yaml"
+          helm upgrade fundus "$CHART" --reuse-values --values "$RUNNER_TEMP/platform-gateway-values.yaml" --wait --timeout 6m
       # The first run (deploy/first-run.sh) runs inside the smoke test, with
       # the fixtures of scripts/smoke-test/fixtures.yaml; the webhook receiver's
       # deliveries are read through a port-forward of its own.
@@ -274,6 +305,7 @@ jobs:
       - name: Upgrade to three replicas
         run: |
           helm upgrade fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
+            --values "$RUNNER_TEMP/platform-gateway-values.yaml" \
             --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
             --set 'fundus-platform.imagePullSecrets[0].name=ghcr' --set replicaCount=3 --wait --timeout 6m
       - run: scripts/smoke-test/chart.sh fundus
