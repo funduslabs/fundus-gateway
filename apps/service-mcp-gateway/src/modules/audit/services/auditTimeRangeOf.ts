@@ -1,12 +1,10 @@
-import { FundusError } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { AuditTimeRange } from "../interfaces/AuditTimeRange.ts";
 
 /** `400` `invalid_request` for a time range the operation does not count over. */
-function invalidRange(message: string): FundusError {
-  return new FundusError("invalid_request", message, {
-    status: 400,
-    details: { source: { parameter: "filter[from]" } },
-  });
+function invalidRange(detail: string): RequestError {
+  return { code: "invalid_request", detail, source: { parameter: "filter[from]" } };
 }
 
 /**
@@ -18,7 +16,7 @@ function invalidRange(message: string): FundusError {
 export function auditTimeRangeOf(
   query: { readonly "filter[from]"?: string | undefined; readonly "filter[to]"?: string | undefined },
   limits: { readonly defaultMs: number; readonly maxDays: number },
-): AuditTimeRange {
+): IResult<AuditTimeRange, RequestError> {
   const to = query["filter[to]"] === undefined ? new Date() : new Date(query["filter[to]"]);
   const from =
     query["filter[from]"] === undefined
@@ -28,12 +26,12 @@ export function auditTimeRangeOf(
   for (const bound of [from, to]) {
     const year = bound.getUTCFullYear();
     if (Number.isNaN(year) || year < 1 || year > 9999) {
-      throw invalidRange("The time range must lie between the years 1 and 9999.");
+      return err(invalidRange("The time range must lie between the years 1 and 9999."));
     }
   }
-  if (from.getTime() >= to.getTime()) throw invalidRange("filter[from] must be before filter[to].");
+  if (from.getTime() >= to.getTime()) return err(invalidRange("filter[from] must be before filter[to]."));
   if (to.getTime() - from.getTime() > limits.maxDays * 24 * 60 * 60 * 1000) {
-    throw invalidRange(`The time range must not be longer than ${limits.maxDays} days.`);
+    return err(invalidRange(`The time range must not be longer than ${limits.maxDays} days.`));
   }
-  return { from, to };
+  return ok({ from, to });
 }

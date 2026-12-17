@@ -1,13 +1,13 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /**
  * `409` `connections_unavailable`: the gateway cannot connect accounts,
  * since it does not know the tenant origin for the callback.
  */
-export function connectionsUnavailable(reason: "tenant_origin_unknown"): FundusError {
-  return new FundusError(
-    "connections_unavailable",
-    "The MCP gateway cannot connect accounts: it does not know the tenant origin of this request.",
-    { status: 409, details: { reason } },
-  );
+export function connectionsUnavailable(reason: "tenant_origin_unknown"): RequestError {
+  return {
+    code: "connections_unavailable",
+    detail: "The MCP gateway cannot connect accounts: it does not know the tenant origin of this request.",
+    log: { reason },
+  };
 }

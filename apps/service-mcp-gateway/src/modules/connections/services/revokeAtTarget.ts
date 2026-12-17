@@ -1,4 +1,5 @@
-import { isFundusError } from "@fundusstack/core";
+import { attempt, err, type IResult, isFundusError, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { findServer } from "../../servers/index.ts";
@@ -7,6 +8,7 @@ import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
 import { connectionRowOf } from "../mappers/connectionRowOf.ts";
 import { grantOf } from "../mappers/grantOf.ts";
 import { findTarget } from "../repositories/findTarget.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 
 /**
  * Asks the target to revoke a connection's grant (RFC 7009), when it offers
@@ -18,23 +20,23 @@ import { findTarget } from "../repositories/findTarget.ts";
 export async function revokeAtTarget(
   context: Pick<ApplicationContext, "oauthConnections" | "logger">,
   input: { readonly transaction: TenantTransaction; readonly row: ConnectionRow },
-): Promise<boolean> {
+): Promise<IResult<boolean, RequestError>> {
   const { transaction, row } = input;
   const server = await findServer(transaction, { serverId: row.serverId });
-  if (server === undefined || server.url !== row.serverUrl) return false;
+  if (server === undefined || server.url !== row.serverUrl) return ok(false);
   const found = await findTarget(transaction, {
     id: server.id,
     url: server.url,
     configuredAt: server.credentialUpdatedAt,
   });
   if (found === undefined || found.target.issuer !== row.issuer || found.client.clientId !== row.clientId) {
-    return false;
+    return ok(false);
   }
   // Not the request's signal: the tokens are deleted even if the caller left.
   const signal = AbortSignal.timeout(refreshTimeoutMs);
-  try {
+  const result = await attempt(async () => {
     const oauth = await context.oauthConnections.clientOf(transaction.tenantId);
-    const result = await oauth.revokeGrant({
+    return oauth.revokeGrant({
       target: found.target,
       client: found.client,
       grant: grantOf(row),
@@ -42,14 +44,14 @@ export async function revokeAtTarget(
       associatedData: connectionRowOf(row.id),
       signal,
     });
-    return result.revoked;
-  } catch (error) {
-    // The deadline ends the request with the signal's own reason, not a `FundusError`.
-    if (!isFundusError(error) && !signal.aborted) throw error;
-    context.logger.warn("connection not revoked at the target", {
-      serverId: row.serverId,
-      reason: isFundusError(error) ? error.code : "oauth_target_timeout",
-    });
-    return false;
-  }
+  });
+  if (result.isOk) return ok(result.value.revoked);
+  const { error } = result;
+  // The deadline ends the request with the signal's own reason, not a `FundusError`.
+  if (!isFundusError(error) && !signal.aborted) return err(requestErrorOf(error));
+  context.logger.warn("connection not revoked at the target", {
+    serverId: row.serverId,
+    reason: isFundusError(error) ? error.code : "oauth_target_timeout",
+  });
+  return ok(false);
 }

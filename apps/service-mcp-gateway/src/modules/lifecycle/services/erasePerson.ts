@@ -15,6 +15,7 @@ import { recordDelivery } from "../repositories/recordDelivery.ts";
 import { applyQueuedRelationships } from "./applyQueuedRelationships.ts";
 import { pseudonymOfErasedUser } from "./pseudonymOfErasedUser.ts";
 import { valueOf } from "../../../shared/results/valueOf.ts";
+import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 
 /**
  * `user.deleted`: erases a person the
@@ -52,7 +53,9 @@ export async function erasePerson(
       if (pseudonym !== undefined && (await lockPseudonymMapping(transaction, pseudonym, "update"))) {
         reidentificationCount = await closeReidentificationsOfPseudonym(transaction, pseudonym);
       }
-      const connectionCount = await revokeConnectionsOfPerson(context, transaction, { userId });
+      const connectionCount = rethrownValueOf(
+        await revokeConnectionsOfPerson(context, transaction, { userId }),
+      );
       // Every row before the first queued relationship change, whose outbox lock a revocation or
       // release takes after its row too.
       await lockGrantsOfPerson(transaction, { userId });

@@ -1,8 +1,9 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
+import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -12,9 +13,6 @@ import { findGrant } from "../repositories/findGrant.ts";
 import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
 import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
 import { queueGrantDeletion } from "./queueGrantChange.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `deletePermission`: revokes a grant with `If-Match`. Needs
@@ -30,35 +28,37 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 export async function deletePermission(
   context: RequestContext,
   input: { readonly permissionId: string; readonly ifMatch: string },
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { permissionId } = input;
-  const grant = await withTenantTransactionThrowing(context, (transaction) =>
-    findGrant(transaction, { permissionId }),
+  const grant = await withTenantTransaction(context, async (transaction) =>
+    ok(await findGrant(transaction, { permissionId })),
   );
-  if (
-    grant === undefined ||
-    !valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, grant.serverId))
-  ) {
-    throw fundusErrorOf(notFoundError("The permission"));
-  }
+  if (!grant.isOk) return grant;
+  if (grant.value === undefined) return err(notFoundError("The permission"));
+  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, grant.value.serverId);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(notFoundError("The permission"));
   const { caller } = context;
-  const messageIds = await withTenantTransactionThrowing(context, async (transaction) => {
+  const queued = await withTenantTransaction(context, async (transaction) => {
     const current = await findGrant(transaction, { permissionId, lock: true });
-    if (current === undefined) return undefined;
-    orHttpError(
-      checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(permissionResourceOf(current)) }),
-    );
+    if (current === undefined) return err(notFoundError("The permission"));
+    const matches = checkIfMatch({
+      ifMatch: input.ifMatch,
+      currentEtag: computeEtag(permissionResourceOf(current)),
+    });
+    if (!matches.isOk) return matches;
     const outbox = outboxTransactionOf(transaction);
-    if (current.revokedAt !== null) return queueGrantDeletion(outbox, current);
+    if (current.revokedAt !== null) return ok(await queueGrantDeletion(outbox, current));
     const revoked = await markGrantRevoked(transaction, permissionId);
     await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.permission.revoked",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: grantEventDataOf(revoked),
     });
-    return queueGrantDeletion(outbox, revoked);
+    return ok(await queueGrantDeletion(outbox, revoked));
   });
-  if (messageIds === undefined) throw fundusErrorOf(notFoundError("The permission"));
-  valueOf(await applyRelationshipsInEffect(context, messageIds));
-  return { status: 204 };
+  if (!queued.isOk) return queued;
+  const applied = await applyRelationshipsInEffect(context, queued.value);
+  if (!applied.isOk) return applied;
+  return ok({ status: 204 });
 }

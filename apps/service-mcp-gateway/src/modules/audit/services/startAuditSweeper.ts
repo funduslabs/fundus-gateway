@@ -1,7 +1,8 @@
+import { ok } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
 import { sql } from "drizzle-orm";
 import { withAuditSweeperTransactionThrowing } from "../../../shared/database/withAuditSweeperTransactionThrowing.ts";
-import { withBackgroundTenantTransactionThrowing } from "../../../shared/database/withBackgroundTenantTransactionThrowing.ts";
+import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
@@ -31,26 +32,27 @@ export function startAuditSweeper(context: ApplicationContext): PollingWorker {
       );
       let failed = 0;
       for (const record of stale) {
-        try {
-          await withBackgroundTenantTransactionThrowing(round, {
-            tenantId: record.tenantId,
-            work: async (transaction) => {
-              const row = await finishAuditRecord(transaction, record.id, {
-                finishedAt: sql`now()`,
-                outcome: "unknown",
-                // Capped at the column's range, so a record lost for weeks is finalised too.
-                durationMs: sql`least(2147483647, greatest(0, floor(extract(epoch from (now() - ${auditRecord.startedAt})) * 1000)))::int`,
-              });
-              await deleteInFlight(transaction, record.id);
-              if (row === undefined) return;
+        const swept = await withBackgroundTenantTransaction(round, {
+          tenantId: record.tenantId,
+          work: async (transaction) => {
+            const row = await finishAuditRecord(transaction, record.id, {
+              finishedAt: sql`now()`,
+              outcome: "unknown",
+              // Capped at the column's range, so a record lost for weeks is finalised too.
+              durationMs: sql`least(2147483647, greatest(0, floor(extract(epoch from (now() - ${auditRecord.startedAt})) * 1000)))::int`,
+            });
+            await deleteInFlight(transaction, record.id);
+            if (row !== undefined) {
               round.logger.warn("audit record finalised as unknown", { auditRecordId: row.id });
-            },
-          });
-        } catch (error) {
+            }
+            return ok(undefined);
+          },
+        });
+        if (!swept.isOk) {
           failed += 1;
           round.logger.error("audit record not swept", {
             auditRecordId: record.id,
-            ...errorFieldsOf(error),
+            ...errorFieldsOf(swept.error.cause ?? swept.error),
           });
         }
       }

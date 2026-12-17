@@ -1,4 +1,4 @@
-import { readValidatedPath } from "@fundusstack/server";
+import { readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -6,7 +6,6 @@ import {
   completeConnectionAuthorization,
   connectionCallbackPathSchema,
 } from "../../../../../../modules/connections/index.ts";
-import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -61,19 +60,21 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [...authenticatedOperation("completeConnectionAuthorization")],
   handler: async (event) => {
-    const path = orHttpError(await readValidatedPath(event, connectionCallbackPathSchema));
+    const path = await readValidatedPath(event, connectionCallbackPathSchema);
+    if (!path.isOk) throw toHttpError(path.error);
     const parameters: Record<string, string | string[]> = {};
     for (const name of new Set(event.url.searchParams.keys())) {
       const values = event.url.searchParams.getAll(name);
       parameters[name] = values.length === 1 ? (values[0] ?? "") : values;
     }
     const location = await completeConnectionAuthorization(readRequestContext(event), {
-      serverId: path.serverId,
+      serverId: path.value.serverId,
       parameters,
     });
+    if (!location.isOk) throw toHttpError(location.error);
     return new Response(null, {
       status: 303,
-      headers: { location, "cache-control": "no-store", "referrer-policy": "no-referrer" },
+      headers: { location: location.value, "cache-control": "no-store", "referrer-policy": "no-referrer" },
     });
   },
 });

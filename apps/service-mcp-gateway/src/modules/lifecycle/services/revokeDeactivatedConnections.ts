@@ -4,6 +4,7 @@ import { revokeConnectionsOfPerson } from "../../connections/index.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
+import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 
 /**
  * `user.deactivated`: revokes the person's connections to
@@ -21,7 +22,7 @@ export async function revokeDeactivatedConnections(
     tenantId: event.tenantId,
     work: async (transaction) => {
       if (await isDeliveryHandled(transaction, event.id)) return;
-      await revokeConnectionsOfPerson(context, transaction, { userId });
+      rethrownValueOf(await revokeConnectionsOfPerson(context, transaction, { userId }));
       await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
     },
   });

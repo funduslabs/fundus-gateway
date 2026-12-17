@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedQuery } from "@fundusstack/server";
+import { jsonApiMediaType, readValidatedQuery, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,7 +7,6 @@ import {
   listVirtualServersQuerySchema,
   virtualServersListDocumentSchema,
 } from "../../../../../modules/virtual_servers/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -72,7 +71,10 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const query = orHttpError(await readValidatedQuery(event, { schema: listVirtualServersQuerySchema }));
-    return listVirtualServers(readRequestContext(event), query);
+    const query = await readValidatedQuery(event, { schema: listVirtualServersQuerySchema });
+    if (!query.isOk) throw toHttpError(query.error);
+    const result = await listVirtualServers(readRequestContext(event), query.value);
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

@@ -1,3 +1,5 @@
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
@@ -24,12 +26,13 @@ export async function revokeConnectionsOfPerson(
   context: Pick<ApplicationContext, "oauthConnections" | "logger">,
   transaction: TenantTransaction,
   input: { readonly userId: string },
-): Promise<number> {
+): Promise<IResult<number, RequestError>> {
   const rows = await findConnectionsOf(transaction, { principalId: input.userId, limit: PERSON_LIMIT });
   const outbox = outboxTransactionOf(transaction);
   for (const row of rows) {
     const atTarget = await revokeAtTarget(context, { transaction, row });
-    context.logger.debug("connection revoked", { serverId: row.serverId, atTarget });
+    if (!atTarget.isOk) return atTarget;
+    context.logger.debug("connection revoked", { serverId: row.serverId, atTarget: atTarget.value });
     await deleteConnectionRow(transaction, row.id);
     await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.connection.revoked",
@@ -38,5 +41,5 @@ export async function revokeConnectionsOfPerson(
     });
   }
   await deleteAuthorizationsOf(transaction, input.userId);
-  return rows.length;
+  return ok(rows.length);
 }

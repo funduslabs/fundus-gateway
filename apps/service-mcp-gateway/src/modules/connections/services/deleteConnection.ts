@@ -1,10 +1,9 @@
-import { FundusError } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
+import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -14,8 +13,6 @@ import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListR
 import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { revokeAtTarget } from "./revokeAtTarget.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `deleteConnection`: the caller revokes one of their own connections
@@ -36,33 +33,39 @@ import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 export async function deleteConnection(
   context: RequestContext,
   input: { readonly connectionId: string; readonly ifMatch: string | undefined },
-): Promise<OperationResult> {
-  valueOf(await requireTenantPermission(context, permissions.use));
+): Promise<IResult<OperationResult, RequestError>> {
+  const permitted = await requireTenantPermission(context, permissions.use);
+  if (!permitted.isOk) return permitted;
   const { connectionId } = input;
   const ifMatch = input.ifMatch?.trim();
   if (ifMatch === undefined || ifMatch === "") {
-    throw new FundusError("precondition_required", "If-Match is required.", {
-      status: 428,
-      details: { source: { header: "If-Match" } },
+    return err({
+      code: "precondition_required",
+      detail: "If-Match is required.",
+      source: { header: "If-Match" },
     });
   }
   const principalId = context.caller.principal.id;
-  const revoked = await withTenantTransactionThrowing(context, async (transaction) => {
+  const revoked = await withTenantTransaction(context, async (transaction) => {
     const row = await findOwnConnection(transaction, { connectionId, principalId, lock: true });
-    if (row === undefined) return false;
+    if (row === undefined) return err(notFoundError("The connection"));
     const current = await findOwnConnectionListRow(transaction, { connectionId, principalId });
-    if (current === undefined) return false;
-    orHttpError(checkIfMatch({ ifMatch, currentEtag: computeEtag(connectionResourceOf(current)) }));
+    if (current === undefined) return err(notFoundError("The connection"));
+    const matches = checkIfMatch({ ifMatch, currentEtag: computeEtag(connectionResourceOf(current)) });
+    if (!matches.isOk) return matches;
     const atTarget = await revokeAtTarget(context, { transaction, row });
-    context.logger.debug("connection revoked", { serverId: row.serverId, atTarget });
+    if (!atTarget.isOk) return atTarget;
+    context.logger.debug("connection revoked", { serverId: row.serverId, atTarget: atTarget.value });
     await deleteConnectionRow(transaction, row.id);
+    const actor = await connectionActorOf(context, transaction);
+    if (!actor.isOk) return actor;
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.connection.revoked",
-      actor: await connectionActorOf(context, transaction),
+      actor: actor.value,
       data: { serverId: row.serverId },
     });
-    return true;
+    return ok(undefined);
   });
-  if (!revoked) throw fundusErrorOf(notFoundError("The connection"));
-  return { status: 204 };
+  if (!revoked.isOk) return revoked;
+  return ok({ status: 204 });
 }

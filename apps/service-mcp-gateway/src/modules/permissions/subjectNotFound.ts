@@ -1,9 +1,10 @@
-import { FundusError } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 
 /** `422` `subject_not_found`: the user, service account or team is no member of the caller's organisation. */
-export function subjectNotFound(): FundusError {
-  return new FundusError("subject_not_found", "The subject is no member of this organization.", {
-    status: 422,
-    details: { source: { pointer: "/data/attributes/subject/id" } },
-  });
+export function subjectNotFound(): RequestError {
+  return {
+    code: "subject_not_found",
+    detail: "The subject is no member of this organization.",
+    source: { pointer: "/data/attributes/subject/id" },
+  };
 }

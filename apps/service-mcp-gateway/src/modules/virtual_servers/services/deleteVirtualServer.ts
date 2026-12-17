@@ -1,6 +1,7 @@
-import { checkIfMatch, computeEtag, type OperationResult } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/core";
+import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -8,8 +9,6 @@ import { deleteVirtualServerRow } from "../repositories/deleteVirtualServerRow.t
 import { findVirtualServer } from "../repositories/findVirtualServer.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `deleteVirtualServer`: deletes a virtual server and its selection of
@@ -21,24 +20,27 @@ import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 export async function deleteVirtualServer(
   context: RequestContext,
   input: { readonly virtualServerId: string; readonly ifMatch: string },
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { virtualServerId } = input;
-  if (!(await canManageVirtualServers(context))) throw fundusErrorOf(notFoundError("The virtual server"));
+  const manages = await canManageVirtualServers(context);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(notFoundError("The virtual server"));
   const { caller } = context;
-  const deleted = await withTenantTransactionThrowing(context, async (transaction) => {
+  const deleted = await withTenantTransaction(context, async (transaction) => {
     const row = await findVirtualServer(transaction, { virtualServerId, lock: true });
-    if (row === undefined) return false;
+    if (row === undefined) return err(notFoundError("The virtual server"));
     const [current] = await virtualServerResourcesOf(transaction, [row], { lock: true });
-    if (current === undefined) return false;
-    orHttpError(checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) }));
+    if (current === undefined) return err(notFoundError("The virtual server"));
+    const matches = checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) });
+    if (!matches.isOk) return matches;
     await deleteVirtualServerRow(transaction, virtualServerId);
     await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.virtual_server.deleted",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { virtualServerId },
     });
-    return true;
+    return ok(undefined);
   });
-  if (!deleted) throw fundusErrorOf(notFoundError("The virtual server"));
-  return { status: 204 };
+  if (!deleted.isOk) return deleted;
+  return ok({ status: 204 });
 }

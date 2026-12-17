@@ -1,3 +1,5 @@
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { findToolReferences } from "../../servers/index.ts";
 import { exposedNameTaken } from "../exposedNameTaken.ts";
@@ -18,7 +20,12 @@ export async function toolSelectionOf(
     readonly stored: readonly VirtualServerToolRow[];
     readonly requested: readonly { readonly toolId: string }[];
   },
-): Promise<{ readonly added: readonly SelectedTool[]; readonly removedToolIds: readonly string[] }> {
+): Promise<
+  IResult<
+    { readonly added: readonly SelectedTool[]; readonly removedToolIds: readonly string[] },
+    RequestError
+  >
+> {
   const storedIds = new Set(input.stored.map((tool) => tool.toolId));
   const requestedIds = new Set(input.requested.map((tool) => tool.toolId));
   const references = new Map(
@@ -37,8 +44,9 @@ export async function toolSelectionOf(
   for (const [index, { toolId }] of input.requested.entries()) {
     if (storedIds.has(toolId)) continue;
     const reference = references.get(toolId);
-    if (reference === undefined || reference.serverStatus !== "approved") throw toolNotSelectable(index);
-    if (exposedNames.has(reference.exposedName)) throw exposedNameTaken(index);
+    if (reference === undefined || reference.serverStatus !== "approved")
+      return err(toolNotSelectable(index));
+    if (exposedNames.has(reference.exposedName)) return err(exposedNameTaken(index));
     exposedNames.add(reference.exposedName);
     added.push({
       toolId,
@@ -47,8 +55,8 @@ export async function toolSelectionOf(
       exposedName: reference.exposedName,
     });
   }
-  return {
+  return ok({
     added,
     removedToolIds: input.stored.filter((tool) => !requestedIds.has(tool.toolId)).map((tool) => tool.toolId),
-  };
+  });
 }

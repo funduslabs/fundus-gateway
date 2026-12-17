@@ -1,4 +1,6 @@
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findServer, findTool } from "../../servers/index.ts";
 import type { GrantTarget } from "../interfaces/GrantTarget.ts";
@@ -12,14 +14,17 @@ import type { GrantTarget } from "../interfaces/GrantTarget.ts";
 export function resolveGrantTarget(
   context: RequestContext,
   input: { readonly serverId?: string | undefined; readonly toolId?: string | undefined },
-): Promise<GrantTarget | undefined> {
-  return withTenantTransactionThrowing(context, async (transaction) => {
-    if (input.toolId !== undefined) {
-      const tool = await findTool(transaction, input.toolId);
-      return tool === undefined ? undefined : { serverId: tool.serverId, toolId: tool.id };
-    }
-    if (input.serverId === undefined) return undefined;
-    const server = await findServer(transaction, { serverId: input.serverId });
-    return server === undefined ? undefined : { serverId: server.id, toolId: null };
-  });
+): Promise<IResult<GrantTarget | undefined, RequestError>> {
+  return withTenantTransaction(
+    context,
+    async (transaction): Promise<IResult<GrantTarget | undefined, never>> => {
+      if (input.toolId !== undefined) {
+        const tool = await findTool(transaction, input.toolId);
+        return ok(tool === undefined ? undefined : { serverId: tool.serverId, toolId: tool.id });
+      }
+      if (input.serverId === undefined) return ok(undefined);
+      const server = await findServer(transaction, { serverId: input.serverId });
+      return ok(server === undefined ? undefined : { serverId: server.id, toolId: null });
+    },
+  );
 }

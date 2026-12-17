@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedPath, readValidatedQuery } from "@fundusstack/server";
+import { jsonApiMediaType, readValidatedPath, readValidatedQuery, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
@@ -8,7 +8,6 @@ import {
   toolPathSchema,
   toolPermissionChecksDocumentSchema,
 } from "../../../../../../modules/permissions/index.ts";
-import { orHttpError } from "../../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -76,8 +75,15 @@ export default defineHandler({
     }),
   ],
   handler: async (event) => {
-    const path = orHttpError(await readValidatedPath(event, toolPathSchema));
-    const query = orHttpError(await readValidatedQuery(event, { schema: getToolPermissionCheckQuerySchema }));
-    return getToolPermissionCheck(readRequestContext(event), { toolId: path.id, query });
+    const path = await readValidatedPath(event, toolPathSchema);
+    if (!path.isOk) throw toHttpError(path.error);
+    const query = await readValidatedQuery(event, { schema: getToolPermissionCheckQuerySchema });
+    if (!query.isOk) throw toHttpError(query.error);
+    const result = await getToolPermissionCheck(readRequestContext(event), {
+      toolId: path.value.id,
+      query: query.value,
+    });
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

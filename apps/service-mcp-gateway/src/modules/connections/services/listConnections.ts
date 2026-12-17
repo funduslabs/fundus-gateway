@@ -1,21 +1,21 @@
+import { type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
   parseFilters,
   readListPage,
+  type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
 import { connectionSortValueOf } from "../mappers/connectionSortValueOf.ts";
 import { listConnectionRows } from "../repositories/listConnectionRows.ts";
 import type { listConnectionsQuerySchema } from "../schemas/listConnectionsQuerySchema.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
 
 /**
  * `listConnections`: a page of the caller's own connections to target
@@ -31,30 +31,31 @@ import { orHttpError } from "../../../http/orHttpError.ts";
 export async function listConnections(
   context: RequestContext,
   query: z.output<typeof listConnectionsQuerySchema>,
-): Promise<OperationResult> {
-  valueOf(await requireTenantPermission(context, permissions.use));
+): Promise<IResult<OperationResult, RequestError>> {
+  const permitted = await requireTenantPermission(context, permissions.use);
+  if (!permitted.isOk) return permitted;
   const filters = parseFilters(query);
   const principalId = context.caller.principal.id;
-  const page = await withTenantTransactionThrowing(context, async (transaction) =>
-    orHttpError(
-      await readListPage({
-        query,
-        sortable: ["connectedAt"],
-        defaultSort: [{ field: "connectedAt", direction: "descending" }],
-        timestampFields: ["connectedAt"],
-        readRows: (request) =>
-          listConnectionRows(transaction, { ...request, principalId, serverIds: filters["server"] ?? [] }),
-        valueOf: connectionSortValueOf,
-      }),
-    ),
+  const page = await withTenantTransaction(context, (transaction) =>
+    readListPage({
+      query,
+      sortable: ["connectedAt"],
+      defaultSort: [{ field: "connectedAt", direction: "descending" }],
+      timestampFields: ["connectedAt"],
+      readRows: (request) =>
+        listConnectionRows(transaction, { ...request, principalId, serverIds: filters["server"] ?? [] }),
+      valueOf: connectionSortValueOf,
+    }),
   );
-  return {
+  if (!page.isOk) return page;
+  const { rows, nextCursor, previousCursor } = page.value;
+  return ok({
     status: 200,
     document: createCollectionDocument({
-      resources: page.rows.map(connectionResourceOf),
+      resources: rows.map(connectionResourceOf),
       url: publicUrlOf(context.url),
-      ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
-      ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+      ...(previousCursor === undefined ? {} : { previousCursor }),
     }),
-  };
+  });
 }

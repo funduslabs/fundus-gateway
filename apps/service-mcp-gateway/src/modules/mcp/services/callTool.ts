@@ -36,6 +36,7 @@ import { notRecorded, recordToolCall } from "./recordToolCall.ts";
 import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
 import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
 import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
+import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 
 /**
  * `tools/call`: the exposed name is looked up
@@ -144,7 +145,7 @@ export async function callTool(
   // The `in_flight` record, before the first upstream request.
   let record: OpenCallRecord;
   try {
-    record = await openCallRecord(context, { call: audited, decision });
+    record = rethrownValueOf(await openCallRecord(context, { call: audited, decision }));
   } catch (cause) {
     context.logger.error("tool call not recorded", errorFieldsOf(cause));
     // No upstream request follows: a dynamic secret's lease ends here.
@@ -272,7 +273,7 @@ async function finishToolCall(
   decision: CallDecision = record.decision,
 ): Promise<boolean> {
   try {
-    await finishCallRecord(context, { record, decision, ending });
+    rethrownValueOf(await finishCallRecord(context, { record, decision, ending }));
     return true;
   } catch (cause) {
     context.logger.error("tool call not recorded", errorFieldsOf(cause));

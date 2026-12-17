@@ -1,5 +1,7 @@
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { isGatewayProvisioned } from "../../gateway/index.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { VirtualServerResource } from "../interfaces/VirtualServerResource.ts";
 import { findVirtualServerBySlug } from "../repositories/findVirtualServerBySlug.ts";
@@ -16,11 +18,14 @@ import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 export async function resolveVirtualServer(
   context: RequestContext,
   slug: string,
-): Promise<VirtualServerResource | undefined> {
-  if (!virtualServerSlugSchema.safeParse(slug).success) return undefined;
-  return withTenantTransactionThrowing(context, async (transaction) => {
-    if (!(await isGatewayProvisioned(transaction))) return undefined;
-    const row = await findVirtualServerBySlug(transaction, slug);
-    return row === undefined ? undefined : (await virtualServerResourcesOf(transaction, [row]))[0];
-  });
+): Promise<IResult<VirtualServerResource | undefined, RequestError>> {
+  if (!virtualServerSlugSchema.safeParse(slug).success) return ok(undefined);
+  return withTenantTransaction(
+    context,
+    async (transaction): Promise<IResult<VirtualServerResource | undefined, never>> => {
+      if (!(await isGatewayProvisioned(transaction))) return ok(undefined);
+      const row = await findVirtualServerBySlug(transaction, slug);
+      return ok(row === undefined ? undefined : (await virtualServerResourcesOf(transaction, [row]))[0]);
+    },
+  );
 }

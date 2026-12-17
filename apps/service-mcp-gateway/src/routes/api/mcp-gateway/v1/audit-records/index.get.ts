@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedQuery } from "@fundusstack/server";
+import { jsonApiMediaType, readValidatedQuery, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
@@ -7,7 +7,6 @@ import {
   listAuditRecords,
   listAuditRecordsQuerySchema,
 } from "../../../../../modules/audit/index.ts";
-import { orHttpError } from "../../../../../http/orHttpError.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -74,7 +73,10 @@ export default defineHandler({
     operationResponses({ "200": { contentType: jsonApiMediaType, schema: auditRecordsListDocumentSchema } }),
   ],
   handler: async (event) => {
-    const query = orHttpError(await readValidatedQuery(event, { schema: listAuditRecordsQuerySchema }));
-    return listAuditRecords(readRequestContext(event), query);
+    const query = await readValidatedQuery(event, { schema: listAuditRecordsQuerySchema });
+    if (!query.isOk) throw toHttpError(query.error);
+    const result = await listAuditRecords(readRequestContext(event), query.value);
+    if (!result.isOk) throw toHttpError(result.error);
+    return result.value;
   },
 });

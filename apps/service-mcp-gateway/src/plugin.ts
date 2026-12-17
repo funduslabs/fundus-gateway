@@ -9,6 +9,7 @@ import { startReidentificationSweeper } from "./modules/reidentifications/index.
 import { startDefinitionChecks } from "./modules/servers/index.ts";
 import { startApplication } from "./shared/startup/startApplication.ts";
 import { zedTokenStores } from "./zedTokenStores.ts";
+import { rethrownValueOf } from "./shared/results/rethrownValueOf.ts";
 
 /**
  * The one Nitro plugin of the service: creates the application context at
@@ -32,7 +33,7 @@ export default definePlugin((nitroApp) => {
       {
         name: "move connections to data keys",
         run: async (context) => {
-          const moved = await moveConnectionsToDataKeys(context);
+          const moved = rethrownValueOf(await moveConnectionsToDataKeys(context));
           if (moved > 0) context.logger.info("connections moved to data keys", { moved });
         },
       },

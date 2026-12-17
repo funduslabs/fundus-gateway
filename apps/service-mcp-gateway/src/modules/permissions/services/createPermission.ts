@@ -1,11 +1,12 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult } from "@fundusstack/server";
+import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { isForeignKeyViolation } from "../../../shared/database/isForeignKeyViolation.ts";
 import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -20,8 +21,6 @@ import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";
 import { queueGrantWrites } from "./queueGrantChange.ts";
 import { resolveGrantTarget } from "./resolveGrantTarget.ts";
 import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
-import { valueOf } from "../../../shared/results/valueOf.ts";
 
 /**
  * `createPermission`: grants a user, service account or team access to a
@@ -36,27 +35,29 @@ import { valueOf } from "../../../shared/results/valueOf.ts";
 export async function createPermission(
   context: RequestContext,
   document: z.output<typeof permissionsCreateDocumentSchema>,
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const { attributes, relationships } = document.data;
   const target = await resolveGrantTarget(context, {
     serverId: relationships.server?.data.id,
     toolId: relationships.tool?.data.id,
   });
-  const missing = relationships.tool === undefined ? "The server" : "The tool";
-  if (
-    target === undefined ||
-    !valueOf(await holdsObjectPermission(context, objectPermissions.serverManage, target.serverId))
-  ) {
-    throw fundusErrorOf(notFoundError(missing));
-  }
+  if (!target.isOk) return target;
+  const missing = notFoundError(relationships.tool === undefined ? "The server" : "The tool");
+  if (target.value === undefined) return err(missing);
+  const { serverId, toolId } = target.value;
+  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(missing);
   const { subject } = attributes;
-  if (!valueOf(await isSubjectInTenant(context, subject))) throw subjectNotFound();
+  const inTenant = await isSubjectInTenant(context, subject);
+  if (!inTenant.isOk) return inTenant;
+  if (!inTenant.value) return err(subjectNotFound());
   const { caller } = context;
-  const granted = await withTenantTransactionThrowing(context, async (transaction) => {
+  const granted = await withTenantTransaction(context, async (transaction) => {
     const row = await insertGrant(transaction, {
       id: createUuidV7(),
-      serverId: target.serverId,
-      toolId: target.toolId,
+      serverId,
+      toolId,
       access: attributes.access,
       subjectType: subject.type,
       subjectId: subject.id,
@@ -70,12 +71,15 @@ export async function createPermission(
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: grantEventDataOf(row),
     });
-    return { row, messageIds: await queueGrantWrites(outbox, [row]) };
-  }).catch((error: unknown) => {
-    if (isUniqueViolation(error, "permissions_grant_relationship")) throw permissionExists();
-    // The server or tool was removed meanwhile.
-    throw isForeignKeyViolation(error) ? fundusErrorOf(notFoundError(missing)) : error;
+    return ok({ row, messageIds: await queueGrantWrites(outbox, [row]) });
   });
-  valueOf(await applyRelationshipsInEffect(context, granted.messageIds));
-  return createResourceResult({ status: 201, resource: permissionResourceOf(granted.row) });
+  if (!granted.isOk) {
+    if (isUniqueViolation(granted.error.cause, "permissions_grant_relationship"))
+      return err(permissionExists());
+    // The server or tool was removed meanwhile.
+    return isForeignKeyViolation(granted.error.cause) ? err(missing) : granted;
+  }
+  const applied = await applyRelationshipsInEffect(context, granted.value.messageIds);
+  if (!applied.isOk) return applied;
+  return ok(createResourceResult({ status: 201, resource: permissionResourceOf(granted.value.row) }));
 }

@@ -1,8 +1,13 @@
 import { isFundusError } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
 import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
-import { connectionsPagePath, personalCredentialOf } from "../../connections/index.ts";
+import {
+  connectionsPagePath,
+  type PersonalCredential,
+  personalCredentialOf,
+} from "../../connections/index.ts";
 import { serverCredentialHeadersOf } from "../../servers/index.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
@@ -104,14 +109,21 @@ export async function credentialHeadersOf(
   const { tool } = call;
   if (tool.credentialMode === "none") return { headers: {}, release: keep };
   if (tool.credentialMode === "oauth_per_person") {
-    let credential: Awaited<ReturnType<typeof personalCredentialOf>>;
+    let credential: PersonalCredential & { readonly rejected?: () => Promise<void> };
     try {
-      credential = await personalCredentialOf(context, {
-        tenantId: context.caller.tenantId,
-        principalId: context.caller.principal.id,
-        server: { id: tool.serverId, url: tool.serverUrl, configuredAt: tool.credentialUpdatedAt },
-        transact: (work) => withTenantTransactionThrowing(context, work),
-      });
+      const personal = rethrownValueOf(
+        await personalCredentialOf(context, {
+          tenantId: context.caller.tenantId,
+          principalId: context.caller.principal.id,
+          server: { id: tool.serverId, url: tool.serverUrl, configuredAt: tool.credentialUpdatedAt },
+          transact: (work) => withTenantTransaction(context, work),
+        }),
+      );
+      const { rejected, ...offered } = personal;
+      credential =
+        rejected === undefined
+          ? offered
+          : { ...offered, rejected: async () => rethrownValueOf(await rejected()) };
     } catch (error) {
       // Never past the audit: a grant the key ring cannot read wants a new connection, anything else is a failure.
       const reason = isFundusError(error) ? error.code : "connection_failed";

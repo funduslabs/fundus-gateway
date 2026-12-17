@@ -1,7 +1,13 @@
+import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { createCollectionDocument, type OperationResult, readListPage } from "@fundusstack/server";
+import {
+  createCollectionDocument,
+  type OperationResult,
+  readListPage,
+  type RequestError,
+} from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransactionThrowing } from "../../../shared/database/withTenantTransactionThrowing.ts";
+import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { virtualServerSortValueOf } from "../mappers/virtualServerSortValueOf.ts";
@@ -10,8 +16,6 @@ import type { listVirtualServersQuerySchema } from "../schemas/listVirtualServer
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import { orHttpError } from "../../../http/orHttpError.ts";
-import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 
 /**
  * `listVirtualServers`: a page of the tenant's virtual servers with their
@@ -22,25 +26,27 @@ import { fundusErrorOf } from "../../../shared/results/fundusErrorOf.ts";
 export async function listVirtualServers(
   context: RequestContext,
   query: z.output<typeof listVirtualServersQuerySchema>,
-): Promise<OperationResult> {
+): Promise<IResult<OperationResult, RequestError>> {
   const search = query["filter[search]"]?.trim();
-  if (!(await canManageVirtualServers(context)))
-    throw fundusErrorOf(permissionMissingError([permissions.manageServers]));
-  const { page, resources } = await withTenantTransactionThrowing(context, async (transaction) => {
-    const listed = orHttpError(
-      await readListPage({
-        query,
-        sortable: ["createdAt", "name"],
-        defaultSort: [{ field: "createdAt", direction: "ascending" }],
-        timestampFields: ["createdAt"],
-        readRows: async (request) =>
-          listVirtualServerRows(transaction, { ...request, search: search === "" ? undefined : search }),
-        valueOf: virtualServerSortValueOf,
-      }),
-    );
-    return { page: listed, resources: await virtualServerResourcesOf(transaction, listed.rows) };
+  const manages = await canManageVirtualServers(context);
+  if (!manages.isOk) return manages;
+  if (!manages.value) return err(permissionMissingError([permissions.manageServers]));
+  const listed = await withTenantTransaction(context, async (transaction) => {
+    const page = await readListPage({
+      query,
+      sortable: ["createdAt", "name"],
+      defaultSort: [{ field: "createdAt", direction: "ascending" }],
+      timestampFields: ["createdAt"],
+      readRows: async (request) =>
+        listVirtualServerRows(transaction, { ...request, search: search === "" ? undefined : search }),
+      valueOf: virtualServerSortValueOf,
+    });
+    if (!page.isOk) return page;
+    return ok({ page: page.value, resources: await virtualServerResourcesOf(transaction, page.value.rows) });
   });
-  return {
+  if (!listed.isOk) return listed;
+  const { page, resources } = listed.value;
+  return ok({
     status: 200,
     document: createCollectionDocument({
       resources,
@@ -48,5 +54,5 @@ export async function listVirtualServers(
       ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
       ...(page.previousCursor === undefined ? {} : { previousCursor: page.previousCursor }),
     }),
-  };
+  });
 }
