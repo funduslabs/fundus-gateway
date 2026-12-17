@@ -1,6 +1,6 @@
 {
   "name": "@fundusstack/mcp-gateway-sdk",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "Client of the Fundus MCP Gateway API: browser and bearer-token transports, the gateway's resources and TanStack Query hooks, on the JSON:API client core of @fundusstack/api-client.",
   "license": "Apache-2.0",
   "repository": {
