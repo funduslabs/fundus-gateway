@@ -26,7 +26,7 @@ interface AuditResult {
 export interface ScenarioResult {
   readonly name: string;
   readonly method: "tools/list" | "tools/call";
-  /** `direct` to the stub (the baseline) or through the platform proxy and the gateway. */
+  /** `direct` to the stub (the baseline) or through the platform's gateway and the MCP gateway. */
   readonly path: "direct" | "gateway";
   readonly instances: number;
   readonly load: LoadResult;

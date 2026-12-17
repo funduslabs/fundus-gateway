@@ -6,8 +6,7 @@ import {
   expectStatus,
   type HttpResponse,
   readMail,
-  signIn,
-  skipMails,
+  sendRequest,
 } from "@fundusstack/mcp-gateway-installation";
 import type { Installation } from "./Installation.ts";
 
@@ -31,7 +30,7 @@ interface ListDocument {
 const REGISTRY_TIMEOUT_MS = 90_000;
 
 /**
- * Calls the gateway's API through the platform proxy with the owner's
+ * Calls the gateway's API through the platform's gateway with the owner's
  * console session. Every platform replica registers the gateway on its
  * own, so right after a start one may still answer `503`
  * `product_unavailable`; such a call is tried again, which is safe since
@@ -60,33 +59,14 @@ async function callGateway(
 
 /**
  * The first run of a fresh bundle, through the APIs the console uses: the
- * operator creates the tenant and invites its owner, the owner accepts and
- * acquires the MCP Gateway, provisions it, registers the stub MCP server
- * (approved at once, since the owner holds `approve_servers`) and bundles
- * its tool in the virtual server `support`. The benchmark grants the
- * tool itself (`run.ts`).
+ * owner accepts the invitation of the platform's first start (the tenant of
+ * `setup`), whose products, the MCP Gateway among them, are enabled; the
+ * owner provisions the gateway, registers the stub MCP server (approved at
+ * once, since the owner holds `approve_servers`) and bundles its tool in
+ * the virtual server `support`. The benchmark grants the tool itself
+ * (`run.ts`).
  */
 export async function setUpInstallation(): Promise<Installation> {
-  await skipMails(environment.operatorEmail);
-  await skipMails(environment.ownerEmail);
-  const operator = new CookieJar();
-  await signIn(operator, environment.operatorEmail, "operator");
-  expectStatus(
-    await callApi({
-      method: "POST",
-      path: "/api/platform/v1/tenants",
-      jar: operator,
-      body: {
-        data: {
-          type: "tenants",
-          attributes: { name: "Acme", slug: "acme", ownerEmail: environment.ownerEmail },
-        },
-      },
-    }),
-    201,
-    "Creating the tenant",
-  );
-
   const invitation = await readMail(environment.ownerEmail, "invited");
   const token = /#token=([A-Za-z0-9_-]+)/u.exec(invitation)?.[1];
   if (token === undefined) throw new Error(`The invitation holds no token: ${invitation}`);
@@ -95,8 +75,7 @@ export async function setUpInstallation(): Promise<Installation> {
     method: "POST",
     path: "/api/platform/v1/auth/invitations/accept",
     jar: consoleSession,
-    body: { token, displayName: "Olivia Owner" },
-    contentType: "application/json",
+    body: { data: { type: "invitation-acceptances", attributes: { token, displayName: "Olivia Owner" } } },
   });
   if (accepted.status >= 300)
     throw new Error(`Accepting the invitation answered ${accepted.status}: ${accepted.text}`);
@@ -110,35 +89,29 @@ export async function setUpInstallation(): Promise<Installation> {
   const products = expectStatus<ListDocument>(
     await callApi({ path: "/api/platform/v1/organization/products", jar: consoleSession }),
     200,
-    "The products offered",
+    "The products of the tenant",
   );
   // A product's id is its slug.
-  const product = products.data.find(({ id }) => id === "mcp-gateway");
-  if (product === undefined) throw new Error("The platform does not offer mcp-gateway.");
-  expectStatus(
-    await callApi({
-      method: "POST",
-      path: "/api/platform/v1/organization/licenses",
-      jar: consoleSession,
-      body: {
-        data: {
-          type: "licenses",
-          relationships: { product: { data: { type: "products", id: product.id } } },
-        },
-      },
-    }),
-    201,
-    "Acquiring the MCP Gateway",
-  );
+  if (!products.data.some(({ id }) => id === "mcp-gateway"))
+    throw new Error("The tenant does not have mcp-gateway.");
 
-  // Every platform replica must know the gateway and the license; the proxy spreads calls over them.
+  // Every platform replica must have read the gateway's manifest: its API and its OAuth resources (the
+  // MCP endpoint's metadata, which the sign-in of the MCP client needs) are served once a replica has.
+  // A replica whose first reading came before the gateway was up reads it again within a minute. The
+  // platform's gateway spreads the calls over the replicas.
   const deadline = Date.now() + REGISTRY_TIMEOUT_MS;
   for (let successes = 0; successes < CONSECUTIVE_SUCCESSES;) {
-    const status = (await callApi({ path: "/api/mcp-gateway/v1/me", jar: consoleSession })).status;
-    successes = status === 200 ? successes + 1 : 0;
+    const [api, metadata] = await Promise.all([
+      callApi({ path: "/api/mcp-gateway/v1/me", jar: consoleSession }),
+      sendRequest({
+        url: `${environment.baseUrl}/.well-known/oauth-protected-resource/api/mcp-gateway/v1/mcp/support`,
+      }),
+    ]);
+    const ready = api.status === 200 && metadata.status === 200;
+    successes = ready ? successes + 1 : 0;
     if (Date.now() > deadline)
       throw new Error("The gateway did not become usable on every platform replica.");
-    if (status !== 200) await delay(1000);
+    if (!ready) await delay(1000);
   }
   expectStatus(await callGateway(consoleSession, "POST", "/v1/gateway"), 201, "Provisioning the gateway");
   const server = expectStatus<Document>(
