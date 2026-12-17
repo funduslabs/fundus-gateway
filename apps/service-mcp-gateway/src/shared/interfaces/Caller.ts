@@ -16,8 +16,9 @@ export interface Caller {
   /** When the received JWT expires (`exp`), in milliseconds since the epoch. */
   readonly tokenExpiresAt: number;
   /**
-   * What the received JWT says about the caller: tenant, `sub`, `act` and
-   * `client_id`. Two JWTs with the same identity are exchanged for the same token.
+   * What the received JWT says about the caller: tenant, `sub`, `act`,
+   * `client_id` and `scope`. Two JWTs with the same identity are exchanged
+   * for the same token.
    */
   readonly identity: string;
 }

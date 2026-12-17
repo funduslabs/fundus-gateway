@@ -52,10 +52,21 @@ The gateway never sends the JWT it received to another service (policy
 § 9.7). For the caller it calls the platform with a JWT from the token
 exchange (`callerCredentials`, `serviceCredentials.exchange` of
 `@fundusstack/platform-sdk`), which keeps `sub` and `tenantId` and names the
-gateway in `act`; the first received JWT of a caller (same tenant, `sub`,
-`act` and `client_id`) is kept until shortly before it expires, so later
-requests reuse the exchanged token instead of exchanging again. Decisions
-are never cached. For its own work (events, relationships, deletions,
+gateway in `act`. The first received JWT of a caller is kept, so later
+requests reuse the exchanged token instead of exchanging again:
+
+- an entry is keyed by the receiver (`aud`) and the caller's tenant, `sub`,
+  `act`, `client_id` and `scope`, so no token serves another tenant,
+  principal, client, scope or receiver;
+- it is used until 10 s before the received JWT's `exp` (the SDK renews
+  the exchanged JWT the same way before its own `exp`);
+- a `401` of the platform to its JWT drops it, in the SDK and in the gateway,
+  and the request is sent once more with a new exchange;
+- at most `platform.callerTokenCacheSize` entries are kept, the oldest goes
+  first;
+- no token is logged.
+
+Decisions are never cached. For its own work (events, relationships, deletions,
 questions about other subjects of the tenant) it uses client credentials of
 its service account, one JWT per tenant (`serviceCredentials.forTenant`).
 
@@ -154,6 +165,7 @@ products:
       url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
       internalUrl: https://fundus-platform:3000 # optional: the platform's internal address (https://<platform.internalAddress>); every call goes there over mutual TLS with http.tls as client certificate; needs http.tls
       clientSecret: "${env:MCP_GATEWAY_PLATFORM_SECRET}"
+      callerTokenCacheSize: 10000 # callers whose exchanged JWT is kept at once; beyond it the oldest exchanges again
       webhookSecret: "${env:MCP_GATEWAY_WEBHOOK_SECRET}" # whsec_…, the secret of the platform's internalSubscribers entry; without it no platform event is handled
     database:
       url: "${env:MCP_GATEWAY_DATABASE_URL}" # application role: owns no table, no BYPASSRLS

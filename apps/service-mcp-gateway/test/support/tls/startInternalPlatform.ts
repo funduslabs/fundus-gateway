@@ -14,7 +14,8 @@ const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "ho
  * HTTPS with the files of `files`, refusing in the handshake every client
  * without a certificate of their authority. It records every call with the
  * common name of the client certificate, its `Authorization` and, at the
- * token endpoint, its grant and subject token, and passes it on to the fake
+ * token endpoint, its grant and subject token, and passes it on (a call
+ * with a bearer token after `refuseNextBearerCall` gets `401` instead) to the fake
  * platform at `platformUrl`. Reachable for the gateway containers at the
  * same address (`exposeHostPort`).
  */
@@ -24,12 +25,22 @@ export async function startInternalPlatform(files: TlsFiles, platformUrl: string
   const options = createMtlsServerOptions({ identity: identity.value });
   if (options === undefined) throw new Error("The internal platform has no server identity.");
   const calls: InternalPlatformCall[] = [];
+  const refusal = { next: false };
   const server = createServer({ ...options, ca: [...options.ca] }, (request, response) => {
     const path = request.url ?? "/";
     const chunks: Buffer[] = [];
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
     request.on("end", () => {
-      calls.push(callOf(request, path, Buffer.concat(chunks)));
+      const call = callOf(request, path, Buffer.concat(chunks));
+      calls.push(call);
+      if (refusal.next && call.authorization?.startsWith("Bearer ") === true) {
+        refusal.next = false;
+        response.writeHead(401, { "content-type": "application/vnd.api+json", "www-authenticate": "Bearer" });
+        response.end(
+          JSON.stringify({ errors: [{ status: "401", code: "unauthenticated", title: "Unauthenticated" }] }),
+        );
+        return;
+      }
       const headers = new Headers();
       for (const [name, value] of Object.entries(request.headers)) {
         if (HOP_BY_HOP.has(name) || value === undefined) continue;
@@ -62,6 +73,9 @@ export async function startInternalPlatform(files: TlsFiles, platformUrl: string
   return {
     url: `https://127.0.0.1:${port}`,
     calls,
+    refuseNextBearerCall: () => {
+      refusal.next = true;
+    },
     close: () =>
       new Promise<void>((resolve) => {
         server.closeAllConnections();

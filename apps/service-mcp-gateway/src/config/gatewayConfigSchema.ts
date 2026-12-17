@@ -63,6 +63,12 @@ const gatewayConfigFieldsSchema = z.object({
     /** Secret of the gateway's client credentials grant, a reference such as `${env:NAME}`. */
     clientSecret: z.string().min(1),
     /**
+     * How many callers' exchanged JWTs the gateway keeps at once (tenant,
+     * principal, client and scope each); beyond it the oldest is exchanged
+     * again on its next request.
+     */
+    callerTokenCacheSize: z.int().min(1).max(1_000_000).default(10_000),
+    /**
      * Signing secret of the platform's deliveries to `/api/mcp-gateway/v1/webhooks/platform`
      * (`whsec_<base64>`, the secret of the platform's `internalSubscribers` entry), a
      * reference such as `${env:NAME}`. Without it every delivery is refused

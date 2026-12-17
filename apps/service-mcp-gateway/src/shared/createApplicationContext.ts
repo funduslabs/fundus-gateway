@@ -95,7 +95,7 @@ export function createApplicationContext(zedTokenStores: ZedTokenStores): Applic
       ...(platform.fetchJson === undefined ? {} : { fetchJson: platform.fetchJson }),
     }),
     serviceCredentials,
-    callerCredentials: createCallerCredentials(serviceCredentials),
+    callerCredentials: createCallerCredentials(serviceCredentials, config.platform.callerTokenCacheSize),
     database,
     exportDatabase,
     valkey,
