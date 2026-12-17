@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.6.1
+
+### Patch Changes
+
+- b813449: The OpenAPI types document the ids of users, service accounts and teams as UUIDs (`Format: uuid`), as the platform issues them.
+
 ## 0.6.0
 
 ### Minor Changes

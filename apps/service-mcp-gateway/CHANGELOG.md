@@ -1,5 +1,28 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.8.0
+
+### Minor Changes
+
+- a59dbaa: **Breaking (chart):** the chart fundus-mcp-gateway depends on fundus-platform 0.15.0. The gateway is registered without plans and subscribes to the platform's events as an internal subscriber (`fundus-platform.internalSubscribers.mcp-gateway`, signed with the Secret's new `webhook-secret`); `tls` serves it over mutual TLS with a cert-manager Certificate of the platform's internal authority (or `tls.existingSecret`) and checks that its section names the mounted files and the platform's internal address. The section's `platform.tenancy` is no longer checked against the platform, `audit.pseudonymKeys` and the Secret's `pseudonym-key-v1` are gone, `helm test` checks the gateway's Service, and `networkPolicy.gatewayPodLabels` admits the platform's gateway.
+- b6733be: **Breaking:** the gateway runs on the `@fundusstack` stack (`@fundusstack/server` 0.11, `@fundusstack/platform-sdk` 0.12, `@fundusstack/secrets` 0.8, …) and needs a platform that issues RFC 9068 JWTs, which it verifies against the tenant origin the platform proxy forwards. Licences are gone: whether a tenant has the gateway is the platform's data. An existing database must be created anew, for the new pseudonym keys and because outbox ids are UUIDs now.
+
+  - `keyManagement` is required. `audit.pseudonymKeys` is removed: the gateway generates a pseudonym key per tenant and stores it encrypted with the tenant's data key.
+  - The webhook takes the platform's plain event envelope and handles `platform.user.deleted`, `platform.user.deactivated`, `platform.tenant.purge_due` and `platform.product.purge_due`; subscribe the gateway to `platform.user.*`, `platform.tenant.purge_due` and `platform.product.*`. The `license.*` events are no longer handled, and nothing pauses the definition checks.
+  - `/fundus-manifest.json` is removed; the platform reads `/.well-known/fundus-manifest`.
+  - The platform's ids are UUIDv7.
+
+- 122d534: The gateway serves mutual TLS with `http.tls` (`tlsFilesSchema` of `@fundusstack/mtls`), as the current platform reaches every product origin over mutual TLS only: HTTPS only, and `403` `forbidden` for a request without a client certificate of the internal authority, except the health checks and the platform's signed deliveries. With `platform.internalUrl` (which needs `http.tls`) every call to the platform, the JWKS, the token endpoint, the outbox and the confirmation of deletions included, goes to the platform's internal address with the same certificate. Without `http.tls` the gateway serves plain HTTP as before.
+- e63dea6: **Breaking:** the manifest requires platform `^0.15`: the gateway needs the platform's internal address, the way out of `service-gateway` and `platform.product.purge_due`, which came with 0.14, and is run and tested with fundus-platform 0.15.0.
+
+### Patch Changes
+
+- b813449: A tenant-wide permission is checked from the result of the platform's authorisation API again, so a caller without it gets `403 permission_missing`. Applying the recommended permissions asks whether the grantees belong to the organisation with the gateway's own credential, as the platform requires for a question about another subject. An MCP request without a valid product JWT answers `data.reason` `unauthenticated` again instead of `internal`. The OpenAPI document gives the ids of users, service accounts and teams as UUIDs. The service uses `@fundusstack/pseudonymization` 0.5.1 and the secret providers 0.2.5, which build on `@fundusstack/secrets` 0.8 like the service, so a tenant's pseudonym keys can be decrypted with its data key.
+- Updated dependencies [f4fb3e4]
+- Updated dependencies [9cfc4b6]
+  - @fundusstack/mcp-gateway-contracts@0.7.0
+  - @fundusstack/mcp-gateway-authz@0.0.0
+
 ## 0.7.0
 
 ### Minor Changes

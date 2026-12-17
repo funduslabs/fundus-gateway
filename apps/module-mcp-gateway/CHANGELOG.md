@@ -1,5 +1,19 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.5.0
+
+### Minor Changes
+
+- 3e096b2: The console is built against `@fundusstack/module-sdk` 0.15.0, the version `fundus-platform` 0.15.0 shares with its modules, so the platform of the bundle and the chart loads its pages.
+
+### Patch Changes
+
+- Updated dependencies [f4fb3e4]
+- Updated dependencies [9cfc4b6]
+- Updated dependencies [b813449]
+  - @fundusstack/mcp-gateway-contracts@0.7.0
+  - @fundusstack/mcp-gateway-sdk@0.6.1
+
 ## 0.4.2
 
 ### Patch Changes
