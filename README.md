@@ -194,8 +194,9 @@ the service or the console adds a changeset for
 `@fundusstack/service-mcp-gateway`, and a change to the console one for
 `@fundusstack/mcp-gateway-contracts` too, whose version names the module's
 URL. CI reads the `@fundusstack/*` packages with the repository secret
-`NPM_READ_TOKEN`, and the private platform image and chart on ghcr.io with
-`PACKAGES_READ_TOKEN`; the gateway's own packages
+`NPM_READ_TOKEN`, and the private platform images and charts on ghcr.io
+with the workflow's `GITHUB_TOKEN` (`packages: read`; the repository needs
+read access to each package under _Manage Actions access_); the gateway's own packages
 are published to npm (`https://registry.npmjs.org/`) with the repository
 secret `NPM_TOKEN`, a granular npm token for `@fundusstack`.
 

@@ -15,5 +15,3 @@
 .DS_Store
 apps/*/bench
 deploy
-# fundusstack, checked out by CI to build the platform gateway image (deploy/build-platform-gateway.sh).
-.fundusstack

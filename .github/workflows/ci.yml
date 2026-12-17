@@ -60,11 +60,15 @@ jobs:
 
   # The image fundus-mcp-gateway and every Compose file of deploy/ from
   # empty volumes (§ 4.5): the image is built from this checkout and scanned,
-  # then the platform 0.15.0 with its gateway and two gateway replicas must
-  # become healthy, the scripted first run must pass, and the local demo
-  # must start and seed.
+  # then the published platform 0.23.0 (service-platform, service-gateway,
+  # app-platform) and two gateway replicas must become healthy, the
+  # scripted first run must pass, and the local demo must start and seed.
   bundle:
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    # GITHUB_TOKEN pulls the platform's private images of fundusstack.
+    permissions:
+      contents: read
+      packages: read
     defaults:
       run:
         working-directory: deploy
@@ -86,12 +90,13 @@ jobs:
         working-directory: .
         env:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-      # The image fundus-platform is private on ghcr.io.
+      # The platform's images are private on ghcr.io: GITHUB_TOKEN pulls
+      # them, as the repository has read access to each package.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.PACKAGES_READ_TOKEN }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - run: ./generate-env.sh
       - name: Build the image
         run: docker compose build mcp-gateway
@@ -100,24 +105,6 @@ jobs:
       # § 4.5 (3): every HIGH or CRITICAL finding that has a fix.
       - name: Scan the image with Trivy
         run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-mcp-gateway:dev
-      # fundusstack publishes no image of service-gateway yet, which the
-      # current platform runs in front of it: it is built from the commit
-      # fundus-platform of the bundle was built from (build-platform-gateway.sh),
-      # with the read-only token, which reads funduslabs/fundusstack.
-      - name: Platform gateway revision
-        id: platform-gateway
-        run: echo "revision=$(sed -n 's/^revision=//p' build-platform-gateway.sh)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: funduslabs/fundusstack
-          ref: ${{ steps.platform-gateway.outputs.revision }}
-          path: .fundusstack
-          token: ${{ secrets.PACKAGES_READ_TOKEN }}
-          persist-credentials: false
-      - name: Build the platform gateway image
-        run: ./build-platform-gateway.sh
-        env:
-          FUNDUSSTACK_DIR: ${{ github.workspace }}/.fundusstack
       - run: docker compose up -d --no-build
       - run: ./check-health.sh
       - name: Logs
@@ -180,6 +167,10 @@ jobs:
   # replicas.
   chart:
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    # GITHUB_TOKEN pulls the platform's private chart and images of fundusstack.
+    permissions:
+      contents: read
+      packages: read
     env:
       CHART: deploy/charts/fundus-mcp-gateway
     steps:
@@ -200,12 +191,12 @@ jobs:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       - name: Chart version follows service-mcp-gateway
         run: node scripts/syncChartVersion.ts --check
-      # The chart fundus-platform is private on ghcr.io: the
-      # read-only token pulls it. Helm pins it by version only, so the
-      # digest it pulled must be the one Chart.yaml names.
+      # The chart fundus-platform is private on ghcr.io: GITHUB_TOKEN
+      # pulls it. Helm pins it by version only, so the digest it pulled
+      # must be the one Chart.yaml names.
       - name: Fetch fundus-platform
         env:
-          TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
           pinned=$(sed -n 's/^ *# digest: \(sha256:[0-9a-f]\{64\}\)$/\1/p' "$CHART/Chart.yaml")
@@ -250,11 +241,12 @@ jobs:
         run: kubectl apply -f scripts/smoke-test/fixtures.yaml
       # The cluster pulls the platform's images (service-platform,
       # service-gateway, app-platform) itself, by the digests of the chart's
-      # values, with the read-only token: `kind load` cannot import a
-      # multi-platform image pulled into Docker's containerd store.
+      # values, with GITHUB_TOKEN, valid while the job runs: `kind load`
+      # cannot import a multi-platform image pulled into Docker's containerd
+      # store.
       - name: Pull secret for ghcr.io
         env:
-          TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           kubectl create secret docker-registry ghcr --docker-server=ghcr.io \
             --docker-username="${{ github.actor }}" --docker-password="$TOKEN"

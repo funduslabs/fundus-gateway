@@ -221,16 +221,20 @@ jobs:
             echo "Could not look up oci://$REGISTRY/$REPOSITORY:$version (HTTP $status): $(cat lookup.json)" >&2
             exit 1
           fi
-      # The dependency fundus-platform is read with the read-only token (a
-      # package of fundusstack); the chart is pushed with GITHUB_TOKEN.
+      # GITHUB_TOKEN reads the dependency fundus-platform (a package of
+      # fundusstack the repository has read access to), which must be the
+      # chart of the digest Chart.yaml names, and pushes the chart.
       - name: Package and push the version
         if: steps.version.outputs.publish == 'true'
         env:
-          READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "$READ_TOKEN" | helm registry login "$REGISTRY" --username "${{ github.actor }}" --password-stdin
-          helm dependency build "$CHART"
-          helm package "$CHART" --destination dist
           echo "$TOKEN" | helm registry login "$REGISTRY" --username "${{ github.actor }}" --password-stdin
+          pinned=$(sed -n 's/^ *# digest: \(sha256:[0-9a-f]\{64\}\)$/\1/p' "$CHART/Chart.yaml")
+          helm dependency build "$CHART" 2>&1 | tee "$RUNNER_TEMP/dependency.log"
+          grep -qx "Digest: $pinned" "$RUNNER_TEMP/dependency.log" || {
+            echo "fundus-platform is not the chart of digest ${pinned:-?} that Chart.yaml pins." >&2
+            exit 1
+          }
+          helm package "$CHART" --destination dist
           helm push "dist/fundus-mcp-gateway-${{ steps.version.outputs.version }}.tgz" "oci://$REGISTRY/funduslabs/charts"
