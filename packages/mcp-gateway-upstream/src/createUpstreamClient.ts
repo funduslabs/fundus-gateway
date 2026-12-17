@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Agent } from "node:http";
 import type { Socket } from "node:net";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { AddressGuard } from "@fundusstack/server";
 import { buildUpstreamHeaders } from "./buildUpstreamHeaders.ts";
 import { checkUpstreamUrl } from "./checkUpstreamUrl.ts";
@@ -9,6 +10,8 @@ import type { ExchangeBudget } from "./interfaces/ExchangeBudget.ts";
 import type { ToolCall } from "./interfaces/ToolCall.ts";
 import type { UpstreamClient } from "./interfaces/UpstreamClient.ts";
 import type { UpstreamClientInput } from "./interfaces/UpstreamClientInput.ts";
+import type { UpstreamConnection } from "./interfaces/UpstreamConnection.ts";
+import type { UpstreamError } from "./interfaces/UpstreamError.ts";
 import type { UpstreamLimits } from "./interfaces/UpstreamLimits.ts";
 import type { UpstreamOutcome } from "./interfaces/UpstreamOutcome.ts";
 import type { UpstreamRequestOptions } from "./interfaces/UpstreamRequestOptions.ts";
@@ -34,10 +37,15 @@ interface Pools {
  * connection is checked by the current address guard on the exact address
  * dialled. Pooled connections are kept per connection scope (a tenant never
  * reuses another's connection) and dropped when the guard changes.
+ * Defaults or maxima that are not positive or that a timer cannot hold are
+ * `internal`.
  */
-export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient {
+export function createUpstreamClient(input: UpstreamClientInput): IResult<UpstreamClient, UpstreamError> {
   const maxPages = input.maxPages ?? 100;
-  for (const limits of [input.defaults, input.maxima]) assertLimits(limits);
+  for (const limits of [input.defaults, input.maxima]) {
+    const checked = checkLimits(limits);
+    if (!checked.isOk) return checked;
+  }
   const closing = new AbortController();
   const retired = new Set<Agent>();
   let pools: Pools | undefined;
@@ -49,19 +57,23 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
     return pools;
   };
 
-  const guardOf = async (signal: AbortSignal): Promise<AddressGuard> => {
+  /** The current guard; `input.guard` may still reject, e.g. on abort, which its caller maps. */
+  const guardOf = async (signal: AbortSignal): Promise<IResult<AddressGuard, UpstreamError>> => {
     const current = await input.guard(signal);
-    if (current.isOk) return current.value;
-    throw upstreamError(
-      "upstream_guard_unavailable",
-      "The addresses of the gateway's own infrastructure are not known yet.",
-      undefined,
-      current.error,
+    if (current.isOk) return current;
+    return err(
+      upstreamError(
+        "upstream_guard_unavailable",
+        "The addresses of the gateway's own infrastructure are not known yet.",
+        undefined,
+        current.error,
+      ),
     );
   };
 
-  const agentOf = (guard: AddressGuard, scope: string, protocol: string): Agent => {
-    if (closing.signal.aborted) throw upstreamError("upstream_cancelled", "The upstream client is closed.");
+  const agentOf = (guard: AddressGuard, scope: string, protocol: string): IResult<Agent, UpstreamError> => {
+    if (closing.signal.aborted)
+      return err(upstreamError("upstream_cancelled", "The upstream client is closed."));
     const current = switchTo(guard);
     let agents = current.byScope.get(scope);
     if (agents === undefined) {
@@ -71,10 +83,10 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
       };
       current.byScope.set(scope, agents);
     }
-    return protocol === "https:" ? agents.https : agents.http;
+    return ok(protocol === "https:" ? agents.https : agents.http);
   };
 
-  const limitsOf = (server: UpstreamServer): UpstreamLimits => {
+  const limitsOf = (server: UpstreamServer): IResult<UpstreamLimits, UpstreamError> => {
     const limits = {
       timeoutMs: Math.min(server.limits?.timeoutMs ?? input.defaults.timeoutMs, input.maxima.timeoutMs),
       maxResponseBytes: Math.min(
@@ -82,8 +94,7 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
         input.maxima.maxResponseBytes,
       ),
     };
-    assertLimits(limits);
-    return limits;
+    return checkLimits(limits);
   };
 
   const meta = (call?: ToolCall): Record<string, unknown> => ({
@@ -100,9 +111,11 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
     options: UpstreamRequestOptions,
     call?: ToolCall,
     budget?: ExchangeBudget,
-  ): Promise<UpstreamOutcome> => {
+  ): Promise<IResult<UpstreamOutcome, UpstreamError>> => {
     const url = checkUpstreamUrl(server.url, input.allowHttp === true);
+    if (!url.isOk) return url;
     const limits = limitsOf(server);
+    if (!limits.isOk) return limits;
     const headers = buildUpstreamHeaders({
       method,
       ...(call === undefined ? {} : { name: call.name }),
@@ -110,18 +123,22 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
       ...(options.headers === undefined ? {} : { credentialHeaders: options.headers }),
       ...(options.trace === undefined ? {} : { trace: options.trace }),
     });
+    if (!headers.isOk) return headers;
     // Closing the client cancels every request it still runs.
     const signal =
       options.signal === undefined ? closing.signal : AbortSignal.any([options.signal, closing.signal]);
     return await exchangeJsonRpc({
-      url,
-      connectionOf: async (protocol, hopSignal) => {
+      url: url.value,
+      connectionOf: async (protocol, hopSignal): Promise<IResult<UpstreamConnection, UpstreamError>> => {
         const guard = await guardOf(hopSignal);
-        return { guard, agent: agentOf(guard, server.connectionScope, protocol) };
+        if (!guard.isOk) return guard;
+        const agent = agentOf(guard.value, server.connectionScope, protocol);
+        if (!agent.isOk) return agent;
+        return ok({ guard: guard.value, agent: agent.value });
       },
-      headers,
+      headers: headers.value,
       message: { id: randomUUID(), method, params },
-      limits,
+      limits: limits.value,
       signal,
       ...(budget === undefined ? {} : { budget }),
       ...(call?.progressToken === undefined ? {} : { progressToken: call.progressToken }),
@@ -129,17 +146,19 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
     });
   };
 
-  return {
+  return ok({
     async listTools(server, options = {}) {
       const tools: UpstreamTool[] = [];
       const names = new Set<string>();
       const cursors = new Set<string>();
       let cursor: string | undefined;
       // Every page counts against one response size limit, received and decoded, so a long list cannot exhaust memory.
-      const limit = limitsOf(server).maxResponseBytes;
+      const limits = limitsOf(server);
+      if (!limits.isOk) return limits;
+      const limit = limits.value.maxResponseBytes;
       const used = { received: 0, decoded: 0 };
       for (let page = 0; page < maxPages; page += 1) {
-        const outcome = await exchange(
+        const exchanged = await exchange(
           server,
           "tools/list",
           { ...(cursor === undefined ? {} : { cursor }), _meta: meta() },
@@ -147,36 +166,44 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
           undefined,
           { remaining: { received: limit - used.received, decoded: limit - used.decoded }, used },
         );
+        if (!exchanged.isOk) return exchanged;
+        const outcome = exchanged.value;
         if (outcome.error !== undefined) {
           // The upstream message is not kept: it may repeat a rejected credential.
-          throw upstreamError("upstream_rpc_error", "The upstream server refused to list its tools.", {
-            code: outcome.error.code,
-          });
+          return err(
+            upstreamError("upstream_rpc_error", "The upstream server refused to list its tools.", {
+              code: outcome.error.code,
+            }),
+          );
         }
         const result = listToolsResultSchema.safeParse(outcome.result);
         if (!result.success) {
-          throw upstreamError("upstream_protocol_error", "The upstream server's tool list is malformed.");
+          return err(
+            upstreamError("upstream_protocol_error", "The upstream server's tool list is malformed."),
+          );
         }
         // The decoded tools as sent, not zod's copies: parsing drops an own `__proto__` member, and the
         // pinned hash covers every member.
         const listed = (outcome.result as { readonly tools: readonly UpstreamTool[] }).tools;
         for (const tool of listed) {
           if (names.has(tool.name)) {
-            throw upstreamError("upstream_protocol_error", "The upstream server lists a tool twice.");
+            return err(upstreamError("upstream_protocol_error", "The upstream server lists a tool twice."));
           }
           names.add(tool.name);
           tools.push(tool);
         }
         cursor = result.data.nextCursor;
-        if (cursor === undefined) return tools;
+        if (cursor === undefined) return ok(tools);
         if (cursors.has(cursor)) {
-          throw upstreamError("upstream_protocol_error", "The upstream server repeats a cursor.");
+          return err(upstreamError("upstream_protocol_error", "The upstream server repeats a cursor."));
         }
         cursors.add(cursor);
       }
-      throw upstreamError(
-        "upstream_protocol_error",
-        `The upstream server's tool list has more than ${maxPages} pages.`,
+      return err(
+        upstreamError(
+          "upstream_protocol_error",
+          `The upstream server's tool list has more than ${maxPages} pages.`,
+        ),
       );
     },
 
@@ -192,8 +219,22 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
     },
 
     async refreshConnections() {
-      if (closing.signal.aborted) return;
-      switchTo(await guardOf(closing.signal));
+      if (closing.signal.aborted) return ok(undefined);
+      // The guard may reject instead of returning its failure.
+      const guard = await attempt(() => guardOf(closing.signal));
+      if (!guard.isOk) {
+        return err(
+          upstreamError(
+            "upstream_guard_unavailable",
+            "The addresses of the gateway's own infrastructure are not known yet.",
+            undefined,
+            guard.error,
+          ),
+        );
+      }
+      if (!guard.value.isOk) return guard.value;
+      switchTo(guard.value.value);
+      return ok(undefined);
     },
 
     close() {
@@ -206,7 +247,7 @@ export function createUpstreamClient(input: UpstreamClientInput): UpstreamClient
       retired.clear();
       pools = undefined;
     },
-  };
+  });
 }
 
 /**
@@ -240,12 +281,13 @@ function retire(old: Pools, guard: AddressGuard, retired: Set<Agent>): void {
   }
 }
 
-/** Fails on limits that are not positive or that a timer cannot hold. */
-function assertLimits(limits: UpstreamLimits): void {
+/** The limits, or `internal` for limits that are not positive or that a timer cannot hold. */
+function checkLimits(limits: UpstreamLimits): IResult<UpstreamLimits, UpstreamError> {
   if (!(Number.isInteger(limits.timeoutMs) && limits.timeoutMs > 0 && limits.timeoutMs <= MAX_TIMER_MS)) {
-    throw new RangeError(`timeoutMs must be an integer between 1 and ${MAX_TIMER_MS}.`);
+    return err(upstreamError("internal", `timeoutMs must be an integer between 1 and ${MAX_TIMER_MS}.`));
   }
   if (!(Number.isInteger(limits.maxResponseBytes) && limits.maxResponseBytes > 0)) {
-    throw new RangeError("maxResponseBytes must be a positive integer.");
+    return err(upstreamError("internal", "maxResponseBytes must be a positive integer."));
   }
+  return ok(limits);
 }

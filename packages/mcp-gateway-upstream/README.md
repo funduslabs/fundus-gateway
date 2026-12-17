@@ -11,12 +11,19 @@ The service creates both at start (`application.upstream`).
 | `createUpstreamClient` | `UpstreamClient`: `listTools` (every page, fresh), `callTool` (one round, JSON or event stream), `refreshConnections`, `close` |
 | `createUpstreamGuard`  | `UpstreamGuard`: the address guard with the gateway's own hosts, resolved at start and periodically                            |
 | `resourceMetadataOf`   | The Protected Resource Metadata URL of an `upstream_unauthorized` error (kept out of its details: upstream-controlled)         |
-| `upstreamErrorCodes`   | Codes of the `FundusError`s the client fails with (`upstream_timed_out`, `upstream_response_too_large`, …)                     |
+| `upstreamErrorCodes`   | Codes of the `UpstreamError`s the client fails with (`upstream_timed_out`, `upstream_response_too_large`, …)                   |
 | `protocolVersion`      | `2026-07-28`, the only version spoken upstream                                                                                 |
 
 Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamServer`,
 `UpstreamLimits`, `UpstreamRequestOptions`, `ToolCall`, `UpstreamOutcome`,
-`UpstreamTool`, `JsonRpcError`, `ClientInfo`, `UpstreamErrorCode`.
+`UpstreamTool`, `JsonRpcError`, `ClientInfo`, `UpstreamErrorCode`, `UpstreamError`.
+
+Nothing of the client throws: `createUpstreamClient` and every request
+return an `IResult` of `@fundusstack/core`. The error, an `UpstreamError`,
+has an upstream code with its status (`502` for answers, `504` for silence,
+`499` for a cancelled request) and `details` (`maxResponseBytes`,
+`timeoutMs`, the HTTP `status`) that the MCP endpoint reports; limits or
+headers the client must not send are `internal`.
 
 ## The client
 

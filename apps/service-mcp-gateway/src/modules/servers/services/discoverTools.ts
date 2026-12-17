@@ -1,8 +1,8 @@
-import { attempt, err, type IResult, isFundusError, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/core";
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { requestErrorOfUpstream } from "../../../shared/upstream/requestErrorOfUpstream.ts";
 import { discoveryFailed } from "../discoveryFailed.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { DiscoveryInput } from "../interfaces/DiscoveryInput.ts";
@@ -30,15 +30,13 @@ export async function discoverTools(
   input: DiscoveryInput,
 ): Promise<IResult<Discovery, RequestError>> {
   const deadline = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
-  const listed = await attempt(() =>
-    context.upstream.listTools(
-      { url: input.url, connectionScope: context.caller.tenantId },
-      {
-        trace: context.trace,
-        signal: AbortSignal.any([context.request.signal, deadline]),
-        ...(input.credentialHeaders === undefined ? {} : { headers: input.credentialHeaders }),
-      },
-    ),
+  const listed = await context.upstream.listTools(
+    { url: input.url, connectionScope: context.caller.tenantId },
+    {
+      trace: context.trace,
+      signal: AbortSignal.any([context.request.signal, deadline]),
+      ...(input.credentialHeaders === undefined ? {} : { headers: input.credentialHeaders }),
+    },
   );
   if (listed.isOk) {
     const tools = listed.value;
@@ -51,8 +49,8 @@ export async function discoverTools(
     return ok({ kind: "discovered", tools });
   }
   const error = listed.error;
-  if (!isFundusError(error) || error.code === upstreamErrorCodes.guardUnavailable) {
-    return err(requestErrorOf(error));
+  if (error.code === "internal" || error.code === upstreamErrorCodes.guardUnavailable) {
+    return err(requestErrorOfUpstream(error));
   }
   if (error.code === upstreamErrorCodes.unauthorized && input.credentialHeaders !== undefined) {
     return err(discoveryFailed("credential_rejected"));

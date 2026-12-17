@@ -1,8 +1,7 @@
-import { FundusError } from "@fundusstack/core";
-import type { UpstreamErrorCode } from "./interfaces/UpstreamErrorCode.ts";
+import type { UpstreamError } from "./interfaces/UpstreamError.ts";
 
 /** The status of each code: `502` for answers, `504` for silence, `499` for a cancelled request. */
-const STATUS: Record<UpstreamErrorCode, number> = {
+const STATUS: Record<UpstreamError["code"], number> = {
   upstream_url_refused: 400,
   upstream_address_forbidden: 400,
   upstream_unreachable: 502,
@@ -15,18 +14,21 @@ const STATUS: Record<UpstreamErrorCode, number> = {
   upstream_protocol_error: 502,
   upstream_rpc_error: 502,
   upstream_guard_unavailable: 503,
+  internal: 500,
 };
 
-/** A `FundusError` of the upstream client. `details` never hold credentials, arguments or results. */
+/** An error of the upstream client. `details` never hold credentials, arguments or results. */
 export function upstreamError(
-  code: UpstreamErrorCode,
-  message: string,
+  code: UpstreamError["code"],
+  detail: string,
   details?: Record<string, unknown>,
   cause?: unknown,
-): FundusError {
-  return new FundusError(code, message, {
+): UpstreamError {
+  return {
+    code,
+    detail,
     status: STATUS[code],
     ...(details === undefined ? {} : { details }),
     ...(cause === undefined ? {} : { cause }),
-  });
+  };
 }

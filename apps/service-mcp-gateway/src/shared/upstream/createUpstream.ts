@@ -32,18 +32,21 @@ export function createUpstream(
       onChanged: (addresses) => {
         input.logger.info("protected addresses changed", { count: addresses.length });
         // Connections opened under the old addresses must not outlive them.
-        client?.refreshConnections().catch((error: unknown) => {
-          input.logger.warn("upstream connections not refreshed", errorFieldsOf(error));
+        void client?.refreshConnections().then((refreshed) => {
+          if (!refreshed.isOk)
+            input.logger.warn("upstream connections not refreshed", errorFieldsOf(refreshed.error));
         });
       },
     }),
   );
-  client = createUpstreamClient({
-    guard: (signal) => upstreamGuard.current(signal),
-    allowHttp: upstream.allowHttp,
-    clientInfo: { name: "fundus-mcp-gateway", version: input.build.version },
-    defaults: { timeoutMs: upstream.timeout, maxResponseBytes: upstream.responseSizeLimit },
-    maxima: { timeoutMs: upstream.maxTimeout, maxResponseBytes: upstream.maxResponseSizeLimit },
-  });
+  client = valueOf(
+    createUpstreamClient({
+      guard: (signal) => upstreamGuard.current(signal),
+      allowHttp: upstream.allowHttp,
+      clientInfo: { name: "fundus-mcp-gateway", version: input.build.version },
+      defaults: { timeoutMs: upstream.timeout, maxResponseBytes: upstream.responseSizeLimit },
+      maxima: { timeoutMs: upstream.maxTimeout, maxResponseBytes: upstream.maxResponseSizeLimit },
+    }),
+  );
   return { upstreamGuard, upstream: client };
 }
