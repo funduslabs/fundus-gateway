@@ -155,11 +155,12 @@ export async function createServer(
       checked: discovery.kind === "discovered",
     });
     const outbox = outboxTransactionOf(transaction);
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.server.registered",
       actor,
       data: { serverId },
     });
+    if (!emitted.isOk) return emitted;
     let approved = false;
     if (discovery.kind === "discovered") {
       const opened = await openApproval(transaction, {
@@ -192,7 +193,7 @@ export async function createServer(
         const approvedRow = await updateServerRow(transaction, { serverId, changes: { status: "approved" } });
         if (!approvedRow.isOk) return approvedRow;
         row = approvedRow.value;
-        await gatewayOutbox.emitEvent(outbox, {
+        const emitted2 = await gatewayOutbox.emitEvent(outbox, {
           type: "mcp-gateway.server.approved",
           actor,
           data: {
@@ -201,6 +202,7 @@ export async function createServer(
             selfApproved: decided.change.decision?.byRequester === true,
           },
         });
+        if (!emitted2.isOk) return emitted2;
       }
     }
     const toolIds = tools.map((tool) => tool.id);

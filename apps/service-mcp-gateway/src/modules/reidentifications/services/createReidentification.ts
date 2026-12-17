@@ -116,7 +116,12 @@ export async function createReidentification(
     });
     if (!rowWritten.isOk) return rowWritten;
     const row = rowWritten.value;
-    await emitReidentificationEvent(transaction, { change: "requested", row, actor: requester });
+    const announced = await emitReidentificationEvent(transaction, {
+      change: "requested",
+      row,
+      actor: requester,
+    });
+    if (!announced.isOk) return announced;
     return ok({ reidentification: row, approval, dueAt: approval.expiresAt });
   });
   if (!view.isOk) {

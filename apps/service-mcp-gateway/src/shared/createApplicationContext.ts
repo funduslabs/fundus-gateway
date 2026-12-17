@@ -1,3 +1,4 @@
+import type { RequestError } from "@fundusstack/server";
 import { createLogger, type IError, type IResult, ok } from "@fundusstack/core";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { createServiceCredentials } from "@fundusstack/platform-sdk";
@@ -55,7 +56,7 @@ const SERVICE_NAME = "service-mcp-gateway";
  */
 export function createApplicationContext(
   zedTokenStores: ZedTokenStores,
-): IResult<ApplicationContext, IError> {
+): IResult<ApplicationContext, IError | RequestError> {
   const loaded = loadGatewayConfig();
   if (!loaded.isOk) return loaded;
   const config = loaded.value;
@@ -148,5 +149,7 @@ export function createApplicationContext(
       ...createSecretProviderReadinessChecks({ config }),
     ],
   };
-  return ok({ ...context, outboxDispatcher: createOutboxDispatcher(context) });
+  const outboxDispatcher = createOutboxDispatcher(context);
+  if (!outboxDispatcher.isOk) return outboxDispatcher;
+  return ok({ ...context, outboxDispatcher: outboxDispatcher.value });
 }

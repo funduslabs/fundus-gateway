@@ -20,9 +20,8 @@ import { secretsDataKey } from "./tables/secretsDataKey.ts";
  * `keyManagement` (a key file, also a mounted Kubernetes secret, or the
  * transit engine of OpenBao or HashiCorp Vault) and the data keys of
  * `secrets_data_key`, kept unwrapped in memory for `durations.dataKeyCache`. A key
- * file is read now: a missing or bad one fails the start. Failures of
- * `@fundusstack/secrets` come back as `FundusError`s of `@fundusstack/core`
- * with the same code and the status of the error code registry.
+ * file is read now: a missing or bad one fails the start. Every method
+ * returns its failure with the code `@fundusstack/secrets` gave it.
  */
 export function createStoredSecrets(
   config: GatewayConfig,

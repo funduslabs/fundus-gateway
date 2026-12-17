@@ -1,3 +1,4 @@
+import { rejectedValueOf } from "../../results/rejectedValueOf.ts";
 import { err, type IError, type IResult, type Logger, ok } from "@fundusstack/core";
 import { createMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
 import type { FetchFunction } from "@fundusstack/platform-sdk";
@@ -60,7 +61,16 @@ export function createPlatformConnection(
   };
   const fetchJson = async (url: URL): Promise<unknown> => {
     const response = await fetch(new Request(url, { signal: AbortSignal.timeout(JWKS_TIMEOUT_MS) }));
-    if (!response.ok) throw new Error(`The platform answered ${response.status} for ${url.pathname}.`);
+    // The platform JWT verifier of `@fundusstack/server` takes a `fetchJson` that rejects on a failure.
+    if (!response.ok) {
+      return rejectedValueOf(
+        err({
+          code: "internal",
+          detail: "The request could not be completed.",
+          cause: new Error(`The platform answered ${response.status} for ${url.pathname}.`),
+        }),
+      );
+    }
     return response.json();
   };
   return ok({

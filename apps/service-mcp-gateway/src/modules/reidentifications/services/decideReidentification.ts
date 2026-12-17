@@ -95,11 +95,12 @@ export async function decideReidentification(
       if (row === undefined) {
         return err(requestErrorOf(new Error(`The re-identification ${reidentificationId} was not waiting.`)));
       }
-      await emitReidentificationEvent(transaction, {
+      const announced = await emitReidentificationEvent(transaction, {
         change: approved ? "approved" : "rejected",
         row,
         actor: approver,
       });
+      if (!announced.isOk) return announced;
       return ok({ reidentification: row, approval, dueAt });
     },
   );

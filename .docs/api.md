@@ -13,8 +13,8 @@ The stack-wide rules, in short (the sources are linked):
   document by `operationResponses`, so the `ETag` stays that of the whole
   resource), a strong `ETag` on every resource and `If-Match` on every
   `PATCH` and `DELETE`, `Idempotency-Key` on every creating `POST`, a command
-  that answers the resource it addressed, errors as JSON:API `errors` with the `FundusError`
-  code, a missing resource or one a per-object permission denies as `404`,
+  that answers the resource it addressed, errors as JSON:API `errors` with a code of the error code
+  registry of `@fundusstack/core`, a missing resource or one a per-object permission denies as `404`,
   and a caller without the operation's tenant-wide permission as `403`
   (rule 4)
   ([conventions, "HTTP APIs"](https://github.com/funduslabs/fundusstack/blob/main/docs/conventions.md#http-apis)).
@@ -295,13 +295,23 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
    from section 3, `servers`, `security`, `parameters`, `requestBody`,
    every status the operation answers (including `400` where it takes
    input and `401`), `x-fundus-permission`, `x-fundus-events`.
-2. Run the service's `openapi:export` and commit the changed
+2. Report every failure as a result (07 Code style § 7.10): services and the
+   functions they call return `IResult<…, RequestError>` with `ok` and `err`
+   of `@fundusstack/core`, whose code is one of the registry; the route's
+   default export is the only place that throws, with `toHttpError` of the
+   failed result. A transaction helper (`withTenantTransaction` and the other
+   `with…Transaction`) commits on `ok(…)` and rolls back on `err(…)`; a failed
+   query inside it is a `500` `internal` whose `cause` still tells a violated
+   key (`isUniqueViolation(error.cause, …)`). A callback a stack interface
+   wants rejecting (`readRows`, `DataKeyStore`, `ReadinessCheck`, …) gives
+   its result to `rejectedValueOf`.
+3. Run the service's `openapi:export` and commit the changed
    `openapi/v1.json`; CI's `openapi:check` fails on any drift and on an
    operation out of shape (`scripts/checkOpenApiShape.ts`: `operationId`
    verb, tag, permission, events, protocol).
-3. One feature per operation in `features/<tag>/<operationId>.feature`
+4. One feature per operation in `features/<tag>/<operationId>.feature`
    covering every documented status, and the two-tenant feature.
-4. Update the table in section 3 when the resource or its permission
+5. Update the table in section 3 when the resource or its permission
    differs from the plan, and add the resource, its hooks and their tests
    to [`mcp-gateway-sdk`](../packages/mcp-gateway-sdk/README.md); its
    types follow the snapshot (`pnpm openapi:export` regenerates both).

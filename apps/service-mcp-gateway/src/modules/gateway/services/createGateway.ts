@@ -31,11 +31,12 @@ export async function createGateway(
   const gateway = `${schemaTypes.gateway}:${caller.tenantId}`;
   const provisioned = await withTenantTransaction(context, async (transaction) => {
     const outbox = outboxTransactionOf(transaction);
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.gateway.provisioned",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: {},
     });
+    if (!emitted.isOk) return emitted;
     const messageId = await gatewayOutbox.enqueueRelationshipWrite(outbox, {
       updates: [
         {

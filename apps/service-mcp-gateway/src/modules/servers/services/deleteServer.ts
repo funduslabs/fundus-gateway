@@ -57,11 +57,12 @@ export async function deleteServer(
       if (!withdrawn.isOk) return withdrawn;
     }
     const outbox = outboxTransactionOf(transaction);
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.server.removed",
       actor,
       data: { serverId },
     });
+    if (!emitted.isOk) return emitted;
     return ok(
       await queueRelationshipChanges(outbox, {
         tenantId: caller.tenantId,

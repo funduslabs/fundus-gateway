@@ -84,11 +84,12 @@ export async function decideToolApproval(
     if (approved) await pinTools(transaction, [toolId]);
     else await rejectTool(transaction, toolId);
     const outbox = outboxTransactionOf(transaction);
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: approved ? "mcp-gateway.tool.approved" : "mcp-gateway.tool.rejected",
       actor,
       data: { serverId, toolId, definitionHash: current.definitionHash, approvalId },
     });
+    if (!emitted.isOk) return emitted;
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,

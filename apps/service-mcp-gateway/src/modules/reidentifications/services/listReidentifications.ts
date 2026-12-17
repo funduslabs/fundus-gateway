@@ -1,3 +1,5 @@
+import { err } from "@fundusstack/core";
+import { rejectedValueOf } from "../../../shared/results/rejectedValueOf.ts";
 import { type IResult, ok } from "@fundusstack/core";
 import {
   createCollectionDocument,
@@ -51,8 +53,16 @@ export async function listReidentifications(
         );
         return records.map((record) => {
           const approval = approvals.find((row) => row.id === record.reidentification.approvalId);
-          if (approval === undefined)
-            throw new Error(`The approval of ${record.reidentification.id} is missing.`);
+          // `readRows` of `readListPage` rejects on a failure.
+          if (approval === undefined) {
+            return rejectedValueOf(
+              err({
+                code: "internal",
+                detail: "The request could not be completed.",
+                cause: new Error(`The approval of ${record.reidentification.id} is missing.`),
+              }),
+            );
+          }
           return { ...record, approval };
         });
       },

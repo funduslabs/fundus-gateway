@@ -1,5 +1,6 @@
-import { rethrownValueOf } from "../results/rethrownValueOf.ts";
-import { ok } from "@fundusstack/core";
+import { rejectedValueOf } from "../results/rejectedValueOf.ts";
+import { err, type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import {
   createOutboxDispatcher as createDispatcher,
   type OutboxDispatcher,
@@ -12,7 +13,7 @@ import { executeStatement } from "./executeStatement.ts";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
 import { platformTargetName } from "./platformTargetName.ts";
 import { storeZedToken } from "./storeZedToken.ts";
-import { valueOf } from "../results/valueOf.ts";
+import { requestErrorOfStack } from "../results/requestErrorOfStack.ts";
 
 /**
  * The dispatcher of the gateway's outbox: every statement in its own
@@ -25,7 +26,7 @@ import { valueOf } from "../results/valueOf.ts";
  */
 export function createOutboxDispatcher(
   context: Omit<ApplicationContext, "outboxDispatcher">,
-): OutboxDispatcher {
+): IResult<OutboxDispatcher, RequestError> {
   const { config, serviceCredentials: credentials } = context;
   // The targets take no internal address: `fetch` sends their requests there.
   const { platformUrl, fetch } = context.platform;
@@ -38,7 +39,7 @@ export function createOutboxDispatcher(
     outbox: gatewayOutbox.definition,
     // The dispatcher's `execute` rejects on a failure, so a failed statement is thrown.
     execute: async (statement) =>
-      rethrownValueOf(
+      rejectedValueOf(
         await withOutboxDispatcherTransaction(context, async (database) =>
           ok(await executeStatement(database, statement)),
         ),
@@ -52,7 +53,7 @@ export function createOutboxDispatcher(
         credentials,
         ...(fetch === undefined ? {} : { fetch }),
         // The dispatcher's `onZedToken` rejects on a failure, so a failed store is thrown.
-        onZedToken: async (written) => rethrownValueOf(await storeZedToken(context, written)),
+        onZedToken: async (written) => rejectedValueOf(await storeZedToken(context, written)),
       }),
     },
     logger: context.logger,
@@ -63,5 +64,5 @@ export function createOutboxDispatcher(
     pollMs: config.outbox.poll,
     retentionMs: config.outbox.retention,
   });
-  return valueOf(dispatcher);
+  return dispatcher.isOk ? dispatcher : err(requestErrorOfStack(dispatcher.error));
 }

@@ -131,7 +131,7 @@ export async function exportAuditRecords(
     return recordCount;
   }
   const exported = await withTenantTransaction(context, async (transaction) => {
-    await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.audit_records.exported",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: {
@@ -141,6 +141,7 @@ export async function exportAuditRecords(
         recordCount: recordCount.value,
       },
     });
+    if (!emitted.isOk) return emitted;
     return ok(undefined);
   });
   if (!exported.isOk) {

@@ -1,4 +1,4 @@
-import { attempt, err, type IResult, isFundusError, ok } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { parseSecretReference } from "@fundusstack/secrets";
 import {
@@ -26,6 +26,7 @@ import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck
 import { updateServerOAuthRow } from "../repositories/updateServerOAuthRow.ts";
 import type { serverOAuthUpdateSchema } from "../schemas/serverOAuthUpdateSchema.ts";
 import { secretProviderMissing } from "../secretProviderMissing.ts";
+import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
 
 /**
@@ -133,8 +134,8 @@ export async function updateServerOAuthConfiguration(
       }),
     );
     if (!resolving.isOk) {
-      const { error } = resolving;
-      return err(credentialUnavailable(isFundusError(error) ? error.code : "secret_provider_failed"));
+      const { code } = requestErrorOf(resolving.error);
+      return err(credentialUnavailable(code === "internal" ? "secret_provider_failed" : code));
     }
     if (!resolving.value.isOk) return err(credentialUnavailable(resolving.value.error.code));
   }
@@ -157,11 +158,12 @@ export async function updateServerOAuthConfiguration(
     const updated = updatedWritten.value;
     // A check in flight listed with the old configuration's token: this takes its claim over and checks again now.
     await scheduleDefinitionCheck(transaction, { serverId, intervalMs: 0 });
-    await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.server.credentials_changed",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { serverId, credentialKind: "personal" },
     });
+    if (!emitted.isOk) return emitted;
     return ok(updated);
   });
   if (!row.isOk) return row;

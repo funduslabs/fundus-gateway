@@ -127,11 +127,12 @@ export async function personalCredentialOf(
         context.logger.warn("connection not renewed", { serverId: server.id, reason: error.code });
         if (error.code !== "oauth_grant_invalid") return ok({ unavailable: error.code });
         await deleteConnectionRow(transaction, locked.id);
-        await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+        const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
           type: "mcp-gateway.connection.revoked",
           actor: { type: "system" },
           data: { serverId: server.id },
         });
+        if (!emitted.isOk) return emitted;
         return ok({ missing: "connection_revoked" });
       },
     );

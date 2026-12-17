@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import type { DatabaseContext } from "../database/interfaces/DatabaseContext.ts";
 import { runTenantTransaction } from "../database/runTenantTransaction.ts";
 import type { BackgroundTenantTransactionInput } from "../database/interfaces/BackgroundTenantTransactionInput.ts";
-import { rethrownValueOf } from "../results/rethrownValueOf.ts";
+import { rejectedValueOf } from "../results/rejectedValueOf.ts";
 import { secretsDataKey } from "./tables/secretsDataKey.ts";
 
 /**
@@ -66,11 +66,11 @@ export function createDataKeyStore(context: DatabaseContext): DataKeyStore {
 
 /**
  * `runTenantTransaction` for `DataKeyStore` of `@fundusstack/secrets`, whose
- * methods reject on a failure: the failure is thrown as it was (`rethrownValueOf`).
+ * methods reject on a failure: the failure is thrown as it was (`rejectedValueOf`).
  */
 async function runDataKeyTransaction<TValue>(
   context: DatabaseContext,
   input: BackgroundTenantTransactionInput<TValue, RequestError>,
 ): Promise<TValue> {
-  return rethrownValueOf(await runTenantTransaction(context, input));
+  return rejectedValueOf(await runTenantTransaction(context, input));
 }

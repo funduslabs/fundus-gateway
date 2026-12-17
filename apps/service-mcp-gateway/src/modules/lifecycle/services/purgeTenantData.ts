@@ -133,11 +133,12 @@ export async function purgeTenantData(
   const finished = await inLease(async (transaction): Promise<IResult<void, RequestError>> => {
     await lockTenantPurge(transaction);
     const outbox = outboxTransactionOf(transaction);
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.tenant_data.purged",
       actor: gatewayActor,
       data: { dataRetainedUntil: retainedUntil.toISOString() },
     });
+    if (!emitted.isOk) return emitted;
     await deleteTenantPurge(transaction);
     await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
     return ok(undefined);

@@ -81,11 +81,12 @@ export async function discoverConnectedServer(
     if (!stored.isOk) return stored;
     const { toolIds } = stored.value;
     const outbox = outboxTransactionOf(transaction);
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.server.updated",
       actor,
       data: { serverId, changedFields: ["status", "discoveredAt"] },
     });
+    if (!emitted.isOk) return emitted;
     return ok(
       await queueRelationshipChanges(outbox, {
         tenantId: caller.tenantId,

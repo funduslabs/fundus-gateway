@@ -85,11 +85,12 @@ export async function updateVirtualServer(
     const updatedWritten = await updateVirtualServerRow(transaction, { virtualServerId, changes });
     if (!updatedWritten.isOk) return updatedWritten;
     const updated = updatedWritten.value;
-    await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.virtual_server.updated",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { virtualServerId, changedFields },
     });
+    if (!emitted.isOk) return emitted;
     const [changed] = await virtualServerResourcesOf(transaction, [updated]);
     return changed === undefined ? err(notFoundError("The virtual server")) : ok(changed);
   });

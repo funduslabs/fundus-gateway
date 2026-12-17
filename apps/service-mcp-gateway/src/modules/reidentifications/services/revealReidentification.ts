@@ -140,11 +140,12 @@ export async function revealReidentification(
         dueAt: null,
       });
       if (row === undefined) return err(revealRefused("already_revealed"));
-      await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+      const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
         type: "mcp-gateway.pseudonym.reidentified",
         actor: requester,
         data: { approvalId: row.approvalId },
       });
+      if (!emitted.isOk) return emitted;
       const records = await findCitedAuditRecords(transaction, row.auditRecordIds);
       const clients = row.auditRecordIds.map((auditRecordId) => {
         const record = records.find((candidate) => candidate.id === auditRecordId);

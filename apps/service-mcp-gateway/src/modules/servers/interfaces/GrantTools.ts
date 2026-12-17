@@ -1,3 +1,5 @@
+import type { IResult } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { Actor } from "@fundusstack/core";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import type { ToolGrant } from "./ToolGrant.ts";
@@ -15,4 +17,4 @@ export type GrantTools = (
     readonly actor: Actor & { readonly type: "user" | "service_account" };
     readonly grants: readonly ToolGrant[];
   },
-) => Promise<string[]>;
+) => Promise<IResult<string[], RequestError>>;

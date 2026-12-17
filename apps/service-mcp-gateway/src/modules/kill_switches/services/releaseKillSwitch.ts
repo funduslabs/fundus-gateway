@@ -56,11 +56,12 @@ export async function releaseKillSwitch(
     });
     if (!releasingWritten.isOk) return releasingWritten;
     const releasing = releasingWritten.value;
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.kill_switch.released",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: killSwitchEventDataOf(releasing),
     });
+    if (!emitted.isOk) return emitted;
     return ok(await queueKillSwitchDeletion(outbox, releasing));
   });
   if (!queued.isOk) return queued;

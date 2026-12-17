@@ -52,11 +52,12 @@ export async function deletePermission(
     const revokedWritten = await markGrantRevoked(transaction, permissionId);
     if (!revokedWritten.isOk) return revokedWritten;
     const revoked = revokedWritten.value;
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.permission.revoked",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: grantEventDataOf(revoked),
     });
+    if (!emitted.isOk) return emitted;
     return ok(await queueGrantDeletion(outbox, revoked));
   });
   if (!queued.isOk) return queued;
