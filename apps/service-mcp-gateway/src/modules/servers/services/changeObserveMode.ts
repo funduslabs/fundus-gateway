@@ -56,11 +56,12 @@ export async function changeObserveMode(
     const row = updated.value;
     const outbox = outboxTransactionOf(transaction);
     if (!unchanged) {
-      await gatewayOutbox.emitEvent(outbox, {
+      const emitted = await gatewayOutbox.emitEvent(outbox, {
         type: "mcp-gateway.server.observe_mode_changed",
         actor: { type: caller.principal.type, id: caller.principal.id },
         data: { serverId, observed },
       });
+      if (!emitted.isOk) return emitted;
     }
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,

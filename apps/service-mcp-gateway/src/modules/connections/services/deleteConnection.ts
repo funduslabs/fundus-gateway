@@ -59,11 +59,12 @@ export async function deleteConnection(
     await deleteConnectionRow(transaction, row.id);
     const actor = await connectionActorOf(context, transaction);
     if (!actor.isOk) return actor;
-    await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.connection.revoked",
       actor: actor.value,
       data: { serverId: row.serverId },
     });
+    if (!emitted.isOk) return emitted;
     return ok(undefined);
   });
   if (!revoked.isOk) return revoked;

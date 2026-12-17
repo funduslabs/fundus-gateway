@@ -1,3 +1,4 @@
+import { ok } from "@fundusstack/core";
 import { definePlugin, type H3Event } from "nitro";
 import { APPLICATION_CONTEXT_KEY } from "./applicationContextKey.ts";
 import { restoreApiPrefix } from "./http/restoreApiPrefix.ts";
@@ -9,7 +10,6 @@ import { startReidentificationSweeper } from "./modules/reidentifications/index.
 import { startDefinitionChecks } from "./modules/servers/index.ts";
 import { startApplication } from "./shared/startup/startApplication.ts";
 import { zedTokenStores } from "./zedTokenStores.ts";
-import { rethrownValueOf } from "./shared/results/rethrownValueOf.ts";
 
 /**
  * The one Nitro plugin of the service: creates the application context at
@@ -36,8 +36,10 @@ export default definePlugin((nitroApp) => {
       {
         name: "move connections to data keys",
         run: async (context) => {
-          const moved = rethrownValueOf(await moveConnectionsToDataKeys(context));
-          if (moved > 0) context.logger.info("connections moved to data keys", { moved });
+          const moved = await moveConnectionsToDataKeys(context);
+          if (!moved.isOk) return moved;
+          if (moved.value > 0) context.logger.info("connections moved to data keys", { moved: moved.value });
+          return ok(undefined);
         },
       },
     ],

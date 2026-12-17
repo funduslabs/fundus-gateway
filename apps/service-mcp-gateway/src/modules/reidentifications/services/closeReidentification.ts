@@ -52,7 +52,12 @@ export async function closeReidentification(
     dueAt: null,
   });
   if (row !== undefined) {
-    await emitReidentificationEvent(transaction, { change: "closed", row, actor: gatewayActor });
+    const announced = await emitReidentificationEvent(transaction, {
+      change: "closed",
+      row,
+      actor: gatewayActor,
+    });
+    if (!announced.isOk) return announced;
   }
   return ok(row);
 }

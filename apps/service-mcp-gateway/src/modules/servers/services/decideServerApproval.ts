@@ -92,13 +92,14 @@ export async function decideServerApproval(
     const decided = await updateServerRow(transaction, { serverId, changes: { status: change.kind } });
     if (!decided.isOk) return decided;
     const outbox = outboxTransactionOf(transaction);
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: approved ? "mcp-gateway.server.approved" : "mcp-gateway.server.rejected",
       actor,
       data: approved
         ? { serverId, approvalId, selfApproved: change.decision?.byRequester === true }
         : { serverId, approvalId },
     });
+    if (!emitted.isOk) return emitted;
     // A tool added since needs its own approval.
     await pinTools(transaction, toolIds);
     const messageIds = await queueRelationshipChanges(outbox, {

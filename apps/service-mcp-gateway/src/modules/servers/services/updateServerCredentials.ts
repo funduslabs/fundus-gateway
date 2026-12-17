@@ -234,11 +234,12 @@ export async function updateServerCredentials(
       // A check in flight listed with the old credential: this takes its claim over and checks again now.
       await scheduleDefinitionCheck(transaction, { serverId, intervalMs: 0 });
     }
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.server.credentials_changed",
       actor,
       data: { serverId, credentialKind: requested === null ? "none" : "shared" },
     });
+    if (!emitted.isOk) return emitted;
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,

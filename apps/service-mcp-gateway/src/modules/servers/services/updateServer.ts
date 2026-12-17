@@ -193,11 +193,12 @@ export async function updateServer(
       if (!cleared.isOk) return cleared;
     }
     if (discovery !== undefined && serverCredentialOf(locked) !== undefined) {
-      await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+      const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
         type: "mcp-gateway.server.credentials_changed",
         actor,
         data: { serverId, credentialKind: "none" },
       });
+      if (!emitted.isOk) return emitted;
     }
     const rowWritten = await updateServerRow(transaction, {
       serverId,
@@ -227,11 +228,12 @@ export async function updateServer(
       }
     }
     const outbox = outboxTransactionOf(transaction);
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted2 = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.server.updated",
       actor,
       data: { serverId, changedFields: [...locking.changedFields] },
     });
+    if (!emitted2.isOk) return emitted2;
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,

@@ -50,11 +50,12 @@ export async function createVirtualServer(
     const selection = await toolSelectionOf(transaction, { stored: [], requested: attributes.tools });
     if (!selection.isOk) return selection;
     await insertVirtualServerTools(transaction, { virtualServerId: row.id, tools: selection.value.added });
-    await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.virtual_server.created",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { virtualServerId: row.id },
     });
+    if (!emitted.isOk) return emitted;
     const [resource] = await virtualServerResourcesOf(transaction, [row]);
     if (resource !== undefined) return ok(resource);
     return err({

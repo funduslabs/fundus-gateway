@@ -1,4 +1,5 @@
-import { FundusError } from "@fundusstack/core";
+import { err } from "@fundusstack/core";
+import { rejectedValueOf } from "../results/rejectedValueOf.ts";
 import {
   type AnySecretProvider,
   formatSecretReference,
@@ -42,9 +43,10 @@ export function createStaticSecretProviders(config: GatewayConfig): AnySecretPro
       secret === undefined ||
       (secret.tenantIds !== undefined && !secret.tenantIds.includes(context.tenantId))
     ) {
-      throw new FundusError("secret_not_found", "The secret reference names no configured secret.", {
-        status: 404,
-      });
+      // A `SecretProvider` of `@fundusstack/secrets` rejects on a failure.
+      return rejectedValueOf(
+        err({ code: "secret_not_found", detail: "The secret reference names no configured secret." }),
+      );
     }
     return { value: secret.value };
   };

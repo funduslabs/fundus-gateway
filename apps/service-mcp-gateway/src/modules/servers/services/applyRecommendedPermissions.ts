@@ -140,7 +140,8 @@ export async function applyRecommendedPermissions(
       actor: { type: caller.principal.type, id: caller.principal.id },
       grants: [...grants.values()],
     });
-    return ok({ server, messageIds: ids });
+    if (!ids.isOk) return ids;
+    return ok({ server, messageIds: ids.value });
   });
   if (!applied.isOk) return applied;
   const { server, messageIds } = applied.value;

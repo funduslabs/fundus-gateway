@@ -1,4 +1,5 @@
-import { FundusError } from "@fundusstack/core";
+import { err } from "@fundusstack/core";
+import { rejectedValueOf } from "../results/rejectedValueOf.ts";
 import type { ListRowsRequest } from "@fundusstack/server";
 import { asc, desc, sql, type SQL } from "drizzle-orm";
 import type { SortConditions } from "./interfaces/SortConditions.ts";
@@ -15,12 +16,17 @@ const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
 function timestampOf(value: string | undefined): string {
   const time = value === undefined || !CURSOR_TIME.test(value) ? Number.NaN : Date.parse(value);
   if (Number.isNaN(time) || new Date(time).toISOString() !== value || value?.startsWith("0000") === true) {
-    throw new FundusError("invalid_request", "The page cursor is not one the gateway made.", { status: 400 });
+    return rejectedValueOf(
+      err({ code: "invalid_request", detail: "The page cursor is not one the gateway made." }),
+    );
   }
   return value;
 }
 
 /**
+ * It runs in `readRows` of `readListPage`, which rejects on a failure, so
+ * a cursor it cannot use is thrown through `rejectedValueOf`.
+ *
  * The keyset condition (rows after the cursor) and the `ORDER BY` of a list
  * request of `readListPage` over the sort expressions of a table; cursor
  * values of `timestampFields` are compared as timestamps.
@@ -32,8 +38,14 @@ export function sortConditionsOf(
 ): SortConditions {
   const expressions = request.sort.map((field) => {
     const column = columns[field.field];
-    if (column === undefined) throw new Error(`No sort expression for ${field.field}.`);
-    return column;
+    if (column !== undefined) return column;
+    return rejectedValueOf(
+      err({
+        code: "internal",
+        detail: "The request could not be completed.",
+        cause: new Error(`No sort expression for ${field.field}.`),
+      }),
+    );
   });
   const { cursor } = request;
   const after =

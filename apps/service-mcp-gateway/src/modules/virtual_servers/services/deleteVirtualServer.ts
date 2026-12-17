@@ -34,11 +34,12 @@ export async function deleteVirtualServer(
     const matches = checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) });
     if (!matches.isOk) return matches;
     await deleteVirtualServerRow(transaction, virtualServerId);
-    await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.virtual_server.deleted",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { virtualServerId },
     });
+    if (!emitted.isOk) return emitted;
     return ok(undefined);
   });
   if (!deleted.isOk) return deleted;

@@ -1,3 +1,5 @@
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -20,7 +22,7 @@ import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 export async function recordToolGrants(
   transaction: TenantTransaction,
   input: ToolGrantInput,
-): Promise<string[]> {
+): Promise<IResult<string[], RequestError>> {
   const rows = await insertNewGrants(
     transaction,
     input.grants.map(({ toolId, subject }) => ({
@@ -37,11 +39,12 @@ export async function recordToolGrants(
   );
   const outbox = outboxTransactionOf(transaction);
   for (const row of rows) {
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.permission.granted",
       actor: input.actor,
       data: grantEventDataOf(row),
     });
+    if (!emitted.isOk) return emitted;
   }
-  return queueGrantWrites(outbox, rows);
+  return ok(await queueGrantWrites(outbox, rows));
 }

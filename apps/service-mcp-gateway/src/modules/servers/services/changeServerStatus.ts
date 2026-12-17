@@ -75,11 +75,12 @@ export async function changeServerStatus(
     const row = rowWritten.value;
     const outbox = outboxTransactionOf(transaction);
     const blocked = status === "blocked";
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: blocked ? "mcp-gateway.server.blocked" : "mcp-gateway.server.unblocked",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { serverId },
     });
+    if (!emitted.isOk) return emitted;
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,

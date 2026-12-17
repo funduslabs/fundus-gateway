@@ -34,11 +34,12 @@ export async function revokeConnectionsOfPerson(
     if (!atTarget.isOk) return atTarget;
     context.logger.debug("connection revoked", { serverId: row.serverId, atTarget: atTarget.value });
     await deleteConnectionRow(transaction, row.id);
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.connection.revoked",
       actor: gatewayActor,
       data: { serverId: row.serverId },
     });
+    if (!emitted.isOk) return emitted;
   }
   await deleteAuthorizationsOf(transaction, input.userId);
   return ok(rows.length);

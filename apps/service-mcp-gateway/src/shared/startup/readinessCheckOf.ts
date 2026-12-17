@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import type { ReadinessCheck, RequestError } from "@fundusstack/server";
-import { rethrownValueOf } from "../results/rethrownValueOf.ts";
+import { rejectedValueOf } from "../results/rejectedValueOf.ts";
 
 /**
  * The `ReadinessCheck` of `@fundusstack/server` of a check that returns a
@@ -15,5 +15,5 @@ export function readinessCheckOf(
   name: string,
   check: () => Promise<IResult<void, RequestError>>,
 ): ReadinessCheck {
-  return { name, check: async () => rethrownValueOf(await check()) };
+  return { name, check: async () => rejectedValueOf(await check()) };
 }

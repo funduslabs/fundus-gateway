@@ -1,4 +1,5 @@
-import { attempt, type IError, type IResult } from "@fundusstack/core";
+import { attempt, err, type IError, type IResult } from "@fundusstack/core";
+import { requestErrorOf } from "../results/requestErrorOf.ts";
 import type { PollingWorker } from "@fundusstack/events-server";
 import { setTimeout as sleep } from "node:timers/promises";
 import { assertApplicationRole } from "../database/assertApplicationRole.ts";
@@ -127,10 +128,11 @@ async function runTasks(
     let pauseMs = FIRST_RETRY_MS;
     while (!signal.aborted) {
       const ran = await attempt(() => task.run(context));
-      if (ran.isOk) break;
+      const result = ran.isOk ? ran.value : err(requestErrorOf(ran.error));
+      if (result.isOk) break;
       context.logger.warn("start task failed", {
         task: task.name,
-        ...errorFieldsOf(ran.error),
+        ...errorFieldsOf(result.error.cause ?? result.error),
         retryInMs: pauseMs,
       });
       await pause(pauseMs, signal);

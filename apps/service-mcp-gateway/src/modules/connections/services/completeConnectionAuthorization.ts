@@ -3,7 +3,7 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { rethrownValueOf } from "../../../shared/results/rethrownValueOf.ts";
+import { rejectedValueOf } from "../../../shared/results/rejectedValueOf.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
@@ -120,7 +120,7 @@ async function complete(
     associatedData,
     // The secrets package takes a callback that rejects on failure.
     consumeState: async (stateId) =>
-      rethrownValueOf(
+      rejectedValueOf(
         await withTenantTransaction(context, async (transaction) =>
           ok(await consumeAuthorization(transaction, { stateId, principalId, server: identityOf(server) })),
         ),
@@ -142,11 +142,12 @@ async function complete(
     });
     const actor = await connectionActorOf(context, transaction);
     if (!actor.isOk) return actor;
-    await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
       type: "mcp-gateway.connection.created",
       actor: actor.value,
       data: { serverId },
     });
+    if (!emitted.isOk) return emitted;
     return ok(true);
   });
   if (!saved.isOk) return saved;

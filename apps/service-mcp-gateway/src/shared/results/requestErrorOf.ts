@@ -1,31 +1,23 @@
-import { isFundusError } from "@fundusstack/core";
+import { isErrorCode } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withoutQueryParameters } from "../database/withoutQueryParameters.ts";
 
 /**
- * The `RequestError` of what a library or not yet converted code threw, for
- * the function that turns it into its result. A `FundusError` keeps its
- * code, detail, source, errors and headers, and is the cause (FUN-261);
- * anything else is `500` `internal`, with the thrown value, without the
- * parameters of a failed query, as the cause.
+ * The `RequestError` of what a library threw, for the function that turns it
+ * into its result: an `Error` with a code of the registry (as a stack package
+ * rejects with) keeps its code and message as the detail; anything else is
+ * `500` `internal`. The thrown value, without the parameters of a failed
+ * query, is the cause.
  * @param thrown - What was thrown or rejected with.
  * @returns The error.
  */
 export function requestErrorOf(thrown: unknown): RequestError {
-  if (!isFundusError(thrown)) {
-    return {
-      code: "internal",
-      detail: "The request could not be completed.",
-      cause: withoutQueryParameters(thrown),
-    };
+  if (thrown instanceof Error && "code" in thrown && isErrorCode(thrown.code)) {
+    return { code: thrown.code, detail: thrown.message, cause: thrown };
   }
-  const details = (thrown.details ?? {}) as Pick<RequestError, "source" | "errors" | "headers">;
   return {
-    code: thrown.code,
-    detail: thrown.message,
-    ...(details.source === undefined ? {} : { source: details.source }),
-    ...(details.errors === undefined ? {} : { errors: details.errors }),
-    ...(details.headers === undefined ? {} : { headers: details.headers }),
-    cause: thrown,
+    code: "internal",
+    detail: "The request could not be completed.",
+    cause: withoutQueryParameters(thrown),
   };
 }

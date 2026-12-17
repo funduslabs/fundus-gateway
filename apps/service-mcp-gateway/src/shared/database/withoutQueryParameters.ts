@@ -36,7 +36,7 @@ function failureOf(error: unknown): QueryFailure {
  * which Drizzle puts into the message and which may hold upstream content
  * or secrets: only the SQLSTATE (or the driver's code, e.g. `ECONNRESET`)
  * and the constraint stay, for `isUniqueViolation` and the log. Every
- * other error, a `FundusError` of the work included, comes back unchanged.
+ * other error comes back unchanged.
  */
 export function withoutQueryParameters(error: unknown): unknown {
   if (!(error instanceof Error)) return error;

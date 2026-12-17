@@ -33,11 +33,12 @@ export async function revokeGrantsOfPerson(
     const revokedWritten = await markGrantRevoked(transaction, grant.id);
     if (!revokedWritten.isOk) return revokedWritten;
     const revoked = revokedWritten.value;
-    await gatewayOutbox.emitEvent(outbox, {
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.permission.revoked",
       actor: gatewayActor,
       data: grantEventDataOf(revoked),
     });
+    if (!emitted.isOk) return emitted;
     messageIds.push(...(await queueGrantDeletion(outbox, revoked)));
     count += 1;
   }

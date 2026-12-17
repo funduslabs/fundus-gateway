@@ -1,3 +1,5 @@
+import { type IResult, ok } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { gatewayActor } from "../../../shared/gatewayActor.ts";
@@ -21,7 +23,7 @@ import { deleteKillSwitchesOfPerson } from "../repositories/deleteKillSwitchesOf
 export async function endKillSwitchesOfPerson(
   transaction: TenantTransaction,
   input: { readonly userId: string },
-): Promise<{ readonly count: number; readonly messageIds: readonly string[] }> {
+): Promise<IResult<{ readonly count: number; readonly messageIds: readonly string[] }, RequestError>> {
   const rows = await deleteKillSwitchesOfPerson(transaction, { type: "user", id: input.userId });
   const outbox = outboxTransactionOf(transaction);
   const messageIds: string[] = [];
@@ -30,11 +32,12 @@ export async function endKillSwitchesOfPerson(
     const status = killSwitchStatusOf(row);
     if (status === "released") continue;
     if (status === "active") {
-      await gatewayOutbox.emitEvent(outbox, {
+      const emitted = await gatewayOutbox.emitEvent(outbox, {
         type: "mcp-gateway.kill_switch.released",
         actor: gatewayActor,
         data: killSwitchEventDataOf(row),
       });
+      if (!emitted.isOk) return emitted;
       count += 1;
     }
     messageIds.push(
@@ -44,5 +47,5 @@ export async function endKillSwitchesOfPerson(
       }),
     );
   }
-  return { count, messageIds };
+  return ok({ count, messageIds });
 }

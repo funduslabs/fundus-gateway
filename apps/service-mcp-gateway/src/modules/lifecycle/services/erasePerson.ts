@@ -64,7 +64,9 @@ export async function erasePerson(
       // Every row before the first queued relationship change, whose outbox lock a revocation or
       // release takes after its row too.
       await lockGrantsOfPerson(transaction, { userId });
-      const killSwitches = await endKillSwitchesOfPerson(transaction, { userId });
+      const ended = await endKillSwitchesOfPerson(transaction, { userId });
+      if (!ended.isOk) return ended;
+      const killSwitches = ended.value;
       const revokedGrants = await revokeGrantsOfPerson(transaction, { userId });
       if (!revokedGrants.isOk) return revokedGrants;
       const grants = revokedGrants.value;
@@ -75,7 +77,7 @@ export async function erasePerson(
         userId,
       });
       if (!forgotten.isOk) return err(requestErrorOfStack(forgotten.error));
-      await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+      const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
         type: "mcp-gateway.person.erased",
         actor: gatewayActor,
         data: {
@@ -85,6 +87,7 @@ export async function erasePerson(
           reidentificationCount,
         },
       });
+      if (!emitted.isOk) return emitted;
       await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
       return ok([...grants.messageIds, ...killSwitches.messageIds]);
     },
