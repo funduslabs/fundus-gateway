@@ -1,6 +1,7 @@
-import { FundusError } from "@fundusstack/core";
+import { ok } from "@fundusstack/core";
 import type { ReadinessCheck } from "@fundusstack/server";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import { readinessCheckOf } from "./readinessCheckOf.ts";
 
 /**
  * Readiness of the upstream address guard: every protected host (the
@@ -14,13 +15,10 @@ import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 export function createUpstreamGuardReadinessCheck(
   context: Pick<ApplicationContext, "upstreamGuard" | "config">,
 ): ReadinessCheck {
-  return {
-    name: "upstream:protected-hosts",
-    check: async () => {
-      const guard = await context.upstreamGuard.current(
-        AbortSignal.timeout(context.config.durations.readinessTimeout),
-      );
-      if (!guard.isOk) throw new FundusError("unavailable", guard.error.detail);
-    },
-  };
+  return readinessCheckOf("upstream:protected-hosts", async () => {
+    const guard = await context.upstreamGuard.current(
+      AbortSignal.timeout(context.config.durations.readinessTimeout),
+    );
+    return guard.isOk ? ok(undefined) : guard;
+  });
 }
