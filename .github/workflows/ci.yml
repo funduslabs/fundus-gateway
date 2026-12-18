@@ -58,10 +58,11 @@ jobs:
           # Two workers, each with its gateway and data store containers, fit the runner's memory.
           FEATURES_PARALLEL: "2"
 
-  # The image fundus-mcp-gateway and every Compose file of deploy/ from
-  # empty volumes (§ 4.5): the image is built from this checkout and scanned,
+  # The gateway's two images and every Compose file of deploy/ from empty
+  # volumes (§ 4.5): the images are built from this checkout and scanned,
   # then the published platform 0.36.0 (service-platform, service-gateway,
-  # app-platform) and two gateway replicas must become healthy, the
+  # app-platform) and two replicas of the gateway and of its module must
+  # become healthy, the
   # scripted first run must pass, and the local demo must start and seed.
   bundle:
     runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -98,13 +99,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: ./generate-env.sh
-      - name: Build the image
-        run: docker compose build mcp-gateway
+      - name: Build the images
+        run: docker compose build mcp-gateway mcp-gateway-module
         env:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # § 4.5 (3): every HIGH or CRITICAL finding that has a fix.
-      - name: Scan the image with Trivy
-        run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-mcp-gateway:dev
+      - name: Scan the images with Trivy
+        run: |
+          for image in fundus-mcp-gateway:dev module-mcp-gateway:dev; do
+            trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
+          done
       - run: docker compose up -d --no-build
       - run: ./check-health.sh
       - name: Logs
@@ -140,6 +144,7 @@ jobs:
         run: ../scripts/demo/up.sh
         env:
           DEMO_GATEWAY_IMAGE: fundus-mcp-gateway:dev
+          DEMO_MODULE_IMAGE: module-mcp-gateway:dev
       - name: Demo logs
         if: failure()
         run: docker compose logs --no-color
@@ -189,7 +194,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-      - name: Chart version follows service-mcp-gateway
+      - name: Chart versions follow their deployables
         run: node scripts/syncChartVersion.ts --check
       # The chart fundus-platform is private on ghcr.io: GITHUB_TOKEN
       # pulls it. Helm pins it by version only, so the digest it pulled
@@ -219,18 +224,20 @@ jobs:
               yq '[.spec.template.spec.containers[0].env[].name] | join(",")')
             pnpm --filter @fundusstack/service-mcp-gateway config:check "$config" "$env"
           done
-      - name: Build the image
-        run: docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
+      - name: Build the images
+        run: |
+          docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
+          docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/module-mcp-gateway/Dockerfile -t module-mcp-gateway:ci .
         env:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # The stub MCP server and the webhook receiver of the first run.
       - run: docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .
       # § 4.5 (3): every HIGH or CRITICAL finding that has a fix. The image
-      # fundus-mcp-gateway is scanned in the job bundle.
+      # fundus-mcp-gateway and module-mcp-gateway are scanned in the job bundle.
       - name: Scan the image with Trivy
         run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-first-run-fixtures:ci
       - run: kind create cluster --name fundus --wait 2m
-      - run: kind load docker-image fundus-mcp-gateway:ci fundus-first-run-fixtures:ci --name fundus
+      - run: kind load docker-image fundus-mcp-gateway:ci module-mcp-gateway:ci fundus-first-run-fixtures:ci --name fundus
       # Mutual TLS: the platform's internal authority and every certificate
       # of it are cert-manager's.
       - name: cert-manager
@@ -256,6 +263,8 @@ jobs:
         run: |
           helm install fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
             --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
+            --set module-mcp-gateway.image.repository=module-mcp-gateway --set module-mcp-gateway.image.tag=ci \
+            --set module-mcp-gateway.image.pullPolicy=Never \
             --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
             --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
             --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --wait --timeout 8m
@@ -284,6 +293,8 @@ jobs:
         run: |
           helm upgrade fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
             --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
+            --set module-mcp-gateway.image.repository=module-mcp-gateway --set module-mcp-gateway.image.tag=ci \
+            --set module-mcp-gateway.image.pullPolicy=Never \
             --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
             --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
             --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --set replicaCount=3 --wait --timeout 6m

@@ -1,0 +1,9 @@
+# Configuration of module-mcp-gateway in the bundle: the image's own settings
+# (the build in /srv, /static/) and mutual TLS with the internal authority
+# (README: Mutual TLS). Only the platform's gateway, with its certificate of
+# that authority, gets the module's files.
+moduleMcpGateway:
+  tls:
+    certificateFile: /run/fundus/tls/tls.crt
+    privateKeyFile: /run/fundus/tls/tls.key
+    authorityFile: /run/fundus/tls/ca.crt

@@ -1,29 +1,32 @@
 # Helm chart fundus-mcp-gateway
 
-The MCP Gateway on Kubernetes: the image `fundus-mcp-gateway`
-with several replicas, registered as a product and an internal subscriber
-of the platform chart `fundus-platform` 0.36.0, which it depends on, and
-served over mutual TLS with a certificate of the platform's internal
-authority ([Mutual TLS](#mutual-tls)). The platform chart runs the
+The MCP Gateway on Kubernetes: the image `service-mcp-gateway`
+with several replicas, and its console module with the chart
+[`module-mcp-gateway`](../module-mcp-gateway/README.md), which this chart
+depends on ([Console module](#console-module)). Both are registered as a
+product and an internal subscriber of the platform chart `fundus-platform`
+0.36.0, which it depends on too, and served over mutual TLS with
+certificates of the platform's internal authority ([Mutual TLS](#mutual-tls)). The platform chart runs the
 platform's three deployables, each from its published image pinned by
 version and digest in this chart's values: `service-platform` 0.36.0,
 `service-gateway` 0.36.0, the single entry point in front of the platform
 and the gateway, and `app-platform` 0.15.9, the host page.
 
-| Resource                                  | What it is                                                                                        |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Deployment `<release>-fundus-mcp-gateway` | service-mcp-gateway, 2 replicas on different nodes, probes on `/health/live` and `/health/ready`  |
-| Service `<release>-fundus-mcp-gateway`    | port `http` (3000), the product's origin; ClusterIP, reached by the platform and its gateway      |
-| Service `…-replicas`                      | headless: every replica's address, protected from upstream requests                               |
-| Service `…-platform-replicas`             | headless: every platform replica's address, protected the same way                                |
-| Service `…-metrics`                       | ClusterIP, port `metrics` (9464)                                                                  |
-| Certificate (with `tls.enabled`)          | the gateway's certificate of the internal authority (cert-manager), unless `tls.existingSecret`   |
-| NetworkPolicy                             | the pods of the platform and its gateway only on `http`; `networkPolicy.metricsFrom` on `metrics` |
-| PodDisruptionBudget                       | one replica unavailable at a time                                                                 |
-| ServiceMonitor (optional)                 | scrapes `/metrics` (Prometheus Operator)                                                          |
-| The `fundus-platform` chart               | the platform, with the gateway in `products` and `internalSubscribers` and its section            |
-| (from it) `<release>-service-gateway`     | the platform's gateway: every request of a client passes it, and it forwards the gateway's paths  |
-| Evaluation only (optional)                | `…-valkey`, a generated Secret, a Job that creates the gateway's database roles                   |
+| Resource                                  | What it is                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Deployment `<release>-fundus-mcp-gateway` | service-mcp-gateway, 2 replicas on different nodes, probes on `/health/live` and `/health/ready`   |
+| Service `<release>-fundus-mcp-gateway`    | port `http` (3000), the product's origin; ClusterIP, reached by the platform and its gateway       |
+| Service `…-replicas`                      | headless: every replica's address, protected from upstream requests                                |
+| Service `…-platform-replicas`             | headless: every platform replica's address, protected the same way                                 |
+| Service `…-metrics`                       | ClusterIP, port `metrics` (9464)                                                                   |
+| Certificate (with `tls.enabled`)          | the gateway's certificate of the internal authority (cert-manager), unless `tls.existingSecret`    |
+| NetworkPolicy                             | the pods of the platform and its gateway only on `http`; `networkPolicy.metricsFrom` on `metrics`  |
+| PodDisruptionBudget                       | one replica unavailable at a time                                                                  |
+| ServiceMonitor (optional)                 | scrapes `/metrics` (Prometheus Operator)                                                           |
+| The `module-mcp-gateway` chart            | the console module, 2 replicas of static files over mutual TLS ([Console module](#console-module)) |
+| The `fundus-platform` chart               | the platform, with the gateway in `products` and `internalSubscribers` and its section             |
+| (from it) `<release>-service-gateway`     | the platform's gateway: every request of a client passes it, and it forwards the gateway's paths   |
+| Evaluation only (optional)                | `…-valkey`, a generated Secret, a Job that creates the gateway's database roles                    |
 
 Needs Kubernetes 1.29 or later and Helm 3.8 or later (OCI charts), or Helm 4.
 Release names have at most 49 characters (the ConfigMap
@@ -43,7 +46,8 @@ kubectl create secret docker-registry ghcr --docker-server=ghcr.io \
 
 ### Verify the signatures
 
-The image `fundus-mcp-gateway` and this chart are signed by their digests with
+The images `service-mcp-gateway` and `module-mcp-gateway`, this chart and
+`module-mcp-gateway`'s chart are signed by their digests with
 [cosign](https://docs.sigstore.dev/cosign/), keyless: the release workflow of
 this repository signs with its GitHub OIDC token, so there is no key to
 distribute, and the signature is recorded in Sigstore's public transparency
@@ -62,11 +66,13 @@ verify() { # verify <artifact> <version>
     --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "ghcr.io/funduslabs/$1:$2" > /dev/null
 }
 verify charts/fundus-mcp-gateway <version>   # the version of service-mcp-gateway
-verify fundus-mcp-gateway <version>
+verify service-mcp-gateway <version>
+verify charts/module-mcp-gateway <version>   # the version of module-mcp-gateway, which the chart above carries
+verify module-mcp-gateway <version>
 ```
 
-`cosign verify` prints the digest it verified: pin the image to it
-(`image.digest`) so the cluster runs exactly what was verified. The platform
+`cosign verify` prints the digest it verified: pin the images to it
+(`image.digest`, `module-mcp-gateway.image.digest`) so the cluster runs exactly what was verified. The platform
 chart and its images are signed the same way by the release workflow of
 `fundusstack` (identity
 `https://github.com/funduslabs/fundusstack/.github/workflows/release.yml@refs/heads/main`);
@@ -76,7 +82,8 @@ policy-controller or Kyverno these identities and the issuer. Versions
 released before signing began carry no signature.
 
 **Values are not templated.** The defaults name the resources of the
-release `fundus`: the product's `origin`, `module`, `secretRef`, the internal
+release `fundus`: the product's `origin`, `module` (the Service
+`fundus-module-mcp-gateway`), `secretRef`, the internal
 subscriber's `url` and `secretRef`, and the `internalUrl` and
 `protectedHosts` of the gateway's section. For another release name, set
 them for yours; the chart fails to render with the expected values when
@@ -163,6 +170,8 @@ secrets:
   existingSecret: fundus-mcp-gateway
 tls:
   issuerRef: { kind: ClusterIssuer, name: fundus-internal }
+module-mcp-gateway:
+  imagePullSecrets: [{ name: ghcr }]
 networkPolicy:
   metricsFrom:
     - namespaceSelector:
@@ -205,6 +214,7 @@ fundus-platform:
                 - fundus-service-gateway
                 - fundus-service-gateway-way-out
                 - fundus-app-platform
+                - fundus-module-mcp-gateway
                 - fundus-fundus-mcp-gateway
                 - fundus-fundus-mcp-gateway-replicas
                 - fundus-fundus-mcp-gateway-platform-replicas
@@ -253,7 +263,8 @@ fills three parts of the values of the platform chart's `service-platform`:
 
 - **`fundus-platform.service-platform.products.mcp-gateway`**, the registration
   (`platform.products`): `origin` (this chart's Service, `https://` with
-  `tls.enabled`), `module.url` (`<origin>/module`, its console module) and
+  `tls.enabled`), `module.url` (the Service of `module-mcp-gateway`,
+  `https://<release>-module-mcp-gateway:8080`, its console module) and
   `secretRef` (the secret of the gateway's service account, the same value
   as its `platform-client-secret`).
 - **`fundus-platform.service-platform.internalSubscribers.mcp-gateway`**, the platform events
@@ -355,11 +366,30 @@ internal address (`platform.internalUrl`).
   `fundus-platform.service-platform.extraEnv`.
 - **The platform's gateway.** `service-gateway` of the platform chart
   forwards every request of a client to the platform or, for the gateway's
-  paths and console module, to this chart's Service, with its certificate
+  paths, to this chart's Service, with its certificate
   of the same issuer (CN `service-gateway`); the NetworkPolicy admits its
   pods (`networkPolicy.gatewayPodLabels`, those of the release when empty).
   The gateway's pods carry `app.kubernetes.io/part-of: fundus`, which the
   platform's NetworkPolicy lets in.
+
+## Console module
+
+The chart [`module-mcp-gateway`](../module-mcp-gateway/README.md) runs the
+console module from its own image, `module-mcp-gateway`. That image holds the
+module's build and a static file server, and no code of the service. Its
+values go under `module-mcp-gateway`. The image's tag defaults to that chart's
+`appVersion`, the version of `apps/module-mcp-gateway`, so the console is
+released and updated without the service, and the other way round.
+
+- **Mutual TLS.** With `global.fundus.mtls.enabled` it serves only HTTPS with
+  a certificate of the same issuer (`global.fundus.mtls.issuerRef`) and
+  answers `403` to a client without a certificate of the internal
+  authority. Its health checks are the exception.
+- **Who reaches it.** Its NetworkPolicy admits only `service-gateway`, the
+  platform's module proxy. The product's `module.url` must name its Service,
+  `https://<release>-module-mcp-gateway:8080` (the chart fails to render
+  otherwise), and `upstream.protectedHosts` lists that Service like every
+  other Service of the release.
 
 ## Secrets
 
@@ -431,7 +461,7 @@ GitOps tools), use `secrets.existingSecret`.
 
 | Key                                                                           | Default                                             | Description                                                                                     |
 | ----------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `image.repository`                                                            | `ghcr.io/funduslabs/fundus-mcp-gateway`             | Image of service-mcp-gateway                                                                    |
+| `image.repository`                                                            | `ghcr.io/funduslabs/service-mcp-gateway`            | Image of service-mcp-gateway                                                                    |
 | `image.tag`                                                                   | the chart's `appVersion`                            | Image tag                                                                                       |
 | `image.digest`                                                                | `""`                                                | `sha256:…`; pulls by digest when set                                                            |
 | `image.pullPolicy`                                                            | `IfNotPresent`                                      |                                                                                                 |
@@ -465,6 +495,7 @@ GitOps tools), use `secrets.existingSecret`.
 | `networkPolicy.metricsFrom`                                                   | `[]`                                                | NetworkPolicy peers that may scrape `/metrics`; nobody when empty                               |
 | `valkey.enabled`                                                              | `false`                                             | Evaluation: the gateway's own Valkey with a password; `image`, `resources`                      |
 | `databaseInit.image`                                                          | `postgres:18.7-alpine`                              | Evaluation: the image of the Job that creates the gateway's roles                               |
+| `module-mcp-gateway.*`                                                        | 2 replicas, the chart's own image tag               | The console module ([Console module](#console-module), its chart's README)                      |
 | `global.fundus.*`                                                             | the platform chart's                                | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the platform         |
 | `fundus-platform.enabled`                                                     | `true`                                              | The platform chart; `false` in a bundle that has it once                                        |
 | `fundus-platform.service-platform.image`                                      | `service-platform` 0.36.0, by digest                | The platform's image                                                                            |
@@ -486,14 +517,17 @@ helm dependency build deploy/charts/fundus-mcp-gateway
 helm lint --strict deploy/charts/fundus-mcp-gateway -f deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml
 kind create cluster --name fundus
 docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t fundus-mcp-gateway:ci .
+docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/module-mcp-gateway/Dockerfile -t module-mcp-gateway:ci .
 docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .
-kind load docker-image fundus-mcp-gateway:ci fundus-first-run-fixtures:ci --name fundus
+kind load docker-image fundus-mcp-gateway:ci module-mcp-gateway:ci fundus-first-run-fixtures:ci --name fundus
 kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=<github-user> --docker-password=<token>
 kubectl apply -f scripts/smoke-test/fixtures.yaml
 helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --version v1.21.3 \
   --namespace cert-manager --create-namespace --set crds.enabled=true --wait
 helm install fundus deploy/charts/fundus-mcp-gateway -f deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml \
   --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
+  --set module-mcp-gateway.image.repository=module-mcp-gateway --set module-mcp-gateway.image.tag=ci \
+  --set module-mcp-gateway.image.pullPolicy=Never \
   --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
   --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
   --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --wait
@@ -505,7 +539,8 @@ FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh" MCP_SERVER_URL=http://first-run-mcp-
 ```
 
 The smoke test checks every replica of the platform, its gateway, its host
-app and the MCP gateway, the sign-in page through the platform's gateway,
+app, the MCP gateway and its module, the module over mutual TLS from the
+platform's gateway and its refusal of a client without a certificate, the sign-in page through the platform's gateway,
 mutual TLS, the NetworkPolicy, the registration and the MCP endpoint's
 `401` through the platform's gateway. With `FIRST_RUN_SCRIPT`
 it also runs the scripted first run up to a protected tool call (FUN-107;
@@ -518,13 +553,17 @@ runs the same (`.github/workflows/ci.yml`, job `chart`) with
 three replicas.
 
 The chart's `version` and `appVersion` follow
-`apps/service-mcp-gateway/package.json`; `pnpm changeset:version` sets them
-(`scripts/syncChartVersion.ts`), and the release workflow pushes the chart
-to `oci://ghcr.io/funduslabs/charts` after the image of that version. A
-change to the chart is released with the next version of
-service-mcp-gateway: add a changeset for `@fundusstack/service-mcp-gateway`.
-The platform chart's version is pinned exactly (0.36.0) in `Chart.yaml` and
-`Chart.lock` (`helm dependency update` after a change). Helm takes no
+`apps/service-mcp-gateway/package.json`, and those of `module-mcp-gateway`,
+and this chart's dependency on it, follow `apps/module-mcp-gateway/package.json`.
+`pnpm changeset:version` sets them (`scripts/syncChartVersion.ts`), and the
+release workflow pushes each chart to `oci://ghcr.io/funduslabs/charts`
+after the image of its version. A change to this chart is released with the
+next version of service-mcp-gateway, a change to `module-mcp-gateway` with
+the next version of the module: add a changeset for
+`@fundusstack/service-mcp-gateway` or `@fundusstack/module-mcp-gateway`.
+The platform chart's version is pinned exactly (0.36.0) in `Chart.yaml`, and
+`Chart.lock` is not committed, so that the module's version can change
+without a new lock. Helm takes no
 digest for a dependency, so `Chart.yaml` names the chart's digest in a
 comment, which CI and the release compare with the one `helm dependency
 build` pulls. The platform's images are pinned by version and digest in

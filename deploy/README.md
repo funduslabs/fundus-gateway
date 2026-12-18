@@ -6,8 +6,9 @@
 
 The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.36.0
 (the published images `service-platform` 0.36.0, its gateway
-`service-gateway` 0.36.0 and its host page `app-platform` 0.15.9) and two
-replicas of the gateway image `fundus-mcp-gateway`, with PostgreSQL,
+`service-gateway` 0.36.0 and its host page `app-platform` 0.15.9) and the
+gateway's two images, `service-mcp-gateway` and `module-mcp-gateway`, two
+replicas each, with PostgreSQL,
 SpiceDB, Valkey and Mailpit. One tenant on `http://fundus.localhost:3000`,
 which the platform's first start creates, and Mailpit, which catches every
 mail. Inside, every service reaches the others over mutual TLS with
@@ -18,18 +19,19 @@ PostgreSQL, SpiceDB and Valkey run as single instances without high
 availability; production installations bring their own managed services
 and run on Kubernetes with the [Helm chart](./charts/fundus-mcp-gateway/README.md).
 
-| Service              | What it is                                                                                                             | Reached at                              |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `proxy`              | Caddy: the one published port, in front of the platform's gateway                                                      | `http://fundus.localhost:3000`          |
-| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.36.0`: every request passes it                                                   | through `proxy`                         |
-| `platform`           | `ghcr.io/funduslabs/service-platform:0.36.0`, 2 replicas (`PLATFORM_REPLICAS`)                                         | through `gateway`                       |
-| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.15.9`: the host page as static files, over mutual TLS to `gateway` alone            | through `gateway`                       |
-| `mcp-gateway`        | The image `fundus-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`)                       | through `gateway`: `/api/mcp-gateway/…` |
-| `mcp-gateway-valkey` | Valkey of the gateway: `Idempotency-Key` records shared by its replicas                                                | inside only                             |
-| `postgres`           | PostgreSQL 18: database `fundus` (schemas `platform` and `mcp_gateway`), databases `spicedb` and `mcp_gateway_journal` | `docker compose exec postgres …`        |
-| `spicedb`            | SpiceDB on PostgreSQL (`spicedb-migrate` migrates its datastore first)                                                 | inside only                             |
-| `valkey`             | Valkey of the platform: realtime fan-out between its replicas, the JWTs its gateway caches                             | inside only                             |
-| `mailpit`            | Mailpit: sign-in codes and invitations                                                                                 | `http://localhost:8025`                 |
+| Service              | What it is                                                                                                                                                                     | Reached at                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `proxy`              | Caddy: the one published port, in front of the platform's gateway                                                                                                              | `http://fundus.localhost:3000`               |
+| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.36.0`: every request passes it                                                                                                           | through `proxy`                              |
+| `platform`           | `ghcr.io/funduslabs/service-platform:0.36.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                                 | through `gateway`                            |
+| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.15.9`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
+| `mcp-gateway`        | The image `service-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`)                                                                              | through `gateway`: `/api/mcp-gateway/…`      |
+| `mcp-gateway-module` | The image `module-mcp-gateway` (`apps/module-mcp-gateway`): the console module as static files, over mutual TLS to `gateway` alone, 2 replicas (`MCP_GATEWAY_MODULE_REPLICAS`) | through `gateway`: `/_modules/mcp-gateway/…` |
+| `mcp-gateway-valkey` | Valkey of the gateway: `Idempotency-Key` records shared by its replicas                                                                                                        | inside only                                  |
+| `postgres`           | PostgreSQL 18: database `fundus` (schemas `platform` and `mcp_gateway`), databases `spicedb` and `mcp_gateway_journal`                                                         | `docker compose exec postgres …`             |
+| `spicedb`            | SpiceDB on PostgreSQL (`spicedb-migrate` migrates its datastore first)                                                                                                         | inside only                                  |
+| `valkey`             | Valkey of the platform: realtime fan-out between its replicas, the JWTs its gateway caches                                                                                     | inside only                                  |
+| `mailpit`            | Mailpit: sign-in codes and invitations                                                                                                                                         | `http://localhost:8025`                      |
 
 ## Start
 
@@ -53,16 +55,19 @@ docker compose version                   # 2.20 or later
 ./generate-env.sh                        # writes .env, the master key files and certificates/ (or: cp .env.example .env and fill it in)
 docker login ghcr.io -u <github-user>    # password: the token; pulls the platform's images
 export NPM_READ_TOKEN=<npm-token>        # installs the @fundusstack packages while building the gateway image
-docker compose up -d --build             # builds fundus-mcp-gateway:dev from this checkout
+docker compose up -d --build             # builds fundus-mcp-gateway:dev and module-mcp-gateway:dev from this checkout
 ./check-health.sh                        # waits until every replica is healthy
 ```
 
-`docker compose up -d --build` rebuilds the gateway image after a change;
-the token reaches the build as a secret and never the image.
+`docker compose up -d --build` rebuilds the gateway's images after a change;
+the token reaches the builds as a secret and never an image.
 
-To run a published gateway image instead, set `FUNDUS_MCP_GATEWAY_IMAGE` in
-`.env`, e.g. `ghcr.io/funduslabs/fundus-mcp-gateway:0.1.0`, pull it and
-start without building, so that a failed pull is never replaced by a build
+To run published gateway images instead, set `FUNDUS_MCP_GATEWAY_IMAGE` and
+`FUNDUS_MCP_GATEWAY_MODULE_IMAGE` in `.env`, e.g.
+`ghcr.io/funduslabs/service-mcp-gateway:<version>` and
+`ghcr.io/funduslabs/module-mcp-gateway:<version>`. Each has its own version,
+so either can be updated without the other. Pull them and start without
+building, so that a failed pull is never replaced by a build
 of the checkout under the published name. No `NPM_READ_TOKEN` is needed then.
 
 ```bash
@@ -176,7 +181,9 @@ script, which writes to `certificates/` (ignored by git):
 | `authority/`            | The internal authority: `ca.crt` and its key `ca.key`, which no container mounts               |
 | `platform/`             | The platform's certificate for `platform` (server and client)                                  |
 | `gateway/`              | The certificate of the platform's gateway for `gateway` (server of the way out and client)     |
+| `app-platform/`         | The certificate of the host page for `app-platform` (server)                                   |
 | `products/mcp-gateway/` | The MCP gateway's certificate for `mcp-gateway` (server and client), `http.tls` of its section |
+| `modules/mcp-gateway/`  | The module's certificate for `mcp-gateway-module` (server), `tls` of `moduleMcpGateway`        |
 
 The certificates are valid for 90 days. Run `./generate-certificates.sh`
 again to renew them: it keeps the authority, and every service reads the new
@@ -196,6 +203,7 @@ servers are never reached at the bundle's own services
 | `gateway`  | `mcp-gateway`, `mcp-gateway-valkey`              | the gateway's Valkey                                                   |
 | `platform` | `platform`, `postgres`, SpiceDB, Valkey, Mailpit | never the gateway: Mailpit holds sign-in codes, Valkey has no password |
 | `exchange` | `gateway`, Valkey                                | never the gateway: Valkey holds the JWTs of the platform's gateway     |
+| `host`     | `gateway`, `app-platform`, `mcp-gateway-module`  | only the platform's gateway fetches the host page and the module       |
 
 The networks have fixed subnets, `10.89.250.0/24` (`fundus`) to
 `10.89.254.0/24`, which the way out of the platform's gateway never reaches

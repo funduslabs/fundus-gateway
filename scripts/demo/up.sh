@@ -6,13 +6,14 @@
 # the APIs (seed.ts) and prints where everything is. Run it as `pnpm demo:up`
 # from the repository's root.
 #
-#   pnpm demo:up          build the gateway image of this checkout's commit (once; --build rebuilds it)
-#   DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/fundus-mcp-gateway:<version> pnpm demo:up
-#                         run a published gateway image instead
+#   pnpm demo:up          build the gateway's images of this checkout's commit (once; --build rebuilds them)
+#   DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/service-mcp-gateway:<version> \
+#   DEMO_MODULE_IMAGE=ghcr.io/funduslabs/module-mcp-gateway:<version> pnpm demo:up
+#                         run published images of the gateway and its module instead
 #
 # Needs Docker Engine 28 and Compose 2.20 or later, curl, jq, openssl and Node.js 22.18 or later
 # (the seed), and `pnpm install` done: the seed and the stubs import the
-# repository's packages. Building the image needs a read-only npm token of the organisation
+# repository's packages. Building the images needs a read-only npm token of the organisation
 # fundusstack: NPM_READ_TOKEN, or the registry.npmjs.org token of ~/.npmrc.
 set -eu
 
@@ -20,7 +21,7 @@ demo=$(cd "$(dirname "$0")" && pwd)
 cd "$demo/../../deploy"
 export COMPOSE_FILE=compose.yaml:demo/compose.yaml
 export COMPOSE_PROJECT_NAME=fundus-mcp-gateway-demo
-export PLATFORM_REPLICAS=1 MCP_GATEWAY_REPLICAS=1
+export PLATFORM_REPLICAS=1 MCP_GATEWAY_REPLICAS=1 MCP_GATEWAY_MODULE_REPLICAS=1
 generated=demo/.generated
 
 for tool in docker curl jq openssl node; do
@@ -110,29 +111,36 @@ sed -e 's/^platform:$/platform:\
   fundus.config.yaml > "$generated/fundus.config.yaml"
 
 if [ -n "${DEMO_GATEWAY_IMAGE:-}" ]; then
-  export FUNDUS_MCP_GATEWAY_IMAGE="$DEMO_GATEWAY_IMAGE"
+  [ -n "${DEMO_MODULE_IMAGE:-}" ] || {
+    echo "DEMO_GATEWAY_IMAGE needs DEMO_MODULE_IMAGE, the image of the gateway's console module." >&2
+    exit 1
+  }
+  export FUNDUS_MCP_GATEWAY_IMAGE="$DEMO_GATEWAY_IMAGE" FUNDUS_MCP_GATEWAY_MODULE_IMAGE="$DEMO_MODULE_IMAGE"
   docker image inspect "$DEMO_GATEWAY_IMAGE" > /dev/null 2>&1 || docker compose pull mcp-gateway
+  docker image inspect "$DEMO_MODULE_IMAGE" > /dev/null 2>&1 || docker compose pull mcp-gateway-module
   docker compose up -d --no-build
 else
   # One image per commit, so a newer checkout builds its own.
   commit=$(git rev-parse --short HEAD 2> /dev/null || echo local)
   export FUNDUS_MCP_GATEWAY_IMAGE="fundus-mcp-gateway:demo-$commit"
-  if [ "${1:-}" = --build ] || ! docker image inspect "$FUNDUS_MCP_GATEWAY_IMAGE" > /dev/null 2>&1; then
+  export FUNDUS_MCP_GATEWAY_MODULE_IMAGE="module-mcp-gateway:demo-$commit"
+  if [ "${1:-}" = --build ] || ! docker image inspect "$FUNDUS_MCP_GATEWAY_IMAGE" > /dev/null 2>&1 ||
+    ! docker image inspect "$FUNDUS_MCP_GATEWAY_MODULE_IMAGE" > /dev/null 2>&1; then
     if [ -z "${NPM_READ_TOKEN:-}" ] && [ -r "$HOME/.npmrc" ]; then
       NPM_READ_TOKEN=$(sed -n 's|^//registry.npmjs.org/:_authToken=||p' "$HOME/.npmrc" | head -1)
       export NPM_READ_TOKEN
     fi
     [ -n "${NPM_READ_TOKEN:-}" ] || {
-      echo "Building the gateway image needs NPM_READ_TOKEN (a read-only npm token of the organisation fundusstack)." >&2
+      echo "Building the gateway's images needs NPM_READ_TOKEN (a read-only npm token of the organisation fundusstack)." >&2
       exit 1
     }
     # Compose builds with Buildx, which it needs in 0.17 or later.
     buildx_version=$(docker buildx version 2> /dev/null | awk '{ print $2 }' | sed 's/^v//')
     printf '%s\n' "${buildx_version:-0}" | awk -F. '{ exit !($1 > 0 || $2 >= 17) }' || {
-      echo "Building the gateway image needs Docker Buildx 0.17 or later; this is ${buildx_version:-none}." >&2
+      echo "Building the gateway's images needs Docker Buildx 0.17 or later; this is ${buildx_version:-none}." >&2
       exit 1
     }
-    docker compose build mcp-gateway
+    docker compose build mcp-gateway mcp-gateway-module
   fi
   docker compose up -d --no-build
 fi

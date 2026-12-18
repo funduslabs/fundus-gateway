@@ -14,6 +14,8 @@ deploy/certificates/
 *.log
 storybook-static/
 .output/
-# Chart dependencies, fetched by `helm dependency build` (Chart.lock pins them).
+# Chart dependencies, fetched by `helm dependency build`, and the lock file it
+# writes: Chart.yaml pins them (the digest of fundus-platform in a comment).
 deploy/charts/*/charts/
+deploy/charts/*/Chart.lock
 bundle/

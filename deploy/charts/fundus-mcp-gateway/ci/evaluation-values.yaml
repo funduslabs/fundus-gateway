@@ -73,6 +73,7 @@ fundus-platform:
                 - fundus-service-gateway
                 - fundus-service-gateway-way-out
                 - fundus-app-platform
+                - fundus-module-mcp-gateway
                 - fundus-fundus-platform-postgresql
                 - fundus-fundus-platform-spicedb
                 - fundus-fundus-platform-valkey

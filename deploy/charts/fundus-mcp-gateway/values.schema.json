@@ -303,6 +303,10 @@
           "type": "string"
         }
       }
+    },
+    "module-mcp-gateway": {
+      "type": "object",
+      "description": "Values of the module-mcp-gateway chart, which checks them itself."
     }
   }
 }

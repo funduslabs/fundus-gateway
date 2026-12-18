@@ -1,0 +1,11 @@
+# fundus.config.yaml of module-mcp-gateway: its section `moduleMcpGateway`
+# only, over the settings of its image (the build in /srv and /static/).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "module-mcp-gateway.fullname" . }}-config
+  labels:
+    {{- include "module-mcp-gateway.labels" . | nindent 4 }}
+data:
+  fundus.config.yaml: |
+    {{- include "module-mcp-gateway.config" . | nindent 4 }}
