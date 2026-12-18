@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.7.1
+
+### Patch Changes
+
+- 9085a12: Builds on `@fundusstack/core` 0.9, whose error code registry answers `reidentification_not_approved` with `409`, `secret_provider_missing` with `422` and `oauth_url_forbidden` with `502`, as the gateway documents them.
+
 ## 0.7.0
 
 ### Minor Changes
