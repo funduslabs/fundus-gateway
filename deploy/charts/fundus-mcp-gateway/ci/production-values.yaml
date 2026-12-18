@@ -30,6 +30,20 @@ networkPolicy:
     - namespaceSelector:
         matchLabels:
           kubernetes.io/metadata.name: monitoring
+  # The external PostgreSQL and Valkey, and the OTLP collector: the gateway
+  # reaches nothing else outside the release.
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.20.0.0/24
+      ports:
+        - port: 5432
+        - port: 6379
+    - to:
+        - ipBlock:
+            cidr: 10.30.0.10/32
+      ports:
+        - port: 443
 extraEnv:
   - name: MCP_GATEWAY_OTLP_AUTHORIZATION
     valueFrom:

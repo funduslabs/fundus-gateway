@@ -179,6 +179,22 @@ networkPolicy:
   #   - namespaceSelector:
   #       matchLabels: { kubernetes.io/metadata.name: monitoring }
   metricsFrom: []
+  # Where the gateway resolves names: the cluster's DNS. Its egress allows
+  # nothing else outside the release but `egress`: every call to an MCP
+  # server or its sign-in server leaves through the way out of the platform's
+  # gateway (README: Configuration).
+  dnsTo:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  # Further egress rules of the gateway: an external PostgreSQL, Valkey,
+  # vault or OTLP collector, e.g.
+  #   - to: [{ ipBlock: { cidr: 10.20.0.5/32 } }]
+  #     ports: [{ port: 5432 }]
+  egress: []
 
 # Evaluation only: the gateway's own Valkey for `Idempotency-Key` records,
 # one instance with a password, without persistence. Production
