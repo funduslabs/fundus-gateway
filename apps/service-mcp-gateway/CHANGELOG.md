@@ -1,5 +1,12 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.11.4
+
+### Patch Changes
+
+- 5832688: The permissions, kill switches, virtual servers, audit and connections operations report failures as results (FUN-261 part B). A virtual server is written before its tools are checked, and a refused tool rolls it back. Every answer keeps its status and code.
+- c52abf5: The servers, approvals, re-identifications, catalog, templates and `GET /v1/me` operations report failures as results (FUN-261 part C). Every answer keeps its status and code. An invalid catalog template still stops the start.
+
 ## 0.11.3
 
 ### Patch Changes
