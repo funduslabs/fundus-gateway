@@ -86,8 +86,8 @@ done
 echo "Waiting for $base/health/ready"
 retry 180 curl -sf "$base/health/ready" || { echo "The platform did not become ready." >&2; exit 1; }
 
-# The host page, the build of app-platform that the service host-page copied
-# from its image: the tenant's sign-in page through the proxy and the
+# The host page, which app-platform serves to the platform's gateway alone:
+# the tenant's sign-in page through the proxy and the
 # platform's gateway, with its Content Security Policy and the nonce filled in.
 port=${base##*:}
 page=$(curl -sf -D - --connect-to "fundus.localhost:$port:${base#http://}" "http://fundus.localhost:$port/sign-in") || {

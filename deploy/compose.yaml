@@ -1,4 +1,4 @@
-# The open-source bundle: the Fundus platform 0.23.0 of fundusstack (the
+# The open-source bundle: the Fundus platform 0.36.0 of fundusstack (the
 # published images service-platform, service-gateway and app-platform) and
 # two replicas of fundus-mcp-gateway, with PostgreSQL, SpiceDB, Valkey and
 # Mailpit. Built on the platform's compose setup (fundusstack
@@ -87,19 +87,18 @@ services:
     restart: unless-stopped
     networks: [platform]
 
-  # The host page: the build of app-platform, copied from its image into the
-  # volume the platform serves it from (as fundusstack deploy/compose does),
-  # until the platform's gateway forwards it to app-platform. Copied anew at
-  # every start, so a new image's build replaces the old one.
-  host-page:
-    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.13.0@sha256:b6e93ee1ee74bf5d075a0507158b1b81f643402e1a89274e6194f725b83be1ff}
-    # Root, to write the volume; the files stay readable for the platform.
-    user: "0:0"
-    command: ["sh", "-c", "rm -rf /target/* && cp -R /srv/. /target/"]
+  # The host page: the build of app-platform, served as static files over
+  # mutual TLS to the platform's gateway alone, which sets its Content
+  # Security Policy (as fundusstack deploy/compose does). It starts before
+  # the gateway, which forwards every page to it.
+  app-platform:
+    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.15.9@sha256:976b2d2a8bc7ffe3ea64bf0165b7543b7367e40caaa5b33a7f338a00494d4118}
     volumes:
-      - host-page:/target
-    network_mode: none
-    restart: "no"
+      - ./app-platform.config.yaml:/etc/fundus/fundus.config.yaml:ro
+      # Its certificate of the internal authority (./generate-certificates.sh).
+      - ./certificates/app-platform:/run/fundus/tls:ro
+    restart: unless-stopped
+    networks: [host]
 
   # The published platform image of fundusstack; private on ghcr.io until
   # the move to public registries: `docker login ghcr.io` first. The
@@ -107,7 +106,7 @@ services:
   # advisory lock. Reachable from the gateway and the products only, over
   # mutual TLS.
   platform:
-    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.23.0@sha256:9619bf024f77ec6211d5e6b9773871ccc9669562a9526cc6b3f1d82fb66aa5a0}
+    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.36.0@sha256:bae239ab9ae8d4b5a013c8150101d247077170b52bc68cedc420ac124ae2cdb9}
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:
@@ -129,13 +128,9 @@ services:
       # Its certificate of the internal authority (./generate-certificates.sh);
       # a folder, so that renewed files reach the running container.
       - ./certificates/platform:/run/fundus/tls:ro
-      # FUNDUS_APP_PLATFORM_DIR of the image: the host page (sign-in, administration).
-      - host-page:/app/app-platform:ro
     secrets:
       - platform-master-key
     depends_on:
-      host-page:
-        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       spicedb:
@@ -152,18 +147,23 @@ services:
   # and it forwards /api/mcp-gateway/… and the console module to the
   # gateway replicas over mutual TLS.
   gateway:
-    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.23.0@sha256:d3ddeaef804094b4cfdcdc2d199021d0548ec512b605978bfb1bc32a621ffcf2}
+    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.36.0@sha256:c234d90cbd0d87fad99621bbb9fb54874f378c29a6cc556bbd62fb4b7c88ffc3}
     volumes:
       - ./gateway.config.yaml:/etc/fundus/fundus.config.yaml:ro
       - ./certificates/gateway:/run/fundus/tls:ro
     depends_on:
-      - platform
-      - valkey
+      app-platform:
+        condition: service_healthy
+      platform:
+        condition: service_started
+      valkey:
+        condition: service_started
     restart: unless-stopped
     networks:
       fundus:
         ipv4_address: 10.89.250.11
       exchange:
+      host:
 
   # The one published port, http://fundus.localhost:3000: spreads requests
   # over the gateways. Its fixed address is the trusted proxy of the gateway.
@@ -261,13 +261,14 @@ services:
       gateway:
         aliases: [mcp-gateway.gateway]
 
-# Five networks, so that each container sees only what it needs: `fundus`
+# Six networks, so that each container sees only what it needs: `fundus`
 # (the proxy, the platform's gateway, the platform and the MCP gateway),
 # `database` (PostgreSQL and the MCP gateway), `gateway` (the MCP gateway
 # and its Valkey), `platform` (everything the platform uses; the MCP
 # gateway never joins it: Mailpit holds sign-in codes, the platform's
-# Valkey has no password) and `exchange` (the platform's gateway and
-# Valkey, for the cached JWTs).
+# Valkey has no password), `exchange` (the platform's gateway and
+# Valkey, for the cached JWTs) and `host` (the platform's gateway and
+# app-platform, whose pages only the gateway serves).
 networks:
   fundus:
     ipam:
@@ -294,6 +295,10 @@ networks:
     ipam:
       config:
         - subnet: 10.89.254.0/24
+  host:
+    ipam:
+      config:
+        - subnet: 10.89.255.0/24
 
 # The token that installs the @fundusstack packages while building the
 # gateway image, never part of the image, and the master key files that
@@ -312,4 +317,3 @@ secrets:
 volumes:
   postgres-data:
   mcp-gateway-valkey-data:
-  host-page:

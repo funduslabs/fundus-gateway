@@ -31,8 +31,8 @@ dependencies:
   # to false here. An exact version: the gateway is tested with it. Helm
   # takes no digest here; CI and the release check that `helm dependency
   # build` pulls this one:
-  # digest: sha256:3a2315a147ce0910716459acf6af8767f09760945814f7791e9e5be1c8f11523
+  # digest: sha256:ce73aa7ffce8c996f30b7d189bfd9cff11ab5b50238db0af09e0be1a5e32d189
   - name: fundus-platform
-    version: 0.23.0
+    version: 0.36.0
     repository: oci://ghcr.io/funduslabs/charts
     condition: fundus-platform.enabled

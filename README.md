@@ -134,8 +134,8 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | `packages/mcp-gateway-authz`       | Internal: SpiceDB schema fragment and its names ([README](./packages/mcp-gateway-authz/README.md))                            |
 | `packages/mcp-gateway-sdk`         | API client ([README](./packages/mcp-gateway-sdk/README.md))                                                                   |
 | `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers and the stub server for tests ([README](./packages/mcp-gateway-upstream/README.md)) |
-| `deploy/`                          | Compose bundle: the platform 0.23.0 (its three images) and two gateway replicas ([README](./deploy/README.md))                |
-| `deploy/charts/fundus-mcp-gateway` | Helm chart on top of `fundus-platform` 0.23.0 ([README](./deploy/charts/fundus-mcp-gateway/README.md))                        |
+| `deploy/`                          | Compose bundle: the platform 0.36.0 (its three images) and two gateway replicas ([README](./deploy/README.md))                |
+| `deploy/charts/fundus-mcp-gateway` | Helm chart on top of `fundus-platform` 0.36.0 ([README](./deploy/charts/fundus-mcp-gateway/README.md))                        |
 | `tooling/mcp-gateway-installation` | Internal: client of a running installation for the benchmark and the demo's seed                                              |
 | `scripts/smoke-test`               | Smoke tests of the Compose bundle and the chart                                                                               |
 | `scripts/demo`                     | The local demo's scripts, seed and stub servers ([guide](./.docs/demo.md))                                                    |

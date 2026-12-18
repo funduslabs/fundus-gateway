@@ -2,13 +2,13 @@
 
 The MCP Gateway on Kubernetes: the image `fundus-mcp-gateway`
 with several replicas, registered as a product and an internal subscriber
-of the platform chart `fundus-platform` 0.23.0, which it depends on, and
+of the platform chart `fundus-platform` 0.36.0, which it depends on, and
 served over mutual TLS with a certificate of the platform's internal
 authority ([Mutual TLS](#mutual-tls)). The platform chart runs the
 platform's three deployables, each from its published image pinned by
-version and digest in this chart's values: `service-platform` 0.23.0,
-`service-gateway` 0.23.0, the single entry point in front of the platform
-and the gateway, and `app-platform` 0.13.0, the host page.
+version and digest in this chart's values: `service-platform` 0.36.0,
+`service-gateway` 0.36.0, the single entry point in front of the platform
+and the gateway, and `app-platform` 0.15.9, the host page.
 
 | Resource                                  | What it is                                                                                        |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -429,52 +429,52 @@ GitOps tools), use `secrets.existingSecret`.
 
 ## Values
 
-| Key                                                                           | Default                                                     | Description                                                                                     |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `image.repository`                                                            | `ghcr.io/funduslabs/fundus-mcp-gateway`                     | Image of service-mcp-gateway                                                                    |
-| `image.tag`                                                                   | the chart's `appVersion`                                    | Image tag                                                                                       |
-| `image.digest`                                                                | `""`                                                        | `sha256:…`; pulls by digest when set                                                            |
-| `image.pullPolicy`                                                            | `IfNotPresent`                                              |                                                                                                 |
-| `imagePullSecrets`                                                            | `[]`                                                        | Pull secret for ghcr.io while the image is private                                              |
-| `replicaCount`                                                                | `2`                                                         | Gateway replicas                                                                                |
-| `secrets.existingSecret`                                                      | `""`                                                        | Secret with the gateway's secrets ([Secrets](#secrets))                                         |
-| `secrets.generate`                                                            | `false`                                                     | Evaluation: generate it; needs the platform's bundled PostgreSQL and `valkey.enabled`           |
-| `extraEnv`, `extraEnvFrom`                                                    | `[]`                                                        | Extra environment of the gateway containers                                                     |
-| `extraVolumes`, `extraVolumeMounts`                                           | `[]`                                                        | Extra volumes, e.g. secrets as files                                                            |
-| `service.port`                                                                | `3000`                                                      | Port of the Service (always ClusterIP)                                                          |
-| `tls.enabled`                                                                 | `true`                                                      | Mutual TLS with the platform's internal authority; must match `global.fundus.mtls.enabled`      |
-| `tls.existingSecret`                                                          | `""`                                                        | A Secret with `tls.crt`, `tls.key`, `ca.crt` instead of a cert-manager Certificate              |
-| `tls.issuerRef`                                                               | `{}`: `global.fundus.mtls.issuerRef`                        | The cert-manager issuer of the internal authority                                               |
-| `tls.duration`, `tls.renewBefore`                                             | `2160h`, `720h`                                             | Validity of the certificate and the renewal before its end                                      |
-| `metrics.enabled`, `metrics.port`                                             | `true`, `9464`                                              | `/metrics` on its own port and ClusterIP Service, without authentication                        |
-| `metrics.serviceMonitor.enabled`                                              | `false`                                                     | A ServiceMonitor; `interval` (`30s`) and `labels`                                               |
-| `podDisruptionBudget.enabled`, `.maxUnavailable`                              | `true`, `1`                                                 |                                                                                                 |
-| `podAntiAffinity`                                                             | `soft`                                                      | Replicas on different nodes: `soft`, `hard` or `none`; `affinity` replaces it                   |
-| `serviceAccount.create`, `.name`, `.annotations`                              | `true`, `""`, `{}`                                          | No token is mounted                                                                             |
-| `podAnnotations`, `podLabels`                                                 | `{}`                                                        | E.g. a Vault Agent injector's annotations                                                       |
-| `podSecurityContext`, `securityContext`                                       | uid 1000, read-only root, no caps                           | Restricted pod security profile                                                                 |
-| `resources`                                                                   | requests 100m / 256Mi, limit 512Mi                          |                                                                                                 |
-| `startupProbe`, `livenessProbe`                                               | `/health/live`                                              |                                                                                                 |
-| `readinessProbe`                                                              | `/health/ready`                                             | Ready once migrated and connected to PostgreSQL and Valkey                                      |
-| `nodeSelector`, `tolerations`, `affinity`                                     | `{}`, `[]`, `{}`                                            |                                                                                                 |
-| `priorityClassName`                                                           | `""`                                                        |                                                                                                 |
-| `terminationGracePeriodSeconds`                                               | `30`                                                        |                                                                                                 |
-| `networkPolicy.enabled`                                                       | `true`                                                      | Only the platform and its gateway reach the gateway                                             |
-| `networkPolicy.gatewayPodLabels`                                              | `{}`                                                        | The pod labels of the platform's gateway; those of the release's `service-gateway` when empty   |
-| `networkPolicy.platformPodLabels`                                             | `{}`                                                        | The platform's pod labels; those of the release's `service-platform` when empty                 |
-| `networkPolicy.metricsFrom`                                                   | `[]`                                                        | NetworkPolicy peers that may scrape `/metrics`; nobody when empty                               |
-| `valkey.enabled`                                                              | `false`                                                     | Evaluation: the gateway's own Valkey with a password; `image`, `resources`                      |
-| `databaseInit.image`                                                          | `postgres:18.7-alpine`                                      | Evaluation: the image of the Job that creates the gateway's roles                               |
-| `global.fundus.*`                                                             | the platform chart's                                        | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the platform         |
-| `fundus-platform.enabled`                                                     | `true`                                                      | The platform chart; `false` in a bundle that has it once                                        |
-| `fundus-platform.service-platform.image`, `.hostPage.image`                   | `service-platform` 0.23.0, `app-platform` 0.13.0, by digest | The platform's image and the host page's                                                        |
-| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image` | 0.23.0, 0.13.0, by digest                                   | The images of the platform's gateway and host app                                               |
-| `fundus-platform.service-platform.extraEnv`                                   | `NODE_EXTRA_CA_CERTS`                                       | The platform trusts the internal authority for its deliveries to the gateway                    |
-| `fundus-platform.service-platform.products.mcp-gateway`                       | the release `fundus`'s Service and module                   | The registration ([Configuration](#configuration))                                              |
-| `fundus-platform.service-platform.internalSubscribers.mcp-gateway`            | the release `fundus`'s webhook path                         | The platform events the gateway handles ([Configuration](#configuration))                       |
-| `fundus-platform.service-platform.config.sections.products.mcp-gateway`       | references, Prometheus, mutual TLS, protected hosts         | The gateway's section ([Configuration](#configuration))                                         |
-| `fundus-platform.postgresql.clientPodLabels`                                  | `{}`                                                        | Evaluation: the gateway's `app.kubernetes.io/name` and `instance`, so its pods reach PostgreSQL |
-| `fundus-platform.*`                                                           |                                                             | Every other value of the platform chart                                                         |
+| Key                                                                           | Default                                             | Description                                                                                     |
+| ----------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `image.repository`                                                            | `ghcr.io/funduslabs/fundus-mcp-gateway`             | Image of service-mcp-gateway                                                                    |
+| `image.tag`                                                                   | the chart's `appVersion`                            | Image tag                                                                                       |
+| `image.digest`                                                                | `""`                                                | `sha256:…`; pulls by digest when set                                                            |
+| `image.pullPolicy`                                                            | `IfNotPresent`                                      |                                                                                                 |
+| `imagePullSecrets`                                                            | `[]`                                                | Pull secret for ghcr.io while the image is private                                              |
+| `replicaCount`                                                                | `2`                                                 | Gateway replicas                                                                                |
+| `secrets.existingSecret`                                                      | `""`                                                | Secret with the gateway's secrets ([Secrets](#secrets))                                         |
+| `secrets.generate`                                                            | `false`                                             | Evaluation: generate it; needs the platform's bundled PostgreSQL and `valkey.enabled`           |
+| `extraEnv`, `extraEnvFrom`                                                    | `[]`                                                | Extra environment of the gateway containers                                                     |
+| `extraVolumes`, `extraVolumeMounts`                                           | `[]`                                                | Extra volumes, e.g. secrets as files                                                            |
+| `service.port`                                                                | `3000`                                              | Port of the Service (always ClusterIP)                                                          |
+| `tls.enabled`                                                                 | `true`                                              | Mutual TLS with the platform's internal authority; must match `global.fundus.mtls.enabled`      |
+| `tls.existingSecret`                                                          | `""`                                                | A Secret with `tls.crt`, `tls.key`, `ca.crt` instead of a cert-manager Certificate              |
+| `tls.issuerRef`                                                               | `{}`: `global.fundus.mtls.issuerRef`                | The cert-manager issuer of the internal authority                                               |
+| `tls.duration`, `tls.renewBefore`                                             | `2160h`, `720h`                                     | Validity of the certificate and the renewal before its end                                      |
+| `metrics.enabled`, `metrics.port`                                             | `true`, `9464`                                      | `/metrics` on its own port and ClusterIP Service, without authentication                        |
+| `metrics.serviceMonitor.enabled`                                              | `false`                                             | A ServiceMonitor; `interval` (`30s`) and `labels`                                               |
+| `podDisruptionBudget.enabled`, `.maxUnavailable`                              | `true`, `1`                                         |                                                                                                 |
+| `podAntiAffinity`                                                             | `soft`                                              | Replicas on different nodes: `soft`, `hard` or `none`; `affinity` replaces it                   |
+| `serviceAccount.create`, `.name`, `.annotations`                              | `true`, `""`, `{}`                                  | No token is mounted                                                                             |
+| `podAnnotations`, `podLabels`                                                 | `{}`                                                | E.g. a Vault Agent injector's annotations                                                       |
+| `podSecurityContext`, `securityContext`                                       | uid 1000, read-only root, no caps                   | Restricted pod security profile                                                                 |
+| `resources`                                                                   | requests 100m / 256Mi, limit 512Mi                  |                                                                                                 |
+| `startupProbe`, `livenessProbe`                                               | `/health/live`                                      |                                                                                                 |
+| `readinessProbe`                                                              | `/health/ready`                                     | Ready once migrated and connected to PostgreSQL and Valkey                                      |
+| `nodeSelector`, `tolerations`, `affinity`                                     | `{}`, `[]`, `{}`                                    |                                                                                                 |
+| `priorityClassName`                                                           | `""`                                                |                                                                                                 |
+| `terminationGracePeriodSeconds`                                               | `30`                                                |                                                                                                 |
+| `networkPolicy.enabled`                                                       | `true`                                              | Only the platform and its gateway reach the gateway                                             |
+| `networkPolicy.gatewayPodLabels`                                              | `{}`                                                | The pod labels of the platform's gateway; those of the release's `service-gateway` when empty   |
+| `networkPolicy.platformPodLabels`                                             | `{}`                                                | The platform's pod labels; those of the release's `service-platform` when empty                 |
+| `networkPolicy.metricsFrom`                                                   | `[]`                                                | NetworkPolicy peers that may scrape `/metrics`; nobody when empty                               |
+| `valkey.enabled`                                                              | `false`                                             | Evaluation: the gateway's own Valkey with a password; `image`, `resources`                      |
+| `databaseInit.image`                                                          | `postgres:18.7-alpine`                              | Evaluation: the image of the Job that creates the gateway's roles                               |
+| `global.fundus.*`                                                             | the platform chart's                                | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the platform         |
+| `fundus-platform.enabled`                                                     | `true`                                              | The platform chart; `false` in a bundle that has it once                                        |
+| `fundus-platform.service-platform.image`                                      | `service-platform` 0.36.0, by digest                | The platform's image                                                                            |
+| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image` | 0.36.0, 0.15.9, by digest                           | The images of the platform's gateway and of the host page                                       |
+| `fundus-platform.service-platform.extraEnv`                                   | `NODE_EXTRA_CA_CERTS`                               | The platform trusts the internal authority for its deliveries to the gateway                    |
+| `fundus-platform.service-platform.products.mcp-gateway`                       | the release `fundus`'s Service and module           | The registration ([Configuration](#configuration))                                              |
+| `fundus-platform.service-platform.internalSubscribers.mcp-gateway`            | the release `fundus`'s webhook path                 | The platform events the gateway handles ([Configuration](#configuration))                       |
+| `fundus-platform.service-platform.config.sections.products.mcp-gateway`       | references, Prometheus, mutual TLS, protected hosts | The gateway's section ([Configuration](#configuration))                                         |
+| `fundus-platform.postgresql.clientPodLabels`                                  | `{}`                                                | Evaluation: the gateway's `app.kubernetes.io/name` and `instance`, so its pods reach PostgreSQL |
+| `fundus-platform.*`                                                           |                                                     | Every other value of the platform chart                                                         |
 
 `values.schema.json` checks the values; the gateway checks its section of
 `fundus.config.yaml` itself when it starts.
@@ -523,7 +523,7 @@ The chart's `version` and `appVersion` follow
 to `oci://ghcr.io/funduslabs/charts` after the image of that version. A
 change to the chart is released with the next version of
 service-mcp-gateway: add a changeset for `@fundusstack/service-mcp-gateway`.
-The platform chart's version is pinned exactly (0.23.0) in `Chart.yaml` and
+The platform chart's version is pinned exactly (0.36.0) in `Chart.yaml` and
 `Chart.lock` (`helm dependency update` after a change). Helm takes no
 digest for a dependency, so `Chart.yaml` names the chart's digest in a
 comment, which CI and the release compare with the one `helm dependency
