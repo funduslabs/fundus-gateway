@@ -5,6 +5,7 @@
     "apps/module-mcp-gateway": {
       "entry": [
         "src/module.ts",
+        "server/serve.ts",
         "scripts/*.ts",
         "src/**/*.test.{ts,tsx}",
         "src/**/*.stories.tsx",

@@ -27,6 +27,7 @@ catalog:
   "@fundusstack/secrets-azure-key-vault": ^0.2.5
   "@fundusstack/secrets-vault": ^0.2.5
   "@fundusstack/server": ^0.16.2
+  "@fundusstack/static-server": ^0.1.1
   "@fundusstack/core": ^0.9.0
   "@fundusstack/secrets": ^0.8.0
   "@fundusstack/module-sdk": 0.36.0

@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "rsbuild dev",
-    "build": "rsbuild build && node scripts/checkModuleEntry.ts",
+    "build": "rsbuild build && node scripts/checkModuleEntry.ts && tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "storybook": "storybook dev --port 6007",
@@ -26,6 +26,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@fundusstack/static-server": "catalog:",
     "@fundusstack/storybook": "catalog:",
     "@fundusstack/tsconfig": "catalog:",
     "@rsbuild/core": "catalog:",
@@ -39,6 +40,7 @@
     "jsdom": "catalog:",
     "msw": "catalog:",
     "storybook": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
