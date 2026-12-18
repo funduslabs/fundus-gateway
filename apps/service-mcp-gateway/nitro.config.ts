@@ -1,28 +1,8 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "nitro";
 
 /** The module that makes the options of Nitro's server. */
 const serverOptionsModule = fileURLToPath(new URL("./src/config/serverOptionsOf.ts", import.meta.url));
-
-/**
- * The console module's build (`module-mcp-gateway`, a dev dependency, so
- * Turborepo builds it first). The image serves it below `/module/`; the
- * platform's module proxy fetches it there and serves it to browsers below
- * `/_modules/mcp-gateway/`. Its addresses are relative to `mf-manifest.json`
- * and every other file name has a content hash, so no path names a version.
- */
-const moduleDist = join(import.meta.dirname, "node_modules/@fundusstack/module-mcp-gateway/dist");
-
-/** Fails the build without the module. */
-function checkedModuleDist(): string {
-  const remoteManifest = join(moduleDist, "mf-manifest.json");
-  if (!existsSync(remoteManifest)) {
-    throw new Error(`${remoteManifest} is missing: build @fundusstack/module-mcp-gateway first.`);
-  }
-  return moduleDist;
-}
 
 export default defineConfig({
   // File routing: `src/routes/` (one file per operation) and `src/middleware/`
@@ -46,9 +26,6 @@ export const serverEntryOptions = options.value;
 export const serverEntryExports = {};
 export const builtinWorkerExports = {};`,
   },
-  // The only public assets: the module's files; ETag and Last-Modified let
-  // the platform revalidate the entry, the only file without a content hash.
-  publicAssets: [{ baseURL: "/module", dir: checkedModuleDist() }],
   sourcemap: true,
   // Loaded by the argument validator's worker threads at run time, not imported, so
   // it is traced into `.output/server/node_modules` instead of bundled.
