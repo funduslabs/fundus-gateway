@@ -152,6 +152,6 @@ while [ "$index" -le "$replicas" ]; do
     echo "Replica $index does not reach the platform's JWKS at its internal address." >&2
     exit 1
   }
-  echo "Replica $index serves $(run node -e "$get" https://127.0.0.1:3000/version mcp-gateway)"
+  echo "Replica $index serves $(run node -e "$get" https://127.0.0.1:3000/api/mcp-gateway/v1/version mcp-gateway)"
   index=$((index + 1))
 done

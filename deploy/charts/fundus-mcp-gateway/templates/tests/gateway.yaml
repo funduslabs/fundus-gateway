@@ -30,7 +30,7 @@ spec:
         - sh
         - -c
         - |
-          wget -q --no-check-certificate -O /dev/null "$GATEWAY/health/ready" || { echo "Not ready."; exit 1; }
+          wget -q --no-check-certificate -O /dev/null "$GATEWAY/api/mcp-gateway/v1/health/ready" || { echo "Not ready."; exit 1; }
           out=$(wget --no-check-certificate -O /dev/null "$GATEWAY/api/mcp-gateway/v1/me" 2>&1 || true)
           echo "$out"
           echo "$out" | grep -q " $REFUSED "

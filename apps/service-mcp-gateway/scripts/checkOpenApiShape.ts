@@ -27,13 +27,6 @@ const SLUG = "mcp-gateway";
 /** The prefix of every operation path but those of `/.well-known/` (§ 8.2 (1)). */
 const API_PREFIX = `/api/${SLUG}/v1/`;
 
-/**
- * Paths the stack's shared contract tests (`@fundusstack/testing`) and the
- * platform still fix outside the prefix: health and version move with
- * FUN-250.
- */
-const CONTRACT_PATHS = new Set(["/health/live", "/health/ready", "/version"]);
-
 /** A path parameter: `{id}` for the addressed resource, `{<type>Id}` for a parent (§ 8.6 (4)). */
 const PATH_PARAMETER = /^(?:id|[a-z][A-Za-z0-9]*Id)$/;
 
@@ -136,6 +129,14 @@ function parameterNamesOf(operation: Operation, document: OpenApiDocument): stri
   );
 }
 
+/**
+ * Health and version: the stack's shared operations, answered by
+ * `handleLiveness`, `handleReadiness` and `handleVersion` of
+ * `@fundusstack/server` in one fixed shape for probes, without sparse
+ * fieldsets, as every service of the stack serves them.
+ */
+const SHARED_SYSTEM_OPERATIONS = new Set(["getLiveness", "getReadiness", "getVersion"]);
+
 /** The problems of an operation with the rules of § 8.9 and § 8.10 that its document shows. */
 function readWriteProblemsOf(
   method: string,
@@ -147,7 +148,7 @@ function readWriteProblemsOf(
   const names = parameterNamesOf(operation, document);
   const problems: string[] = [];
   const operationId = operation.operationId ?? "";
-  if (method === "get") {
+  if (method === "get" && !SHARED_SYSTEM_OPERATIONS.has(operationId)) {
     const schema = operation.responses?.["200"]?.content?.["application/vnd.api+json"]?.schema;
     for (const type of schema === undefined ? [] : resourceTypesOf(schema, document)) {
       if (!names.includes(`fields[${type}]`)) problems.push(`${name} does not accept fields[${type}].`);
@@ -200,7 +201,7 @@ function problemsOf(method: string, path: string, operation: Operation): string[
       `${name}: operationId ${operationId} must start with ${verbsOf(method, path).join(" or ")}.`,
     );
   }
-  if (!path.startsWith(API_PREFIX) && !path.startsWith("/.well-known/") && !CONTRACT_PATHS.has(path)) {
+  if (!path.startsWith(API_PREFIX) && !path.startsWith("/.well-known/")) {
     problems.push(`${name}: the path must start with ${API_PREFIX} or /.well-known/.`);
   }
   if (path.startsWith("/.well-known/") && protocol === undefined) {

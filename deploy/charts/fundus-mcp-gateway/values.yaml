@@ -137,23 +137,23 @@ resources:
     memory: 512Mi
 
 # The gateway is ready once migrated and connected to PostgreSQL and Valkey
-# (/health/ready); /health/live checks only the process.
+# (/api/mcp-gateway/v1/health/ready); …/health/live checks only the process.
 startupProbe:
   httpGet:
-    path: /health/live
+    path: /api/mcp-gateway/v1/health/live
     port: http
   periodSeconds: 2
   failureThreshold: 30
 livenessProbe:
   httpGet:
-    path: /health/live
+    path: /api/mcp-gateway/v1/health/live
     port: http
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 3
 readinessProbe:
   httpGet:
-    path: /health/ready
+    path: /api/mcp-gateway/v1/health/ready
     port: http
   periodSeconds: 5
   timeoutSeconds: 3

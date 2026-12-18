@@ -120,7 +120,7 @@ for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.i
     exit 1
   }
   run wget -q -O /dev/null http://127.0.0.1:9464/metrics || { echo "$pod serves no /metrics." >&2; exit 1; }
-  echo "$pod serves $(run node -e "$get" https://127.0.0.1:3000/version "$gateway")"
+  echo "$pod serves $(run node -e "$get" https://127.0.0.1:3000/api/mcp-gateway/v1/version "$gateway")"
 done
 
 tmp=$(mktemp -d)
@@ -163,7 +163,7 @@ probe="$release-smoke-probe"
 k delete pod "$probe" --ignore-not-found > /dev/null
 k run "$probe" --restart=Never --image=busybox:1.37.0 --labels=app.kubernetes.io/part-of=fundus --command -- sh -c "
   wget -q -T 10 --no-check-certificate -O /dev/null https://$platform:3000/health/live || exit 3
-  if wget -q -T 5 --no-check-certificate -O /dev/null https://$gateway:3000/health/live; then exit 4; fi" > /dev/null
+  if wget -q -T 5 --no-check-certificate -O /dev/null https://$gateway:3000/api/mcp-gateway/v1/health/live; then exit 4; fi" > /dev/null
 probe_done() { k get pod "$probe" -o jsonpath='{.status.phase}' | grep -qE '^(Succeeded|Failed)$'; }
 retry 120 probe_done || { echo "The probe pod did not finish." >&2; k describe pod "$probe" >&2; exit 1; }
 outcome=$(k get pod "$probe" -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}')

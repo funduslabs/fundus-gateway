@@ -7,20 +7,20 @@ Feature: A secret provider the gateway cannot reach
   @operation:getReadiness:200
   Scenario: The gateway is ready when Vault and Azure Key Vault answer
     Given a gateway with the Vault and Azure Key Vault providers
-    When I call GET "/health/ready" on the gateway
+    When I call GET "/api/mcp-gateway/v1/health/ready" on the gateway
     Then the response status is 200
-    And the response value "/checks/vault:connection/0/status" is "pass"
-    And the response value "/checks/azure-key-vault:connection/0/status" is "pass"
+    And the response value "/data/attributes/checks/vault:connection/0/status" is "pass"
+    And the response value "/data/attributes/checks/azure-key-vault:connection/0/status" is "pass"
     And the response matches the documented schema
 
   Scenario Outline: The gateway is not ready without a secret provider
     Given a gateway with the Vault and Azure Key Vault providers that cannot reach "<provider>"
-    When I call GET "/health/ready" on the gateway
+    When I call GET "/api/mcp-gateway/v1/health/ready" on the gateway
     Then the response status is 503
-    And the response value "/status" is "fail"
-    And the response value "/checks/<failing>:connection/0/status" is "fail"
-    And the response value "/checks/<passing>:connection/0/status" is "pass"
-    And the response value "/checks/postgres:connection/0/status" is "pass"
+    And the response value "/errors/0/code" is "unavailable"
+    And the response value "/meta/checks/<failing>:connection/0/status" is "fail"
+    And the response value "/meta/checks/<passing>:connection/0/status" is "pass"
+    And the response value "/meta/checks/postgres:connection/0/status" is "pass"
     And the response matches the documented schema
 
     @operation:getReadiness:503

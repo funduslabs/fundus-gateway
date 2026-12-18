@@ -13,7 +13,7 @@ is built to is [`.docs/api.md`](../../.docs/api.md).
 
 Every request reaches the service through the platform proxy, which strips
 `/api/mcp-gateway`, so the service serves `/v1/…` and `/mcp/…` (.docs/api.md
-§1). Probes and the platform call `/health/*`, `/version` and
+§1). Probes and the platform call `/api/mcp-gateway/v1/health/*`, `/api/mcp-gateway/v1/version` and
 `/.well-known/fundus-manifest` at the service address directly, and the platform
 delivers its events to `/api/mcp-gateway/v1/webhooks/platform` there; Nitro serves the
 OpenAPI document at `/_openapi.json`.
@@ -278,7 +278,7 @@ named header; the value is never stored, logged, answered or put in an
 event. A `dynamic_secret` server gets a new Vault secret for every
 upstream request, renewed while it runs and revoked when it is over. A credential the gateway cannot get refuses the call with
 `-31004` `credential_unavailable`, the provider's code and the next step.
-`/health/ready` reports `vault:connection` and
+`/api/mcp-gateway/v1/health/ready` reports `vault:connection` and
 `azure-key-vault:connection` for the configured providers. The features
 run Vault in dev mode (KV, AppRole, the database engine on the test
 PostgreSQL) and a local stub of Entra ID and Key Vault
@@ -289,8 +289,8 @@ PostgreSQL) and a local stub of Entra ID and Key Vault
 The platform and `service-gateway` reach every product origin over mutual TLS only. With `http.tls` the
 gateway serves only HTTPS with its certificate of the installation's internal authority
 (`@fundusstack/mtls`) and answers `403` `forbidden` to every request whose connection presented no client
-certificate of that authority, with two exceptions: `GET` and `HEAD` of `/health/live` and
-`/health/ready`, which the kubelet and the image's health check probe without one, and `POST
+certificate of that authority, with two exceptions: `GET` and `HEAD` of `/api/mcp-gateway/v1/health/live` and
+`…/health/ready`, which the kubelet and the image's health check probe without one, and `POST
 /api/mcp-gateway/v1/webhooks/platform`, which the platform posts to its internal subscribers without a
 client certificate and which is authenticated by its Standard Webhooks signature before anything else is
 read. The platform verifies the gateway's certificate there with its trusted authorities, so it must trust
@@ -320,7 +320,7 @@ file, also a mounted Kubernetes secret, or the transit engine of OpenBao or
 HashiCorp Vault) and kept unwrapped in memory for `durations.dataKeyCache`
 (1 minute). The tenant purge deletes the tenant's data keys, so no backup
 can decrypt its secrets any more. A transit server is
-checked by `/health/ready` (`key-management:connection`) and protected from
+checked by `/api/mcp-gateway/v1/health/ready` (`key-management:connection`) and protected from
 upstream requests.
 
 **Rotating the master key** needs no secret to be encrypted again: every
@@ -420,7 +420,7 @@ environment as well.
 The data layer:
 
 - Schema `mcp_gateway`, migrated at start by the migration role under an
-  advisory lock (forward only); `/health/ready` fails until then. The
+  advisory lock (forward only); `/api/mcp-gateway/v1/health/ready` fails until then. The
   application role owns no table and has no `BYPASSRLS`; the service
   refuses to serve otherwise.
 - Every table has `tenant_id`, keys starting with it and forced row-level

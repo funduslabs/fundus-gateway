@@ -61,8 +61,8 @@ catalogs:
       specifier: ^0.2.5
       version: 0.2.5
     '@fundusstack/server':
-      specifier: ^0.16.2
-      version: 0.16.2
+      specifier: ^0.18.0
+      version: 0.18.0
     '@fundusstack/static-server':
       specifier: ^0.1.1
       version: 0.1.1
@@ -70,8 +70,8 @@ catalogs:
       specifier: ^0.5.0
       version: 0.5.0
     '@fundusstack/testing':
-      specifier: ^0.17.4
-      version: 0.17.4
+      specifier: ^0.18.0
+      version: 0.18.0
     '@fundusstack/tsconfig':
       specifier: ^0.2.0
       version: 0.2.0
@@ -395,7 +395,7 @@ importers:
         version: 0.2.5
       '@fundusstack/server':
         specifier: 'catalog:'
-        version: 0.16.2(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+        version: 0.18.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -429,7 +429,7 @@ importers:
         version: link:../../tooling/mcp-gateway-installation
       '@fundusstack/testing':
         specifier: 'catalog:'
-        version: 0.17.4(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.18.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@fundusstack/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0
@@ -459,7 +459,7 @@ importers:
         version: link:../mcp-gateway-contracts
       '@fundusstack/testing':
         specifier: 'catalog:'
-        version: 0.17.4(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.18.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@fundusstack/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0
@@ -566,7 +566,7 @@ importers:
         version: 0.9.0
       '@fundusstack/server':
         specifier: 'catalog:'
-        version: 0.16.2(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+        version: 0.18.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -591,7 +591,7 @@ importers:
         version: 0.5.0
       '@fundusstack/testing':
         specifier: 'catalog:'
-        version: 0.17.4(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
+        version: 0.18.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
     devDependencies:
       '@fundusstack/tsconfig':
         specifier: 'catalog:'
@@ -1426,14 +1426,17 @@ packages:
   '@fundusstack/authz@0.5.0':
     resolution: {integrity: sha512-LoYuy9rLfHbFohABq3NyH/y+sCW5yjA/STErUr1cqdRzv2cUGdPXU7EvdztxWEmaxqk4MFwCxabjbndE9qa+iw==}
 
-  '@fundusstack/authz@0.9.0':
-    resolution: {integrity: sha512-OBr8T768xBN18HBRrua0TleMb0yDKui8TeMCNCcJLxHB79GLAAl9pgCh+iSBpFkc04HqrNEzQooi5BXS8Gh5TQ==}
+  '@fundusstack/authz@0.9.1':
+    resolution: {integrity: sha512-7Pauyj+wDOS53wuHaHQoNZMLsoRIWNEAxVI08p0fDF5MiQ+PiLp1+KWO4bMOkfe1wFsZ4wiko3MUJrIG746SdQ==}
 
   '@fundusstack/config@0.3.1':
     resolution: {integrity: sha512-NAC8Mae9FAfaS/KGEQ+ZEOTG2udWnzqI4nJZJS7LbE2oezWrYUz668BlRoBLEYC+2j7tHLOifPBuNb4Po1ZeXw==}
 
   '@fundusstack/config@0.3.5':
     resolution: {integrity: sha512-Ist2RdK5hTuOi49UNwoajGcnZ9DuTZnx1iTZp9spLjgUCf8C7AkTbTt8NEQzh8N2fWE4phI2RvWG7t1qKjOhVw==}
+
+  '@fundusstack/config@0.3.6':
+    resolution: {integrity: sha512-juJZLCRPZuRKpAN7xZjz5U0F4xlx/JKZJU/rqzy2vk7h7yKSROB26Gx6zixDSV5/rhU2/l0NagGV1dX5IjN18g==}
 
   '@fundusstack/core@0.5.0':
     resolution: {integrity: sha512-OoytBMNhPYOfJiJVp32QhP1kbe2hkV1wANsXNDUkaGP1mOhdn4hna4r+LcA9KhO83GSqlEFxRrLPY6MklXg8rA==}
@@ -1446,6 +1449,9 @@ packages:
 
   '@fundusstack/manifest@0.9.0':
     resolution: {integrity: sha512-GgAM7Qimh15U8ou88HtKc3u9waBdniAjLDPH/R2ugiPkOUCcA2flBbYLymK5jPqPWz77toE1AiorY/van/2jUQ==}
+
+  '@fundusstack/manifest@0.9.1':
+    resolution: {integrity: sha512-rQaNI5EUmNGTyM87Wd/4g9Kv5XYy2dCc0gwRq//gjO/GuKMovZMgqAwXGiuD3s4hYNtMJnZFf9VAazIxgi3/YQ==}
 
   '@fundusstack/module-sdk@0.36.0':
     resolution: {integrity: sha512-t9d8ggzo0oE4Hh5d9Owf5CbMGVlJkpkb91jqKHUnB5rdyIhNhZnmjJFeXNV/PNiyRZsHyOSWa8PYQkL1TYSV3A==}
@@ -1516,8 +1522,8 @@ packages:
   '@fundusstack/secrets@0.8.0':
     resolution: {integrity: sha512-NuF1Fqd9/1VlG3GI4tXn/wDWbCwLiDsQI5AW8uigSGqWBE9Lr4D8IUSudUy/ExS2213zqH08ufq/CXkimXjZ3Q==}
 
-  '@fundusstack/server@0.16.2':
-    resolution: {integrity: sha512-J/D5CvwS3CuJR5g22OD/JNjYQY2+Z5YALSzBKNreBu0ihaff+mr90TSQ22YCZSDgDtN9f0jT3fopahg7bUogGw==}
+  '@fundusstack/server@0.18.0':
+    resolution: {integrity: sha512-HmRPJGcCnarxEYnDZgfzI9nO9Zux5mxOSrhoMzichKq6UmVLxQv4fz8UGpjQKFvHPFFwjT8HU3U8XGp1zI8a/Q==}
 
   '@fundusstack/static-server@0.1.1':
     resolution: {integrity: sha512-xwdD7Th62w4f0L3PVJ9IutW5dOf8zU0+/bKTpeUcRyXTvvNDnAgqgtr0va/2m6/tSqgz4shNN/A/2rFA5zwPMQ==}
@@ -1541,8 +1547,8 @@ packages:
       vitest:
         optional: true
 
-  '@fundusstack/testing@0.17.4':
-    resolution: {integrity: sha512-mFU1UJF3JwiOLhDLzEaTmMvnPVOCyGNspY//racrWDdR9IrRFbNDSXQP/5KoYWZctFx28BQRQsMu2Eo400q5/Q==}
+  '@fundusstack/testing@0.18.0':
+    resolution: {integrity: sha512-Ihe1JirMnE0TsWSLuiP43VUfnWXczE973CnFYtER4DckAUb0VEzwh/Ffl2lVv8syAttGKeQTXTM+UQHfl/h6CQ==}
     peerDependencies:
       '@cucumber/cucumber': ^13.3.0
 
@@ -7170,7 +7176,7 @@ snapshots:
     dependencies:
       '@fundusstack/core': 0.5.0
 
-  '@fundusstack/authz@0.9.0':
+  '@fundusstack/authz@0.9.1':
     dependencies:
       '@fundusstack/core': 0.9.0
 
@@ -7181,6 +7187,12 @@ snapshots:
       zod: 4.6.7
 
   '@fundusstack/config@0.3.5':
+    dependencies:
+      '@fundusstack/core': 0.9.0
+      yaml: 2.9.1
+      zod: 4.6.7
+
+  '@fundusstack/config@0.3.6':
     dependencies:
       '@fundusstack/core': 0.9.0
       yaml: 2.9.1
@@ -7203,6 +7215,11 @@ snapshots:
       - react
 
   '@fundusstack/manifest@0.9.0':
+    dependencies:
+      '@fundusstack/core': 0.9.0
+      zod: 4.6.7
+
+  '@fundusstack/manifest@0.9.1':
     dependencies:
       '@fundusstack/core': 0.9.0
       zod: 4.6.7
@@ -7300,9 +7317,9 @@ snapshots:
       '@fundusstack/core': 0.5.0
       zod: 4.6.7
 
-  '@fundusstack/server@0.16.2(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
+  '@fundusstack/server@0.18.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
     dependencies:
-      '@fundusstack/config': 0.3.5
+      '@fundusstack/config': 0.3.6
       '@fundusstack/core': 0.9.0
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/exporter-metrics-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
@@ -7337,12 +7354,12 @@ snapshots:
       vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  '@fundusstack/testing@0.17.4(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
+  '@fundusstack/testing@0.18.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)':
     dependencies:
       '@cucumber/cucumber': 13.3.0
-      '@fundusstack/authz': 0.9.0
+      '@fundusstack/authz': 0.9.1
       '@fundusstack/core': 0.9.0
-      '@fundusstack/manifest': 0.9.0
+      '@fundusstack/manifest': 0.9.1
       jose: 6.2.19
       postgres: 4.2.0
       testcontainers: 12.2.2(bare-buffer@3.7.4)

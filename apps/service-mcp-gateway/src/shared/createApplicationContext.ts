@@ -32,7 +32,7 @@ import { createUpstream } from "./upstream/createUpstream.ts";
 import { tenantIssuers } from "./http/tenantIssuers.ts";
 import { errorFieldsOf } from "./telemetry/errorFieldsOf.ts";
 
-/** Name of the deployable in `/version`, logs, traces and metrics. */
+/** Name of the deployable in `/api/mcp-gateway/v1/version`, logs, traces and metrics. */
 const SERVICE_NAME = "service-mcp-gateway";
 
 /**

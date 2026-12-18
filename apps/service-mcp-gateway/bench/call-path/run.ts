@@ -159,12 +159,12 @@ if (direct.result === undefined)
   exitWith({ detail: `The stub refuses the benchmark's call: ${JSON.stringify(direct)}` });
 
 /**
- * Reads `/version` of the gateway instance it runs in, over mutual TLS with
+ * Reads `/api/mcp-gateway/v1/version` of the gateway instance it runs in, over mutual TLS with
  * the instance's own certificate (`http.tls` of the bundle).
  */
 const VERSION_OVER_MTLS = `const https = require("node:https"), tls = require("node:tls"), fs = require("node:fs");
 const file = (name) => fs.readFileSync("/run/fundus/tls/" + name);
-https.get("https://127.0.0.1:3000/version", { cert: file("tls.crt"), key: file("tls.key"), ca: file("ca.crt"),
+https.get("https://127.0.0.1:3000/api/mcp-gateway/v1/version", { cert: file("tls.crt"), key: file("tls.key"), ca: file("ca.crt"),
   checkServerIdentity: (_, certificate) => tls.checkServerIdentity("mcp-gateway", certificate) }, (response) => {
   let body = ""; response.on("data", (chunk) => (body += chunk)); response.on("end", () => process.stdout.write(body));
 }).on("error", () => process.exit(1));`;

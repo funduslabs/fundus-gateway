@@ -348,6 +348,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/mcp-gateway/v1/health/live": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Liveness of the process
+     * @description Liveness for probes: the resource `health-checks` `live` with the status `pass` while the process runs and answers requests. It checks no dependency, so a slow database never restarts the container. Called directly at the service address, without a credential, also without a client certificate under mutual TLS.
+     */
+    get: operations["getLiveness"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/mcp-gateway/v1/health/ready": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Readiness of the service
+     * @description Readiness for probes: runs every readiness check (PostgreSQL, Valkey and the configured secret providers: `vault:connection`, `azure-key-vault:connection`). When all pass, `200` with the resource `health-checks` `ready`, the status `pass` and each check under `checks`. Otherwise `503` with one error `unavailable` per failing check, its name in `meta.check` and its output in `detail`, and every check under the document's `meta.checks`. Called directly at the service address, without a credential, also without a client certificate under mutual TLS.
+     */
+    get: operations["getReadiness"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/mcp-gateway/v1/kill-switches": {
     parameters: {
       query?: never;
@@ -880,6 +920,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/mcp-gateway/v1/version": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Name and version of the running build
+     * @description The resource `versions` named by the running build: its name, its version and the major versions of the API it serves. Called directly at the service address, without a credential.
+     */
+    get: operations["getVersion"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/mcp-gateway/v1/virtual-servers": {
     parameters: {
       query?: never;
@@ -964,66 +1024,6 @@ export interface paths {
      * @description The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). A page of at most 1000 groups; `meta.truncated` tells when there were more, and `meta` counts over all of them. Pass `filter[to]` to page through a range that does not move. Needs `mcp-gateway.read_audit`.
      */
     get: operations["listWouldBeDenials"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/health/live": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Liveness of the process
-     * @description Health check (draft-inadarei-api-health-check) for liveness probes: `pass` while the process runs and answers requests. It checks no dependency, so a slow database never restarts the container. Called directly at the service address, without a credential.
-     */
-    get: operations["getLiveness"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/health/ready": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Readiness of the service
-     * @description Health check (draft-inadarei-api-health-check) for readiness probes: runs every readiness check (PostgreSQL, Valkey and the configured secret providers: `vault:connection`, `azure-key-vault:connection`) and reports each under `checks`. `pass` with 200 when all pass, `fail` with 503 and the failing checks' `output` otherwise. Called directly at the service address, without a credential.
-     */
-    get: operations["getReadiness"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/version": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Name and version of the running build
-     * @description Name and version of the running build and the major versions of the API it serves. Called directly at the service address, without a credential.
-     */
-    get: operations["getVersion"];
     put?: never;
     post?: never;
     delete?: never;
@@ -3452,6 +3452,90 @@ export interface operations {
       };
     };
   };
+  getLiveness: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The process is live. */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["NoStore"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": {
+            data: {
+              /** @constant */
+              type: "health-checks";
+              /** @constant */
+              id: "live";
+              attributes: {
+                /** @constant */
+                status: "pass";
+              };
+            };
+          };
+        };
+      };
+    };
+  };
+  getReadiness: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every readiness check passes. */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["NoStore"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": {
+            data: {
+              /** @constant */
+              type: "health-checks";
+              /** @constant */
+              id: "ready";
+              attributes: {
+                /** @constant */
+                status: "pass";
+              };
+            };
+          };
+        };
+      };
+      /** @description At least one readiness check fails (`code`: `unavailable`). */
+      503: {
+        headers: {
+          "Cache-Control": components["headers"]["NoStore"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": {
+            errors: (components["schemas"]["Error"] & {
+              meta: {
+                /** @description Name of the failing check. */
+                check: string;
+              };
+            })[];
+            meta: Record<string, unknown>;
+          };
+        };
+      };
+    };
+  };
   listKillSwitches: {
     parameters: {
       query?: {
@@ -4729,6 +4813,50 @@ export interface operations {
       404: components["responses"]["NotFound"];
     };
   };
+  getVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["NoStore"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": {
+            data: {
+              /** @constant */
+              type: "versions";
+              /**
+               * @description The name of the build.
+               * @example service-mcp-gateway
+               */
+              id: string;
+              attributes: {
+                /** @example service-mcp-gateway */
+                name: string;
+                /** @example 1.4.0 */
+                version: string;
+                /**
+                 * @example [
+                 *       "v1"
+                 *     ]
+                 */
+                apiVersions: string[];
+              };
+            };
+          };
+        };
+      };
+    };
+  };
   listVirtualServers: {
     parameters: {
       query?: {
@@ -5018,115 +5146,6 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
-    };
-  };
-  getLiveness: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The process is live. */
-      200: {
-        headers: {
-          "Cache-Control": components["headers"]["NoStore"];
-          [name: string]: unknown;
-        };
-        content: {
-          "application/health+json": {
-            /** @constant */
-            status: "pass";
-          };
-        };
-      };
-    };
-  };
-  getReadiness: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Every readiness check passes. */
-      200: {
-        headers: {
-          "Cache-Control": components["headers"]["NoStore"];
-          [name: string]: unknown;
-        };
-        content: {
-          "application/health+json": {
-            /** @constant */
-            status: "pass";
-            /** @description One entry per readiness check, by its name (`postgres:connection`). */
-            checks: {
-              [key: string]: {
-                /** @enum {string} */
-                status: "pass" | "fail";
-                /** @description Why the check failed. */
-                output?: string;
-              }[];
-            };
-          };
-        };
-      };
-      /** @description At least one readiness check fails. */
-      503: {
-        headers: {
-          "Cache-Control": components["headers"]["NoStore"];
-          [name: string]: unknown;
-        };
-        content: {
-          "application/health+json": {
-            /** @constant */
-            status: "fail";
-            checks: {
-              [key: string]: {
-                /** @enum {string} */
-                status: "pass" | "fail";
-                output?: string;
-              }[];
-            };
-          };
-        };
-      };
-    };
-  };
-  getVersion: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          "Cache-Control": components["headers"]["NoStore"];
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @example service-mcp-gateway */
-            name: string;
-            /** @example 1.4.0 */
-            version: string;
-            /**
-             * @example [
-             *       "v1"
-             *     ]
-             */
-            apiVersions: string[];
-          };
-        };
-      };
     };
   };
 }

@@ -1,5 +1,5 @@
 /**
- * What the start in the background has done; `/health/ready` fails until
+ * What the start in the background has done; `/api/mcp-gateway/v1/health/ready` fails until
  * the database is migrated.
  */
 export interface StartState {

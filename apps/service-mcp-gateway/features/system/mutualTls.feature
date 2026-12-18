@@ -16,9 +16,9 @@ Feature: Mutual TLS inside the installation
   @operation:getLiveness:200
   Scenario: The health checks answer without a client certificate
     Given requests to the gateway present no client certificate
-    When I call GET "/health/live" on the gateway
+    When I call GET "/api/mcp-gateway/v1/health/live" on the gateway
     Then the response status is 200
-    And the response value "/status" is "pass"
+    And the response value "/data/attributes/status" is "pass"
 
   Scenario: A request without a client certificate is refused
     Given requests to the gateway present no client certificate
@@ -47,5 +47,5 @@ Feature: Mutual TLS inside the installation
     Then the response status is 204
 
   Scenario: Plain HTTP is not served
-    When I call GET "/health/live" on the gateway over plain HTTP
+    When I call GET "/api/mcp-gateway/v1/health/live" on the gateway over plain HTTP
     Then no HTTP response came back
