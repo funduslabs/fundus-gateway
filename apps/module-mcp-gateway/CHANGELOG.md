@@ -1,5 +1,20 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.8.0
+
+### Minor Changes
+
+- 9aabf93: The console module ships as its own image, `module-mcp-gateway`. It serves the build as static files with
+  `@fundusstack/static-server`, over mutual TLS with the internal authority when the section `moduleMcpGateway` names
+  TLS files.
+- b5a6d30: The gateway runs on the platform 0.36 (FUN-272): its manifest requires `^0.36`, and the Compose bundle and the Helm chart run `service-platform` 0.36.0, `service-gateway` 0.36.0 and `app-platform` 0.15.9 (chart `fundus-platform` 0.36.0), pinned by digest. The host page now comes from `app-platform`, which serves it over mutual TLS to the platform's gateway alone: Compose replaces the one-shot `host-page` with the service `app-platform` (its certificate from `./generate-certificates.sh`, run it again; the network `host`, 10.89.255.0/24), the platform's gateway gets `appPlatformUrl`, and the chart no longer sets `service-platform.hostPage`. `platform.http.behindGateway` is gone from the bundle's `fundus.config.yaml`. The console is built with `@fundusstack/module-sdk` 0.36.0 and `@fundusstack/ui` 3.1.5, which `app-platform` 0.15.9 shares.
+
+### Patch Changes
+
+- Updated dependencies [536b4b8]
+  - @fundusstack/mcp-gateway-contracts@0.8.0
+  - @fundusstack/mcp-gateway-sdk@0.8.1
+
 ## 0.7.2
 
 ### Patch Changes
