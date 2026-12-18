@@ -1,5 +1,12 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.9.0
+
+### Minor Changes
+
+- 8f08fc2: The generated types name health and version at `/api/mcp-gateway/v1/health/live`, `…/health/ready` and
+  `/api/mcp-gateway/v1/version`, answered as JSON:API.
+
 ## 0.8.1
 
 ### Patch Changes
