@@ -26,14 +26,14 @@ catalog:
   "@fundusstack/pseudonymization": ^0.5.1
   "@fundusstack/secrets-azure-key-vault": ^0.2.5
   "@fundusstack/secrets-vault": ^0.2.5
-  "@fundusstack/server": ^0.16.2
+  "@fundusstack/server": ^0.18.0
   "@fundusstack/static-server": ^0.1.1
   "@fundusstack/core": ^0.9.0
   "@fundusstack/secrets": ^0.8.0
   "@fundusstack/module-sdk": 0.36.0
   "@fundusstack/platform-sdk": ^0.12.0
   "@fundusstack/storybook": ^0.5.0
-  "@fundusstack/testing": ^0.17.4
+  "@fundusstack/testing": ^0.18.0
   "@fundusstack/tsconfig": ^0.2.0
   "@fundusstack/ui": 3.1.5
   "@opentelemetry/api": ^1.10.0

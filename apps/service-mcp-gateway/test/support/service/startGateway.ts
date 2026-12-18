@@ -170,7 +170,9 @@ function filesOf(configFile: string): { content: string; target: string; mode: n
 async function isLive(host: string, port: number, isTls: boolean): Promise<boolean> {
   if (isTls) return isLiveOverTls(host, port);
   try {
-    const response = await fetch(`http://${host}:${port}/health/live`, { signal: AbortSignal.timeout(1000) });
+    const response = await fetch(`http://${host}:${port}/api/mcp-gateway/v1/health/live`, {
+      signal: AbortSignal.timeout(1000),
+    });
     return response.ok;
   } catch {
     return false;
@@ -181,7 +183,14 @@ async function isLive(host: string, port: number, isTls: boolean): Promise<boole
 function isLiveOverTls(host: string, port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const probe = httpsRequest(
-      { host, port, path: "/health/live", rejectUnauthorized: false, agent: false, timeout: 1000 },
+      {
+        host,
+        port,
+        path: "/api/mcp-gateway/v1/health/live",
+        rejectUnauthorized: false,
+        agent: false,
+        timeout: 1000,
+      },
       (response) => {
         response.resume();
         resolve(response.statusCode === 200);

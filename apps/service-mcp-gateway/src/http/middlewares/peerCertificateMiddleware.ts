@@ -4,7 +4,10 @@ import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "../../readApplicationContext.ts";
 
 /** What a peer without a client certificate may still ask: the health checks of the kubelet. */
-const HEALTH_PATHS: ReadonlySet<string> = new Set(["/health/live", "/health/ready"]);
+const HEALTH_PATHS: ReadonlySet<string> = new Set([
+  "/api/mcp-gateway/v1/health/live",
+  "/api/mcp-gateway/v1/health/ready",
+]);
 
 /**
  * The platform's deliveries of its events: the platform posts to an
@@ -19,7 +22,7 @@ const PLATFORM_WEBHOOK_PATH = "/api/mcp-gateway/v1/webhooks/platform";
  * `403` `forbidden` unless its connection presented a client certificate
  * of the internal authority, such as the one of `service-gateway` or
  * `service-platform`. Without one only `GET` and `HEAD` of
- * `/health/live` and `/health/ready` go on, so that the kubelet can probe
+ * `/api/mcp-gateway/v1/health/live` and `…/health/ready` go on, so that the kubelet can probe
  * the gateway, and `POST` of the platform's webhook, which is signed. The
  * TLS handshake itself lets such a connection in only for that reason.
  * Without `http.tls` the gateway serves plain HTTP and every request goes

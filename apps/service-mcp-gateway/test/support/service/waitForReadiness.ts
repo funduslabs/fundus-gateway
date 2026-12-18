@@ -4,7 +4,7 @@ import { sendHttpRequest, waitUntil } from "@fundusstack/testing";
 const READINESS_TIMEOUT_MS = 60_000;
 
 /**
- * Waits until `/health/ready` of the gateway on the port answers `200`,
+ * Waits until `/api/mcp-gateway/v1/health/ready` of the gateway on the port answers `200`,
  * so the first scenario does not race the connections to PostgreSQL and
  * Valkey; with `except`, until every other check passes, for a gateway
  * that is cut off from that dependency on purpose. Not recorded
@@ -17,11 +17,13 @@ export async function waitForReadiness(port: number, except?: string): Promise<v
         port,
         host: "127.0.0.1",
         method: "GET",
-        path: "/health/ready",
+        path: "/api/mcp-gateway/v1/health/ready",
       });
       if (response.status === 200) return true;
       if (except === undefined) return undefined;
-      const checks = (response.json as { checks?: Record<string, { status: string }[]> }).checks ?? {};
+      // A failing check is in the error document's `meta.checks`.
+      const checks =
+        (response.json as { meta?: { checks?: Record<string, { status: string }[]> } }).meta?.checks ?? {};
       const failing = Object.entries(checks).filter(([, [check]]) => check?.status !== "pass");
       return failing.every(([name]) => name === except) ? true : undefined;
     },

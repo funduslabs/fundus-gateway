@@ -27,7 +27,7 @@ const MAX_RETRY_MS = 30_000;
  * rotation needs only a restart and no secret is encrypted again, and then
  * runs the modules' start tasks (`tasks`, such as moving connections to the
  * data keys), each tried again until it succeeds. The server
- * answers meanwhile; `/health/ready` fails until the database is migrated.
+ * answers meanwhile; `/api/mcp-gateway/v1/health/ready` fails until the database is migrated.
  */
 export function startApplication(
   context: ApplicationContext,

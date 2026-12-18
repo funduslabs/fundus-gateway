@@ -149,7 +149,7 @@ gateway, which then confirms it to the platform.
 **Several replicas.** Both services are stateless. The replicas of each
 apply their migrations at start under a PostgreSQL advisory lock, so
 replicas that start together apply each migration once, and become ready
-once migrated (`/health/ready`, the images' health check). The gateway's
+once migrated (`/api/mcp-gateway/v1/health/ready`, the images' health check). The gateway's
 `Idempotency-Key` records are in its Valkey, and its outbox is claimed with
 leases, so any replica can answer any request. Scale with
 `docker compose up -d --scale mcp-gateway=3`; the platform and its gateway

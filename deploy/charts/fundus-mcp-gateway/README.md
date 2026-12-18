@@ -12,21 +12,21 @@ version and digest in this chart's values: `service-platform` 0.36.0,
 `service-gateway` 0.36.0, the single entry point in front of the platform
 and the gateway, and `app-platform` 0.15.9, the host page.
 
-| Resource                                  | What it is                                                                                         |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Deployment `<release>-fundus-mcp-gateway` | service-mcp-gateway, 2 replicas on different nodes, probes on `/health/live` and `/health/ready`   |
-| Service `<release>-fundus-mcp-gateway`    | port `http` (3000), the product's origin; ClusterIP, reached by the platform and its gateway       |
-| Service `…-replicas`                      | headless: every replica's address, protected from upstream requests                                |
-| Service `…-platform-replicas`             | headless: every platform replica's address, protected the same way                                 |
-| Service `…-metrics`                       | ClusterIP, port `metrics` (9464)                                                                   |
-| Certificate (with `tls.enabled`)          | the gateway's certificate of the internal authority (cert-manager), unless `tls.existingSecret`    |
-| NetworkPolicy                             | the pods of the platform and its gateway only on `http`; `networkPolicy.metricsFrom` on `metrics`  |
-| PodDisruptionBudget                       | one replica unavailable at a time                                                                  |
-| ServiceMonitor (optional)                 | scrapes `/metrics` (Prometheus Operator)                                                           |
-| The `module-mcp-gateway` chart            | the console module, 2 replicas of static files over mutual TLS ([Console module](#console-module)) |
-| The `fundus-platform` chart               | the platform, with the gateway in `products` and `internalSubscribers` and its section             |
-| (from it) `<release>-service-gateway`     | the platform's gateway: every request of a client passes it, and it forwards the gateway's paths   |
-| Evaluation only (optional)                | `…-valkey`, a generated Secret, a Job that creates the gateway's database roles                    |
+| Resource                                  | What it is                                                                                                           |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Deployment `<release>-fundus-mcp-gateway` | service-mcp-gateway, 2 replicas on different nodes, probes on `/api/mcp-gateway/v1/health/live` and `…/health/ready` |
+| Service `<release>-fundus-mcp-gateway`    | port `http` (3000), the product's origin; ClusterIP, reached by the platform and its gateway                         |
+| Service `…-replicas`                      | headless: every replica's address, protected from upstream requests                                                  |
+| Service `…-platform-replicas`             | headless: every platform replica's address, protected the same way                                                   |
+| Service `…-metrics`                       | ClusterIP, port `metrics` (9464)                                                                                     |
+| Certificate (with `tls.enabled`)          | the gateway's certificate of the internal authority (cert-manager), unless `tls.existingSecret`                      |
+| NetworkPolicy                             | the pods of the platform and its gateway only on `http`; `networkPolicy.metricsFrom` on `metrics`                    |
+| PodDisruptionBudget                       | one replica unavailable at a time                                                                                    |
+| ServiceMonitor (optional)                 | scrapes `/metrics` (Prometheus Operator)                                                                             |
+| The `module-mcp-gateway` chart            | the console module, 2 replicas of static files over mutual TLS ([Console module](#console-module))                   |
+| The `fundus-platform` chart               | the platform, with the gateway in `products` and `internalSubscribers` and its section                               |
+| (from it) `<release>-service-gateway`     | the platform's gateway: every request of a client passes it, and it forwards the gateway's paths                     |
+| Evaluation only (optional)                | `…-valkey`, a generated Secret, a Job that creates the gateway's database roles                                      |
 
 Needs Kubernetes 1.29 or later and Helm 3.8 or later (OCI charts), or Helm 4.
 Release names have at most 49 characters (the ConfigMap
@@ -484,8 +484,8 @@ GitOps tools), use `secrets.existingSecret`.
 | `podAnnotations`, `podLabels`                                                 | `{}`                                                | E.g. a Vault Agent injector's annotations                                                       |
 | `podSecurityContext`, `securityContext`                                       | uid 1000, read-only root, no caps                   | Restricted pod security profile                                                                 |
 | `resources`                                                                   | requests 100m / 256Mi, limit 512Mi                  |                                                                                                 |
-| `startupProbe`, `livenessProbe`                                               | `/health/live`                                      |                                                                                                 |
-| `readinessProbe`                                                              | `/health/ready`                                     | Ready once migrated and connected to PostgreSQL and Valkey                                      |
+| `startupProbe`, `livenessProbe`                                               | `/api/mcp-gateway/v1/health/live`                   |                                                                                                 |
+| `readinessProbe`                                                              | `/api/mcp-gateway/v1/health/ready`                  | Ready once migrated and connected to PostgreSQL and Valkey                                      |
 | `nodeSelector`, `tolerations`, `affinity`                                     | `{}`, `[]`, `{}`                                    |                                                                                                 |
 | `priorityClassName`                                                           | `""`                                                |                                                                                                 |
 | `terminationGracePeriodSeconds`                                               | `30`                                                |                                                                                                 |

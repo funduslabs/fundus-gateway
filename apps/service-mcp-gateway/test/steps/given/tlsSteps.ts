@@ -61,7 +61,7 @@ async function startMutualTlsGateway(
         port: gateway.port,
         host: "127.0.0.1",
         method: "GET",
-        path: "/health/ready",
+        path: "/api/mcp-gateway/v1/health/ready",
       });
       return ready.status === 200 ? true : undefined;
     },

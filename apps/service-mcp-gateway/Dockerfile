@@ -69,6 +69,6 @@ EXPOSE 3000
 # with `http.tls`, whose health checks need no client certificate; the probe
 # asks its own process, so it checks no certificate.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \
-  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/health/ready" \
-    || wget -q --no-check-certificate -O /dev/null "https://127.0.0.1:${PORT}/health/ready" || exit 1
+  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/api/mcp-gateway/v1/health/ready" \
+    || wget -q --no-check-certificate -O /dev/null "https://127.0.0.1:${PORT}/api/mcp-gateway/v1/health/ready" || exit 1
 CMD ["node", "--enable-source-maps", ".output/server/index.mjs"]
