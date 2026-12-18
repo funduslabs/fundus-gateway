@@ -4,14 +4,16 @@
 # The stubs run from the checkout, mounted with its `node_modules`, so they
 # import the repository's packages by name: `pnpm install` comes first.
 #
-# It adds the demo's stub MCP servers in a network of their own with the
-# gateway, the OAuth target people connect to in the gateway's network
-# namespace (scripts/demo/serveOAuthTarget.ts says why), and the webhook
-# receiver of the smoke test, and mounts the configuration `up.sh` writes (plain HTTP
-# and loopback upstreams, the demo templates, fast definition checks,
-# higher rate limits) with the demo's catalog templates. One replica of
-# the platform and of the gateway: the OAuth target's port is published
-# on the gateway's one container.
+# It adds the demo's stub MCP servers, the OAuth target people connect to
+# (scripts/demo/serveOAuthTarget.ts) and the webhook receiver of the smoke
+# test, as a tenant's systems in the network `tenant` with the platform's
+# gateway, outside its way out's `clusterNetworks` (gateway.config.yaml):
+# the MCP gateway reaches them only through the way out. The platform's
+# gateway trusts the demo's authority of the OAuth target's certificate,
+# which `up.sh` writes. It mounts the configuration `up.sh` writes (plain
+# HTTP upstreams, the demo templates, fast definition checks, higher rate
+# limits) with the demo's catalog templates. One replica of the platform
+# and of the gateway.
 services:
   demo-stubs:
     image: node:24.11.1-alpine
@@ -40,14 +42,12 @@ services:
       retries: 30
     restart: unless-stopped
     networks:
-      upstream:
+      tenant:
         aliases: [crm.stub.test, finance.stub.test, hr.stub.test, demo.servicenow.stub.test, m365.stub.test]
 
-  # The stub Jira and Confluence with its authorization server, on the
-  # gateway's loopback; a browser reaches the authorization server at
-  # http://127.0.0.1:4202 through the port the gateway publishes. It
-  # follows the gateway's container: `up.sh` restarts it whenever
-  # the gateway was recreated.
+  # The stub Jira and Confluence with its authorization server, over HTTPS
+  # at atlassian.stub.test; a browser reaches the authorization endpoint at
+  # http://127.0.0.1:4202.
   oauth-target:
     image: node:24.11.1-alpine
     command: ["node", "/repo/scripts/demo/serveOAuthTarget.ts"]
@@ -58,16 +58,16 @@ services:
     volumes:
       - ..:/repo:ro
       - oauth-target-state:/home/node
-    network_mode: "service:mcp-gateway"
-    depends_on:
-      mcp-gateway:
-        condition: service_started
+      - ./demo/.generated/tls:/run/demo-tls:ro
+    ports:
+      - "127.0.0.1:4202:4202"
     restart: unless-stopped
+    networks:
+      tenant:
+        aliases: [atlassian.stub.test]
 
-  # The tenant webhook's endpoint, in a network outside the way out's
-  # `clusterNetworks` (gateway.config.yaml), as a tenant's endpoint is: the
-  # platform's gateway posts the deliveries there. Its deliveries are at
-  # http://127.0.0.1:4100/deliveries.
+  # The tenant webhook's endpoint: the platform's gateway posts the
+  # deliveries there. Its deliveries are at http://127.0.0.1:4100/deliveries.
   webhook-receiver:
     image: node:24.11.1-alpine
     command: ["node", "/receiver/serveWebhookReceiver.ts"]
@@ -85,32 +85,32 @@ services:
       timeout: 2s
       retries: 30
     restart: unless-stopped
-    networks: [webhooks]
+    networks: [tenant]
 
   platform:
     volumes:
       - ./demo/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
 
+  # Trusts the demo's authority, as a public one, for the OAuth target.
   gateway:
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/demo-tls/ca.crt
+    volumes:
+      - ./demo/.generated/tls/ca.crt:/run/demo-tls/ca.crt:ro
     networks:
-      webhooks: {}
+      tenant: {}
 
   mcp-gateway:
     volumes:
       - ./demo/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
       - ./demo/templates:/etc/fundus/templates:ro
       - ../.docs/templates:/etc/fundus/opt-in-templates:ro
-    ports:
-      - "127.0.0.1:4202:4202"
     depends_on:
       demo-stubs:
         condition: service_healthy
-    networks:
-      upstream: {}
 
 networks:
-  upstream:
-  webhooks:
+  tenant:
     ipam:
       config:
         - subnet: 10.89.249.0/24

@@ -1,15 +1,16 @@
 /**
  * @file The target system people connect to with OAuth in the local demo: a stub Jira and Confluence MCP server at
- * `http://127.0.0.1:4203/mcp` that accepts only tokens of its own
- * authorization server at `http://127.0.0.1:4202`.
+ * `https://atlassian.stub.test:4444/mcp` that accepts only tokens of its own
+ * authorization server, issuer `https://atlassian.stub.test:4443`.
  *
- * It runs in the gateway's network namespace (`network_mode:
- * service:mcp-gateway` in `deploy/demo/compose.yaml`): the gateway calls OAuth
- * targets over HTTPS or on loopback only, and with
- * `upstream.allowLoopback` the demo uses loopback. The authorization
- * server listens on every interface, so a browser reaches it through the
- * port the gateway's container publishes on 127.0.0.1:4202, and the same
- * URLs hold for the browser and the gateway.
+ * The gateway reaches both only through the way out of the platform's
+ * gateway, which reaches this container in the network `tenant` of
+ * `deploy/demo/compose.yaml` and trusts the demo's authority
+ * (`deploy/demo/.generated/tls`, written by `up.sh`), as a public one. A
+ * person's browser trusts no such authority, so the authorization endpoint
+ * is plain HTTP on loopback, `http://127.0.0.1:4202/authorize`, through the
+ * port this container publishes; the gateway allows an authorization
+ * endpoint on loopback with `upstream.allowHttp`.
  *
  * The authorization server offers metadata (RFC 8414), Dynamic Client
  * Registration (RFC 7591), the code flow with PKCE S256 whose
@@ -20,12 +21,22 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, request as httpRequest, type ServerResponse } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import { startStubMcpServer, type StubAuthorizationServer } from "@fundusstack/mcp-gateway-upstream/testing";
 import { atlassianTools } from "./demoServers.ts";
 
-/** The issuer, as the browser and the gateway both reach it. */
-const ISSUER = "http://127.0.0.1:4202";
+/** The issuer, as the gateway reaches it through the way out. */
+const ISSUER = "https://atlassian.stub.test:4443";
+
+/** Where a person's browser reaches the authorization endpoint. */
+const BROWSER = "http://127.0.0.1:4202";
+
+/** The certificate of `atlassian.stub.test` and its key, signed by the demo's authority. */
+const tls = {
+  cert: readFileSync(process.env["TLS_CERTIFICATE"] ?? "/run/demo-tls/atlassian.crt"),
+  key: readFileSync(process.env["TLS_KEY"] ?? "/run/demo-tls/atlassian.key"),
+};
 
 /** A registered client. */
 interface Client {
@@ -185,7 +196,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   if (request.method === "GET" && url.pathname === "/.well-known/oauth-authorization-server") {
     return json(response, 200, {
       issuer: ISSUER,
-      authorization_endpoint: `${ISSUER}/authorize`,
+      authorization_endpoint: `${BROWSER}/authorize`,
       token_endpoint: `${ISSUER}/token`,
       registration_endpoint: `${ISSUER}/register`,
       revocation_endpoint: `${ISSUER}/revoke`,
@@ -286,12 +297,18 @@ function json(response: ServerResponse, status: number, value: unknown): void {
     .end(JSON.stringify(value));
 }
 
-createServer((request, response) => {
+/** Answers a request of the authorization server, over HTTP for the browser or HTTPS for the gateway. */
+function serve(request: IncomingMessage, response: ServerResponse): void {
   handle(request, response).catch(() => {
     if (!response.headersSent) response.writeHead(500).end();
     else response.destroy();
   });
-}).listen(4202, "0.0.0.0", () => {
+}
+
+createServer(serve).listen(4202, "0.0.0.0", () => {
+  console.log(`Stub authorization endpoint for browsers listening at ${BROWSER}`);
+});
+createHttpsServer(tls, serve).listen(4443, "0.0.0.0", () => {
   console.log(`Stub authorization server listening at ${ISSUER}`);
 });
 
@@ -304,7 +321,21 @@ const authorizationServer = {
 const mcp = await startStubMcpServer({
   host: "127.0.0.1",
   port: 4203,
+  origin: "https://atlassian.stub.test:4444",
   tools: atlassianTools,
   authorizationServer,
 });
-console.log(`Stub Jira and Confluence MCP server listening at ${mcp.url}`);
+// The MCP server over HTTPS, in front of the stub on loopback.
+createHttpsServer(tls, (incoming, outgoing) => {
+  const proxied = httpRequest(
+    { host: "127.0.0.1", port: 4203, method: incoming.method, path: incoming.url, headers: incoming.headers },
+    (answer) => {
+      outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
+      answer.pipe(outgoing);
+    },
+  );
+  proxied.once("error", () => outgoing.destroy());
+  incoming.pipe(proxied);
+}).listen(4444, "0.0.0.0", () => {
+  console.log(`Stub Jira and Confluence MCP server listening at ${mcp.url}`);
+});

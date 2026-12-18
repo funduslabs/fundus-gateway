@@ -216,19 +216,24 @@ and claude.ai connect from Anthropic's side and cannot reach
 - [`deploy/demo/compose.yaml`](../deploy/demo/compose.yaml) is added to the bundle's
   (`COMPOSE_FILE=compose.yaml:demo/compose.yaml` in `deploy/`).
   [`scripts/demo/up.sh`](../scripts/demo/up.sh) writes the
-  configuration from `deploy/fundus.config.yaml` with plain HTTP and loopback
+  configuration from `deploy/fundus.config.yaml` with plain HTTP
   upstreams, the demo templates, definition checks every 10 seconds and
-  higher request limits, for the demo only.
+  higher request limits, for the demo only, and the demo's authority with
+  the OAuth target's certificate (`deploy/demo/.generated/tls`).
 - CI starts and seeds the demo from empty volumes on every pull request, with
   the gateway's images it builds (`DEMO_GATEWAY_IMAGE`, `DEMO_MODULE_IMAGE`).
 - [`scripts/demo/serveDemoStubs.ts`](../scripts/demo/serveDemoStubs.ts) serves five stub
   MCP servers ([`demoServers.ts`](../scripts/demo/demoServers.ts) has their
   tools). Port 4101 changes a server's tools, as a vendor would.
 - [`scripts/demo/serveOAuthTarget.ts`](../scripts/demo/serveOAuthTarget.ts) is the stub Jira
-  and Confluence with its authorization server. It runs in the gateway's
-  network namespace, because the gateway calls OAuth targets only over
-  HTTPS or on loopback. It keeps its clients and tokens on a volume, so
-  connections outlive a restart.
+  and Confluence with its authorization server, over HTTPS at
+  `atlassian.stub.test` with a certificate of the demo's authority, which
+  the platform's gateway trusts. Your browser reaches only its
+  authorization endpoint, over plain HTTP at http://127.0.0.1:4202. It keeps
+  its clients and tokens on a volume, so connections outlive a restart.
+- The stubs and the OAuth target are a tenant's systems: the MCP gateway
+  reaches them only through the way out of the platform's gateway, in the
+  network `tenant`, as it reaches every MCP server.
 - [`deploy/demo/templates/`](../deploy/demo/templates) hold the demo variants of the Atlassian,
   ServiceNow and Microsoft 365 templates.
 - [`scripts/demo/seed.ts`](../scripts/demo/seed.ts) is the seed. It uses the
