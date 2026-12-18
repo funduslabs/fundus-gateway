@@ -19,8 +19,8 @@ catalogs:
       specifier: ^13.3.0
       version: 13.3.0
     '@fundusstack/api-client':
-      specifier: ^0.3.0
-      version: 0.3.0
+      specifier: ^0.3.5
+      version: 0.3.5
     '@fundusstack/approvals':
       specifier: ^0.4.1
       version: 0.4.1
@@ -499,7 +499,7 @@ importers:
     dependencies:
       '@fundusstack/api-client':
         specifier: 'catalog:'
-        version: 0.3.0
+        version: 0.3.5
       '@fundusstack/core':
         specifier: 'catalog:'
         version: 0.9.0
@@ -1410,6 +1410,9 @@ packages:
 
   '@fundusstack/api-client@0.3.0':
     resolution: {integrity: sha512-sxVmmEotBcqhW4GfpS6ZHyCRBMjjctFi85W+FowJCCQiCSOeRrX9FmFzOqtdodRmAeR1HZZfk3L74dj5qz0FTQ==}
+
+  '@fundusstack/api-client@0.3.5':
+    resolution: {integrity: sha512-a4jGVZHkQXoefm/Cpmb/ORUrRksxjrHpMbPch4Rqb5goUrn6xZplAA4ASl/zNB1Zh6lKKdyHd0uk0RaznsESFA==}
 
   '@fundusstack/approvals@0.4.1':
     resolution: {integrity: sha512-owxibwUHcqNLm46l8OkmVNALRLl4IjQwrkYkgSIO0uL+xj9iqW2rI84MGeRFgninReqGixEOjcYAiy7Kinh2sQ==}
@@ -7129,6 +7132,10 @@ snapshots:
   '@fundusstack/api-client@0.3.0':
     dependencies:
       '@fundusstack/core': 0.5.0
+
+  '@fundusstack/api-client@0.3.5':
+    dependencies:
+      '@fundusstack/core': 0.9.0
 
   '@fundusstack/approvals@0.4.1':
     dependencies:
