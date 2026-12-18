@@ -28,8 +28,9 @@ build writes into the configuration), such as the platform 0.36.0
    `scripts/checkModuleEntry.ts` then fails the build when importing the
    module configuration would load more than one small file or any page
    code.
-3. `service-mcp-gateway` bundles `dist/` and serves it below `/module/`
-   (one image); its build fails when the module is missing.
+3. The image `module-mcp-gateway` serves `dist/` as static files
+   ([The image](#the-image)). `service-mcp-gateway` still serves a copy below
+   `/module/` too, until the installations point at the module's image.
 4. The platform's module proxy serves those files to browsers below
    `/_modules/mcp-gateway/`. The host loads `./module`, checks it, runs
    `isEnabled` of the module and of every plugin, mounts the pages below
@@ -37,6 +38,43 @@ build writes into the configuration), such as the platform 0.36.0
 
 What the console offers other modules, the plugins it adds and the events
 it receives are in [.docs/extension-points.md](../../.docs/extension-points.md).
+
+## The image
+
+`Dockerfile` builds the image `module-mcp-gateway`: `dist/` in `/srv` and
+`server/serve.ts`, bundled with `@fundusstack/static-server` into one file
+(`bundle/serve.js`, written by `pnpm build`), on Node.js alone. It is the
+same server as in fundusstack's `app-platform` image. The image holds no code
+of the service, and the service's image holds no file of the module, so
+either can be updated without the other.
+
+- It listens on port 8080. `mf-manifest.json` is `no-cache`, every file below
+  `/static/` (each name has a content hash) is cached for good, and any other
+  path is `404`.
+- **Mutual TLS.** With the section `moduleMcpGateway` of the
+  `fundus.config.yaml` that the installation mounts at
+  `/etc/fundus/fundus.config.yaml`, it serves only HTTPS with a certificate of
+  the internal authority. It answers `403` to a client without a certificate
+  of that authority, so only the platform's gateway, which fetches the module
+  for its module proxy, gets the files. Renewed certificate files are read
+  without a restart. Without `tls` (the image's own file) it serves plain
+  HTTP, for development.
+- `/health/live` and `/health/ready` answer without a client certificate, for
+  the kubelet. `node /app/serve.js health` is the image's health check.
+
+```yaml
+# fundus.config.yaml of the module's containers
+moduleMcpGateway:
+  tls:
+    certificateFile: /run/fundus/tls/tls.crt
+    privateKeyFile: /run/fundus/tls/tls.key
+    authorityFile: /run/fundus/tls/ca.crt
+```
+
+```bash
+docker build --secret id=npm_read_token,env=NPM_READ_TOKEN \
+  -f apps/module-mcp-gateway/Dockerfile -t module-mcp-gateway .
+```
 
 ## Layout
 
@@ -52,6 +90,7 @@ it receives are in [.docs/extension-points.md](../../.docs/extension-points.md).
 | `src/providers/`                      | The console's texts (`ConsoleI18nProvider`) and the page provider of stories                       |
 | `src/locales/<language>/`             | `translation.json`: the console's texts in English (`en`) and German (`de`)                        |
 | `scripts/checkModuleEntry.ts`         | The check of the build output                                                                      |
+| `server/serve.ts`, `Dockerfile`       | The image: the static server and its build                                                         |
 | `.storybook/`                         | Storybook (`@fundusstack/storybook`): the API of every story mocked with MSW                       |
 
 ## The areas
@@ -317,7 +356,7 @@ or shared in another version.
 ## Development
 
 ```bash
-pnpm build             # dist/ with mf-manifest.json, then the check of ./module
+pnpm build             # dist/ with mf-manifest.json, the check of ./module, then bundle/serve.js of the image
 pnpm test              # Vitest: the module configuration on the fake platform, its pages as the host mounts them, every story with axe
 pnpm storybook         # http://localhost:6007, every page and route with its API mocked by MSW
 pnpm build-storybook   # storybook-static/ with MSW's worker, for end-to-end tests

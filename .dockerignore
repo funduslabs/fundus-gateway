@@ -1,9 +1,10 @@
-# Build context of the image (apps/service-mcp-gateway/Dockerfile): the
+# Build context of the images (apps/*/Dockerfile): the
 # sources, not what a local install or build left behind.
 **/node_modules
 **/.output
 **/.turbo
 **/dist
+**/bundle
 **/coverage
 **/storybook-static
 **/*.tsbuildinfo
