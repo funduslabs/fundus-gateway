@@ -67,8 +67,8 @@ async function closedAs(
  * The identity is answered after the commit, never cached, and stored,
  * logged or sent nowhere else. Requester, state, deadline and permissions
  * are checked again once the subject lock is held. Before the request is
- * looked up, a service account is refused with `403` `person_required` and
- * anyone without both permissions with `403` `permission_missing`; a request
+ * looked up, anyone without both permissions (only people hold
+ * `reidentify_audit`) is refused with `403` `permission_missing`; a request
  * that is missing or of another tenant is `404`, anyone but the requester
  * gets `403` `not_requester`;
  * a deleted person closes the request as `subject_erased` (`409`), one

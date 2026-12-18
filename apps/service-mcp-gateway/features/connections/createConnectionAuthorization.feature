@@ -11,10 +11,12 @@ Feature: Start connecting your account to a target system
     Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.connect_accounts"
     And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
     And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.connect_accounts"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an OAuth authorization server "atlas"
     And an MCP server "jira" with the tools "search"
@@ -88,7 +90,7 @@ Feature: Start connecting your account to a target system
     And the response value "/errors/0/code" is "oauth_target_unavailable"
 
   @operation:createConnectionAuthorization:403
-  Scenario: A service account cannot authorize in a browser
+  Scenario: A service account, which cannot hold mcp-gateway.connect_accounts, cannot authorize in a browser
     Given "robot" is a service account of "acme"
     And "robot" holds the permission "mcp-gateway.use"
     When "robot" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
@@ -97,7 +99,18 @@ Feature: Start connecting your account to a target system
       """
     Then the response status is 403
     And the response matches the documented schema
-    And the response value "/errors/0/code" is "connection_needs_user"
+    And the response value "/errors/0/code" is "permission_missing"
+
+  @operation:createConnectionAuthorization:403
+  Scenario: A person without mcp-gateway.connect_accounts cannot connect an account
+    Given "carol" is a user of "acme"
+    And "carol" holds the permission "mcp-gateway.use"
+    When "carol" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{jiraServer}" } } }
+      """
+    Then the response status is 403
+    And the response value "/errors/0/code" is "permission_missing"
 
   @operation:createConnectionAuthorization:404
   Scenario: An unknown server is not found

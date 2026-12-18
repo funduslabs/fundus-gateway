@@ -143,14 +143,13 @@ Feature: Reveal a re-identification
       | {request}                      |
       | 0193a000-0000-700a-8000-000000000000 |
 
-  Scenario Outline: A service account is refused as no person before the request is looked up
+  Scenario Outline: A service account, which cannot hold mcp-gateway.reidentify_audit, is refused before the request is looked up
     Given "auditor" is a service account of "acme"
     And "auditor" holds the permission "mcp-gateway.use"
-    And "auditor" holds the permission "mcp-gateway.reidentify_audit"
     And "auditor" holds the permission "mcp-gateway.read_audit"
     When "auditor" calls POST "/v1/reidentifications/<id>/reveal" on "mcp-gateway"
     Then the response status is 403
-    And the response value "/errors/0/code" is "person_required"
+    And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
     @operation:revealReidentification:403

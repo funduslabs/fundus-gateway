@@ -11,11 +11,7 @@ const REQUEST = "pages.audit.request";
 export function requestRefusalKeyOf(error: unknown): string {
   const refusal = apiErrorOf(error);
   if (refusal === undefined) return `${REQUEST}.error.unknown`;
-  if (
-    refusal.code === "reidentification_open" ||
-    refusal.code === "subject_erased" ||
-    refusal.code === "person_required"
-  )
+  if (refusal.code === "reidentification_open" || refusal.code === "subject_erased")
     return `${REQUEST}.error.${refusal.code}`;
   if (refusal.status === 403) return `${REQUEST}.error.forbidden`;
   if (refusal.status === 400 || refusal.status === 422) return `${REQUEST}.error.invalid`;

@@ -5,7 +5,8 @@ import type { FundusManifestInput } from "@fundusstack/manifest";
 /**
  * The gateway's manifest, served at `/.well-known/fundus-manifest`: slug,
  * names, the platform versions it works with, the tenant-wide permissions
- * besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that
+ * besides `mcp-gateway.use` (`reidentify_audit` and `connect_accounts` only
+ * for people, which the platform enforces), the SpiceDB schema fragment, the events that
  * are notifications (`mcp-gateway.<resource>.<event>`, the types the
  * gateway sends) and the OAuth protected resources below
  * `/api/mcp-gateway`. The console's pages,
@@ -52,6 +53,16 @@ export const manifest: FundusManifestInput = {
         en: "Request or approve the re-identification of a pseudonym in the audit log, with a second person approving.",
         de: "Die Re-Identifizierung eines Pseudonyms im Audit-Log beantragen oder als zweite Person genehmigen.",
       },
+      isPeopleOnly: true,
+    },
+    {
+      name: "connect_accounts",
+      title: { en: "Connect own accounts", de: "Eigene Konten verbinden" },
+      description: {
+        en: "Connect one's own account at an MCP server that each person signs in to.",
+        de: "Das eigene Konto bei einem MCP-Server verbinden, bei dem sich jede Person selbst anmeldet.",
+      },
+      isPeopleOnly: true,
     },
     {
       name: "use_kill_switch",

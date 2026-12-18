@@ -24,10 +24,9 @@ import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
 
 /**
  * `listReidentifications`: a page of the tenant's re-identifications,
- * filtered by status; by default newest first. Anyone but a person with
- * both permissions of a re-identification is refused with `403`: a
- * service account with `person_required`, anyone else with
- * `permission_missing`.
+ * filtered by status; by default newest first. Anyone without both
+ * permissions of a re-identification (only people hold `reidentify_audit`)
+ * is refused with `403` `permission_missing`.
  */
 export async function listReidentifications(
   context: RequestContext,

@@ -21,9 +21,8 @@ import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 /**
  * `approveReidentification` and `rejectReidentification`:
  * a second person with both permissions decides with a comment. Before the
- * request is looked up, a service account is refused with `403`
- * `person_required` and anyone without both permissions with `403`
- * `permission_missing`; a request that is missing or of another tenant is
+ * request is looked up, anyone without both permissions (only people hold
+ * `reidentify_audit`) is refused with `403` `permission_missing`; a request that is missing or of another tenant is
  * `404`; the requester `409` `approver_is_requester` (four eyes,
  * compared by user id), a request no longer waiting `409`
  * `approval_closed` or `approval_expired`. The pseudonym's mapping row is

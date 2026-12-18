@@ -8,7 +8,6 @@ import { notFoundError } from "../../../shared/access/notFoundError.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { findServer, type ServerRow } from "../../servers/index.ts";
-import { connectionNeedsUser } from "../connectionNeedsUser.ts";
 import { connectionNotRequired } from "../connectionNotRequired.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { insertAuthorization } from "../repositories/insertAuthorization.ts";
@@ -55,9 +54,9 @@ async function authorizationOf(
 
 /**
  * `createConnectionAuthorization`: starts a person's authorization at the
- * target system of an `oauth_per_person` server. Only users
- * connect accounts (`403` `connection_needs_user`), with `mcp-gateway.use`
- * (`403` `permission_missing`); a server the person may
+ * target system of an `oauth_per_person` server. It needs `mcp-gateway.use`
+ * and `mcp-gateway.connect_accounts`, which only people hold (`403`
+ * `permission_missing`); a server the person may
  * not connect to, missing or of another tenant is `404`, one of another mode
  * `409` `connection_not_required`, and without key management for tokens or a
  * known tenant origin `409` `connections_unavailable`. The target is found
@@ -74,10 +73,10 @@ export async function createConnectionAuthorization(
   document: z.output<typeof connectionAuthorizationsCreateDocumentSchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const { caller } = context;
-  // Until FUN-272: people-only permissions in the platform.
-  if (caller.principal.type !== "user") return err(connectionNeedsUser());
   const permitted = await requireTenantPermission(context, permissions.use);
   if (!permitted.isOk) return permitted;
+  const connecting = await requireTenantPermission(context, permissions.connectAccounts);
+  if (!connecting.isOk) return connecting;
   const { serverId } = document.data.attributes;
   const found = await withTenantTransaction(context, async (transaction) =>
     ok(await findServer(transaction, { serverId })),

@@ -15,8 +15,10 @@ export const permissions = {
   approveServers: "mcp-gateway.approve_servers",
   /** Read and export the pseudonymised audit log. */
   readAudit: "mcp-gateway.read_audit",
-  /** Request or approve a re-identification (four eyes). */
+  /** Request or approve a re-identification (four eyes); only people hold it. */
   reidentifyAudit: "mcp-gateway.reidentify_audit",
+  /** Connect one's own account at a server that needs a connection per person; only people hold it. */
+  connectAccounts: "mcp-gateway.connect_accounts",
   /** Stop and release a server, tool, prompt or person. */
   useKillSwitch: "mcp-gateway.use_kill_switch",
 } as const;

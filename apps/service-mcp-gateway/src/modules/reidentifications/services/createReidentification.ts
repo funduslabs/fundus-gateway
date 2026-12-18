@@ -12,14 +12,12 @@ import { openApproval } from "../../approvals/index.ts";
 import { findCitedAuditRecords } from "../../audit/index.ts";
 import { invalidCitation } from "../invalidCitation.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
-import { personRequired } from "../personRequired.ts";
 import { reidentificationApprovalPolicy } from "../reidentificationApprovalPolicy.ts";
 import { REIDENTIFICATION_DECISION_DAYS } from "../reidentificationConstants.ts";
 import { reidentificationOpen } from "../reidentificationOpen.ts";
 import { insertReidentification } from "../repositories/insertReidentification.ts";
 import type { reidentificationsCreateDocumentSchema } from "../schemas/reidentificationsCreateDocumentSchema.ts";
 import { subjectErased } from "../subjectErased.ts";
-import { isPerson } from "./canReidentify.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
 import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
@@ -28,8 +26,8 @@ import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
 
 /**
- * Fails unless the caller may request a re-identification: a person
- * (`403` `person_required`) with `mcp-gateway.reidentify_audit` and
+ * Fails unless the caller may request a re-identification: whoever holds
+ * `mcp-gateway.reidentify_audit`, which only people hold, and
  * `mcp-gateway.read_audit` (`403` `permission_missing`). The route checks
  * it before `Idempotency-Key` too, so a replay never answers a caller who
  * lost the permissions.
@@ -37,8 +35,6 @@ const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
 export async function requireReidentificationRequester(
   context: RequestContext,
 ): Promise<IResult<void, RequestError>> {
-  // Until FUN-272: people-only permissions in the platform.
-  if (!isPerson(context)) return err(personRequired());
   const permitted = await holdsAllTenantPermissions(context, [
     permissions.reidentifyAudit,
     permissions.readAudit,

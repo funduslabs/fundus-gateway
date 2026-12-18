@@ -35,9 +35,9 @@ function pageOf(
 /**
  * `completeConnectionAuthorization`: the callback of an authorization at a
  * server's target system, reached through the platform with the person's
- * session. A caller without `mcp-gateway.use` is `403`
- * `permission_missing`; a service account is sent back with
- * `error=connection_needs_user`. The `state` must have been issued to the caller for
+ * session. A caller without `mcp-gateway.use` or
+ * `mcp-gateway.connect_accounts`, which only people hold, is `403`
+ * `permission_missing`. The `state` must have been issued to the caller for
  * this server and is used once, at this tenant's callback URL of the server; the code is exchanged with PKCE and the
  * grant stored encrypted as the caller's connection to the server
  * (connecting again replaces it) while the server is still reached at the
@@ -58,6 +58,8 @@ export async function completeConnectionAuthorization(
   const { serverId } = input;
   const permitted = await requireTenantPermission(context, permissions.use);
   if (!permitted.isOk) return permitted;
+  const connecting = await requireTenantPermission(context, permissions.connectAccounts);
+  if (!connecting.isOk) return connecting;
   const completed = await complete(context, input);
   if (completed.isOk) return completed;
   const { code } = completed.error;
@@ -86,8 +88,6 @@ async function complete(
   const { serverId, parameters } = input;
   const { caller } = context;
   const fail = (code: string) => ok(pageOf(serverId, { error: code }));
-  // Until FUN-272: people-only permissions in the platform.
-  if (caller.principal.type !== "user") return fail("connection_needs_user");
   const client = await context.oauthConnections.clientOf(caller.tenantId);
   if (!client.isOk) return client;
   const oauth = client.value;
