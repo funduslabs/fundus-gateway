@@ -3,12 +3,12 @@
 # certificates of mutual TLS inside it, in ./certificates next to this
 # script (README: Mutual TLS), as fundusstack deploy/compose does. The
 # authority is created once and kept; every run issues new certificates,
-# which the platform, its gateway and the MCP gateway pick up within a
-# minute without a restart. The MCP gateway gets a server and client
+# which the platform, its gateway, app-platform and the MCP gateway pick up
+# within a minute without a restart. The MCP gateway gets a server and client
 # certificate for `mcp-gateway`; further arguments issue one for each named
 # product (DNS names: the name, host.docker.internal and localhost).
 #
-#   ./generate-certificates.sh            # the platform, its gateway and the MCP gateway
+#   ./generate-certificates.sh            # the platform, its gateway, app-platform and the MCP gateway
 #   ./generate-certificates.sh example    # also certificates/products/example
 set -eu
 
@@ -58,6 +58,7 @@ issue() {
 
 issue platform service-platform serverAuth,clientAuth platform
 issue gateway service-gateway serverAuth,clientAuth gateway
+issue app-platform app-platform serverAuth app-platform
 for product in mcp-gateway "$@"; do
   issue "products/$product" "$product" serverAuth,clientAuth "$product,host.docker.internal,localhost"
 done

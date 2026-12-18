@@ -197,26 +197,20 @@ databaseInit:
     repository: postgres
     tag: 18.7-alpine
 
-# The fundus-platform chart 0.23.0 (its README describes every key): the
+# The fundus-platform chart 0.36.0 (its README describes every key): the
 # charts of service-platform, service-gateway and app-platform, each under
 # its own name. Values are not templated: names below are those of the
 # release `fundus`; set them for yours (the chart fails to render when they
 # do not match).
 fundus-platform:
   enabled: true
-  # The images of the platform 0.23.0, by version and digest: the chart's
+  # The images of the platform 0.36.0 (app-platform 0.15.9), by version and digest: the chart's
   # defaults, pinned to what the gateway is tested with.
   service-platform:
     image:
       repository: ghcr.io/funduslabs/service-platform
-      tag: "0.23.0"
-      digest: sha256:9619bf024f77ec6211d5e6b9773871ccc9669562a9526cc6b3f1d82fb66aa5a0
-    # The host page, copied from the image of app-platform in an init container.
-    hostPage:
-      image:
-        repository: ghcr.io/funduslabs/app-platform
-        tag: "0.13.0"
-        digest: sha256:b6e93ee1ee74bf5d075a0507158b1b81f643402e1a89274e6194f725b83be1ff
+      tag: "0.36.0"
+      digest: sha256:bae239ab9ae8d4b5a013c8150101d247077170b52bc68cedc420ac124ae2cdb9
     # The platform posts its events to the gateway without a client
     # certificate and checks the gateway's server certificate against Node's
     # trusted authorities, to which this adds the internal one.
@@ -311,10 +305,10 @@ fundus-platform:
   service-gateway:
     image:
       repository: ghcr.io/funduslabs/service-gateway
-      tag: "0.23.0"
-      digest: sha256:d3ddeaef804094b4cfdcdc2d199021d0548ec512b605978bfb1bc32a621ffcf2
+      tag: "0.36.0"
+      digest: sha256:c234d90cbd0d87fad99621bbb9fb54874f378c29a6cc556bbd62fb4b7c88ffc3
   app-platform:
     image:
       repository: ghcr.io/funduslabs/app-platform
-      tag: "0.13.0"
-      digest: sha256:b6e93ee1ee74bf5d075a0507158b1b81f643402e1a89274e6194f725b83be1ff
+      tag: "0.15.9"
+      digest: sha256:976b2d2a8bc7ffe3ea64bf0165b7543b7367e40caaa5b33a7f338a00494d4118

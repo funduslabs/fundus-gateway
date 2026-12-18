@@ -3,6 +3,9 @@
 gateway:
   # Docker's DNS answers with the addresses of every platform replica.
   platformUrl: https://platform:3000
+  # The image of app-platform, reached by the gateway alone on the network
+  # `host`, over mutual TLS like the platform.
+  appPlatformUrl: https://app-platform:8080
   # Mutual TLS to the platform and the MCP gateway (README: Mutual TLS): the
   # gateway's certificate of the internal authority, which is the only one
   # it trusts for them. No plain http: address is reached.
@@ -26,6 +29,7 @@ gateway:
       - 10.89.252.0/24
       - 10.89.253.0/24
       - 10.89.254.0/24
+      - 10.89.255.0/24
     # Further addresses and networks tenants must not reach; with
     # blockPrivateNetworks: true, no private address at all.
     blockedNetworks: []
