@@ -1,5 +1,18 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.12.0
+
+### Minor Changes
+
+- 536b4b8: Re-identifying and connecting an account are rights only people hold, enforced by the platform (FUN-272): the manifest marks `mcp-gateway.reidentify_audit` and the new `mcp-gateway.connect_accounts` with `isPeopleOnly`, and the gateway no longer compares the kind of principal. A service account, which can hold neither, gets `403` `permission_missing` instead of `person_required` or `connection_needs_user`. Starting and completing a connection now need `mcp-gateway.connect_accounts` besides `mcp-gateway.use`: give it to the people who connect their own accounts (for example through the role `member`). `permissions.connectAccounts` names it.
+- b5a6d30: The gateway runs on the platform 0.36 (FUN-272): its manifest requires `^0.36`, and the Compose bundle and the Helm chart run `service-platform` 0.36.0, `service-gateway` 0.36.0 and `app-platform` 0.15.9 (chart `fundus-platform` 0.36.0), pinned by digest. The host page now comes from `app-platform`, which serves it over mutual TLS to the platform's gateway alone: Compose replaces the one-shot `host-page` with the service `app-platform` (its certificate from `./generate-certificates.sh`, run it again; the network `host`, 10.89.255.0/24), the platform's gateway gets `appPlatformUrl`, and the chart no longer sets `service-platform.hostPage`. `platform.http.behindGateway` is gone from the bundle's `fundus.config.yaml`. The console is built with `@fundusstack/module-sdk` 0.36.0 and `@fundusstack/ui` 3.1.5, which `app-platform` 0.15.9 shares.
+
+### Patch Changes
+
+- Updated dependencies [536b4b8]
+  - @fundusstack/mcp-gateway-contracts@0.8.0
+  - @fundusstack/mcp-gateway-authz@0.0.0
+
 ## 0.11.6
 
 ### Patch Changes
