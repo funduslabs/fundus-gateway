@@ -9,9 +9,9 @@ import { requireReidentificationAccess } from "./canReidentify.ts";
 
 /**
  * `getReidentification`: one re-identification of the tenant, without the
- * identity. Before it is looked up, a service account is refused with
- * `403` `person_required` and anyone without both permissions of a
- * re-identification with `403` `permission_missing`; missing or of another tenant it
+ * identity. Before it is looked up, anyone without both permissions of a
+ * re-identification (only people hold `reidentify_audit`) is refused with
+ * `403` `permission_missing`; missing or of another tenant it
  * is `404`.
  */
 export async function getReidentification(

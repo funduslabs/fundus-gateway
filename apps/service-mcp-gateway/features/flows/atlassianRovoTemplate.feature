@@ -11,6 +11,7 @@ Feature: The catalog template of Jira and Confluence (Atlassian Rovo MCP Server)
     Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.connect_accounts"
     And "alice" holds the permission "mcp-gateway.manage_servers"
 
   @operation:getTemplate:200

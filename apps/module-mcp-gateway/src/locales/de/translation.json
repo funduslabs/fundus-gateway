@@ -250,7 +250,6 @@
       "errors": {
         "oauth_authorization_denied": "Das Zielsystem hat den Zugriff nicht gewährt. Verbinden Sie erneut und erlauben Sie den angefragten Zugriff.",
         "oauth_state_invalid": "Diese Anmeldung ist abgelaufen oder wurde schon verwendet. Starten Sie die Verbindung neu.",
-        "connection_needs_user": "Nur eine Person kann ein Konto verbinden.",
         "connections_unavailable": "Das Gateway kann noch keine Verbindungen speichern; fragen Sie eine Administratorin oder einen Administrator.",
         "other": "Die Verbindung wurde nicht abgeschlossen ({{code}}). Starten Sie die Verbindung neu."
       },
@@ -1398,7 +1397,6 @@
         "error": {
           "reidentification_open": "Für dieses Pseudonym wartet bereits ein Antrag auf eine Entscheidung. Sie finden ihn unter Re-Identifizierungen.",
           "subject_erased": "Die Person hinter diesem Pseudonym wurde gelöscht; niemand kann re-identifiziert werden.",
-          "person_required": "Nur eine Person, die selbst handelt, kann eine Re-Identifizierung beantragen, keine Anwendung und kein Dienstkonto.",
           "forbidden": "Sie brauchen die Berechtigungen, das Audit-Log zu lesen und zu re-identifizieren. Fragen Sie Ihre Administration.",
           "invalid": "Der Antrag wurde abgelehnt: Prüfen Sie den Grund und dass die genannten Aufrufe zu einem Pseudonym gehören.",
           "notFound": "Ein genannter Aufruf ist nicht mehr im Audit-Log.",

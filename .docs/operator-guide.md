@@ -259,6 +259,7 @@ the same through the API and is what CI runs.
    | `mcp-gateway.use_kill_switch`  | reading the kill switches; stopping and releasing a server, a tool or a person                           |
    | `mcp-gateway.read_audit`       | reading and exporting the pseudonymised audit log; the would-be-denial counts of observe mode            |
    | `mcp-gateway.reidentify_audit` | with `read_audit`: requesting or approving a re-identification; two different people are needed per case |
+   | `mcp-gateway.connect_accounts` | with `use`: connecting one's own account at a server that each person signs in to (My connections)       |
 
    Give `read_audit`, `reidentify_audit`, `use_kill_switch` and tenant
    administration to different people where you can; the

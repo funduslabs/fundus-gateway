@@ -218,7 +218,6 @@ Feature: Request a re-identification
   Scenario: A service account cannot request a re-identification
     Given "auditor" is a service account of "acme"
     And "auditor" holds the permission "mcp-gateway.use"
-    And "auditor" holds the permission "mcp-gateway.reidentify_audit"
     And "auditor" holds the permission "mcp-gateway.read_audit"
     When "auditor" calls POST "/v1/reidentifications" on "mcp-gateway" with:
       """
@@ -227,7 +226,7 @@ Feature: Request a re-identification
         "relationships": { "auditRecords": { "data": [ { "type": "audit-records", "id": "{bobCall}" } ] } } } }
       """
     Then the response status is 403
-    And the response value "/errors/0/code" is "person_required"
+    And the response value "/errors/0/code" is "permission_missing"
 
   @operation:createReidentification:201
   Scenario: A client acting for a person requests a re-identification for her

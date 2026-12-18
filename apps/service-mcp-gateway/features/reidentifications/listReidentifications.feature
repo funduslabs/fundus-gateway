@@ -74,14 +74,13 @@ Feature: List the re-identifications
       | alice  |
 
   @operation:listReidentifications:403
-  Scenario: A service account is refused as no person, whatever it holds
+  Scenario: A service account, which cannot hold mcp-gateway.reidentify_audit, is refused
     Given "auditor" is a service account of "acme"
     And "auditor" holds the permission "mcp-gateway.use"
-    And "auditor" holds the permission "mcp-gateway.reidentify_audit"
     And "auditor" holds the permission "mcp-gateway.read_audit"
     When "auditor" calls GET "/v1/reidentifications" on "mcp-gateway"
     Then the response status is 403
-    And the response value "/errors/0/code" is "person_required"
+    And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
   @operation:listReidentifications:400

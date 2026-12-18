@@ -273,9 +273,10 @@ Rules that hold across the table:
    through.
 8. **Four eyes for re-identification.** A re-identification is approved
    only by a different user of the same tenant who holds
-   `reidentify_audit` and `read_audit`, compared by user ID; service
+   `reidentify_audit` and `read_audit`, compared by user ID; only people
+   hold `reidentify_audit` (the platform enforces it), so service
    accounts can neither request, approve nor reveal one (`403`
-   `person_required`), so the requester cannot approve their own request
+   `permission_missing`), and the requester cannot approve their own request
    through an account they control. A client acting for a person (`act`)
    may, when that person holds the permissions. Four eyes means two accountable user
    accounts; automation runs as a service account, which can do none of

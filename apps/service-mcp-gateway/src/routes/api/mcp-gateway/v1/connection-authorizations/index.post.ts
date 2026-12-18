@@ -48,7 +48,7 @@ defineRouteMeta({
       "401": { $ref: "#/components/responses/Unauthorized" },
       "403": {
         description:
-          "The caller lacks `mcp-gateway.use` (`code`: `permission_missing`), or is a service account, which cannot authorize in a browser (`connection_needs_user`).",
+          "The caller lacks `mcp-gateway.use` or `mcp-gateway.connect_accounts` (`code`: `permission_missing`); only people hold `mcp-gateway.connect_accounts`, so a service account cannot authorize in a browser.",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },
@@ -76,7 +76,7 @@ defineRouteMeta({
       },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
-    "x-fundus-permission": "mcp-gateway.use",
+    "x-fundus-permission": "mcp-gateway.connect_accounts",
     "x-fundus-events": [],
   },
 });

@@ -19,7 +19,7 @@ defineRouteMeta({
     tags: ["reidentifications"],
     summary: "Request a re-identification",
     description:
-      "Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. With an `Idempotency-Key`, a retry after a lost answer replays it, once the permissions are checked again; without one it is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.",
+      "Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, also through a client acting for the person; only people hold `mcp-gateway.reidentify_audit`, so a service account is `403` `permission_missing`. With an `Idempotency-Key`, a retry after a lost answer replays it, once the permissions are checked again; without one it is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -53,7 +53,7 @@ defineRouteMeta({
       "401": { $ref: "#/components/responses/Unauthorized" },
       "403": {
         description:
-          "The caller lacks `mcp-gateway.reidentify_audit` or `mcp-gateway.read_audit` (`code`: `permission_missing`), or is no person (`person_required`).",
+          "The caller lacks `mcp-gateway.reidentify_audit` or `mcp-gateway.read_audit` (`code`: `permission_missing`); a service account never holds `mcp-gateway.reidentify_audit`.",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },

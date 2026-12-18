@@ -273,7 +273,7 @@ export interface paths {
     };
     /**
      * Complete connecting your account to a target system
-     * @description The callback (redirect URI) of an authorization started with `createConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session. The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp-gateway.connection.created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp-gateway.server.updated`. Answers `303` to the console's "My connections" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connection_needs_user`, `connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A person without `mcp-gateway.use` is `403`. A server that is missing, of another tenant or not `oauth_per_person` is `404`.
+     * @description The callback (redirect URI) of an authorization started with `createConnectionAuthorization`, one per server, reached by the person's browser through the platform with their session. The `state` must have been issued to the caller for this server and is used once; the code is exchanged with PKCE and the tokens are stored encrypted as the caller's connection to the server, replacing an earlier one, with `mcp-gateway.connection.created` naming the person by pseudonym. When the caller registered the server and it waits for their connection (`connect_account`), its tools are discovered with the new token and it waits for approval, with `mcp-gateway.server.updated`. Answers `303` to the console's "My connections" page: `connected=<serverId>`, or `server=<serverId>&error=<code>` with a code of the gateway (`connections_unavailable`) or of the OAuth client (`oauth_state_invalid`, `oauth_callback_invalid`, `oauth_authorization_denied`, `oauth_grant_invalid`, `oauth_target_unavailable`, …), never what the target said. A caller without `mcp-gateway.use` or `mcp-gateway.connect_accounts` (only people hold it) is `403`. A server that is missing, of another tenant or not `oauth_per_person` is `404`.
      */
     get: operations["completeConnectionAuthorization"];
     put?: never;
@@ -589,13 +589,13 @@ export interface paths {
     };
     /**
      * List the re-identifications
-     * @description The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone else is refused with `403` (a service account with `person_required`), so holders of `mcp-gateway.read_audit` alone cannot tell whether a pseudonym was re-identified. Default order: newest first.
+     * @description The tenant's re-identifications with their reason, cited records and decision, never an identity. Readable only by a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone else, such as a service account, is refused with `403` `permission_missing`, so holders of `mcp-gateway.read_audit` alone cannot tell whether a pseudonym was re-identified. Default order: newest first.
      */
     get: operations["listReidentifications"];
     put?: never;
     /**
      * Request a re-identification
-     * @description Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, as a person, also through a client acting for them: a service account is `403` `person_required`. With an `Idempotency-Key`, a retry after a lost answer replays it, once the permissions are checked again; without one it is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.
+     * @description Asks who is behind the pseudonym of the cited audit records. The records (1 to 100) must all name the same pseudonym; because a pseudonym is stable, the answer identifies the person in every record with it, and the cited records are the occasion the approver judges. The reason (20 to 2,000 characters) is shown to the approver. A different person with the same permissions approves or rejects it within 7 days; after an approval only the requester can reveal the identity, once. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`, also through a client acting for the person; only people hold `mcp-gateway.reidentify_audit`, so a service account is `403` `permission_missing`. With an `Idempotency-Key`, a retry after a lost answer replays it, once the permissions are checked again; without one it is `409` `reidentification_open` while the request waits for its decision, and the request is found in the list.
      */
     post: operations["createReidentification"];
     delete?: never;
@@ -613,7 +613,7 @@ export interface paths {
     };
     /**
      * Get a re-identification
-     * @description One re-identification with its reason, cited records, decision and deadline (`expiresAt`), never the identity. Readable only by a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone else is refused with `403` before anything is looked up (a service account with `person_required`), and a re-identification that is missing or of another tenant is `404`.
+     * @description One re-identification with its reason, cited records, decision and deadline (`expiresAt`), never the identity. Readable only by a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone else, such as a service account, is refused with `403` `permission_missing` before anything is looked up, and a re-identification that is missing or of another tenant is `404`.
      */
     get: operations["getReidentification"];
     put?: never;
@@ -635,7 +635,7 @@ export interface paths {
     put?: never;
     /**
      * Approve a re-identification
-     * @description Approves a re-identification as the second person (four eyes): a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). The approver judges the reason and the cited records and never sees the identity. The requester then has `audit.reidentification.revealWindowHours` (24 by default) to reveal it once. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
+     * @description Approves a re-identification as the second person (four eyes): a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). The approver judges the reason and the cited records and never sees the identity. The requester then has `audit.reidentification.revealWindowHours` (24 by default) to reveal it once. Anyone without both permissions is refused with `403` `permission_missing`, before anything is looked up; only people hold `mcp-gateway.reidentify_audit`, so a service account never passes. A re-identification that is missing or of another tenant is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
      */
     post: operations["approveReidentification"];
     delete?: never;
@@ -655,7 +655,7 @@ export interface paths {
     put?: never;
     /**
      * Reject a re-identification
-     * @description Rejects a re-identification as the second person (four eyes): a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). A rejection is final. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
+     * @description Rejects a re-identification as the second person (four eyes): a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit` other than the requester, compared by user id (`409` `approver_is_requester`), with a comment (1 to 1,000 characters). A rejection is final. Anyone without both permissions is refused with `403` `permission_missing`, before anything is looked up; only people hold `mcp-gateway.reidentify_audit`, so a service account never passes. A re-identification that is missing or of another tenant is `404`; one whose person was deleted meanwhile is closed (`409` `subject_erased`).
      */
     post: operations["rejectReidentification"];
     delete?: never;
@@ -675,7 +675,7 @@ export interface paths {
     put?: never;
     /**
      * Reveal a re-identification
-     * @description Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp-gateway.pseudonym.reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone but the requester is `403` `not_requester`. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`.
+     * @description Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp-gateway.pseudonym.reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone but the requester is `403` `not_requester`. Anyone without both permissions is refused with `403` `permission_missing`, before anything is looked up; only people hold `mcp-gateway.reidentify_audit`, so a service account never passes. A re-identification that is missing or of another tenant is `404`.
      */
     post: operations["revealReidentification"];
     delete?: never;
@@ -3253,7 +3253,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
-      /** @description The caller lacks `mcp-gateway.use` (`code`: `permission_missing`), or is a service account, which cannot authorize in a browser (`connection_needs_user`). */
+      /** @description The caller lacks `mcp-gateway.use` or `mcp-gateway.connect_accounts` (`code`: `permission_missing`); only people hold `mcp-gateway.connect_accounts`, so a service account cannot authorize in a browser. */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4074,7 +4074,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
-      /** @description The caller lacks `mcp-gateway.reidentify_audit` or `mcp-gateway.read_audit` (`code`: `permission_missing`), or is no person (`person_required`). */
+      /** @description The caller lacks `mcp-gateway.reidentify_audit` or `mcp-gateway.read_audit` (`code`: `permission_missing`); a service account never holds `mcp-gateway.reidentify_audit`. */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4219,7 +4219,7 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
-      /** @description A service account (`code`: `person_required`), a caller without `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit` (`permission_missing`), both before anything is looked up; or anyone but the requester (`not_requester`). */
+      /** @description A caller without `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit` (`code`: `permission_missing`), such as a service account, before anything is looked up; or anyone but the requester (`not_requester`). */
       403: {
         headers: {
           [name: string]: unknown;

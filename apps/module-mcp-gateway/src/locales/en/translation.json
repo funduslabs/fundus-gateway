@@ -250,7 +250,6 @@
       "errors": {
         "oauth_authorization_denied": "The target system did not grant access. Connect again and allow the access it asks for.",
         "oauth_state_invalid": "This sign-in has expired or was already used. Start connecting again.",
-        "connection_needs_user": "Only a person can connect an account.",
         "connections_unavailable": "The gateway cannot store connections yet; ask an administrator.",
         "other": "The connection did not complete ({{code}}). Start connecting again."
       },
@@ -1398,7 +1397,6 @@
         "error": {
           "reidentification_open": "A request for this pseudonym already waits for a decision. Find it under Re-identifications.",
           "subject_erased": "The person behind this pseudonym was deleted; nobody can be re-identified.",
-          "person_required": "Only a person acting as themselves can request a re-identification, not an application or a service account.",
           "forbidden": "You need the permissions to read the audit log and to re-identify. Ask an administrator.",
           "invalid": "The request was refused: check the reason, and that the cited calls belong to one pseudonym.",
           "notFound": "A cited call is no longer in the audit log.",

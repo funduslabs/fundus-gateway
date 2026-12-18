@@ -14,7 +14,6 @@ const TEXTS = "pages.connections";
 const KNOWN_ERRORS = new Set([
   "oauth_authorization_denied",
   "oauth_state_invalid",
-  "connection_needs_user",
   "connections_unavailable",
 ]);
 

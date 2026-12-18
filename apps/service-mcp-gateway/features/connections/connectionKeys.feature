@@ -10,10 +10,12 @@ Feature: Encrypt people's connections with the data key of their tenant
     Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.connect_accounts"
     And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" holds the permission "mcp-gateway.approve_servers"
     And "bob" is a user of "acme"
     And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.connect_accounts"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an OAuth authorization server "atlas" whose access tokens live 3600 seconds
     And an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"

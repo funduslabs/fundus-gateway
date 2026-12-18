@@ -10,6 +10,7 @@ Feature: Configure the credential of a server
     Given the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
+    And "alice" holds the permission "mcp-gateway.connect_accounts"
     And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "vault" that wants a token and has the tools "read, write"
@@ -341,6 +342,7 @@ Feature: Configure the credential of a server
   Scenario: Someone who may only approve servers cannot configure their credential
     Given "bob" is a user of "acme"
     And "bob" holds the permission "mcp-gateway.use"
+    And "bob" holds the permission "mcp-gateway.connect_accounts"
     And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """

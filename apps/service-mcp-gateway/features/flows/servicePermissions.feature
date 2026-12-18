@@ -50,12 +50,14 @@ Feature: The gateway checks the permissions of its operations itself
   @operation:getMe:200
   Scenario: The same person is let through once they hold mcp-gateway.use
     Given "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.connect_accounts"
     When "dave" calls GET "/v1/me" on the gateway directly
     Then the response status is 200
     And the response value "/data/id" is "{dave}"
 
   Scenario Outline: A person with mcp-gateway.use alone is refused every administrative list
     Given "dave" holds the permission "mcp-gateway.use"
+    And "dave" holds the permission "mcp-gateway.connect_accounts"
     When "dave" calls GET "<path>" on the gateway directly
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"

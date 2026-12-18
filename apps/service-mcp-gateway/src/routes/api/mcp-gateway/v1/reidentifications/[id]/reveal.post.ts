@@ -14,7 +14,7 @@ defineRouteMeta({
     tags: ["reidentifications"],
     summary: "Reveal a re-identification",
     description:
-      "Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp-gateway.pseudonym.reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone but the requester is `403` `not_requester`. A service account is refused with `403` `person_required` and anyone without both permissions with `403` `permission_missing`, before anything is looked up. A re-identification that is missing or of another tenant is `404`.",
+      "Shows the requester of an approved re-identification, once and within the reveal window, who is behind the pseudonym (`meta.identity`): the user id, the display name as the platform shows it to the requester (`null` when the platform does not show that user to them), and the client of each cited record. The reveal is recorded with `mcp-gateway.pseudonym.reidentified`, which carries only the approval id; the identity is stored, logged and sent nowhere else, and the answer is not cached (`Cache-Control: no-store`). If the answer is lost, the requester asks again. Needs `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`; anyone but the requester is `403` `not_requester`. Anyone without both permissions is refused with `403` `permission_missing`, before anything is looked up; only people hold `mcp-gateway.reidentify_audit`, so a service account never passes. A re-identification that is missing or of another tenant is `404`.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -38,7 +38,7 @@ defineRouteMeta({
       "401": { $ref: "#/components/responses/Unauthorized" },
       "403": {
         description:
-          "A service account (`code`: `person_required`), a caller without `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit` (`permission_missing`), both before anything is looked up; or anyone but the requester (`not_requester`).",
+          "A caller without `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit` (`code`: `permission_missing`), such as a service account, before anything is looked up; or anyone but the requester (`not_requester`).",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },
