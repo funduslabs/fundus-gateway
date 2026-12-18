@@ -119,9 +119,10 @@ const userRole = await expectApi(owner, "POST", `${PLATFORM}/organization/roles`
     type: "roles",
     attributes: {
       name: "Gateway user",
-      description: "Uses the tools granted to them through an MCP client.",
+      description:
+        "Uses the tools granted to them through an MCP client and connects their own accounts to target systems.",
     },
-    relationships: { permissions: permissions(["mcp-gateway.use"]) },
+    relationships: { permissions: permissions(["mcp-gateway.use", "mcp-gateway.connect_accounts"]) },
   },
 });
 const team = await expectApi(owner, "POST", `${PLATFORM}/organization/teams`, 201, "The team", {

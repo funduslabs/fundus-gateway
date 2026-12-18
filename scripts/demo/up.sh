@@ -73,12 +73,12 @@ set +a
   exit 1
 }
 # The installation's configuration with what the demo's stubs need, only
-# here: plain HTTP and loopback upstreams (the OAuth target is on the
-# gateway's loopback), plain HTTP for the webhook receiver, the demo
+# here: plain HTTP upstreams (and the OAuth target's authorization
+# endpoint on loopback), plain HTTP for the webhook receiver, the demo
 # templates and the opt-in ones of .docs/templates, definition checks every
 # 10 seconds, and request limits one seed from one address does not hit.
 # shellcheck disable=SC2016 # ${env:...} is literal text of the file
-for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    upstream:$' '^  mcp-gateway:$'; do
+for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    wayOut:$' '^  mcp-gateway:$'; do
   grep -q "$line" fundus.config.yaml || {
     echo "fundus.config.yaml has no line matching $line." >&2
     exit 1
@@ -94,9 +94,9 @@ sed -e 's/^platform:$/platform:\
       rateLimits:\
         perTenant: 100000\
         perCredential: 100000/' \
-  -e 's/^    upstream:$/    upstream:\
+  -e 's/^    wayOut:$/    upstream:\
       allowHttp: true\
-      allowLoopback: true/' \
+    wayOut:/' \
   -e 's|^  mcp-gateway:$|  mcp-gateway:\
     templates:\
       files:\
@@ -109,6 +109,23 @@ sed -e 's/^platform:$/platform:\
       interval: 10s\
       poll: 2s|' \
   fundus.config.yaml > "$generated/fundus.config.yaml"
+
+# The demo's own authority, which the platform's gateway trusts as a public
+# one, and the certificate of the OAuth target, atlassian.stub.test. Kept,
+# like the target's state, until pnpm demo:reset.
+tls="$generated/tls"
+if [ ! -e "$tls/atlassian.crt" ]; then
+  mkdir -p "$tls"
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 -subj "/CN=Fundus demo authority" \
+    -keyout "$tls/ca.key" -out "$tls/ca.crt" 2> /dev/null
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=atlassian.stub.test" \
+    -keyout "$tls/atlassian.key" -out "$tls/atlassian.csr" 2> /dev/null
+  printf 'subjectAltName=DNS:atlassian.stub.test\nextendedKeyUsage=serverAuth\n' > "$tls/extensions"
+  openssl x509 -req -in "$tls/atlassian.csr" -CA "$tls/ca.crt" -CAkey "$tls/ca.key" -CAcreateserial \
+    -days 3650 -extfile "$tls/extensions" -out "$tls/atlassian.crt" 2> /dev/null
+  # Read by the target's user `node`.
+  chmod 644 "$tls/atlassian.key"
+fi
 
 if [ -n "${DEMO_GATEWAY_IMAGE:-}" ]; then
   [ -n "${DEMO_MODULE_IMAGE:-}" ] || {
@@ -144,9 +161,6 @@ else
   fi
   docker compose up -d --no-build
 fi
-# The OAuth target lives in the gateway's network namespace: after the
-# gateway was recreated it must follow.
-docker compose up -d --no-build --force-recreate oauth-target
 ./check-health.sh
 
 # Where the seed and you reach the demo, as Compose published it.
