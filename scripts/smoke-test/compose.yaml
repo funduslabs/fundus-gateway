@@ -1,34 +1,42 @@
 # Added to the bundle of deploy/ for its smoke test (compose.sh):
 # `COMPOSE_FILE=compose.yaml:../scripts/smoke-test/compose.yaml` from
 # `deploy/`. Paths are relative to `deploy/`, the directory of the first
-# Compose file. It adds the fast stub MCP server of the benchmark
-# (apps/service-mcp-gateway/bench/call-path/stub.ts) in a network of its own
-# with the gateway and a webhook receiver in a network of its own with the
-# platform's gateway, whose way out posts the tenant's deliveries, and
-# mounts the bundle's configuration with `upstream.allowHttp` and
-# `webhooks.allowHttp`, which compose.sh writes, because both speak plain
-# HTTP. Neither needs `node_modules`.
+# Compose file. It adds the tenant's systems the first run uses: the target
+# systems (serveTargets.ts: an MCP server that demands a client certificate,
+# and an MCP server with its OAuth authorization server for people's
+# connections) and a webhook receiver, in a network of their own with the
+# platform's gateway, outside its way out's `clusterNetworks`
+# (gateway.config.yaml), as a tenant's systems are. The MCP gateway is not in
+# that network: it reaches them only through the way out. The targets serve
+# HTTPS with a certificate of the smoke test's own authority, which compose.sh
+# writes and the platform's gateway trusts. It mounts the bundle's
+# configuration with `webhooks.allowHttp`, which compose.sh writes, because
+# the receiver speaks plain HTTP. Neither needs `node_modules`.
 services:
-  mcp-stub:
+  targets:
     image: node:24.11.1-alpine
-    command: ["node", "/stub/stub.ts"]
+    command: ["node", "/smoke/scripts/smoke-test/serveTargets.ts"]
     user: node
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     volumes:
-      - ../apps/service-mcp-gateway/bench/call-path/stub.ts:/stub/stub.ts:ro
+      - ../scripts/smoke-test/serveTargets.ts:/smoke/scripts/smoke-test/serveTargets.ts:ro
+      - ../packages/mcp-gateway-upstream/src:/smoke/packages/mcp-gateway-upstream/src:ro
+      - ../scripts/smoke-test/.generated/targets:/run/targets:ro
+    # The control port: the client certificates the server got, and the
+    # person's browser at the authorization server.
+    ports:
+      - "127.0.0.1:${TARGETS_CONTROL_PORT:-4101}:4100"
     healthcheck:
-      test: ["CMD", "nc", "-z", "127.0.0.1", "4000"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4100/client-certificates"]
       interval: 2s
       timeout: 2s
       retries: 30
-    networks: [upstream]
+    networks: [tenant]
 
-  # The tenant webhook's endpoint of the first run (first-run.sh), in a
-  # network outside the way out's `clusterNetworks` (gateway.config.yaml),
-  # as a tenant's endpoint is. Its deliveries are read at
-  # http://127.0.0.1:4100/deliveries.
+  # The tenant webhook's endpoint of the first run (first-run.sh). Its
+  # deliveries are read at http://127.0.0.1:4100/deliveries.
   webhook-receiver:
     image: node:24.11.1-alpine
     command: ["node", "/receiver/serveWebhookReceiver.ts"]
@@ -45,28 +53,30 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
-    networks: [webhooks]
+    networks: [tenant]
 
   platform:
     volumes:
       - ../scripts/smoke-test/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
 
+  # Trusts the smoke test's authority, as a public one, for the targets.
   gateway:
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/smoke/ca.crt
+    volumes:
+      - ../scripts/smoke-test/.generated/authority/ca.crt:/run/smoke/ca.crt:ro
+    depends_on:
+      targets:
+        condition: service_healthy
     networks:
-      webhooks: {}
+      tenant: {}
 
   mcp-gateway:
     volumes:
       - ../scripts/smoke-test/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
-    depends_on:
-      mcp-stub:
-        condition: service_healthy
-    networks:
-      upstream: {}
 
 networks:
-  upstream:
-  webhooks:
+  tenant:
     ipam:
       config:
         - subnet: 10.89.249.0/24

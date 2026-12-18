@@ -34,7 +34,7 @@
       "entry": [
         "scripts/*.ts",
         "scripts/demo/{seed,code,serveDemoStubs,serveOAuthTarget}.ts",
-        "scripts/smoke-test/serveWebhookReceiver.ts"
+        "scripts/smoke-test/{serveWebhookReceiver,serveTargets}.ts"
       ]
     }
   }

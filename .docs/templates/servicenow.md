@@ -62,8 +62,7 @@ product owner.
 
 1. In ServiceNow, activate the Quickstart server.
 2. In the gateway, list `servicenow.json` in `templates.files` and register
-   the server from the template with the instance name. With
-   `connections.allowedHosts`, add the instance's host.
+   the server from the template with the instance name.
 3. Read the server's credentials (`GET /v1/servers/{id}/credentials`) for
    `oauth.redirectUri` and the `ETag`.
 4. In ServiceNow, create an OAuth inbound integration in the Machine

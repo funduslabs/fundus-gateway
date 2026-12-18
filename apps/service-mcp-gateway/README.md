@@ -192,17 +192,15 @@ products:
       lease: 2m # a claimed check stays with its replica; above upstream.discoveryTimeout
       batchSize: 10 # checks one replica runs side by side
     telemetry: {} # otlp (off) and prometheus (127.0.0.1:9464), see @fundusstack/server
+    wayOut: # required: every call to a URL a tenant entered leaves through the platform's gateway
+      url: https://fundus-service-gateway-way-out:3001 # its way out; https is called over mutual TLS with http.tls
     upstream: # requests to upstream MCP servers
-      allowHttp: false # http upstream URLs; https only otherwise
-      allowLoopback: false # development and tests only
+      allowHttp: false # http upstream URLs, and http authorization servers on loopback; https only otherwise; development and tests only
       timeout: 60s # per upstream request; a server may get up to maxTimeout
       maxTimeout: 60s
       discoveryTimeout: 25s # every page of a tool discovery; keep it a few seconds below the platform proxy's timeout
-      responseSizeLimit: 10485760 # bytes, received and decoded
+      responseSizeLimit: 10485760 # bytes, decoded
       maxResponseSizeLimit: 10485760
-      protectedHosts: [] # e.g. SpiceDB; database, Valkey and the platform are always protected
-      addressRefresh: 1m # protected hosts are resolved again this often
-      nat64Prefixes: [] # network-specific NAT64 /96 prefixes, checked as the IPv4 they carry
     mcp: # the MCP endpoint /mcp/{virtualServer}
       requestBodyLimit: 1048576 # bytes of one request body; 413 above it
       streamHeartbeat: 15s # keep-alive comment on a forwarded call's stream; below the platform proxy's idle timeout
@@ -266,7 +264,6 @@ products:
         keys:
           k1: "${env:MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY}"
       authorizationTtl: 10m # how long a person may take to authorize at the target
-      allowedHosts: [auth.atlassian.com] # optional: the only authorization servers the gateway calls
 ```
 
 A server's credential is configured with `PATCH /v1/servers/{id}/credentials`
@@ -320,8 +317,7 @@ file, also a mounted Kubernetes secret, or the transit engine of OpenBao or
 HashiCorp Vault) and kept unwrapped in memory for `durations.dataKeyCache`
 (1 minute). The tenant purge deletes the tenant's data keys, so no backup
 can decrypt its secrets any more. A transit server is
-checked by `/api/mcp-gateway/v1/health/ready` (`key-management:connection`) and protected from
-upstream requests.
+checked by `/api/mcp-gateway/v1/health/ready` (`key-management:connection`).
 
 **Rotating the master key** needs no secret to be encrypted again: every
 replica wraps every data key with the active master key when it starts
@@ -397,12 +393,38 @@ Opt-in templates are not shipped: an installation lists their file in
 | `servicenow`    | ServiceNow MCP Server Console, Quickstart server (FUN-87) | [.docs/templates/servicenow.json](../../.docs/templates/servicenow.json), [servicenow.md](../../.docs/templates/servicenow.md)             |
 | `microsoft-365` | Microsoft 365, Microsoft's Work IQ MCP server (FUN-86)    | [.docs/templates/microsoft-365.json](../../.docs/templates/microsoft-365.json), [microsoft-365.md](../../.docs/templates/microsoft-365.md) |
 
-Upstream requests never reach link-local addresses with the cloud metadata
-endpoints, loopback or the unspecified addresses, nor the gateway's own
-database and erasure journal, Valkey, platform and `protectedHosts`; every address is checked
-on the connection that dials it (`@fundusstack/server`'s address guard).
-Private networks are reachable: restricting them is the job of the
-installation's firewalls.
+The gateway connects to no URL a tenant entered. Every request to an
+upstream MCP server (discovery, definition checks, `tools/call` with its
+streamed answer, progress and cancellation) and to the authorization server
+of a target system (metadata, registration, tokens, revocation) goes
+through the way out of the platform's gateway (`wayOut.url`, policy § 9.5
+(6)), with the gateway's JWT for the tenant (`client_credentials` with
+`audience=gateway`). The way out refuses loopback, the metadata addresses of
+cloud providers, the installation's own cluster networks and every network
+its configuration blocks, also after a redirect or a changed DNS answer, as
+it checks the address it connects to; it follows no redirect, so the
+gateway's own rule for redirects (`307`/`308` to the server's origin) sends
+each hop as a new call. It presents the tenant's client certificate to a
+server that asks for one, which must have a server certificate of a public
+authority. Private networks are reachable unless the way out blocks them.
+
+What the way out refuses or cannot reach keeps the existing error codes: a
+refused address is `upstream_address_forbidden` (`422`
+`server_url_refused` at registration) and `oauth_url_forbidden`, a target
+that cannot be reached `upstream_unreachable` or `upstream_timed_out`
+(`discovery_failed` at registration) and `oauth_target_unavailable`. A way
+out that cannot be reached, or that refuses the gateway itself, is `503`
+`upstream_guard_unavailable` and is logged. The gateway's own checks stay:
+a server's URL must be `https` (or `http` with `upstream.allowHttp`)
+without user info, and an authorization server's `https`.
+
+The time and size limits are the gateway's (`upstream.timeout`,
+`upstream.responseSizeLimit`) on top of the way out's: its
+`durations.forwardTimeout` until the target answers with its headers and
+`durations.forwardIdleTimeout` while a streamed answer is silent. A tool
+whose answer takes longer than `forwardTimeout` to start, or whose stream
+stays silent longer than `forwardIdleTimeout`, needs those raised in the
+platform's gateway.
 
 The platform serves its JWKS on its tenant hosts, its operator address and
 its internal address. With `platform.internalUrl` the gateway reads it

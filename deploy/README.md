@@ -192,18 +192,21 @@ authority for its deliveries to the MCP gateway through
 `NODE_EXTRA_CA_CERTS`.
 
 **Networks** (`fundus-mcp-gateway_…`). The gateway runs with a read-only root
-file system, no capabilities and only the networks it needs; upstream MCP
-servers are never reached at the bundle's own services
-(`upstream.protectedHosts`).
+file system, no capabilities and only the networks it needs. Its networks
+are `internal`, without a route outside: it reaches MCP servers and their
+sign-in servers only through the way out of the platform's gateway
+(`wayOut.url` in `fundus.config.yaml`), which never reaches the bundle's own
+networks.
 
-| Network    | Who is in it                                     | Why                                                                    |
-| ---------- | ------------------------------------------------ | ---------------------------------------------------------------------- |
-| `fundus`   | `proxy`, `gateway`, `platform`, `mcp-gateway`    | the platform's gateway forwards; the MCP gateway calls the platform    |
-| `database` | `postgres`, `mcp-gateway`                        | the gateway's schema                                                   |
-| `gateway`  | `mcp-gateway`, `mcp-gateway-valkey`              | the gateway's Valkey                                                   |
-| `platform` | `platform`, `postgres`, SpiceDB, Valkey, Mailpit | never the gateway: Mailpit holds sign-in codes, Valkey has no password |
-| `exchange` | `gateway`, Valkey                                | never the gateway: Valkey holds the JWTs of the platform's gateway     |
-| `host`     | `gateway`, `app-platform`, `mcp-gateway-module`  | only the platform's gateway fetches the host page and the module       |
+| Network    | Who is in it                                     | Why                                                                                           |
+| ---------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `fundus`   | `proxy`, `gateway`, `platform`, `mcp-gateway`    | the platform's gateway forwards; the MCP gateway calls the platform and the way out; internal |
+| `database` | `postgres`, `mcp-gateway`                        | the gateway's schema; internal                                                                |
+| `gateway`  | `mcp-gateway`, `mcp-gateway-valkey`              | the gateway's Valkey; internal                                                                |
+| `platform` | `platform`, `postgres`, SpiceDB, Valkey, Mailpit | never the gateway: Mailpit holds sign-in codes, Valkey has no password                        |
+| `exchange` | `gateway`, Valkey                                | never the gateway: Valkey holds the JWTs of the platform's gateway                            |
+| `host`     | `gateway`, `app-platform`, `mcp-gateway-module`  | only the platform's gateway fetches the host page and the module                              |
+| `edge`     | `proxy`                                          | the published port                                                                            |
 
 The networks have fixed subnets, `10.89.250.0/24` (`fundus`) to
 `10.89.254.0/24`, which the way out of the platform's gateway never reaches
@@ -250,7 +253,12 @@ arrive in Mailpit (`http://localhost:8025`).
    on registration, since the owner holds `approve_servers`), bundles one of
    its tools (`GET G/servers/{id}/tools`) in a virtual server
    (`POST G/virtual-servers`) and grants that tool to themself
-   (`POST G/permissions`). The client setup of the virtual server
+   (`POST G/permissions`). The MCP gateway reaches the server, and the
+   sign-in server of one people connect their accounts to, only through
+   the way out of the platform's gateway: an address in the bundle's
+   networks, on loopback or of a cloud's metadata service is refused, and
+   a server that asks for a client certificate gets the tenant's. The
+   client setup of the virtual server
    (`GET G/catalog/virtual-servers/{id}/client-setup`) shows its MCP URL,
    `http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/<slug>`.
 3. **An MCP client signs in and calls the tool.** The client gets `401`
@@ -266,13 +274,19 @@ arrive in Mailpit (`http://localhost:8025`).
    export of the audit log ([SIEM export](../.docs/siem-export.md)).
 
 ```bash
-pnpm test:smoke:compose     # a fresh bundle with a stub MCP server and a webhook receiver, then first-run.sh
+pnpm test:smoke:compose     # a fresh bundle with stub target systems and a webhook receiver, then first-run.sh
 ```
 
 `first-run.sh` runs once, on a fresh installation (it accepts the owner's
 invitation of the first start), against any installation: the
-header of the script lists its variables (`MCP_SERVER_URL`, `WEBHOOK_URL`,
-`FUNDUS_PSQL`, …). It needs `curl`, `jq`, `openssl` and `python3`.
+header of the script lists its variables (`MCP_SERVER_URL`,
+`OAUTH_SERVER_URL`, `WEBHOOK_URL`, `FUNDUS_PSQL`, …). It needs `curl`, `jq`,
+`openssl` and `python3`. The smoke test's targets
+([`serveTargets.ts`](../scripts/smoke-test/serveTargets.ts)) are an MCP
+server that demands a client certificate and checks that it got the
+tenant's, and an MCP server with its own OAuth authorization server, both
+over HTTPS with the smoke test's authority, outside the bundle's networks;
+the MCP gateway reaches them only through the way out.
 
 ## Tests and benchmark
 

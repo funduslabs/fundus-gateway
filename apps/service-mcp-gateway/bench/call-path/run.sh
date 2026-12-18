@@ -26,7 +26,7 @@ export PLATFORM_REPLICAS="${BENCH_PLATFORM_REPLICAS:-2}"
 
 mkdir -p "$bench/.generated"
 # shellcheck disable=SC2016 # ${env:...} is literal text of the file
-for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    upstream:$'; do
+for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    wayOut:$'; do
   grep -q "$line" fundus.config.yaml || {
     echo "fundus.config.yaml has no line matching $line." >&2
     exit 1
@@ -40,8 +40,9 @@ sed -e 's/^platform:$/platform:\
       rateLimits:\
         perTenant: 100000000\
         perCredential: 100000000/' \
-  -e 's/^    upstream:$/    upstream:\
-      allowHttp: true/' \
+  -e 's/^    wayOut:$/    upstream:\
+      allowHttp: true\
+    wayOut:/' \
   fundus.config.yaml > "$bench/.generated/fundus.config.yaml"
 
 [ -e .env ] || ./generate-env.sh

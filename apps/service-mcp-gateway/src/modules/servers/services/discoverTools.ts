@@ -31,7 +31,7 @@ export async function discoverTools(
 ): Promise<IResult<Discovery, RequestError>> {
   const deadline = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
   const listed = await context.upstream.listTools(
-    { url: input.url, connectionScope: context.caller.tenantId },
+    { url: input.url, tenantId: context.caller.tenantId },
     {
       trace: context.trace,
       signal: AbortSignal.any([context.request.signal, deadline]),

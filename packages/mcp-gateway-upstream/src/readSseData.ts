@@ -6,7 +6,7 @@
  * and comments are ignored; an event that the stream ends without a blank
  * line is discarded, as the format defines.
  */
-export async function* readSseData(chunks: AsyncIterable<Buffer>): AsyncGenerator<string> {
+export async function* readSseData(chunks: AsyncIterable<Uint8Array>): AsyncGenerator<string> {
   const decoder = new TextDecoder();
   let line = "";
   let afterCr = false;

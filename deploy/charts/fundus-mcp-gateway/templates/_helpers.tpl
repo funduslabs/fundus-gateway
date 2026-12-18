@@ -381,7 +381,6 @@ both name this chart's Service, and generated secrets are the ones it reads.
 {{- end }}
 {{- /* The checks below depend on the release name, which `helm lint` does not have. */}}
 {{- if or .Release.IsInstall .Release.IsUpgrade }}
-{{- $protected := dig "upstream" "protectedHosts" list $section }}
 {{- $platformService := include "fundus-mcp-gateway.deployableName" (dict "root" . "name" "service-platform") }}
 {{- if .Values.tls.enabled }}
 {{- $expected := printf "https://%s:%v" $platformService (dig "service" "port" 3000 $sp) }}
@@ -390,45 +389,10 @@ both name this chart's Service, and generated secrets are the ones it reads.
 {{- end }}
 {{- end }}
 {{- $gatewayService := include "fundus-mcp-gateway.deployableName" (dict "root" . "name" "service-gateway") }}
-{{- $platformMetrics := ternary (printf "%s-metrics" $platformService) (printf "%s-%s-metrics" ($platformService | trunc 48 | trimSuffix "-") (sha256sum $platformService | trunc 6)) (le (len $platformService) 55) }}
-{{- /* Every Service of the release, rendered (required) or not (must not be listed: the gateway's address guard waits until every protected host resolves). */}}
-{{- $services := dict
-  (include "fundus-mcp-gateway.fullname" .) true
-  (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "replicas")) true
-  (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "platform-replicas")) true
-  $platformService true
-  $platformMetrics (dig "metrics" "enabled" true $sp)
-  $gatewayService true
-  (printf "%s-way-out" ($gatewayService | trunc 55 | trimSuffix "-")) true
-  (include "fundus-mcp-gateway.deployableName" (dict "root" . "name" "app-platform")) true
-  (include "fundus-mcp-gateway.moduleName" .) true
-  (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "metrics")) .Values.metrics.enabled
-  (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "valkey")) .Values.valkey.enabled
-}}
-{{- range $service := list "postgresql" "spicedb" "valkey" "mailpit" }}
-{{- $_ := set $services (include "fundus-mcp-gateway.platformName" (dict "root" $ "suffix" $service "max" (ternary 52 63 (eq $service "postgresql")))) (dig $service "enabled" false $platform) }}
-{{- end }}
-{{- $missing := list }}
-{{- $stale := list }}
-{{- range $name := keys $services | sortAlpha }}
-{{- if and (get $services $name) (not (has $name $protected)) }}
-{{- $missing = append $missing $name }}
-{{- else if and (not (get $services $name)) (has $name $protected) }}
-{{- $stale = append $stale $name }}
-{{- end }}
-{{- end }}
-{{- /* An external SpiceDB. */}}
-{{- with dig "config" "platform" "spiceDb" "url" "" $sp }}
-{{- $host := (urlParse (tpl . $)).hostname }}
-{{- if and (not (has $host $protected)) (not (hasKey $services $host)) }}
-{{- $missing = append $missing $host }}
-{{- end }}
-{{- end }}
-{{- if $missing }}
-{{- fail (printf "products.mcp-gateway.upstream.protectedHosts must name the installation's own services, so upstream requests never reach them; missing: %s" (join ", " $missing)) }}
-{{- end }}
-{{- if $stale }}
-{{- fail (printf "products.mcp-gateway.upstream.protectedHosts names Services this release does not have, which never resolve and keep the gateway from calling upstream servers: %s" (join ", " $stale)) }}
+{{- /* The way-out Service of the platform's gateway, named as fundus-platform names it. */}}
+{{- $wayOut := printf "%s://%s-way-out:3001" (ternary "https" "http" .Values.tls.enabled) ($gatewayService | trunc 55 | trimSuffix "-") }}
+{{- if ne (dig "wayOut" "url" "" $section) $wayOut }}
+{{- fail (printf "products.mcp-gateway.wayOut.url must be %s, the way out of the platform's gateway: the gateway reaches no URL a tenant entered otherwise" $wayOut) }}
 {{- end }}
 {{- $product := dig "products" "mcp-gateway" dict $sp }}
 {{- if not $product }}

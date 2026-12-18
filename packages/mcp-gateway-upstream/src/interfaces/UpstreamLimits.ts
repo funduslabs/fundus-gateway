@@ -2,6 +2,6 @@
 export interface UpstreamLimits {
   /** How long the request may take until its answer is complete. */
   readonly timeoutMs: number;
-  /** Most bytes of the answer, counted as received and as decoded. */
+  /** Most bytes of the answer, decoded. */
   readonly maxResponseBytes: number;
 }

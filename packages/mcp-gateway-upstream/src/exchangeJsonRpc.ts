@@ -1,7 +1,3 @@
-import { type Agent, request as httpRequest, type IncomingMessage } from "node:http";
-import { request as httpsRequest } from "node:https";
-import { pipeline } from "node:stream";
-import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { attempt, attemptSync, err, type IResult, ok } from "@fundusstack/core";
 import type { ExchangeInput } from "./interfaces/ExchangeInput.ts";
 import type { UpstreamError } from "./interfaces/UpstreamError.ts";
@@ -18,15 +14,14 @@ const MAX_REDIRECTS = 3;
 const RESOURCE_METADATA = /resource_metadata="([^"]*)"/u;
 
 /**
- * Why the body of an answer ended early (a size limit, an unknown
- * encoding): the body stream ends, and whoever reads it reports this error
- * instead of what it read.
+ * Why the body of an answer ended early (a size limit): the body stream
+ * ends, and whoever reads it reports this error instead of what it read.
  */
 interface BodyFailure {
   error?: UpstreamError;
 }
 
-/** Turns what a request failed with (a socket error, an abort) into its upstream error. */
+/** Turns what a request failed with (a broken stream, an abort) into its upstream error. */
 type FailureMapper = (thrown: unknown) => UpstreamError;
 
 /** How the body of a response is read: the request's signal, where a body failure is kept, and how a rejection maps. */
@@ -43,11 +38,11 @@ interface BodyReading {
  * `notifications/progress` for the request's progress token is handed to
  * `onProgress` and every other message is dropped.
  * Redirects are followed only as `307`/`308` to the server's own origin, at
- * most 3 times, each hop with the guard current at that moment. The
- * timeout covers the whole request, the wait for the guard included; the
- * answer must stay below the size limit, counted on the bytes received and
- * on the decoded bytes. Cancelling closes the connection, and a cancelled
- * request never returns an answer. Fails with an upstream error code.
+ * most 3 times, each hop sent as a request of its own, so the way out checks
+ * its address again. The timeout covers the whole request; the answer must
+ * stay below the size limit, counted on the decoded bytes. Cancelling ends
+ * the request, and a cancelled request never returns an answer. Fails with
+ * an upstream error code.
  */
 export async function exchangeJsonRpc(
   input: ExchangeInput,
@@ -59,20 +54,14 @@ export async function exchangeJsonRpc(
   const fail: FailureMapper = (thrown) => failure.error ?? failureOf(thrown, input, timeout);
   const response = await follow(input, body, signal, fail);
   if (!response.isOk) return response;
-  // The request's signal does not reach a response that has started; close it on abort as well.
-  const close = (): void => {
-    response.value.destroy(signal.reason as Error);
-  };
-  signal.addEventListener("abort", close, { once: true });
-  // Reading the body rejects when its socket fails or the request is aborted.
+  // Reading the body rejects when its stream breaks or the request is aborted.
   const answered = await attempt(() => answerOf(input, response.value, { signal, failure, fail }));
-  signal.removeEventListener("abort", close);
   const outcome: IResult<UpstreamOutcome, UpstreamError> = !answered.isOk
     ? err(fail(answered.error))
     : answered.value.isOk && signal.aborted
       ? err(fail(signal.reason))
       : answered.value;
-  if (!outcome.isOk) response.value.destroy();
+  if (!outcome.isOk) discard(response.value);
   return outcome;
 }
 
@@ -82,34 +71,23 @@ async function follow(
   body: string,
   signal: AbortSignal,
   fail: FailureMapper,
-): Promise<IResult<IncomingMessage, UpstreamError>> {
+): Promise<IResult<Response, UpstreamError>> {
   let url = input.url;
   for (let hop = 0; ; hop += 1) {
-    // The caller's guard may reject, e.g. on abort.
-    const connection = await attempt(() => input.connectionOf(url.protocol, signal));
-    if (!connection.isOk) return err(fail(connection.error));
-    if (!connection.value.isOk) return connection.value;
-    const { guard, agent } = connection.value.value;
-    const allowed = guard.checkHostAllowed(url.hostname);
-    if (!allowed.isOk) {
-      return err(
-        upstreamError(
-          "upstream_address_forbidden",
-          "The upstream server's address must not be reached.",
-          undefined,
-          allowed.error,
-        ),
-      );
-    }
-    const sent = await attempt(() => send(url, agent, input.headers, body, signal));
+    // `send` may still reject, e.g. on abort.
+    const sent = await attempt(() =>
+      input.send({ url, tenantId: input.tenantId, method: "POST", headers: input.headers, body, signal }),
+    );
     if (!sent.isOk) return err(fail(sent.error));
-    const response = sent.value;
-    const status = response.statusCode ?? 0;
+    // An abort is the caller's cancellation or the timeout, whatever the transport made of it.
+    if (!sent.value.isOk) return err(signal.aborted ? fail(signal.reason) : sent.value.error);
+    const response = sent.value.value;
+    const status = response.status;
     if (status < 300 || status > 399) return ok(response);
     // Not read: a redirect's body counts for no limit, so it is not received at all.
-    response.destroy();
-    const location = response.headers.location;
-    const target = location === undefined ? null : URL.parse(location, url);
+    discard(response);
+    const location = response.headers.get("location");
+    const target = location === null ? null : URL.parse(location, url);
     if (
       (status !== 307 && status !== 308) ||
       target === null ||
@@ -132,43 +110,23 @@ async function follow(
   }
 }
 
-/** One HTTP request through a checked agent. */
-function send(
-  url: URL,
-  agent: Agent,
-  headers: Readonly<Record<string, string>>,
-  body: string,
-  signal: AbortSignal,
-): Promise<IncomingMessage> {
-  const request = url.protocol === "https:" ? httpsRequest : httpRequest;
-  return new Promise((resolve, reject) => {
-    const outgoing = request(
-      url,
-      {
-        method: "POST",
-        agent,
-        headers: { ...headers, "content-length": String(Buffer.byteLength(body)) },
-        signal,
-      },
-      resolve,
-    );
-    outgoing.on("error", reject);
-    outgoing.end(body);
-  });
+/** Drops the body of an answer that is not read, which ends its request. */
+function discard(response: Response): void {
+  void response.body?.cancel().catch(() => undefined);
 }
 
 /** The outcome of a final response, or the error it stands for. */
 async function answerOf(
   input: ExchangeInput,
-  response: IncomingMessage,
+  response: Response,
   reading: BodyReading,
 ): Promise<IResult<UpstreamOutcome, UpstreamError>> {
-  const status = response.statusCode ?? 0;
-  const type = (response.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase();
+  const { status } = response;
+  const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase();
   const succeeded = status >= 200 && status <= 299;
   if (status === 401) {
-    response.destroy();
-    const challenge = response.headers["www-authenticate"] ?? "";
+    discard(response);
+    const challenge = response.headers.get("www-authenticate") ?? "";
     const metadataUrl = URL.parse(RESOURCE_METADATA.exec(challenge)?.[1] ?? "");
     const error = upstreamError("upstream_unauthorized", "The upstream server asks for a credential.");
     // Upstream-controlled, so kept beside the error and never in its details (`resourceMetadataOf`).
@@ -184,13 +142,13 @@ async function answerOf(
   }
   if (succeeded && type === "text/event-stream") return await fromStream(input, response, reading);
   if (type === "application/json") {
-    const text = await readText(decodedBody(input, response, reading.failure));
+    const text = await readText(limitedBody(input, response, reading.failure));
     if (reading.failure.error !== undefined) return err(reading.failure.error);
     // An error with id `null` (the server could not read the id) can only answer this request on an HTTP error.
     const outcome = outcomeOf(text, input.message.id, !succeeded);
     if (outcome !== undefined && (succeeded || outcome.error !== undefined)) return ok(outcome);
   } else {
-    response.destroy();
+    discard(response);
   }
   if (succeeded) {
     return err(
@@ -211,11 +169,11 @@ async function answerOf(
 /** The answer on an event stream; progress for the request is relayed, everything else dropped. */
 async function fromStream(
   input: ExchangeInput,
-  response: IncomingMessage,
+  response: Response,
   reading: BodyReading,
 ): Promise<IResult<UpstreamOutcome, UpstreamError>> {
   try {
-    for await (const data of readSseData(decodedBody(input, response, reading.failure))) {
+    for await (const data of readSseData(limitedBody(input, response, reading.failure))) {
       if (reading.signal.aborted) return err(reading.fail(reading.signal.reason));
       const message = attemptSync((): unknown => JSON.parse(data));
       if (!message.isOk) {
@@ -245,7 +203,7 @@ async function fromStream(
       return ok(outcome);
     }
   } finally {
-    response.destroy();
+    discard(response);
   }
   if (reading.failure.error !== undefined) return err(reading.failure.error);
   return err(upstreamError("upstream_unreachable", "The upstream stream ended before its answer."));
@@ -277,90 +235,41 @@ function outcomeOf(text: string, id: string, allowNullId: boolean): UpstreamOutc
 }
 
 /**
- * The decoded body. It ends early, with the error in `failure`, once the
- * received or the decoded bytes exceed the limit or the budget, or for an
- * unknown encoding.
+ * The body, decoded by `send` as `fetch` decodes it. It ends early, with the
+ * error in `failure`, once its bytes exceed the limit or the budget.
  */
-async function* decodedBody(
+async function* limitedBody(
   input: ExchangeInput,
-  response: IncomingMessage,
+  response: Response,
   failure: BodyFailure,
-): AsyncGenerator<Buffer> {
-  const encoding = String(response.headers["content-encoding"] ?? "identity")
-    .trim()
-    .toLowerCase();
-  const decoder =
-    encoding === "gzip" || encoding === "x-gzip"
-      ? createGunzip()
-      : encoding === "deflate"
-        ? createInflate()
-        : encoding === "br"
-          ? createBrotliDecompress()
-          : undefined;
-  if (decoder === undefined && encoding !== "identity" && encoding !== "") {
-    failure.error = upstreamError(
-      "upstream_protocol_error",
-      "The upstream server used an unknown content encoding.",
-    );
-    response.destroy();
-    return;
-  }
-  const limit = input.limits.maxResponseBytes;
+): AsyncGenerator<Uint8Array> {
+  if (response.body === null) return;
   const { budget } = input;
-  // Without a decoder the received bytes are the decoded ones, so both budgets apply to them.
-  const receivedLimit = Math.min(
-    limit,
-    budget?.remaining.received ?? limit,
-    decoder === undefined ? (budget?.remaining.decoded ?? limit) : limit,
-  );
-  const received = countBytes(input, receivedLimit, failure, (bytes) => {
-    if (budget !== undefined) budget.used.received += bytes;
-  })(response);
-  if (decoder === undefined) {
-    for await (const chunk of received) {
-      if (budget !== undefined) budget.used.decoded += chunk.length;
-      yield chunk;
+  const maxBytes = Math.min(input.limits.maxResponseBytes, budget?.remaining ?? Number.POSITIVE_INFINITY);
+  let total = 0;
+  for await (const chunk of response.body) {
+    total += chunk.length;
+    if (budget !== undefined) budget.used.bytes += chunk.length;
+    if (total > maxBytes) {
+      failure.error ??= upstreamError(
+        "upstream_response_too_large",
+        "The upstream answer exceeded the response size limit.",
+        { maxResponseBytes: input.limits.maxResponseBytes },
+      );
+      return;
     }
-    return;
+    yield chunk;
   }
-  yield* countBytes(input, Math.min(limit, budget?.remaining.decoded ?? limit), failure, (bytes) => {
-    if (budget !== undefined) budget.used.decoded += bytes;
-  })(pipeline(received, decoder, () => {}));
-}
-
-/** A stream stage that ends after `maxBytes`, with the error in `failure`, reporting every chunk's size to `counted`. */
-function countBytes(
-  input: ExchangeInput,
-  maxBytes: number,
-  failure: BodyFailure,
-  counted: (bytes: number) => void,
-): (source: AsyncIterable<Buffer>) => AsyncGenerator<Buffer> {
-  return async function* count(source) {
-    let total = 0;
-    for await (const chunk of source) {
-      total += chunk.length;
-      counted(chunk.length);
-      if (total > maxBytes) {
-        failure.error ??= upstreamError(
-          "upstream_response_too_large",
-          "The upstream answer exceeded the response size limit.",
-          { maxResponseBytes: input.limits.maxResponseBytes },
-        );
-        return;
-      }
-      yield chunk;
-    }
-  };
 }
 
 /** The whole body as text. */
-async function readText(chunks: AsyncIterable<Buffer>): Promise<string> {
-  const parts: Buffer[] = [];
+async function readText(chunks: AsyncIterable<Uint8Array>): Promise<string> {
+  const parts: Uint8Array[] = [];
   for await (const chunk of chunks) parts.push(chunk);
   return Buffer.concat(parts).toString("utf8");
 }
 
-/** The upstream error of what a request failed with: an abort, a refused address, a socket error. */
+/** The upstream error of what a request failed with: an abort, a broken stream. */
 function failureOf(error: unknown, input: ExchangeInput, timeout: AbortSignal): UpstreamError {
   if (input.signal?.aborted === true)
     return upstreamError("upstream_cancelled", "The upstream request was cancelled.");
@@ -368,28 +277,6 @@ function failureOf(error: unknown, input: ExchangeInput, timeout: AbortSignal): 
     return upstreamError("upstream_timed_out", "The upstream server did not answer in time.", {
       timeoutMs: input.limits.timeoutMs,
     });
-  }
-  // Compared by code: the guard's errors may come from another copy of `@fundusstack/core`.
-  const code = (error as { code?: unknown } | null)?.code;
-  if (code === "outbound_address_forbidden") {
-    return upstreamError(
-      "upstream_address_forbidden",
-      "The upstream server's address must not be reached.",
-      undefined,
-      error,
-    );
-  }
-  if (code === "outbound_guard_unavailable") {
-    return upstreamError(
-      "upstream_guard_unavailable",
-      "The addresses of the gateway's own infrastructure are not known yet.",
-      undefined,
-      error,
-    );
-  }
-  // Node refuses a request it cannot send, such as a header value it may not carry: the gateway's mistake.
-  if (error instanceof TypeError) {
-    return upstreamError("internal", "The upstream request could not be built.", undefined, error);
   }
   return upstreamError(
     "upstream_unreachable",

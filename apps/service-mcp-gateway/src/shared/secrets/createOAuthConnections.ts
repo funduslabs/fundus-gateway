@@ -1,36 +1,25 @@
-import { err } from "@fundusstack/core";
-import { createOAuthConnectionClient } from "@fundusstack/secrets";
+import { err, type IError, type IResult, ok } from "@fundusstack/core";
+import { createOAuthConnectionClient, type OAuthWayOut } from "@fundusstack/secrets";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
-import { protectedHostsOf } from "../upstream/protectedHostsOf.ts";
 import type { OAuthConnections } from "./interfaces/OAuthConnections.ts";
 import { requestErrorOfStack } from "../results/requestErrorOfStack.ts";
-
-/** Host names of loopback, which `upstream.allowLoopback` admits even where the gateway's own hosts are. */
-const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1"]);
 
 /**
  * The OAuth clients of people's connections to target systems, one per
  * tenant: tokens and the secrets of clients are encrypted with the tenant's
  * data key of `storedSecrets`. The key ring `connections.encryptionKeys`, which
  * encrypted them before, only decrypts until the start has moved its
- * ciphertexts to the data keys. The egress policy refuses the gateway's own
- * hosts by name and, with `connections.allowedHosts`, any host not listed,
- * on top of the client's own rules (HTTPS, no internal address);
- * `upstream.allowLoopback` allows loopback for development and tests, as it
- * does for upstream servers, and nothing else of the gateway's own hosts.
+ * ciphertexts to the data keys. Every call to an authorisation server
+ * (metadata, registration, tokens, revocation) goes through the way out for
+ * the tenant, which refuses internal addresses (policy § 9.5 (6)); the
+ * client's own rules (HTTPS, no internal host) still apply, and
+ * `upstream.allowHttp` lets it call loopback over plain HTTP, for tests.
  */
 export function createOAuthConnections(
-  context: Pick<
-    ApplicationContext,
-    "config" | "database" | "valkey" | "erasureJournalDatabase" | "secretResolver" | "storedSecrets"
-  >,
+  context: Pick<ApplicationContext, "config" | "logger" | "secretResolver" | "storedSecrets" | "wayOut">,
 ): OAuthConnections {
   const { config, storedSecrets } = context;
   const previousKeyRing = config.connections.encryptionKeys;
-  const allowLoopback = config.upstream.allowLoopback;
-  const protectedHosts = new Set(protectedHostsOf(context).map((host) => host.toLowerCase()));
-  const allowedHosts =
-    config.connections.allowedHosts === undefined ? undefined : new Set(config.connections.allowedHosts);
   return {
     hasPreviousKeyRing: previousKeyRing !== undefined,
     clientOf: async (tenantId) => {
@@ -41,15 +30,43 @@ export function createOAuthConnections(
         ...(previousKeyRing === undefined ? {} : { previousKeyRings: [previousKeyRing] }),
         secretResolver: context.secretResolver,
         authorizationTtl: config.connections.authorizationTtl,
-        allowLoopback,
-        isAllowedUrl: (url) => {
-          const host = url.hostname.replace(/^\[(.*)\]$/u, "$1").toLowerCase();
-          if (allowedHosts !== undefined && !allowedHosts.has(host)) return false;
-          // Loopback is the one exception `allowLoopback` makes, as for upstream servers.
-          return !protectedHosts.has(host) || (allowLoopback && LOOPBACK.has(host));
-        },
+        allowLoopback: config.upstream.allowHttp,
+        wayOut: oauthWayOutOf(context, tenantId),
+        // The way out decides which addresses are reached.
+        isAllowedUrl: () => true,
       });
       return client.isOk ? client : err(requestErrorOfStack(client.error));
     },
   };
 }
+
+/**
+ * The way out for the OAuth client of a tenant. A refused address stays
+ * `outbound_address_forbidden`, which the client reports as
+ * `oauth_url_forbidden`; every other failure is `oauth_target_unavailable`,
+ * and one of the way out itself is logged.
+ */
+function oauthWayOutOf(
+  context: Pick<ApplicationContext, "wayOut" | "logger">,
+  tenantId: string,
+): OAuthWayOut {
+  const send = context.wayOut.fetchFor(tenantId);
+  return async (url, init): Promise<IResult<Response, IError<OAuthWayOutCode>>> => {
+    const answer = await send(url, init);
+    if (answer.isOk) return ok(answer.value);
+    const { code, detail } = answer.error;
+    if (code === "outbound_address_forbidden") return err({ code, detail, cause: answer.error });
+    // The way out's own refusals carry no cause; a call that never reached it carries what failed.
+    if (code !== "bad_gateway" || answer.error.cause !== undefined) {
+      context.logger.warn("way out unavailable", { code });
+    }
+    return err({
+      code: "oauth_target_unavailable",
+      detail: "The target could not be reached.",
+      cause: answer.error,
+    });
+  };
+}
+
+/** The codes the OAuth client gets from its way out. */
+type OAuthWayOutCode = "outbound_address_forbidden" | "oauth_target_unavailable";

@@ -45,7 +45,11 @@ BeforeAll({ timeout: START_TIMEOUT_MS }, async () => {
 });
 
 Before(async function (this: GatewayWorld) {
-  await Promise.all([this.fakePlatform.reset(), resetGatewayData(this.environment)]);
+  await Promise.all([
+    this.fakePlatform.reset(),
+    resetGatewayData(this.environment),
+    this.environment.stubs.clearWayOutCalls(),
+  ]);
 });
 
 After(function (this: GatewayWorld, { result }) {

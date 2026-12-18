@@ -6,9 +6,9 @@
 export const upstreamErrorCodes = {
   /** The URL is not `https` (or `http` without the operator's consent), or holds user info or a fragment. */
   urlRefused: "upstream_url_refused",
-  /** The host is, or resolves only to, a forbidden address. */
+  /** The way out of the installation refused the server's address: loopback, metadata, the cluster or a blocked network. */
   addressForbidden: "upstream_address_forbidden",
-  /** No connection, a reset, or the stream ended early. */
+  /** The way out reached no server, a reset, or the stream ended early. */
   unreachable: "upstream_unreachable",
   /** No complete answer within the call timeout. */
   timedOut: "upstream_timed_out",
@@ -26,6 +26,6 @@ export const upstreamErrorCodes = {
   protocolError: "upstream_protocol_error",
   /** A JSON-RPC error answering a request the gateway makes itself (`tools/list`). */
   rpcError: "upstream_rpc_error",
-  /** The addresses of the gateway's own infrastructure are not known yet. */
+  /** The way out of the installation, which guards every upstream request, cannot be reached or refused the gateway itself. */
   guardUnavailable: "upstream_guard_unavailable",
 } as const;

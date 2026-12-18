@@ -52,7 +52,6 @@ export default definePlugin((nitroApp) => {
   });
   nitroApp.hooks.hook("close", async () => {
     application.logger.info("service stopping");
-    application.upstreamGuard.close();
     application.upstream.close();
     await stopArgumentValidators();
     try {
@@ -63,6 +62,7 @@ export default definePlugin((nitroApp) => {
         application.erasureJournalDatabase.end({ timeout: 5 }),
         application.valkey.quit(),
         application.platform.close(),
+        application.wayOut.close(),
       ]);
     } finally {
       await application.telemetry.shutdown();

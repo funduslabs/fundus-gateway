@@ -56,9 +56,7 @@ try {
   const loaded = loadGatewayConfig();
   if (!loaded.isOk) throw new Error(loaded.error.detail, { cause: loaded.error.cause });
   const config = loaded.value;
-  console.log(
-    `${file}: products.mcp-gateway is valid, ${config.upstream.protectedHosts.length} protected hosts.`,
-  );
+  console.log(`${file}: products.mcp-gateway is valid, calling tenants' URLs through ${config.wayOut.url}.`);
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }

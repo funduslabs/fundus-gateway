@@ -98,25 +98,3 @@ Given(
     this.target = replica;
   },
 );
-
-Given(
-  "a second gateway with a protected host that does not resolve",
-  { timeout: 60_000 },
-  async function (this: GatewayWorld) {
-    const { environment } = this;
-    const name = `unresolved-protected-host-${this.replicas.length + 1}`;
-    const configFile = writeTestConfig({
-      postgres: environment.postgres,
-      journal: environment.journal,
-      valkey: environment.valkey,
-      fakePlatform: environment.fakePlatform,
-      directory: environment.runDirectory,
-      name,
-      // `.invalid` never resolves (RFC 6761), so the guard never learns all protected addresses.
-      upstream: { protectedHosts: ["protected.gateway-test.invalid"] },
-    });
-    const replica = await startGateway({ configFile, runDirectory: environment.runDirectory, name });
-    this.replicas.push(replica);
-    this.target = replica;
-  },
-);

@@ -78,6 +78,7 @@ function writeConfig(directory: string): string {
         platform: { baseUrl: `http://${UNREACHABLE}`, clientSecret: "${env:EXPORT_CLIENT_SECRET}" },
         database: { url: "${env:EXPORT_DATABASE_URL}", ownerUrl: "${env:EXPORT_DATABASE_URL}" },
         valkey: { url: `redis://${UNREACHABLE}` },
+        wayOut: { url: `http://${UNREACHABLE}` },
         keyManagement: { type: "file", active: "k1", keys: { k1: masterKey } },
         audit: {
           erasureJournal: { url: "${env:EXPORT_DATABASE_URL}", ownerUrl: "${env:EXPORT_DATABASE_URL}" },

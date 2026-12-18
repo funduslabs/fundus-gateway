@@ -1,10 +1,4 @@
-import { type IResult, ok } from "@fundusstack/core";
-import {
-  type AddressGuard,
-  createAddressGuard,
-  createProtectedAddressGuard,
-  type RequestError,
-} from "@fundusstack/server";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   createUpstreamClient,
@@ -13,6 +7,8 @@ import {
   type UpstreamClient,
   type UpstreamClientInput,
   type UpstreamError,
+  type UpstreamHttpRequest,
+  type UpstreamSend,
   upstreamErrorCodes,
   type UpstreamOutcome,
   type UpstreamServer,
@@ -38,14 +34,31 @@ function padded(name: string): StubTool {
   return { definition: { name, description: "x".repeat(400), inputSchema: { type: "object" } } };
 }
 
-/** A guard that never becomes available; it fails only when the request is aborted. */
-function never(signal: AbortSignal): Promise<IResult<AddressGuard, RequestError>> {
-  return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+/** A send that never answers; it fails only when the request is aborted. */
+function never(request: UpstreamHttpRequest): Promise<IResult<Response, UpstreamError>> {
+  return new Promise((_resolve, reject) =>
+    request.signal.addEventListener("abort", () => reject(request.signal.reason)),
+  );
 }
 
-/** The server at `url` in the connection scope of tenant A. */
+/**
+ * Sends straight to the server with `fetch`, following no redirect, as the
+ * way out does; a request that fails is `upstream_unreachable`.
+ */
+async function sendDirectly(request: UpstreamHttpRequest): Promise<IResult<Response, UpstreamError>> {
+  const { url, tenantId: _tenantId, ...init } = request;
+  const sent = await attempt(() => fetch(url, { ...init, redirect: "manual" }));
+  if (sent.isOk) return ok(sent.value);
+  return err({
+    code: "upstream_unreachable",
+    detail: "The upstream server could not be reached.",
+    status: 502,
+  });
+}
+
+/** The server at `url` of tenant A. */
 function at(url: string, rest: Partial<UpstreamServer> = {}): UpstreamServer {
-  return { url, connectionScope: "tenant-a", ...rest };
+  return { url, tenantId: "tenant-a", ...rest };
 }
 
 /** The upstream error code and details a request fails with. */
@@ -61,7 +74,6 @@ async function failureOf(
 interface TestClient {
   readonly listTools: (...args: Parameters<UpstreamClient["listTools"]>) => Promise<UpstreamTool[]>;
   readonly callTool: (...args: Parameters<UpstreamClient["callTool"]>) => Promise<UpstreamOutcome>;
-  readonly refreshConnections: () => Promise<void>;
   readonly close: () => void;
   /** The client itself, for checks of its results. */
   readonly results: UpstreamClient;
@@ -86,27 +98,23 @@ async function valueOrReject<TValue>(request: Promise<IResult<TValue, UpstreamEr
     : Promise.reject(new Error(settled.error.detail, { cause: settled.error }));
 }
 
-const loopbackGuard = valueOf(createProtectedAddressGuard({ protectedHosts: [], allowLoopback: true }));
-const strictGuard = valueOf(createProtectedAddressGuard({ protectedHosts: [] }));
-
-/** A client against loopback over `http`, with short limits. */
+/** A client that sends straight to loopback over `http`, with short limits. */
 function clientWith(overrides: Partial<UpstreamClientInput> = {}): TestClient {
   const client = valueOf(clientResultWith(overrides));
   return {
     listTools: (...args) => valueOrReject(client.listTools(...args)),
     callTool: (...args) => valueOrReject(client.callTool(...args)),
-    refreshConnections: () => valueOrReject(client.refreshConnections()),
     close: () => client.close(),
     results: client,
   };
 }
 
-/** `createUpstreamClient` against loopback over `http`, with short limits. */
+/** `createUpstreamClient` that sends straight to loopback over `http`, with short limits. */
 function clientResultWith(
   overrides: Partial<UpstreamClientInput> = {},
 ): IResult<UpstreamClient, UpstreamError> {
   return createUpstreamClient({
-    guard: (signal) => loopbackGuard.current(signal),
+    send: sendDirectly,
     allowHttp: true,
     clientInfo: { name: "fundus-mcp-gateway", version: "1.2.3" },
     defaults: { timeoutMs: 2_000, maxResponseBytes: 64_000 },
@@ -466,7 +474,7 @@ describe("limits", () => {
     client.close();
   });
 
-  it("refuses answers above the size limit, received or decoded", async () => {
+  it("refuses answers above the size limit, counted decoded", async () => {
     const client = clientWith({ defaults: { timeoutMs: 2_000, maxResponseBytes: 1_000 } });
     for (const name of ["large", "large_stream", "compressed"]) {
       const failure = await failureOf(client.results.callTool(at(stub.url), { name }));
@@ -549,23 +557,51 @@ describe("credentials", () => {
   });
 });
 
-describe("connection pools", () => {
-  it("never reuses a connection across connection scopes", async () => {
+/** A send that the way out refuses for the address. */
+const refused: UpstreamSend = () =>
+  Promise.resolve(
+    err({
+      code: "upstream_address_forbidden",
+      detail: "The upstream server's address must not be reached.",
+      status: 400,
+    }),
+  );
+
+describe("sending", () => {
+  it("sends every request for the server's tenant", async () => {
     const stub = await startStubMcpServer({ tools: [tool("search")] });
-    const client = clientWith();
-    for (const scope of ["tenant-a", "tenant-a", "tenant-b", "tenant-b"]) {
-      await client.listTools({ url: stub.url, connectionScope: scope });
-    }
-    const ports = stub.requests.map((request) => request.remotePort);
-    expect(ports[0]).toBe(ports[1]);
-    expect(ports[2]).toBe(ports[3]);
-    expect(ports[2]).not.toBe(ports[0]);
+    const tenants: string[] = [];
+    const client = clientWith({
+      send: (request) => {
+        tenants.push(request.tenantId);
+        return sendDirectly(request);
+      },
+    });
+    await client.listTools(at(stub.url));
+    await client.callTool(at(stub.url, { tenantId: "tenant-b" }), { name: "search" });
+    expect(tenants).toEqual(["tenant-a", "tenant-b"]);
     client.close();
     await stub.close();
   });
+
+  it("passes the error of a request the way out refused", async () => {
+    const client = clientWith({ send: refused });
+    expect((await failureOf(client.results.listTools(at("http://169.254.169.254/mcp")))).code).toBe(
+      upstreamErrorCodes.addressForbidden,
+    );
+    client.close();
+  });
+
+  it("counts the wait for an answer against the timeout", async () => {
+    const client = clientWith({ send: never, defaults: { timeoutMs: 100, maxResponseBytes: 1_000 } });
+    expect((await failureOf(client.results.listTools(at("http://mcp.example.com/mcp")))).code).toBe(
+      upstreamErrorCodes.timedOut,
+    );
+    client.close();
+  });
 });
 
-describe("closing and guard changes", () => {
+describe("closing", () => {
   it("cancels running requests on close and refuses later ones", async () => {
     const stub = await startStubMcpServer({ tools: [tool("slow", { delayMs: 1_000 })] });
     const client = clientWith();
@@ -574,26 +610,6 @@ describe("closing and guard changes", () => {
     client.close();
     expect((await failureOf(running)).code).toBe(upstreamErrorCodes.cancelled);
     expect((await failureOf(client.results.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.cancelled);
-    await stub.close();
-  });
-
-  it("drops pooled connections when the guard changes", async () => {
-    const stub = await startStubMcpServer({ tools: [tool("search")] });
-    const open = valueOf(createAddressGuard({ allowLoopback: true }));
-    const closed = valueOf(createAddressGuard({ allowLoopback: true, forbidden: ["127.0.0.1"] }));
-    let current = open;
-    const client = clientWith({ guard: () => Promise.resolve(ok(current)) });
-    await client.listTools(at(stub.url));
-    current = closed;
-    await client.refreshConnections();
-    expect((await failureOf(client.results.listTools(at(stub.url)))).code).toBe(
-      upstreamErrorCodes.addressForbidden,
-    );
-    current = open;
-    await client.listTools(at(stub.url));
-    const ports = stub.requests.map((request) => request.remotePort);
-    expect(ports[1]).not.toBe(ports[0]);
-    client.close();
     await stub.close();
   });
 });
@@ -606,18 +622,18 @@ describe("redirects", () => {
   afterEach(() => stub.setRedirect());
   afterAll(() => stub.close());
 
-  it("follows 307 and 308 to the server's own origin, asking for the guard before every hop", async () => {
+  it("follows 307 and 308 to the server's own origin, sending every hop as a request of its own", async () => {
     for (const status of [307, 308]) {
       stub.setRedirect({ status, location: "/mcp", count: 3 });
-      let asked = 0;
+      let sent = 0;
       const client = clientWith({
-        guard: (signal) => {
-          asked += 1;
-          return loopbackGuard.current(signal);
+        send: (request) => {
+          sent += 1;
+          return sendDirectly(request);
         },
       });
       expect(await client.listTools(at(stub.url))).toHaveLength(1);
-      expect(asked).toBe(4);
+      expect(sent).toBe(4);
     }
   });
 
@@ -645,47 +661,6 @@ describe("reachability", () => {
     stub = await startStubMcpServer({ tools: [tool("search")] });
   });
   afterAll(() => stub.close());
-
-  it("refuses loopback, link-local and cloud metadata addresses before dialling", async () => {
-    const client = clientWith({ guard: (signal) => strictGuard.current(signal) });
-    const localhost = stub.url.replace("127.0.0.1", "localhost");
-    for (const url of [
-      stub.url,
-      localhost,
-      "http://169.254.169.254/mcp",
-      "http://[fd00:ec2::254]/mcp",
-      "http://[::ffff:127.0.0.1]:1/mcp",
-    ]) {
-      expect((await failureOf(client.results.listTools(at(url)))).code).toBe(
-        upstreamErrorCodes.addressForbidden,
-      );
-    }
-    client.close();
-  });
-
-  it("refuses the gateway's own infrastructure", async () => {
-    const guard = valueOf(createProtectedAddressGuard({ protectedHosts: ["10.20.30.40"] }));
-    const client = clientWith({ guard: (signal) => guard.current(signal) });
-    expect((await failureOf(client.results.listTools(at("http://10.20.30.40/mcp")))).code).toBe(
-      upstreamErrorCodes.addressForbidden,
-    );
-    guard.close();
-    client.close();
-  });
-
-  it("refuses every request while a protected host was never resolved", async () => {
-    const guard = valueOf(createProtectedAddressGuard({ protectedHosts: ["no-such-host.invalid"] }));
-    const client = clientWith({ guard: (signal) => guard.current(signal) });
-    expect((await failureOf(client.results.listTools(at(stub.url)))).code).toBe(
-      upstreamErrorCodes.guardUnavailable,
-    );
-    guard.close();
-  });
-
-  it("counts the wait for the guard against the timeout", async () => {
-    const client = clientWith({ guard: never, defaults: { timeoutMs: 100, maxResponseBytes: 1_000 } });
-    expect((await failureOf(client.results.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.timedOut);
-  });
 
   it("refuses URLs that are not https without the operator's consent, or carry user info", async () => {
     const strict = clientWith({ allowHttp: false });

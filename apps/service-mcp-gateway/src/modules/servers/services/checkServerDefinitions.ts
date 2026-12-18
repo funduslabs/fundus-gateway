@@ -132,7 +132,7 @@ async function listedToolsOf(
   const headers = credential.value?.headers;
   const listed = await measureUpstream(context.telemetry, { method: "tools/list" }, () =>
     context.upstream.listTools(
-      { url: server.url, connectionScope: server.tenantId },
+      { url: server.url, tenantId: server.tenantId },
       { signal, ...(headers === undefined ? {} : { headers }) },
     ),
   );

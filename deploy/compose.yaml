@@ -179,7 +179,9 @@ services:
     depends_on:
       - gateway
     restart: unless-stopped
+    # `edge` only for the published port: `fundus` has no route outside.
     networks:
+      edge:
       fundus:
         ipv4_address: 10.89.250.10
 
@@ -279,28 +281,27 @@ services:
       platform:
         condition: service_started
     restart: unless-stopped
-    # One alias per network: Docker's DNS answers a name only with the
-    # addresses on one network, so the gateway protects every replica's
-    # address on each (upstream.protectedHosts in fundus.config.yaml).
-    networks:
-      fundus:
-        aliases: [mcp-gateway.fundus]
-      database:
-        aliases: [mcp-gateway.database]
-      gateway:
-        aliases: [mcp-gateway.gateway]
+    # Only networks without a route outside: every call to a URL a tenant
+    # entered goes through the way out of the platform's gateway
+    # (wayOut in fundus.config.yaml).
+    networks: [fundus, database, gateway]
 
-# Six networks, so that each container sees only what it needs: `fundus`
+# Seven networks, so that each container sees only what it needs: `fundus`
 # (the proxy, the platform's gateway, the platform and the MCP gateway),
 # `database` (PostgreSQL and the MCP gateway), `gateway` (the MCP gateway
 # and its Valkey), `platform` (everything the platform uses; the MCP
 # gateway never joins it: Mailpit holds sign-in codes, the platform's
 # Valkey has no password), `exchange` (the platform's gateway and
-# Valkey, for the cached JWTs) and `host` (the platform's gateway,
+# Valkey, for the cached JWTs), `host` (the platform's gateway,
 # app-platform and the MCP gateway's module, whose files only the gateway
-# serves).
+# serves) and `edge` (the proxy's published port). The networks of the MCP
+# gateway are `internal`: no route leads outside from them, so it reaches
+# a tenant's URLs only through the way out of the platform's gateway, which
+# reaches them over `exchange` and `host`.
 networks:
+  edge:
   fundus:
+    internal: true
     ipam:
       config:
         - subnet: 10.89.250.0/24
@@ -310,6 +311,7 @@ networks:
   # Fixed subnets: the way out of the platform's gateway reaches none of
   # them (wayOut.clusterNetworks in gateway.config.yaml).
   database:
+    internal: true
     ipam:
       config:
         - subnet: 10.89.251.0/24
@@ -322,6 +324,7 @@ networks:
       config:
         - subnet: 10.89.253.0/24
   gateway:
+    internal: true
     ipam:
       config:
         - subnet: 10.89.254.0/24

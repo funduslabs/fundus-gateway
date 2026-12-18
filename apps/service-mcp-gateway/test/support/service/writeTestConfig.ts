@@ -15,6 +15,7 @@ import { testConnectionKeys } from "../testConnectionKeys.ts";
 import { testSecrets } from "../testSecrets.ts";
 import { writeMasterKeyFiles } from "./writeMasterKeyFiles.ts";
 import { valkeyUrlOf } from "./valkeyUrlOf.ts";
+import { wayOutPort } from "../stubs/wayOutPort.ts";
 
 /** The vendor templates an installation adds through `templates.files` (FUN-87, FUN-86). */
 const optInTemplateFiles = [
@@ -27,8 +28,9 @@ const optInTemplateFiles = [
  * as its platform, the application and migration roles of
  * the test PostgreSQL, the test Valkey, response validation on, a short
  * readiness timeout, an outbox dispatcher that polls every 100 ms, a
- * definition check of every approved server each second, upstream MCP servers on loopback over `http`
- * (the stub MCP server) with a call timeout of 3 s, and a heartbeat on
+ * definition check of every approved server each second, upstream MCP servers over `http`
+ * through the stub way out (`wayOutPort`, which reaches the stub servers on its loopback) with a call
+ * timeout of 3 s, and a heartbeat on
  * forwarded MCP streams every 200 ms, the erasure
  * journal's database and the secret of the platform's deliveries. The client secret is a reference, as in production.
  * With `unreachable`, that dependency points at an address nothing listens
@@ -72,9 +74,9 @@ export function writeTestConfig(input: TestConfigInput): string {
         durations: { readinessTimeout: "1s" },
         outbox: { poll: "100ms", retry: "200ms" },
         definitionChecks: { interval: "1s", poll: "100ms", lease: "30s", ...input.definitionChecks },
+        wayOut: { url: input.wayOutUrl ?? `http://127.0.0.1:${wayOutPort}` },
         upstream: {
           allowHttp: true,
-          allowLoopback: true,
           timeout: "3s",
           ...input.upstream,
         },

@@ -16,48 +16,6 @@ spec:
       port: {{ .Values.service.port }}
       targetPort: http
       protocol: TCP
----
-# Every replica's address, ready or not, under one name: the gateway's
-# `upstream.protectedHosts` names it, so upstream requests never reach a
-# replica directly.
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "replicas") }}
-  labels:
-    {{- include "fundus-mcp-gateway.labels" . | nindent 4 }}
-spec:
-  clusterIP: None
-  publishNotReadyAddresses: true
-  selector:
-    {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 4 }}
-  ports:
-    - name: http
-      port: {{ .Values.service.port }}
-      targetPort: http
-      protocol: TCP
-{{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
-{{- if dig "enabled" false $platform }}
----
-# Every platform replica's address under one name, which the platform chart
-# does not offer: protected from upstream requests like the gateway's own.
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "platform-replicas") }}
-  labels:
-    {{- include "fundus-mcp-gateway.componentLabels" (dict "root" . "component" "platform-replicas") | nindent 4 }}
-spec:
-  clusterIP: None
-  publishNotReadyAddresses: true
-  selector:
-    {{- include "fundus-mcp-gateway.platformPodLabels" . | nindent 4 }}
-  ports:
-    - name: http
-      port: 3000
-      targetPort: http
-      protocol: TCP
-{{- end }}
 {{- if .Values.metrics.enabled }}
 ---
 # /metrics has no authentication: a ClusterIP Service of its own.

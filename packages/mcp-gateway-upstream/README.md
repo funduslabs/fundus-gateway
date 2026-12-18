@@ -2,21 +2,22 @@
 
 Internal package (not published) of the MCP Gateway: the client for
 upstream MCP servers, MCP 2026-07-28 over Streamable HTTP to remote
-servers, and the stub MCP server every test that reaches an upstream server
+servers, and the stub servers every test that reaches an upstream server
 runs against.
 The service creates both at start (`application.upstream`).
 
-| Export                 | Purpose                                                                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `createUpstreamClient` | `UpstreamClient`: `listTools` (every page, fresh), `callTool` (one round, JSON or event stream), `refreshConnections`, `close` |
-| `createUpstreamGuard`  | `UpstreamGuard`: the address guard with the gateway's own hosts, resolved at start and periodically                            |
-| `resourceMetadataOf`   | The Protected Resource Metadata URL of an `upstream_unauthorized` error (kept out of its details: upstream-controlled)         |
-| `upstreamErrorCodes`   | Codes of the `UpstreamError`s the client fails with (`upstream_timed_out`, `upstream_response_too_large`, …)                   |
-| `protocolVersion`      | `2026-07-28`, the only version spoken upstream                                                                                 |
+| Export                 | Purpose                                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `createUpstreamClient` | `UpstreamClient`: `listTools` (every page, fresh), `callTool` (one round, JSON or event stream), `close`               |
+| `resourceMetadataOf`   | The Protected Resource Metadata URL of an `upstream_unauthorized` error (kept out of its details: upstream-controlled) |
+| `upstreamError`        | An `UpstreamError` with the status of its code, for a `send` that maps its own failures                                |
+| `upstreamErrorCodes`   | Codes of the `UpstreamError`s the client fails with (`upstream_timed_out`, `upstream_response_too_large`, …)           |
+| `protocolVersion`      | `2026-07-28`, the only version spoken upstream                                                                         |
 
-Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamServer`,
-`UpstreamLimits`, `UpstreamRequestOptions`, `ToolCall`, `UpstreamOutcome`,
-`UpstreamTool`, `JsonRpcError`, `ClientInfo`, `UpstreamErrorCode`, `UpstreamError`.
+Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamSend`,
+`UpstreamHttpRequest`, `UpstreamServer`, `UpstreamLimits`,
+`UpstreamRequestOptions`, `ToolCall`, `UpstreamOutcome`, `UpstreamTool`,
+`JsonRpcError`, `ClientInfo`, `UpstreamErrorCode`, `UpstreamError`.
 
 Nothing of the client throws: `createUpstreamClient` and every request
 return an `IResult` of `@fundusstack/core`. The error, an `UpstreamError`,
@@ -44,20 +45,20 @@ headers the client must not send are `internal`.
   `isError` results and JSON-RPC errors of `tools/call` are passed through
   unchanged; a cancelled call never returns one.
 - **Limits** per upstream request: the timeout until the answer is
-  complete, and the response size counted on the bytes received and
-  decoded (gzip, deflate, br). A server's own limits are capped at the
-  operator's maxima. Cancelling (`signal`) closes the connection.
-- **Connections** go through the agents of the current address guard
-  (`createProtectedAddressGuard` of `@fundusstack/server`, asked again before
-  every hop and counted against the timeout): the exact address dialled is
-  checked, also for redirects, which are followed only as `307`/`308` to the
+  complete, and the response size counted on the decoded bytes. A server's
+  own limits are capped at the operator's maxima. Cancelling (`signal`)
+  ends the request.
+- **Sending**: every request goes through `send`, with the server's
+  `tenantId`, and comes back as `fetch` answers: its body decoded, no
+  redirect followed. The service sends through the way out of
+  `service-gateway` (`createWayOutFetch` of `@fundusstack/server`), which
+  checks the address it connects to and presents the tenant's client
+  certificate (policy § 9.5 (6)); `send` maps the way out's refusals to
+  upstream error codes. Redirects are followed only as `307`/`308` to the
   server's own origin without user info, at most 3 times, their bodies
-  unread. `https` only, unless `allowHttp`. Pooled connections are kept per
-  `connectionScope` of the server (the tenant) and dropped when the guard
-  changes: `refreshConnections` takes the new guard at once (the service
-  calls it when the protected addresses change), closing pooled sockets,
-  sockets still connecting and sockets to an address the new guard
-  refuses. `close` cancels every running request and refuses later ones.
+  unread, each as a request of its own, which the way out checks again.
+  `https` only, unless `allowHttp`. `close` cancels every running request
+  and refuses later ones.
 - **`listTools`** fetches every page afresh (no cache), all
   pages within one response size limit; more than `maxPages` pages (100), a
   repeated cursor or a tool listed twice is `upstream_protocol_error`, and a
@@ -83,11 +84,18 @@ the body.
 servers people connect to. Both listen on `127.0.0.1` and name it in their
 URLs unless `host`, `port` and `origin` say otherwise.
 
-`src/testing/serveStubs.ts` runs both in a container: plain Node with `src/`
-copied in, which starts them on request on a range of ports, names
-`http://127.0.0.1:<port>` in their URLs and lets the tests read and change
-them over an HTTP control port. The features of the service run their stub
-servers this way.
+`startStubWayOut()` stands in for the way out of `service-gateway` in the
+service's features: it passes each call on to the URL of `X-Fundus-Url`,
+streamed both ways and without following redirects, accepts only a JWT for
+`gateway` with a `tenantId` (unverified), refuses the metadata addresses of
+cloud providers and records every call with its tenant. Unlike the real
+one it reaches loopback, where the stub servers are.
+
+`src/testing/serveStubs.ts` runs them in a container: plain Node with `src/`
+copied in, which starts the stub way out on `WAY_OUT_PORT` and the stub
+servers on request on a range of ports, names `http://127.0.0.1:<port>` in
+their URLs and lets the tests read and change them over an HTTP control
+port. The features of the service run their stub servers this way.
 
 ## Tests
 
