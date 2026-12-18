@@ -32,7 +32,7 @@ catalog:
   "@fundusstack/module-sdk": 0.36.0
   "@fundusstack/platform-sdk": ^0.12.0
   "@fundusstack/storybook": ^0.5.0
-  "@fundusstack/testing": ^0.12.0
+  "@fundusstack/testing": ^0.17.4
   "@fundusstack/tsconfig": ^0.2.0
   "@fundusstack/ui": 3.1.5
   "@opentelemetry/api": ^1.10.0
