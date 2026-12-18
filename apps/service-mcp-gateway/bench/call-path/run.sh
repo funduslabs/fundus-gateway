@@ -16,9 +16,11 @@ export COMPOSE_FILE=compose.yaml:../apps/service-mcp-gateway/bench/call-path/com
 # A project of its own, whatever the shell sets: it deletes its volumes,
 # which must never be those of the bundle you run.
 export COMPOSE_PROJECT_NAME=fundus-mcp-gateway-benchmark
-# The image built from this checkout gets a tag of its own, so it never
-# replaces the bundle's `fundus-mcp-gateway:dev` of another checkout.
+# The images built from this checkout get tags of their own, so they never
+# replace the bundle's `fundus-mcp-gateway:dev` and `module-mcp-gateway:dev`
+# of another checkout.
 export FUNDUS_MCP_GATEWAY_IMAGE="${FUNDUS_MCP_GATEWAY_IMAGE:-fundus-mcp-gateway:benchmark}"
+export FUNDUS_MCP_GATEWAY_MODULE_IMAGE="${FUNDUS_MCP_GATEWAY_MODULE_IMAGE:-module-mcp-gateway:benchmark}"
 export MCP_GATEWAY_REPLICAS=1
 export PLATFORM_REPLICAS="${BENCH_PLATFORM_REPLICAS:-2}"
 

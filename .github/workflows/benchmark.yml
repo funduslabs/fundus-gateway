@@ -100,10 +100,12 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - if: steps.changed.outputs.run == 'true'
         run: ./generate-env.sh
-      # The token reaches the image build as a secret only (deploy/compose.yaml).
-      - name: Build the image
+      # The token reaches the image builds as a secret only (deploy/compose.yaml).
+      - name: Build the images
         if: steps.changed.outputs.run == 'true'
-        run: FUNDUS_MCP_GATEWAY_IMAGE=fundus-mcp-gateway:benchmark docker compose build mcp-gateway
+        run: |
+          FUNDUS_MCP_GATEWAY_IMAGE=fundus-mcp-gateway:benchmark FUNDUS_MCP_GATEWAY_MODULE_IMAGE=module-mcp-gateway:benchmark \
+            docker compose build mcp-gateway mcp-gateway-module
         env:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       - name: Benchmark

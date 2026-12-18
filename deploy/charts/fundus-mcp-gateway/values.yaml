@@ -18,7 +18,7 @@ nameOverride: ""
 fullnameOverride: ""
 
 image:
-  repository: ghcr.io/funduslabs/fundus-mcp-gateway
+  repository: ghcr.io/funduslabs/service-mcp-gateway
   # Defaults to the chart's appVersion.
   tag: ""
   # `sha256:…`; when set, the image is pulled by digest.
@@ -53,8 +53,8 @@ extraEnvFrom: []
 extraVolumes: []
 extraVolumeMounts: []
 
-# The gateway's API, MCP endpoint and console module, reached by the
-# platform and its gateway only (networkPolicy). Always ClusterIP: the
+# The gateway's API and MCP endpoint, reached by the platform and its
+# gateway only (networkPolicy). Always ClusterIP: the
 # platform's gateway is the one entry point.
 service:
   port: 3000
@@ -223,9 +223,10 @@ fundus-platform:
       mcp-gateway:
         # This chart's Service; `http://` without tls.enabled.
         origin: https://fundus-fundus-mcp-gateway:3000
-        # The console module, which the gateway serves below /module/.
+        # The console module: the Service of the chart module-mcp-gateway
+        # below, over mutual TLS; `http://` without global.fundus.mtls.enabled.
         module:
-          url: https://fundus-fundus-mcp-gateway:3000/module
+          url: https://fundus-module-mcp-gateway:8080
         # The secret of the gateway's service account; the same value as
         # `platform-client-secret` of the gateway's Secret.
         secretRef:
@@ -298,6 +299,7 @@ fundus-platform:
                 - fundus-service-gateway
                 - fundus-service-gateway-way-out
                 - fundus-app-platform
+                - fundus-module-mcp-gateway
                 - fundus-fundus-mcp-gateway
                 - fundus-fundus-mcp-gateway-replicas
                 - fundus-fundus-mcp-gateway-platform-replicas
@@ -312,3 +314,11 @@ fundus-platform:
       repository: ghcr.io/funduslabs/app-platform
       tag: "0.15.9"
       digest: sha256:976b2d2a8bc7ffe3ea64bf0165b7543b7367e40caaa5b33a7f338a00494d4118
+
+# The chart module-mcp-gateway (README.md: Console module): the console
+# module, its build served as static files over mutual TLS with the
+# platform's internal authority (`global.fundus.mtls`) to the platform's
+# gateway alone. Its image has a version of its own and can be updated
+# without the gateway's: `image.tag` defaults to that chart's appVersion.
+module-mcp-gateway:
+  replicaCount: 2

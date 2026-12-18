@@ -2,11 +2,13 @@
 # Checks an evaluation install of the chart with fundus-platform (CI runs it
 # on kind after `helm install -f
 # deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml`): every replica
-# of the platform, its gateway, its host app and the MCP gateway is ready;
-# the tenant's sign-in page (the host page of app-platform) is served through
-# the platform's gateway; every MCP gateway replica serves
-# its console module over mutual TLS, reaches the platform's JWKS at its
-# internal address with its client certificate and serves /metrics; only
+# of the platform, its gateway, its host app, the MCP gateway and its module
+# is ready; the tenant's sign-in page (the host page of app-platform) is
+# served through the platform's gateway; every module replica serves the
+# console module over mutual TLS to the platform's gateway and refuses a
+# client without a certificate; every MCP gateway replica reaches the
+# platform's JWKS at its internal address with its client certificate and
+# serves /metrics; only
 # the platform and its gateway reach the MCP gateway (NetworkPolicy, where
 # enforced); and the platform has registered the gateway. The gateway's MCP
 # endpoint must answer 401 with its sign-in challenge through the platform's
@@ -36,6 +38,7 @@ platform="$release-service-platform"
 platform_gateway="$release-service-gateway"
 host_app="$release-app-platform"
 gateway="$release-fundus-mcp-gateway"
+module="$release-module-mcp-gateway"
 base="http://fundus.localhost:3000"
 platform_port=${PLATFORM_PORT:-3000}
 mailpit_port=${MAILPIT_PORT:-8025}
@@ -63,7 +66,7 @@ all_ready() {
   ready=$(k get deployment "$1" -o jsonpath='{.status.readyReplicas}')
   [ "$replicas" -ge 2 ] && [ "${ready:-0}" = "$replicas" ]
 }
-for deployment in "$platform" "$platform_gateway" "$host_app" "$gateway"; do
+for deployment in "$platform" "$platform_gateway" "$host_app" "$gateway" "$module"; do
   echo "Waiting for every replica of $deployment"
   retry 180 all_ready "$deployment" || {
     echo "Not every replica of $deployment is ready (at least 2 expected)." >&2
@@ -92,12 +95,25 @@ https.get(url, { cert: file("tls.crt"), key: file("tls.key"), ca: file("ca.crt")
   let body = ""; response.on("data", (chunk) => (body += chunk));
   response.on("end", () => { if (response.statusCode !== 200) process.exit(1); process.stdout.write(body); });
 }).on("error", () => process.exit(1)).on("timeout", function () { this.destroy(); });'
-# Running pods only: those of a replaced ReplicaSet may still be listed.
-for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=fundus-mcp-gateway,app.kubernetes.io/component=gateway" --field-selector=status.phase=Running -o name); do
-  run node -e "$get" https://127.0.0.1:3000/module/mf-manifest.json "$gateway" > /dev/null || {
-    echo "$pod does not serve the console module over mutual TLS." >&2
+# The console module, from a pod of the platform's gateway (its module
+# proxy) with its certificate, from every module replica at its pod address;
+# and refused to a client without a certificate of the internal authority.
+proxy_pod=$(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=service-gateway" --field-selector=status.phase=Running -o name | head -1)
+for address in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=module-mcp-gateway" --field-selector=status.phase=Running -o jsonpath='{.items[*].status.podIP}'); do
+  k exec "$proxy_pod" -c gateway -- node -e "$get" "https://$address:8080/mf-manifest.json" "$module" > /dev/null || {
+    echo "The platform's gateway does not get the console module from $address over mutual TLS." >&2
     exit 1
   }
+done
+module_pod=$(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=module-mcp-gateway" --field-selector=status.phase=Running -o name | head -1)
+refused='require("node:https").get("https://127.0.0.1:8080/mf-manifest.json", { rejectUnauthorized: false }, (response) => process.exit(response.statusCode === 403 ? 0 : 1)).on("error", () => process.exit(0));'
+k exec "$module_pod" -c module -- node -e "$refused" || {
+  echo "The console module answers a client without a certificate of the internal authority." >&2
+  exit 1
+}
+echo "The console module is served over mutual TLS to the platform's gateway only."
+# Running pods only: those of a replaced ReplicaSet may still be listed.
+for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=fundus-mcp-gateway,app.kubernetes.io/component=gateway" --field-selector=status.phase=Running -o name); do
   jwks() { run node -e "$get" "https://$platform:3000/api/platform/v1/auth/oauth/jwks" > /dev/null; }
   retry 60 jwks || {
     echo "$pod does not reach the platform's JWKS at its internal address." >&2

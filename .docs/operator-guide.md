@@ -30,16 +30,17 @@ it. Related guides:
 The gateway is a product of the Fundus platform. An installation always
 runs both:
 
-| Part                   | Image                                   | What it does                                                                                                                                      |
-| ---------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platform               | `ghcr.io/funduslabs/service-platform`   | Sign-in, users, teams, roles, tokens, OAuth for MCP clients, authorisation (SpiceDB), webhooks                                                    |
-| Platform's gateway     | `ghcr.io/funduslabs/service-gateway`    | The one entry point: every request of a client passes it; the way out of the platform's webhook deliveries                                        |
-| Host page              | `ghcr.io/funduslabs/app-platform`       | The console shell (sign-in, administration), which the platform serves from a copy of this image's build                                          |
-| Gateway                | `ghcr.io/funduslabs/fundus-mcp-gateway` | The gateway's API, the MCP proxy (`/api/mcp-gateway/v1/mcp/<virtual server>`) and its console module; reached only through the platform           |
-| PostgreSQL 18          |                                         | Database `fundus` (schemas `platform` and `mcp_gateway`), database `spicedb`, and the gateway's erasure journal in database `mcp_gateway_journal` |
-| SpiceDB                | `authzed/spicedb`                       | Relationships and permission checks; the platform writes its schema, the gateway's fragment included                                              |
-| Valkey (two instances) | `valkey/valkey`                         | The platform's realtime fan-out; the gateway's `Idempotency-Key` records (with a password)                                                        |
-| Mail (SMTP)            |                                         | Sign-in codes and invitations; the compose bundle catches them in Mailpit                                                                         |
+| Part                   | Image                                    | What it does                                                                                                                                      |
+| ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platform               | `ghcr.io/funduslabs/service-platform`    | Sign-in, users, teams, roles, tokens, OAuth for MCP clients, authorisation (SpiceDB), webhooks                                                    |
+| Platform's gateway     | `ghcr.io/funduslabs/service-gateway`     | The one entry point: every request of a client passes it; the way out of the platform's webhook deliveries                                        |
+| Host page              | `ghcr.io/funduslabs/app-platform`        | The console shell (sign-in, administration), which the platform serves from a copy of this image's build                                          |
+| Gateway                | `ghcr.io/funduslabs/service-mcp-gateway` | The gateway's API and the MCP proxy (`/api/mcp-gateway/v1/mcp/<virtual server>`); reached only through the platform                               |
+| Gateway console        | `ghcr.io/funduslabs/module-mcp-gateway`  | The console module as static files, which the platform's gateway fetches over mutual TLS and serves below `/_modules/mcp-gateway/`                |
+| PostgreSQL 18          |                                          | Database `fundus` (schemas `platform` and `mcp_gateway`), database `spicedb`, and the gateway's erasure journal in database `mcp_gateway_journal` |
+| SpiceDB                | `authzed/spicedb`                        | Relationships and permission checks; the platform writes its schema, the gateway's fragment included                                              |
+| Valkey (two instances) | `valkey/valkey`                          | The platform's realtime fan-out; the gateway's `Idempotency-Key` records (with a password)                                                        |
+| Mail (SMTP)            |                                          | Sign-in codes and invitations; the compose bundle catches them in Mailpit                                                                         |
 
 Every request, MCP clients included, goes to the platform's gateway. It
 has the platform authenticate it and forwards `/api/mcp-gateway/…` to a gateway replica
@@ -80,13 +81,15 @@ the platform image and the Helm charts are private on GitHub, and the
 - `NPM_READ_TOKEN=<npm-token>`, a read-only token of the npm organisation
   `fundusstack`, lets the image build install the `@fundusstack/*` packages.
 
-**The gateway image is built from a checkout until its first release.**
-`ghcr.io/funduslabs/fundus-mcp-gateway` is published by the release
-workflow once the first version is released; until then the compose bundle
-builds it from your checkout (`docker compose up --build`), and the Helm
-chart needs that image pushed to a registry your cluster can pull from.
-Once it is published, set `FUNDUS_MCP_GATEWAY_IMAGE` (compose) or
-`image.tag` (Helm): no `NPM_READ_TOKEN` is needed then, but pulling it
+**The gateway's images are built from a checkout until their first release.**
+`ghcr.io/funduslabs/service-mcp-gateway` and
+`ghcr.io/funduslabs/module-mcp-gateway` are published by the release
+workflow, each with a version of its own; until then the compose bundle
+builds them from your checkout (`docker compose up --build`), and the Helm
+chart needs them pushed to a registry your cluster can pull from. Once they
+are published, set `FUNDUS_MCP_GATEWAY_IMAGE` and
+`FUNDUS_MCP_GATEWAY_MODULE_IMAGE` (compose), or `image.tag` and
+`module-mcp-gateway.image.tag` (Helm): no `NPM_READ_TOKEN` is needed then, but pulling it
 still needs the GHCR login (and, on Kubernetes, the image pull secret)
 while the images are private.
 
@@ -108,7 +111,7 @@ bridge of your own if you need one.
 The compose bundle in [`deploy/`](../deploy/README.md) runs everything on
 one machine: a Caddy proxy in front of the platform's gateway
 (`service-gateway`), two platform replicas with the host page of
-`app-platform`, two gateway replicas,
+`app-platform`, two gateway replicas and two of its console module,
 PostgreSQL, SpiceDB, two Valkeys and Mailpit, one tenant on
 `http://fundus.localhost:3000`, created at the platform's first start, and
 mutual TLS between the services with the bundle's own authority. It is meant for
@@ -122,7 +125,7 @@ docker compose version                   # must be 2.20 or later
 ./generate-env.sh                        # writes .env, the master key files and the certificates of mutual TLS
 docker login ghcr.io -u <github-user>    # password: the token; pulls the platform's images
 export NPM_READ_TOKEN=<npm-token>        # read-only npm token of the organisation fundusstack; for the image build only, never stored in the image
-docker compose up -d --build             # builds fundus-mcp-gateway:dev, starts everything
+docker compose up -d --build             # builds fundus-mcp-gateway:dev and module-mcp-gateway:dev, starts everything
 ./check-health.sh                        # waits until every replica is healthy and the gateway is registered
 ```
 
@@ -171,7 +174,8 @@ and variable of the bundle.
 ## 4. Install on Kubernetes with Helm
 
 The chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
-installs the gateway with several replicas and depends on the platform
+installs the gateway with several replicas, its console module with the
+chart `module-mcp-gateway`, and depends on the platform
 chart `fundus-platform` 0.36.0 (with `service-platform`, `service-gateway`
 and `app-platform`), so one release installs both. Its README is the
 reference for every value; the short path. Before you install a released
@@ -183,11 +187,13 @@ version, verify the signatures of its image and chart
    From a checkout, `helm dependency build deploy/charts/fundus-mcp-gateway`
    and install the directory with `ci/evaluation-values.yaml`. Two things
    that file assumes:
-   - **The gateway image.** Until the first release, build it
-     (`docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t <your-registry>/fundus-mcp-gateway:<tag> .`),
-     push it where the cluster can pull it (or `kind load docker-image`),
-     and set `image.repository` and `image.tag`; the chart's default tag is
-     the unreleased version.
+   - **The gateway's images.** Until the first release, build them
+     (`docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t <your-registry>/service-mcp-gateway:<tag> .`,
+     and the same with `apps/module-mcp-gateway/Dockerfile` for
+     `module-mcp-gateway`), push them where the cluster can pull them (or
+     `kind load docker-image`), and set `image.repository` and `image.tag`,
+     and `module-mcp-gateway.image.repository` and `.tag`; the charts' default
+     tags are the unreleased versions.
    - **CI fixtures.** It lists `first-run-webhook-receiver` in
      `upstream.protectedHosts`, allows plain HTTP for CI's stub servers and
      names kind's networks in `global.fundus.clusterNetworks`. The gateway
@@ -350,7 +356,7 @@ platform:
     - slug: mcp-gateway
       origin: https://mcp-gateway:3000 # every gateway replica (a Service or DNS name); https with mutual TLS
       module:
-        url: https://mcp-gateway:3000/module # the console module
+        url: https://mcp-gateway-module:8080 # the console module: every replica of module-mcp-gateway, over mutual TLS
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET} # the same value as the gateway's platform.clientSecret
   internalSubscribers:
     - name: mcp-gateway # deleted and deactivated people, deleted tenants and the gateway's data of a tenant
@@ -488,8 +494,9 @@ of each.
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the
    gateway:
-   - Compose: set `FUNDUS_MCP_GATEWAY_IMAGE` (or `git pull` for a build
-     from the checkout), then `docker compose pull` and
+   - Compose: set `FUNDUS_MCP_GATEWAY_IMAGE` and, for a new console,
+     `FUNDUS_MCP_GATEWAY_MODULE_IMAGE` (or `git pull` for a build from the
+     checkout); the module has no data and can be updated alone, then `docker compose pull` and
      `docker compose up -d --no-build` (`up -d --build` for a checkout);
    - Helm: `helm upgrade <release> … --version <new>`.
 4. Migrations run by themselves when the first new replica starts, under

@@ -134,8 +134,9 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | `packages/mcp-gateway-authz`       | Internal: SpiceDB schema fragment and its names ([README](./packages/mcp-gateway-authz/README.md))                            |
 | `packages/mcp-gateway-sdk`         | API client ([README](./packages/mcp-gateway-sdk/README.md))                                                                   |
 | `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers and the stub server for tests ([README](./packages/mcp-gateway-upstream/README.md)) |
-| `deploy/`                          | Compose bundle: the platform 0.36.0 (its three images) and two gateway replicas ([README](./deploy/README.md))                |
-| `deploy/charts/fundus-mcp-gateway` | Helm chart on top of `fundus-platform` 0.36.0 ([README](./deploy/charts/fundus-mcp-gateway/README.md))                        |
+| `deploy/`                          | Compose bundle: the platform 0.36.0 (its three images) and two replicas of each gateway image ([README](./deploy/README.md))  |
+| `deploy/charts/fundus-mcp-gateway` | Helm chart of the service on top of `fundus-platform` 0.36.0 ([README](./deploy/charts/fundus-mcp-gateway/README.md))         |
+| `deploy/charts/module-mcp-gateway` | Helm chart of the console module, a dependency of `fundus-mcp-gateway`                                                        |
 | `tooling/mcp-gateway-installation` | Internal: client of a running installation for the benchmark and the demo's seed                                              |
 | `scripts/smoke-test`               | Smoke tests of the Compose bundle and the chart                                                                               |
 | `scripts/demo`                     | The local demo's scripts, seed and stub servers ([guide](./.docs/demo.md))                                                    |
@@ -149,9 +150,11 @@ included. It forwards each request with a short-lived product JWT, the only cred
 - Performance target: under 20 ms p95 and 50 ms p99 added latency at 500 calls/s per instance, checked by a
   benchmark in CI ([bench/README.md](./apps/service-mcp-gateway/bench/README.md)).
 
-The service and the console ship as one image, `ghcr.io/funduslabs/fundus-mcp-gateway`
-(`apps/service-mcp-gateway/Dockerfile`); [`deploy/`](./deploy/README.md) runs it with the platform,
-PostgreSQL, SpiceDB, Valkey and Mailpit.
+The service and the console ship as two images, each with its own version, so either can be updated without the
+other: `ghcr.io/funduslabs/service-mcp-gateway` (`apps/service-mcp-gateway/Dockerfile`, a Nitro server without any
+file of the console) and `ghcr.io/funduslabs/module-mcp-gateway` (`apps/module-mcp-gateway/Dockerfile`, the
+console's build served as static files). Both serve only mutual TLS with the installation's internal authority.
+[`deploy/`](./deploy/README.md) runs them with the platform, PostgreSQL, SpiceDB, Valkey and Mailpit.
 
 ## Development
 
@@ -188,17 +191,19 @@ the ones of `fundusstack`: every change adds a changeset (`pnpm changeset`).
 On every push to `main`, `.github/workflows/release.yml` runs the CI checks,
 publishes every package whose version is not in the registry yet
 (`pnpm release`) and opens or updates the "Version packages" pull request.
-Merging it publishes the new versions, and a new version of
+Merging it publishes the new versions. A new version of
 `@fundusstack/service-mcp-gateway` (private, versioned by Changesets too)
-publishes the image `ghcr.io/funduslabs/fundus-mcp-gateway` and the chart
-`oci://ghcr.io/funduslabs/charts/fundus-mcp-gateway`. It signs both keyless
-with cosign and attaches a SLSA build provenance (`scripts/signArtifact.sh`);
+publishes the image `ghcr.io/funduslabs/service-mcp-gateway` and the chart
+`oci://ghcr.io/funduslabs/charts/fundus-mcp-gateway`. A new version of
+`@fundusstack/module-mcp-gateway` publishes the image
+`ghcr.io/funduslabs/module-mcp-gateway` and the chart
+`oci://ghcr.io/funduslabs/charts/module-mcp-gateway`. Each image is scanned with
+Trivy before it is pushed. Every image and chart is signed keyless with cosign
+and gets a SLSA build provenance (`scripts/signArtifact.sh`);
 operators verify them as
 [the chart describes](./deploy/charts/fundus-mcp-gateway/README.md#verify-the-signatures). A change to
-the service or the console adds a changeset for
-`@fundusstack/service-mcp-gateway`, and a change to the console one for
-`@fundusstack/mcp-gateway-contracts` too, whose version names the module's
-URL. CI reads the `@fundusstack/*` packages with the repository secret
+the service adds a changeset for `@fundusstack/service-mcp-gateway`, and a
+change to the console one for `@fundusstack/module-mcp-gateway`. CI reads the `@fundusstack/*` packages with the repository secret
 `NPM_READ_TOKEN`, and the private platform images and charts on ghcr.io
 with the workflow's `GITHUB_TOKEN` (`packages: read`; the repository needs
 read access to each package under _Manage Actions access_); the gateway's own packages

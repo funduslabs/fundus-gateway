@@ -130,6 +130,22 @@ Name of a deployable's resources, as its chart derives it:
 {{- end }}
 
 {{/*
+Name of the resources of the chart module-mcp-gateway, as its helpers
+derive it: `<release>-module-mcp-gateway`.
+*/}}
+{{- define "fundus-mcp-gateway.moduleName" -}}
+{{- $values := get .Values "module-mcp-gateway" | default dict }}
+{{- $name := default "module-mcp-gateway" $values.nameOverride }}
+{{- if $values.fullnameOverride }}
+{{- $values.fullnameOverride | trunc 63 | trimSuffix "-" }}
+{{- else if contains $name .Release.Name }}
+{{- .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
+{{- end }}
+{{- end }}
+
+{{/*
 `global.fundus` as the platform's charts read it, with their defaults and
 its names rendered: `secretName`, `clusterNetworks`, `mtls.enabled`,
 `mtls.issuerRef`.
@@ -385,6 +401,7 @@ both name this chart's Service, and generated secrets are the ones it reads.
   $gatewayService true
   (printf "%s-way-out" ($gatewayService | trunc 55 | trimSuffix "-")) true
   (include "fundus-mcp-gateway.deployableName" (dict "root" . "name" "app-platform")) true
+  (include "fundus-mcp-gateway.moduleName" .) true
   (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "metrics")) .Values.metrics.enabled
   (include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "valkey")) .Values.valkey.enabled
 }}
@@ -426,10 +443,15 @@ both name this chart's Service, and generated secrets are the ones it reads.
 {{- if not (has (toString $product.origin) $origins) }}
 {{- fail (printf "%s.products.mcp-gateway.origin must be this chart's Service, one of %s (values are not templated: set it for your release name)" $prefix (join ", " $origins)) }}
 {{- end }}
-{{- with dig "module" "url" "" $product }}
-{{- if ne . (printf "%s/module" $product.origin) }}
-{{- fail (printf "%s.products.mcp-gateway.module.url must be %s/module, where the gateway serves its console module" $prefix $product.origin) }}
+{{- $moduleName := include "fundus-mcp-gateway.moduleName" . }}
+{{- $moduleValues := get .Values "module-mcp-gateway" | default dict }}
+{{- $moduleScheme := ternary "https" "http" $global.mtls.enabled }}
+{{- $modules := list }}
+{{- range $host := list $moduleName (printf "%s.%s" $moduleName $.Release.Namespace) (printf "%s.%s.svc" $moduleName $.Release.Namespace) (printf "%s.%s.svc.cluster.local" $moduleName $.Release.Namespace) }}
+{{- $modules = append $modules (printf "%s://%s:%v" $moduleScheme $host (dig "service" "port" 8080 $moduleValues)) }}
 {{- end }}
+{{- if not (has (toString (dig "module" "url" "" $product)) $modules) }}
+{{- fail (printf "%s.products.mcp-gateway.module.url must be the Service of the chart module-mcp-gateway, one of %s (values are not templated: set it for your release name)" $prefix (join ", " $modules)) }}
 {{- end }}
 {{- $subscriber := dig "internalSubscribers" "mcp-gateway" dict $sp }}
 {{- if not $subscriber }}

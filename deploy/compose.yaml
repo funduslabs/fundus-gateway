@@ -1,7 +1,8 @@
 # The open-source bundle: the Fundus platform 0.36.0 of fundusstack (the
 # published images service-platform, service-gateway and app-platform) and
-# two replicas of fundus-mcp-gateway, with PostgreSQL, SpiceDB, Valkey and
-# Mailpit. Built on the platform's compose setup (fundusstack
+# the MCP gateway's two deployables, service-mcp-gateway and
+# module-mcp-gateway, each with two replicas, with PostgreSQL, SpiceDB,
+# Valkey and Mailpit. Built on the platform's compose setup (fundusstack
 # deploy/compose). See
 # README.md; secrets come from `.env` and the certificates of mutual TLS
 # from `certificates/` (`./generate-env.sh`).
@@ -144,8 +145,8 @@ services:
 
   # The single entry point of the platform, the published image
   # service-gateway of fundusstack: every request from outside passes it,
-  # and it forwards /api/mcp-gateway/… and the console module to the
-  # gateway replicas over mutual TLS.
+  # and it forwards /api/mcp-gateway/… to the MCP gateway's replicas and
+  # serves the console module from module-mcp-gateway's, over mutual TLS.
   gateway:
     image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.36.0@sha256:c234d90cbd0d87fad99621bbb9fb54874f378c29a6cc556bbd62fb4b7c88ffc3}
     volumes:
@@ -153,6 +154,8 @@ services:
       - ./certificates/gateway:/run/fundus/tls:ro
     depends_on:
       app-platform:
+        condition: service_healthy
+      mcp-gateway-module:
         condition: service_healthy
       platform:
         condition: service_started
@@ -203,9 +206,35 @@ services:
     restart: unless-stopped
     networks: [gateway]
 
-  # The MCP gateway: its API, the MCP proxy and the console module in one
-  # image, served over mutual TLS with its certificate of the internal
-  # authority. Stateless: the replicas share PostgreSQL and Valkey, and
+  # The console module of the MCP gateway, the image module-mcp-gateway: its
+  # build as static files over mutual TLS, to the platform's gateway alone,
+  # whose module proxy serves it to browsers below /_modules/mcp-gateway/
+  # (platform.products in fundus.config.yaml). Like app-platform, it is in the
+  # network `host` only. `docker compose up --build` builds it from this
+  # checkout (needs NPM_READ_TOKEN, README: Start); to run a published one,
+  # set FUNDUS_MCP_GATEWAY_MODULE_IMAGE.
+  mcp-gateway-module:
+    image: ${FUNDUS_MCP_GATEWAY_MODULE_IMAGE:-module-mcp-gateway:dev}
+    build:
+      context: ..
+      dockerfile: apps/module-mcp-gateway/Dockerfile
+      secrets: [npm_read_token]
+    deploy:
+      replicas: ${MCP_GATEWAY_MODULE_REPLICAS:-2}
+    volumes:
+      - ./mcp-gateway-module.config.yaml:/etc/fundus/fundus.config.yaml:ro
+      # Its certificate of the internal authority (./generate-certificates.sh);
+      # a folder, so that renewed files reach the running container.
+      - ./certificates/modules/mcp-gateway:/run/fundus/tls:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [host]
+
+  # The MCP gateway's service, the image service-mcp-gateway: its API and
+  # the MCP proxy, served over mutual TLS with its certificate of the
+  # internal authority. Stateless: the replicas share PostgreSQL and Valkey, and
   # migrate once under an advisory lock when they start together.
   # `docker compose up --build` builds the image from this checkout (needs
   # NPM_READ_TOKEN, README: Start). To run a published one, set
@@ -267,8 +296,9 @@ services:
 # and its Valkey), `platform` (everything the platform uses; the MCP
 # gateway never joins it: Mailpit holds sign-in codes, the platform's
 # Valkey has no password), `exchange` (the platform's gateway and
-# Valkey, for the cached JWTs) and `host` (the platform's gateway and
-# app-platform, whose pages only the gateway serves).
+# Valkey, for the cached JWTs) and `host` (the platform's gateway,
+# app-platform and the MCP gateway's module, whose files only the gateway
+# serves).
 networks:
   fundus:
     ipam:

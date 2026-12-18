@@ -1,12 +1,12 @@
 apiVersion: v2
 name: fundus-mcp-gateway
 description: >-
-  The Fundus MCP Gateway on Kubernetes: the image
-  fundus-mcp-gateway with several replicas, registered as a product and an
-  internal subscriber of the fundus-platform chart it depends on (the
-  platform's service-platform, service-gateway and app-platform), with its
-  certificate of the internal authority for mutual TLS, and an optional
-  Valkey for evaluation.
+  The Fundus MCP Gateway on Kubernetes: the image service-mcp-gateway
+  with several replicas and the chart module-mcp-gateway of its console
+  module, registered as a product and an internal subscriber of the
+  fundus-platform chart it depends on (the platform's service-platform,
+  service-gateway and app-platform), with their certificates of the
+  internal authority for mutual TLS, and an optional Valkey for evaluation.
 type: application
 # Both follow apps/service-mcp-gateway/package.json: `pnpm changeset:version`
 # sets them (scripts/syncChartVersion.ts), and the release workflow publishes
@@ -36,3 +36,9 @@ dependencies:
     version: 0.36.0
     repository: oci://ghcr.io/funduslabs/charts
     condition: fundus-platform.enabled
+  # The console module, from this repository; its version follows
+  # apps/module-mcp-gateway/package.json (scripts/syncChartVersion.ts), and
+  # the published chart carries it.
+  - name: module-mcp-gateway
+    version: 0.8.0
+    repository: file://../module-mcp-gateway

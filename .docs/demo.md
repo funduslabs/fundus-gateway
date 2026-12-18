@@ -17,14 +17,14 @@ You need:
   `docker compose version`. An older Compose attaches each container to
   only some of its networks, and the platform then cannot reach its
   database.
-- Docker Buildx 0.17 or later, to build the gateway image
+- Docker Buildx 0.17 or later, to build the gateway's images
   (`docker buildx version`).
 - `curl`, `jq`, `openssl` and Node.js 22.18 or later (the seed is
   TypeScript run by Node), plus `pnpm install` done in this repository:
   the seed and the stub servers import its packages.
 - A read-only npm token of the organisation `fundusstack` in
   `NPM_READ_TOKEN`, or else the `registry.npmjs.org` token of `~/.npmrc`,
-  to build the gateway image: the `@fundusstack` packages are restricted
+  to build the gateway's images: the `@fundusstack` packages are restricted
   on npm.
 - `docker login ghcr.io` with a GitHub token that may read the
   `funduslabs` packages: the platform's images (`service-platform`,
@@ -43,7 +43,7 @@ docker-buildx`) and tell the Docker CLI where they are, in
 ## Start, stop, start over
 
 ```bash
-pnpm demo:up       # build the gateway image of this checkout (once), start, seed on the first run
+pnpm demo:up       # build the gateway's images of this checkout (once), start, seed on the first run
 pnpm demo:down     # stop; the data stays, pnpm demo:up resumes it
 pnpm demo:reset    # delete everything (volumes, secrets, state) and start and seed again
 ```
@@ -51,17 +51,18 @@ pnpm demo:reset    # delete everything (volumes, secrets, state) and start and s
 After a restart of the computer, start Docker again (Docker Desktop, or
 `colima start`) and run `pnpm demo:up`: the demo comes back as you left it.
 
-The image is tagged with the checkout's commit, so a new
-commit builds its own; `pnpm demo:up --build` rebuilds it after an
-uncommitted change. To
-run a published image instead, set
-`DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/fundus-mcp-gateway:<version>`
+The gateway's two images, `service-mcp-gateway` and `module-mcp-gateway`, are
+tagged with the checkout's commit, so a new commit builds its own;
+`pnpm demo:up --build` rebuilds them after an uncommitted change. To run
+published images instead, set
+`DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/service-mcp-gateway:<version>` and
+`DEMO_MODULE_IMAGE=ghcr.io/funduslabs/module-mcp-gateway:<version>`
 (`docker login ghcr.io` first). The platform's images are pulled from
 ghcr.io either way, pinned by version and digest in
 `deploy/compose.yaml`.
 
 The demo runs as the Compose project `fundus-mcp-gateway-demo`, with one
-platform and one gateway replica. Its secrets are random and go to
+platform, one gateway and one module replica. Its secrets are random and go to
 `deploy/demo/.generated/` (not committed), next to the generated configuration
 and the seed's state. It uses ports 3000, 8025, 4100, 4101 and 4202, and
 the bundle's subnet, so stop another bundle or its smoke test first.
@@ -219,7 +220,7 @@ and claude.ai connect from Anthropic's side and cannot reach
   upstreams, the demo templates, definition checks every 10 seconds and
   higher request limits, for the demo only.
 - CI starts and seeds the demo from empty volumes on every pull request, with
-  the gateway image it builds (`DEMO_GATEWAY_IMAGE`).
+  the gateway's images it builds (`DEMO_GATEWAY_IMAGE`, `DEMO_MODULE_IMAGE`).
 - [`scripts/demo/serveDemoStubs.ts`](../scripts/demo/serveDemoStubs.ts) serves five stub
   MCP servers ([`demoServers.ts`](../scripts/demo/demoServers.ts) has their
   tools). Port 4101 changes a server's tools, as a vendor would.

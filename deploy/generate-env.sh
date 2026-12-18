@@ -47,4 +47,8 @@ MCP_GATEWAY_MASTER_KEY_FILE=$key_file
 MCP_GATEWAY_WEBHOOK_SECRET=whsec_$(openssl rand -base64 32)
 ENV
 echo "Wrote $(pwd)/$env_file, $(pwd)/$key_file and $(pwd)/$platform_key_file"
-[ -e certificates/products/mcp-gateway/tls.crt ] || ./generate-certificates.sh
+# Also for a bundle from before the module's own image, which has no
+# certificate for it yet.
+if [ ! -e certificates/products/mcp-gateway/tls.crt ] || [ ! -e certificates/modules/mcp-gateway/tls.crt ]; then
+  ./generate-certificates.sh
+fi

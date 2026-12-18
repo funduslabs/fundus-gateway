@@ -1,11 +1,12 @@
 #!/bin/sh
 # Checks a running bundle (CI runs it after `docker compose up`): every
-# platform and gateway replica is healthy, the gateway's networks hold only
-# what it may reach, the platform is ready through its gateway and the proxy,
-# serves the tenant's sign-in page (the host page of app-platform) and has
-# registered the gateway, and every gateway replica serves its
-# console module over mutual TLS and reaches the platform's JWKS at its
-# internal address with its client certificate. Ports and replica counts
+# platform, gateway and module replica is healthy, the gateway's networks
+# hold only what it may reach, the platform is ready through its gateway and
+# the proxy, serves the tenant's sign-in page (the host page of app-platform)
+# and has registered the gateway, the module serves its files over mutual
+# TLS to the platform's gateway and refuses a client without a certificate,
+# and every gateway replica reaches the platform's JWKS at its internal
+# address with its client certificate. Ports and replica counts
 # come from the Compose configuration (.env included). The first run up to a
 # protected tool call is a separate smoke test.
 set -eu
@@ -35,7 +36,7 @@ all_healthy() {
     [ "$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")" = healthy ] || return 1
   done
 }
-for service in platform mcp-gateway; do
+for service in platform mcp-gateway mcp-gateway-module; do
   replicas=$(printf '%s\n' "$config" | jq -r --arg service "$service" '.services[$service].deploy.replicas // 1')
   echo "Waiting for $replicas $service replicas to be healthy"
   retry 180 all_healthy "$service" "$replicas" || {
@@ -125,14 +126,28 @@ https.get(url, { cert: file("tls.crt"), key: file("tls.key"), ca: file("ca.crt")
   let body = ""; response.on("data", (chunk) => (body += chunk));
   response.on("end", () => { if (response.statusCode !== 200) process.exit(1); process.stdout.write(body); });
 }).on("error", () => process.exit(1)).on("timeout", function () { this.destroy(); });'
+# The console module, from the platform's gateway (its module proxy) with
+# the gateway's certificate, from every module replica at its address in the
+# network `host`; and refused to a client without a certificate of the
+# internal authority.
+for id in $(docker compose ps --quiet mcp-gateway-module); do
+  address=$(docker inspect --format "{{(index .NetworkSettings.Networks \"${project}_host\").IPAddress}}" "$id")
+  docker compose exec -T gateway node -e "$get" "https://$address:8080/mf-manifest.json" mcp-gateway-module > /dev/null || {
+    echo "The platform's gateway does not get the console module from $address over mutual TLS." >&2
+    exit 1
+  }
+done
+refused='require("node:https").get("https://127.0.0.1:8080/mf-manifest.json", { rejectUnauthorized: false }, (response) => process.exit(response.statusCode === 403 ? 0 : 1)).on("error", () => process.exit(0));'
+docker compose exec -T mcp-gateway-module node -e "$refused" || {
+  echo "The console module answers a client without a certificate of the internal authority." >&2
+  exit 1
+}
+echo "The console module is served over mutual TLS to the platform's gateway only."
+
 replicas=$(docker compose ps --quiet mcp-gateway | wc -l)
 index=1
 while [ "$index" -le "$replicas" ]; do
   run() { docker compose exec -T --index "$index" mcp-gateway "$@"; }
-  run node -e "$get" https://127.0.0.1:3000/module/mf-manifest.json mcp-gateway > /dev/null || {
-    echo "Replica $index does not serve the console module over mutual TLS." >&2
-    exit 1
-  }
   run node -e "$get" https://platform:3000/api/platform/v1/auth/oauth/jwks > /dev/null || {
     echo "Replica $index does not reach the platform's JWKS at its internal address." >&2
     exit 1

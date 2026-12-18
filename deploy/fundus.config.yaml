@@ -66,9 +66,10 @@ platform:
       # Every MCP gateway replica (Docker's DNS answers with all of them),
       # over mutual TLS with its certificate for `mcp-gateway`.
       origin: https://mcp-gateway:3000
-      # The console module, which the gateway serves below /module/.
+      # The console module: every replica of module-mcp-gateway, over mutual
+      # TLS with its certificate for `mcp-gateway-module`.
       module:
-        url: https://mcp-gateway:3000/module
+        url: https://mcp-gateway-module:8080
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
   # The services that react to the events of every tenant. The MCP gateway
   # erases deleted people, revokes the connections of deactivated ones and

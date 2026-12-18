@@ -1,8 +1,8 @@
 # A production-like install: external PostgreSQL, SpiceDB and Valkey, the
 # operator's Secrets, many tenants created by operators, mutual TLS with
 # the installation's own authority (a cert-manager ClusterIssuer), three
-# replicas of the gateway spread over nodes and of each deployable of the
-# platform, an Ingress to the platform's gateway, Prometheus allowed to
+# replicas of the gateway and its module spread over nodes and of each
+# deployable of the platform, an Ingress to the platform's gateway, Prometheus allowed to
 # scrape, and a secret file from a CSI driver. CI lints it and validates its
 # manifests against the kind cluster's API server
 # (`kubectl apply --dry-run=server`); it is not installed.
@@ -47,6 +47,10 @@ extraVolumeMounts:
   - name: vault
     mountPath: /etc/fundus-secrets
     readOnly: true
+module-mcp-gateway:
+  replicaCount: 3
+  imagePullSecrets:
+    - name: ghcr
 fundus-platform:
   mtls:
     # The installation's own authority (global.fundus.mtls.issuerRef).
@@ -115,6 +119,7 @@ fundus-platform:
                 - fundus-service-gateway
                 - fundus-service-gateway-way-out
                 - fundus-app-platform
+                - fundus-module-mcp-gateway
                 - fundus-fundus-mcp-gateway
                 - fundus-fundus-mcp-gateway-replicas
                 - fundus-fundus-mcp-gateway-platform-replicas
