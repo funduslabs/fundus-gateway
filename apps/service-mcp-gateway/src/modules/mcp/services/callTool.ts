@@ -165,7 +165,7 @@ export async function callTool(
         const answered = await attempt(() =>
           measureUpstream(context.telemetry, { method: "tools/call" }, () =>
             context.upstream.callTool(
-              { url: tool.serverUrl, connectionScope: context.caller.tenantId },
+              { url: tool.serverUrl, tenantId: context.caller.tenantId },
               {
                 name: tool.name,
                 arguments: args,

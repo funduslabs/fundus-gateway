@@ -6,6 +6,7 @@ import type { McpServerStub } from "../interfaces/McpServerStub.ts";
 import type { StubContainer } from "../interfaces/StubContainer.ts";
 import { exposeContainerPort } from "../service/hostPorts.ts";
 import { nodeImage } from "../service/nodeImage.ts";
+import { wayOutPort } from "./wayOutPort.ts";
 
 /** The sources of `@fundusstack/mcp-gateway-upstream`, whose stub servers the container runs. */
 const UPSTREAM_SOURCES = join(appDirectory, "..", "..", "packages", "mcp-gateway-upstream", "src");
@@ -27,7 +28,8 @@ const STUB_PORTS = { first: 20_000, last: 20_031 };
  * is forwarded to every gateway container as `127.0.0.1:<port>`, the address
  * the stub servers name in their URLs, so the gateway reaches them as the
  * configuration and the scenarios say; the test machine reaches only the
- * control port.
+ * control port. The stub way out (`startStubWayOut`) listens at
+ * `wayOutPort` and passes the gateway's calls on to the stub servers.
  */
 export async function startStubContainer(): Promise<StubContainer> {
   const ports = Array.from(
@@ -39,6 +41,7 @@ export async function startStubContainer(): Promise<StubContainer> {
     .withEnvironment({
       CONTROL_PORT: String(CONTROL_PORT),
       STUB_PORTS: `${STUB_PORTS.first}-${STUB_PORTS.last}`,
+      WAY_OUT_PORT: String(wayOutPort),
     })
     .withExposedPorts(CONTROL_PORT)
     .withCommand(["node", "/stubs/src/testing/serveStubs.ts"])
@@ -46,7 +49,7 @@ export async function startStubContainer(): Promise<StubContainer> {
     .start();
   const network = container.getNetworkNames()[0] ?? "bridge";
   const address = container.getIpAddress(network);
-  await Promise.all(ports.map((port) => exposeContainerPort(port, { host: address, port })));
+  await Promise.all([...ports, wayOutPort].map((port) => exposeContainerPort(port, { host: address, port })));
   const controlUrl = `http://${container.getHost()}:${container.getMappedPort(CONTROL_PORT)}`;
 
   /** Calls the control API and returns its JSON answer, if any. */
@@ -110,6 +113,8 @@ export async function startStubContainer(): Promise<StubContainer> {
       return server;
     },
     get: (url, headers) => call("POST", "/get", { url, headers }),
+    wayOutCalls: () => call("GET", "/way-out/calls"),
+    clearWayOutCalls: () => call("DELETE", "/way-out/calls"),
     stop: async () => {
       await container.stop();
     },

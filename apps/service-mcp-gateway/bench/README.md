@@ -15,7 +15,7 @@ as an MCP client does, then runs with [oha](https://github.com/hatoo/oha) at a f
 | ------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------- |
 | `direct`            | –         | 500  | `tools/call` straight to the stub: the baseline                                                         |
 | `direct tools/list` | –         | 500  | `tools/list` straight to the stub: the baseline of `tools/list`                                         |
-| `tools/list`        | 1         | 500  | through the proxy, the platform's gateway and the MCP gateway                                           |
+| `tools/list`        | 1         | 500  | through the proxy, the platform's gateway, the MCP gateway and the way out of the platform's gateway    |
 | `tools/call`        | 1         | 500  | the same; every call's audit record                                                                     |
 | `direct x2`         | –         | 1000 | the baseline at twice the rate                                                                          |
 | `tools/call x2`     | 2         | 1000 | the horizontal check: the gateway scaled to two instances, the platform's gateway restarted to use both |

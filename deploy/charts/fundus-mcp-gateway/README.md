@@ -85,7 +85,7 @@ released before signing began carry no signature.
 release `fundus`: the product's `origin`, `module` (the Service
 `fundus-module-mcp-gateway`), `secretRef`, the internal
 subscriber's `url` and `secretRef`, and the `internalUrl` and
-`protectedHosts` of the gateway's section. For another release name, set
+`wayOut.url` of the gateway's section. For another release name, set
 them for yours; the chart fails to render with the expected values when
 they do not match.
 
@@ -97,9 +97,18 @@ also in a bundle chart), `fundus-platform.secrets.existingSecret` is
 `global.fundus.mtls.*` and on by default, `global.fundus.clusterNetworks` is
 required, and clients reach `<release>-service-gateway`. `tls.enabled` is on
 by default and must match `global.fundus.mtls.enabled`, the platform's
-internal address is `https://<release>-service-platform:3000`, and
-`upstream.protectedHosts` names the Services of the platform's three
-deployables instead of `<release>-fundus-platform`.
+internal address is `https://<release>-service-platform:3000`, and the
+gateway's section names the platform's deployables instead of
+`<release>-fundus-platform`.
+
+**Moving from 0.13 or earlier**: the gateway calls MCP servers and their
+authorization servers only through the way out of the platform's gateway.
+Remove `upstream.protectedHosts`, `upstream.allowLoopback`,
+`upstream.addressRefresh`, `upstream.nat64Prefixes` and
+`connections.allowedHosts` from the gateway's section and set `wayOut.url`
+(the default names the release `fundus`). Block further networks in the
+way out instead (`fundus-platform.service-gateway.wayOut.blockedNetworks`,
+`blockPrivateNetworks`).
 
 ### Evaluation
 
@@ -205,20 +214,6 @@ fundus-platform:
           mcp-gateway:
             platform:
               baseUrl: https://fundus.example.com
-            upstream:
-              protectedHosts: # every Service of the release, and SpiceDB
-                - kubernetes.default.svc
-                - spicedb.authz.svc
-                - fundus-service-platform
-                - fundus-service-platform-metrics
-                - fundus-service-gateway
-                - fundus-service-gateway-way-out
-                - fundus-app-platform
-                - fundus-module-mcp-gateway
-                - fundus-fundus-mcp-gateway
-                - fundus-fundus-mcp-gateway-replicas
-                - fundus-fundus-mcp-gateway-platform-replicas
-                - fundus-fundus-mcp-gateway-metrics
 ```
 
 The defaults register the gateway (`products`, `internalSubscribers`),
@@ -285,48 +280,47 @@ address of the platform's `setup` (or on its `baseDomain`), `http.tls` and
 `platform.internalUrl` agree with `tls.enabled` (which must match
 `global.fundus.mtls.enabled`), `telemetry.prometheus` is
 `{ host: 0.0.0.0, port: <metrics.port> }`, the registration and the
-internal subscriber fit this release, and `upstream.protectedHosts` names
-every Service of the release (and an external SpiceDB) but no Service the
-release does not have: the gateway refuses upstream calls until every
-protected host resolves. The Deployment sets only the Secret's variables
+internal subscriber fit this release, and `wayOut.url` names the way out of
+this release's platform gateway. The Deployment sets only the Secret's variables
 the section references, so a secret taken from a file needs no key in the
 Secret. A changed configuration rolls the replicas of both charts.
 
-| Key of the gateway's section                                  | Default                                                                    | What it is                                                                                                                                                                             |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `platform.baseUrl`                                            | (required)                                                                 | The tenant's public address, `<publicScheme>://<setup.address>`, or the base domain's ([Platform address](#platform-address))                                                          |
-| `platform.internalUrl`                                        | `https://fundus-service-platform:3000`                                     | With `tls.enabled`: the platform's internal address, `https://<release>-service-platform:<port>` ([Mutual TLS](#mutual-tls))                                                           |
-| `platform.url`                                                | unset                                                                      | Without `internalUrl`: where the JWKS and API are reached, if not at `baseUrl`                                                                                                         |
-| `platform.clientSecret`, `platform.webhookSecret`             | `${env:MCP_GATEWAY_PLATFORM_SECRET}`, `${env:MCP_GATEWAY_WEBHOOK_SECRET}`  | From the Secret's `platform-client-secret` and `webhook-secret`                                                                                                                        |
-| `http.tls`                                                    | the files below `/etc/fundus-tls`                                          | With `tls.enabled` ([Mutual TLS](#mutual-tls))                                                                                                                                         |
-| `database.url`, `database.ownerUrl`                           | `${env:MCP_GATEWAY_DATABASE_URL}`, `${env:MCP_GATEWAY_DATABASE_OWNER_URL}` | The application role and the migration role ([External services](#external-services))                                                                                                  |
-| `database.poolSize`, `database.exportPoolSize`                | `10`, `2`                                                                  | Connections of the application role per replica: for calls, and for audit exports (each holds one while it downloads)                                                                  |
-| `valkey.url`                                                  | `${env:MCP_GATEWAY_VALKEY_URL}`                                            | Shared by every replica                                                                                                                                                                |
-| `durations`                                                   | `readinessTimeout: 2s`, `idempotencyRetention: 24h`                        | Written like `5s`, `10m`, `24h`                                                                                                                                                        |
-| `outbox`                                                      | see the service README                                                     | Delivery of events and relationship changes to the platform                                                                                                                            |
-| `upstream.protectedHosts`                                     | the release `fundus`'s Services and `kubernetes.default.svc`               | Hosts upstream MCP servers never reach; add SpiceDB and any other internal service                                                                                                     |
-| `upstream.allowHttp`, `upstream.allowLoopback`                | `false`                                                                    | `http` upstream URLs; loopback (development only)                                                                                                                                      |
-| `upstream.timeout`, `upstream.maxTimeout`                     | `60s`                                                                      | Per upstream request; the most a server may be given                                                                                                                                   |
-| `upstream.responseSizeLimit`, `upstream.maxResponseSizeLimit` | 10 MiB                                                                     | Per upstream answer                                                                                                                                                                    |
-| `upstream.nat64Prefixes`                                      | `[]`                                                                       | The network's NAT64 `/96` prefixes                                                                                                                                                     |
-| `upstream.discoveryTimeout`                                   | `25s`                                                                      | Tool discovery when a server is registered or its URL changes; below the forward timeout of the platform's gateway                                                                     |
-| `definitionChecks`                                            | `interval: 5m`, `poll: 10s`, `lease: 2m`, `batchSize: 10`                  | The periodic check of pinned tool definitions                                                                                                                                          |
-| `mcp`                                                         | `requestBodyLimit: 1048576`, `streamHeartbeat: 15s`                        | The MCP endpoint `/mcp/{virtualServer}`                                                                                                                                                |
-| `audit.erasureJournal`                                        | from the Secret's `journal-url`, `journal-owner-url`                       | The audit log's erasure journal ([Secrets](#secrets)); each tenant's pseudonym key is generated and stored under its data key                                                          |
-| `keyManagement`                                               | file `master-key-k1` of the Secret                                         | The master key of the stored secrets: key files ([Secrets](#secrets)) or `type: transit` for OpenBao or HashiCorp Vault                                                                |
-| `connections.encryptionKeys`                                  | unset                                                                      | Deprecated: the key ring that encrypted people's tokens before data keys (`keyManagement`); it only decrypts, every start moves its tokens. Set it only while upgrading, in `extraEnv` |
-| `connections.allowedHosts`                                    | unset: any host that is not internal                                       | The only authorization servers people connect at, e.g. `auth.atlassian.com`                                                                                                            |
-| `templates.files`                                             | `[]`                                                                       | JSON files with the installation's own catalog templates; mount them with `extraVolumes`                                                                                               |
-| `secrets.static`                                              | `[]`                                                                       | Secret references of server credentials answered from configuration; values as `${env:NAME}` with `extraEnv`, `tenantIds` with `multi`                                                 |
-| `secrets.vault`                                               | unset                                                                      | HashiCorp Vault for `vault://` references and dynamic secrets; login credentials as `${env:NAME}` or `${file:…}`                                                                       |
-| `secrets.azureKeyVault`                                       | unset                                                                      | Azure Key Vault for `azkv://` references; workload identity fits AKS                                                                                                                   |
-| `telemetry.prometheus`                                        | `{ host: 0.0.0.0, port: 9464 }`                                            | Must match `metrics`                                                                                                                                                                   |
-| `telemetry.otlp`                                              | unset                                                                      | OTLP export; header secrets as `${env:NAME}` with `extraEnv`                                                                                                                           |
-| `http.trustedProxies`, `logLevel`                             | `[]`, `info`                                                               |                                                                                                                                                                                        |
+| Key of the gateway's section                                  | Default                                                                    | What it is                                                                                                                                                                                   |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform.baseUrl`                                            | (required)                                                                 | The tenant's public address, `<publicScheme>://<setup.address>`, or the base domain's ([Platform address](#platform-address))                                                                |
+| `platform.internalUrl`                                        | `https://fundus-service-platform:3000`                                     | With `tls.enabled`: the platform's internal address, `https://<release>-service-platform:<port>` ([Mutual TLS](#mutual-tls))                                                                 |
+| `platform.url`                                                | unset                                                                      | Without `internalUrl`: where the JWKS and API are reached, if not at `baseUrl`                                                                                                               |
+| `platform.clientSecret`, `platform.webhookSecret`             | `${env:MCP_GATEWAY_PLATFORM_SECRET}`, `${env:MCP_GATEWAY_WEBHOOK_SECRET}`  | From the Secret's `platform-client-secret` and `webhook-secret`                                                                                                                              |
+| `http.tls`                                                    | the files below `/etc/fundus-tls`                                          | With `tls.enabled` ([Mutual TLS](#mutual-tls))                                                                                                                                               |
+| `database.url`, `database.ownerUrl`                           | `${env:MCP_GATEWAY_DATABASE_URL}`, `${env:MCP_GATEWAY_DATABASE_OWNER_URL}` | The application role and the migration role ([External services](#external-services))                                                                                                        |
+| `database.poolSize`, `database.exportPoolSize`                | `10`, `2`                                                                  | Connections of the application role per replica: for calls, and for audit exports (each holds one while it downloads)                                                                        |
+| `valkey.url`                                                  | `${env:MCP_GATEWAY_VALKEY_URL}`                                            | Shared by every replica                                                                                                                                                                      |
+| `durations`                                                   | `readinessTimeout: 2s`, `idempotencyRetention: 24h`                        | Written like `5s`, `10m`, `24h`                                                                                                                                                              |
+| `outbox`                                                      | see the service README                                                     | Delivery of events and relationship changes to the platform                                                                                                                                  |
+| `wayOut.url`                                                  | `https://fundus-service-gateway-way-out:3001`                              | The way out of the platform's gateway, `<scheme>://<release>-service-gateway-way-out:3001`, `https` with `tls.enabled`; every call to an MCP server or its authorization server leaves there |
+| `upstream.allowHttp`                                          | `false`                                                                    | `http` upstream URLs (tests only)                                                                                                                                                            |
+| `upstream.timeout`, `upstream.maxTimeout`                     | `60s`                                                                      | Per upstream request; the most a server may be given                                                                                                                                         |
+| `upstream.responseSizeLimit`, `upstream.maxResponseSizeLimit` | 10 MiB                                                                     | Per upstream answer                                                                                                                                                                          |
+| `upstream.discoveryTimeout`                                   | `25s`                                                                      | Tool discovery when a server is registered or its URL changes; below the forward timeout of the platform's gateway                                                                           |
+| `definitionChecks`                                            | `interval: 5m`, `poll: 10s`, `lease: 2m`, `batchSize: 10`                  | The periodic check of pinned tool definitions                                                                                                                                                |
+| `mcp`                                                         | `requestBodyLimit: 1048576`, `streamHeartbeat: 15s`                        | The MCP endpoint `/mcp/{virtualServer}`                                                                                                                                                      |
+| `audit.erasureJournal`                                        | from the Secret's `journal-url`, `journal-owner-url`                       | The audit log's erasure journal ([Secrets](#secrets)); each tenant's pseudonym key is generated and stored under its data key                                                                |
+| `keyManagement`                                               | file `master-key-k1` of the Secret                                         | The master key of the stored secrets: key files ([Secrets](#secrets)) or `type: transit` for OpenBao or HashiCorp Vault                                                                      |
+| `connections.encryptionKeys`                                  | unset                                                                      | Deprecated: the key ring that encrypted people's tokens before data keys (`keyManagement`); it only decrypts, every start moves its tokens. Set it only while upgrading, in `extraEnv`       |
+| `templates.files`                                             | `[]`                                                                       | JSON files with the installation's own catalog templates; mount them with `extraVolumes`                                                                                                     |
+| `secrets.static`                                              | `[]`                                                                       | Secret references of server credentials answered from configuration; values as `${env:NAME}` with `extraEnv`, `tenantIds` with `multi`                                                       |
+| `secrets.vault`                                               | unset                                                                      | HashiCorp Vault for `vault://` references and dynamic secrets; login credentials as `${env:NAME}` or `${file:…}`                                                                             |
+| `secrets.azureKeyVault`                                       | unset                                                                      | Azure Key Vault for `azkv://` references; workload identity fits AKS                                                                                                                         |
+| `telemetry.prometheus`                                        | `{ host: 0.0.0.0, port: 9464 }`                                            | Must match `metrics`                                                                                                                                                                         |
+| `telemetry.otlp`                                              | unset                                                                      | OTLP export; header secrets as `${env:NAME}` with `extraEnv`                                                                                                                                 |
+| `http.trustedProxies`, `logLevel`                             | `[]`, `info`                                                               |                                                                                                                                                                                              |
 
-Upstream MCP servers are reached on any address but loopback, link-local
-(cloud metadata) and the protected hosts: private networks stay reachable,
-and restricting them is the job of the cluster's egress policies.
+Upstream MCP servers and their authorization servers are reached only
+through the way out of the platform's gateway, which refuses loopback,
+link-local (cloud metadata), `global.fundus.clusterNetworks` and the networks
+of `fundus-platform.service-gateway.wayOut`, and presents the tenant's client
+certificate to a server that asks for one. Private networks stay reachable
+unless the way out blocks them.
 
 ### Platform address
 
@@ -388,8 +382,7 @@ released and updated without the service, and the other way round.
 - **Who reaches it.** Its NetworkPolicy admits only `service-gateway`, the
   platform's module proxy. The product's `module.url` must name its Service,
   `https://<release>-module-mcp-gateway:8080` (the chart fails to render
-  otherwise), and `upstream.protectedHosts` lists that Service like every
-  other Service of the release.
+  otherwise).
 
 ## Secrets
 
@@ -459,53 +452,53 @@ GitOps tools), use `secrets.existingSecret`.
 
 ## Values
 
-| Key                                                                           | Default                                             | Description                                                                                     |
-| ----------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `image.repository`                                                            | `ghcr.io/funduslabs/service-mcp-gateway`            | Image of service-mcp-gateway                                                                    |
-| `image.tag`                                                                   | the chart's `appVersion`                            | Image tag                                                                                       |
-| `image.digest`                                                                | `""`                                                | `sha256:…`; pulls by digest when set                                                            |
-| `image.pullPolicy`                                                            | `IfNotPresent`                                      |                                                                                                 |
-| `imagePullSecrets`                                                            | `[]`                                                | Pull secret for ghcr.io while the image is private                                              |
-| `replicaCount`                                                                | `2`                                                 | Gateway replicas                                                                                |
-| `secrets.existingSecret`                                                      | `""`                                                | Secret with the gateway's secrets ([Secrets](#secrets))                                         |
-| `secrets.generate`                                                            | `false`                                             | Evaluation: generate it; needs the platform's bundled PostgreSQL and `valkey.enabled`           |
-| `extraEnv`, `extraEnvFrom`                                                    | `[]`                                                | Extra environment of the gateway containers                                                     |
-| `extraVolumes`, `extraVolumeMounts`                                           | `[]`                                                | Extra volumes, e.g. secrets as files                                                            |
-| `service.port`                                                                | `3000`                                              | Port of the Service (always ClusterIP)                                                          |
-| `tls.enabled`                                                                 | `true`                                              | Mutual TLS with the platform's internal authority; must match `global.fundus.mtls.enabled`      |
-| `tls.existingSecret`                                                          | `""`                                                | A Secret with `tls.crt`, `tls.key`, `ca.crt` instead of a cert-manager Certificate              |
-| `tls.issuerRef`                                                               | `{}`: `global.fundus.mtls.issuerRef`                | The cert-manager issuer of the internal authority                                               |
-| `tls.duration`, `tls.renewBefore`                                             | `2160h`, `720h`                                     | Validity of the certificate and the renewal before its end                                      |
-| `metrics.enabled`, `metrics.port`                                             | `true`, `9464`                                      | `/metrics` on its own port and ClusterIP Service, without authentication                        |
-| `metrics.serviceMonitor.enabled`                                              | `false`                                             | A ServiceMonitor; `interval` (`30s`) and `labels`                                               |
-| `podDisruptionBudget.enabled`, `.maxUnavailable`                              | `true`, `1`                                         |                                                                                                 |
-| `podAntiAffinity`                                                             | `soft`                                              | Replicas on different nodes: `soft`, `hard` or `none`; `affinity` replaces it                   |
-| `serviceAccount.create`, `.name`, `.annotations`                              | `true`, `""`, `{}`                                  | No token is mounted                                                                             |
-| `podAnnotations`, `podLabels`                                                 | `{}`                                                | E.g. a Vault Agent injector's annotations                                                       |
-| `podSecurityContext`, `securityContext`                                       | uid 1000, read-only root, no caps                   | Restricted pod security profile                                                                 |
-| `resources`                                                                   | requests 100m / 256Mi, limit 512Mi                  |                                                                                                 |
-| `startupProbe`, `livenessProbe`                                               | `/api/mcp-gateway/v1/health/live`                   |                                                                                                 |
-| `readinessProbe`                                                              | `/api/mcp-gateway/v1/health/ready`                  | Ready once migrated and connected to PostgreSQL and Valkey                                      |
-| `nodeSelector`, `tolerations`, `affinity`                                     | `{}`, `[]`, `{}`                                    |                                                                                                 |
-| `priorityClassName`                                                           | `""`                                                |                                                                                                 |
-| `terminationGracePeriodSeconds`                                               | `30`                                                |                                                                                                 |
-| `networkPolicy.enabled`                                                       | `true`                                              | Only the platform and its gateway reach the gateway                                             |
-| `networkPolicy.gatewayPodLabels`                                              | `{}`                                                | The pod labels of the platform's gateway; those of the release's `service-gateway` when empty   |
-| `networkPolicy.platformPodLabels`                                             | `{}`                                                | The platform's pod labels; those of the release's `service-platform` when empty                 |
-| `networkPolicy.metricsFrom`                                                   | `[]`                                                | NetworkPolicy peers that may scrape `/metrics`; nobody when empty                               |
-| `valkey.enabled`                                                              | `false`                                             | Evaluation: the gateway's own Valkey with a password; `image`, `resources`                      |
-| `databaseInit.image`                                                          | `postgres:18.7-alpine`                              | Evaluation: the image of the Job that creates the gateway's roles                               |
-| `module-mcp-gateway.*`                                                        | 2 replicas, the chart's own image tag               | The console module ([Console module](#console-module), its chart's README)                      |
-| `global.fundus.*`                                                             | the platform chart's                                | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the platform         |
-| `fundus-platform.enabled`                                                     | `true`                                              | The platform chart; `false` in a bundle that has it once                                        |
-| `fundus-platform.service-platform.image`                                      | `service-platform` 0.36.0, by digest                | The platform's image                                                                            |
-| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image` | 0.36.0, 0.15.9, by digest                           | The images of the platform's gateway and of the host page                                       |
-| `fundus-platform.service-platform.extraEnv`                                   | `NODE_EXTRA_CA_CERTS`                               | The platform trusts the internal authority for its deliveries to the gateway                    |
-| `fundus-platform.service-platform.products.mcp-gateway`                       | the release `fundus`'s Service and module           | The registration ([Configuration](#configuration))                                              |
-| `fundus-platform.service-platform.internalSubscribers.mcp-gateway`            | the release `fundus`'s webhook path                 | The platform events the gateway handles ([Configuration](#configuration))                       |
-| `fundus-platform.service-platform.config.sections.products.mcp-gateway`       | references, Prometheus, mutual TLS, protected hosts | The gateway's section ([Configuration](#configuration))                                         |
-| `fundus-platform.postgresql.clientPodLabels`                                  | `{}`                                                | Evaluation: the gateway's `app.kubernetes.io/name` and `instance`, so its pods reach PostgreSQL |
-| `fundus-platform.*`                                                           |                                                     | Every other value of the platform chart                                                         |
+| Key                                                                           | Default                                     | Description                                                                                     |
+| ----------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `image.repository`                                                            | `ghcr.io/funduslabs/service-mcp-gateway`    | Image of service-mcp-gateway                                                                    |
+| `image.tag`                                                                   | the chart's `appVersion`                    | Image tag                                                                                       |
+| `image.digest`                                                                | `""`                                        | `sha256:…`; pulls by digest when set                                                            |
+| `image.pullPolicy`                                                            | `IfNotPresent`                              |                                                                                                 |
+| `imagePullSecrets`                                                            | `[]`                                        | Pull secret for ghcr.io while the image is private                                              |
+| `replicaCount`                                                                | `2`                                         | Gateway replicas                                                                                |
+| `secrets.existingSecret`                                                      | `""`                                        | Secret with the gateway's secrets ([Secrets](#secrets))                                         |
+| `secrets.generate`                                                            | `false`                                     | Evaluation: generate it; needs the platform's bundled PostgreSQL and `valkey.enabled`           |
+| `extraEnv`, `extraEnvFrom`                                                    | `[]`                                        | Extra environment of the gateway containers                                                     |
+| `extraVolumes`, `extraVolumeMounts`                                           | `[]`                                        | Extra volumes, e.g. secrets as files                                                            |
+| `service.port`                                                                | `3000`                                      | Port of the Service (always ClusterIP)                                                          |
+| `tls.enabled`                                                                 | `true`                                      | Mutual TLS with the platform's internal authority; must match `global.fundus.mtls.enabled`      |
+| `tls.existingSecret`                                                          | `""`                                        | A Secret with `tls.crt`, `tls.key`, `ca.crt` instead of a cert-manager Certificate              |
+| `tls.issuerRef`                                                               | `{}`: `global.fundus.mtls.issuerRef`        | The cert-manager issuer of the internal authority                                               |
+| `tls.duration`, `tls.renewBefore`                                             | `2160h`, `720h`                             | Validity of the certificate and the renewal before its end                                      |
+| `metrics.enabled`, `metrics.port`                                             | `true`, `9464`                              | `/metrics` on its own port and ClusterIP Service, without authentication                        |
+| `metrics.serviceMonitor.enabled`                                              | `false`                                     | A ServiceMonitor; `interval` (`30s`) and `labels`                                               |
+| `podDisruptionBudget.enabled`, `.maxUnavailable`                              | `true`, `1`                                 |                                                                                                 |
+| `podAntiAffinity`                                                             | `soft`                                      | Replicas on different nodes: `soft`, `hard` or `none`; `affinity` replaces it                   |
+| `serviceAccount.create`, `.name`, `.annotations`                              | `true`, `""`, `{}`                          | No token is mounted                                                                             |
+| `podAnnotations`, `podLabels`                                                 | `{}`                                        | E.g. a Vault Agent injector's annotations                                                       |
+| `podSecurityContext`, `securityContext`                                       | uid 1000, read-only root, no caps           | Restricted pod security profile                                                                 |
+| `resources`                                                                   | requests 100m / 256Mi, limit 512Mi          |                                                                                                 |
+| `startupProbe`, `livenessProbe`                                               | `/api/mcp-gateway/v1/health/live`           |                                                                                                 |
+| `readinessProbe`                                                              | `/api/mcp-gateway/v1/health/ready`          | Ready once migrated and connected to PostgreSQL and Valkey                                      |
+| `nodeSelector`, `tolerations`, `affinity`                                     | `{}`, `[]`, `{}`                            |                                                                                                 |
+| `priorityClassName`                                                           | `""`                                        |                                                                                                 |
+| `terminationGracePeriodSeconds`                                               | `30`                                        |                                                                                                 |
+| `networkPolicy.enabled`                                                       | `true`                                      | Only the platform and its gateway reach the gateway                                             |
+| `networkPolicy.gatewayPodLabels`                                              | `{}`                                        | The pod labels of the platform's gateway; those of the release's `service-gateway` when empty   |
+| `networkPolicy.platformPodLabels`                                             | `{}`                                        | The platform's pod labels; those of the release's `service-platform` when empty                 |
+| `networkPolicy.metricsFrom`                                                   | `[]`                                        | NetworkPolicy peers that may scrape `/metrics`; nobody when empty                               |
+| `valkey.enabled`                                                              | `false`                                     | Evaluation: the gateway's own Valkey with a password; `image`, `resources`                      |
+| `databaseInit.image`                                                          | `postgres:18.7-alpine`                      | Evaluation: the image of the Job that creates the gateway's roles                               |
+| `module-mcp-gateway.*`                                                        | 2 replicas, the chart's own image tag       | The console module ([Console module](#console-module), its chart's README)                      |
+| `global.fundus.*`                                                             | the platform chart's                        | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the platform         |
+| `fundus-platform.enabled`                                                     | `true`                                      | The platform chart; `false` in a bundle that has it once                                        |
+| `fundus-platform.service-platform.image`                                      | `service-platform` 0.36.0, by digest        | The platform's image                                                                            |
+| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image` | 0.36.0, 0.15.9, by digest                   | The images of the platform's gateway and of the host page                                       |
+| `fundus-platform.service-platform.extraEnv`                                   | `NODE_EXTRA_CA_CERTS`                       | The platform trusts the internal authority for its deliveries to the gateway                    |
+| `fundus-platform.service-platform.products.mcp-gateway`                       | the release `fundus`'s Service and module   | The registration ([Configuration](#configuration))                                              |
+| `fundus-platform.service-platform.internalSubscribers.mcp-gateway`            | the release `fundus`'s webhook path         | The platform events the gateway handles ([Configuration](#configuration))                       |
+| `fundus-platform.service-platform.config.sections.products.mcp-gateway`       | references, Prometheus, mutual TLS, way out | The gateway's section ([Configuration](#configuration))                                         |
+| `fundus-platform.postgresql.clientPodLabels`                                  | `{}`                                        | Evaluation: the gateway's `app.kubernetes.io/name` and `instance`, so its pods reach PostgreSQL |
+| `fundus-platform.*`                                                           |                                             | Every other value of the platform chart                                                         |
 
 `values.schema.json` checks the values; the gateway checks its section of
 `fundus.config.yaml` itself when it starts.

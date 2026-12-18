@@ -1,6 +1,8 @@
 Feature: OAuth per person: each person calls a target system with their own account
   A server registered with `oauth_per_person` is called with the token of
-  the person who calls, never with someone else's or the client's. The person connects once; the gateway renews the access token
+  the person who calls, never with someone else's or the client's. The
+  server and its authorization server are called through the way out of
+  the platform's gateway, for the tenant. The person connects once; the gateway renews the access token
   when it expires and stores the rotated refresh token. A call without a
   usable connection is refused with the link to "My connections"; a
   connection the target no longer renews, or the person revoked, is removed. The definition checks
@@ -57,6 +59,8 @@ Feature: OAuth per person: each person calls a target system with their own acco
     And the last tools/call request of the MCP server "wiki" carried an access token of "bob" from "atlas"
     And the last call to the MCP server "wiki" has no header "Cookie"
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
+    And the MCP server "wiki" was called only through the way out, for "acme"
+    And the OAuth authorization server "atlas" was called only through the way out, for "acme"
 
   @operation:callMcp:200
   Scenario: A person without a connection is told where to connect

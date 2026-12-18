@@ -19,6 +19,8 @@
  *   `POST /authorization-servers/<id>/expire-access-tokens`, `POST /authorization-servers/<id>/end-grants`
  *   (`{ subject }` for one person's)
  * - `DELETE /mcp-servers/<id>`, `DELETE /authorization-servers/<id>`: closes it, once
+ * - `GET /way-out/calls`, `DELETE /way-out/calls`: every call of the stub way out, which listens on
+ *   `WAY_OUT_PORT` from the start (`http://127.0.0.1:<port>`, the gateway's `wayOut.url`)
  * - `POST /get` with `{ url, headers }`: a `GET` from inside the container that does not follow a
  *   redirect, as a person's browser at an authorization server: `{ status, location }`
  */
@@ -29,6 +31,7 @@ import type { StubMcpServer } from "./interfaces/StubMcpServer.ts";
 import type { StubMcpServerInput } from "./interfaces/StubMcpServerInput.ts";
 import { startStubAuthorizationServer } from "./startStubAuthorizationServer.ts";
 import { startStubMcpServer } from "./startStubMcpServer.ts";
+import { startStubWayOut } from "./startStubWayOut.ts";
 
 const [first = 0, last = -1] = (process.env["STUB_PORTS"] ?? "").split("-").map(Number);
 
@@ -41,6 +44,13 @@ interface Started<T> {
   readonly port: number;
   closed: boolean;
 }
+
+const wayOutPort = Number(process.env["WAY_OUT_PORT"]);
+const wayOut = await startStubWayOut({
+  host: "0.0.0.0",
+  port: wayOutPort,
+  origin: `http://127.0.0.1:${wayOutPort}`,
+});
 
 const mcpServers = new Map<number, Started<StubMcpServer>>();
 const authorizationServers = new Map<number, Started<StubAuthorizationServer>>();
@@ -91,6 +101,8 @@ async function control(method: string, url: URL, body: unknown): Promise<unknown
     const location = answer.headers.get("location");
     return { status: answer.status, ...(location === null ? {} : { location }) };
   }
+  if (method === "GET" && url.pathname === "/way-out/calls") return wayOut.calls;
+  if (method === "DELETE" && url.pathname === "/way-out/calls") return wayOut.clearCalls();
   const [kind, idText, action = ""] = url.pathname.split("/").slice(1);
   const id = Number(idText);
   if (kind === "mcp-servers") {

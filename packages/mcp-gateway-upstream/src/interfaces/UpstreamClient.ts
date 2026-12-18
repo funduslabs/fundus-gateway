@@ -26,14 +26,6 @@ export interface UpstreamClient {
     call: ToolCall,
     options?: UpstreamRequestOptions,
   ): Promise<IResult<UpstreamOutcome, UpstreamError>>;
-  /**
-   * Takes the current address guard now instead of at the next request:
-   * pooled connections of the old guard are dropped, connections still
-   * resolving or reaching an address the new guard refuses are closed.
-   * Call it when the protected addresses changed. Fails with
-   * `upstream_guard_unavailable` while the addresses are not known.
-   */
-  refreshConnections(): Promise<IResult<void, UpstreamError>>;
-  /** Cancels every running request and closes every connection; later requests fail. */
+  /** Cancels every running request; later requests fail. */
   close(): void;
 }

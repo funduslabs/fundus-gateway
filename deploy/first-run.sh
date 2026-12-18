@@ -12,9 +12,12 @@
 #  2. The owner provisions the gateway, registers the MCP server at
 #     MCP_SERVER_URL (approved on registration: the owner holds
 #     `mcp-gateway.approve_servers`), bundles its tool in a virtual server
-#     and grants that tool to themself.
+#     and grants that tool to themself. If OAUTH_SERVER_URL is set, the
+#     owner also registers that server with `oauth_per_person`, connects
+#     their account at its authorization server, approves the server and
+#     bundles and grants its tool as well.
 #  3. An MCP client signs the owner in with OAuth and PKCE (a new browser,
-#     code from Mailpit, consent), lists the tools and calls the tool
+#     code from Mailpit, consent), lists the tools and calls each tool
 #     through the platform's gateway.
 #  4. The call has its audit record, read through the audit API and, with
 #     FUNDUS_PSQL, in the database. A call is no event: only changes of
@@ -31,6 +34,14 @@
 #   OWNER_EMAIL        the tenant's owner, `setup.ownerEmail` (default owner@example.com)
 #   MCP_SERVER_URL     the MCP server, as the gateway reaches it (required)
 #   MCP_TOOL           the tool to call (default: the server's first tool)
+#   OAUTH_SERVER_URL   an MCP server people connect their accounts to with OAuth,
+#                      as the gateway reaches it (optional)
+#   OAUTH_BROWSER_URL  opens a URL as the person's browser at that server's
+#                      authorization server: `GET ?url=<url>` answers
+#                      `{ status, location }` without following a redirect
+#                      (scripts/smoke-test/serveTargets.ts; needed with OAUTH_SERVER_URL)
+#   REFUSED_SERVER_URLS  MCP server URLs the installation must refuse to call,
+#                      space-separated, e.g. one inside its own network (optional)
 #   WEBHOOK_URL        the webhook receiver, as the platform's way out reaches it (optional)
 #   WEBHOOK_INBOX_URL  where this script reads the deliveries the receiver got
 #                      (`GET` answers them as JSON, scripts/smoke-test/serveWebhookReceiver.ts)
@@ -45,6 +56,12 @@ base=${base%/}
 mailpit=${MAILPIT_URL:-http://localhost:8025}
 owner=${OWNER_EMAIL:-owner@example.com}
 server_url=${MCP_SERVER_URL:?MCP_SERVER_URL names the MCP server to register, as the gateway reaches it.}
+oauth_server_url=${OAUTH_SERVER_URL:-}
+oauth_browser=${OAUTH_BROWSER_URL:-}
+if [ -n "$oauth_server_url" ] && [ -z "$oauth_browser" ]; then
+  echo "OAUTH_SERVER_URL needs OAUTH_BROWSER_URL, where the script opens the authorization server." >&2
+  exit 1
+fi
 webhook_url=${WEBHOOK_URL:-}
 webhook_inbox=${WEBHOOK_INBOX_URL:-}
 if [ -n "$webhook_url" ] && [ -z "$webhook_inbox" ]; then
@@ -299,17 +316,72 @@ tool=$(jq -ec --arg name "${MCP_TOOL:-}" \
 tool_id=$(printf '%s' "$tool" | jq -r .id)
 exposed_name=$(printf '%s' "$tool" | jq -r .attributes.exposedName)
 echo "    tool $exposed_name ($tool_id)"
+tool_ids=$tool_id
+exposed_names=$exposed_name
 
-step "The owner bundles $exposed_name in the virtual server first-run"
-call_gateway POST "$gateway/virtual-servers" console "$(jq -cn --arg tool "$tool_id" \
-  '{data: {type: "virtual-servers", attributes: {name: "First run", slug: "first-run", tools: [{toolId: $tool}]}}}')"
+for refused in ${REFUSED_SERVER_URLS:-}; do
+  step "Registering the MCP server $refused is refused"
+  call_gateway POST "$gateway/servers" console "$(jq -cn --arg url "$refused" --arg owner "$owner_id" \
+    '{data: {type: "servers", attributes: {name: "Refused", url: $url, prefix: "refused", owner: {type: "user", id: $owner}, credentialMode: "none"}}}')"
+  expect 422 "Registering $refused"
+  jq -e '.errors[0].code == "server_url_refused"' "$tmp/body" > /dev/null || fail "Registering $refused answered $(errors)"
+done
+
+if [ -n "$oauth_server_url" ]; then
+  step "The owner registers the MCP server $oauth_server_url, to which people connect their accounts"
+  call_gateway POST "$gateway/servers" console "$(jq -cn --arg url "$oauth_server_url" --arg owner "$owner_id" \
+    '{data: {type: "servers", attributes: {name: "First run with OAuth", url: $url, prefix: "connected", owner: {type: "user", id: $owner}, credentialMode: "oauth_per_person"}}}')"
+  expect 201 "Registering the MCP server with OAuth per person"
+  oauth_server_id=$(jq -er .data.id "$tmp/body")
+  next_step=$(jq -r '.data.attributes.status + " " + (.data.attributes.discoveryNextStep // "")' "$tmp/body")
+  [ "$next_step" = "discovery_pending connect_account" ] || fail "The server is $next_step, not waiting for a connection."
+
+  step "The owner connects their account at its authorization server"
+  call_gateway POST "$gateway/connection-authorizations" console \
+    "$(jq -cn --arg server "$oauth_server_id" '{data: {type: "connection-authorizations", attributes: {serverId: $server}}}')"
+  expect 201 "Starting the connection"
+  authorization_url=$(jq -er .data.attributes.authorizationUrl "$tmp/body")
+  browsed=$(curl -q -sf --max-time 30 -G "$oauth_browser" --data-urlencode "url=$authorization_url") ||
+    fail "The authorization server cannot be opened."
+  callback=$(printf '%s' "$browsed" | jq -er 'select(.status == 302 or .status == 303) | .location') ||
+    fail "The authorization server answered $(printf '%s' "$browsed" | jq -c .status) instead of a redirect."
+  case "$callback" in "$gateway/connection-authorizations/callback/$oauth_server_id?"*) ;;
+    *) fail "The authorization server sent the browser to $(without_query "$callback")." ;;
+  esac
+  call GET "$callback" console
+  case "$status" in 302 | 303) ;; *) fail "The callback answered $status: $(errors)" ;; esac
+  # Only ids and codes: the location of the console's "My connections" page.
+  case "$(header location)" in *"connected=$oauth_server_id"*) ;; *) fail "The connection failed: $(header location)" ;; esac
+
+  step "The owner approves the server, whose tools were discovered with the connection"
+  call_gateway GET "$gateway/approvals?filter%5Bsubject%5D=$oauth_server_id" console
+  expect 200 "The approvals of the server"
+  approval_id=$(jq -er '.data[0].id' "$tmp/body") || fail "The server waits for no approval."
+  call_gateway POST "$gateway/approvals/$approval_id/approve" console '{"meta":{"reason":"First run."}}'
+  expect 200 "Approving the server"
+
+  call_gateway GET "$gateway/servers/$oauth_server_id/tools" console
+  expect 200 "The tools of the server with OAuth"
+  oauth_tool_id=$(jq -er '.data[0].id' "$tmp/body") || fail "The server with OAuth lists no tool."
+  oauth_exposed_name=$(jq -er '.data[0].attributes.exposedName' "$tmp/body")
+  echo "    tool $oauth_exposed_name ($oauth_tool_id)"
+  tool_ids="$tool_ids $oauth_tool_id"
+  exposed_names="$exposed_names $oauth_exposed_name"
+fi
+
+step "The owner bundles $exposed_names in the virtual server first-run"
+# shellcheck disable=SC2086
+call_gateway POST "$gateway/virtual-servers" console "$(jq -cn '$ARGS.positional | map({toolId: .}) |
+  {data: {type: "virtual-servers", attributes: {name: "First run", slug: "first-run", tools: .}}}' --args $tool_ids)"
 expect 201 "Creating the virtual server"
 virtual_server_id=$(jq -er .data.id "$tmp/body")
 
-step "The owner grants $exposed_name to themself"
-call_gateway POST "$gateway/permissions" console "$(jq -cn --arg owner "$owner_id" --arg tool "$tool_id" \
-  '{data: {type: "permissions", attributes: {access: "tools", subject: {type: "user", id: $owner}}, relationships: {tool: {data: {type: "tools", id: $tool}}}}}')"
-expect 201 "Granting the tool"
+for granted in $tool_ids; do
+  step "The owner grants the tool $granted to themself"
+  call_gateway POST "$gateway/permissions" console "$(jq -cn --arg owner "$owner_id" --arg tool "$granted" \
+    '{data: {type: "permissions", attributes: {access: "tools", subject: {type: "user", id: $owner}}, relationships: {tool: {data: {type: "tools", id: $tool}}}}}')"
+  expect 201 "Granting the tool"
+done
 
 step "The owner reads the client setup"
 call_gateway GET "$gateway/catalog/virtual-servers/$virtual_server_id/client-setup" console
@@ -399,6 +471,14 @@ expect 200 "tools/call"
 jq -e '.result and (.result.isError | not)' "$tmp/rpc" > /dev/null ||
   fail "tools/call failed: $(jq -c '.error.code // "isError"' "$tmp/rpc")"
 
+if [ -n "$oauth_server_url" ]; then
+  step "The MCP client calls $oauth_exposed_name, which goes with the owner's own account"
+  mcp tools/call "$(jq -cn --arg name "$oauth_exposed_name" '{name: $name, arguments: {}}')" "$access_token" "$oauth_exposed_name"
+  expect 200 "tools/call with OAuth per person"
+  jq -e '.result and (.result.isError | not)' "$tmp/rpc" > /dev/null ||
+    fail "tools/call with OAuth per person failed: $(jq -c '.error.code // "isError"' "$tmp/rpc")"
+fi
+
 # 4. The call's audit record: a call is no event, it goes only
 # to the audit log. The owner reads it as the console does.
 # audit_record: the call is the one record of the tool, and it has ended.
@@ -457,4 +537,4 @@ sys.exit(0 if expected in (delivery["signature"] or "").split(" ") else 1)
   signed || fail "The delivery's signature does not match the subscription's secret."
 fi
 
-echo "First run complete: $exposed_name was called through $mcp_url."
+echo "First run complete: $exposed_names called through $mcp_url."

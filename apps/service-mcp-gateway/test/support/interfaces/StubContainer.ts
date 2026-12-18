@@ -1,6 +1,7 @@
 import type {
   StubAuthorizationServerInput,
   StubMcpServerInput,
+  StubWayOutCall,
 } from "@fundusstack/mcp-gateway-upstream/testing";
 import type { AuthorizationServerStub } from "./AuthorizationServerStub.ts";
 import type { McpServerStub } from "./McpServerStub.ts";
@@ -23,6 +24,10 @@ export interface StubContainer {
    * person's browser at the authorization server.
    */
   get(url: string, headers: Readonly<Record<string, string>>): Promise<{ status: number; location?: string }>;
+  /** Every call the stub way out received so far, in order. */
+  wayOutCalls(): Promise<readonly StubWayOutCall[]>;
+  /** Forgets the calls of the stub way out, at the start of a scenario. */
+  clearWayOutCalls(): Promise<void>;
   /** Stops the container. */
   stop(): Promise<void>;
 }

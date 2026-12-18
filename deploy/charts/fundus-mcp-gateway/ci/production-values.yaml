@@ -111,16 +111,3 @@ fundus-platform:
                   authorization: ${env:MCP_GATEWAY_OTLP_AUTHORIZATION}
             upstream:
               timeout: 30s
-              protectedHosts:
-                - kubernetes.default.svc
-                - spicedb.authz.svc
-                - fundus-service-platform
-                - fundus-service-platform-metrics
-                - fundus-service-gateway
-                - fundus-service-gateway-way-out
-                - fundus-app-platform
-                - fundus-module-mcp-gateway
-                - fundus-fundus-mcp-gateway
-                - fundus-fundus-mcp-gateway-replicas
-                - fundus-fundus-mcp-gateway-platform-replicas
-                - fundus-fundus-mcp-gateway-metrics

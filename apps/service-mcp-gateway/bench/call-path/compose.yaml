@@ -2,7 +2,9 @@
 # `COMPOSE_FILE=compose.yaml:../apps/service-mcp-gateway/bench/call-path/compose.yaml`
 # from `deploy/`, which `run.sh` sets. Paths are relative to `deploy/`, the
 # directory of the first Compose file. It adds
-# the fast stub MCP server in a network of its own with the gateway, and
+# the fast stub MCP server in a network of its own with the platform's
+# gateway, outside its way out's `clusterNetworks`, which the MCP gateway
+# calls it through, as it calls every MCP server, and
 # SpiceDB on a PostgreSQL cluster of its own. Platform and gateway read the bundle's configuration with what the
 # benchmark needs (`.generated/fundus.config.yaml` next to this file,
 # written by `run.sh`). Both PostgreSQL clusters count statements
@@ -25,7 +27,7 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
-    networks: [upstream]
+    networks: [tenant]
 
   # SpiceDB's datastore on a cluster of its own: the gateway's writes on the
   # shared cluster would make every `full` check miss SpiceDB's caches.
@@ -79,14 +81,19 @@ services:
     volumes:
       - ../apps/service-mcp-gateway/bench/call-path/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
 
+  gateway:
+    networks:
+      tenant: {}
+
   mcp-gateway:
     volumes:
       - ../apps/service-mcp-gateway/bench/call-path/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
     depends_on:
       mcp-stub:
         condition: service_healthy
-    networks:
-      upstream: {}
 
 networks:
-  upstream:
+  tenant:
+    ipam:
+      config:
+        - subnet: 10.89.249.0/24

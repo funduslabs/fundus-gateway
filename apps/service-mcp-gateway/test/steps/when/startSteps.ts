@@ -57,6 +57,14 @@ When(
   },
 );
 
+When(
+  "a gateway starts with the way out {string}",
+  { timeout: 60_000 },
+  async function (this: GatewayWorld, url: string) {
+    await startWithConfig(this, { wayOutUrl: url });
+  },
+);
+
 When("a gateway starts without key management", { timeout: 60_000 }, async function (this: GatewayWorld) {
   await startWithConfig(this, { keyManagement: null });
 });
@@ -66,7 +74,7 @@ async function startWithConfig(
   world: GatewayWorld,
   changes: Pick<
     TestConfigInput,
-    "valkeyUrl" | "databaseUrl" | "upstream" | "templates" | "secrets" | "keyManagement"
+    "valkeyUrl" | "databaseUrl" | "upstream" | "templates" | "secrets" | "keyManagement" | "wayOutUrl"
   >,
 ): Promise<void> {
   const { environment } = world;

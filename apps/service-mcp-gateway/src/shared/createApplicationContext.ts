@@ -23,12 +23,12 @@ import { createGatewayPseudonymizer } from "./pseudonyms/createGatewayPseudonymi
 import { createMigrationReadinessCheck } from "./startup/createMigrationReadinessCheck.ts";
 import { createDatabaseReadinessCheck } from "./startup/createDatabaseReadinessCheck.ts";
 import { createSecretProviderReadinessChecks } from "./startup/createSecretProviderReadinessChecks.ts";
-import { createUpstreamGuardReadinessCheck } from "./startup/createUpstreamGuardReadinessCheck.ts";
 import { createValkeyReadinessCheck } from "./startup/createValkeyReadinessCheck.ts";
 import { createGatewaySecrets } from "./secrets/createGatewaySecrets.ts";
 import { createOAuthConnections } from "./secrets/createOAuthConnections.ts";
 import { createStoredSecrets } from "./secrets/createStoredSecrets.ts";
 import { createUpstream } from "./upstream/createUpstream.ts";
+import { createWayOut } from "./clients/wayOut/createWayOut.ts";
 import { tenantIssuers } from "./http/tenantIssuers.ts";
 import { errorFieldsOf } from "./telemetry/errorFieldsOf.ts";
 
@@ -72,6 +72,8 @@ export function createApplicationContext(
     serviceSlug: slug,
     authentication: { clientSecret: config.platform.clientSecret },
   });
+  const wayOut = createWayOut({ config, serviceCredentials, logger });
+  if (!wayOut.isOk) return wayOut;
   const database = createDatabase(config);
   if (!database.isOk) return database;
   const exportDatabase = createDatabase(config, {
@@ -103,7 +105,7 @@ export function createApplicationContext(
     valkey: valkey.value,
     erasureJournalDatabase: erasureJournalDatabase.value,
   };
-  const upstream = createUpstream(connections);
+  const upstream = createUpstream({ config, build, wayOut: wayOut.value });
   if (!upstream.isOk) return upstream;
   const pseudonymizer = createGatewayPseudonymizer({
     config,
@@ -132,8 +134,11 @@ export function createApplicationContext(
     ...upstream.value,
     ...gatewaySecrets.value,
     storedSecrets: storedSecrets.value,
+    wayOut: wayOut.value,
     oauthConnections: createOAuthConnections({
-      ...connections,
+      config,
+      logger,
+      wayOut: wayOut.value,
       storedSecrets: storedSecrets.value,
       ...gatewaySecrets.value,
     }),
@@ -145,7 +150,6 @@ export function createApplicationContext(
       createDatabaseReadinessCheck({ database: database.value, config }),
       createMigrationReadinessCheck({ start }),
       createValkeyReadinessCheck({ valkey: valkey.value, config }),
-      createUpstreamGuardReadinessCheck({ upstreamGuard: upstream.value.upstreamGuard, config }),
       ...createSecretProviderReadinessChecks({ config }),
     ],
   };

@@ -7,9 +7,9 @@
 global:
   fundus:
     # kind's pod network, its service network but the /24 of the first
-    # run's webhook receiver (10.96.200.10, scripts/smoke-test/fixtures.yaml),
-    # which the way out must reach as it would a tenant's endpoint, and the
-    # Docker network of its nodes.
+    # run's webhook receiver and stub MCP server (10.96.200.10 and .11,
+    # scripts/smoke-test/fixtures.yaml), which the way out must reach as it
+    # would a tenant's systems, and the Docker network of its nodes.
     clusterNetworks:
       - 10.244.0.0/16
       - 10.96.0.0/17
@@ -66,25 +66,6 @@ fundus-platform:
             upstream:
               # The stub MCP server of the first run speaks plain HTTP.
               allowHttp: true
-              protectedHosts:
-                - kubernetes.default.svc
-                - fundus-service-platform
-                - fundus-service-platform-metrics
-                - fundus-service-gateway
-                - fundus-service-gateway-way-out
-                - fundus-app-platform
-                - fundus-module-mcp-gateway
-                - fundus-fundus-platform-postgresql
-                - fundus-fundus-platform-spicedb
-                - fundus-fundus-platform-valkey
-                - fundus-fundus-platform-mailpit
-                - fundus-fundus-mcp-gateway
-                - fundus-fundus-mcp-gateway-replicas
-                - fundus-fundus-mcp-gateway-platform-replicas
-                - fundus-fundus-mcp-gateway-metrics
-                - fundus-fundus-mcp-gateway-valkey
-                # The first run's webhook receiver is the platform's, not an MCP server.
-                - first-run-webhook-receiver
   secrets:
     generate: true
   postgresql:

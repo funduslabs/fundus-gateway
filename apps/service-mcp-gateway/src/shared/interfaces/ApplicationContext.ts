@@ -2,13 +2,7 @@ import type { UpstreamClient } from "@fundusstack/mcp-gateway-upstream";
 import type { ServiceCredentials } from "@fundusstack/platform-sdk";
 import type { SecretResolver, SecretScheme } from "@fundusstack/secrets";
 import type { Pseudonymizer } from "@fundusstack/pseudonymization";
-import type {
-  HttpApplication,
-  PlatformJwtVerifier,
-  ProtectedAddressGuard,
-  ServerApplication,
-  Telemetry,
-} from "@fundusstack/server";
+import type { HttpApplication, PlatformJwtVerifier, ServerApplication, Telemetry } from "@fundusstack/server";
 import type { Valkey } from "iovalkey";
 import type postgres from "postgres";
 import type { OutboxDispatcher } from "@fundusstack/events-server";
@@ -22,6 +16,7 @@ import type { ZedTokenStores } from "../outbox/interfaces/ZedTokenStores.ts";
 import type { StartState } from "../startup/interfaces/StartState.ts";
 import type { CallerCredentials } from "../clients/platform/interfaces/CallerCredentials.ts";
 import type { PlatformConnection } from "../clients/platform/interfaces/PlatformConnection.ts";
+import type { WayOut } from "../clients/wayOut/interfaces/WayOut.ts";
 
 /**
  * Everything the service creates once at start and shares between
@@ -62,8 +57,8 @@ export interface ApplicationContext
   readonly valkey: Valkey;
   /** The client for upstream MCP servers. */
   readonly upstream: UpstreamClient;
-  /** The address guard of upstream connections, with the gateway's own infrastructure resolved. */
-  readonly upstreamGuard: ProtectedAddressGuard;
+  /** The way out of the platform's gateway, through which every call to a URL a tenant entered leaves. */
+  readonly wayOut: WayOut;
   /**
    * Resolves stored secrets (Vault KV, Azure Key Vault, `static`) with the
    * configured providers; a reference on a dynamic Vault mount

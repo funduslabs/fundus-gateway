@@ -25,9 +25,17 @@ Feature: The gateway refuses an invalid configuration
       | {"timeout": "2m", "maxTimeout": "1m"}                        | timeout           |
       | {"responseSizeLimit": 2048, "maxResponseSizeLimit": 1024}    | responseSizeLimit |
       | {"timeout": "0s"}                                            | timeout           |
-      | {"addressRefresh": "30d"}                                    | addressRefresh    |
-      | {"nat64Prefixes": ["64:ff9b::/64"]}                          | nat64Prefixes     |
-      | {"nat64Prefixes": [":::/96"]}                                | nat64Prefixes     |
+
+  Scenario Outline: A way out the gateway cannot call stops the start
+    When a gateway starts with the way out "<url>"
+    Then that gateway does not start
+    And its log names the problem "products.mcp-gateway.wayOut.url"
+
+    Examples:
+      | url                     |
+      | https://gateway:3001    |
+      | ftp://gateway:3001      |
+      | not a url               |
 
   Scenario: An invalid catalog template stops the start
     When a gateway starts with the template:

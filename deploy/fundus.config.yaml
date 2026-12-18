@@ -119,6 +119,13 @@ products:
       erasureJournal:
         url: ${env:MCP_GATEWAY_JOURNAL_URL}
         ownerUrl: ${env:MCP_GATEWAY_JOURNAL_OWNER_URL}
+    # Every call to a URL a tenant entered, an MCP server or its sign-in
+    # server, leaves through the way out of the platform's gateway, over
+    # mutual TLS with http.tls. The gateway decides what may be reached
+    # (gateway.config.yaml); the MCP gateway has no other way out
+    # (compose.yaml).
+    wayOut:
+      url: https://gateway:3001
     # GET /metrics on its own port of every replica, inside the bundle's
     # networks only: compose.yaml publishes no port for it.
     telemetry:
@@ -142,15 +149,3 @@ products:
         active: k1
         keys:
           k1: ${env:MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY}
-    upstream:
-      # The bundle's own services, next to the database, Valkey and the
-      # platform, which are always protected: upstream MCP servers are never
-      # reached there.
-      protectedHosts:
-        - platform
-        - gateway
-        - proxy
-        # Every replica of the gateway, on each of its networks.
-        - mcp-gateway.fundus
-        - mcp-gateway.database
-        - mcp-gateway.gateway

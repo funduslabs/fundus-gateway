@@ -1,4 +1,3 @@
-import { isIP } from "node:net";
 import { durationSchema } from "@fundusstack/config";
 import { tlsFilesSchema } from "@fundusstack/mtls";
 import {
@@ -154,20 +153,36 @@ const gatewayConfigFieldsSchema = z.object({
     })
     .prefault({}),
   /**
+   * The way out of the platform's gateway (`service-gateway`), through
+   * which every call to a URL a tenant entered leaves the installation:
+   * upstream MCP servers and their authorisation servers (policy § 9.5 (6)).
+   * The gateway refuses loopback, metadata, the cluster's and blocked
+   * networks and presents the tenant's client certificate; this service
+   * connects to no such URL itself.
+   */
+  wayOut: z.object({
+    /**
+     * Its address inside the installation, e.g. `https://gateway:3001`. An
+     * `https` address is called over mutual TLS with the certificate of
+     * `http.tls`.
+     */
+    url: z.url().refine((value) => ["https:", "http:"].includes(URL.parse(value)?.protocol ?? ""), {
+      message: "Must be an https:// or http:// URL.",
+    }),
+  }),
+  /**
    * Requests to upstream MCP servers. A server's own
    * timeout and response size limit default to `timeout` and
    * `responseSizeLimit` and are capped at the two maxima.
    */
   upstream: z
     .object({
-      /** Allows `http` upstream URLs; only `https` otherwise. */
-      allowHttp: z.boolean().default(false),
       /**
-       * Allows upstream servers on loopback, for development and tests where
-       * everything runs on one host; the gateway's own infrastructure on
-       * loopback is then reachable as well. Never in production.
+       * Allows `http` URLs of upstream servers, and of their authorisation
+       * servers on loopback only; only `https` otherwise. For development
+       * and tests: the way out still decides which addresses are reached.
        */
-      allowLoopback: z.boolean().default(false),
+      allowHttp: z.boolean().default(false),
       /** Timeout of one upstream request, until its answer is complete. */
       timeout: timerDurationSchema.prefault("60s"),
       /** The longest timeout a server may be given. */
@@ -179,7 +194,7 @@ const gatewayConfigFieldsSchema = z.object({
        * the permission checks, the write and the relationship writes.
        */
       discoveryTimeout: timerDurationSchema.prefault("25s"),
-      /** Most bytes of one upstream answer, received and decoded. */
+      /** Most bytes of one upstream answer, decoded. */
       responseSizeLimit: z
         .int()
         .positive()
@@ -189,29 +204,6 @@ const gatewayConfigFieldsSchema = z.object({
         .int()
         .positive()
         .default(10 * 1024 * 1024),
-      /**
-       * Further hosts of the installation upstream requests must never reach
-       * (for example SpiceDB), next to the database, Valkey and the platform,
-       * which are always protected.
-       */
-      protectedHosts: z.array(z.string().min(1)).default([]),
-      /** How often the protected hosts are resolved again. */
-      addressRefresh: timerDurationSchema.prefault("1m"),
-      /**
-       * Network-specific NAT64 prefixes of the installation as `/96`
-       * networks; an address in one is checked as the IPv4 address it
-       * carries, like the well-known prefix `64:ff9b::/96`.
-       */
-      nat64Prefixes: z
-        .array(
-          z
-            .string()
-            .refine(
-              (prefix) => prefix.endsWith("/96") && isIP(prefix.slice(0, -3)) === 6,
-              "Must be an IPv6 /96 prefix.",
-            ),
-        )
-        .default([]),
     })
     .prefault({})
     .refine((upstream) => upstream.timeout <= upstream.maxTimeout, {
@@ -384,14 +376,6 @@ const gatewayConfigFieldsSchema = z.object({
       encryptionKeys: keyRingSchema.optional(),
       /** How long a person may take to authorize at the target system. */
       authorizationTtl: timerDurationSchema.prefault("10m"),
-      /**
-       * The host names of the authorization servers the gateway may call
-       * (discovery, registration, tokens, revocation), e.g.
-       * `auth.atlassian.com`. Unset: any host that is not internal. An
-       * allowlist (or an egress proxy) is what stops a host name that
-       * resolves to an internal address only after the check.
-       */
-      allowedHosts: z.array(z.string().min(1).toLowerCase()).min(1).optional(),
     })
     .prefault({}),
   /**
@@ -444,6 +428,13 @@ export const gatewayConfigSchema = gatewayConfigFieldsSchema.superRefine((config
       });
     }
   });
+  if (URL.parse(config.wayOut.url)?.protocol === "https:" && config.http.tls === undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["wayOut", "url"],
+      message: "Needs http.tls: an https way out is served over mutual TLS only.",
+    });
+  }
   if (config.platform.internalUrl !== undefined && config.http.tls === undefined) {
     context.addIssue({
       code: "custom",

@@ -1,12 +1,12 @@
 # The stub upstream MCP server and the webhook receiver of the scripted
 # first run (deploy/first-run.sh) in the chart's smoke test (chart.sh) on
 # kind, from the image fundus-first-run-fixtures:ci (fixtures.Dockerfile),
-# which CI loads into the cluster. The receiver's Service has a fixed
-# address, the one `webhooks.allowedPrivateAddresses` of
-# deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml lets the
-# platform post to, in a /24 its `global.fundus.clusterNetworks` leave out,
-# so that the way out of the platform's gateway delivers there as it would
-# to a tenant's endpoint.
+# which CI loads into the cluster. Both Services have fixed addresses in a
+# /24 that `global.fundus.clusterNetworks` of
+# deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml leave out, so
+# that the way out of the platform's gateway reaches them as it would a
+# tenant's systems; the receiver's is the one `webhooks.allowedPrivateAddresses`
+# lets the platform post to.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -46,6 +46,9 @@ metadata:
 spec:
   selector:
     app.kubernetes.io/name: first-run-mcp-stub
+  # In kind's Service range, next to the receiver: the MCP gateway reaches
+  # it only through the way out, which reaches no `clusterNetworks`.
+  clusterIP: 10.96.200.11
   ports:
     - port: 4000
 ---
