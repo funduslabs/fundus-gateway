@@ -1,5 +1,12 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.13.1
+
+### Patch Changes
+
+- 14dc9b3: The service's image no longer holds or serves the console module below `/module/`: the image `module-mcp-gateway`
+  serves it, and `module.url` names that image's Service.
+
 ## 0.13.0
 
 ### Minor Changes
