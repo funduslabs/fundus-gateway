@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 #
-# The image fundus-mcp-gateway: service-mcp-gateway
-# and the build of module-mcp-gateway, which the service serves below
-# /module/<version>/. Built from the repository root with a read-only token
+# The image service-mcp-gateway: the service's Nitro build, without any file
+# of the console module, which ships as the image module-mcp-gateway
+# (apps/module-mcp-gateway/Dockerfile). Built from the repository root with a read-only token
 # of the npm organisation fundusstack for the @fundusstack packages:
 #
 #   docker build --secret id=npm_read_token,env=NPM_READ_TOKEN \
@@ -28,9 +28,8 @@ COPY . .
 RUN --mount=type=secret,id=npm_read_token,env=NPM_READ_TOKEN,required=true \
     --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --filter "@fundusstack/service-mcp-gateway..."
-# In dependency order: the workspace packages, the console module, then the
-# Nitro build of the service, which copies the module into `.output/public/`
-# and bundles every dependency of the service into `.output/`.
+# In dependency order: the workspace packages, then the Nitro build of the
+# service, which bundles every dependency of the service into `.output/`.
 RUN pnpm --filter "@fundusstack/service-mcp-gateway..." run build
 
 FROM ${NODE_IMAGE}
@@ -38,7 +37,7 @@ FROM ${NODE_IMAGE}
 ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 ARG CREATED=unknown
-LABEL org.opencontainers.image.title="fundus-mcp-gateway" \
+LABEL org.opencontainers.image.title="service-mcp-gateway" \
       org.opencontainers.image.description="The Fundus MCP Gateway: approve, govern and prove every access of AI agents to internal systems via MCP." \
       org.opencontainers.image.source="https://github.com/funduslabs/fundus-mcp-gateway" \
       org.opencontainers.image.url="https://github.com/funduslabs/fundus-mcp-gateway/tree/main/apps/service-mcp-gateway" \

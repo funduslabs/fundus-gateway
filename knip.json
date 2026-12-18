@@ -5,7 +5,6 @@
     "apps/module-mcp-gateway": {
       "entry": [
         "src/module.ts",
-        "server/serve.ts",
         "scripts/*.ts",
         "src/**/*.test.{ts,tsx}",
         "src/**/*.stories.tsx",
@@ -23,8 +22,7 @@
         "test/support/service/forwardLoopback.ts",
         "scripts/*.ts",
         "bench/**/*.ts"
-      ],
-      "ignoreDependencies": ["@fundusstack/module-mcp-gateway", "ajv"]
+      ]
     },
     "packages/mcp-gateway-upstream": {
       "entry": ["src/testing/serveStubs.ts"]

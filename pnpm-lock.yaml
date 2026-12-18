@@ -32,7 +32,7 @@ catalogs:
       version: 0.3.1
     '@fundusstack/core':
       specifier: ^0.9.0
-      version: 0.9.0
+      version: 0.5.0
     '@fundusstack/events-server':
       specifier: ^0.6.1
       version: 0.6.1
@@ -427,9 +427,6 @@ importers:
       '@fundusstack/mcp-gateway-installation':
         specifier: workspace:*
         version: link:../../tooling/mcp-gateway-installation
-      '@fundusstack/module-mcp-gateway':
-        specifier: workspace:*
-        version: link:../module-mcp-gateway
       '@fundusstack/testing':
         specifier: 'catalog:'
         version: 0.17.4(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)

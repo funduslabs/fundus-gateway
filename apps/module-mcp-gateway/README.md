@@ -29,8 +29,7 @@ build writes into the configuration), such as the platform 0.36.0
    module configuration would load more than one small file or any page
    code.
 3. The image `module-mcp-gateway` serves `dist/` as static files
-   ([The image](#the-image)). `service-mcp-gateway` still serves a copy below
-   `/module/` too, until the installations point at the module's image.
+   ([The image](#the-image)); the service's image holds none of them.
 4. The platform's module proxy serves those files to browsers below
    `/_modules/mcp-gateway/`. The host loads `./module`, checks it, runs
    `isEnabled` of the module and of every plugin, mounts the pages below

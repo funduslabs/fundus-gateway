@@ -18,16 +18,10 @@ Every request reaches the service through the platform proxy, which strips
 delivers its events to `/api/mcp-gateway/v1/webhooks/platform` there; Nitro serves the
 OpenAPI document at `/_openapi.json`.
 
-The console module (`apps/module-mcp-gateway`) is part of the build: Nitro
-copies its `dist/` into `.output/public/` and serves it below `/module/`,
-with `ETag` and `Last-Modified`. The platform's module proxy fetches these
-files without credentials and serves them to browsers below
-`/_modules/mcp-gateway/`; they are not operations of the API. The module's
-addresses are relative to `mf-manifest.json` and every other file name has
-a content hash, so no path names a version. In the platform's
-configuration, the gateway's module address is `<gateway origin>/module`.
-`pnpm build` fails when the module has not been built (Turborepo builds it
-first).
+The service serves no file of the console module, which ships as its own
+image, `module-mcp-gateway` ([its README](../module-mcp-gateway/README.md#the-image)).
+In the platform's configuration, the gateway's module address is that
+image's Service, not the service's origin.
 
 | Order | Where                       | What                                                                                                   |
 | ----- | --------------------------- | ------------------------------------------------------------------------------------------------------ |
