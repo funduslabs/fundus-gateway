@@ -231,6 +231,12 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "dnsTo": {
+          "$ref": "#/definitions/list"
+        },
+        "egress": {
+          "$ref": "#/definitions/list"
         }
       }
     },
