@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
-import type { UpstreamError } from "./UpstreamError.ts";
-import type { UpstreamHttpRequest } from "./UpstreamHttpRequest.ts";
+import type { IUpstreamError } from "./IUpstreamError.ts";
+import type { IUpstreamHttpRequest } from "./IUpstreamHttpRequest.ts";
 
 /**
  * Sends one request of the upstream client and resolves with the answer as
@@ -10,4 +10,6 @@ import type { UpstreamHttpRequest } from "./UpstreamHttpRequest.ts";
  * (`createWayOutFetch` of `@fundusstack/server`), which refuses blocked
  * addresses (policy § 9.5 (6)).
  */
-export type UpstreamSend = (request: UpstreamHttpRequest) => Promise<IResult<Response, UpstreamError>>;
+export interface IUpstreamSend {
+  (request: IUpstreamHttpRequest): Promise<IResult<Response, IUpstreamError>>;
+}

@@ -2,9 +2,9 @@ import { randomBytes } from "node:crypto";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { formatTraceparent } from "@fundusstack/server";
 import { encodeHeaderValue } from "./encodeHeaderValue.ts";
-import type { UpstreamError } from "../interfaces/UpstreamError.ts";
-import type { UpstreamHeadersInput } from "../interfaces/UpstreamHeadersInput.ts";
-import { protocolVersion } from "../constants/protocolVersion.ts";
+import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
+import type { IBuildUpstreamHeadersArgs } from "../interfaces/IBuildUpstreamHeadersArgs.ts";
+import { PROTOCOL_VERSION } from "../constants/PROTOCOL_VERSION.ts";
 import { upstreamError } from "./upstreamError.ts";
 
 /** Headers the gateway sets itself; a credential header may not replace them. */
@@ -32,10 +32,14 @@ const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
  * caller's trace, and the caller's credential headers. A credential header
  * that would replace one of them, or a param header that is no header name or
  * given twice, is `internal`: the gateway built a request it must not send.
+ *
+ * @param input - The JSON-RPC method, the item's upstream name, the `Mcp-Param-*` values, the caller's
+ *   credential headers and trace.
+ * @returns The headers by lower-case name, or `internal` for a header the gateway must not send.
  */
 export function buildUpstreamHeaders(
-  input: UpstreamHeadersInput,
-): IResult<Record<string, string>, UpstreamError> {
+  input: IBuildUpstreamHeadersArgs,
+): IResult<Record<string, string>, IUpstreamError> {
   const headers: Record<string, string> = {};
   for (const [name, value] of Object.entries(input.credentialHeaders ?? {})) {
     const key = name.toLowerCase();
@@ -57,7 +61,7 @@ export function buildUpstreamHeaders(
     "content-type": "application/json",
     accept: "application/json, text/event-stream",
     "accept-encoding": "gzip, deflate, br",
-    "mcp-protocol-version": protocolVersion,
+    "mcp-protocol-version": PROTOCOL_VERSION,
     "mcp-method": input.method,
     ...(input.name === undefined ? {} : { "mcp-name": encodeHeaderValue(input.name) }),
     ...Object.fromEntries(

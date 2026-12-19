@@ -1,4 +1,4 @@
-import type { UpstreamErrorCode } from "./UpstreamErrorCode.ts";
+import type { IUpstreamErrorCode } from "./IUpstreamErrorCode.ts";
 
 /**
  * Why a request of the upstream client failed, as a value: the error of
@@ -6,9 +6,9 @@ import type { UpstreamErrorCode } from "./UpstreamErrorCode.ts";
  * build (a header or limit that is not allowed); every other failure has an
  * upstream code.
  */
-export interface UpstreamError {
-  /** One of `upstreamErrorCodes`, or `internal`. */
-  readonly code: UpstreamErrorCode | "internal";
+export interface IUpstreamError {
+  /** One of `UPSTREAM_ERROR_CODES`, or `internal`. */
+  readonly code: IUpstreamErrorCode | "internal";
   /** What happened, for people; never repeats what the upstream server sent. */
   readonly detail: string;
   /** The HTTP status of the code: `502` for answers, `504` for silence, `499` for a cancelled request. */

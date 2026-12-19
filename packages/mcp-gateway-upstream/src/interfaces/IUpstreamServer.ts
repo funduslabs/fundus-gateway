@@ -1,7 +1,7 @@
-import type { UpstreamLimits } from "./UpstreamLimits.ts";
+import type { IUpstreamLimits } from "./IUpstreamLimits.ts";
 
 /** An upstream MCP server as the client reaches it. */
-export interface UpstreamServer {
+export interface IUpstreamServer {
   /** The MCP endpoint, Streamable HTTP; `https` unless the operator allows `http`. */
   readonly url: string;
   /**
@@ -10,5 +10,5 @@ export interface UpstreamServer {
    */
   readonly tenantId: string;
   /** The server's own limits; each is capped at the operator's maximum, and missing ones are the defaults. */
-  readonly limits?: Partial<UpstreamLimits>;
+  readonly limits?: Partial<IUpstreamLimits>;
 }

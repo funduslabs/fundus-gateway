@@ -1,11 +1,5 @@
 import { z } from "zod";
-
-/** The `error` of a JSON-RPC response. */
-const jsonRpcErrorSchema = z.object({
-  code: z.int(),
-  message: z.string(),
-  data: z.unknown().optional(),
-});
+import { jsonRpcErrorSchema } from "./jsonRpcErrorSchema.ts";
 
 /** A JSON-RPC response: a `result` object or an `error`, never both. */
 export const jsonRpcResponseSchema = z.union([

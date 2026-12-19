@@ -3,7 +3,7 @@
  * endpoint maps them to JSON-RPC codes: `-31005` for an
  * upstream that did not answer, `-31006` for a response that was too large.
  */
-export const upstreamErrorCodes = {
+export const UPSTREAM_ERROR_CODES = {
   /** The URL is not `https` (or `http` without the operator's consent), or holds user info or a fragment. */
   urlRefused: "upstream_url_refused",
   /** The way out of the installation refused the server's address: loopback, metadata, the cluster or a blocked network. */

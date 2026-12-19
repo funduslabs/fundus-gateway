@@ -5,11 +5,14 @@
  * after it, even in the next chunk, belongs to it. `event`, `id`, `retry`
  * and comments are ignored; an event that the stream ends without a blank
  * line is discarded, as the format defines.
+ *
+ * @param chunks - The bytes of the response body as they arrive.
+ * @returns The `data` of each complete event, in order.
  */
 export async function* readSseData(chunks: AsyncIterable<Uint8Array>): AsyncGenerator<string> {
   const decoder = new TextDecoder();
   let line = "";
-  let afterCr = false;
+  let isAfterCr = false;
   let data: string[] = [];
   for await (const chunk of chunks) {
     const text = decoder.decode(chunk, { stream: true });
@@ -17,15 +20,15 @@ export async function* readSseData(chunks: AsyncIterable<Uint8Array>): AsyncGene
     for (let index = 0; index < text.length; index += 1) {
       const character = text[index];
       if (character !== "\r" && character !== "\n") continue;
-      if (character === "\n" && afterCr && index === start && line === "") {
+      if (character === "\n" && isAfterCr && index === start && line === "") {
         // The LF of a CRLF whose CR ended the previous line.
-        afterCr = false;
+        isAfterCr = false;
         start = index + 1;
         continue;
       }
       line += text.slice(start, index);
       start = index + 1;
-      afterCr = character === "\r";
+      isAfterCr = character === "\r";
       if (line === "") {
         if (data.length > 0) yield data.join("\n");
         data = [];
@@ -36,7 +39,7 @@ export async function* readSseData(chunks: AsyncIterable<Uint8Array>): AsyncGene
       }
       line = "";
     }
-    if (start < text.length) afterCr = false;
+    if (start < text.length) isAfterCr = false;
     line += text.slice(start);
   }
 }

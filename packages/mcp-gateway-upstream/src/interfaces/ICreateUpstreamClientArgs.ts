@@ -1,19 +1,19 @@
-import type { ClientInfo } from "./ClientInfo.ts";
-import type { UpstreamLimits } from "./UpstreamLimits.ts";
-import type { UpstreamSend } from "./UpstreamSend.ts";
+import type { IClientInfo } from "./IClientInfo.ts";
+import type { IUpstreamLimits } from "./IUpstreamLimits.ts";
+import type { IUpstreamSend } from "./IUpstreamSend.ts";
 
 /** Input of `createUpstreamClient`. */
-export interface UpstreamClientInput {
+export interface ICreateUpstreamClientArgs {
   /** Sends every request: through the way out of `service-gateway` in the service. */
-  readonly send: UpstreamSend;
+  readonly send: IUpstreamSend;
   /** Allows `http` upstream URLs; only `https` otherwise. */
-  readonly allowHttp?: boolean;
+  readonly isHttpAllowed?: boolean;
   /** The gateway as `clientInfo`. */
-  readonly clientInfo: ClientInfo;
+  readonly clientInfo: IClientInfo;
   /** Limits of a server that sets none. */
-  readonly defaults: UpstreamLimits;
+  readonly defaults: IUpstreamLimits;
   /** The operator's maximum of each limit. */
-  readonly maxima: UpstreamLimits;
+  readonly maxima: IUpstreamLimits;
   /** Most pages of one `tools/list`; 100 by default. */
   readonly maxPages?: number;
 }

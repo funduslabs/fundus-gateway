@@ -1,5 +1,5 @@
-/** One HTTP request of the upstream client to an upstream server (`UpstreamSend`). */
-export interface UpstreamHttpRequest {
+/** One HTTP request of the upstream client to an upstream server (`IUpstreamSend`). */
+export interface IUpstreamHttpRequest {
   /** The URL of the server, or of a redirect the client follows. */
   readonly url: URL;
   /** The tenant the request is made for: the way out presents its client certificate. */

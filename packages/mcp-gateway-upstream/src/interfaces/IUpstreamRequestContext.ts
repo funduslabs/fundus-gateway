@@ -1,7 +1,7 @@
 import type { TraceContext } from "@fundusstack/server";
 
 /** Per-request input of the upstream client. */
-export interface UpstreamRequestOptions {
+export interface IUpstreamRequestContext {
   /**
    * The credential of the target system as HTTP headers (`Authorization`),
    * supplied by the caller for this request. Never the client's own token:

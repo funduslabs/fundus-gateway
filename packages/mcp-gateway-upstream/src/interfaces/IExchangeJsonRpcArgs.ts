@@ -1,15 +1,15 @@
-import type { ExchangeBudget } from "./ExchangeBudget.ts";
-import type { UpstreamLimits } from "./UpstreamLimits.ts";
-import type { UpstreamSend } from "./UpstreamSend.ts";
+import type { IExchangeBudget } from "./IExchangeBudget.ts";
+import type { IUpstreamLimits } from "./IUpstreamLimits.ts";
+import type { IUpstreamSend } from "./IUpstreamSend.ts";
 
 /** One JSON-RPC request to an upstream server (`exchangeJsonRpc`). */
-export interface ExchangeInput {
+export interface IExchangeJsonRpcArgs {
   /** The checked URL of the server; redirects stay on its origin. */
   readonly url: URL;
   /** The tenant the request is made for. */
   readonly tenantId: string;
   /** Sends every hop of the request. */
-  readonly send: UpstreamSend;
+  readonly send: IUpstreamSend;
   /** The request's headers. */
   readonly headers: Readonly<Record<string, string>>;
   /** The JSON-RPC request. */
@@ -19,9 +19,9 @@ export interface ExchangeInput {
     readonly params: Record<string, unknown>;
   };
   /** Limits of this request. */
-  readonly limits: UpstreamLimits;
+  readonly limits: IUpstreamLimits;
   /** A list's budget across its pages, next to `limits.maxResponseBytes` of this request. */
-  readonly budget?: ExchangeBudget;
+  readonly budget?: IExchangeBudget;
   /** The caller's cancellation. */
   readonly signal?: AbortSignal;
   /** The request's progress token; only progress for it is relayed. */

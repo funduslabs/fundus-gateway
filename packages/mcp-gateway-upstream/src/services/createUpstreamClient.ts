@@ -3,18 +3,19 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { buildUpstreamHeaders } from "./buildUpstreamHeaders.ts";
 import { checkUpstreamUrl } from "./checkUpstreamUrl.ts";
 import { exchangeJsonRpc } from "./exchangeJsonRpc.ts";
-import type { ExchangeBudget } from "../interfaces/ExchangeBudget.ts";
-import type { ToolCall } from "../interfaces/ToolCall.ts";
-import type { UpstreamClient } from "../interfaces/UpstreamClient.ts";
-import type { UpstreamClientInput } from "../interfaces/UpstreamClientInput.ts";
-import type { UpstreamError } from "../interfaces/UpstreamError.ts";
-import type { UpstreamLimits } from "../interfaces/UpstreamLimits.ts";
-import type { UpstreamOutcome } from "../interfaces/UpstreamOutcome.ts";
-import type { UpstreamRequestOptions } from "../interfaces/UpstreamRequestOptions.ts";
-import type { UpstreamServer } from "../interfaces/UpstreamServer.ts";
-import type { UpstreamTool } from "../interfaces/UpstreamTool.ts";
-import { protocolVersion } from "../constants/protocolVersion.ts";
+import type { IExchangeBudget } from "../interfaces/IExchangeBudget.ts";
+import type { IToolCall } from "../interfaces/IToolCall.ts";
+import type { IUpstreamClient } from "../interfaces/IUpstreamClient.ts";
+import type { ICreateUpstreamClientArgs } from "../interfaces/ICreateUpstreamClientArgs.ts";
+import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
+import type { IUpstreamLimits } from "../interfaces/IUpstreamLimits.ts";
+import type { IUpstreamOutcome } from "../interfaces/IUpstreamOutcome.ts";
+import type { IUpstreamRequestContext } from "../interfaces/IUpstreamRequestContext.ts";
+import type { IUpstreamServer } from "../interfaces/IUpstreamServer.ts";
+import type { IUpstreamTool } from "../interfaces/IUpstreamTool.ts";
+import { PROTOCOL_VERSION } from "../constants/PROTOCOL_VERSION.ts";
 import { listToolsResultSchema } from "../schemas/listToolsResultSchema.ts";
+import { upstreamToolSchema } from "../schemas/upstreamToolSchema.ts";
 import { upstreamError } from "./upstreamError.ts";
 
 /** The longest delay a Node.js timer holds. */
@@ -28,8 +29,14 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
  * which checks the address it connects to for the server's tenant.
  * Defaults or maxima that are not positive or that a timer cannot hold are
  * `internal`.
+ *
+ * @param input - The sender of every request, the gateway's `clientInfo`, the default and maximum limits and
+ *   whether plain `http` upstream URLs are allowed.
+ * @returns The client, or `internal` for defaults or maxima it cannot use.
  */
-export function createUpstreamClient(input: UpstreamClientInput): IResult<UpstreamClient, UpstreamError> {
+export function createUpstreamClient(
+  input: ICreateUpstreamClientArgs,
+): IResult<IUpstreamClient, IUpstreamError> {
   const maxPages = input.maxPages ?? 100;
   for (const limits of [input.defaults, input.maxima]) {
     const checked = checkLimits(limits);
@@ -37,7 +44,7 @@ export function createUpstreamClient(input: UpstreamClientInput): IResult<Upstre
   }
   const closing = new AbortController();
 
-  const limitsOf = (server: UpstreamServer): IResult<UpstreamLimits, UpstreamError> => {
+  const limitsOf = (server: IUpstreamServer): IResult<IUpstreamLimits, IUpstreamError> => {
     const limits = {
       timeoutMs: Math.min(server.limits?.timeoutMs ?? input.defaults.timeoutMs, input.maxima.timeoutMs),
       maxResponseBytes: Math.min(
@@ -48,22 +55,22 @@ export function createUpstreamClient(input: UpstreamClientInput): IResult<Upstre
     return checkLimits(limits);
   };
 
-  const meta = (call?: ToolCall): Record<string, unknown> => ({
-    "io.modelcontextprotocol/protocolVersion": protocolVersion,
+  const meta = (call?: IToolCall): Record<string, unknown> => ({
+    "io.modelcontextprotocol/protocolVersion": PROTOCOL_VERSION,
     "io.modelcontextprotocol/clientInfo": { name: input.clientInfo.name, version: input.clientInfo.version },
     "io.modelcontextprotocol/clientCapabilities": call?.clientCapabilities ?? {},
     ...(call?.progressToken === undefined ? {} : { progressToken: call.progressToken }),
   });
 
   const exchange = async (
-    server: UpstreamServer,
+    server: IUpstreamServer,
     method: string,
     params: Record<string, unknown>,
-    options: UpstreamRequestOptions,
-    call?: ToolCall,
-    budget?: ExchangeBudget,
-  ): Promise<IResult<UpstreamOutcome, UpstreamError>> => {
-    const url = checkUpstreamUrl(server.url, input.allowHttp === true);
+    options: IUpstreamRequestContext,
+    call?: IToolCall,
+    budget?: IExchangeBudget,
+  ): Promise<IResult<IUpstreamOutcome, IUpstreamError>> => {
+    const url = checkUpstreamUrl(server.url, input.isHttpAllowed === true);
     if (!url.isOk) return url;
     const limits = limitsOf(server);
     if (!limits.isOk) return limits;
@@ -99,7 +106,7 @@ export function createUpstreamClient(input: UpstreamClientInput): IResult<Upstre
 
   return ok({
     async listTools(server, options = {}) {
-      const tools: UpstreamTool[] = [];
+      const tools: IUpstreamTool[] = [];
       const names = new Set<string>();
       const cursors = new Set<string>();
       let cursor: string | undefined;
@@ -135,7 +142,12 @@ export function createUpstreamClient(input: UpstreamClientInput): IResult<Upstre
         }
         // The decoded tools as sent, not zod's copies: parsing drops an own `__proto__` member, and the
         // pinned hash covers every member.
-        const listed = (outcome.result as { readonly tools: readonly UpstreamTool[] }).tools;
+        const listed = outcome.result["tools"];
+        if (!isToolList(listed)) {
+          return err(
+            upstreamError("upstream_protocol_error", "The upstream server's tool list is malformed."),
+          );
+        }
         for (const tool of listed) {
           if (names.has(tool.name)) {
             return err(upstreamError("upstream_protocol_error", "The upstream server lists a tool twice."));
@@ -176,7 +188,7 @@ export function createUpstreamClient(input: UpstreamClientInput): IResult<Upstre
 }
 
 /** The limits, or `internal` for limits that are not positive or that a timer cannot hold. */
-function checkLimits(limits: UpstreamLimits): IResult<UpstreamLimits, UpstreamError> {
+function checkLimits(limits: IUpstreamLimits): IResult<IUpstreamLimits, IUpstreamError> {
   if (!(Number.isInteger(limits.timeoutMs) && limits.timeoutMs > 0 && limits.timeoutMs <= MAX_TIMER_MS)) {
     return err(upstreamError("internal", `timeoutMs must be an integer between 1 and ${MAX_TIMER_MS}.`));
   }
@@ -184,4 +196,9 @@ function checkLimits(limits: UpstreamLimits): IResult<UpstreamLimits, UpstreamEr
     return err(upstreamError("internal", "maxResponseBytes must be a positive integer."));
   }
   return ok(limits);
+}
+
+/** Whether a value is a list of tools as `upstreamToolSchema` accepts them, checked without copying them. */
+function isToolList(value: unknown): value is readonly IUpstreamTool[] {
+  return Array.isArray(value) && value.every((tool) => upstreamToolSchema.safeParse(tool).success);
 }
