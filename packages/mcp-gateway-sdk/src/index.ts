@@ -17,8 +17,8 @@ export type {
   ResourcePage,
   SortedListInput,
 } from "@fundusstack/api-client";
-export { collect } from "./http/collect.ts";
-export { createMcpGatewayClient } from "./createMcpGatewayClient.ts";
+export { collect } from "./services/collect.ts";
+export { createMcpGatewayClient } from "./services/createMcpGatewayClient.ts";
 export type { ApplyRecommendedPermissionsOptions } from "./interfaces/ApplyRecommendedPermissionsOptions.ts";
 export type { Approval } from "./interfaces/Approval.ts";
 export type { ApprovalDecisionOptions } from "./interfaces/ApprovalDecisionOptions.ts";
@@ -112,5 +112,5 @@ export type { VirtualServerCreation } from "./interfaces/VirtualServerCreation.t
 export type { VirtualServerFilter } from "./interfaces/VirtualServerFilter.ts";
 export type { VirtualServersResource } from "./interfaces/VirtualServersResource.ts";
 export type { VirtualServerWriteOptions } from "./interfaces/VirtualServerWriteOptions.ts";
-export type { components, operations, paths } from "./openapi/v1.ts";
-export { bearerToken } from "./transports/bearerToken.ts";
+export type { components, operations, paths } from "./generated/v1.ts";
+export { bearerToken } from "./services/bearerToken.ts";

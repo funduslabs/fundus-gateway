@@ -1,4 +1,4 @@
-import type { operations } from "../openapi/v1.ts";
+import type { operations } from "../generated/v1.ts";
 
 /** The attributes of a `gateways` resource, as the contract describes them. */
 type GatewayAttributes =

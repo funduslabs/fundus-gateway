@@ -1,4 +1,4 @@
-import type { components } from "../openapi/v1.ts";
+import type { components } from "../generated/v1.ts";
 
 /** What was blocked in a time range (`denials-overviews`): its attributes. */
 export type DenialsOverview = Readonly<

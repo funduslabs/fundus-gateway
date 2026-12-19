@@ -1,4 +1,4 @@
-import type { components } from "../openapi/v1.ts";
+import type { components } from "../generated/v1.ts";
 
 /** The would-be denials of one tool or one server (`would-be-denials`): its id, attributes and related ids, flat. */
 export type WouldBeDenials = { readonly id: string } & Readonly<

@@ -1,0 +1,100 @@
+import type { ApiError } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
+import { jsonApi } from "./jsonApi.ts";
+import type { ClientSetup } from "../interfaces/ClientSetup.ts";
+
+/** The slug of a virtual server. */
+const SLUG = /^[a-z][a-z0-9-]{0,62}$/u;
+
+/** A plain object, not an array or `null`. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Base64 of a text's UTF-8, in browsers too (no `Buffer`). */
+function base64Of(text: string): string {
+  return btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(""));
+}
+
+/**
+ * The clients of a setup for the virtual server `slug` at `mcpUrl`,
+ * exactly as the gateway builds them.
+ */
+function clientsOf(slug: string, mcpUrl: string): ClientSetup["clients"] {
+  const http = { type: "http", url: mcpUrl };
+  const vscodeServer = JSON.stringify({ name: slug, ...http });
+  return {
+    claude: {
+      configPath: ".mcp.json",
+      config: { mcpServers: { [slug]: http } },
+      command: `claude mcp add --transport http ${slug} '${mcpUrl}'`,
+      installUrl: null,
+    },
+    cursor: {
+      configPath: "~/.cursor/mcp.json",
+      config: { mcpServers: { [slug]: { url: mcpUrl } } },
+      command: null,
+      installUrl: `cursor://anysphere.cursor-deeplink/mcp/install?${new URLSearchParams({
+        name: slug,
+        config: base64Of(JSON.stringify({ url: mcpUrl })),
+      })}`,
+    },
+    vscode: {
+      configPath: ".vscode/mcp.json",
+      config: { servers: { [slug]: http } },
+      command: `code --add-mcp '${vscodeServer}'`,
+      installUrl: `vscode:mcp/install?${encodeURIComponent(vscodeServer)}`,
+    },
+    generic: { configPath: null, config: { mcpServers: { [slug]: http } }, command: null, installUrl: null },
+  };
+}
+
+/** Whether two JSON values are equal, regardless of the order of object members. */
+function sameJson(left: unknown, right: unknown): boolean {
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((value, index) => sameJson(value, right[index]))
+    );
+  }
+  if (isRecord(left) && isRecord(right)) {
+    const keys = Object.keys(left);
+    return (
+      keys.length === Object.keys(right).length &&
+      keys.every((key) => key in right && sameJson(left[key], right[key]))
+    );
+  }
+  return left === right;
+}
+
+/**
+ * The client setup of a `client-setups` resource object. Its `mcpUrl`
+ * must be the virtual server's MCP path at `origin`, the tenant origin the
+ * client calls, and its clients exactly the ones that connect to that URL
+ * (rebuilt here and compared whole), since a person installs or runs
+ * them; anything else is a malformed answer of `operation`.
+ */
+export function toClientSetup(
+  value: unknown,
+  operation: string,
+  origin: string,
+): IResult<ClientSetup, ApiError> {
+  const setupResource = jsonApi.toResource<Record<string, unknown>>(value, {
+    operation,
+    type: "client-setups",
+  });
+  if (!setupResource.isOk) return setupResource;
+  const setup = setupResource.value;
+  if (
+    typeof setup.name !== "string" ||
+    typeof setup.slug !== "string" ||
+    !SLUG.test(setup.slug) ||
+    setup.mcpUrl !== new URL(`/api/mcp-gateway/v1/mcp/${setup.slug}`, origin).href ||
+    !sameJson(setup.clients, clientsOf(setup.slug, setup.mcpUrl))
+  ) {
+    return err(jsonApi.malformedAnswer(operation));
+  }
+  return ok(setup as unknown as ClientSetup);
+}

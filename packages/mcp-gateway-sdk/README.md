@@ -162,7 +162,7 @@ documented body is `internal` (`502`). What the SDK refuses before sending
 
 ## Types
 
-`src/openapi/v1.ts` is generated, never edited:
+`src/generated/v1.ts` is generated, never edited:
 `pnpm --filter @fundusstack/mcp-gateway-sdk openapi:export` regenerates it
 from the snapshot, and `pnpm openapi:check` (in CI) fails when it differs
 from the committed file. `scripts/exportOpenApiTypes.ts` runs
