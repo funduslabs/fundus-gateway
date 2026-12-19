@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lt, lte, type SQL } from "drizzle-orm";
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
-import { auditRecord } from "../tables/auditRecord.ts";
+import { auditRecord } from "../../../tables/auditRecord.ts";
 
 /** A condition that the column is one of the values; none filters nothing. */
 function anyOf(column: Parameters<typeof inArray>[0], values: readonly (string | number)[]) {

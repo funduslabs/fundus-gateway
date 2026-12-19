@@ -14,7 +14,7 @@ import { virtualServerSortValueOf } from "./virtualServerSortValueOf.ts";
 import { listVirtualServerRows } from "../repositories/listVirtualServerRows.ts";
 import type { listVirtualServersQuerySchema } from "../schemas/listVirtualServersQuerySchema.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
-import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { virtualServerResourcesOf } from "../../../services/virtualServerResourcesOf.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 
 /**

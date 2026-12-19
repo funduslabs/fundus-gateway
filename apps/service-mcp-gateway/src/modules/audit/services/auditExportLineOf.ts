@@ -1,4 +1,4 @@
-import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
+import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
 import { auditRecordFieldsOf } from "./auditRecordFieldsOf.ts";
 
 /**

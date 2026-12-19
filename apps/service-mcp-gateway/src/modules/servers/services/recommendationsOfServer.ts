@@ -1,4 +1,4 @@
-import { recommendedPermissionsOf } from "../../templates/services/recommendedPermissionsOf.ts";
+import { recommendedPermissionsOf } from "../../../services/recommendedPermissionsOf.ts";
 import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
 import type { RecommendedPermissionResource } from "../interfaces/RecommendedPermissionResource.ts";
 import type { ServerRow } from "../../../interfaces/ServerRow.ts";

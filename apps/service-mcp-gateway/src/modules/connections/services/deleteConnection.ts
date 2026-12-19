@@ -7,7 +7,7 @@ import { requireTenantPermission } from "../../../services/requireTenantPermissi
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
+import { deleteConnectionRow } from "../../../repositories/deleteConnectionRow.ts";
 import { findOwnConnection } from "../repositories/findOwnConnection.ts";
 import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListRow.ts";
 import { connectionResourceOf } from "./connectionResourceOf.ts";

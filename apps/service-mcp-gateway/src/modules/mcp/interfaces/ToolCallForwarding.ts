@@ -1,4 +1,4 @@
-import type { OpenCallRecord } from "../../audit/interfaces/OpenCallRecord.ts";
+import type { OpenCallRecord } from "../../../interfaces/OpenCallRecord.ts";
 import type { echoesOf } from "../../../services/echoesOf.ts";
 import type { ToolCallDecision } from "./ToolCallDecision.ts";
 import type { ToolCallRequest } from "./ToolCallRequest.ts";

@@ -2,10 +2,10 @@ import { type IResult, ok } from "@fundusstack/core";
 import { type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { TemplateRegistration } from "../../templates/interfaces/TemplateRegistration.ts";
-import { resolveTemplateRegistration } from "../../templates/services/resolveTemplateRegistration.ts";
+import type { TemplateRegistration } from "../../../interfaces/TemplateRegistration.ts";
+import { resolveTemplateRegistration } from "../../../services/resolveTemplateRegistration.ts";
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
-import type { credentialModes } from "../constants/credentialModes.ts";
+import type { credentialModes } from "../../../constants/credentialModes.ts";
 
 /** The registration as requested, with what a template gives filled in. */
 export function registrationOf(

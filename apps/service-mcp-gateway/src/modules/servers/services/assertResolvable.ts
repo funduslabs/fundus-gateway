@@ -3,7 +3,7 @@ import { parseSecretReference } from "@fundusstack/secrets";
 import { type RequestError } from "@fundusstack/server";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { secretProviderMissing } from "../errors/secretProviderMissing.ts";
-import { assertCredentialKind } from "./assertCredentialKind.ts";
+import { assertCredentialKind } from "../../../services/assertCredentialKind.ts";
 
 /**
  * Checks that a provider resolves the reference's scheme and that a

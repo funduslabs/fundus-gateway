@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { credentialModes } from "../constants/credentialModes.ts";
+import { credentialModes } from "../../../constants/credentialModes.ts";
 import { serverFieldSchemas } from "./serverFieldSchemas.ts";
 import { serverPrefixSchema } from "./serverPrefixSchema.ts";
-import { serverOwnerSchema } from "./serverOwnerSchema.ts";
+import { serverOwnerSchema } from "../../../schemas/serverOwnerSchema.ts";
 
 /** A reference to a catalog template with the values of its URL variables. */
 const templateReferenceSchema = z.strictObject({

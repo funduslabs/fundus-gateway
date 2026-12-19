@@ -1,6 +1,6 @@
 import type { AuditRecordFields } from "../interfaces/AuditRecordFields.ts";
-import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
-import { clientLabelOf } from "./clientLabelOf.ts";
+import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
+import { clientLabelOf } from "../../../services/clientLabelOf.ts";
 
 type Fields = AuditRecordFields;
 

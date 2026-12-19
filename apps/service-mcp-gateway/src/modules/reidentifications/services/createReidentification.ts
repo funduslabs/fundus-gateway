@@ -7,7 +7,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
 import { openApproval } from "../../../services/openApproval.ts";
-import { findCitedAuditRecords } from "../../audit/repositories/findCitedAuditRecords.ts";
+import { findCitedAuditRecords } from "../../../repositories/findCitedAuditRecords.ts";
 import { invalidCitation } from "../errors/invalidCitation.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { reidentificationApprovalPolicy } from "../constants/reidentificationApprovalPolicy.ts";

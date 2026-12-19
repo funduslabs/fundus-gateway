@@ -1,6 +1,6 @@
 import { asc, lt, sql } from "drizzle-orm";
 import type { GatewayTransaction } from "../../../interfaces/GatewayTransaction.ts";
-import { auditInFlight } from "../tables/auditInFlight.ts";
+import { auditInFlight } from "../../../tables/auditInFlight.ts";
 
 /**
  * The `in_flight` records of every tenant whose deadline passed, oldest

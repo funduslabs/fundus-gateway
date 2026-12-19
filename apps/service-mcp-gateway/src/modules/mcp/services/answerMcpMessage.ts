@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { resolveVirtualServer } from "../../virtualServers/services/resolveVirtualServer.ts";
+import { resolveVirtualServer } from "../../../services/resolveVirtualServer.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
-import { auditRecord } from "../tables/auditRecord.ts";
+import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
+import { auditRecord } from "../../../tables/auditRecord.ts";
 
 /** Finds a record of the transaction's tenant. */
 export async function findAuditRecord(

@@ -4,7 +4,7 @@ import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { VirtualServerChanges } from "../interfaces/VirtualServerChanges.ts";
-import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
+import type { VirtualServerRow } from "../../../interfaces/VirtualServerRow.ts";
 import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /**

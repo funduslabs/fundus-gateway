@@ -3,7 +3,7 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import type { AuditReason } from "../../../interfaces/AuditReason.ts";
 import type { AuditTimeRange } from "../../../interfaces/AuditTimeRange.ts";
 import type { DenialCounts } from "../../../interfaces/DenialCounts.ts";
-import { auditRecord } from "../tables/auditRecord.ts";
+import { auditRecord } from "../../../tables/auditRecord.ts";
 
 /** A row of the grouped count; PostgreSQL's `bigint` counts arrive as text. */
 interface DenialRow extends Record<string, unknown> {

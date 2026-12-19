@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
-import { connectionsConnection } from "../tables/connectionsConnection.ts";
+import type { ConnectionRow } from "../../../interfaces/ConnectionRow.ts";
+import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
 
 /**
  * A connection of the transaction's tenant by its id, only when it is the

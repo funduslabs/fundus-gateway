@@ -1,13 +1,13 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { credentialModes } from "../constants/credentialModes.ts";
-import type { Discovery } from "../interfaces/Discovery.ts";
-import type { ServerCredential } from "../interfaces/ServerCredential.ts";
+import type { credentialModes } from "../../../constants/credentialModes.ts";
+import type { Discovery } from "../../../interfaces/Discovery.ts";
+import type { ServerCredential } from "../../../interfaces/ServerCredential.ts";
 import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 import { assertResolvable } from "./assertResolvable.ts";
-import { credentialHeadersOf } from "./credentialHeadersOf.ts";
-import { discoverTools } from "./discoverTools.ts";
+import { credentialHeadersOf } from "../../../services/credentialHeadersOf.ts";
+import { discoverTools } from "../../../services/discoverTools.ts";
 import { waitsForCredential } from "./waitsForCredential.ts";
 
 /**

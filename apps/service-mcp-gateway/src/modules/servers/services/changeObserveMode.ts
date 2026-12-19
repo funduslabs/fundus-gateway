@@ -15,10 +15,10 @@ import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import { updateServerRow } from "../repositories/updateServerRow.ts";
-import { applyRelationships } from "./applyRelationships.ts";
+import { updateServerRow } from "../../../repositories/updateServerRow.ts";
+import { applyRelationships } from "../../../services/applyRelationships.ts";
 import { observeModeUpdatesOf } from "./observeModeUpdatesOf.ts";
-import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { queueRelationshipChanges } from "../../../services/queueRelationshipChanges.ts";
 
 /**
  * Switches a server's observe mode on (`observed: true`) or off with

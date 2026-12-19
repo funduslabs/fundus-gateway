@@ -18,13 +18,13 @@ import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
 import type { VirtualServerChanges } from "../interfaces/VirtualServerChanges.ts";
 import { deleteVirtualServerTools } from "../repositories/deleteVirtualServerTools.ts";
 import { findVirtualServer } from "../repositories/findVirtualServer.ts";
-import { findVirtualServerTools } from "../repositories/findVirtualServerTools.ts";
+import { findVirtualServerTools } from "../../../repositories/findVirtualServerTools.ts";
 import { insertVirtualServerTools } from "../repositories/insertVirtualServerTools.ts";
 import { updateVirtualServerRow } from "../repositories/updateVirtualServerRow.ts";
 import type { virtualServersUpdateDocumentSchema } from "../schemas/virtualServersUpdateDocumentSchema.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { toolSelectionOf } from "./toolSelectionOf.ts";
-import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { virtualServerResourcesOf } from "../../../services/virtualServerResourcesOf.ts";
 
 /**
  * `updateVirtualServer`: changes the name, description or selected tools

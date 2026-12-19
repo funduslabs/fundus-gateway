@@ -1,7 +1,7 @@
 import { ok } from "@fundusstack/core";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
-import type { PersonalCredentialHeadersOf } from "../../servers/interfaces/PersonalCredentialHeadersOf.ts";
-import { personalCredentialOf } from "./personalCredentialOf.ts";
+import type { PersonalCredentialHeadersOf } from "../../../interfaces/PersonalCredentialHeadersOf.ts";
+import { personalCredentialOf } from "../../../services/personalCredentialOf.ts";
 
 /**
  * The headers of a person's connection for a definition check of an

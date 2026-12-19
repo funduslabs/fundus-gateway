@@ -4,7 +4,7 @@ import { withDefinitionCheckerTransaction } from "../../../repositories/withDefi
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../services/startTracedPollingWorker.ts";
-import type { PersonalCredentialHeadersOf } from "../interfaces/PersonalCredentialHeadersOf.ts";
+import type { PersonalCredentialHeadersOf } from "../../../interfaces/PersonalCredentialHeadersOf.ts";
 import { claimDueDefinitionChecks } from "../repositories/claimDueDefinitionChecks.ts";
 import { checkServerDefinitions } from "./checkServerDefinitions.ts";
 

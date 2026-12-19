@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { virtualServerFieldSchemas } from "./virtualServerFieldSchemas.ts";
-import { virtualServerIdSchema } from "./virtualServerIdSchema.ts";
+import { virtualServerIdSchema } from "../../../schemas/virtualServerIdSchema.ts";
 
 /**
  * zod twin of `VirtualServersUpdateDocument`: the request body of

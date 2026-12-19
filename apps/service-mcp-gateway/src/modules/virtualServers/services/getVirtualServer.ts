@@ -6,7 +6,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { findVirtualServer } from "../repositories/findVirtualServer.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
-import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { virtualServerResourcesOf } from "../../../services/virtualServerResourcesOf.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 
 /**

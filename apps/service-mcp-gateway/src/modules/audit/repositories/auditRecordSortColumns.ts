@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { auditRecord } from "../tables/auditRecord.ts";
+import { auditRecord } from "../../../tables/auditRecord.ts";
 
 /**
  * The sort expressions of audit records: the column itself, stored in

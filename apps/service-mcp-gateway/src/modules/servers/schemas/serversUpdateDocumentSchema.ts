@@ -2,8 +2,8 @@ import { z } from "zod";
 import { isUnstorableText } from "../../../services/isUnstorableText.ts";
 import { settableServerStatuses } from "../constants/settableServerStatuses.ts";
 import { serverFieldSchemas } from "./serverFieldSchemas.ts";
-import { serverIdSchema } from "./serverIdSchema.ts";
-import { serverOwnerSchema } from "./serverOwnerSchema.ts";
+import { serverIdSchema } from "../../../schemas/serverIdSchema.ts";
+import { serverOwnerSchema } from "../../../schemas/serverOwnerSchema.ts";
 
 /**
  * zod twin of `ServersUpdateDocument`: the request body of `updateServer`.

@@ -3,9 +3,9 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestError } from "@fundusstack/server";
 import { attempt, err, type IResult } from "@fundusstack/core";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
-import type { PersonalCredential } from "../../connections/interfaces/PersonalCredential.ts";
-import { personalCredentialOf } from "../../connections/services/personalCredentialOf.ts";
-import { credentialHeadersOf as serverCredentialHeadersOf } from "../../servers/services/credentialHeadersOf.ts";
+import type { PersonalCredential } from "../../../interfaces/PersonalCredential.ts";
+import { personalCredentialOf } from "../../../services/personalCredentialOf.ts";
+import { credentialHeadersOf as serverCredentialHeadersOf } from "../../../services/credentialHeadersOf.ts";
 import type { ToolCredential } from "../interfaces/ToolCredential.ts";
 import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";

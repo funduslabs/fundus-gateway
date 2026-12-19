@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { oauthClientAuthMethods } from "../constants/oauthClientAuthMethods.ts";
+import { oauthClientAuthMethods } from "../../../constants/oauthClientAuthMethods.ts";
 
 /**
  * zod twin of `ServerOAuthAttributes`: the OAuth configuration of an

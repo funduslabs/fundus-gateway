@@ -6,7 +6,7 @@ import type { ApplicationContext } from "../../../interfaces/ApplicationContext.
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { deleteAuthorizationsOf } from "../repositories/deleteAuthorizationsOf.ts";
-import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
+import { deleteConnectionRow } from "../../../repositories/deleteConnectionRow.ts";
 import { findConnectionsOf } from "../repositories/findConnectionsOf.ts";
 import { revokeAtTarget } from "./revokeAtTarget.ts";
 

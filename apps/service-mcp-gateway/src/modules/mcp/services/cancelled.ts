@@ -1,4 +1,4 @@
-import type { OpenCallRecord } from "../../audit/interfaces/OpenCallRecord.ts";
+import type { OpenCallRecord } from "../../../interfaces/OpenCallRecord.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { finishToolCall } from "./finishToolCall.ts";

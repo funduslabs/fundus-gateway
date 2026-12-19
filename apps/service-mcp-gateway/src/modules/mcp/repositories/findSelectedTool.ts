@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { stoppedCondition } from "../../../repositories/stoppedCondition.ts";
-import { serverCredentialOf } from "../../servers/services/serverCredentialOf.ts";
+import { serverCredentialOf } from "../../../services/serverCredentialOf.ts";
 import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
 import { serversTool } from "../../../tables/serversTool.ts";

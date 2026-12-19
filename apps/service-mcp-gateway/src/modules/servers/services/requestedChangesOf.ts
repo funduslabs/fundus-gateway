@@ -1,5 +1,5 @@
-import type { ServerChanges } from "../interfaces/ServerChanges.ts";
-import type { ServerOwner } from "../interfaces/ServerOwner.ts";
+import type { ServerChanges } from "../../../interfaces/ServerChanges.ts";
+import type { ServerOwner } from "../../../interfaces/ServerOwner.ts";
 import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 
 /**

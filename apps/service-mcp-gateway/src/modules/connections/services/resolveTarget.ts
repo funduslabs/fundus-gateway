@@ -7,11 +7,11 @@ import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 import type { ServerRow } from "../../../interfaces/ServerRow.ts";
-import { serverOAuthConfigurationOf } from "../../servers/services/serverOAuthConfigurationOf.ts";
+import { serverOAuthConfigurationOf } from "../../../services/serverOAuthConfigurationOf.ts";
 import { clientName } from "../constants/clientName.ts";
 import { connectionsUnavailable } from "../errors/connectionsUnavailable.ts";
-import type { ConnectionTarget } from "../interfaces/ConnectionTarget.ts";
-import { findTarget } from "../repositories/findTarget.ts";
+import type { ConnectionTarget } from "../../../interfaces/ConnectionTarget.ts";
+import { findTarget } from "../../../repositories/findTarget.ts";
 import { storeTarget } from "../repositories/storeTarget.ts";
 
 /**

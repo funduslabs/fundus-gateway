@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
+import type { VirtualServerRow } from "../../../interfaces/VirtualServerRow.ts";
 import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /**

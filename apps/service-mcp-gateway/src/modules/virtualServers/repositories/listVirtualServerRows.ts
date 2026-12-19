@@ -3,7 +3,7 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import { likePatternOf } from "../../../repositories/likePatternOf.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import type { VirtualServerListFilters } from "../interfaces/VirtualServerListFilters.ts";
-import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
+import type { VirtualServerRow } from "../../../interfaces/VirtualServerRow.ts";
 import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 import { virtualServerSortColumns } from "./virtualServerSortColumns.ts";
 

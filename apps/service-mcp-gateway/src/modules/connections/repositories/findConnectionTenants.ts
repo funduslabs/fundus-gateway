@@ -1,6 +1,6 @@
 import type { GatewayTransaction } from "../../../interfaces/GatewayTransaction.ts";
-import { connectionsConnection } from "../tables/connectionsConnection.ts";
-import { connectionsTarget } from "../tables/connectionsTarget.ts";
+import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
+import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
 
 /** The tenants with a connection or a target, read in a transaction of `withConnectionKeyMoveTransaction`. */
 export async function findConnectionTenants(database: GatewayTransaction): Promise<string[]> {
