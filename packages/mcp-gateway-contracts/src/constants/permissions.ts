@@ -6,7 +6,7 @@
  * it, and the gateway checks it on every request. The manifest declares the
  * others with their labels.
  */
-export const permissions = {
+export const PERMISSIONS = {
   /** Use the gateway at all; every MCP request needs it. */
   use: "mcp-gateway.use",
   /** Register, change and remove servers and virtual servers, and grant and revoke access. */
