@@ -1,7 +1,9 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { Template } from "../interfaces/Template.ts";
+import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
+import type { ITemplate } from "../interfaces/ITemplate.ts";
 
 /** Audiences of a recommendation the client knows. */
 const AUDIENCES: readonly unknown[] = ["everyone", "selected_teams"];
@@ -13,67 +15,79 @@ function isStrings(value: unknown): boolean {
 
 /** Whether a value is a text in English and German. */
 function isLocalized(value: unknown): boolean {
-  const text = value as Record<string, unknown> | null | undefined;
+  return isRecord(value) && typeof value["en"] === "string" && typeof value["de"] === "string";
+}
+
+/** Whether a value is a variable of a template's URL. */
+function isUrlVariable(value: unknown): boolean {
   return (
-    typeof text === "object" && text !== null && typeof text.en === "string" && typeof text.de === "string"
+    isRecord(value) &&
+    typeof value["name"] === "string" &&
+    typeof value["pattern"] === "string" &&
+    typeof value["example"] === "string" &&
+    isLocalized(value["label"])
   );
+}
+
+/** Whether a value is a recommended permission of a template. */
+function isRecommendation(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value["id"] === "string" &&
+    AUDIENCES.includes(value["audience"]) &&
+    isStrings(value["tools"]) &&
+    isLocalized(value["description"])
+  );
+}
+
+/**
+ * Whether a template has what a caller builds a registration from: version,
+ * names, URL, credential mode and recommendations.
+ */
+function isTemplate(
+  template: IResourceAttributes,
+): template is IResourceAttributes & Omit<ITemplate, "toolDescriptions"> {
+  const url = template["url"];
+  return (
+    typeof template["version"] === "number" &&
+    typeof template["vendor"] === "string" &&
+    typeof template["name"] === "string" &&
+    isLocalized(template["description"]) &&
+    typeof template["credentialMode"] === "string" &&
+    typeof template["suggestedPrefix"] === "string" &&
+    isRecord(url) &&
+    typeof url["pattern"] === "string" &&
+    Array.isArray(url["variables"]) &&
+    url["variables"].every(isUrlVariable) &&
+    Array.isArray(template["recommendedPermissions"]) &&
+    template["recommendedPermissions"].every(isRecommendation)
+  );
+}
+
+/** Whether a value is the descriptions of a template's tools: a text in English and German per tool name. */
+function isToolDescriptions(value: unknown): value is ITemplate["toolDescriptions"] {
+  return isRecord(value) && Object.values(value).every(isLocalized);
 }
 
 /**
  * The template of a `templates` resource object. What a caller builds a
  * registration from is checked (version, names, URL, credential mode,
  * recommendations); anything else is a malformed answer of `operation`.
+ *
+ * @param value - The resource object as the gateway answered it.
+ * @param operation - The operation that read it, for the error.
+ * @returns The template, or `internal` (`502`) for a malformed answer.
  */
-export function toTemplate(value: unknown, operation: string): IResult<Template, ApiError> {
-  const templateResource = jsonApi.toResource<Record<string, unknown>>(value, {
+export function toTemplate(value: unknown, operation: string): IResult<ITemplate, ApiError> {
+  const templateResource = jsonApi.toResource<IResourceAttributes>(value, {
     operation,
     type: "templates",
   });
   if (!templateResource.isOk) return templateResource;
   const template = templateResource.value;
-  const url = template.url as Record<string, unknown> | null | undefined;
-  if (
-    typeof template.version !== "number" ||
-    typeof template.vendor !== "string" ||
-    typeof template.name !== "string" ||
-    !isLocalized(template.description) ||
-    typeof template.credentialMode !== "string" ||
-    typeof template.suggestedPrefix !== "string" ||
-    typeof url !== "object" ||
-    url === null ||
-    typeof url.pattern !== "string" ||
-    !Array.isArray(url.variables) ||
-    !url.variables.every(
-      (variable: unknown) =>
-        typeof variable === "object" &&
-        variable !== null &&
-        typeof (variable as Record<string, unknown>).name === "string" &&
-        typeof (variable as Record<string, unknown>).pattern === "string" &&
-        typeof (variable as Record<string, unknown>).example === "string" &&
-        isLocalized((variable as Record<string, unknown>).label),
-    ) ||
-    !Array.isArray(template.recommendedPermissions) ||
-    !template.recommendedPermissions.every(
-      (recommendation: unknown) =>
-        typeof recommendation === "object" &&
-        recommendation !== null &&
-        typeof (recommendation as Record<string, unknown>).id === "string" &&
-        AUDIENCES.includes((recommendation as Record<string, unknown>).audience) &&
-        isStrings((recommendation as Record<string, unknown>).tools) &&
-        isLocalized((recommendation as Record<string, unknown>).description),
-    )
-  ) {
-    return err(jsonApi.malformedAnswer(operation));
-  }
+  if (!isTemplate(template)) return err(jsonApi.malformedAnswer(operation));
   // A gateway before `toolDescriptions` answers without them: none.
-  const toolDescriptions = template.toolDescriptions === undefined ? {} : template.toolDescriptions;
-  if (
-    typeof toolDescriptions !== "object" ||
-    toolDescriptions === null ||
-    Array.isArray(toolDescriptions) ||
-    !Object.values(toolDescriptions).every(isLocalized)
-  ) {
-    return err(jsonApi.malformedAnswer(operation));
-  }
-  return ok({ ...template, toolDescriptions } as unknown as Template);
+  const toolDescriptions = template["toolDescriptions"] === undefined ? {} : template["toolDescriptions"];
+  if (!isToolDescriptions(toolDescriptions)) return err(jsonApi.malformedAnswer(operation));
+  return ok({ ...template, toolDescriptions });
 }

@@ -2,9 +2,8 @@ import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client"
 import { err, ok } from "@fundusstack/core";
 import { collect } from "./collect.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import type { components } from "../generated/v1.ts";
-import type { ServersResource } from "../interfaces/ServersResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
+import type { IServersResource } from "../interfaces/IServersResource.ts";
 import { readVersionedServer } from "./readVersionedServer.ts";
 import { readVersionedServerCredentials } from "./readVersionedServerCredentials.ts";
 import { toRecommendedPermission } from "./toRecommendedPermission.ts";
@@ -12,9 +11,7 @@ import { toServer } from "./toServer.ts";
 import { toTool } from "./toTool.ts";
 import { requireResourceId } from "./requireResourceId.ts";
 import { sendWithoutContent } from "./sendWithoutContent.ts";
-
-/** The body of `PATCH /v1/servers/{id}/credentials`. */
-type ServerCredentialsUpdateDocument = components["schemas"]["ServerCredentialsUpdateDocument"];
+import { serverCredentialsAttributesOf } from "./serverCredentialsAttributesOf.ts";
 
 /** The operation of the list, for errors. */
 const LIST = "GET /v1/servers";
@@ -22,8 +19,13 @@ const LIST = "GET /v1/servers";
 /** The headers of a write with a JSON:API document; the gateway refuses `application/json` (`415`). */
 const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+json" };
 
-/** The registered MCP servers of the caller's tenant (`/v1/servers`). */
-export function createServersResource(api: GatewayApi): ServersResource {
+/**
+ * The registered MCP servers of the caller's tenant (`/v1/servers`).
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `servers` resource of the client.
+ */
+export function createServersResource(api: IGatewayApi): IServersResource {
   return {
     ...jsonApi.listOperations(async (input, after, signal) => {
       const query = listQuery(input, after);
@@ -119,10 +121,9 @@ export function createServersResource(api: GatewayApi): ServersResource {
               header: { "If-Match": options.ifMatch },
             },
             headers: JSON_API_WRITE,
-            // openapi-fetch drops the `null`-only alternative (removal) from the body type; the document's own type keeps it.
             body: {
-              data: { type: "server-credentials", id, attributes: { ...changes } },
-            } satisfies ServerCredentialsUpdateDocument as never,
+              data: { type: "server-credentials", id, attributes: serverCredentialsAttributesOf(changes) },
+            },
             ...signalOption(options.signal),
           }),
         "PATCH /v1/servers/{id}/credentials",

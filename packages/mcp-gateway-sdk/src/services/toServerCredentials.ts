@@ -1,7 +1,9 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { ServerCredentials } from "../interfaces/ServerCredentials.ts";
+import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
+import type { IServerCredentials } from "../interfaces/IServerCredentials.ts";
 
 /** Credential modes of a server the client knows. */
 const MODES: readonly unknown[] = [
@@ -20,18 +22,36 @@ function isTextOrNull(value: unknown): boolean {
   return value === null || typeof value === "string";
 }
 
-/** Whether `oauth` is `null` or an OAuth configuration as the gateway answers it. */
-function isOAuth(value: unknown): boolean {
+/** Whether `oauth` is `null` or an OAuth configuration as the gateway answers it, with or without `clientSecretStored`. */
+function isOAuth(
+  value: unknown,
+): value is
+  | (Omit<NonNullable<IServerCredentials["oauth"]>, "clientSecretStored"> &
+      Partial<Pick<NonNullable<IServerCredentials["oauth"]>, "clientSecretStored">>)
+  | null {
   if (value === null) return true;
-  if (typeof value !== "object") return false;
-  const oauth = value as Record<string, unknown>;
   return (
+    isRecord(value) &&
     ["issuer", "clientId", "clientSecretReference", "tokenEndpointAuthMethod", "redirectUri"].every((field) =>
-      isTextOrNull(oauth[field]),
+      isTextOrNull(value[field]),
     ) &&
-    (oauth["clientSecretStored"] === undefined || typeof oauth["clientSecretStored"] === "boolean") &&
-    (oauth["scopes"] === null ||
-      (Array.isArray(oauth["scopes"]) && oauth["scopes"].every((scope) => typeof scope === "string")))
+    (value["clientSecretStored"] === undefined || typeof value["clientSecretStored"] === "boolean") &&
+    (value["scopes"] === null ||
+      (Array.isArray(value["scopes"]) && value["scopes"].every((scope) => typeof scope === "string")))
+  );
+}
+
+/** Whether the attributes of a credential configuration hold everything but `secretStored` and `oauth`. */
+function isServerCredentials(
+  credentials: IResourceAttributes,
+): credentials is IResourceAttributes & Omit<IServerCredentials, "secretStored" | "oauth"> {
+  return (
+    MODES.includes(credentials.mode) &&
+    (credentials.reference === null || typeof credentials.reference === "string") &&
+    INJECTIONS.includes(credentials.injection) &&
+    (credentials.headerName === null || typeof credentials.headerName === "string") &&
+    (credentials.updatedAt === null ||
+      (typeof credentials.updatedAt === "string" && !Number.isNaN(Date.parse(credentials.updatedAt))))
   );
 }
 
@@ -40,30 +60,29 @@ function isOAuth(value: unknown): boolean {
  * Every attribute is checked; anything else is a malformed answer of `operation`.
  * A gateway before stored secrets answers no `secretStored` or
  * `oauth.clientSecretStored`: it stores none.
+ *
+ * @param value - The resource object as the gateway answered it.
+ * @param operation - The operation that read it, for the error.
+ * @returns The credential configuration, or `internal` (`502`) for a malformed answer.
  */
-export function toServerCredentials(value: unknown, operation: string): IResult<ServerCredentials, ApiError> {
-  const credentialsResource = jsonApi.toResource<Record<string, unknown>>(value, {
+export function toServerCredentials(
+  value: unknown,
+  operation: string,
+): IResult<IServerCredentials, ApiError> {
+  const credentialsResource = jsonApi.toResource<IResourceAttributes>(value, {
     operation,
     type: "server-credentials",
   });
   if (!credentialsResource.isOk) return credentialsResource;
   const credentials = credentialsResource.value;
-  if (
-    !MODES.includes(credentials.mode) ||
-    (credentials.reference !== null && typeof credentials.reference !== "string") ||
-    (credentials.secretStored !== undefined && typeof credentials.secretStored !== "boolean") ||
-    !INJECTIONS.includes(credentials.injection) ||
-    (credentials.headerName !== null && typeof credentials.headerName !== "string") ||
-    !isOAuth(credentials.oauth) ||
-    (credentials.updatedAt !== null &&
-      (typeof credentials.updatedAt !== "string" || Number.isNaN(Date.parse(credentials.updatedAt))))
-  ) {
+  const isSecretStored = credentials.secretStored === undefined ? false : credentials.secretStored;
+  const { oauth } = credentials;
+  if (!isServerCredentials(credentials) || typeof isSecretStored !== "boolean" || !isOAuth(oauth)) {
     return err(jsonApi.malformedAnswer(operation));
   }
-  const oauth = credentials.oauth as Record<string, unknown> | null;
   return ok({
     ...credentials,
-    secretStored: credentials.secretStored ?? false,
-    oauth: oauth === null ? null : { ...oauth, clientSecretStored: oauth["clientSecretStored"] ?? false },
-  } as unknown as ServerCredentials);
+    secretStored: isSecretStored,
+    oauth: oauth === null ? null : { ...oauth, clientSecretStored: oauth.clientSecretStored ?? false },
+  });
 }

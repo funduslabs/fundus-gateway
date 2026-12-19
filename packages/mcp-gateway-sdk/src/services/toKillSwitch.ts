@@ -1,7 +1,11 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { KillSwitch } from "../interfaces/KillSwitch.ts";
+import { relatedId } from "./relatedId.ts";
+import { relationshipsOf } from "./relationshipsOf.ts";
+import type { IKillSwitch } from "../interfaces/IKillSwitch.ts";
+import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
 /** Scopes the client knows. */
 const SCOPES: readonly unknown[] = ["server", "tool", "person"];
@@ -12,20 +16,9 @@ const STATUSES: readonly unknown[] = ["active", "releasing", "released"];
 /** Principal types the client knows. */
 const PRINCIPAL_TYPES: readonly unknown[] = ["user", "service_account"];
 
-/** The id of a to-one relationship of `type`, `null` for empty data; `undefined` when malformed. */
-function relatedId(relationship: unknown, type: string): string | null | undefined {
-  if (typeof relationship !== "object" || relationship === null) return undefined;
-  const { data } = relationship as { data?: unknown };
-  if (data === null) return null;
-  const { type: dataType, id } = (data ?? {}) as { type?: unknown; id?: unknown };
-  return dataType === type && typeof id === "string" ? id : undefined;
-}
-
 /** Whether a value is a user or service account reference. */
 function isPrincipal(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) return false;
-  const { type, id } = value as { type?: unknown; id?: unknown };
-  return PRINCIPAL_TYPES.includes(type) && typeof id === "string";
+  return isRecord(value) && PRINCIPAL_TYPES.includes(value["type"]) && typeof value["id"] === "string";
 }
 
 /** Whether a value is a timestamp. */
@@ -33,14 +26,39 @@ function isTimestamp(value: unknown): boolean {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
+/** Whether the attributes of a kill switch hold everything a caller decides on, its release included. */
+function isKillSwitch(
+  killSwitch: IResourceAttributes,
+): killSwitch is IResourceAttributes & Omit<IKillSwitch, "serverId" | "toolId"> {
+  const isReleased = killSwitch.status !== "active";
+  return (
+    SCOPES.includes(killSwitch.scope) &&
+    STATUSES.includes(killSwitch.status) &&
+    (killSwitch.scope === "person") === isPrincipal(killSwitch.person) &&
+    (killSwitch.scope === "person" || killSwitch.person === null) &&
+    typeof killSwitch.reason === "string" &&
+    isTimestamp(killSwitch.triggeredAt) &&
+    isPrincipal(killSwitch.triggeredBy) &&
+    (isReleased
+      ? typeof killSwitch.releaseReason === "string" &&
+        isTimestamp(killSwitch.releasedAt) &&
+        isPrincipal(killSwitch.releasedBy)
+      : killSwitch.releaseReason === null && killSwitch.releasedAt === null && killSwitch.releasedBy === null)
+  );
+}
+
 /**
  * The kill switch of a `kill-switches` resource object, with the ids of
  * its server and tool. Every attribute a caller decides on is checked;
  * anything else is a malformed answer of `operation`.
+ *
+ * @param value - The resource object as the gateway answered it.
+ * @param operation - The operation that read it, for the error.
+ * @returns The kill switch, or `internal` (`502`) for a malformed answer.
  */
-export function toKillSwitch(value: unknown, operation: string): IResult<KillSwitch, ApiError> {
-  const relationships = (value as { relationships?: Record<string, unknown> } | null)?.relationships ?? {};
-  const killSwitchResource = jsonApi.toResource<Record<string, unknown>>(value, {
+export function toKillSwitch(value: unknown, operation: string): IResult<IKillSwitch, ApiError> {
+  const relationships = relationshipsOf(value);
+  const killSwitchResource = jsonApi.toResource<IResourceAttributes>(value, {
     operation,
     type: "kill-switches",
   });
@@ -48,22 +66,8 @@ export function toKillSwitch(value: unknown, operation: string): IResult<KillSwi
   const killSwitch = killSwitchResource.value;
   const serverId = relatedId(relationships["server"], "servers");
   const toolId = relatedId(relationships["tool"], "tools");
-  const released = killSwitch.status !== "active";
   if (
-    !SCOPES.includes(killSwitch.scope) ||
-    !STATUSES.includes(killSwitch.status) ||
-    (killSwitch.scope === "person") !== isPrincipal(killSwitch.person) ||
-    (killSwitch.scope !== "person" && killSwitch.person !== null) ||
-    typeof killSwitch.reason !== "string" ||
-    !isTimestamp(killSwitch.triggeredAt) ||
-    !isPrincipal(killSwitch.triggeredBy) ||
-    (released
-      ? typeof killSwitch.releaseReason !== "string" ||
-        !isTimestamp(killSwitch.releasedAt) ||
-        !isPrincipal(killSwitch.releasedBy)
-      : killSwitch.releaseReason !== null ||
-        killSwitch.releasedAt !== null ||
-        killSwitch.releasedBy !== null) ||
+    !isKillSwitch(killSwitch) ||
     serverId === undefined ||
     toolId === undefined ||
     (killSwitch.scope === "person") !== (serverId === null) ||
@@ -72,5 +76,5 @@ export function toKillSwitch(value: unknown, operation: string): IResult<KillSwi
     return err(jsonApi.malformedAnswer(operation));
   }
   const { relationships: _relationships, ...flat } = killSwitch;
-  return ok({ ...flat, serverId, toolId } as unknown as KillSwitch);
+  return ok({ ...flat, serverId, toolId });
 }

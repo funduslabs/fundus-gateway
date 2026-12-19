@@ -1,11 +1,16 @@
 import { jsonApiAccept, signalOption } from "@fundusstack/api-client";
 import { jsonApi } from "./jsonApi.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import type { MeResource } from "../interfaces/MeResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
+import type { IMeResource } from "../interfaces/IMeResource.ts";
 import { toCaller } from "./toCaller.ts";
 
-/** The caller as the gateway sees it (`/v1/me`). */
-export function createMeResource(api: GatewayApi): MeResource {
+/**
+ * The caller as the gateway sees it (`/v1/me`).
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `me` resource of the client.
+ */
+export function createMeResource(api: IGatewayApi): IMeResource {
   return {
     get: (options) =>
       jsonApi.readDocument(

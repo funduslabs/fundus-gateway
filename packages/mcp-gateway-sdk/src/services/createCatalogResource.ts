@@ -1,8 +1,8 @@
 import { type ApiError, jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import type { IResult } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
-import type { CatalogResource } from "../interfaces/CatalogResource.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
+import type { ICatalogResource } from "../interfaces/ICatalogResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import { toCatalogVirtualServer } from "./toCatalogVirtualServer.ts";
 import { toClientSetup } from "./toClientSetup.ts";
 import { requireResourceId } from "./requireResourceId.ts";
@@ -19,8 +19,12 @@ const CLIENT_SETUP = "GET /v1/catalog/virtual-servers/{id}/client-setup";
 /**
  * The catalog of the caller's tenant (`/v1/catalog`); `origin` is the tenant
  * origin, for `mcpUrl`, or why the client has none, which every read returns.
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @param origin - The tenant origin, for `mcpUrl`, or why the client has none.
+ * @returns The `catalog` resource of the client.
  */
-export function createCatalogResource(api: GatewayApi, origin: IResult<string, ApiError>): CatalogResource {
+export function createCatalogResource(api: IGatewayApi, origin: IResult<string, ApiError>): ICatalogResource {
   return {
     ...jsonApi.listOperations(async (input, after, signal) => {
       if (!origin.isOk) return origin;

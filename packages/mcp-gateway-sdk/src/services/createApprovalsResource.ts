@@ -1,7 +1,7 @@
 import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import { jsonApi } from "./jsonApi.ts";
-import type { ApprovalsResource } from "../interfaces/ApprovalsResource.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
+import type { IApprovalsResource } from "../interfaces/IApprovalsResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import { toApproval } from "./toApproval.ts";
 import { requireResourceId } from "./requireResourceId.ts";
 
@@ -11,8 +11,13 @@ const LIST = "GET /v1/approvals";
 /** The headers of a command with a JSON:API document; the gateway refuses `application/json` (`415`). */
 const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+json" };
 
-/** The approval requests of the caller's tenant (`/v1/approvals`). */
-export function createApprovalsResource(api: GatewayApi): ApprovalsResource {
+/**
+ * The approval requests of the caller's tenant (`/v1/approvals`).
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `approvals` resource of the client.
+ */
+export function createApprovalsResource(api: IGatewayApi): IApprovalsResource {
   return {
     ...jsonApi.listOperations(async (input, after, signal) => {
       const query = listQuery(input, after);

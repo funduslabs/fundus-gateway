@@ -64,6 +64,7 @@
       "files": [
         "packages/mcp-gateway-authz/src/**",
         "packages/mcp-gateway-contracts/src/**",
+        "packages/mcp-gateway-sdk/src/**",
         "packages/mcp-gateway-upstream/src/**",
         "tooling/mcp-gateway-installation/src/**"
       ],
@@ -83,6 +84,14 @@
     },
     {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.stories.tsx"],
+      "rules": {
+        "fundus/names": "off",
+        "fundus/types": "off",
+        "fundus/jsdoc": "off"
+      }
+    },
+    {
+      "files": ["packages/mcp-gateway-sdk/src/generated/**"],
       "rules": {
         "fundus/names": "off",
         "fundus/types": "off",

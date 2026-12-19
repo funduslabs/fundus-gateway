@@ -1,7 +1,7 @@
 import { err } from "@fundusstack/core";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { gatewayError } from "../errors/gatewayError.ts";
-import type { Caller } from "../interfaces/Caller.ts";
+import type { ICaller } from "../interfaces/ICaller.ts";
 import { mcpGatewayQueryKey } from "../services/mcpGatewayQueryKey.ts";
 import { useMcpGatewayClient } from "./useMcpGatewayClient.ts";
 import { valueOrThrow } from "../services/valueOrThrow.ts";
@@ -11,8 +11,10 @@ import { valueOrThrow } from "../services/valueOrThrow.ts";
  * principal or tenant than the provider's (the session changed while the
  * request ran) fails with `unauthenticated` instead of entering the cache
  * under the provider's key.
+ *
+ * @returns The query of the caller; `apiErrorOf(query.error)` tells why it failed.
  */
-export function useMe(): UseQueryResult<Caller> {
+export function useMe(): UseQueryResult<ICaller> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "me", "get"),

@@ -2,8 +2,8 @@ import createClient from "openapi-fetch";
 import { createGatewayResources } from "./createGatewayResources.ts";
 import { createTransportFetch } from "./createTransportFetch.ts";
 import { gatewayOrigin } from "./gatewayOrigin.ts";
-import type { McpGatewayClient } from "../interfaces/McpGatewayClient.ts";
-import type { McpGatewayClientInput } from "../interfaces/McpGatewayClientInput.ts";
+import type { IMcpGatewayClient } from "../interfaces/IMcpGatewayClient.ts";
+import type { ICreateMcpGatewayClientArgs } from "../interfaces/ICreateMcpGatewayClientArgs.ts";
 import type { paths } from "../generated/v1.ts";
 
 /** The base URL of a client whose tenant URL was refused; its `fetch` answers every request with the refusal. */
@@ -20,7 +20,7 @@ const REFUSED_BASE_URL = "https://tenant.invalid";
  * @param input - The tenant URL, the transport and the `fetch`.
  * @returns The client.
  */
-export function createMcpGatewayClient(input: McpGatewayClientInput): McpGatewayClient {
+export function createMcpGatewayClient(input: ICreateMcpGatewayClientArgs): IMcpGatewayClient {
   const origin = gatewayOrigin(input.tenantUrl, input.transport);
   const fetch = createTransportFetch({
     origin,

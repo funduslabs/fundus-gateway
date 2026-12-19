@@ -1,7 +1,9 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { Server } from "../interfaces/Server.ts";
+import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
+import type { IServer } from "../interfaces/IServer.ts";
 
 /** Statuses of a server the client knows. */
 const STATUSES: readonly unknown[] = [
@@ -29,12 +31,39 @@ function isTime(value: unknown): value is string {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
-/** Whether a value is `null`, missing (a gateway before catalog templates) or the template a server was registered from. */
-function isTemplateReference(value: unknown): boolean {
-  if (value === null || value === undefined) return true;
-  const reference = value as Record<string, unknown> | undefined;
+/** Whether a value is `null` or the template a server was registered from. */
+function isTemplateReference(value: unknown): value is IServer["template"] {
   return (
-    typeof reference === "object" && typeof reference.id === "string" && typeof reference.version === "number"
+    value === null ||
+    (isRecord(value) && typeof value["id"] === "string" && typeof value["version"] === "number")
+  );
+}
+
+/** Whether a value is the owner of a server: a user or a team. */
+function isOwner(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    (value["type"] === "user" || value["type"] === "team") &&
+    typeof value["id"] === "string"
+  );
+}
+
+/** Whether the attributes of a server hold everything a caller decides on but its template and observe mode. */
+function isServer(
+  server: IResourceAttributes,
+): server is IResourceAttributes & Omit<IServer, "template" | "observed"> {
+  return (
+    typeof server.name === "string" &&
+    typeof server.description === "string" &&
+    typeof server.url === "string" &&
+    typeof server.prefix === "string" &&
+    isOwner(server.owner) &&
+    CREDENTIAL_MODES.includes(server.credentialMode) &&
+    STATUSES.includes(server.status) &&
+    NEXT_STEPS.includes(server.discoveryNextStep) &&
+    (server.discoveredAt === null || isTime(server.discoveredAt)) &&
+    isTime(server.createdAt) &&
+    isTime(server.updatedAt)
   );
 }
 
@@ -42,36 +71,21 @@ function isTemplateReference(value: unknown): boolean {
  * The server of a `servers` resource object. Every attribute a caller
  * decides on is checked (owner, status, times); anything else is a
  * malformed answer of `operation`.
+ *
+ * @param value - The resource object as the gateway answered it.
+ * @param operation - The operation that read it, for the error.
+ * @returns The server, or `internal` (`502`) for a malformed answer.
  */
-export function toServer(value: unknown, operation: string): IResult<Server, ApiError> {
-  const serverResource = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "servers" });
+export function toServer(value: unknown, operation: string): IResult<IServer, ApiError> {
+  const serverResource = jsonApi.toResource<IResourceAttributes>(value, { operation, type: "servers" });
   if (!serverResource.isOk) return serverResource;
   const server = serverResource.value;
-  const owner = server.owner as Record<string, unknown> | null | undefined;
-  if (
-    typeof server.name !== "string" ||
-    typeof server.description !== "string" ||
-    typeof server.url !== "string" ||
-    typeof server.prefix !== "string" ||
-    typeof owner !== "object" ||
-    owner === null ||
-    (owner.type !== "user" && owner.type !== "team") ||
-    typeof owner.id !== "string" ||
-    !CREDENTIAL_MODES.includes(server.credentialMode) ||
-    !STATUSES.includes(server.status) ||
-    (server.observed !== undefined && typeof server.observed !== "boolean") ||
-    !NEXT_STEPS.includes(server.discoveryNextStep) ||
-    (server.discoveredAt !== null && !isTime(server.discoveredAt)) ||
-    !isTemplateReference(server.template) ||
-    !isTime(server.createdAt) ||
-    !isTime(server.updatedAt)
-  ) {
+  // A gateway before catalog templates does not send `template`; one before observe mode does not send
+  // `observed`: it enforces every server.
+  const template = server.template === undefined ? null : server.template;
+  const isObserved = server.observed === undefined ? false : server.observed;
+  if (!isServer(server) || !isTemplateReference(template) || typeof isObserved !== "boolean") {
     return err(jsonApi.malformedAnswer(operation));
   }
-  // A gateway before observe mode does not send `observed`: it enforces every server.
-  return ok({
-    ...server,
-    template: server.template ?? null,
-    observed: server.observed ?? false,
-  } as unknown as Server);
+  return ok({ ...server, template, observed: isObserved });
 }

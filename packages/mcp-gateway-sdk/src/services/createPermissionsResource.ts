@@ -1,7 +1,7 @@
 import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import { jsonApi } from "./jsonApi.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import type { PermissionsResource } from "../interfaces/PermissionsResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
+import type { IPermissionsResource } from "../interfaces/IPermissionsResource.ts";
 import { readVersionedPermission } from "./readVersionedPermission.ts";
 import { toPermission } from "./toPermission.ts";
 import { toToolPermissionCheck } from "./toToolPermissionCheck.ts";
@@ -14,8 +14,13 @@ const LIST = "GET /v1/permissions";
 /** The headers of a write with a JSON:API document; the gateway refuses `application/json` (`415`). */
 const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+json" };
 
-/** The grants of the caller's tenant (`/v1/permissions`) and the tool check. */
-export function createPermissionsResource(api: GatewayApi): PermissionsResource {
+/**
+ * The grants of the caller's tenant (`/v1/permissions`) and the tool check.
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `permissions` resource of the client.
+ */
+export function createPermissionsResource(api: IGatewayApi): IPermissionsResource {
   return {
     ...jsonApi.listOperations(async (input, after, signal) => {
       const query = listQuery(input, after);

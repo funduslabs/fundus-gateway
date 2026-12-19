@@ -1,7 +1,7 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { attempt, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
 import { gatewayError } from "../errors/gatewayError.ts";
-import type { BearerTokenTransport } from "../interfaces/BearerTokenTransport.ts";
+import type { IBearerTokenTransport } from "../interfaces/IBearerTokenTransport.ts";
 
 /**
  * The transport of automation: an access token the platform issued to a
@@ -15,7 +15,7 @@ import type { BearerTokenTransport } from "../interfaces/BearerTokenTransport.ts
  */
 export function bearerToken(
   token: string | (() => string | Promise<string>),
-): IResult<BearerTokenTransport, ApiError> {
+): IResult<IBearerTokenTransport, ApiError> {
   if (typeof token === "string") {
     if (token === "") return err(gatewayError("bad_request", "The bearer token is empty."));
     return ok({ token: async () => ok(token) });

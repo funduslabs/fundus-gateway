@@ -1,24 +1,29 @@
 import { type ApiError, jsonApiAccept, signalOption } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
-import type { AuditResource } from "../interfaces/AuditResource.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import type { WouldBeDenialsFilter } from "../interfaces/WouldBeDenialsFilter.ts";
-import type { WouldBeDenialsSummary } from "../interfaces/WouldBeDenialsSummary.ts";
+import type { IAuditResource } from "../interfaces/IAuditResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
+import type { IWouldBeDenialsFilter } from "../interfaces/IWouldBeDenialsFilter.ts";
+import type { IWouldBeDenialsSummary } from "../interfaces/IWouldBeDenialsSummary.ts";
 import { toWouldBeDenialsSummary } from "./toWouldBeDenialsSummary.ts";
 
 /** The operation of the would-be denials, for errors. */
 const WOULD_BE_DENIALS = "GET /v1/would-be-denials";
 
-/** The pseudonymised audit log of the caller's tenant. */
-export function createAuditResource(api: GatewayApi): AuditResource {
+/**
+ * The pseudonymised audit log of the caller's tenant.
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `audit` resource of the client.
+ */
+export function createAuditResource(api: IGatewayApi): IAuditResource {
   /** One page of the would-be denials and the cursor of the next; `range` is the one the first page fixed. */
   const readPage = async (
-    filter: WouldBeDenialsFilter | undefined,
-    range: WouldBeDenialsSummary | undefined,
+    filter: IWouldBeDenialsFilter | undefined,
+    range: IWouldBeDenialsSummary | undefined,
     after: string | undefined,
     signal: AbortSignal | undefined,
-  ): Promise<IResult<{ summary: WouldBeDenialsSummary; next: string | undefined }, ApiError>> => {
+  ): Promise<IResult<{ summary: IWouldBeDenialsSummary; next: string | undefined }, ApiError>> => {
     const answer = await jsonApi.answerOf(
       api.GET("/api/mcp-gateway/v1/would-be-denials", {
         params: {
@@ -41,10 +46,7 @@ export function createAuditResource(api: GatewayApi): AuditResource {
     if (!response.ok) return err(jsonApi.toError(response, error));
     const summary = toWouldBeDenialsSummary(data, WOULD_BE_DENIALS);
     if (!summary.isOk) return summary;
-    const next = jsonApi.nextCursor(
-      (data as { links?: { next?: string | null } }).links?.next,
-      WOULD_BE_DENIALS,
-    );
+    const next = jsonApi.nextCursor(data?.links?.next, WOULD_BE_DENIALS);
     if (!next.isOk) return next;
     if (next.value !== undefined && next.value === after)
       return err(jsonApi.malformedAnswer(WOULD_BE_DENIALS));

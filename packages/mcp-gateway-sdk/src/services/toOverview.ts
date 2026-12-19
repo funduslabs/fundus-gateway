@@ -1,17 +1,33 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
-
-/** A value as an object's members; `undefined` for anything but a non-null object. */
-function membersOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-}
+import type { IToOverviewArgs } from "../interfaces/IToOverviewArgs.ts";
 
 /** Whether a value is a count. */
 function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+/** Whether a value is a list of objects, each with a count of `calls`. */
+function isCountedList(value: unknown): boolean {
+  return Array.isArray(value) && value.every((entry) => isRecord(entry) && isCount(entry["calls"]));
+}
+
+/**
+ * Whether the attributes of an overview document are the overview that
+ * `args` describes: its counts are counts, its lists lists of objects with
+ * a count of `calls`, and its parts objects or `null`.
+ */
+function isOverview<TOverview>(
+  attributes: Readonly<Record<string, unknown>>,
+  args: IToOverviewArgs<TOverview>,
+): attributes is Readonly<Record<string, unknown>> & TOverview {
+  return (
+    (args.counts ?? []).every((member) => isCount(attributes[member])) &&
+    (args.lists ?? []).every((member) => isCountedList(attributes[member])) &&
+    (args.parts ?? []).every((member) => attributes[member] === null || isRecord(attributes[member]))
+  );
 }
 
 /**
@@ -19,33 +35,25 @@ function isCount(value: unknown): value is number {
  * whose `counts` are counts, whose `lists` are lists of objects with a
  * count of `calls`, and whose `parts` are objects or `null`; anything
  * else is a malformed answer of `operation`.
+ *
+ * @param body - The document as the gateway answered it.
+ * @param args - The operation, the type of the document and the attributes to check.
+ * @returns The overview, or `internal` (`502`) for a malformed answer.
  */
 export function toOverview<TOverview>(
   body: unknown,
-  input: {
-    readonly operation: string;
-    readonly type: string;
-    readonly counts?: readonly string[];
-    readonly lists?: readonly string[];
-    readonly parts?: readonly string[];
-  },
+  args: IToOverviewArgs<TOverview>,
 ): IResult<TOverview, ApiError> {
-  const data = membersOf(membersOf(body)?.["data"]);
-  const attributes = membersOf(data?.["attributes"]);
+  const data = isRecord(body) ? body["data"] : undefined;
+  const attributes = isRecord(data) ? data["attributes"] : undefined;
   if (
-    data?.["type"] !== input.type ||
+    !isRecord(data) ||
+    data["type"] !== args.type ||
     typeof data["id"] !== "string" ||
-    attributes === undefined ||
-    (input.counts ?? []).some((member) => !isCount(attributes[member])) ||
-    (input.lists ?? []).some((member) => {
-      const list = attributes[member];
-      return !Array.isArray(list) || list.some((entry) => !isCount(membersOf(entry)?.["calls"]));
-    }) ||
-    (input.parts ?? []).some(
-      (member) => attributes[member] !== null && membersOf(attributes[member]) === undefined,
-    )
+    !isRecord(attributes) ||
+    !isOverview(attributes, args)
   ) {
-    return err(jsonApi.malformedAnswer(input.operation));
+    return err(jsonApi.malformedAnswer(args.operation));
   }
-  return ok(attributes as TOverview);
+  return ok(attributes);
 }

@@ -6,11 +6,11 @@ import {
   bearerToken as bearerTokenResult,
   collect,
   createMcpGatewayClient as createClientOfResults,
-  type McpGatewayClientInput,
+  type ICreateMcpGatewayClientArgs,
   moduleFetch,
-  type ServerChanges,
-  type ServerCredentialsChanges,
-  type ServerRegistration,
+  type IServerChanges,
+  type IServerCredentialsChanges,
+  type IServerRegistration,
 } from "@fundusstack/mcp-gateway-sdk";
 import { unwrapped } from "./support/unwrapped.ts";
 import { valueOfResult } from "./support/valueOfResult.ts";
@@ -21,7 +21,7 @@ function bearerToken(token: Parameters<typeof bearerTokenResult>[0]) {
 }
 
 /** `createMcpGatewayClient` for the tests: each method gives its value and throws its error. */
-function createMcpGatewayClient(input: McpGatewayClientInput) {
+function createMcpGatewayClient(input: ICreateMcpGatewayClientArgs) {
   return unwrapped(createClientOfResults(input));
 }
 
@@ -768,10 +768,10 @@ describe("servers", () => {
 
   it("does not type a status change together with other attributes", () => {
     // @ts-expect-error The status is changed on its own.
-    const mixed: ServerChanges = { status: "blocked", name: "Jira" };
-    const alone: ServerChanges = { status: "blocked" };
+    const mixed: IServerChanges = { status: "blocked", name: "Jira" };
+    const alone: IServerChanges = { status: "blocked" };
     // @ts-expect-error A reason belongs to a status change.
-    const reasonOnly: ServerChanges = { name: "Jira", reason: "Renamed." };
+    const reasonOnly: IServerChanges = { name: "Jira", reason: "Renamed." };
     expect([mixed, alone, reasonOnly]).toHaveLength(3);
   });
 
@@ -792,10 +792,10 @@ describe("servers", () => {
 
   it("does not type an observe-mode change together with other attributes or the status", () => {
     // @ts-expect-error Observe mode is changed on its own.
-    const withName: ServerChanges = { observed: true, name: "Jira" };
+    const withName: IServerChanges = { observed: true, name: "Jira" };
     // @ts-expect-error Observe mode is changed on its own.
-    const withStatus: ServerChanges = { observed: true, status: "blocked" };
-    const alone: ServerChanges = { observed: false };
+    const withStatus: IServerChanges = { observed: true, status: "blocked" };
+    const alone: IServerChanges = { observed: false };
     expect([withName, withStatus, alone]).toHaveLength(3);
   });
 
@@ -1249,11 +1249,11 @@ describe("servers", () => {
 
   it("does not type a header injection without its header name", () => {
     // @ts-expect-error A header injection names its header.
-    const missing: ServerCredentialsChanges = {
+    const missing: IServerCredentialsChanges = {
       reference: "vault://secret/mcp/jira#token",
       injection: "header",
     };
-    const removed: ServerCredentialsChanges = { reference: null };
+    const removed: IServerCredentialsChanges = { reference: null };
     expect([missing, removed]).toHaveLength(2);
   });
 
@@ -1470,18 +1470,18 @@ describe("servers", () => {
 
   it("does not let a registration mix a template with a URL or credential mode", () => {
     const owner = { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" } as const;
-    const valid: ServerRegistration[] = [
+    const valid: IServerRegistration[] = [
       { name: "Jira", url: "https://jira.example.com/mcp", prefix: "jira", owner, credentialMode: "none" },
       { owner, template: { id: "jira-cloud", variables: { site: "acme" } } },
     ];
     // @ts-expect-error A template gives the URL.
-    const mixed: ServerRegistration = {
+    const mixed: IServerRegistration = {
       owner,
       url: "https://jira.example.com/mcp",
       template: { id: "jira-cloud" },
     };
     // @ts-expect-error Without a template, the URL and the rest are required.
-    const ownerOnly: ServerRegistration = { owner };
+    const ownerOnly: IServerRegistration = { owner };
 
     expect([...valid, mixed, ownerOnly]).toHaveLength(4);
   });

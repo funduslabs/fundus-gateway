@@ -1,14 +1,20 @@
 import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
-import type { VersionedServerCredentials } from "../interfaces/VersionedServerCredentials.ts";
+import type { IVersionedServerCredentials } from "../interfaces/IVersionedServerCredentials.ts";
 import { toServerCredentials } from "./toServerCredentials.ts";
 
-/** Sends a request answered with a server's credential configuration and returns it with its `ETag`. */
+/**
+ * Sends a request answered with a server's credential configuration and returns it with its `ETag`.
+ *
+ * @param request - Sends the request; called once.
+ * @param operation - The operation, for errors.
+ * @returns The credential configuration with its `ETag`, or the error of the request; an answer without an `ETag` is `internal` (`502`).
+ */
 export async function readVersionedServerCredentials(
   request: () => Promise<JsonApiAnswer>,
   operation: string,
-): Promise<IResult<VersionedServerCredentials, ApiError>> {
+): Promise<IResult<IVersionedServerCredentials, ApiError>> {
   let etag: string | null = null;
   const credentials = await jsonApi.readDocument(
     async () => {
