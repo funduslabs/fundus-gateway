@@ -26,6 +26,8 @@ export interface RouteParameter {
   readonly language?: Language;
   /** The user's id; the test user's by default. The fake gateway answers as them. */
   readonly principal?: string;
+  /** Modules of other products the platform registers besides the console, such as one that adds a server tab. */
+  readonly modules?: readonly unknown[];
 }
 
 /** A person with `mcp-gateway.use` only: the catalog and their connections. */
@@ -69,6 +71,7 @@ function LoadedRouter({ created }: { readonly created: ReturnType<typeof createM
  * host mounts it (loaders, lazy pages, search parameters). The module tests
  * reach the test platform as `window.storyPlatform` (its toasts, requests
  * and permissions), read where the console is from `window.consoleLocation`,
+ * move it to another path below `/mcp-gateway` with `window.consoleNavigate`,
  * and ask `window.uncoveredConsoleRoutes` which of the console's routes no
  * story opens.
  */
@@ -81,6 +84,7 @@ function RouteStory({ route }: { readonly route: RouteParameter }) {
       ...(route.principal === undefined ? {} : { principal: { id: route.principal } }),
     });
     Reflect.set(window, "storyPlatform", test);
+    for (const other of route.modules ?? []) void test.register(other);
     Reflect.set(window, "uncoveredConsoleRoutes", async (paths: readonly string[]) => {
       const { router } = await createModulePagesRouter({ module, permissions: [permissions.use] });
       return uncoveredRoutes(router, paths);
@@ -92,6 +96,9 @@ function RouteStory({ route }: { readonly route: RouteParameter }) {
     Reflect.set(window, "consoleLocation", async () => {
       const { location } = (await pages).router.state;
       return { pathname: location.pathname, search: location.search };
+    });
+    Reflect.set(window, "consoleNavigate", async (path: string) => {
+      await (await pages).router.navigate({ to: `/mcp-gateway${path}` });
     });
     return pages;
   });

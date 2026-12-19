@@ -1,4 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
+import { costsModule } from "../../test/fixtures/constants/costsModule.tsx";
 import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
 import { approver, at, manager, routeMeta } from "../../test/fixtures/routeStories.tsx";
 import { fakeGateway } from "../../test/fixtures/services/fakeGateway.ts";
@@ -21,6 +22,16 @@ export const Approved = at({ path: `/servers/${fixtureId("srv", 1)}`, permission
 
 /** Jira for an approver who may not manage servers. */
 export const ApprovedForApprover = at({ path: `/servers/${fixtureId("srv", 1)}`, permissions: approver });
+
+/** Jira for a manager: the gateway's own tabs only. */
+export const ApprovedForManager = at({ path: `/servers/${fixtureId("srv", 1)}`, permissions: manager });
+
+/** Jira for a manager who may see the costs, with another product's module that adds a server tab. */
+export const WithCostsTab = at({
+  path: `/servers/${fixtureId("srv", 1)}`,
+  permissions: [...manager, "x-costs.view"],
+  modules: [costsModule],
+});
 
 /** The ticket archive, which waits for approval, for a manager who may not approve. */
 export const PendingForManager = at({ path: `/servers/${fixtureId("srv", 4)}`, permissions: manager });
