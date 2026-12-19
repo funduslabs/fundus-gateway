@@ -19,14 +19,14 @@ export async function assertApplicationRole(
   const read = await attempt(() =>
     context.database.execute<{
       readonly name: string;
-      readonly privileged: boolean;
+      readonly isPrivileged: boolean;
       readonly ownedTables: number;
-      readonly reachesOutbox: boolean;
+      readonly canReachOutbox: boolean;
     }>(sql`
     select current_user as "name",
-      exists (select 1 from pg_roles where pg_has_role(current_user, oid, 'MEMBER') and (rolsuper or rolbypassrls)) as "privileged",
+      exists (select 1 from pg_roles where pg_has_role(current_user, oid, 'MEMBER') and (rolsuper or rolbypassrls)) as "isPrivileged",
       (select count(*)::int from pg_tables where schemaname = ${mcpGatewaySchema.schemaName} and pg_has_role(current_user, tableowner, 'MEMBER')) as "ownedTables",
-      (to_regclass(${OUTBOX_TABLE}) is not null and has_table_privilege(${OUTBOX_TABLE}, 'select, insert, update, delete')) as "reachesOutbox"`),
+      (to_regclass(${OUTBOX_TABLE}) is not null and has_table_privilege(${OUTBOX_TABLE}, 'select, insert, update, delete')) as "canReachOutbox"`),
   );
   const [role] = read.isOk ? read.value : [];
   if (role === undefined) {
@@ -36,13 +36,13 @@ export async function assertApplicationRole(
       cause: read.isOk ? undefined : read.error,
     });
   }
-  if (role.privileged || role.ownedTables > 0) {
+  if (role.isPrivileged || role.ownedTables > 0) {
     return err({
       code: "invalid_config",
       detail: `The application role ${role.name} must not be or belong to a superuser or a role with BYPASSRLS, nor own tables of the mcp_gateway schema; migrate with a separate role in products.mcp-gateway.database.ownerUrl.`,
     });
   }
-  if (!role.reachesOutbox) {
+  if (!role.canReachOutbox) {
     return err({
       code: "invalid_config",
       detail: `The application role ${role.name} cannot use ${OUTBOX_TABLE}; database.url and database.ownerUrl must name the same database.`,

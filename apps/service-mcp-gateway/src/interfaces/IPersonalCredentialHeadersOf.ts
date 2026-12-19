@@ -8,12 +8,14 @@ import type { IApplicationContext } from "./IApplicationContext.ts";
  * usable connection. The connections module provides it, so the servers
  * module does not depend on it.
  */
-export type IPersonalCredentialHeadersOf = (
-  context: IApplicationContext,
-  input: {
-    readonly tenantId: string;
-    readonly principalId: string;
-    readonly server: { readonly id: string; readonly url: string; readonly configuredAt: Date | null };
-    readonly signal: AbortSignal;
-  },
-) => Promise<IResult<Readonly<Record<string, string>> | undefined, RequestError>>;
+export interface IPersonalCredentialHeadersOf {
+  (
+    context: IApplicationContext,
+    input: {
+      readonly tenantId: string;
+      readonly principalId: string;
+      readonly server: { readonly id: string; readonly url: string; readonly configuredAt: Date | null };
+      readonly signal: AbortSignal;
+    },
+  ): Promise<IResult<Readonly<Record<string, string>> | undefined, RequestError>>;
+}

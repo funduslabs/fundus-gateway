@@ -26,11 +26,11 @@ export interface ICatalogToolRow {
   /** The catalog template the server was registered from; `null` without one. */
   readonly templateId: string | null;
   /** Whether the server is in observe mode in PostgreSQL. */
-  readonly serverObserved: boolean;
+  readonly isServerObserved: boolean;
   /** Whether PostgreSQL holds the tool as stopped by a kill switch, on its own or with its server; only explains a refusal. */
-  readonly stopped: boolean;
+  readonly isStopped: boolean;
   /** Whether the server's last successful definition check is recent enough to serve its tools. */
-  readonly serving: boolean;
+  readonly isServing: boolean;
   /** Whether the tool matches the search; `true` without one. */
-  readonly matches: boolean;
+  readonly isMatching: boolean;
 }

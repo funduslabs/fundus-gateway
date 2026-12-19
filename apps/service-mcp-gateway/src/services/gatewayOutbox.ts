@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { defineOutbox, type OutboxTransaction } from "@fundusstack/events-server";
-import { createUuidV7, type EventEnvelope } from "@fundusstack/core";
+import { createUuidV7 } from "@fundusstack/core";
 import {
   eventSchema,
   type IMcpGatewayActor,
@@ -49,7 +49,7 @@ export const gatewayOutbox = {
       readonly actor: IMcpGatewayActor;
       readonly data: IMcpGatewayEventData<TType>;
     },
-  ): Promise<IResult<IMcpGatewayEvent<TType>, RequestError>> => {
+  ): Promise<IResult<IMcpGatewayEvent, RequestError>> => {
     const parsed = eventSchema.safeParse({
       id: createUuidV7(),
       type: input.type,
@@ -62,8 +62,8 @@ export const gatewayOutbox = {
     if (!parsed.success) {
       return err({ code: "internal", detail: "The request could not be completed.", cause: parsed.error });
     }
-    const event = parsed.data as IMcpGatewayEvent<TType>;
-    const enqueued = await outbox.enqueueEvent(transaction, event as EventEnvelope);
+    const event = parsed.data;
+    const enqueued = await outbox.enqueueEvent(transaction, event);
     return enqueued.isOk ? ok(event) : err(requestErrorOfStack(enqueued.error));
   },
 };

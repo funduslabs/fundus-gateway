@@ -111,7 +111,7 @@ export async function callTool(
     });
     return recorded(decision, schemaUnusable(exposedName));
   }
-  const invalid = "timedOut" in checked.value ? undefined : checked.value.paths;
+  const invalid = "isTimedOut" in checked.value ? undefined : checked.value.paths;
   if (invalid === undefined || invalid.length > 0) {
     const error =
       invalid === undefined

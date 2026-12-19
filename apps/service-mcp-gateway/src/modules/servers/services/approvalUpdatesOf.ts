@@ -14,7 +14,7 @@ export function approvalUpdatesOf(input: {
   readonly tenantId: string;
   readonly serverId?: string;
   readonly toolIds: readonly string[];
-  readonly withdraw?: boolean;
+  readonly shouldWithdraw?: boolean;
 }): RelationshipUpdate[] {
   const resources = [
     ...(input.serverId === undefined ? [] : [`${SCHEMA_TYPES.server}:${input.serverId}`]),
@@ -22,7 +22,7 @@ export function approvalUpdatesOf(input: {
   ];
   const subject = `${SCHEMA_TYPES.gateway}:${input.tenantId}`;
   return resources.map((resource): RelationshipUpdate => ({
-    operation: input.withdraw === true ? "delete" : "touch",
+    operation: input.shouldWithdraw === true ? "delete" : "touch",
     relationship: { resource, relation: "approved", subject },
   }));
 }

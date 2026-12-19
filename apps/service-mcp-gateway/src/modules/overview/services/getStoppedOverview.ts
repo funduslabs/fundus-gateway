@@ -7,12 +7,10 @@ import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts"
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { killSwitchStatusOf } from "../../../services/killSwitchStatusOf.ts";
 import { OVERVIEW_TOP_COUNT } from "../constants/OVERVIEW_TOP_COUNT.ts";
+import type { IStoppedOverview } from "../interfaces/IStoppedOverview.ts";
 import type { stoppedOverviewsDocumentSchema } from "../schemas/stoppedOverviewsDocumentSchema.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
-
-/** The attributes of the document. */
-type IStoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["attributes"];
 
 /**
  * `getStoppedOverview`: "Is anything stopped?". The kill

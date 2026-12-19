@@ -25,6 +25,6 @@ export interface ILifecycleOperations {
   /** Pauses or resumes the tenant's definition checks and returns how many changed; servers'. */
   readonly pauseDefinitionChecks: (
     transaction: ITenantTransaction,
-    input: { readonly paused: boolean },
+    input: { readonly isPaused: boolean },
   ) => Promise<number>;
 }

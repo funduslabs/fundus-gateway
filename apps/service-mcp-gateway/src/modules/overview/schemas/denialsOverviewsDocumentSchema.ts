@@ -28,7 +28,7 @@ export const denialsOverviewsDocumentSchema = z.strictObject({
           ...AUDIT_COUNT_SHAPE,
         }),
       ),
-      truncated: z.strictObject({ servers: z.boolean(), tools: z.boolean() }),
+      truncated: z.strictObject({ servers: z.boolean(), tools: z.boolean() }), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
     }),
   }),
 });

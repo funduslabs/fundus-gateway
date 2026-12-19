@@ -27,9 +27,9 @@ export async function deleteVirtualServer(
   if (!manages.value) return err(notFoundError("The virtual server"));
   const { caller } = context;
   const deleted = await withTenantTransaction(context, async (transaction) => {
-    const row = await findVirtualServer(transaction, { virtualServerId, lock: true });
+    const row = await findVirtualServer(transaction, { virtualServerId, shouldLock: true });
     if (row === undefined) return err(notFoundError("The virtual server"));
-    const [current] = await virtualServerResourcesOf(transaction, [row], { lock: true });
+    const [current] = await virtualServerResourcesOf(transaction, [row], { shouldLock: true });
     if (current === undefined) return err(notFoundError("The virtual server"));
     const matches = checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) });
     if (!matches.isOk) return matches;

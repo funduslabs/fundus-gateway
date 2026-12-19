@@ -10,11 +10,13 @@ import type { IToolGrant } from "./IToolGrant.ts";
  * module `permissions` provides it (`recordToolGrants`), so the grants are
  * stored and revoked like every other grant; the route passes it in.
  */
-export type IGrantTools = (
-  transaction: ITenantTransaction,
-  input: {
-    readonly serverId: string;
-    readonly actor: Actor & { readonly type: "user" | "service_account" };
-    readonly grants: readonly IToolGrant[];
-  },
-) => Promise<IResult<string[], RequestError>>;
+export interface IGrantTools {
+  (
+    transaction: ITenantTransaction,
+    input: {
+      readonly serverId: string;
+      readonly actor: Actor & { readonly type: "user" | "service_account" };
+      readonly grants: readonly IToolGrant[];
+    },
+  ): Promise<IResult<readonly string[], RequestError>>;
+}

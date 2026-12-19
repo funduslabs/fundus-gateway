@@ -145,7 +145,7 @@ export async function updateServerOAuthConfiguration(
   if (!manages.isOk) return manages;
   if (!manages.value) return err(notFound);
   const row = await withTenantTransaction(context, async (transaction) => {
-    const locked = await findServer(transaction, { serverId, lock: true });
+    const locked = await findServer(transaction, { serverId, shouldLock: true });
     if (locked === undefined) return err(notFound);
     const matches = checkIfMatch({
       ifMatch: input.ifMatch,

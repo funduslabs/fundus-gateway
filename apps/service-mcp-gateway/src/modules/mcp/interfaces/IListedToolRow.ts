@@ -20,7 +20,7 @@ export interface IListedToolRow {
   /** The server's display name. */
   readonly serverName: string;
   /** Whether the server is in observe mode in PostgreSQL. */
-  readonly serverObserved: boolean;
+  readonly isServerObserved: boolean;
   /**
    * How long the server's last successful definition check still vouches
    * for its definitions, in milliseconds; `0` once it no

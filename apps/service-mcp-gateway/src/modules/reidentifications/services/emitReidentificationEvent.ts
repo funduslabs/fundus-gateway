@@ -5,7 +5,7 @@ import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import type { IReidentificationRow } from "../interfaces/IReidentificationRow.ts";
-import type { REIDENTIFICATION_CLOSE_REASONS } from "../constants/REIDENTIFICATION_CLOSE_REASONS.ts";
+import { reidentificationCloseReasonSchema } from "../schemas/reidentificationCloseReasonSchema.ts";
 
 /**
  * Queues the event of a re-identification's state change in the caller's
@@ -27,7 +27,8 @@ export async function emitReidentificationEvent(
     actor,
     data:
       change === "closed"
-        ? { ...ids, reason: row.closeReason as (typeof REIDENTIFICATION_CLOSE_REASONS)[number] }
+        ? // A closed row has a close reason (check constraint `reidentifications_request_close_reason`).
+          { ...ids, reason: reidentificationCloseReasonSchema.parse(row.closeReason) }
         : ids,
   });
   if (!emitted.isOk) return emitted;

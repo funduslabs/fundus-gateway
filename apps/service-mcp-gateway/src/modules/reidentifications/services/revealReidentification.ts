@@ -11,7 +11,7 @@ import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
 import { approvalRequestOf } from "../../../services/approvalRequestOf.ts";
 import { clientLabelOf } from "../../../services/clientLabelOf.ts";
 import { findCitedAuditRecords } from "../../../repositories/findCitedAuditRecords.ts";
-import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
+import type { IRevealOutcome } from "../interfaces/IRevealOutcome.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { updateReidentification } from "../repositories/updateReidentification.ts";
@@ -25,21 +25,6 @@ import { displayNameOf } from "./displayNameOf.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
 import { revealRefusalOf } from "./revealRefusalOf.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
-
-/** What the reveal's transaction found: the identity, or that the person was deleted. */
-type IRevealed =
-  | {
-      readonly view: IReidentificationView;
-      readonly userId: string;
-      readonly clients: readonly {
-        readonly auditRecordId: string;
-        readonly client: string | null;
-        readonly clientId: string | null;
-        readonly clientName: string | null;
-      }[];
-    }
-  | "erased"
-  | "restored";
 
 /** Closes the re-identification, locked again, for the reason, and answers that reason. */
 async function closedAs(
@@ -87,7 +72,7 @@ export async function revealReidentification(
   const notFound = notFoundError("The re-identification");
   const revealed = await withTenantTransaction(
     context,
-    async (transaction): Promise<IResult<IRevealed, RequestError>> => {
+    async (transaction): Promise<IResult<IRevealOutcome, RequestError>> => {
       const viewRead = await readReidentification(transaction, { reidentificationId });
       if (!viewRead.isOk) return viewRead;
       const view = viewRead.value;

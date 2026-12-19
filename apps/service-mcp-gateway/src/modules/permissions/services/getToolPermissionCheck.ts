@@ -63,9 +63,9 @@ export async function getToolPermissionCheck(
   if (!evaluated.isOk) return err(requestErrorOfStack(evaluated.error));
   const [admitted, available, toolGrant, serverGrant, call, admit] = evaluated.value;
   // PostgreSQL first, as on the call path: a tool whose pinned definition is not the listed one is withheld.
-  const pinned = tool.status === "approved";
+  const isPinned = tool.status === "approved";
   // Observe mode admits without `tool#call` only while PostgreSQL says so too, as on the call path.
-  const observed = server?.observed === true;
+  const isObserved = server?.observed === true;
   return ok({
     status: 200,
     document: {
@@ -74,10 +74,10 @@ export async function getToolPermissionCheck(
         id: `${tool.id}:${subjectId}`,
         attributes: {
           subject: { type: subjectType, id: subjectId },
-          allowed: pinned && (call === true || (observed && admit === true)),
-          call: pinned && call === true,
+          allowed: isPinned && (call === true || (isObserved && admit === true)),
+          call: isPinned && call === true,
           granted: toolGrant === true || serverGrant === true,
-          available: pinned && available === true,
+          available: isPinned && available === true,
           admitted: admitted === true,
         },
         relationships: { tool: { data: { type: "tools", id: tool.id } } },

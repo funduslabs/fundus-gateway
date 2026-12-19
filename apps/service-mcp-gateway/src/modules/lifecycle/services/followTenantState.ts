@@ -26,11 +26,11 @@ export async function followTenantState(
     tenantId: event.tenantId,
     work: async (transaction): Promise<IResult<void, RequestError>> => {
       if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
-      const { paused } = await saveTenantState(transaction, change);
+      const { isPaused } = await saveTenantState(transaction, change);
       // Paused again even without a change, for servers registered by a request still running at the change.
-      const changed = await context.lifecycle.pauseDefinitionChecks(transaction, { paused });
+      const changed = await context.lifecycle.pauseDefinitionChecks(transaction, { isPaused });
       if (changed > 0) {
-        context.logger.info(paused ? "background work paused" : "background work resumed", {
+        context.logger.info(isPaused ? "background work paused" : "background work resumed", {
           tenantId: event.tenantId,
           definitionChecks: changed,
         });

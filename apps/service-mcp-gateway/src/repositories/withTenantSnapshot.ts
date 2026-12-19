@@ -13,5 +13,5 @@ export function withTenantSnapshot<TValue, TError extends RequestError>(
   context: ITenantTransactionContext,
   work: (transaction: ITenantTransaction) => Promise<IResult<TValue, TError>>,
 ): Promise<IResult<TValue, TError | RequestError>> {
-  return runTenantTransaction(context, { tenantId: context.caller.tenantId, work, snapshot: true });
+  return runTenantTransaction(context, { tenantId: context.caller.tenantId, work, isSnapshot: true });
 }

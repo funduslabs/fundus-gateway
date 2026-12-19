@@ -10,12 +10,7 @@ import {
   type SecretScheme,
 } from "@fundusstack/secrets";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
-
-/** A static secret: its value and the tenants that may read it (every tenant when absent). */
-interface IStaticSecret {
-  readonly value: string;
-  readonly tenantIds: readonly string[] | undefined;
-}
+import type { IStaticSecret } from "../interfaces/IStaticSecret.ts";
 
 /**
  * The `static` providers of `secrets.static`: one per scheme its entries
@@ -50,5 +45,5 @@ export function createStaticSecretProviders(config: IGatewayConfig): AnySecretPr
     }
     return { value: secret.value };
   };
-  return [...schemes].map((scheme) => ({ scheme, resolve }) as AnySecretProvider);
+  return [...schemes].map((scheme): AnySecretProvider => ({ scheme, resolve }));
 }

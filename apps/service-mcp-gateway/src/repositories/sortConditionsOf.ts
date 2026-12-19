@@ -36,9 +36,9 @@ export function sortConditionsOf(
   columns: Readonly<Record<string, SQL>>,
   timestampFields: readonly string[],
 ): ISortConditions {
-  const expressions = request.sort.map((field) => {
+  const sorted = request.sort.map((field) => {
     const column = columns[field.field];
-    if (column !== undefined) return column;
+    if (column !== undefined) return { ...field, column };
     return rejectedValueOf(
       err({
         code: "internal",
@@ -52,16 +52,14 @@ export function sortConditionsOf(
     cursor === undefined
       ? undefined
       : keysetCondition(
-          request.sort.map((field, index) => ({
-            column: expressions[index] as SQL,
+          sorted.map((field, index) => ({
+            column: field.column,
             direction: field.direction,
             value: timestampFields.includes(field.field)
               ? sql`${timestampOf(cursor[index])}::timestamptz`
               : cursor[index],
           })),
         );
-  const orderBy = request.sort.map((field, index) =>
-    (field.direction === "ascending" ? asc : desc)(expressions[index] as SQL),
-  );
+  const orderBy = sorted.map((field) => (field.direction === "ascending" ? asc : desc)(field.column));
   return { after, orderBy };
 }

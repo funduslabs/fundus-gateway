@@ -39,10 +39,10 @@ function statusOf(outcome: string | null): readonly [number, string] {
 }
 
 /** Drops the members whose value is `null` or `undefined`; OCSF leaves unknown attributes out. */
-function present<TValue extends Record<string, unknown>>(value: TValue): Partial<TValue> {
+function present(value: Readonly<Record<string, unknown>>): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(value).filter(([, member]) => member !== null && member !== undefined),
-  ) as Partial<TValue>;
+  );
 }
 
 /**
@@ -58,7 +58,7 @@ function present<TValue extends Record<string, unknown>>(value: TValue): Partial
 export function ocsfApiActivityOf(row: IAuditRecordRow): Record<string, unknown> {
   const fields = auditRecordFieldsOf(row);
   const activity = ACTIVITIES[row.method] ?? { id: 99, name: "Other" };
-  const decision = DECISIONS[row.decision as keyof typeof DECISIONS];
+  const decision = DECISIONS[fields.decision];
   const [statusId, status] = statusOf(row.outcome);
   const startTime = row.startedAt.getTime();
   return present({

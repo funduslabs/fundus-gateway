@@ -45,15 +45,15 @@ export async function findCatalogTools(
       serverDescription: serversServer.description,
       credentialMode: serversServer.credentialMode,
       templateId: serversServer.templateId,
-      serverObserved: serversServer.observed,
+      isServerObserved: serversServer.observed,
       // Only to tell a refusal SpiceDB made as a stop (`toolAccessOf`), never to decide one.
-      stopped: stoppedCondition({
+      isStopped: stoppedCondition({
         tenantId: serversTool.tenantId,
         serverId: serversTool.serverId,
         toolId: serversTool.id,
       }),
-      serving: sql<boolean>`coalesce(${serversDefinitionCheck.checkedAt} >= now() - make_interval(secs => ${input.staleAfterMs / 1000}), false)`,
-      matches:
+      isServing: sql<boolean>`coalesce(${serversDefinitionCheck.checkedAt} >= now() - make_interval(secs => ${input.staleAfterMs / 1000}), false)`,
+      isMatching:
         input.search === undefined ? sql<boolean>`true` : sql<boolean>`${catalogToolMatches(input.search)}`,
     })
     .from(virtualServersTool)

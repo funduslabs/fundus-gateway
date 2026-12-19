@@ -54,8 +54,8 @@ export async function decideServerApproval(
   const actor = { type: caller.principal.type, id: caller.principal.id };
   const decided = await withTenantTransaction(context, async (transaction) => {
     // The server first, as every change of a server locks it before its approval request.
-    const server = await findServer(transaction, { serverId, lock: true });
-    const row = await findApproval(transaction, { approvalId, lock: true });
+    const server = await findServer(transaction, { serverId, shouldLock: true });
+    const row = await findApproval(transaction, { approvalId, shouldLock: true });
     if (row === undefined) return err(notFound);
     const decision = await decideApproval(transaction, {
       row,
@@ -72,14 +72,14 @@ export async function decideServerApproval(
     }
     // With more than one required approval, a recorded approval changes nothing of the server yet.
     if (change.kind !== "approved" && change.kind !== "rejected") return ok({ approval, messageIds: [] });
-    const approved = change.kind === "approved";
+    const isApproved = change.kind === "approved";
     // Only what the approver saw is pinned: a tool whose definition differs from the request's stays unapproved.
     const seen = new Map(
       "tools" in approval.snapshot
         ? approval.snapshot.tools.map((tool) => [tool.id, tool.definitionHash] as const)
         : [],
     );
-    const covered = approved
+    const covered = isApproved
       ? (await findServerTools(transaction, serverId)).filter(
           (tool) => seen.get(tool.id) === tool.definitionHash,
         )
@@ -91,9 +91,9 @@ export async function decideServerApproval(
     if (!decided.isOk) return decided;
     const outbox = outboxTransactionOf(transaction);
     const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: approved ? "mcp-gateway.server.approved" : "mcp-gateway.server.rejected",
+      type: isApproved ? "mcp-gateway.server.approved" : "mcp-gateway.server.rejected",
       actor,
-      data: approved
+      data: isApproved
         ? { serverId, approvalId, selfApproved: change.decision?.byRequester === true }
         : { serverId, approvalId },
     });
@@ -103,10 +103,10 @@ export async function decideServerApproval(
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: approved ? approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds }) : [],
+      writes: isApproved ? approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds }) : [],
       removedToolIds: [],
-      serverRemoved: false,
-      approvalWithdrawn: false,
+      isServerRemoved: false,
+      isApprovalWithdrawn: false,
     });
     return ok({ approval, messageIds });
   });

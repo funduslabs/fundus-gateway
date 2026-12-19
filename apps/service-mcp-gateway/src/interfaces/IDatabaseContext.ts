@@ -8,5 +8,5 @@ export interface IDatabaseContext {
   /** The pool of the application role. */
   readonly database: IGatewayDatabase;
   /** Whether the start migrated the database; tenant transactions wait for it. */
-  readonly start: Pick<IStartState, "databaseReady">;
+  readonly start: Pick<IStartState, "isDatabaseReady">;
 }

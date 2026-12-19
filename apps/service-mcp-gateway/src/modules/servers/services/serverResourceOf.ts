@@ -1,5 +1,6 @@
 import type { IServerResource } from "../interfaces/IServerResource.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
+import { serversAttributesSchema } from "../schemas/serversAttributesSchema.ts";
 
 /**
  * Turns a server row into its `servers` resource. The registering principal
@@ -14,11 +15,12 @@ export function serverResourceOf(row: IServerRow): IServerResource {
       description: row.description,
       url: row.url,
       prefix: row.prefix,
-      owner: { type: row.ownerType, id: row.ownerId } as IServerResource["attributes"]["owner"],
-      credentialMode: row.credentialMode as IServerResource["attributes"]["credentialMode"],
-      status: row.status as IServerResource["attributes"]["status"],
+      // The check constraints of `servers_server` hold the owner type and the modes, statuses and steps to these values.
+      owner: row.ownerType === "user" ? { type: "user", id: row.ownerId } : { type: "team", id: row.ownerId },
+      credentialMode: serversAttributesSchema.shape.credentialMode.parse(row.credentialMode),
+      status: serversAttributesSchema.shape.status.parse(row.status),
       observed: row.observed,
-      discoveryNextStep: row.discoveryNextStep as IServerResource["attributes"]["discoveryNextStep"],
+      discoveryNextStep: serversAttributesSchema.shape.discoveryNextStep.parse(row.discoveryNextStep),
       discoveredAt: row.discoveredAt?.toISOString() ?? null,
       statusReason: row.statusReason,
       template:

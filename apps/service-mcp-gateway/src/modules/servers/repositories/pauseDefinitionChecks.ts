@@ -13,18 +13,18 @@ import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.t
  */
 export async function pauseDefinitionChecks(
   transaction: ITenantTransaction,
-  input: { readonly paused: boolean },
+  input: { readonly isPaused: boolean },
 ): Promise<number> {
   await transaction.database.execute(
     sql`select pg_advisory_xact_lock(${definitionChecksLockKey(transaction.tenantId)})`,
   );
   const rows = await transaction.database
     .update(serversDefinitionCheck)
-    .set(input.paused ? { paused: true } : { paused: false, dueAt: sql`now()` })
+    .set(input.isPaused ? { paused: true } : { paused: false, dueAt: sql`now()` })
     .where(
       and(
         eq(serversDefinitionCheck.tenantId, transaction.tenantId),
-        eq(serversDefinitionCheck.paused, !input.paused),
+        eq(serversDefinitionCheck.paused, !input.isPaused),
       ),
     )
     .returning({ serverId: serversDefinitionCheck.serverId });

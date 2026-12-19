@@ -47,7 +47,7 @@ export async function deleteConnection(
   }
   const principalId = context.caller.principal.id;
   const revoked = await withTenantTransaction(context, async (transaction) => {
-    const row = await findOwnConnection(transaction, { connectionId, principalId, lock: true });
+    const row = await findOwnConnection(transaction, { connectionId, principalId, shouldLock: true });
     if (row === undefined) return err(notFoundError("The connection"));
     const current = await findOwnConnectionListRow(transaction, { connectionId, principalId });
     if (current === undefined) return err(notFoundError("The connection"));

@@ -1,22 +1,12 @@
-import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
 import type { KILL_SWITCH_SCOPES } from "../constants/KILL_SWITCH_SCOPES.ts";
 import type { IAuditTimeRange } from "./IAuditTimeRange.ts";
 import type { IDenialCounts } from "./IDenialCounts.ts";
 import type { IKillSwitchRow } from "./IKillSwitchRow.ts";
 import type { IPendingApprovalCounts } from "./IPendingApprovalCounts.ts";
-import type { IRequestContext } from "./IRequestContext.ts";
+import type { INamesOf } from "./INamesOf.ts";
+import type { IReadCheck } from "./IReadCheck.ts";
 import type { ITenantTransaction } from "./ITenantTransaction.ts";
 import type { IUsageCounts } from "./IUsageCounts.ts";
-
-/** Whether the caller may read a part of an overview. */
-type IReadCheck = (context: IRequestContext) => Promise<IResult<boolean, RequestError>>;
-
-/** The names of a tenant's resources by id. */
-type INamesOf = (
-  transaction: ITenantTransaction,
-  ids: readonly string[],
-) => Promise<ReadonlyMap<string, string>>;
 
 /**
  * What the overview module reads of the other modules: their counts, lists
@@ -58,7 +48,7 @@ export interface IOverviewReads {
   readonly findKillSwitchesInEffect: (
     transaction: ITenantTransaction,
     input: { readonly limit: number },
-  ) => Promise<IKillSwitchRow[]>;
+  ) => Promise<readonly IKillSwitchRow[]>;
   /** The blocked servers, counted, with the most recently changed; servers'. */
   readonly findBlockedServers: (
     transaction: ITenantTransaction,

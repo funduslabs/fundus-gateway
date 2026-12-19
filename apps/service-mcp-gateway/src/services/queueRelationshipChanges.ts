@@ -22,8 +22,8 @@ export async function queueRelationshipChanges(
     readonly serverId: string;
     readonly writes: readonly RelationshipUpdate[];
     readonly removedToolIds: readonly string[];
-    readonly serverRemoved: boolean;
-    readonly approvalWithdrawn: boolean;
+    readonly isServerRemoved: boolean;
+    readonly isApprovalWithdrawn: boolean;
   },
 ): Promise<string[]> {
   const ids: string[] = [];
@@ -39,7 +39,7 @@ export async function queueRelationshipChanges(
     });
     if (id !== undefined) ids.push(id);
   }
-  if (input.approvalWithdrawn) {
+  if (input.isApprovalWithdrawn) {
     ids.push(
       await gatewayOutbox.enqueueRelationshipDelete(outbox, {
         filter: { resourceType: SCHEMA_TYPES.server, resourceId: input.serverId, relation: "approved" },
@@ -50,6 +50,6 @@ export async function queueRelationshipChanges(
   for (const toolId of input.removedToolIds) {
     await remove({ resourceType: SCHEMA_TYPES.tool, resourceId: toolId });
   }
-  if (input.serverRemoved) await remove({ resourceType: SCHEMA_TYPES.server, resourceId: input.serverId });
+  if (input.isServerRemoved) await remove({ resourceType: SCHEMA_TYPES.server, resourceId: input.serverId });
   return ids;
 }

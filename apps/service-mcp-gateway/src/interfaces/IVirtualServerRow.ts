@@ -1,4 +1,5 @@
+import type { InferSelectModel } from "drizzle-orm";
 import type { virtualServersServer } from "../tables/virtualServersServer.ts";
 
 /** A row of `virtual_servers_server`. */
-export type IVirtualServerRow = typeof virtualServersServer.$inferSelect;
+export interface IVirtualServerRow extends InferSelectModel<typeof virtualServersServer> {}

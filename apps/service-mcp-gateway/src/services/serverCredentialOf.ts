@@ -5,7 +5,7 @@ import type { CREDENTIAL_INJECTIONS } from "../constants/CREDENTIAL_INJECTIONS.t
 export function serverCredentialOf(row: {
   readonly credentialReference: string | null;
   readonly credentialSecret: string | null;
-  readonly credentialInjection: string | null;
+  readonly credentialInjection: (typeof CREDENTIAL_INJECTIONS)[number] | null;
   readonly credentialHeaderName: string | null;
 }): IServerCredential | undefined {
   if (
@@ -17,7 +17,7 @@ export function serverCredentialOf(row: {
   return {
     reference: row.credentialReference,
     ciphertext: row.credentialSecret,
-    injection: row.credentialInjection as (typeof CREDENTIAL_INJECTIONS)[number],
+    injection: row.credentialInjection,
     headerName: row.credentialHeaderName,
   };
 }

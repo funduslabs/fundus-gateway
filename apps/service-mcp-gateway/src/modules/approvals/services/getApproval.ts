@@ -12,7 +12,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
 
 /** Whether `/v1/approvals` shows requests of the subject type. */
 function isListedSubjectType(subjectType: string): boolean {
-  return (APPROVAL_SUBJECT_TYPES as readonly string[]).includes(subjectType);
+  return APPROVAL_SUBJECT_TYPES.some((listed) => listed === subjectType);
 }
 
 /**

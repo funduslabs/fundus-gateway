@@ -22,7 +22,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 export async function evaluateForCaller(
   context: IMcpRequestContext,
   checks: readonly { readonly resource: string; readonly permission: string }[],
-): Promise<IResult<{ readonly admitted: boolean; readonly results: readonly boolean[] }, RequestError>> {
+): Promise<IResult<{ readonly isAdmitted: boolean; readonly results: readonly boolean[] }, RequestError>> {
   const authz = callerPlatformClientOf(context).authz;
   const evaluate = (batch: readonly { readonly resource: string; readonly permission: string }[]) =>
     measureAuthorization(context.telemetry, context.message.method, async () => {
@@ -40,9 +40,9 @@ export async function evaluateForCaller(
     const evaluated = await evaluate([admission, ...checks.slice(start, start + perEvaluation)]);
     if (!evaluated.isOk) return evaluated;
     const [admitted, ...answers] = evaluated.value;
-    if (admitted !== true) return ok({ admitted: false, results: [] });
+    if (admitted !== true) return ok({ isAdmitted: false, results: [] });
     results.push(...answers.map((answer) => answer === true));
     start += perEvaluation;
   } while (start < checks.length);
-  return ok({ admitted: true, results });
+  return ok({ isAdmitted: true, results });
 }

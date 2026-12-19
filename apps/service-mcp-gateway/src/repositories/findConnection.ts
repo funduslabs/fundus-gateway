@@ -5,12 +5,12 @@ import { connectionsConnection } from "../tables/connectionsConnection.ts";
 
 /**
  * A person's connection to a server of the transaction's tenant. With
- * `lock`, the row stays locked until the transaction ends, so refreshes of
+ * `shouldLock`, the row stays locked until the transaction ends, so refreshes of
  * one connection run one after the other.
  */
 export async function findConnection(
   transaction: ITenantTransaction,
-  input: { readonly principalId: string; readonly serverId: string; readonly lock?: boolean },
+  input: { readonly principalId: string; readonly serverId: string; readonly shouldLock?: boolean },
 ): Promise<IConnectionRow | undefined> {
   const query = transaction.database
     .select()
@@ -23,6 +23,6 @@ export async function findConnection(
       ),
     )
     .limit(1);
-  const [row] = input.lock === true ? await query.for("update") : await query;
+  const [row] = input.shouldLock === true ? await query.for("update") : await query;
   return row;
 }

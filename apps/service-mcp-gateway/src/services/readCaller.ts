@@ -3,6 +3,7 @@ import { type RequestError } from "@fundusstack/server";
 import type { H3Event } from "nitro";
 import type { ICaller } from "../interfaces/ICaller.ts";
 import { CALLER_KEY } from "../constants/CALLER_KEY.ts";
+import { isCaller } from "./isCaller.ts";
 
 /**
  * The caller of an authenticated operation.
@@ -11,8 +12,8 @@ import { CALLER_KEY } from "../constants/CALLER_KEY.ts";
  *   `500` when it did not run for the request.
  */
 export function readCaller(event: H3Event): IResult<ICaller, RequestError> {
-  const caller = event.context[CALLER_KEY] as ICaller | undefined;
-  if (caller !== undefined) return ok(caller);
+  const caller = event.context[CALLER_KEY];
+  if (isCaller(caller)) return ok(caller);
   return err({
     code: "internal",
     detail: "The request could not be completed.",

@@ -7,4 +7,6 @@ import type { IMcpStream } from "../../../interfaces/IMcpStream.ts";
  * proxy's header timeout does not cut it short, and keeps the stream alive
  * until the outcome is known.
  */
-export type IMcpForward = (stream: IMcpStream) => Promise<IMcpOutcome>;
+export interface IMcpForward {
+  (stream: IMcpStream): Promise<IMcpOutcome>;
+}

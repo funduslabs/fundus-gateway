@@ -9,7 +9,7 @@
  * untrusted: no `$ref` is ever loaded, only own
  * properties count, unknown keywords and formats are annotations, nothing
  * is logged. A missing or unexpected member is named itself, not its object.
- * It reports `ready` once Ajv is loaded.
+ * It reports `isReady` once Ajv is loaded.
  */
 export const ARGUMENT_VALIDATOR_SOURCE = `
 const { parentPort, workerData } = require("node:worker_threads");
@@ -51,5 +51,5 @@ parentPort.on("message", (task) => {
   const paths = [...new Set((validate.errors ?? []).map(pathOf))].slice(0, workerData.maxPaths);
   parentPort.postMessage({ id: task.id, paths });
 });
-parentPort.postMessage({ ready: true });
+parentPort.postMessage({ isReady: true });
 `;

@@ -29,17 +29,17 @@ export function openTenantSnapshot(
     const closed = new Promise<void>((resolveClosed) => {
       close = resolveClosed;
     });
-    let opened = false;
+    let isOpen = false;
     void runTenantTransaction(
       { database: context.exportDatabase, start: context.start },
       {
         tenantId: context.caller.tenantId,
-        snapshot: true,
+        isSnapshot: true,
         work: async (transaction) => {
           await transaction.database.execute(
             sql`select set_config('idle_in_transaction_session_timeout', ${String(IDLE_TIMEOUT_MS)}, true)`,
           );
-          opened = true;
+          isOpen = true;
           resolve(
             ok({
               read: async (work) => {
@@ -55,7 +55,7 @@ export function openTenantSnapshot(
       },
     ).then((result) => {
       // Once open, a failure (the idle limit) surfaces in the next read instead.
-      if (!result.isOk && !opened) resolve(result);
+      if (!result.isOk && !isOpen) resolve(result);
     });
   });
 }

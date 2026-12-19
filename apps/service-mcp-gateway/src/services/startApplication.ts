@@ -62,7 +62,7 @@ async function migrateUntilDone(context: IApplicationContext, signal: AbortSigna
   while (!signal.aborted) {
     const migrated = await migrateOnce(context, signal);
     if (migrated.isOk) {
-      context.start.databaseReady = true;
+      context.start.isDatabaseReady = true;
       context.logger.info("database migrated");
       return;
     }

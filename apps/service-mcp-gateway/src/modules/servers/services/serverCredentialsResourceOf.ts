@@ -1,6 +1,7 @@
 import type { IServerCredentialsResource } from "../interfaces/IServerCredentialsResource.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serverOAuthConfigurationOf } from "../../../services/serverOAuthConfigurationOf.ts";
+import { serverCredentialsAttributesSchema } from "../schemas/serverCredentialsAttributesSchema.ts";
 
 /**
  * Turns a server row into its `server-credentials` resource: the mode and
@@ -18,10 +19,10 @@ export function serverCredentialsResourceOf(
     type: "server-credentials",
     id: row.id,
     attributes: {
-      mode: row.credentialMode as IServerCredentialsResource["attributes"]["mode"],
+      mode: serverCredentialsAttributesSchema.shape.mode.parse(row.credentialMode),
       reference: row.credentialReference,
       secretStored: row.credentialSecret !== null,
-      injection: row.credentialInjection as IServerCredentialsResource["attributes"]["injection"],
+      injection: serverCredentialsAttributesSchema.shape.injection.parse(row.credentialInjection),
       headerName: row.credentialHeaderName,
       oauth:
         oauth === undefined

@@ -83,7 +83,7 @@ export async function applyRecommendedPermissions(
   if (!known.isOk) return known;
   const { caller } = context;
   const applied = await withTenantTransaction(context, async (transaction) => {
-    const server = await findServer(transaction, { serverId, lock: true });
+    const server = await findServer(transaction, { serverId, shouldLock: true });
     if (server === undefined) return err(notFoundError("The server"));
     if (server.status === "discovery_pending") {
       return err(

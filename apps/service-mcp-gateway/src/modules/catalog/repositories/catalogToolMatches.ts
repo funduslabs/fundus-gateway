@@ -1,4 +1,4 @@
-import { ilike, or, sql, type SQL } from "drizzle-orm";
+import { ilike, sql, type SQL } from "drizzle-orm";
 import { serversServer } from "../../../tables/serversServer.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
@@ -12,12 +12,14 @@ import { shownDefinition } from "./shownDefinition.ts";
  */
 export function catalogToolMatches(search: ICatalogSearch): SQL {
   const { pattern } = search;
-  return or(
+  // `(… or …)`, as `or` builds it; `or` itself is typed as possibly undefined.
+  const conditions = [
     ilike(virtualServersTool.exposedName, pattern),
     ilike(serversTool.name, pattern),
     sql`coalesce(${shownDefinition}->>'title', '') ilike ${pattern}`,
     sql`coalesce(${shownDefinition}->'annotations'->>'title', '') ilike ${pattern}`,
     sql`coalesce(${shownDefinition}->>'description', '') ilike ${pattern}`,
     sql`(${serversServer.templateId} || chr(10) || ${serversTool.name}) = any(${sql.param([...search.templateTools])}::text[])`,
-  ) as SQL;
+  ];
+  return sql`(${sql.join(conditions, sql` or `)})`;
 }

@@ -4,19 +4,19 @@ import type { IToolRow } from "../interfaces/IToolRow.ts";
 import { serversTool } from "../tables/serversTool.ts";
 
 /**
- * Finds a tool of the transaction's tenant by its id. With `lock`, the row
+ * Finds a tool of the transaction's tenant by its id. With `shouldLock`, the row
  * stays locked until the transaction ends.
  */
 export async function findTool(
   transaction: ITenantTransaction,
   toolId: string,
-  options: { readonly lock?: boolean } = {},
+  options: { readonly shouldLock?: boolean } = {},
 ): Promise<IToolRow | undefined> {
   const query = transaction.database
     .select()
     .from(serversTool)
     .where(and(eq(serversTool.tenantId, transaction.tenantId), eq(serversTool.id, toolId)))
     .limit(1);
-  const [row] = options.lock === true ? await query.for("update") : await query;
+  const [row] = options.shouldLock === true ? await query.for("update") : await query;
   return row;
 }

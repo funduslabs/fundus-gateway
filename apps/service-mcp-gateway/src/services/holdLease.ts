@@ -31,9 +31,9 @@ export function holdLease(input: {
   const lifetimeMs = Math.max(lease.expiresAt.getTime() - issuedAt, 0);
   let timer: NodeJS.Timeout | undefined;
   let renewing: Promise<void> = Promise.resolve();
-  let released = false;
-  const schedule = (expiresAt: Date, renewable: boolean): void => {
-    if (!renewable || released) return;
+  let isReleased = false;
+  const schedule = (expiresAt: Date, isRenewable: boolean): void => {
+    if (!isRenewable || isReleased) return;
     const delayMs = Math.floor((expiresAt.getTime() - Date.now()) * RENEW_AT_SHARE);
     if (Date.now() + delayMs - issuedAt > input.limitMs) return;
     timer = setTimeout(
@@ -61,8 +61,8 @@ export function holdLease(input: {
   };
   schedule(lease.expiresAt, lease.renewable);
   return async () => {
-    if (released) return;
-    released = true;
+    if (isReleased) return;
+    isReleased = true;
     clearTimeout(timer);
     // A renewal in flight finishes first, so it cannot outlive the revocation.
     await renewing;

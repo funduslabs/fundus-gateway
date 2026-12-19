@@ -4,13 +4,13 @@ import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
 /**
- * Finds an approval request of the transaction's tenant. With `lock`, the
+ * Finds an approval request of the transaction's tenant. With `shouldLock`, the
  * row stays locked until the transaction ends, so two decisions never
  * decide the same version (`@fundusstack/approvals`, "Usage").
  */
 export async function findApproval(
   transaction: ITenantTransaction,
-  input: { readonly approvalId: string; readonly lock?: boolean },
+  input: { readonly approvalId: string; readonly shouldLock?: boolean },
 ): Promise<IApprovalRow | undefined> {
   const query = transaction.database
     .select()
@@ -19,6 +19,6 @@ export async function findApproval(
       and(eq(approvalsRequest.tenantId, transaction.tenantId), eq(approvalsRequest.id, input.approvalId)),
     )
     .limit(1);
-  const [row] = input.lock === true ? await query.for("update") : await query;
+  const [row] = input.shouldLock === true ? await query.for("update") : await query;
   return row;
 }

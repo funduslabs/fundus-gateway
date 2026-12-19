@@ -119,7 +119,7 @@ export async function updateServerCredentials(
   if (!stillManages.value) return err(notFound);
   const actor = { type: caller.principal.type, id: caller.principal.id };
   const updated = await withTenantTransaction(context, async (transaction) => {
-    const locked = await findServer(transaction, { serverId, lock: true });
+    const locked = await findServer(transaction, { serverId, shouldLock: true });
     if (locked === undefined) return err(notFound);
     // Another change committed meanwhile: this one is based on an old version.
     const stillMatches = checkIfMatch({
@@ -165,10 +165,10 @@ export async function updateServerCredentials(
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: creationUpdatesOf({ tenantId: caller.tenantId, serverId, withServer: false, toolIds }),
+      writes: creationUpdatesOf({ tenantId: caller.tenantId, serverId, shouldCreateServer: false, toolIds }),
       removedToolIds: [],
-      serverRemoved: false,
-      approvalWithdrawn: false,
+      isServerRemoved: false,
+      isApprovalWithdrawn: false,
     });
     return ok({ row, messageIds });
   });

@@ -58,7 +58,7 @@ export const gatewayConfigFieldsSchema = z.object({
   http: z
     .object({
       /** Validate every handler result against the documented response schema (on in tests, off in production). */
-      validateResponses: z.boolean().default(false),
+      validateResponses: z.boolean().default(false), // oxlint-disable-line fundus/names -- config key, renamed with the wire names (FUN-262)
       /** Addresses of reverse proxies whose `X-Forwarded-For` is trusted for the client address. */
       trustedProxies: z.array(z.string().min(1)).default([]),
       /**

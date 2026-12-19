@@ -56,7 +56,7 @@ export async function changeServerStatus(
   if (!permitted.value) return err(notFoundError("The server"));
   const { caller } = context;
   const changed = await withTenantTransaction(context, async (transaction) => {
-    const current = await findServer(transaction, { serverId, lock: true });
+    const current = await findServer(transaction, { serverId, shouldLock: true });
     if (current === undefined) return err(notFoundError("The server"));
     const matches = checkIfMatch({
       ifMatch: input.ifMatch,
@@ -74,9 +74,9 @@ export async function changeServerStatus(
     if (!rowWritten.isOk) return rowWritten;
     const row = rowWritten.value;
     const outbox = outboxTransactionOf(transaction);
-    const blocked = status === "blocked";
+    const isBlocked = status === "blocked";
     const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: blocked ? "mcp-gateway.server.blocked" : "mcp-gateway.server.unblocked",
+      type: isBlocked ? "mcp-gateway.server.blocked" : "mcp-gateway.server.unblocked",
       actor: { type: caller.principal.type, id: caller.principal.id },
       data: { serverId },
     });
@@ -84,10 +84,10 @@ export async function changeServerStatus(
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: blocked ? [] : approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds: [] }),
+      writes: isBlocked ? [] : approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds: [] }),
       removedToolIds: [],
-      serverRemoved: false,
-      approvalWithdrawn: blocked,
+      isServerRemoved: false,
+      isApprovalWithdrawn: isBlocked,
     });
     return ok({ row, messageIds });
   });

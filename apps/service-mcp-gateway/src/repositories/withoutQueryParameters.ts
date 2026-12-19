@@ -1,14 +1,10 @@
+import type { IQueryFailure } from "../interfaces/IQueryFailure.ts";
+
 /** A SQLSTATE of PostgreSQL: five digits or capital letters. */
 const SQLSTATE = /^[0-9A-Z]{5}$/u;
 
 /** A driver error code such as `ECONNRESET` or `CONNECTION_CLOSED`. */
 const DRIVER_CODE = /^[A-Z][A-Z0-9_]{1,63}$/u;
-
-/** What of a failed query may be kept: its code and, for a key, the constraint. */
-interface IQueryFailure {
-  readonly code?: string;
-  readonly constraint_name?: string;
-}
 
 /** Whether an error is Drizzle's wrapper of a failed query, whose message holds the statement and its parameters. */
 function isQueryError(error: Error): boolean {

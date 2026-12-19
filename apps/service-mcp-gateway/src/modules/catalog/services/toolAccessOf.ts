@@ -18,20 +18,20 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * awaiting approval. PostgreSQL never hides a tool SpiceDB admits.
  */
 function accessOf(checks: {
-  readonly admitted: boolean;
-  readonly stopped: boolean;
-  readonly awaiting: boolean;
-  readonly serving: boolean;
-  readonly available: boolean;
-  readonly admit: boolean;
+  readonly isAdmitted: boolean;
+  readonly isStopped: boolean;
+  readonly isAwaiting: boolean;
+  readonly isServing: boolean;
+  readonly isAvailable: boolean;
+  readonly canAdmit: boolean;
 }): IToolAccess | undefined {
-  if (!checks.admit && checks.stopped) return undefined;
-  if (!checks.admitted) return { usable: false, reason: "stopped" };
-  if (checks.awaiting) return { usable: false, reason: "awaiting_approval" };
-  if (!checks.available) return undefined;
-  if (!checks.serving) return { usable: false, reason: "server_unavailable" };
-  if (checks.admit) return { usable: true, reason: null };
-  return { usable: false, reason: "permission_missing" };
+  if (!checks.canAdmit && checks.isStopped) return undefined;
+  if (!checks.isAdmitted) return { isUsable: false, reason: "stopped" };
+  if (checks.isAwaiting) return { isUsable: false, reason: "awaiting_approval" };
+  if (!checks.isAvailable) return undefined;
+  if (!checks.isServing) return { isUsable: false, reason: "server_unavailable" };
+  if (checks.canAdmit) return { isUsable: true, reason: null };
+  return { isUsable: false, reason: "permission_missing" };
 }
 
 /**
@@ -52,16 +52,16 @@ export async function toolAccessOf(
   tools: readonly {
     readonly toolId: string;
     readonly status: string;
-    readonly serving: boolean;
-    readonly serverObserved: boolean;
-    readonly stopped: boolean;
+    readonly isServing: boolean;
+    readonly isServerObserved: boolean;
+    readonly isStopped: boolean;
   }[],
 ): Promise<IResult<ReadonlyMap<string, IToolAccess>, RequestError>> {
   const access = new Map<string, IToolAccess>();
   const awaiting = new Set(tools.filter((tool) => tool.status !== "approved").map((tool) => tool.toolId));
-  const stale = new Set(tools.filter((tool) => !tool.serving).map((tool) => tool.toolId));
-  const observed = new Set(tools.filter((tool) => tool.serverObserved).map((tool) => tool.toolId));
-  const stopped = new Set(tools.filter((tool) => tool.stopped).map((tool) => tool.toolId));
+  const stale = new Set(tools.filter((tool) => !tool.isServing).map((tool) => tool.toolId));
+  const observed = new Set(tools.filter((tool) => tool.isServerObserved).map((tool) => tool.toolId));
+  const stopped = new Set(tools.filter((tool) => tool.isStopped).map((tool) => tool.toolId));
   const toolIds = [...new Set(tools.map((tool) => tool.toolId))];
   if (toolIds.length === 0) return ok(access);
   const gateway = `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`;
@@ -98,12 +98,12 @@ export async function toolAccessOf(
     const [admitted, ...checks] = results[index] ?? [];
     for (const [position, toolId] of chunk.entries()) {
       const toolAccess = accessOf({
-        admitted: admitted === true,
-        stopped: stopped.has(toolId),
-        awaiting: awaiting.has(toolId),
-        serving: !stale.has(toolId),
-        available: checks[position * 2] === true,
-        admit: checks[position * 2 + 1] === true,
+        isAdmitted: admitted === true,
+        isStopped: stopped.has(toolId),
+        isAwaiting: awaiting.has(toolId),
+        isServing: !stale.has(toolId),
+        isAvailable: checks[position * 2] === true,
+        canAdmit: checks[position * 2 + 1] === true,
       });
       if (toolAccess !== undefined) access.set(toolId, toolAccess);
     }

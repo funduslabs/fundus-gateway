@@ -2,12 +2,12 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { IMcpError } from "../../../interfaces/IMcpError.ts";
+import { PARAM_HEADER_TYPES } from "../constants/PARAM_HEADER_TYPES.ts";
+import type { IParamHeaderAnnotation } from "../interfaces/IParamHeaderAnnotation.ts";
+import { isObjectRecord } from "./isObjectRecord.ts";
 
 /** An HTTP token (RFC 9110 §5.1), the characters a header name may have. */
 const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
-
-/** The types an annotated argument may have (MCP 2026-07-28: not `number`). */
-const HEADER_TYPES: readonly unknown[] = ["string", "integer", "boolean"];
 
 /** Keywords whose value maps names to subschemas. */
 const SCHEMA_MAPS = new Set(["properties", "patternProperties", "$defs", "definitions", "dependentSchemas"]);
@@ -34,13 +34,6 @@ const SCHEMA_KEYWORDS = new Set([
   "unevaluatedProperties",
   "contentSchema",
 ]);
-
-/** One `x-mcp-header` annotation: the header name and the chain of `properties` keys to its argument. */
-interface IAnnotation {
-  readonly name: string;
-  readonly path: readonly string[];
-  readonly type: "string" | "integer" | "boolean";
-}
 
 /**
  * Compares the `Mcp-Param-*` headers of a `tools/call` with the arguments
@@ -71,7 +64,7 @@ export function paramHeadersOf(
     });
   }
   // Without a prototype: a header named `__proto__` is a header like any other.
-  const headers: Record<string, string> = Object.create(null) as Record<string, string>;
+  const headers: Record<string, string> = Object.create(null);
   const expected = new Set<string>();
   for (const annotation of annotations) {
     const key = annotation.name.toLowerCase();
@@ -95,14 +88,14 @@ export function paramHeadersOf(
 }
 
 /** The annotations of an input schema; `undefined` when any breaks the rules of MCP 2026-07-28. */
-function annotationsOf(inputSchema: unknown): IAnnotation[] | undefined {
-  const annotations: IAnnotation[] = [];
+function annotationsOf(inputSchema: unknown): IParamHeaderAnnotation[] | undefined {
+  const annotations: IParamHeaderAnnotation[] = [];
   const names = new Set<string>();
   // `false` once an annotation breaks the rules.
   const visit = (node: unknown, path: readonly string[] | undefined): boolean => {
     if (Array.isArray(node)) return node.every((item) => visit(item, undefined));
-    if (typeof node !== "object" || node === null) return true;
-    const schema = node as Readonly<Record<string, unknown>>;
+    if (!isObjectRecord(node)) return true;
+    const schema = node;
     if (Object.hasOwn(schema, "x-mcp-header")) {
       const name = schema["x-mcp-header"];
       const type = schema["type"];
@@ -112,17 +105,17 @@ function annotationsOf(inputSchema: unknown): IAnnotation[] | undefined {
         typeof name !== "string" ||
         !TOKEN.test(name) ||
         names.has(name.toLowerCase()) ||
-        !HEADER_TYPES.includes(type)
+        !isParamHeaderType(type)
       ) {
         return false;
       }
       names.add(name.toLowerCase());
-      annotations.push({ name, path, type: type as IAnnotation["type"] });
+      annotations.push({ name, path, type });
     }
     for (const [keyword, child] of Object.entries(schema)) {
-      if (typeof child !== "object" || child === null) continue;
+      if (!isObjectRecord(child)) continue;
       if (SCHEMA_MAPS.has(keyword) && !Array.isArray(child)) {
-        for (const [property, subschema] of Object.entries(child as Record<string, unknown>)) {
+        for (const [property, subschema] of Object.entries(child)) {
           // Only a chain of `properties` keys keeps an annotation reachable.
           const nested = keyword === "properties" && path !== undefined ? [...path, property] : undefined;
           if (!visit(subschema, nested)) return false;
@@ -140,20 +133,24 @@ function annotationsOf(inputSchema: unknown): IAnnotation[] | undefined {
 function valueAt(args: Readonly<Record<string, unknown>>, path: readonly string[]): unknown {
   let value: unknown = args;
   for (const property of path) {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
-    const object = value as Readonly<Record<string, unknown>>;
-    if (!Object.hasOwn(object, property)) return undefined;
-    value = object[property];
+    if (!isObjectRecord(value) || Array.isArray(value)) return undefined;
+    if (!Object.hasOwn(value, property)) return undefined;
+    value = value[property];
   }
   return value;
 }
 
 /** The header text of an argument of the annotated type; `undefined` for a value of another type. */
-function textOf(value: unknown, type: IAnnotation["type"]): string | undefined {
+function textOf(value: unknown, type: IParamHeaderAnnotation["type"]): string | undefined {
   if (type === "string" && typeof value === "string") return value;
   if (type === "boolean" && typeof value === "boolean") return String(value);
   if (type === "integer" && typeof value === "number" && Number.isSafeInteger(value)) return String(value);
   return undefined;
+}
+
+/** Whether an annotated argument's declared type is one a header may mirror. */
+function isParamHeaderType(type: unknown): type is IParamHeaderAnnotation["type"] {
+  return PARAM_HEADER_TYPES.some((headerType) => headerType === type);
 }
 
 /** Whether a header repeats its argument: integers compare as numbers (`42.0` is `42`). */

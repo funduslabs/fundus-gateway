@@ -11,5 +11,5 @@ import { readRequestFields } from "@fundusstack/server";
 export function setRequestLogger(event: H3Event, logger: Logger): void {
   const fields = readRequestFields(event);
   // `RequestFields.logger` is read-only in its type only: the fields are a plain object of the request.
-  if (fields.isOk) (fields.value as { logger: Logger }).logger = logger;
+  if (fields.isOk) Object.assign(fields.value, { logger });
 }

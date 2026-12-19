@@ -34,7 +34,7 @@ export async function deleteServer(
   if (!permitted.value) return err(notFoundError("The server"));
   const { caller } = context;
   const queued = await withTenantTransaction(context, async (transaction) => {
-    const current = await findServer(transaction, { serverId, lock: true });
+    const current = await findServer(transaction, { serverId, shouldLock: true });
     if (current === undefined) return err(notFoundError("The server"));
     const matches = checkIfMatch({
       ifMatch: input.ifMatch,
@@ -69,8 +69,8 @@ export async function deleteServer(
         serverId,
         writes: [],
         removedToolIds: tools.map((tool) => tool.id),
-        serverRemoved: true,
-        approvalWithdrawn: false,
+        isServerRemoved: true,
+        isApprovalWithdrawn: false,
       }),
     );
   });

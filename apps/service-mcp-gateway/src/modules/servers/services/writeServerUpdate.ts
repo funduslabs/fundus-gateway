@@ -64,7 +64,7 @@ export async function writeServerUpdate(
   const { serverId, current, requested, discovery } = input;
   const { caller } = context;
   const notFound = notFoundError("The server");
-  const locked = await findServer(transaction, { serverId, lock: true });
+  const locked = await findServer(transaction, { serverId, shouldLock: true });
   if (locked === undefined) return err(notFound);
   // Another change committed while the tools were discovered: this one is based on an old version.
   const stillMatches = checkIfMatch({
@@ -119,7 +119,7 @@ export async function writeServerUpdate(
     await scheduleDefinitionCheck(transaction, {
       serverId,
       intervalMs: context.config.definitionChecks.interval,
-      checked: discovery.kind === "discovered",
+      isChecked: discovery.kind === "discovered",
     });
   }
   if (discovery !== undefined) {
@@ -176,19 +176,19 @@ export async function writeServerUpdate(
       ...creationUpdatesOf({
         tenantId: caller.tenantId,
         serverId,
-        withServer: false,
+        shouldCreateServer: false,
         toolIds: snapshot?.added.map((tool) => tool.id) ?? [],
       }),
       // A tool listed again has a new definition: its approval goes with the server's.
       ...approvalUpdatesOf({
         tenantId: caller.tenantId,
         toolIds: snapshot?.kept.map((tool) => tool.id) ?? [],
-        withdraw: true,
+        shouldWithdraw: true,
       }),
     ],
     removedToolIds: snapshot?.removed.map((tool) => tool.id) ?? [],
-    serverRemoved: false,
-    approvalWithdrawn: discovery !== undefined,
+    isServerRemoved: false,
+    isApprovalWithdrawn: discovery !== undefined,
   });
   return ok({ row, messageIds });
 }

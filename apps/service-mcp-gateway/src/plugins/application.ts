@@ -1,7 +1,8 @@
 import { ok } from "@fundusstack/core";
-import { definePlugin, type H3Event } from "nitro";
+import { definePlugin } from "nitro";
 import { APPLICATION_CONTEXT_KEY } from "../constants/APPLICATION_CONTEXT_KEY.ts";
 import { restoreApiPrefix } from "../services/restoreApiPrefix.ts";
+import { isH3Event } from "../services/isH3Event.ts";
 import { createApplicationContext } from "../services/createApplicationContext.ts";
 import { moveConnectionsToDataKeys } from "../modules/connections/services/moveConnectionsToDataKeys.ts";
 import { personalCredentialHeadersOf } from "../modules/connections/services/personalCredentialHeadersOf.ts";
@@ -123,8 +124,9 @@ export default definePlugin((nitroApp) => {
   application.logger.info("service started", { version: application.build.version });
   nitroApp.hooks.hook("request", (event) => {
     // Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.
-    (event as H3Event).context[APPLICATION_CONTEXT_KEY] = application;
-    restoreApiPrefix(event as H3Event);
+    if (!isH3Event(event)) return;
+    event.context[APPLICATION_CONTEXT_KEY] = application;
+    restoreApiPrefix(event);
   });
   nitroApp.hooks.hook("close", async () => {
     application.logger.info("service stopping");

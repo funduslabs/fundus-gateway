@@ -11,7 +11,7 @@ export const serverOAuthAttributesSchema = z.strictObject({
   issuer: z.string().nullable(),
   clientId: z.string().nullable(),
   clientSecretReference: z.string().nullable(),
-  clientSecretStored: z.boolean(),
+  clientSecretStored: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
   tokenEndpointAuthMethod: z.enum(OAUTH_CLIENT_AUTH_METHODS).nullable(),
   scopes: z.array(z.string()).nullable(),
   redirectUri: z.string().nullable(),

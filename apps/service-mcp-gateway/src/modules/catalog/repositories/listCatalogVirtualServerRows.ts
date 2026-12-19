@@ -11,11 +11,13 @@ import { hasCatalogTool } from "./hasCatalogTool.ts";
 
 /** Whether the virtual server's own name, slug or description matches the search. */
 function virtualServerMatches(search: ICatalogSearch): SQL {
-  return or(
+  // `(… or …)`, as `or` builds it; `or` itself is typed as possibly undefined.
+  const conditions = [
     ilike(virtualServersServer.name, search.pattern),
     ilike(virtualServersServer.slug, search.pattern),
     ilike(virtualServersServer.description, search.pattern),
-  ) as SQL;
+  ];
+  return sql`(${sql.join(conditions, sql` or `)})`;
 }
 
 /**
@@ -33,7 +35,7 @@ export async function listCatalogVirtualServerRows(
   return transaction.database
     .select({
       ...getTableColumns(virtualServersServer),
-      matches: search === undefined ? sql<boolean>`true` : sql<boolean>`${virtualServerMatches(search)}`,
+      isMatching: search === undefined ? sql<boolean>`true` : sql<boolean>`${virtualServerMatches(search)}`,
     })
     .from(virtualServersServer)
     .where(

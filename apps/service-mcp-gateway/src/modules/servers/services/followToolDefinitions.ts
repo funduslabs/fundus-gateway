@@ -130,10 +130,10 @@ export async function followToolDefinitions(
       ...creationUpdatesOf({
         tenantId: transaction.tenantId,
         serverId,
-        withServer: false,
+        shouldCreateServer: false,
         toolIds: changes.added.map((tool) => tool.id),
       }),
-      ...approvalUpdatesOf({ tenantId: transaction.tenantId, toolIds: withdrawn, withdraw: true }),
+      ...approvalUpdatesOf({ tenantId: transaction.tenantId, toolIds: withdrawn, shouldWithdraw: true }),
     ],
     removedToolIds: changes.removed.map((tool) => tool.id),
   });

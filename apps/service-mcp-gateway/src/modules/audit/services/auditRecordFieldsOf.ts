@@ -1,38 +1,38 @@
 import type { IAuditRecordFields } from "../interfaces/IAuditRecordFields.ts";
 import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
 import { clientLabelOf } from "../../../services/clientLabelOf.ts";
-
-type IFields = IAuditRecordFields;
+import { auditRecordFieldsSchema } from "../schemas/auditRecordFieldsSchema.ts";
 
 /**
  * The fields of a record that the audit API and exports show: never `clientId`, `clientName` or `traceId`. A user is named by the
- * pseudonym the record holds, the client by its label ("Client 2"); nothing here resolves either.
+ * pseudonym the record holds, the client by its label ("Client 2"); nothing here resolves either. The text columns are
+ * parsed into their values, which the table's check constraints already guarantee.
  */
 export function auditRecordFieldsOf(row: IAuditRecordRow): IAuditRecordFields {
-  return {
+  return auditRecordFieldsSchema.parse({
     tenantId: row.tenantId,
     startedAt: row.startedAt.toISOString(),
     finishedAt: row.finishedAt?.toISOString() ?? null,
-    principalType: row.principalType as IFields["principalType"],
+    principalType: row.principalType,
     principal: row.principal,
     client: clientLabelOf(row.clientNumber),
-    method: row.method as IFields["method"],
-    itemType: row.itemType as IFields["itemType"],
+    method: row.method,
+    itemType: row.itemType,
     exposedName: row.exposedName,
     upstreamName: row.upstreamName,
     definitionHash: row.definitionHash,
-    decision: row.decision as IFields["decision"],
-    reason: row.reason as IFields["reason"],
+    decision: row.decision,
+    reason: row.reason,
     permission: row.permission,
-    credentialKind: row.credentialKind as IFields["credentialKind"],
-    outcome: row.outcome as IFields["outcome"],
+    credentialKind: row.credentialKind,
+    outcome: row.outcome,
     errorCode: row.errorCode,
     upstreamError: row.upstreamError,
     rounds: row.rounds,
-    inputRequests: row.inputRequests as IFields["inputRequests"],
+    inputRequests: row.inputRequests,
     durationMs: row.durationMs,
     upstreamDurationMs: row.upstreamDurationMs,
     requestBytes: row.requestBytes,
     responseBytes: row.responseBytes,
-  };
+  });
 }

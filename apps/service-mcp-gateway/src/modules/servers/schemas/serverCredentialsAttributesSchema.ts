@@ -7,7 +7,7 @@ import { serverOAuthAttributesSchema } from "./serverOAuthAttributesSchema.ts";
 export const serverCredentialsAttributesSchema = z.strictObject({
   mode: z.enum(CREDENTIAL_MODES),
   reference: z.string().nullable(),
-  secretStored: z.boolean(),
+  secretStored: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
   injection: z.enum(CREDENTIAL_INJECTIONS).nullable(),
   headerName: z.string().nullable(),
   oauth: serverOAuthAttributesSchema.nullable(),

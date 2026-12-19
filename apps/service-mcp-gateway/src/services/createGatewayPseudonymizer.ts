@@ -32,11 +32,16 @@ export function createGatewayPseudonymizer(input: {
   if (!keys.isOk) return keys;
   const journal = createSqlErasureJournal({
     tables: { schema: ERASURE_JOURNAL_SCHEMA, prefix: PSEUDONYM_TABLE_PREFIX },
-    inTenantTransaction: async (tenantId, work) =>
-      (await journalDatabase.begin(async (transaction) => {
+    inTenantTransaction: async (tenantId, work) => {
+      // Boxed, so that `begin` does not type the outcome as an array of settled promises.
+      const done = await journalDatabase.begin(async (transaction) => {
         await transaction`select set_config(${TENANT_ID_SETTING}, ${tenantId}, true)`;
-        return work({ query: (text, parameters) => transaction.unsafe(text, [...parameters]) });
-      })) as Awaited<ReturnType<typeof work>>,
+        return {
+          outcome: await work({ query: (text, parameters) => transaction.unsafe(text, [...parameters]) }),
+        };
+      });
+      return done.outcome;
+    },
   });
   if (!journal.isOk) return journal;
   return createPseudonymizer({

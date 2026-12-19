@@ -18,5 +18,5 @@ export function withBackgroundTenantTransaction<TValue, TError extends RequestEr
   context: IDatabaseContext,
   input: IBackgroundTenantTransactionArgs<TValue, TError>,
 ): Promise<IResult<TValue, TError | RequestError>> {
-  return runTenantTransaction(context, { ...input, refusePurging: true });
+  return runTenantTransaction(context, { ...input, shouldRefusePurging: true });
 }

@@ -26,7 +26,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 /** The console page the person returns to, with the outcome for a server. */
 function pageOf(
   serverId: string,
-  outcome: { readonly connected: true } | { readonly error: string },
+  outcome: { readonly isConnected: true } | { readonly error: string },
 ): string {
   const query = new URLSearchParams(
     "error" in outcome ? { server: serverId, error: outcome.error } : { connected: serverId },
@@ -133,7 +133,7 @@ async function complete(
   const grant = completed.value;
   const saved = await withTenantTransaction(context, async (transaction) => {
     // The server must still be reached at the URL and with the configuration the grant was made for.
-    const locked = await findServer(transaction, { serverId, lock: true });
+    const locked = await findServer(transaction, { serverId, shouldLock: true });
     if (locked === undefined || !sameIdentity(identityOf(locked), identityOf(server))) return ok(false);
     await saveConnection(transaction, {
       id: connectionId,
@@ -170,5 +170,5 @@ async function complete(
       });
     }
   }
-  return ok(pageOf(serverId, { connected: true }));
+  return ok(pageOf(serverId, { isConnected: true }));
 }

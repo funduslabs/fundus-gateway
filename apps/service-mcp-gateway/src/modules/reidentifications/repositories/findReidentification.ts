@@ -28,6 +28,6 @@ export async function findReidentification(
       .where(where)
       .for(input.lock);
   }
-  const [row] = await selectReidentificationRecords(transaction).where(where).limit(1);
+  const [row] = await selectReidentificationRecords(transaction, { where, limit: 1 });
   return row;
 }

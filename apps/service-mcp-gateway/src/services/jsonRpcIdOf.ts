@@ -7,5 +7,9 @@ import { JSON_RPC_KEY } from "../constants/JSON_RPC_KEY.ts";
  * `null`); `undefined` for any other request.
  */
 export function jsonRpcIdOf(event: H3Event): { readonly id?: string | number } | undefined {
-  return event.context[JSON_RPC_KEY] as { readonly id?: string | number } | undefined;
+  const message = event.context[JSON_RPC_KEY];
+  if (typeof message !== "object" || message === null) return undefined;
+  if (!("id" in message)) return {};
+  const { id } = message;
+  return typeof id === "string" || typeof id === "number" ? { id } : {};
 }

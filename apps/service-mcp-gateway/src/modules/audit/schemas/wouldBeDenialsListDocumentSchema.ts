@@ -15,6 +15,6 @@ export const wouldBeDenialsListDocumentSchema = z.strictObject({
     people: z.int().nonnegative(),
     tools: z.int().nonnegative(),
     servers: z.int().nonnegative(),
-    truncated: z.boolean(),
+    truncated: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
   }),
 });

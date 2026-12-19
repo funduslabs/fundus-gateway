@@ -31,7 +31,7 @@ export const serversUpdateDocumentSchema = z.strictObject({
           .max(500)
           .refine((reason) => !isUnstorableText(reason), "Must not contain characters that cannot be stored.")
           .optional(),
-        observed: z.boolean().optional(),
+        observed: z.boolean().optional(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
       })
       .refine(
         ({ reason: _reason, ...attributes }) =>

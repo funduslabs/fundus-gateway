@@ -31,27 +31,27 @@ export async function assertErasureJournal(
           name: string;
           database: string;
           table: string | null;
-          privileged: boolean;
-          inGatewayDatabase: boolean;
-          ownsTable: boolean;
+          isPrivileged: boolean;
+          isInGatewayDatabase: boolean;
+          isTableOwner: boolean;
           canSelect: boolean;
           canInsert: boolean;
           canDelete: boolean;
-          enabled: boolean;
-          forced: boolean;
+          isEnabled: boolean;
+          isForced: boolean;
           policies: string[];
         }[]
       >`
     select current_user as "name", current_database() as "database",
       to_regclass(${table})::oid::int8::text as "table",
-      exists (select 1 from pg_roles where pg_has_role(current_user, oid, 'MEMBER') and (rolsuper or rolbypassrls)) as "privileged",
-      to_regnamespace(${mcpGatewaySchema.schemaName}) is not null as "inGatewayDatabase",
-      coalesce((select pg_has_role(current_user, relowner, 'MEMBER') from pg_class where oid = to_regclass(${table})), false) as "ownsTable",
+      exists (select 1 from pg_roles where pg_has_role(current_user, oid, 'MEMBER') and (rolsuper or rolbypassrls)) as "isPrivileged",
+      to_regnamespace(${mcpGatewaySchema.schemaName}) is not null as "isInGatewayDatabase",
+      coalesce((select pg_has_role(current_user, relowner, 'MEMBER') from pg_class where oid = to_regclass(${table})), false) as "isTableOwner",
       coalesce(has_table_privilege(to_regclass(${table}), 'select'), false) as "canSelect",
       coalesce(has_table_privilege(to_regclass(${table}), 'insert'), false) as "canInsert",
       coalesce(has_table_privilege(to_regclass(${table}), 'delete'), false) as "canDelete",
-      coalesce((select relrowsecurity from pg_class where oid = to_regclass(${table})), false) as "enabled",
-      coalesce((select relforcerowsecurity from pg_class where oid = to_regclass(${table})), false) as "forced",
+      coalesce((select relrowsecurity from pg_class where oid = to_regclass(${table})), false) as "isEnabled",
+      coalesce((select relforcerowsecurity from pg_class where oid = to_regclass(${table})), false) as "isForced",
       array(select pg_get_expr(polqual, polrelid) || ' / ' || coalesce(pg_get_expr(polwithcheck, polrelid), '')
         from pg_policy where polrelid = to_regclass(${table})) as "policies"`,
   );
@@ -63,7 +63,7 @@ export async function assertErasureJournal(
       cause: read.isOk ? undefined : read.error,
     });
   }
-  if (found.inGatewayDatabase) {
+  if (found.isInGatewayDatabase) {
     return err({
       code: "invalid_config",
       detail:
@@ -77,7 +77,7 @@ export async function assertErasureJournal(
         "products.mcp-gateway.audit.erasureJournal.url and ownerUrl must name the same database: the application role does not reach the journal the migration role created.",
     });
   }
-  if (found.privileged || found.ownsTable) {
+  if (found.isPrivileged || found.isTableOwner) {
     return err({
       code: "invalid_config",
       detail: `The erasure journal's application role ${found.name} must not be or belong to a superuser or a role with BYPASSRLS, nor own the journal; use a separate role in audit.erasureJournal.ownerUrl.`,
@@ -89,7 +89,11 @@ export async function assertErasureJournal(
       detail: `The erasure journal's application role ${found.name} cannot read, add and delete entries of ${table}.`,
     });
   }
-  if (!found.enabled || !found.forced || found.policies.join(",") !== `${TENANT_POLICY} / ${TENANT_POLICY}`) {
+  if (
+    !found.isEnabled ||
+    !found.isForced ||
+    found.policies.join(",") !== `${TENANT_POLICY} / ${TENANT_POLICY}`
+  ) {
     return err({
       code: "invalid_config",
       detail: `${table} must enable and force row-level security with only its tenant policy.`,

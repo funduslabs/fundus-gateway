@@ -7,7 +7,7 @@ import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 export function createMigrationReadinessCheck(context: Pick<IApplicationContext, "start">): ReadinessCheck {
   return readinessCheckOf("postgres:migrations", () =>
     Promise.resolve(
-      context.start.databaseReady
+      context.start.isDatabaseReady
         ? ok(undefined)
         : err({ code: "unavailable", detail: "The database is not migrated yet." }),
     ),

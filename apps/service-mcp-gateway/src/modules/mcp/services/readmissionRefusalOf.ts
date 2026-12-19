@@ -43,7 +43,7 @@ export async function readmissionRefusalOf(
   });
   if (!evaluated.isOk) return evaluated;
   const [admit, call] = evaluated.value;
-  if (admit === true && (call === true || tool.serverObserved)) return ok(undefined);
+  if (admit === true && (call === true || tool.isServerObserved)) return ok(undefined);
   if (isToolStopped(tool)) return ok(toolStopped);
   const admission = await admitCaller(context, method);
   if (!admission.isOk || admission.value !== undefined) return admission;

@@ -6,15 +6,18 @@ import type { RequestError } from "@fundusstack/server";
  * a readiness check never hangs on an unreachable dependency. A failure of
  * the work is the cause of an `internal`.
  */
-export async function withTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<IResult<T, RequestError>> {
+export async function withTimeout<TValue>(
+  work: Promise<TValue>,
+  timeoutMs: number,
+): Promise<IResult<TValue, RequestError>> {
   let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<IResult<T, RequestError>>((resolve) => {
+  const timeout = new Promise<IResult<TValue, RequestError>>((resolve) => {
     timer = setTimeout(
       () => resolve(err({ code: "unavailable", detail: `No answer within ${timeoutMs} ms.` })),
       timeoutMs,
     );
   });
-  const done = attempt(() => work).then((outcome): IResult<T, RequestError> =>
+  const done = attempt(() => work).then((outcome): IResult<TValue, RequestError> =>
     outcome.isOk
       ? outcome
       : err({ code: "internal", detail: "The dependency did not answer.", cause: outcome.error }),

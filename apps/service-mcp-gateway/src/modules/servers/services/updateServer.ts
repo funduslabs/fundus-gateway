@@ -19,7 +19,7 @@ import { writeServerUpdate } from "./writeServerUpdate.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import type { serversUpdateDocumentSchema } from "../schemas/serversUpdateDocumentSchema.ts";
-import type { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
+import { serversAttributesSchema } from "../schemas/serversAttributesSchema.ts";
 import { applyRelationships } from "../../../services/applyRelationships.ts";
 import { changeObserveMode } from "./changeObserveMode.ts";
 import { changeServerStatus } from "./changeServerStatus.ts";
@@ -61,7 +61,7 @@ export async function updateServer(
   if (status !== undefined)
     return changeServerStatus(context, { serverId, ifMatch: input.ifMatch, status, reason });
   if (observed !== undefined) {
-    return changeObserveMode(context, { serverId, ifMatch: input.ifMatch, observed });
+    return changeObserveMode(context, { serverId, ifMatch: input.ifMatch, isObserved: observed });
   }
   const notFound = notFoundError("The server");
   const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
@@ -89,7 +89,7 @@ export async function updateServer(
       ? ok(undefined)
       : await discoverTools(context, {
           url: requested.changes.url,
-          credentialMode: current.credentialMode as (typeof CREDENTIAL_MODES)[number],
+          credentialMode: serversAttributesSchema.shape.credentialMode.parse(current.credentialMode),
         });
   if (!discovered.isOk) return discovered;
   const discovery = discovered.value;

@@ -16,13 +16,13 @@ function create(resource: string, relation: string, subject: string): Relationsh
 export function creationUpdatesOf(input: {
   readonly tenantId: string;
   readonly serverId: string;
-  readonly withServer: boolean;
+  readonly shouldCreateServer: boolean;
   readonly toolIds: readonly string[];
 }): RelationshipUpdate[] {
   const tenant = `tenant:${input.tenantId}`;
   const server = `${SCHEMA_TYPES.server}:${input.serverId}`;
   return [
-    ...(input.withServer
+    ...(input.shouldCreateServer
       ? [
           create(server, "tenant", tenant),
           create(server, "gateway", `${SCHEMA_TYPES.gateway}:${input.tenantId}`),
