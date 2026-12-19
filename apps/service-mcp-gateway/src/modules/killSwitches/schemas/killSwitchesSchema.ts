@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { killSwitchScopes, killSwitchStatuses, personTypes } from "../killSwitchConstants.ts";
+import { killSwitchScopes, killSwitchStatuses, personTypes } from "../constants/killSwitchConstants.ts";
 
 /** The principal that triggered or released a kill switch. */
 const principalSchema = z.strictObject({ type: z.enum(personTypes), id: z.string() });

@@ -10,7 +10,7 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
 import { findOwnConnection } from "../repositories/findOwnConnection.ts";
 import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListRow.ts";
-import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
+import { connectionResourceOf } from "./connectionResourceOf.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { revokeAtTarget } from "./revokeAtTarget.ts";
 

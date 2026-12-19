@@ -7,8 +7,8 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { grantEventDataOf } from "../mappers/grantEventDataOf.ts";
-import { permissionResourceOf } from "../mappers/permissionResourceOf.ts";
+import { grantEventDataOf } from "./grantEventDataOf.ts";
+import { permissionResourceOf } from "./permissionResourceOf.ts";
 import { findGrant } from "../repositories/findGrant.ts";
 import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
 import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";

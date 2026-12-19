@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { catalogConnectionStates, catalogToolReasons } from "../catalogConstants.ts";
+import { catalogConnectionStates, catalogToolReasons } from "../constants/catalogConstants.ts";
 
 /** zod twin of `CatalogVirtualServersAttributes`: a virtual server as the catalog shows it to the caller. */
 export const catalogVirtualServersAttributesSchema = z.strictObject({

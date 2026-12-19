@@ -9,7 +9,7 @@ The vendor's server exists, but no client has yet been shown to call it,
 and two of its answers do not fit the gateway (see "What fails today").
 The template is therefore **not part of the shipped catalog**: an
 installation that wants it lists the file in `templates.files`, the way the features load it. It moves into
-`src/modules/templates/data/` once the manual check below succeeds. This
+`src/modules/templates/constants/` once the manual check below succeeds. This
 was decided as the more restrictive option and can be revisited by the
 product owner.
 

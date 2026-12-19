@@ -1,6 +1,6 @@
 import { parseSecretReference } from "@fundusstack/secrets";
 import { z } from "zod";
-import { oauthClientAuthMethods } from "../serverConstants.ts";
+import { oauthClientAuthMethods } from "../constants/serverConstants.ts";
 
 /** A scope token (RFC 6749 §3.3): visible ASCII without `"` and `\`. */
 const scopeSchema = z

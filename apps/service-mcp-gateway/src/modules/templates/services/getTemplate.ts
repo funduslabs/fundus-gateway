@@ -4,7 +4,7 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { templateResourceOf } from "../mappers/templateResourceOf.ts";
+import { templateResourceOf } from "./templateResourceOf.ts";
 
 /** `getTemplate`: one template of the catalog. Needs `mcp-gateway.manage_servers`; an unknown id is `404`. */
 export async function getTemplate(

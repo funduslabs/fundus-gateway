@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { credentialModes, discoveryNextSteps, serverStatuses } from "../serverConstants.ts";
+import { credentialModes, discoveryNextSteps, serverStatuses } from "../constants/serverConstants.ts";
 import { serverOwnerSchema } from "./serverOwnerSchema.ts";
 
 /** zod twin of `ServersAttributes`: a server as the gateway answers it. */

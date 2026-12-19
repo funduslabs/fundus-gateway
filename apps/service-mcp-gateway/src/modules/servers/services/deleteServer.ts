@@ -8,7 +8,7 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { withdrawOpenApproval } from "../../approvals/services/withdrawOpenApproval.ts";
-import { serverResourceOf } from "../mappers/serverResourceOf.ts";
+import { serverResourceOf } from "./serverResourceOf.ts";
 import { deleteServerRow } from "../repositories/deleteServerRow.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";

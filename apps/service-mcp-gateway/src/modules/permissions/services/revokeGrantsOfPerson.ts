@@ -4,7 +4,7 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import { gatewayActor } from "../../../constants/gatewayActor.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { grantEventDataOf } from "../mappers/grantEventDataOf.ts";
+import { grantEventDataOf } from "./grantEventDataOf.ts";
 import { findGrantsOfSubject } from "../repositories/findGrantsOfSubject.ts";
 import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
 import { queueGrantDeletion } from "./queueGrantChange.ts";

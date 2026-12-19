@@ -6,7 +6,7 @@ import { requireTenantPermission } from "../../../services/requireTenantPermissi
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../services/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { templateResourceOf } from "../mappers/templateResourceOf.ts";
+import { templateResourceOf } from "./templateResourceOf.ts";
 import type { listTemplatesQuerySchema } from "../schemas/listTemplatesQuerySchema.ts";
 
 /**

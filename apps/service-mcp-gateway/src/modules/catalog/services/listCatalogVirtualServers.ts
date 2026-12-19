@@ -13,7 +13,7 @@ import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
-import { catalogSortValueOf } from "../mappers/catalogSortValueOf.ts";
+import { catalogSortValueOf } from "./catalogSortValueOf.ts";
 import { findCatalogTools } from "../repositories/findCatalogTools.ts";
 import { listCatalogVirtualServerRows } from "../repositories/listCatalogVirtualServerRows.ts";
 import type { listCatalogVirtualServersQuerySchema } from "../schemas/listCatalogVirtualServersQuerySchema.ts";

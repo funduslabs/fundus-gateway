@@ -1,4 +1,4 @@
-import type { credentialInjections } from "../serverConstants.ts";
+import type { credentialInjections } from "../constants/serverConstants.ts";
 
 /** The configured credential of a server: where its secret is and how to send it, never a value. */
 export interface ServerCredential {

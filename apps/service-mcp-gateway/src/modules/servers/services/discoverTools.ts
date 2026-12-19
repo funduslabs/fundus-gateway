@@ -3,10 +3,10 @@ import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
-import { discoveryFailed } from "../discoveryFailed.ts";
+import { discoveryFailed } from "../errors/discoveryFailed.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { DiscoveryInput } from "../interfaces/DiscoveryInput.ts";
-import { serverUrlRefused } from "../serverUrlRefused.ts";
+import { serverUrlRefused } from "../errors/serverUrlRefused.ts";
 import { echoesOf, repeatsCredential } from "../../../services/credentialEchoes.ts";
 import { assertStorableTools } from "./assertStorableTools.ts";
 

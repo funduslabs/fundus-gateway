@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { openReidentificationStatuses } from "../reidentificationConstants.ts";
+import { openReidentificationStatuses } from "../constants/reidentificationConstants.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 
 /** The ids of the open (requested or approved) re-identifications of a pseudonym in the transaction's tenant. */

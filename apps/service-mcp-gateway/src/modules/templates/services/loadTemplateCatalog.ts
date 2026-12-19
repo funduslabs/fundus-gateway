@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { attemptSync, err, type IError, type IResult, ok } from "@fundusstack/core";
-import { shippedTemplates } from "../data/shippedTemplates.ts";
+import { shippedTemplates } from "../constants/shippedTemplates.ts";
 import type { Template } from "../interfaces/Template.ts";
 import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
 import { templateSchema } from "../schemas/templateSchema.ts";

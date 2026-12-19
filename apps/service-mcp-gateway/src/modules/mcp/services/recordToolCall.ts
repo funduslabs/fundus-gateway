@@ -1,10 +1,10 @@
-import { mcpErrorCodes } from "../mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
 import type { AuditedCall } from "../../audit/interfaces/AuditedCall.ts";
 import { recordCall } from "../../audit/services/recordCall.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
-import { callEndingOf } from "../mappers/callEndingOf.ts";
+import { callEndingOf } from "./callEndingOf.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 
 /**

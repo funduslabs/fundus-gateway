@@ -1,4 +1,4 @@
-import type { approvalDefinitionChanges } from "../approvalConstants.ts";
+import type { approvalDefinitionChanges } from "../constants/approvalConstants.ts";
 
 /**
  * What an approval request approves, as it was when the request was

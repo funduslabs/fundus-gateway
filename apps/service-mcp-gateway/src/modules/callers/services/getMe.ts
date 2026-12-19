@@ -3,7 +3,7 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { callerResourceOf } from "../mappers/callerResourceOf.ts";
+import { callerResourceOf } from "./callerResourceOf.ts";
 
 /**
  * `getMe`: the caller of the request as the gateway sees it, taken only

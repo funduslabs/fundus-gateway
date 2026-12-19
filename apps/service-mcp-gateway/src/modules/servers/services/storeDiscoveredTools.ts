@@ -8,7 +8,7 @@ import { findServerTools } from "../repositories/findServerTools.ts";
 import { insertTools } from "../repositories/insertTools.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
-import { serverApprovalPolicy } from "../serverApprovalPolicy.ts";
+import { serverApprovalPolicy } from "../constants/serverApprovalPolicy.ts";
 import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
 import { newToolsOf } from "./newToolsOf.ts";
 

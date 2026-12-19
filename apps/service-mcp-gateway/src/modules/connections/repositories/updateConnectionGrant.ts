@@ -5,7 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { OAuthGrant } from "@fundusstack/secrets";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
-import { grantColumnsOf } from "../mappers/grantColumnsOf.ts";
+import { grantColumnsOf } from "../services/grantColumnsOf.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 
 /** Stores a renewed grant of a connection of the transaction's tenant and returns the row. */

@@ -14,7 +14,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { exposedNameTaken } from "../exposedNameTaken.ts";
+import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
 import type { VirtualServerChanges } from "../interfaces/VirtualServerChanges.ts";
 import { deleteVirtualServerTools } from "../repositories/deleteVirtualServerTools.ts";
 import { findVirtualServer } from "../repositories/findVirtualServer.ts";

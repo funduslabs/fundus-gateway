@@ -9,7 +9,7 @@ import type { ReidentificationView } from "../interfaces/ReidentificationView.ts
 import {
   openReidentificationStatuses,
   type reidentificationCloseReasons,
-} from "../reidentificationConstants.ts";
+} from "../constants/reidentificationConstants.ts";
 import { updateReidentification } from "../repositories/updateReidentification.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 

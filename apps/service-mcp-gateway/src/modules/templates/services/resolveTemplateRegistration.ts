@@ -3,7 +3,7 @@ import type { RequestError } from "@fundusstack/server";
 import type { Template } from "../interfaces/Template.ts";
 import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
 import type { TemplateRegistration } from "../interfaces/TemplateRegistration.ts";
-import { urlVariableCharacters } from "../templateConstants.ts";
+import { urlVariableCharacters } from "../constants/templateConstants.ts";
 import { fillPattern } from "./fillPattern.ts";
 import { isFixedIssuer } from "./isFixedIssuer.ts";
 

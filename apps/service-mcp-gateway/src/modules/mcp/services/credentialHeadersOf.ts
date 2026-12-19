@@ -1,10 +1,10 @@
-import { mcpErrorCodes } from "../mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestError } from "@fundusstack/server";
 import { attempt, err, type IResult } from "@fundusstack/core";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import { tenantOriginOf } from "../../../services/tenantOriginOf.ts";
-import { connectionsPagePath } from "../../connections/connectionConstants.ts";
+import { connectionsPagePath } from "../../connections/constants/connectionConstants.ts";
 import type { PersonalCredential } from "../../connections/interfaces/PersonalCredential.ts";
 import { personalCredentialOf } from "../../connections/services/personalCredentialOf.ts";
 import { credentialHeadersOf as serverCredentialHeadersOf } from "../../servers/services/credentialHeadersOf.ts";

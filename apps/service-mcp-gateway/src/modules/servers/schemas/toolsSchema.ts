@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { toolStatuses } from "../serverConstants.ts";
+import { toolStatuses } from "../constants/serverConstants.ts";
 
 const hash = z.string().regex(/^[0-9a-f]{64}$/u);
 

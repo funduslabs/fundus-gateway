@@ -1,6 +1,6 @@
 import type { ApprovalPolicy } from "@fundusstack/approvals";
 import type { IdentifiedActor } from "@fundusstack/core";
-import type { approvalStoredSubjectTypes, approvalWarnings } from "../approvalConstants.ts";
+import type { approvalStoredSubjectTypes, approvalWarnings } from "../constants/approvalConstants.ts";
 import type { ApprovalSnapshot } from "./ApprovalSnapshot.ts";
 
 /** What `openApproval` needs: the subject, who asks and why, and the rules the subject's type follows. */

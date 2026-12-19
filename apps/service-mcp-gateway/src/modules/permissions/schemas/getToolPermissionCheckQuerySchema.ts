@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { callerTypes } from "../permissionConstants.ts";
+import { callerTypes } from "../constants/permissionConstants.ts";
 
 /** Query parameters of `getToolPermissionCheck`: the person or agent asked about. */
 export const getToolPermissionCheckQuerySchema = z

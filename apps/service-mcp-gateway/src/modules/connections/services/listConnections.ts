@@ -12,8 +12,8 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
-import { connectionSortValueOf } from "../mappers/connectionSortValueOf.ts";
+import { connectionResourceOf } from "./connectionResourceOf.ts";
+import { connectionSortValueOf } from "./connectionSortValueOf.ts";
 import { listConnectionRows } from "../repositories/listConnectionRows.ts";
 import type { listConnectionsQuerySchema } from "../schemas/listConnectionsQuerySchema.ts";
 

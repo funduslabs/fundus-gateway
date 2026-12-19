@@ -9,7 +9,7 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { Grantee } from "../interfaces/Grantee.ts";
 import type { GrantTools } from "../interfaces/GrantTools.ts";
 import type { ToolGrant } from "../interfaces/ToolGrant.ts";
-import { serverResourceOf } from "../mappers/serverResourceOf.ts";
+import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import type { recommendedPermissionApplicationsDocumentSchema } from "../schemas/recommendedPermissionApplicationsDocumentSchema.ts";

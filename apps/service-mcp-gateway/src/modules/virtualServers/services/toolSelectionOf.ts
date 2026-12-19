@@ -2,10 +2,10 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { findToolReferences } from "../../servers/repositories/findToolReferences.ts";
-import { exposedNameTaken } from "../exposedNameTaken.ts";
+import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
 import type { SelectedTool } from "../interfaces/SelectedTool.ts";
 import type { VirtualServerToolRow } from "../interfaces/VirtualServerToolRow.ts";
-import { toolNotSelectable } from "../toolNotSelectable.ts";
+import { toolNotSelectable } from "../errors/toolNotSelectable.ts";
 
 /**
  * How the selected tools of a virtual server follow a requested list. A

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { credentialModes } from "../serverConstants.ts";
+import { credentialModes } from "../constants/serverConstants.ts";
 import { serverFieldSchemas, serverPrefixSchema } from "./serverFieldSchemas.ts";
 import { serverOwnerSchema } from "./serverOwnerSchema.ts";
 

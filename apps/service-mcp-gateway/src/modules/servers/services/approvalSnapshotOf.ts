@@ -2,7 +2,7 @@ import type { ServerApprovalSnapshot } from "../../approvals/interfaces/Approval
 import type { NewTool } from "../interfaces/NewTool.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import type { ToolRow } from "../interfaces/ToolRow.ts";
-import { sharedCredentialModes } from "../serverConstants.ts";
+import { sharedCredentialModes } from "../constants/serverConstants.ts";
 
 /**
  * What a server's approval request approves: its URL, its

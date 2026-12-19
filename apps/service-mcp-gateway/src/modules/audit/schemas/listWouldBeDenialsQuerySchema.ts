@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { wouldBeDenialGroupings } from "../wouldBeDenialConstants.ts";
+import { wouldBeDenialGroupings } from "../constants/wouldBeDenialConstants.ts";
 import { auditTimestampSchema as timestamp } from "./auditTimestampSchema.ts";
 
 /** Query parameters of `listWouldBeDenials`. */

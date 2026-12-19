@@ -2,7 +2,7 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import { findToolReferences } from "../../servers/repositories/findToolReferences.ts";
 import type { VirtualServerResource } from "../interfaces/VirtualServerResource.ts";
 import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
-import { virtualServerResourceOf } from "../mappers/virtualServerResourceOf.ts";
+import { virtualServerResourceOf } from "./virtualServerResourceOf.ts";
 import { findVirtualServerTools } from "../repositories/findVirtualServerTools.ts";
 
 /**

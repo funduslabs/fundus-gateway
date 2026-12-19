@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { auditReasons } from "../../audit/auditConstants.ts";
+import { auditReasons } from "../../audit/constants/auditConstants.ts";
 import { auditCountShape, countSchema, timestampSchema } from "./overviewCountSchemas.ts";
 
 /** zod twin of `DenialsOverviewsDocument`: what was blocked in a time range. */

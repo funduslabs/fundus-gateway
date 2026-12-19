@@ -13,7 +13,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { serverResourceOf } from "../mappers/serverResourceOf.ts";
+import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
 import { applyRelationships } from "./applyRelationships.ts";

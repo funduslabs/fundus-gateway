@@ -1,4 +1,4 @@
-import type { credentialModes } from "../serverConstants.ts";
+import type { credentialModes } from "../constants/serverConstants.ts";
 
 /** The server a tool discovery asks. */
 export interface DiscoveryInput {

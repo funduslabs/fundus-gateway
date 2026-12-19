@@ -10,7 +10,11 @@ import { auditTimeRangeOf } from "../../audit/services/auditTimeRangeOf.ts";
 import { countDenials } from "../../audit/repositories/countDenials.ts";
 import { canReadServers } from "../../servers/services/canReadServers.ts";
 import { findServerNames, findToolNames } from "../../servers/repositories/findNames.ts";
-import { defaultOverviewRangeMs, maxDenialsRangeDays, overviewTopCount } from "../overviewConstants.ts";
+import {
+  defaultOverviewRangeMs,
+  maxDenialsRangeDays,
+  overviewTopCount,
+} from "../constants/overviewConstants.ts";
 import type { denialsOverviewsDocumentSchema } from "../schemas/denialsOverviewsDocumentSchema.ts";
 import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySchema.ts";
 

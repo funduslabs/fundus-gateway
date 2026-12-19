@@ -16,19 +16,23 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { credentialsNotConfigurable } from "../credentialsNotConfigurable.ts";
+import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { ServerCredential } from "../interfaces/ServerCredential.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
-import { serverCredentialOf } from "../mappers/serverCredentialOf.ts";
-import { serverCredentialsResourceOf } from "../mappers/serverCredentialsResourceOf.ts";
+import { serverCredentialOf } from "./serverCredentialOf.ts";
+import { serverCredentialsResourceOf } from "./serverCredentialsResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
 import { updateServerCredentialRow } from "../repositories/updateServerCredentialRow.ts";
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
-import { secretProviderMissing } from "../secretProviderMissing.ts";
-import { type credentialModes, referencedCredentialModes, storedCredentialMode } from "../serverConstants.ts";
-import { storedSecretBindingOf } from "../mappers/storedSecretBindingOf.ts";
+import { secretProviderMissing } from "../errors/secretProviderMissing.ts";
+import {
+  type credentialModes,
+  referencedCredentialModes,
+  storedCredentialMode,
+} from "../constants/serverConstants.ts";
+import { storedSecretBindingOf } from "./storedSecretBindingOf.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { assertCredentialKind } from "./assertCredentialKind.ts";

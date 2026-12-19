@@ -12,9 +12,9 @@ import {
   metaKeys,
   methodsAdmittingInTheirEvaluation,
   serverName,
-} from "../mcpConstants.ts";
-import { methodNotFound } from "../methodNotFound.ts";
-import { notificationRefused } from "../notificationRefused.ts";
+} from "../constants/mcpConstants.ts";
+import { methodNotFound } from "../errors/methodNotFound.ts";
+import { notificationRefused } from "../errors/notificationRefused.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { checkMcpHeaders } from "./checkMcpHeaders.ts";
 import { mcpMethods } from "./mcpMethods.ts";

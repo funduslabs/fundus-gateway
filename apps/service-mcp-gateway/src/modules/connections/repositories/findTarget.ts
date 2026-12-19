@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import type { ConnectionTarget } from "../interfaces/ConnectionTarget.ts";
-import { connectionTargetOf } from "../mappers/connectionTargetOf.ts";
+import { connectionTargetOf } from "../services/connectionTargetOf.ts";
 import { connectionsTarget } from "../tables/connectionsTarget.ts";
 
 /**

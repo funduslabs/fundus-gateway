@@ -4,7 +4,7 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { permissionResourceOf } from "../mappers/permissionResourceOf.ts";
+import { permissionResourceOf } from "./permissionResourceOf.ts";
 import { findGrant } from "../repositories/findGrant.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";

@@ -3,7 +3,7 @@ import { Worker } from "node:worker_threads";
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
-import { argumentValidatorSource } from "../argumentValidatorSource.ts";
+import { argumentValidatorSource } from "../constants/argumentValidatorSource.ts";
 
 /** Workers that validate side by side. */
 const POOL_SIZE = 2;

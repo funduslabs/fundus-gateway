@@ -4,7 +4,7 @@ import { serversServer } from "../../servers/tables/serversServer.ts";
 import { serversTool } from "../../servers/tables/serversTool.ts";
 import { virtualServersServer } from "../../virtualServers/tables/virtualServersServer.ts";
 import { virtualServersTool } from "../../virtualServers/tables/virtualServersTool.ts";
-import { catalogToolStatuses } from "../catalogConstants.ts";
+import { catalogToolStatuses } from "../constants/catalogConstants.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
 
 /**

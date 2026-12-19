@@ -11,10 +11,10 @@ import { applyRelationshipsInEffect } from "../../../services/applyRelationships
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { requireProvisionedGateway } from "../../gateway/services/requireProvisionedGateway.ts";
-import { killSwitchExists } from "../killSwitchExists.ts";
-import { killSwitchEventDataOf } from "../mappers/killSwitchEventDataOf.ts";
-import { killSwitchResourceOf } from "../mappers/killSwitchResourceOf.ts";
-import { personNotFound } from "../personNotFound.ts";
+import { killSwitchExists } from "../errors/killSwitchExists.ts";
+import { killSwitchEventDataOf } from "./killSwitchEventDataOf.ts";
+import { killSwitchResourceOf } from "./killSwitchResourceOf.ts";
+import { personNotFound } from "../errors/personNotFound.ts";
 import { insertKillSwitch } from "../repositories/insertKillSwitch.ts";
 import type { killSwitchesCreateDocumentSchema } from "../schemas/killSwitchesCreateDocumentSchema.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
